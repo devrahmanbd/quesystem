@@ -45,3 +45,43 @@ export function humanizeFeatureKey(key: string): string {
 export function planFeatureLabel(key: string): string {
   return PLAN_FEATURE_LABELS[key] ?? humanizeFeatureKey(key);
 }
+
+/**
+ * Descriptive copy for each plan feature: what the feature does, in words.
+ * Billing renders "Label — description", never "Key: value" ("Bookings: 50",
+ * "AI assistant: —"). The copy describes the shipped capability only;
+ * unknown keys fall back to a plain included / not-included line so a
+ * future key can never render as a bare "Key: ✓".
+ */
+export const PLAN_FEATURE_DESCRIPTIONS: Record<string, string> = {
+  ai: "Answers booking questions and handles routine requests for you",
+  page_builder: "Design booking pages without writing code",
+  custom_domain: "Clients book on your own web address",
+  sso: "Team sign-in through your identity provider",
+  white_label: "Your branding only, no QUE branding on client pages",
+  analytics: "Bookings, demand, and no-show trends at a glance",
+  team_capacity: "Room for more staff members to take bookings",
+  branding: "Your logo and colours on booking pages",
+};
+
+/** Descriptive line for a plan feature key, given whether the plan includes it. */
+export function planFeatureDescription(key: string, included: boolean): string {
+  return (
+    PLAN_FEATURE_DESCRIPTIONS[key] ??
+    (included ? "Included in this plan" : "Not included in this plan")
+  );
+}
+
+/** Descriptive line for a plan's monthly booking allowance. */
+export function planBookingsLine(maxBookingsPerMonth: number | null | undefined): string {
+  return maxBookingsPerMonth == null
+    ? "Unlimited bookings a month"
+    : `Up to ${maxBookingsPerMonth} bookings a month`;
+}
+
+/** Descriptive line for a plan's staff allowance. */
+export function planStaffLine(maxStaff: number | null | undefined): string {
+  return maxStaff == null
+    ? "Unlimited staff members"
+    : `Up to ${maxStaff} staff members`;
+}
