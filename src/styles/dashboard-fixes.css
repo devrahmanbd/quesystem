@@ -2146,7 +2146,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .ws-kpi-strip--plain .ws-kpi-tile__value {
   margin-top: 0.25rem;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 @media (max-width: 640px) {
@@ -2159,7 +2159,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   }
 
   .ws-kpi-strip--plain .ws-kpi-tile__value {
-    font-size: 1.25rem;
+    font-size: 1.5rem;
   }
 }
 
@@ -2222,6 +2222,21 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   gap: 0.25rem 0.75rem;
 }
 
+/* Follow-up-5 iteration 2: at narrow widths the header wraps and the
+ * actions (counter + text link) take their own line, LEFT-aligned — the
+ * v1 render orphaned the link right-aligned under "Schedule". */
+@media (max-width: 640px) {
+  .que-workspace .workspace-panel--schedule .workspace-panel__header {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .que-workspace .workspace-panel--schedule .workspace-panel__header-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
 .que-workspace .workspace-run-sheet-row {
   padding: 1rem 0;
 }
@@ -2244,8 +2259,20 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .que-workspace .workspace-run-sheet-row__meta {
   margin: 0.125rem 0 0;
   color: var(--ds-ink-2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.4;
+}
+
+.que-workspace .workspace-run-sheet-row__ref {
+  color: var(--ds-muted);
+}
+
+/* Follow-up-5 iteration 2: the base layer dims past rows to opacity 0.62,
+ * which washed the 13px meta to near-invisible — that opacity, not the meta
+ * colour, was the faint line the coordinator flagged. 0.8 still reads as
+ * done against live rows while keeping the meta legible. */
+.que-workspace .workspace-run-sheet-row--past {
+  opacity: 0.8;
 }
 
 /* --- Content entry: quiet footer line, no card, no eyebrow heading. --- */
@@ -2286,9 +2313,19 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 /* --- Sidebar active state: soft accent tint + ink text, NO left bar.
- * styles.css stacks half a dozen theme layers that each re-add the bar
- * (inset shadows, ::before/::after markers on .workspace-nav-link), so
- * this last-loaded layer removes them all with more specific selectors.
+ * Six stacked layers in src/styles.css each re-add the bar, so this
+ * last-loaded fixes layer must outrank all of them — do NOT remove these
+ * overrides when editing a theme layer, or the bar silently returns:
+ *   1. inset shadow  "box-shadow: inset 0.19rem 0 #215f80" on
+ *      .que-workspace .workspace-sidebar-v2__route.is-active (~line 31568)
+ *   2. ::before marker on
+ *      .que-workspace .workspace-sidebar-v2__route[aria-current="page"]
+ *      (~line 32328, indigo background)
+ *   3-5. ::before markers on .workspace-nav-link.is-active in three
+ *      separate theme layers (~lines 2148, 3004, 3171)
+ *   6. gradient current-page background on
+ *      .que-workspace .workspace-sidebar-v2__route[aria-current="page"]
+ *      (~line 32321) — no bar itself, but it re-tints the row the bar sat on
  * Scoped to the sidebar nav: the mobile dock keeps its own styling. --- */
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"],
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active {
@@ -2308,4 +2345,76 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"] .workspace-sidebar-v2__route-icon,
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon {
   color: var(--ds-ink) !important;
+}
+
+/* --- Tomorrow preview (follow-up-5 iteration 2): unboxed and secondary —
+ * the schedule stays the only white card. Quieter than the run sheet:
+ * smaller type, ink-2 times, no status badge, no reference. --- */
+.que-workspace .workspace-tomorrow-preview {
+  padding: 0.25rem 0;
+}
+
+.que-workspace .workspace-tomorrow-preview__header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.que-workspace .workspace-tomorrow-preview__header h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+.que-workspace .workspace-tomorrow-preview__count {
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+}
+
+.que-workspace .workspace-tomorrow-preview__list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.que-workspace .workspace-tomorrow-preview__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.que-workspace .workspace-tomorrow-preview__row + .workspace-tomorrow-preview__row {
+  border-top: 1px solid var(--ds-line);
+}
+
+.que-workspace .workspace-tomorrow-preview__time {
+  width: 5rem;
+  flex-shrink: 0;
+  color: var(--ds-ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.que-workspace .workspace-tomorrow-preview__name {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.que-workspace .workspace-tomorrow-preview__meta {
+  margin: 0.125rem 0 0;
+  color: var(--ds-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.que-workspace .workspace-tomorrow-preview__empty {
+  margin: 0.5rem 0 0;
+  color: var(--ds-muted);
+  font-size: 0.875rem;
 }

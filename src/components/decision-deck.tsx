@@ -10,7 +10,7 @@
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. Every rendering rule in this component is governed
- * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.4.0`) —
+ * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.5.0`) —
  * the component does not rank priorities or invent copy; it renders what
  * the contract says and fails closed on everything else.
  *
@@ -107,7 +107,7 @@ const headerDateFormatter = new Intl.DateTimeFormat(undefined, {
 
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
-  throw new Error("Decision Deck refresh defaults violate the 5.4.0 contract.");
+  throw new Error("Decision Deck refresh defaults violate the 5.5.0 contract.");
 }
 
 /** Tone → CSS class. Governed palette only. */
@@ -392,6 +392,17 @@ function RunSheet({
             const isDone =
               isPast && (row.status === "confirmed" || row.status === "completed");
             const isConflict = conflictIds.has(row.id);
+            // Follow-up-5 iteration 2: the meta leads with the useful
+            // facts (service . duration . staff); the short reference
+            // trails in its own muted span — it distinguishes
+            // duplicate-looking rows but must never lead the line.
+            const metaParts = [
+              row.serviceName,
+              row.durationMinutes ? `${row.durationMinutes} min` : null,
+              row.staffDisplayName,
+            ].filter(
+              (part): part is string => typeof part === "string" && part.length > 0,
+            );
             return (
               <li
                 key={row.id}
@@ -405,17 +416,10 @@ function RunSheet({
                     {row.customerName || "Customer booking"}
                   </p>
                   <p className="workspace-run-sheet-row__meta">
-                    {[
-                      shortBookingReference(row.id),
-                      row.serviceName,
-                      row.durationMinutes ? `${row.durationMinutes} min` : null,
-                      row.staffDisplayName,
-                    ]
-                      .filter(
-                        (part): part is string =>
-                          typeof part === "string" && part.length > 0,
-                      )
-                      .join(" · ")}
+                    {metaParts.length > 0 ? `${metaParts.join(" · ")} · ` : ""}
+                    <span className="workspace-run-sheet-row__ref">
+                      #{shortBookingReference(row.id)}
+                    </span>
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -445,6 +449,72 @@ function RunSheet({
           All bookings
         </Link>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Tomorrow preview — the page's second act, deliberately secondary. UNBOXED:
+ * the schedule stays the only white card. Same row pattern as the run sheet
+ * (time + name + service, viewer-local via formatWhen) but visually quieter
+ * (smaller, ink-2 times, no status badge, no reference). Renders only after
+ * resolution (the caller gates on !isLoading, like the run sheet), so an
+ * empty tomorrow never flashes during loading; zero bookings is a quiet
+ * one-liner, and a failed tomorrow query is its own quiet line, never a
+ * false "Nothing booked tomorrow".
+ */
+function TomorrowPreview({
+  rows,
+  tomorrowCount,
+  tomorrowFailed,
+}: {
+  rows: DecisionRunSheetRow[];
+  tomorrowCount: number;
+  tomorrowFailed: boolean;
+}) {
+  const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
+  return (
+    <section className="workspace-tomorrow-preview" aria-labelledby="tomorrow-preview-title">
+      <div className="workspace-tomorrow-preview__header">
+        <h2 id="tomorrow-preview-title">Tomorrow</h2>
+        <span className="workspace-tomorrow-preview__count">
+          {tomorrowCount === 1 ? "1 booking" : `${tomorrowCount} bookings`}
+        </span>
+      </div>
+      {tomorrowFailed ? (
+        <p className="workspace-tomorrow-preview__empty">Tomorrow couldn&apos;t load</p>
+      ) : displayRows.length === 0 ? (
+        <p className="workspace-tomorrow-preview__empty">Nothing booked tomorrow</p>
+      ) : (
+        <ul className="workspace-tomorrow-preview__list">
+          {displayRows.map((row) => {
+            const when = formatWhen(row.scheduledAt);
+            const meta = [
+              row.serviceName,
+              row.durationMinutes ? `${row.durationMinutes} min` : null,
+            ]
+              .filter(
+                (part): part is string => typeof part === "string" && part.length > 0,
+              )
+              .join(" · ");
+            return (
+              <li key={row.id} className="workspace-tomorrow-preview__row">
+                <time dateTime={row.scheduledAt} className="workspace-tomorrow-preview__time">
+                  {when.time}
+                </time>
+                <div className="min-w-0 flex-1">
+                  <p className="workspace-tomorrow-preview__name">
+                    {row.customerName || "Customer booking"}
+                  </p>
+                  {meta.length > 0 && (
+                    <p className="workspace-tomorrow-preview__meta">{meta}</p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -593,7 +663,7 @@ function TodayKpiStrip({
   awaitingCount: number;
   nextConfirmedAt: string | null;
 }) {
-  // Next confirmed renders in the viewer's local timezone (contract 5.4.0),
+  // Next confirmed renders in the viewer's local timezone (contract 5.5.0),
   // the same display rule as the run-sheet rows and the calendar agenda —
   // never the company timezone, so the tile's time always matches the
   // calendar's time for the same booking.
@@ -828,6 +898,16 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
                 ? { label: leadCopy.nextActionLabel, path: leadSanctioned }
                 : undefined
             }
+          />
+        </div>
+      )}
+
+      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
+        <div className="mt-5">
+          <TomorrowPreview
+            rows={deck.tomorrowRows ?? []}
+            tomorrowCount={deck.tomorrowCount}
+            tomorrowFailed={deck.tomorrowFailed ?? false}
           />
         </div>
       )}

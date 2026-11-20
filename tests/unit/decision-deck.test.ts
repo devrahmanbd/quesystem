@@ -68,13 +68,13 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("DECISION_DECK_CONTRACT_VERSION", () => {
-  it("declares the 5.4.0 version", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.4.0");
+  it("declares the 5.5.0 version", () => {
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.5.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/decision-deck.ts");
-    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.4\.0"/);
+    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.5\.0"/);
   });
 
   it("matches the release-readiness registry entry for decisionDeck", () => {
@@ -373,11 +373,17 @@ describe("run sheet", () => {
   it("the run sheet renders the booking's real customer name plus its short reference", () => {
     // Follow-up-2: rows are name-carrying — the title is the real customer
     // name (never fabricated; "Customer booking" only when the booking has
-    // no name) and the muted line leads with the short reference, the same
-    // first-8 form the bookings page shows.
+    // no name). Follow-up-5 iteration 2: the muted line leads with service
+    // . duration . staff and the short reference trails in its own muted
+    // span — the same first-8 form the bookings page shows, never leading.
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain('{row.customerName || "Customer booking"}');
     expect(component).toContain("shortBookingReference(row.id)");
+    expect(component).toContain("workspace-run-sheet-row__ref");
+    const partsStart = component.indexOf("const metaParts = [");
+    expect(partsStart).toBeGreaterThan(-1);
+    const refIdx = component.indexOf("shortBookingReference(row.id)", partsStart);
+    expect(component.indexOf("row.serviceName", partsStart)).toBeLessThan(refIdx);
     const wire = read("src/lib/decision-deck.functions.ts");
     expect(wire.slice(wire.indexOf("runSheet"))).toContain("customer_name");
   });
@@ -809,5 +815,94 @@ describe("follow-up-5 today hierarchy", () => {
     expect(component).not.toContain("workspace-content-entry__eyebrow");
     expect(component).not.toContain("content-operations-title");
     expect(component).toContain('aria-label="Content operations"');
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 15. Follow-up-5 iteration 2 — meta order, Tomorrow preview, header wrap,
+ *     KPI presence, calm relabel.
+ * --------------------------------------------------------------------------- */
+
+describe("follow-up-5 iteration 2", () => {
+  it("the calm action reads 'Open the calendar' on the same calendar route", () => {
+    expect(DECISION_COPY["calm-with-work"].nextActionLabel).toBe("Open the calendar");
+    expect(DECISION_COPY["calm-with-work"].nextActionPath).toBe("/dashboard/calendar");
+    // The label changed; the destination did not — the governed copy path
+    // still lands on the calendar route.
+    expect(DECISION_DECK_ACTION_PATHS).toContain("/dashboard/calendar");
+  });
+
+  it("tomorrow rows ride the wire in the run-sheet shape, governed like the count", () => {
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowRows");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowFailed");
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("tomorrowRows: DecisionRunSheetRow[]");
+    const block = server.slice(server.indexOf("5b. Tomorrow sheet"));
+    expect(block).toContain("tomorrow.startIso");
+    expect(block).toContain("tomorrow.endIso");
+    // Same active statuses as the run sheet and the Tomorrow count —
+    // cancelled bookings can never appear in the preview.
+    expect(block).toContain("DECISION_ACTIVE_STATUSES");
+    expect(block).toContain("customer_name");
+    expect(block).toContain("service:services(name, duration_minutes)");
+    expect(block).toContain("staff:staff_members(display_name)");
+    expect(block).toContain("sortRunSheetChronologically");
+  });
+
+  it("the Tomorrow preview renders below the schedule, only after resolution", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("TomorrowPreview");
+    expect(component).toContain("workspace-tomorrow-preview");
+    expect(component).toContain("rows={deck.tomorrowRows");
+    expect(component).toContain("Nothing booked tomorrow");
+    expect(component).toContain("Tomorrow couldn&apos;t load");
+    // Unboxed: no white-card class on the preview section, and the section
+    // is gated on resolution like the run sheet — never during loading.
+    expect(component).not.toContain("workspace-tomorrow-preview workspace-panel");
+    const renderIdx = component.indexOf("<TomorrowPreview");
+    expect(renderIdx).toBeGreaterThan(-1);
+    expect(component.slice(0, renderIdx)).toContain("!isLoading");
+  });
+
+  it("KPI values are 24px (1.5rem) in the unboxed strip, desktop and mobile", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const start = css.indexOf(".ws-kpi-strip--plain .ws-kpi-tile__value {");
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf("}", start));
+    expect(rule).toContain("font-size: 1.5rem");
+    const mobile = css.slice(css.indexOf("@media (max-width: 640px)", start));
+    expect(mobile).toContain("font-size: 1.5rem");
+  });
+
+  it("the meta is 14px ink-2 with the ref in its own muted span, and past rows stay legible", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const metaStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__meta {");
+    expect(metaStart).toBeGreaterThan(-1);
+    const metaRule = css.slice(metaStart, css.indexOf("}", metaStart));
+    expect(metaRule).toContain("font-size: 0.875rem");
+    expect(metaRule).toContain("color: var(--ds-ink-2)");
+    const refStart = css.indexOf(".que-workspace .workspace-run-sheet-row__ref {");
+    expect(refStart).toBeGreaterThan(-1);
+    const refRule = css.slice(refStart, css.indexOf("}", refStart));
+    expect(refRule).toContain("color: var(--ds-muted)");
+    // The v1 faintness was the base layer's past-row opacity (0.62), not
+    // the meta colour: the fixes layer lifts it to 0.8.
+    const pastStart = css.lastIndexOf(
+      ".que-workspace .workspace-run-sheet-row--past {",
+    );
+    expect(pastStart).toBeGreaterThan(-1);
+    const pastRule = css.slice(pastStart, css.indexOf("}", pastStart));
+    expect(pastRule).toContain("opacity: 0.8");
+  });
+
+  it("the schedule header wraps to its own left-aligned line at narrow widths", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const media = css.indexOf("@media (max-width: 640px)", css.indexOf("workspace-panel__header-actions"));
+    expect(media).toBeGreaterThan(-1);
+    const block = css.slice(media, media + 600);
+    expect(block).toContain(".workspace-panel--schedule .workspace-panel__header {");
+    expect(block).toContain("flex-wrap: wrap");
+    expect(block).toContain("flex-basis: 100%");
+    expect(block).toContain("justify-content: flex-start");
   });
 });

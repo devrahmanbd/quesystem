@@ -118,6 +118,18 @@ export const LOCAL_VISUAL_DECISION_DECK = {
   isEmpty: false,
   upcomingCount: 3,
   tomorrowCount: 1,
+  tomorrowRows: [
+    {
+      id: "00000000-0000-4000-8000-000000000004",
+      customerName: "Preview customer D",
+      scheduledAt: inHours(26),
+      status: "confirmed",
+      serviceName: "Strategy session",
+      durationMinutes: 45,
+      staffDisplayName: "Scheduling team",
+    },
+  ],
+  tomorrowFailed: false,
   nextConfirmedAt: runSheet[1].scheduledAt,
   runSheet,
   partial: false,
