@@ -380,6 +380,9 @@ describe("run sheet", () => {
     expect(component).toContain('{row.customerName || "Customer booking"}');
     expect(component).toContain("shortBookingReference(row.id)");
     expect(component).toContain("workspace-run-sheet-row__ref");
+    // shortBookingReference already carries the "#" — the span must not
+    // add a second one (v1 of this iteration rendered "##f3dedd7a").
+    expect(component).not.toContain("#{shortBookingReference(row.id)}");
     const partsStart = component.indexOf("const metaParts = [");
     expect(partsStart).toBeGreaterThan(-1);
     const refIdx = component.indexOf("shortBookingReference(row.id)", partsStart);

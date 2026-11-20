@@ -418,7 +418,7 @@ function RunSheet({
                   <p className="workspace-run-sheet-row__meta">
                     {metaParts.length > 0 ? `${metaParts.join(" · ")} · ` : ""}
                     <span className="workspace-run-sheet-row__ref">
-                      #{shortBookingReference(row.id)}
+                      {shortBookingReference(row.id)}
                     </span>
                   </p>
                 </div>
