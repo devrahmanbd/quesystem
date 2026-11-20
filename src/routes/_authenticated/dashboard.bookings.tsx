@@ -117,7 +117,7 @@ function BookingStatusControl({
       {canCancel && (
         <button
           type="button"
-          className="min-h-9 rounded-md border border-rose-300 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-800 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200 dark:hover:bg-rose-950/50"
+          className="workspace-cancel-button min-h-9 px-2 py-1 text-xs font-semibold"
           onClick={onCancel}
           // The populated visual fixture may open this dialog to exercise the
           // real destructive-action disclosure, but it can never submit a
@@ -236,7 +236,7 @@ function BookingOperationsSummary({
       <header className="workspace-booking-operations__header">
         <div>
           <h2 id="booking-operations-title">Booking operations</h2>
-          <p>Read-only operations visibility</p>
+          <p>Read-only</p>
         </div>
         <button
           type="button"
@@ -252,8 +252,7 @@ function BookingOperationsSummary({
 
       {snapshot.partial && (
         <p className="workspace-booking-operations__notice" role="status">
-          Some operational sources are unavailable. Available figures are current; unavailable
-          sections are not estimated.
+          Some sources unavailable
         </p>
       )}
 
@@ -370,18 +369,12 @@ function BookingOperationsSummary({
                 </div>
               </dl>
               <p className="workspace-booking-operations__queue-note">
-                {followUps.open === 0
-                  ? "No follow-up work is open."
-                  : "Counts include open and in-progress follow-up work."}
+                {followUps.open === 0 ? "No follow-up work is open." : null}
               </p>
             </>
           )}
         </article>
       </div>
-
-      <p className="workspace-booking-operations__safety-note">
-        This view cannot send, replay, or change anything.
-      </p>
 
       {hasUnavailableSource && !snapshot.partial && (
         <p className="sr-only">An operational source is unavailable.</p>
@@ -404,6 +397,7 @@ function Bookings() {
     data: rows = [],
     error,
     isLoading,
+    dataUpdatedAt: listUpdatedAt,
   } = useQuery({
     queryKey: ["my-bookings"],
     queryFn: () => list({ data: { limit: 100 } }),
@@ -648,9 +642,9 @@ function Bookings() {
 
   return (
     <div className="workspace-booking-workbench space-y-6">
-      <header className="workspace-bookings-header workspace-bookings-header--atlas">
+      <header className="ws-page-header">
         <div>
-          <h1 className="workspace-display text-3xl font-bold text-[var(--ws-ink)]">
+          <h1 className="workspace-display text-3xl font-semibold text-[var(--ws-ink)]">
             Bookings{" "}
             <span
               className="workspace-count-badge"
@@ -660,28 +654,42 @@ function Bookings() {
             </span>
           </h1>
         </div>
-        <div
-          className="workspace-view-switcher"
-          role="group"
-          aria-label="Booking view"
-          data-prism-zone="action-stack"
-        >
-          <button
-            type="button"
-            onClick={() => setView("list")}
-            aria-pressed={view === "list"}
-            className={`workspace-view-switcher__button ${view === "list" ? "is-active" : ""}`}
+        <div className="ws-page-header__pills">
+          {listUpdatedAt > 0 && (
+            <span
+              className="ws-updated-pill"
+              title={`Data refreshed at ${new Date(listUpdatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
+            >
+              Updated{" "}
+              {new Date(listUpdatedAt).toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </span>
+          )}
+          <div
+            className="workspace-view-switcher"
+            role="group"
+            aria-label="Booking view"
+            data-prism-zone="action-stack"
           >
-            <List className="h-4 w-4" aria-hidden="true" /> List
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("calendar")}
-            aria-pressed={view === "calendar"}
-            className={`workspace-view-switcher__button ${view === "calendar" ? "is-active" : ""}`}
-          >
-            <Calendar className="h-4 w-4" aria-hidden="true" /> By day
-          </button>
+            <button
+              type="button"
+              onClick={() => setView("list")}
+              aria-pressed={view === "list"}
+              className={`workspace-view-switcher__button ${view === "list" ? "is-active" : ""}`}
+            >
+              <List className="h-4 w-4" aria-hidden="true" /> List
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("calendar")}
+              aria-pressed={view === "calendar"}
+              className={`workspace-view-switcher__button ${view === "calendar" ? "is-active" : ""}`}
+            >
+              <Calendar className="h-4 w-4" aria-hidden="true" /> By day
+            </button>
+          </div>
         </div>
       </header>
 
@@ -720,7 +728,7 @@ function Bookings() {
               type="button"
               onClick={submitCancellation}
               disabled={isLocalVisualFixture || cancel.isPending || !cancellationReason.trim()}
-              className="inline-flex min-h-10 items-center justify-center rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+              className="workspace-cancel-button--solid inline-flex min-h-10 items-center justify-center rounded-md px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
             >
               {cancel.isPending ? "Cancelling…" : "Cancel appointment"}
             </button>
@@ -736,74 +744,67 @@ function Bookings() {
         />
       </div>
 
-      <section className="workspace-booking-attention" aria-labelledby="booking-attention-title">
-        <div className="workspace-booking-attention__lead">
-          <div>
-            <h2 id="booking-attention-title">Queue</h2>
-          </div>
-        </div>
-
-        <div
-          className="workspace-booking-attention__signals"
-          aria-label="Booking attention summary"
+      <section className="ws-kpi-strip" aria-label="Booking attention summary">
+        <button
+          type="button"
+          className="ws-kpi-tile"
+          onClick={() => setStatusFilter("pending")}
+          aria-pressed={statusFilter === "pending"}
         >
-          <button
-            type="button"
-            className="workspace-booking-signal workspace-booking-signal--pending"
-            onClick={() => setStatusFilter("pending")}
-            aria-pressed={statusFilter === "pending"}
-          >
-            <span className="workspace-booking-signal__icon" aria-hidden="true">
+          <span className="ws-kpi-tile__head">
+            <span className="ws-kpi-tile__label">Awaiting confirmation</span>
+            <span className="ws-kpi-tile__icon" aria-hidden="true">
               <AlertTriangle className="h-4 w-4" />
             </span>
-            <span>
-              <strong>{queueSummary.pending}</strong>
-              <small>Awaiting confirmation</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="workspace-booking-signal workspace-booking-signal--today"
-            onClick={() => {
-              setStatusFilter("confirmed");
-              setView("calendar");
-            }}
-            aria-pressed={statusFilter === "confirmed" && view === "calendar"}
-          >
-            <span className="workspace-booking-signal__icon" aria-hidden="true">
+          </span>
+          <span className="ws-kpi-tile__value">{queueSummary.pending}</span>
+        </button>
+        <button
+          type="button"
+          className="ws-kpi-tile"
+          onClick={() => {
+            setStatusFilter("confirmed");
+            setView("calendar");
+          }}
+          aria-pressed={statusFilter === "confirmed" && view === "calendar"}
+        >
+          <span className="ws-kpi-tile__head">
+            <span className="ws-kpi-tile__label">Confirmed today</span>
+            <span className="ws-kpi-tile__icon" aria-hidden="true">
               <CalendarClock className="h-4 w-4" />
             </span>
-            <span>
-              <strong>{queueSummary.confirmedToday}</strong>
-              <small>Confirmed today</small>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="workspace-booking-signal workspace-booking-signal--followup"
-            onClick={() => setStatusFilter("no_show")}
-            aria-pressed={statusFilter === "no_show"}
-          >
-            <span className="workspace-booking-signal__icon" aria-hidden="true">
+          </span>
+          <span className="ws-kpi-tile__value">{queueSummary.confirmedToday}</span>
+        </button>
+        <button
+          type="button"
+          className="ws-kpi-tile"
+          onClick={() => setStatusFilter("no_show")}
+          aria-pressed={statusFilter === "no_show"}
+        >
+          <span className="ws-kpi-tile__head">
+            <span className="ws-kpi-tile__label">No-shows to review</span>
+            <span className="ws-kpi-tile__icon" aria-hidden="true">
               <Users className="h-4 w-4" />
             </span>
-            <span>
-              <strong>{queueSummary.noShow}</strong>
-              <small>No-shows to review</small>
-            </span>
-          </button>
-        </div>
-
-        <nav className="workspace-booking-attention__routes" aria-label="Booking workflow context">
-          <span>Schedule context</span>
-          <Link to="/dashboard/calendar" search={{ connected: undefined }} preload="intent">
-            Calendar
-          </Link>
-          <Link to="/dashboard/staff-overrides" preload="intent">
-            Staff exceptions
-          </Link>
-        </nav>
+          </span>
+          <span className="ws-kpi-tile__value">{queueSummary.noShow}</span>
+        </button>
       </section>
+
+      <nav className="workspace-booking-attention__routes" aria-label="Booking workflow context">
+        <span>Schedule context</span>
+        <Link
+          to="/dashboard/calendar"
+          search={{ connected: undefined, tab: "calendar" }}
+          preload="intent"
+        >
+          Calendar
+        </Link>
+        <Link to="/dashboard/staff-overrides" preload="intent">
+          Staff exceptions
+        </Link>
+      </nav>
 
       <BookingOperationsSummary
         snapshot={operationsSnapshot}
@@ -854,7 +855,7 @@ function Bookings() {
         </div>
       </section>
 
-      <p id="booking-status-effect" className="workspace-booking-status-guidance">
+      <p id="booking-status-effect" className="sr-only">
         Only the permitted next lifecycle states are available. This workflow records an auditable,
         version-checked operation; it does not reschedule, send cancellation messaging, replay
         reminders, or trigger any provider action.
@@ -867,6 +868,14 @@ function Bookings() {
             <h2 id="booking-empty-title">No bookings yet</h2>
             <p>Your bookings will appear here as customers schedule with your business.</p>
           </div>
+          <Link
+            to="/dashboard/calendar"
+            search={{ connected: undefined, tab: "calendar" }}
+            preload="intent"
+            className="workspace-button workspace-button--secondary"
+          >
+            Plan availability
+          </Link>
         </section>
       )}
 
@@ -990,8 +999,8 @@ function Bookings() {
               <h2 id="day-schedule-title">By day</h2>
               <p>
                 {visibleDayGroups.reduce((count, [, items]) => count + items.length, 0)}{" "}
-                appointments across {visibleDayGroups.length}{" "}
-                {visibleDayGroups.length === 1 ? "day" : "days"}.
+                appointments · {visibleDayGroups.length}{" "}
+                {visibleDayGroups.length === 1 ? "day" : "days"}
               </p>
             </div>
             <button

@@ -93,10 +93,10 @@ function BillingPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
               Billing
             </p>
-            <h1 className="mt-2 font-display text-3xl">Your plan</h1>
+            <h1 className="mt-2 font-display text-3xl font-semibold">Your plan</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               Current plan: <strong>{(sub as any)?.plans?.name ?? "Free"}</strong>
               {sub?.status && <> · status {sub.status}</>}
@@ -106,15 +106,11 @@ function BillingPage() {
             type="button"
             onClick={openPortal}
             disabled={busy}
-            className="rounded-lg bg-foreground px-4 py-2.5 text-sm font-medium text-background disabled:opacity-50"
+            className="rounded-lg border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:border-foreground disabled:opacity-50"
           >
             {busy ? "Opening…" : "Manage billing"}
           </button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          The billing portal lets you update payment methods, view invoices, and cancel or change
-          your plan.
-        </p>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {plans?.map((p: any) => {
             const active = p.code === currentPlanCode;
@@ -123,15 +119,14 @@ function BillingPage() {
             return (
               <div
                 key={p.id}
-                className={`flex flex-col rounded-xl border p-5 ${active ? "border-foreground bg-card" : "border-border bg-card"}`}
+                className={`workspace-billing-plan flex flex-col rounded-xl border p-5 ${active ? "workspace-billing-plan--active" : "border-border bg-card"}`}
               >
-                <p className="text-xs uppercase text-muted-foreground">{p.code}</p>
                 <h3 className="mt-1 font-display text-xl">{p.name}</h3>
                 <p className="mt-2 text-2xl font-semibold">
                   ${(p.price_cents / 100).toFixed(0)}
                   <span className="text-sm font-normal text-muted-foreground">/mo</span>
                 </p>
-                <ul className="mt-4 space-y-1 text-xs text-muted-foreground">
+                <ul className="mt-4 space-y-1 text-sm text-muted-foreground">
                   <li>Bookings: {p.max_bookings_per_month ?? "Unlimited"}</li>
                   <li>Staff: {p.max_staff ?? "Unlimited"}</li>
                   {Object.entries(p.features ?? {}).map(([k, v]) => (
@@ -141,35 +136,29 @@ function BillingPage() {
                   ))}
                 </ul>
                 <div className="mt-auto pt-4">
-                  <button
-                    type="button"
-                    disabled={active || wasRequested || requesting === p.id}
-                    onClick={active || wasRequested ? undefined : () => void requestPlan(p)}
-                    className={`w-full rounded-md px-3 py-2 text-xs font-semibold ${
-                      active
-                        ? "bg-foreground text-background"
-                        : "border border-border bg-background text-foreground hover:border-foreground"
-                    } disabled:cursor-default`}
-                  >
-                    {active
-                      ? "Current plan"
-                      : wasRequested
-                        ? "Requested ✓"
-                        : requesting === p.id
-                          ? "Requesting…"
-                          : isEnterprise
-                            ? "Contact sales"
-                            : `Choose ${p.name}`}
-                  </button>
+                  {active ? (
+                    <span className="workspace-billing-plan__current">Current plan</span>
+                  ) : wasRequested ? (
+                    <span className="workspace-billing-plan__requested">Requested ✓</span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={requesting === p.id}
+                      onClick={() => void requestPlan(p)}
+                      className="workspace-billing-plan__action w-full rounded-md border border-border bg-background px-3 py-2 text-sm font-semibold text-foreground hover:border-foreground disabled:cursor-default"
+                    >
+                      {requesting === p.id
+                        ? "Requesting…"
+                        : isEnterprise
+                          ? "Contact sales"
+                          : `Choose ${p.name}`}
+                    </button>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Choosing a plan records a request with our team — no payment is taken here. Plan
-          changes are confirmed with you before they apply.
-        </p>
       </div>
     </DashboardShell>
   );
