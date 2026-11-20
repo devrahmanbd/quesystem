@@ -265,6 +265,12 @@ function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
  * vanishing: the sheet is the whole company day, not just the hours ahead.
  * Rows the conflict probe found carry an "Overlap" flag in place, beside
  * the action that reviews them.
+ *
+ * The sheet renders only once its query has resolved: while loading the
+ * caller shows the deck skeleton instead, so an empty rows array before
+ * resolution can never read as an empty day (the empty state with
+ * a 0 counter). The genuine empty state below is reachable only with
+ * resolved data and no schedule failure.
  */
 function RunSheet({
   rows,
@@ -728,14 +734,24 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         </>
       )}
 
-      <div className="mt-5">
-        <RunSheet
-          rows={deck?.runSheet ?? []}
-          sheetFailed={deck?.sheetFailed ?? false}
-          conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
-          onRetry={() => void refetch()}
-        />
-      </div>
+      {/* The run sheet is the schedule itself: while its query has not
+          resolved it must not render at all — an empty rows array before
+          resolution is not an empty day, and the DeckSkeleton above is the
+          loading surface (skeleton blocks sized to the final content).
+          Rendering the sheet here would flash "No work scheduled yet" with
+          a 0 counter above the real rows. When the deck query fails outright
+          (no deck payload) the sheet shows its own error state, never the
+          genuine empty state. */}
+      {!isLoading && (
+        <div className="mt-5">
+          <RunSheet
+            rows={deck?.runSheet ?? []}
+            sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}
+            conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
+            onRetry={() => void refetch()}
+          />
+        </div>
+      )}
 
       {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
         <TodayBreakdowns rows={deck.runSheet ?? []} />
