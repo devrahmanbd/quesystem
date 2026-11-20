@@ -11422,7 +11422,7 @@ mark.doc-mark {
   background: var(--qf-acid);
   color: var(--qf-ink);
   padding: 0.6rem 1rem;
-  font-family: var(--que-font-mono);
+  font-family: inherit;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -27913,7 +27913,7 @@ mark.doc-mark {
 }
 .workspace-momentum-signal {
   border-color: color-mix(in srgb, var(--ws-border) 88%, var(--ws-live) 12%);
-  font-family: var(--ws-font-mono);
+  font-family: inherit;
   font-size: 0.6875rem;
 }
 .workspace-panel--schedule {

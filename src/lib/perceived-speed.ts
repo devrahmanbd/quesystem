@@ -103,26 +103,26 @@ export const NONCRITICAL_HEAD_TOKENS = [
  * tenant, and account surfaces may scope roles differently, but they resolve
  * through these same self-hosted families.
  */
-export const EARLY_TYPE_FONT_FAMILIES = [
-  "Sora",
-  "Manrope",
-  "JetBrains Mono",
-] as const;
+export const EARLY_TYPE_FONT_FAMILIES = ["Sora", "Manrope", "JetBrains Mono"] as const;
 
 /**
- * The sanctioned first-viewport preload set: the four self-hosted font weights
- * (Sora 600, Manrope 400/600, JetBrains Mono 500). The QUE mark is inline SVG,
- * so preloading `/que-logo.svg` creates an unused-resource warning without
- * improving first paint.
+ * The sanctioned first-viewport preload set: the three self-hosted font
+ * weights (Sora 600, Manrope 400/600). JetBrains Mono 500 was removed in
+ * the Phase C follow-up (perf): its only first-viewport consumers were the
+ * visually-hidden skip link and the home hero's demo pill, both now on the
+ * UI face — preloading it spent ~112 kB of first-paint bandwidth on a font
+ * no visible first-viewport text uses. The @font-face rules stay, so pages
+ * that genuinely render mono (compare table, editor) still fetch it on
+ * demand. The QUE mark is inline SVG, so preloading `/que-logo.svg`
+ * creates an unused-resource warning without improving first paint.
  * `computePreloadLinks()` in `public-seo.ts` computes this exact set; the
  * audit asserts every link preload on the root head is one of these.
  */
-export const MAX_FIRST_VIEWPORT_PRELOADS = 4;
+export const MAX_FIRST_VIEWPORT_PRELOADS = 3;
 export const FIRST_VIEWPORT_PRELOAD_SET = [
   "/fonts/sora-600.ttf",
   "/fonts/manrope-400.ttf",
   "/fonts/manrope-600.ttf",
-  "/fonts/jetbrains-mono-500.ttf",
 ] as const;
 
 /* ---------------------------------------------------------------------------
@@ -159,11 +159,16 @@ export const HEAVY_ADMIN_PANELS = [
 ] as const;
 
 /**
- * The icon map loads every HugeIcons glyph through a dynamic `import()` —
- * the first screen never pays for icons it does not render. This marker is
- * what the audit asserts inside `src/components/icon.tsx`.
+ * The icon map loads every HugeIcons glyph through a STATIC import
+ * (`src/components/icon.tsx`). Phase C follow-up (perf): the old dynamic
+ * `import()` map fired one HTTP request per glyph (~104 chunks, ~17 s of
+ * icon traffic on a 150 ms-RTT link — the dominant cost of every first
+ * paint) while buying no bytes, because the old eager preload already
+ * imported every glyph on every page. Static imports collapse the glyphs
+ * into the shared chunk and render synchronously on first paint. This
+ * marker is what the audit asserts inside `src/components/icon.tsx`.
  */
-export const PERCEIVED_ICON_LAZY_MARKER = "@hugeicons/core-free-icons";
+export const PERCEIVED_ICON_STATIC_MARKER = "@hugeicons/core-free-icons";
 
 /* ---------------------------------------------------------------------------
  * 4. Intent preloading — likely next routes only.
