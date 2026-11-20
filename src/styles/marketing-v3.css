@@ -573,6 +573,36 @@ body {
   min-height: 0;
 }
 
+/* The Schedule card's ruled background is the clip the live check kept
+   seeing — measured, not guessed. The panel's repeating-linear-gradient
+   draws one rule every 4.15rem (66.4px); at 1440 the 132.8px rule crosses
+   the first row's "Confirmed" badge (116.4-144.4px from the card top) and
+   the 199.2px rule crosses the second row's badge the same way, so the
+   badges read as sliced mid-row — while every descendant rect sits 25px
+   inside the card edge (no geometric overflow at 1025-1919, real or
+   fallback fonts). The demo is an illustration, so its Schedule panel
+   takes a flat paper surface; the product dashboard keeps its ruled paper.
+   The !important beats the layered .que-workspace !important backgrounds;
+   the (0,3,0) selector beats their (0,2,0). */
+.mkt-demo.que-workspace .workspace-panel--schedule {
+  background-image: none !important;
+  background-color: var(--dr-workspace-paper, #fffefa) !important;
+}
+
+/* The run-sheet row is one flex line whose right cluster (status badge +
+   action) must never be clipped by the card's overflow:hidden. The flex
+   middle shrinks, so nothing overflows at measured widths — but the row's
+   -0.4rem inline margin pulls the cluster toward the card edge, and any
+   wider font or narrower width would clip instead of reflow. In the demo
+   the row wraps at every width (the wrap engages only when the row cannot
+   fit, so the single-row design is unchanged at measured widths) and keeps
+   the panel's full padding, so the badges sit a full padding from the card
+   edge instead of 18.6px inside it. */
+.mkt-demo .workspace-run-sheet-row {
+  flex-wrap: wrap;
+  margin-inline: 0;
+}
+
 /* The panel header's 48px accent tick (::after) reads as a cropped artifact
    in the demonstration's narrower panel; removing it lets the row counter
    sit at the header's right edge, as the panel's structure intends. */
@@ -589,7 +619,9 @@ body {
    the run-sheet "On track" / "Review booking" actions sit at that same
    edge). Let the demo wrap and stack in this band only — the wrap engages
    only when the row cannot fit, so wider viewports keep the single-row
-   design, and the ≤1024px single-column rule below still applies. */
+   design, and the ≤1024px single-column rule below still applies. (The
+   run-sheet row wrap itself is now global for the demo — see above — so
+   the band keeps only the workline wrap and the atlas stack.) */
 @media (min-width: 1025px) and (max-width: 1200px) {
   .mkt-slot--demo {
     padding: 16px;
@@ -605,10 +637,6 @@ body {
 
   .mkt-demo .workspace-deck__atlas {
     grid-template-columns: 1fr;
-  }
-
-  .mkt-demo .workspace-run-sheet-row {
-    flex-wrap: wrap;
   }
 }
 
