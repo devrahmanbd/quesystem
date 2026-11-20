@@ -1,10 +1,18 @@
 /**
  * Booking operations visibility — P1 read-only facade.
  *
- * This endpoint deliberately returns only tenant-scoped aggregates and a
- * bounded, identity-free lifecycle signal. It never returns booking ids,
- * customer data, reminder delivery targets, provider details, task content,
- * task references, or controls that change operational state.
+ * This endpoint returns only tenant-scoped aggregates and a bounded
+ * lifecycle signal. It never returns booking ids, reminder delivery
+ * targets, provider details, task content, task references, or controls
+ * that change operational state.
+ *
+ * Phase C: the lifecycle signal names the customer and service of each
+ * recent event. The surface is owner-only (see
+ * resolveBookingOperationsCompanyId), and the same owner already sees
+ * customer names in the bookings table on the same page — naming the
+ * rows only makes identical-looking events distinguishable (two
+ * cancellations in the same minute rendered as the same row twice).
+ * Reminder and follow-up sections stay aggregate-only.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
@@ -36,7 +44,12 @@ export interface BookingOperationsSnapshot {
   lifecycle: {
     status: BookingOperationsSectionStatus;
     unavailableReason: string | null;
-    recent: Array<{ occurredAt: string; status: LifecycleStatus }>;
+    recent: Array<{
+      occurredAt: string;
+      status: LifecycleStatus;
+      customerName: string | null;
+      serviceName: string | null;
+    }>;
   };
   reminders: {
     status: BookingOperationsSectionStatus;
@@ -179,20 +192,32 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
     try {
       const { data, error } = await supabase
         .from("bookings")
-        .select("status, updated_at")
+        .select("status, updated_at, customer_name, service:services(name)")
         .eq("company_id", companyId)
         .order("updated_at", { ascending: false })
         .limit(BOOKING_OPERATIONS_LIFECYCLE_LIMIT);
       if (error) throw error;
       snapshot.lifecycle.recent = Array.isArray(data)
         ? data
-            .map((row: Record<string, unknown>) => ({
-              occurredAt: typeof row.updated_at === "string" ? row.updated_at : "",
-              status: row.status,
-            }))
+            .map((row: Record<string, unknown>) => {
+              const service = row.service as { name?: string | null } | null;
+              return {
+                occurredAt: typeof row.updated_at === "string" ? row.updated_at : "",
+                status: row.status,
+                customerName:
+                  typeof row.customer_name === "string" ? row.customer_name : null,
+                serviceName: service?.name ?? null,
+              };
+            })
             .filter(
-              (row): row is { occurredAt: string; status: LifecycleStatus } =>
-                row.occurredAt.length > 0 && isLifecycleStatus(row.status),
+              (
+                row,
+              ): row is {
+                occurredAt: string;
+                status: LifecycleStatus;
+                customerName: string | null;
+                serviceName: string | null;
+              } => row.occurredAt.length > 0 && isLifecycleStatus(row.status),
             )
             .slice(0, BOOKING_OPERATIONS_LIFECYCLE_LIMIT)
         : [];
