@@ -2291,6 +2291,35 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   background: var(--ds-soft);
 }
 
+/* 6.1.0 fix-up (F1): the row opens the appointment detail drawer, so it
+ * reads as interactive — pointer cursor on hover. The Review action is
+ * now a real <button>, not a span: button reset (the base layer styles
+ * the class as small uppercase mono text) plus a visible focus outline
+ * and a hover underline, so it is recognisably a control. */
+.que-workspace .workspace-run-sheet-row--clickable {
+  cursor: pointer;
+}
+
+.que-workspace button.workspace-run-sheet-row__action {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0.375rem 0.25rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.que-workspace button.workspace-run-sheet-row__action:hover {
+  text-decoration: underline;
+}
+
+.que-workspace button.workspace-run-sheet-row__action:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
 /* --- Content entry: one flowing footer sentence, no section, no card.
  * Follow-up-6: the two-column flex row (sentence left, link right) read as
  * a mini-section, which is what felt unfinished. The sentence and the link
@@ -2619,8 +2648,12 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 /* --- Day summary: one compact line of real day-scoped counts. Flex items
- * with a gap; the separator is a pseudo-element on the following segment,
- * so it can never dangle at a line break. Counts are mono. --- */
+ * with a gap; the separator is a ::after pseudo-element on the preceding
+ * segment, so it travels with the segment it follows and reads as a
+ * continuation when the line wraps — a wrapped line never starts with
+ * a dangling separator. (The old ::before on the following segment did
+ * dangle: on a 375px wrap the separator opened the wrapped line.)
+ * Counts are mono. --- */
 .que-workspace .today-summary-line {
   display: flex;
   flex-wrap: wrap;
@@ -2632,9 +2665,9 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   font-size: 0.9375rem;
 }
 
-.que-workspace .today-summary-line__segment + .today-summary-line__segment::before {
+.que-workspace .today-summary-line__segment:not(:last-child)::after {
   content: "·";
-  margin-right: 0.75rem;
+  margin-left: 0.75rem;
   color: var(--ds-muted);
 }
 
@@ -2761,4 +2794,158 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .today-attention__action:hover {
   text-decoration: underline;
+}
+
+/* ==========================================================================
+ * 6.1.0 fix-up (F1) — Appointment detail drawer (Today row detail, plan section 4).
+ *
+ * The drawer is a Radix Sheet portal, so these rules are intentionally NOT
+ * scoped under .que-workspace; the sheet only exists on dashboard routes.
+ * Colours come from the --que-* contract tokens on :root (brand.ts 2.1.0),
+ * never a new palette. The sheet is a right-side panel on desktop and
+ * full-width on phones; everything inside wraps, so nothing overflows at
+ * 375px. Buttons are 44px targets.
+ * ========================================================================== */
+.workspace-appointment-drawer {
+  font-family: var(--que-font-body);
+  box-sizing: border-box;
+}
+
+.workspace-appointment-drawer__title {
+  font-family: var(--que-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--que-ink);
+  overflow-wrap: anywhere;
+}
+
+.workspace-appointment-drawer__ref {
+  font-family: var(--que-font-mono);
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+}
+
+.workspace-appointment-drawer__details {
+  margin: 1.25rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--que-hairline);
+  padding-top: 1.25rem;
+}
+
+.workspace-appointment-drawer__details > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.workspace-appointment-drawer__details dt {
+  color: var(--que-ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__details dd {
+  margin: 0;
+  color: var(--que-ink);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.workspace-appointment-drawer__actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.workspace-appointment-drawer__actions .workspace-button,
+.workspace-appointment-drawer__actions .workspace-cancel-button {
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
+.workspace-appointment-drawer__cancel {
+  border-top: 1px solid var(--que-hairline);
+  padding-top: 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.workspace-appointment-drawer__cancel-title {
+  margin: 0;
+  color: var(--que-ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__cancel-copy {
+  margin: 0;
+  color: var(--que-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.workspace-appointment-drawer__reason-label {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--que-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__reason {
+  min-height: 6rem;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--que-border-strong);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+  padding: 0.625rem 0.75rem;
+  color: var(--que-ink);
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.workspace-appointment-drawer__reason:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: 2px;
+}
+
+.workspace-appointment-drawer__hint {
+  margin: 0;
+  color: var(--que-ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.workspace-appointment-drawer__cancel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.workspace-appointment-drawer__note {
+  margin: 0;
+  color: var(--que-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.workspace-appointment-drawer__footer {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--que-hairline);
+  padding-top: 1.25rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.workspace-appointment-drawer__footer .workspace-button {
+  min-height: 2.75rem;
 }
