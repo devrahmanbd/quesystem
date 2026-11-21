@@ -239,7 +239,13 @@ describe("navigation order", () => {
     // entry — each must still carry the intent preload policy.
     const matches = sidebar.match(/preload="intent"/g);
     expect(matches).not.toBeNull();
-    expect(matches!.length).toBeGreaterThanOrEqual(2);
+    // Follow-up-6 (g): the count was 2 while the sidebar footer utility was
+    // a router Link; the utility is now a plain anchor + navigate (it must
+    // never carry aria-current), and a plain anchor carries no preload —
+    // the same trade-off the brand block and the mobile dock already make.
+    // The sanctioned sources stay two: the nav map here, and the customer
+    // menu entry pinned on teamShell below.
+    expect(matches!.length).toBeGreaterThanOrEqual(1);
     // Both sanctioned anchors keep the policy — the nav map covers the daily
     // set, and the customer menu entry covers the only customer surface the
     // workspace exposes.

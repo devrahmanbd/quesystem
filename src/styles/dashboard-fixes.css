@@ -2418,3 +2418,60 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   color: var(--ds-muted);
   font-size: 0.875rem;
 }
+
+/* --- Follow-up-6 (a): one canonical workspace identity. The sidebar
+ * identity block (logo + company name + mode label, the home link) is the
+ * canonical identity on desktop, where the 232px rail is visible — the
+ * topbar "Acme Studio · Manage workspace" meta repeats it verbatim and is
+ * not a control, so it hides at the desktop breakpoint (min-width: 1024px,
+ * the same breakpoint the rail appears at: the mobile trigger and dock are
+ * lg:hidden). Below that breakpoint the rail is hidden behind the hamburger
+ * and the topbar meta stays: there it is the only persistent identity, not
+ * a duplicate. The PersonaSwitcher trigger ("Manage Acme Studio") is NOT
+ * part of this de-duplication — it is a functional persona switcher
+ * (manage <> customer) whose label names the active persona; removing it
+ * would break switching for dual-persona accounts. Book and Account are
+ * untouched. A Tailwind lg:hidden class cannot do this: the theme layers
+ * set display: grid on .workspace-topbar__context with higher specificity,
+ * so the rule lives here in the last-loaded fixes layer. --- */
+@media (min-width: 1024px) {
+  .que-workspace .workspace-topbar__context {
+    display: none;
+  }
+}
+
+/* --- Follow-up-6 (g): the sidebar footer utility ("Workspace settings" /
+ * "My appointments") must never carry the active tint. Root cause is NOT
+ * route matching — on /dashboard the utility is inactive (it points at
+ * /dashboard/profile) yet still looked active, because the last-loaded
+ * theme layer in src/styles.css (~line 34602) paints it with a solid pale
+ * fill (background: #f5f7fb, border-color: transparent), visually the same
+ * family as the active route's soft accent tint. The fixes layer restores
+ * the unfilled treatment: transparent background, hairline border — the
+ * same quiet treatment as an inactive nav row — so only the row the route
+ * actually selects ever carries a tint. Hover/focus feedback is
+ * re-declared here because the unscoped base :hover rule and this rule tie
+ * on specificity and the later file would otherwise win even on hover.
+ * The sheet variant is a Radix portal outside .que-workspace, so it gets
+ * its own unscoped rule with the same treatment. --- */
+.que-workspace .workspace-sidebar-v2__utility {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--ws-border) 80%, transparent);
+}
+
+.que-workspace .workspace-sidebar-v2__utility:hover,
+.que-workspace .workspace-sidebar-v2__utility:focus-visible {
+  border-color: var(--ws-action);
+  background: var(--ws-action-soft);
+}
+
+.workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--ws-border) 80%, transparent);
+}
+
+.workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility:hover,
+.workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility:focus-visible {
+  border-color: var(--ws-action);
+  background: var(--ws-action-soft);
+}
