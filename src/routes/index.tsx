@@ -260,7 +260,6 @@ function HomeRoute() {
                                 <span className="workspace-status workspace-status--info">
                                   Confirmed
                                 </span>
-                                <span className="workspace-run-sheet-row__action">On track</span>
                               </div>
                             </li>
                             <li className="workspace-run-sheet-row">
