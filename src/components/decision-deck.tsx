@@ -595,8 +595,14 @@ function DailyActions() {
  * A single permission-aware content entry, deliberately not a second set of
  * dashboard counters. This is navigation only: route authority and every
  * feature's release gate remain enforced by their existing destination.
- * Follow-up-5: a quiet footer line (small muted text + text link), not a
- * card — content is not today's work, so it must not compete with it.
+ * Follow-up-6: one flowing footer sentence, not a section. No content data
+ * exists to give it substance — this entry receives no props, the Today
+ * page's only query is the decision deck, and the deck wire payload
+ * (DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS) carries booking/schedule fields
+ * only: no post/page/form counts, no latest item. The /dashboard/content
+ * route itself loads no counts either (a static permission-filtered
+ * launchpad). Adding a count would be a new data contract on the Today
+ * page, so the entry stays a quiet footer line with the link inline.
  */
 function ContentOperationsEntry() {
   const { hasAny, loading } = usePermissions();
@@ -612,15 +618,16 @@ function ContentOperationsEntry() {
   if (loading || !canOpenContent) return null;
 
   return (
-    <section className="workspace-content-entry" aria-label="Content operations">
-      <p className="workspace-content-entry__text">
+    <p className="workspace-content-entry">
+      <span className="workspace-content-entry__text">
         Posts, pages, forms, and booking touchpoints
-      </p>
+      </span>
+      {" — "}
       <Link to="/dashboard/content" preload="intent" className="workspace-content-entry__action">
         Open content
         <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
       </Link>
-    </section>
+    </p>
   );
 }
 
