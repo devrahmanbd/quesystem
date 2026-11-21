@@ -2275,28 +2275,32 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   opacity: 0.8;
 }
 
-/* --- Content entry: quiet footer line, no card, no eyebrow heading. --- */
+/* --- Content entry: one flowing footer sentence, no section, no card.
+ * Follow-up-6: the two-column flex row (sentence left, link right) read as
+ * a mini-section, which is what felt unfinished. The sentence and the link
+ * now flow as one line, with a hairline above so it reads as the page
+ * footnote. No content data exists in the deck payload, so nothing is
+ * invented here. --- */
 .que-workspace .workspace-content-entry {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 1.25rem;
+  margin: 1.25rem 0 0;
   border: 0;
+  border-top: 1px solid var(--ds-line);
   background: transparent;
   box-shadow: none;
-  padding: 0;
-}
-
-.que-workspace .workspace-content-entry__text {
-  min-width: 0;
-  flex: 1;
-  margin: 0;
+  padding: 0.75rem 0 0;
   color: var(--ds-muted);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 
+.que-workspace .workspace-content-entry__text {
+  color: var(--ds-muted);
+}
+
 .que-workspace .workspace-content-entry__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   min-height: 0;
   background: transparent;
   box-shadow: none;
