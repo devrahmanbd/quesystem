@@ -2298,6 +2298,12 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
  * footnote. No content data exists in the deck payload, so nothing is
  * invented here. --- */
 .que-workspace .workspace-content-entry {
+  /* Follow-up-6 fix: the base layer (src/styles.css) sets display: grid
+   * with `auto minmax(0, 1fr) auto` on this class. The first column sizes
+   * to the sentence's max-content, so at 375px the link column was pushed
+   * past the viewport (right edge 416px, link clipped to "Open co"). A
+   * footer sentence is normal inline text: block lets it wrap. */
+  display: block;
   margin: 1.25rem 0 0;
   border: 0;
   border-top: 1px solid var(--ds-line);
