@@ -39,6 +39,7 @@ import {
   isMetricNameForbidden,
   isValidDecisionActionPath,
   momentumFrom,
+  nextSafeActionFor,
   sortRunSheetChronologically,
   shortBookingReference,
   validateDecisionInput,
@@ -375,13 +376,13 @@ describe("run sheet", () => {
     // name (never fabricated; "Customer booking" only when the booking has
     // no name). Follow-up-5 iteration 2: the muted line leads with service
     // . duration . staff and the short reference trails in its own muted
-    // span — the same first-8 form the bookings page shows, never leading.
+    // span — the same first-6 form the bookings page shows, never leading.
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain('{row.customerName || "Customer booking"}');
     expect(component).toContain("shortBookingReference(row.id)");
     expect(component).toContain("workspace-run-sheet-row__ref");
     // shortBookingReference already carries the "#" — the span must not
-    // add a second one (v1 of this iteration rendered "##f3dedd7a").
+    // add a second one (v1 of this iteration rendered "##f3dedd").
     expect(component).not.toContain("#{shortBookingReference(row.id)}");
     const partsStart = component.indexOf("const metaParts = [");
     expect(partsStart).toBeGreaterThan(-1);
@@ -397,16 +398,17 @@ describe("run sheet", () => {
  * --------------------------------------------------------------------------- */
 
 describe("follow-up-2 today rows", () => {
-  it("shortBookingReference is the first 8 of the booking id, the bookings-page form", () => {
-    expect(shortBookingReference("f3dedd7a-1234-5678-9abc-def012345678")).toBe("#f3dedd7a");
-    expect(shortBookingReference("80b1fd56")).toBe("#80b1fd56");
+  it("shortBookingReference is the first 6 of the booking id, the bookings-page form", () => {
+    expect(shortBookingReference("f3dedd7a-1234-5678-9abc-def012345678")).toBe("#f3dedd");
+    expect(shortBookingReference("80b1fd56")).toBe("#80b1fd");
   });
 
   it("a past done row carries no action control — done is a state, not a button", () => {
     const component = read("src/components/decision-deck.tsx");
     expect(component).not.toContain('{isDone ? "Done"');
-    // The action slot renders only for rows that are not done.
-    expect(component).toContain("{!isDone && (");
+    // The action slot renders only for rows that are not done AND have a
+    // real action (follow-up-6: confirmed rows carry no "On track" label).
+    expect(component).toContain("{!isDone && safeAction !== null && (");
   });
 
   it("the Today header carries no 'Updated' freshness pill", () => {
@@ -928,5 +930,84 @@ describe("follow-up-5 iteration 2", () => {
     expect(block).toContain("flex-wrap: wrap");
     expect(block).toContain("flex-basis: 100%");
     expect(block).toContain("justify-content: flex-start");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 16. Follow-up-6 (Worker B, schedule rows) — drop the redundant
+ *     "On track" label, shorten the technical-looking refs, neutral hover,
+ *     and a meta that can never dangle a separator at a line break.
+ * --------------------------------------------------------------------------- */
+
+describe("follow-up-6 schedule rows", () => {
+  const confirmedRow = {
+    id: "f3dedd7a-1234-5678-9abc-def012345678",
+    customerName: "Amara Diallo",
+    scheduledAt: "2026-11-21T16:00:00.000Z",
+    status: "confirmed" as const,
+    serviceName: "Consultation",
+    durationMinutes: 30,
+    staffDisplayName: "Staff A",
+  };
+
+  it("nextSafeActionFor returns null for confirmed rows, review for pending", () => {
+    // Derivation: the run sheet carries only pending + confirmed rows, so
+    // "On track" beside every CONFIRMED pill restated the status.
+    expect(nextSafeActionFor(confirmedRow)).toBeNull();
+    expect(nextSafeActionFor({ ...confirmedRow, status: "pending" })).toBe(
+      "Review booking",
+    );
+  });
+
+  it("no 'On track' label remains in the run-sheet code path", () => {
+    // codeOnly strips comments and lowercases, so the probes are lowercase.
+    const lib = codeOnly(read("src/lib/decision-deck.ts"));
+    const component = codeOnly(read("src/components/decision-deck.tsx"));
+    expect(lib).not.toContain("on track");
+    expect(component).not.toContain("on track");
+    expect(component).toContain("safeaction !== null");
+  });
+
+  it("the short reference is the first 6 of the id at every render site", () => {
+    expect(shortBookingReference("f3dedd7a-1234-5678-9abc-def012345678")).toBe("#f3dedd");
+    const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
+    expect(bookings).toContain("slice(0, 6)");
+    // The public confirmation page shows the same form the owner sees.
+    const book = read("src/routes/u.$slug.book.tsx");
+    expect(book).toContain("confirmation.id.slice(0, 6)");
+    // Search still indexes the first 8, so an older 8-char reference
+    // (and the new 6-char one, a substring of it) still matches.
+    expect(bookings).toContain("booking.id.slice(0, 8)");
+  });
+
+  it("the run-sheet hover is the neutral --ds-soft wash, not a live tint", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const start = css.indexOf(".que-workspace .workspace-run-sheet-row:hover {");
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf("}", start));
+    expect(rule).toContain("background: var(--ds-soft)");
+    expect(rule).not.toContain("--ws-live-soft");
+  });
+
+  it("the meta is flex items with a gap and no literal separator between items", () => {
+    const component = read("src/components/decision-deck.tsx");
+    const metaStart = component.indexOf('className="workspace-run-sheet-row__meta"');
+    expect(metaStart).toBeGreaterThan(-1);
+    const metaBlock = component.slice(metaStart, component.indexOf("</p>", metaStart));
+    expect(metaBlock).not.toContain('join(" · ")');
+    // The old construction built the line by joining parts and appending
+    // a trailing separator; the flex items carry no separator at all.
+    expect(metaBlock).not.toContain("metaParts.join");
+    expect(metaBlock).toContain("workspace-run-sheet-row__meta-item");
+    // The staff+ref group still stays together inside nowrap; its
+    // internal " · " can never straddle a break.
+    expect(metaBlock).toContain('whiteSpace: "nowrap"');
+    const css = read("src/styles/dashboard-fixes.css");
+    const cssStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__meta {");
+    expect(cssStart).toBeGreaterThan(-1);
+    const rule = css.slice(cssStart, css.indexOf("}", cssStart));
+    expect(rule).toContain("display: flex");
+    expect(rule).toContain("flex-wrap: wrap");
+    expect(rule).toContain("column-gap: 0.5rem");
   });
 });

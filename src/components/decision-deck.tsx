@@ -392,6 +392,10 @@ function RunSheet({
             const isDone =
               isPast && (row.status === "confirmed" || row.status === "completed");
             const isConflict = conflictIds.has(row.id);
+            // Follow-up-6 (b): the action slot renders only when there is
+            // a real action. nextSafeActionFor returns null for confirmed
+            // rows — "On track" restated the CONFIRMED pill on every row.
+            const safeAction = nextSafeActionFor(row);
             // Follow-up-5 iteration 2: the meta leads with the useful
             // facts (service . duration . staff); the short reference
             // trails in its own muted span — it distinguishes
@@ -418,22 +422,40 @@ function RunSheet({
                     {row.customerName || "Customer booking"}
                   </p>
                   <p className="workspace-run-sheet-row__meta">
-                    {metaParts.length > 0 ? `${metaParts.join(" · ")} · ` : ""}
+                    {/* Follow-up-6 (h): the meta is flex items with a gap
+                      * and NO literal " · " separators between items, so a
+                      * separator can never dangle at a line break. The
+                      * follow-up-5 iteration-3 symptom was the ref wrapping
+                      * alone ("Staff A ·" / "#f3dedd7a"); iteration 3 fixed
+                      * it with a nowrap group, but the separator before that
+                      * group then dangled at the end of line 1 on 375px
+                      * ("Consultation · 30 min ·"). Items wrap cleanly now;
+                      * the only " · " left lives inside the nowrap
+                      * staff+ref group, where it can never straddle a break. */}
+                    {metaParts.map((part) => (
+                      <span key={part} className="workspace-run-sheet-row__meta-item">
+                        {part}
+                      </span>
+                    ))}
                     {row.staffDisplayName ? (
                       // Follow-up-5 iteration 3: staff + ref stay together.
                       // On a 375px screen the ref wrapped alone onto a second
-                      // line ("Staff A ·" / "#f3dedd7a"); the nowrap group
-                      // keeps "Staff A · #f3dedd7a" intact. Desktop output is
-                      // unchanged: "Consultation · 30 min · Staff A · #f3dedd7a".
-                      <span style={{ whiteSpace: "nowrap" }}>
+                      // line ("Staff A ·" / "#f3dedd"); the nowrap group
+                      // keeps "Staff A · #f3dedd" intact.
+                      <span
+                        className="workspace-run-sheet-row__meta-item"
+                        style={{ whiteSpace: "nowrap" }}
+                      >
                         {`${row.staffDisplayName} · `}
                         <span className="workspace-run-sheet-row__ref">
                           {shortBookingReference(row.id)}
                         </span>
                       </span>
                     ) : (
-                      <span className="workspace-run-sheet-row__ref">
-                        {shortBookingReference(row.id)}
+                      <span className="workspace-run-sheet-row__meta-item">
+                        <span className="workspace-run-sheet-row__ref">
+                          {shortBookingReference(row.id)}
+                        </span>
                       </span>
                     )}
                   </p>
@@ -443,9 +465,9 @@ function RunSheet({
                     <span className="workspace-status workspace-status--attention">Overlap</span>
                   )}
                   <span className={statusTone}>{statusLabel}</span>
-                  {!isDone && (
+                  {!isDone && safeAction !== null && (
                     <span className="workspace-run-sheet-row__action">
-                      {nextSafeActionFor(row)}
+                      {safeAction}
                     </span>
                   )}
                 </div>
