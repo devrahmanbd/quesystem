@@ -379,4 +379,24 @@ describe("dashboard UI fixes", () => {
     );
     expect(unknown).toEqual([]);
   });
+
+  it("the staff queue rows keep their time in-flow below 1023px: no negative-margin bleed past the route-content clip (step 2)", () => {
+    // Root cause, pinned so a re-layering cannot silently reintroduce it:
+    // the base layer bleeds every run-sheet row margin-inline -0.4rem,
+    // and below 1023px .workspace-route-content has overflow-x: clip.
+    // The staff queue sits flush against that clip, so the bleed cut the
+    // first ~6px of the time ("3:00 PM" painted as ":00 PM") while
+    // scrollWidth stayed equal to innerWidth. Owner rows are inset by
+    // their schedule panel and keep the bleed; only the staff queue rows
+    // are neutralised, at the clip's own breakpoint, so desktop is
+    // untouched.
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(
+      "@media (max-width: 1023px) {\n" +
+        "  .que-workspace .flow-view-root .workspace-flow-queue-row {\n" +
+        "    margin-inline: 0;\n" +
+        "  }\n" +
+        "}",
+    );
+  });
 });
