@@ -108,30 +108,26 @@ const runSheet: DecisionRunSheetRow[] = [
   },
 ];
 
-const tomorrowRows: DecisionRunSheetRow[] = [
-  {
-    id: "00000000-0000-4000-8000-000000000004",
-    customerName: "Preview customer D",
-    scheduledAt: inHours(26),
-    status: "confirmed",
-    serviceName: "Strategy session",
-    durationMinutes: 45,
-    staffDisplayName: "Scheduling team",
-  },
-];
-
 export const LOCAL_VISUAL_DECISION_DECK = {
   companyName: "Atlas Preview Workspace",
+  companySlug: "atlas-preview",
   companyTimezone: "UTC",
+  // The fixture is a UTC specimen of today: the viewed day is the current
+  // UTC calendar date and the sheet rows are in-hours offsets from now.
+  viewedDay: new Date().toISOString().slice(0, 10),
+  isToday: true,
   priority: "awaiting-confirmation" as const,
   awaitingCount: 1,
+  oldestPendingAt: inHours(-2),
   hasConflict: false,
   conflictRows: [],
   isEmpty: false,
-  upcomingCount: 3,
-  tomorrowCount: 1,
-  tomorrowRows,
-  tomorrowFailed: false,
+  appointmentsCount: 3,
+  releasedCount: 0,
+  cancelledRows: [],
+  waitingCount: 0,
+  waitingRows: [],
+  hasAnyBookings: true,
   nextConfirmedAt: runSheet[1].scheduledAt,
   runSheet,
   partial: false,

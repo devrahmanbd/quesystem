@@ -17,9 +17,12 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  addCompanyDays,
   companyDayBounds,
+  companyDayBoundsForDate,
   DEFAULT_OVERLAP_DURATION_MINUTES,
   findOverlappingCandidates,
+  isTodayInCompanyTimezone,
   type OverlapCandidate,
 } from "@/lib/decision-deck";
 
@@ -193,5 +196,96 @@ describe("findOverlappingCandidates", () => {
     expect(
       findOverlappingCandidates([candidate("a", "2026-11-21T10:00:00Z", "staff-a")]),
     ).toEqual([]);
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Step 2 — the viewed day: companyDayBoundsForDate, addCompanyDays, and
+ * isTodayInCompanyTimezone. The server resolves the deck for the day the
+ * date navigation selects; these helpers are the pure core of that.
+ * --------------------------------------------------------------------------- */
+
+describe("companyDayBoundsForDate", () => {
+  it("bounds the viewed UTC day", () => {
+    expect(companyDayBoundsForDate("UTC", "2026-11-21")).toEqual({
+      startIso: "2026-11-21T00:00:00.000Z",
+      endIso: "2026-11-22T00:00:00.000Z",
+      timezone: "UTC",
+    });
+  });
+
+  it("bounds the viewed day in America/Toronto (UTC-5 in November)", () => {
+    expect(companyDayBoundsForDate("America/Toronto", "2026-11-21")).toEqual({
+      startIso: "2026-11-21T05:00:00.000Z",
+      endIso: "2026-11-22T05:00:00.000Z",
+      timezone: "America/Toronto",
+    });
+  });
+
+  it("bounds the viewed day in Asia/Dhaka (UTC+6, no DST)", () => {
+    expect(companyDayBoundsForDate("Asia/Dhaka", "2026-11-21")).toEqual({
+      startIso: "2026-11-20T18:00:00.000Z",
+      endIso: "2026-11-21T18:00:00.000Z",
+      timezone: "Asia/Dhaka",
+    });
+  });
+
+  it("falls back to the current company day on an invalid date, never throws", () => {
+    const fallback = companyDayBoundsForDate("UTC", "not-a-day");
+    expect(fallback.timezone).toBe("UTC");
+    expect(Date.parse(fallback.startIso)).toBeLessThan(Date.parse(fallback.endIso));
+  });
+
+  it("agrees with companyDayBounds for the current company day", () => {
+    const now = new Date("2026-11-20T19:15:00Z");
+    const byDate = companyDayBoundsForDate("UTC", "2026-11-20");
+    const byNow = companyDayBounds("UTC", now);
+    expect(byDate.startIso).toBe(byNow.startIso);
+    expect(byDate.endIso).toBe(byNow.endIso);
+  });
+});
+
+describe("addCompanyDays", () => {
+  it("steps whole calendar days, including across months and leap days", () => {
+    expect(addCompanyDays("2026-11-21", 1)).toBe("2026-11-22");
+    expect(addCompanyDays("2026-11-21", -1)).toBe("2026-11-20");
+    expect(addCompanyDays("2026-10-31", 1)).toBe("2026-11-01");
+    expect(addCompanyDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addCompanyDays("2024-02-28", 1)).toBe("2024-02-29");
+    expect(addCompanyDays("2026-11-21", 0)).toBe("2026-11-21");
+  });
+
+  it("returns an invalid input unchanged, never throws", () => {
+    expect(addCompanyDays("not-a-day", 1)).toBe("not-a-day");
+  });
+});
+
+describe("isTodayInCompanyTimezone", () => {
+  it("compares in the company timezone, not the viewer's", () => {
+    // 2026-11-21T02:00Z is still Nov 20 in Toronto (UTC-5). The third
+    // argument is a Date — the helper falls back to "now" for anything else.
+    expect(
+      isTodayInCompanyTimezone(
+        "America/Toronto",
+        "2026-11-20",
+        new Date("2026-11-21T02:00:00.000Z"),
+      ),
+    ).toBe(true);
+    expect(
+      isTodayInCompanyTimezone(
+        "America/Toronto",
+        "2026-11-21",
+        new Date("2026-11-21T02:00:00.000Z"),
+      ),
+    ).toBe(false);
+  });
+
+  it("matches the UTC calendar day for a UTC company", () => {
+    expect(
+      isTodayInCompanyTimezone("UTC", "2026-11-21", new Date("2026-11-21T12:00:00.000Z")),
+    ).toBe(true);
+    expect(
+      isTodayInCompanyTimezone("UTC", "2026-11-20", new Date("2026-11-21T00:00:00.000Z")),
+    ).toBe(false);
   });
 });

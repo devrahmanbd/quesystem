@@ -271,21 +271,21 @@ describe("navigation order", () => {
 describe("header cluster", () => {
   const teamShell = read("src/components/team-shell.tsx");
 
-  it("pins the four governed cluster members", () => {
-    // Phase C: status pills left the header; the fourth member is the
-    // page's single primary action (Book on Today). Status lives in a
-    // status card inside the page content.
+  it("pins the three governed cluster members", () => {
+    // Phase C: status pills left the header. Step 2 moved the page's single
+    // primary action (New booking on Today) into the Today page header, so
+    // the shell cluster is three members and the page header owns the action.
+    // Status lives in a status card inside the page content.
     expect([...HEADER_CLUSTER_MEMBERS]).toEqual([
       "company-identity",
       "active-role",
       "account-profile-control",
-      "primary-action",
     ]);
   });
 
   it("declares the cluster membership on the main region", () => {
     expect(teamShell).toContain(
-      'data-cluster="company-identity,active-role,account-profile-control,primary-action"',
+      'data-cluster="company-identity,active-role,account-profile-control"',
     );
   });
 
@@ -295,9 +295,16 @@ describe("header cluster", () => {
     expect(teamShell).not.toContain("workspace-workline-wrap");
   });
 
-  it("renders the primary Book action in the header on Today", () => {
-    expect(teamShell).toContain('data-cluster-member="primary-action"');
-    expect(teamShell).toContain('to="/u/$slug/book"');
+  it("carries no primary action in the shell — Today owns it (step 2)", () => {
+    // Step 2: the single primary action (New booking) lives in the Today
+    // page header, resolved from the deck payload. The shell must not render
+    // a competing Book control or resolve a primary company.
+    expect(teamShell).not.toContain('data-cluster-member="primary-action"');
+    expect(teamShell).not.toContain('to="/u/$slug/book"');
+    expect(teamShell).not.toContain("getMyPrimaryCompany");
+    const deck = read("src/components/decision-deck.tsx");
+    expect(deck).toContain('data-cluster-member="primary-action"');
+    expect(deck).toContain('to="/u/$slug/book"');
   });
 
   it("shows the active role through the mode label (Manage workspace / My operations)", () => {
