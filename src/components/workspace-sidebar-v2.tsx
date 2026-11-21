@@ -111,15 +111,36 @@ export function WorkspaceSidebarV2({
   const utilityRoute = isManager ? "/dashboard/profile" : "/account/bookings";
   const utilityLabel = isManager ? "Workspace settings" : "My appointments";
   const UtilityIcon = isManager ? Settings2 : CalendarDays;
+  /* Follow-up-6 (g): the footer utility is a shortcut, not a nav item — and
+   * for managers it duplicates a nav destination ("Workspace profile" goes
+   * to the same /dashboard/profile). A TanStack Link forces
+   * aria-current="page" whenever its route is active, which would duplicate
+   * the sidebar's single current item on that route (the same reason the
+   * brand block above and the mobile dock in team-shell.tsx use a plain
+   * anchor + navigate). A plain anchor keeps client-side routing without
+   * ever being current. */
   const utility = (
-    <Link
-      to={utilityRoute as "/dashboard"}
-      preload="intent"
+    <a
+      href={utilityRoute}
       className="workspace-sidebar-v2__utility"
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          event.button !== 0
+        ) {
+          return;
+        }
+        event.preventDefault();
+        navigate({ to: utilityRoute as "/dashboard" });
+      }}
     >
       <UtilityIcon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
       <span>{utilityLabel}</span>
-    </Link>
+    </a>
   );
 
   return (
