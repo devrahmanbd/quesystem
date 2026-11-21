@@ -77,13 +77,14 @@ const STATUS_BADGE: Record<Status, { label: string; icon: string }> = {
 };
 
 /**
- * Short booking reference: the first 8 of the booking id, the same form
- * the public confirmation page shows ("Reference: f3dedd7a"). Two bookings
+ * Short booking reference: the first 6 of the booking id, the same form
+ * the public confirmation page shows ("Reference: f3dedd"). Two bookings
  * at the same slot are distinct bookings — same customer, service, staff,
- * and time — and the reference is what tells them apart.
+ * and time — and the reference is what tells them apart. No friendlier
+ * reference exists in the data (random UUID, no short-code column).
  */
 function bookingReference(id: string): string {
-  return `#${String(id ?? "").slice(0, 8)}`;
+  return `#${String(id ?? "").slice(0, 6)}`;
 }
 
 /** When the booking was created, without seconds ("Nov 20, 8:07 PM"). */

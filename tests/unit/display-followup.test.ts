@@ -76,8 +76,11 @@ describe("bookings rows are distinguishable, cancelled rows retired not hidden",
     expect(bookings).toContain("bookingReference(r.id)");
     expect(bookings).toContain("Booked {formatBookedAt(r.created_at)}");
     expect(bookings).toContain("workspace-booking-ref");
-    // The reference is the first 8 of the id, the form the public
-    // confirmation page already shows ("Reference: f3dedd7a").
+    // The reference is the first 6 of the id, the form the public
+    // confirmation page already shows ("Reference: f3dedd"). Search
+    // still indexes the first 8, so an older 8-char reference still
+    // matches what the owner types.
+    expect(bookings).toContain('slice(0, 6)');
     expect(bookings).toContain('slice(0, 8)');
   });
 
