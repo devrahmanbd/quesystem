@@ -287,12 +287,16 @@ export interface DecisionRunSheetRow {
 }
 
 /**
- * The short booking reference, first 8 of the booking id — the same form
- * the bookings page shows (e.g. `#f3dedd7a`). Pure. The row id is the
- * booking id, so the reference needs no extra wire field.
+ * The short booking reference, first 6 of the booking id — the same form
+ * the bookings page shows (e.g. `#f3dedd`). Pure. The row id is the
+ * booking id, so the reference needs no extra wire field. There is no
+ * friendlier reference in the data: the id is a random UUID with no
+ * sequential or short-code column, so shortening is the honest fix. Six
+ * hex chars (16.7M space) is a display aid shown beside time and customer
+ * name, never a key, and stays identifying at a small business's volume.
  */
 export function shortBookingReference(id: string): string {
-  return `#${String(id ?? "").slice(0, 8)}`;
+  return `#${String(id ?? "").slice(0, 6)}`;
 }
 
 export const RUN_SHEET_STATUS_LABELS: Record<DecisionRunSheetRow["status"], string> = {
@@ -304,15 +308,19 @@ export const RUN_SHEET_STATUS_LABELS: Record<DecisionRunSheetRow["status"], stri
 };
 
 /**
- * Governs the next safe action wording for a run sheet row. The safe action
- * for a pending row is always review (never an invented bulk operation); a
- * confirmed row in the near window is "on track". No row carries more than
- * one action, and actions never include contact details.
+ * Governs the next safe action wording for a run sheet row, or null when
+ * there is no action to take. Derivation: the run sheet carries only
+ * pending + confirmed rows (DECISION_ACTIVE_STATUSES), so the slot used
+ * to render "On track" beside every CONFIRMED pill — a restatement of
+ * the status, not an action, and identical on every confirmed row. The
+ * only row with a real action is a pending one ("Review booking"); a
+ * confirmed row is done being decided and carries no label. No row
+ * carries more than one action, and actions never include contact
+ * details.
  */
-export function nextSafeActionFor(row: DecisionRunSheetRow): string {
+export function nextSafeActionFor(row: DecisionRunSheetRow): string | null {
   if (row.status === "pending") return "Review booking";
-  if (row.status === "confirmed") return "On track";
-  return "No action";
+  return null;
 }
 
 /** Orders run sheet rows chronologically (ascending scheduled_at). Pure. */

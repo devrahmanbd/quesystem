@@ -940,7 +940,7 @@ function BookingPage() {
                 {staffName ? ` · ${staffName}` : ""}
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
-                Reference: {confirmation.id.slice(0, 8)}
+                Reference: {confirmation.id.slice(0, 6)}
               </p>
               <Link
                 to="/u/$slug"

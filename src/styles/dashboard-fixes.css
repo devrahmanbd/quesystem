@@ -2261,6 +2261,13 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   color: var(--ds-ink-2);
   font-size: 0.875rem;
   line-height: 1.4;
+  /* Follow-up-6 (h): flex items with a gap and no literal separators —
+   * a "·" between items could never survive a line break without
+   * dangling at the end of line 1 on 375px. Items wrap cleanly; the
+   * staff+ref group keeps its own internal " · " inside nowrap. */
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
 }
 
 .que-workspace .workspace-run-sheet-row__ref {
@@ -2273,6 +2280,15 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
  * done against live rows while keeping the meta legible. */
 .que-workspace .workspace-run-sheet-row--past {
   opacity: 0.8;
+}
+
+/* Follow-up-6 (f): hover is the neutral --ds-soft wash, the same token
+ * the table-row hover uses — unmistakably a hover, never a selection.
+ * The base layer's live-tint wash (36% --ws-live-soft) read as a pale
+ * green selected-row tint in the captures. Specificity (0,3,0) beats
+ * both base-layer hover rules; focus-visible keeps its outline. */
+.que-workspace .workspace-run-sheet-row:hover {
+  background: var(--ds-soft);
 }
 
 /* --- Content entry: one flowing footer sentence, no section, no card.
