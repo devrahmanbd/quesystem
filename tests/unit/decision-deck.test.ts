@@ -812,12 +812,33 @@ describe("follow-up-5 today hierarchy", () => {
     expect(headRule).toContain("white-space: nowrap");
   });
 
-  it("content operations demote to a quiet footer line with no card heading", () => {
+  it("content operations are one footer sentence with no section and no invented counts", () => {
     const component = read("src/components/decision-deck.tsx");
+    // Follow-up-6: the two-column flex row read as a mini-section, so the
+    // sentence and the link now flow as one footer sentence. No heading,
+    // no section wrapper, no eyebrow.
     expect(component).toContain("workspace-content-entry__text");
     expect(component).not.toContain("workspace-content-entry__eyebrow");
     expect(component).not.toContain("content-operations-title");
-    expect(component).toContain('aria-label="Content operations"');
+    expect(component).not.toContain('aria-label="Content operations"');
+    expect(component).not.toContain('<section className="workspace-content-entry"');
+    expect(component).toContain('<p className="workspace-content-entry">');
+    // The link is inline in the same sentence, not a separate column.
+    expect(component).toContain('{" — "}');
+    expect(component).toContain("Open content");
+    // The deck payload carries no content data to render: no post/page/form
+    // counts, no latest item — adding one would be a new data contract, so
+    // the entry stays navigation-only and nothing is invented.
+    for (const field of DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS) {
+      expect(field).not.toMatch(/content|post|page|form/i);
+    }
+    // The footer sentence is anchored by a hairline, not a flex row.
+    const css = read("src/styles/dashboard-fixes.css");
+    const entryStart = css.lastIndexOf(".que-workspace .workspace-content-entry {");
+    expect(entryStart).toBeGreaterThan(-1);
+    const entryRule = css.slice(entryStart, css.indexOf("}", entryStart));
+    expect(entryRule).toContain("border-top: 1px solid var(--ds-line)");
+    expect(entryRule).not.toContain("display: flex");
   });
 });
 
