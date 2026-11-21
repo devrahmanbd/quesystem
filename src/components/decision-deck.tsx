@@ -396,10 +396,12 @@ function RunSheet({
             // facts (service . duration . staff); the short reference
             // trails in its own muted span — it distinguishes
             // duplicate-looking rows but must never lead the line.
+            // Follow-up-5 iteration 3: staff leaves metaParts so it can
+            // render inside the nowrap group with the ref — on a 375px
+            // screen the ref wrapped alone onto a second line.
             const metaParts = [
               row.serviceName,
               row.durationMinutes ? `${row.durationMinutes} min` : null,
-              row.staffDisplayName,
             ].filter(
               (part): part is string => typeof part === "string" && part.length > 0,
             );
@@ -417,9 +419,23 @@ function RunSheet({
                   </p>
                   <p className="workspace-run-sheet-row__meta">
                     {metaParts.length > 0 ? `${metaParts.join(" · ")} · ` : ""}
-                    <span className="workspace-run-sheet-row__ref">
-                      {shortBookingReference(row.id)}
-                    </span>
+                    {row.staffDisplayName ? (
+                      // Follow-up-5 iteration 3: staff + ref stay together.
+                      // On a 375px screen the ref wrapped alone onto a second
+                      // line ("Staff A ·" / "#f3dedd7a"); the nowrap group
+                      // keeps "Staff A · #f3dedd7a" intact. Desktop output is
+                      // unchanged: "Consultation · 30 min · Staff A · #f3dedd7a".
+                      <span style={{ whiteSpace: "nowrap" }}>
+                        {`${row.staffDisplayName} · `}
+                        <span className="workspace-run-sheet-row__ref">
+                          {shortBookingReference(row.id)}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="workspace-run-sheet-row__ref">
+                        {shortBookingReference(row.id)}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
