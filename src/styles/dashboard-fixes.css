@@ -389,10 +389,12 @@
 /* ---------------------------------------------------------------------------
  * Today (Phase C design direction).
  *
- * - Quick actions are three SEPARATE equal-height tiles, each its own card
- *   with its own chevron. The base layer renders them as borderless
- *   segments inside one shared bordered container (gap 0, divider lines);
- *   the container is neutralised here and each action becomes a card.
+ * - Follow-up-5: quick actions are ONE quiet row, not three cards — text
+ *   actions separated by hairlines on the page background (16px muted icon
+ *   + 14px semibold label + chevron), no card backgrounds. The base layer
+ *   renders them as borderless segments inside one shared bordered
+ *   container (gap 0, divider lines); the container is neutralised here
+ *   and each action becomes a quiet row item.
  * - "Next confirmed" renders as a clean row: the L-shaped corner bracket
  *   (.workspace-atlas-evidence__line, border-left + border-bottom) is
  *   removed from the component, and its grid column goes with it.
@@ -408,29 +410,50 @@
 }
 
 .que-workspace .workspace-daily-actions__list {
-  gap: 0.75rem;
+  gap: 0;
 }
 
 .que-workspace .workspace-daily-action {
-  min-height: 4.5rem;
-  border: 1px solid var(--ws-border);
-  border-radius: 0.85rem;
-  background: var(--ws-surface);
-  padding: 0.875rem 1rem;
+  min-height: 0;
+  align-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0.5rem 1rem;
+}
+
+.que-workspace .workspace-daily-action:first-child {
+  padding-left: 0;
+}
+
+.que-workspace .workspace-daily-action:last-child {
+  padding-right: 0;
 }
 
 .que-workspace .workspace-daily-action + .workspace-daily-action {
-  border-left: 1px solid var(--ws-border);
+  border-left: 1px solid var(--ds-line);
 }
 
 .que-workspace .workspace-daily-action:hover {
-  background: var(--ws-surface);
+  background: transparent;
   box-shadow: none;
+  transform: none;
+  border-color: transparent;
 }
 
 @media (max-width: 640px) {
   .que-workspace .workspace-daily-actions__list {
     grid-template-columns: 1fr;
+  }
+
+  .que-workspace .workspace-daily-action {
+    padding: 0.625rem 0;
+  }
+
+  .que-workspace .workspace-daily-action + .workspace-daily-action {
+    border-left: 0;
+    border-top: 1px solid var(--ds-line);
   }
 }
 
@@ -1426,10 +1449,17 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   color: var(--ds-accent-strong);
 }
 
-/* --- Daily actions + content entry: flat cards, monochrome icon squares --- */
+/* --- Daily actions: quiet row, plain muted icons (no icon squares) --- */
 .que-workspace .workspace-daily-action__icon {
-  background: var(--ds-soft);
-  color: var(--ds-ink-2);
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-daily-action__label {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .que-workspace .workspace-content-entry {
@@ -2068,4 +2098,406 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-content-entry {
   background-image: none;
+}
+
+/* ---------------------------------------------------------------------------
+ * Follow-up-5 — Today hierarchy: one primary surface (the schedule).
+ *
+ * The user critique: too many equal white cards compete (KPI card, decision
+ * card, schedule card, two breakdown cards, three action cards, content
+ * card), the schedule rows are faint, the breakdowns say nothing at 100%,
+ * and the topbar repeats "Today". The restructure, tokens only:
+ * - KPI strip: unboxed "at a glance" line on the page background.
+ * - Decision lead: calm = slim inline row; attention = inline alert row
+ *   with a soft tone tint and a quiet secondary action (the tone tints
+ *   need !important: the Daylight Relay layer sets the decision background
+ *   with !important, and these more specific rules win that tie).
+ * - Run sheet: the only white card on the page; time 18px semibold ink,
+ *   name 16px semibold ink, meta 13px ink-2, 16px row padding.
+ * - Content entry: quiet footer line, no card, no eyebrow.
+ * --------------------------------------------------------------------------- */
+
+/* --- KPI strip, plain variant (Today only; the bookings queue strip keeps
+ * its card — its tiles are filter buttons). --- */
+.ws-kpi-strip--plain {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.ws-kpi-strip--plain .ws-kpi-tile {
+  padding: 0.25rem 1.5rem;
+}
+
+.ws-kpi-strip--plain .ws-kpi-tile:first-child {
+  padding-left: 0;
+}
+
+.ws-kpi-strip--plain .ws-kpi-tile:last-child {
+  padding-right: 0;
+}
+
+.ws-kpi-strip--plain .ws-kpi-tile__label {
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+}
+
+.ws-kpi-strip--plain .ws-kpi-tile__value {
+  margin-top: 0.25rem;
+  font-size: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .ws-kpi-strip--plain .ws-kpi-tile {
+    padding: 0.5rem 1rem;
+  }
+
+  .ws-kpi-strip--plain .ws-kpi-tile:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .ws-kpi-strip--plain .ws-kpi-tile__value {
+    font-size: 1.5rem;
+  }
+}
+
+/* --- Decision lead: calm slim row, attention alert row. --- */
+.que-workspace .workspace-decision.workspace-decision--calm {
+  align-items: center;
+  min-height: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0.25rem 0;
+}
+
+.que-workspace .workspace-decision--calm .workspace-decision__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.375rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+.que-workspace .workspace-decision__title {
+  margin: 0;
+  color: var(--ds-ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.que-workspace .workspace-decision.workspace-decision--alert {
+  align-items: center;
+  min-height: 0;
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card) !important;
+  padding: 0.75rem 1rem;
+}
+
+.que-workspace .workspace-decision--alert.workspace-workline__segment--amber {
+  background: color-mix(in srgb, var(--ds-warn) 8%, var(--ds-card)) !important;
+}
+
+.que-workspace .workspace-decision--alert.workspace-workline__segment--coral {
+  background: color-mix(in srgb, var(--ds-down) 8%, var(--ds-card)) !important;
+}
+
+/* --- Run sheet: the primary surface. Header 17px semibold + quiet
+ * counter + text link; rows with 18px ink times, 16px ink names, 13px
+ * ink-2 meta, 16px vertical padding. --- */
+.que-workspace .workspace-panel--schedule .workspace-panel__header h2 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.que-workspace .workspace-panel__header-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 0.75rem;
+}
+
+/* Follow-up-5 iteration 2: at narrow widths the header wraps and the
+ * actions (counter + text link) take their own line, LEFT-aligned — the
+ * v1 render orphaned the link right-aligned under "Schedule". */
+@media (max-width: 640px) {
+  .que-workspace .workspace-panel--schedule .workspace-panel__header {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  .que-workspace .workspace-panel--schedule .workspace-panel__header-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+}
+
+.que-workspace .workspace-run-sheet-row {
+  padding: 1rem 0;
+}
+
+.que-workspace .workspace-run-sheet-row__time {
+  width: 5rem;
+  color: var(--ds-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.que-workspace .workspace-run-sheet-row__name {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.que-workspace .workspace-run-sheet-row__meta {
+  margin: 0.125rem 0 0;
+  color: var(--ds-ink-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  /* Follow-up-6 (h): flex items with a gap and no literal separators —
+   * a "·" between items could never survive a line break without
+   * dangling at the end of line 1 on 375px. Items wrap cleanly; the
+   * staff+ref group keeps its own internal " · " inside nowrap. */
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+}
+
+.que-workspace .workspace-run-sheet-row__ref {
+  color: var(--ds-muted);
+}
+
+/* Follow-up-5 iteration 2: the base layer dims past rows to opacity 0.62,
+ * which washed the 13px meta to near-invisible — that opacity, not the meta
+ * colour, was the faint line the coordinator flagged. 0.8 still reads as
+ * done against live rows while keeping the meta legible. */
+.que-workspace .workspace-run-sheet-row--past {
+  opacity: 0.8;
+}
+
+/* Follow-up-6 (f): hover is the neutral --ds-soft wash, the same token
+ * the table-row hover uses — unmistakably a hover, never a selection.
+ * The base layer's live-tint wash (36% --ws-live-soft) read as a pale
+ * green selected-row tint in the captures. Specificity (0,3,0) beats
+ * both base-layer hover rules; focus-visible keeps its outline. */
+.que-workspace .workspace-run-sheet-row:hover {
+  background: var(--ds-soft);
+}
+
+/* --- Content entry: one flowing footer sentence, no section, no card.
+ * Follow-up-6: the two-column flex row (sentence left, link right) read as
+ * a mini-section, which is what felt unfinished. The sentence and the link
+ * now flow as one line, with a hairline above so it reads as the page
+ * footnote. No content data exists in the deck payload, so nothing is
+ * invented here. --- */
+.que-workspace .workspace-content-entry {
+  /* Follow-up-6 fix: the base layer (src/styles.css) sets display: grid
+   * with `auto minmax(0, 1fr) auto` on this class. The first column sizes
+   * to the sentence's max-content, so at 375px the link column was pushed
+   * past the viewport (right edge 416px, link clipped to "Open co"). A
+   * footer sentence is normal inline text: block lets it wrap. */
+  display: block;
+  margin: 1.25rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--ds-line);
+  background: transparent;
+  box-shadow: none;
+  padding: 0.75rem 0 0;
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.que-workspace .workspace-content-entry__text {
+  color: var(--ds-muted);
+}
+
+.que-workspace .workspace-content-entry__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  color: var(--ds-accent-strong);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.que-workspace .workspace-content-entry__action:hover {
+  background: transparent;
+  color: var(--ds-accent-strong);
+}
+
+/* --- Sidebar active state: soft accent tint + ink text, NO left bar.
+ * Six stacked layers in src/styles.css each re-add the bar, so this
+ * last-loaded fixes layer must outrank all of them — do NOT remove these
+ * overrides when editing a theme layer, or the bar silently returns:
+ *   1. inset shadow  "box-shadow: inset 0.19rem 0 #215f80" on
+ *      .que-workspace .workspace-sidebar-v2__route.is-active (~line 31568)
+ *   2. ::before marker on
+ *      .que-workspace .workspace-sidebar-v2__route[aria-current="page"]
+ *      (~line 32328, indigo background)
+ *   3-5. ::before markers on .workspace-nav-link.is-active in three
+ *      separate theme layers (~lines 2148, 3004, 3171)
+ *   6. gradient current-page background on
+ *      .que-workspace .workspace-sidebar-v2__route[aria-current="page"]
+ *      (~line 32321) — no bar itself, but it re-tints the row the bar sat on
+ * Scoped to the sidebar nav: the mobile dock keeps its own styling. --- */
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"],
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active {
+  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card)) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--ds-ink) !important;
+}
+
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"]::before,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"]::after,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::after {
+  content: none !important;
+}
+
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"] .workspace-sidebar-v2__route-icon,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon {
+  color: var(--ds-ink) !important;
+}
+
+/* --- Tomorrow preview (follow-up-5 iteration 2): unboxed and secondary —
+ * the schedule stays the only white card. Quieter than the run sheet:
+ * smaller type, ink-2 times, no status badge, no reference. --- */
+.que-workspace .workspace-tomorrow-preview {
+  padding: 0.25rem 0;
+}
+
+.que-workspace .workspace-tomorrow-preview__header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.que-workspace .workspace-tomorrow-preview__header h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+.que-workspace .workspace-tomorrow-preview__count {
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+}
+
+.que-workspace .workspace-tomorrow-preview__list {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.que-workspace .workspace-tomorrow-preview__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.que-workspace .workspace-tomorrow-preview__row + .workspace-tomorrow-preview__row {
+  border-top: 1px solid var(--ds-line);
+}
+
+.que-workspace .workspace-tomorrow-preview__time {
+  width: 5rem;
+  flex-shrink: 0;
+  color: var(--ds-ink-2);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.que-workspace .workspace-tomorrow-preview__name {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.que-workspace .workspace-tomorrow-preview__meta {
+  margin: 0.125rem 0 0;
+  color: var(--ds-ink-2);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.que-workspace .workspace-tomorrow-preview__empty {
+  margin: 0.5rem 0 0;
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+}
+
+/* --- Follow-up-6 (a): one canonical workspace identity. The sidebar
+ * identity block (logo + company name + mode label, the home link) is the
+ * canonical identity on desktop, where the 232px rail is visible — the
+ * topbar "Acme Studio · Manage workspace" meta repeats it verbatim and is
+ * not a control, so it hides at the desktop breakpoint (min-width: 1024px,
+ * the same breakpoint the rail appears at: the mobile trigger and dock are
+ * lg:hidden). Below that breakpoint the rail is hidden behind the hamburger
+ * and the topbar meta stays: there it is the only persistent identity, not
+ * a duplicate. The PersonaSwitcher trigger ("Manage Acme Studio") is NOT
+ * part of this de-duplication — it is a functional persona switcher
+ * (manage <> customer) whose label names the active persona; removing it
+ * would break switching for dual-persona accounts. Book and Account are
+ * untouched. A Tailwind lg:hidden class cannot do this: the theme layers
+ * set display: grid on .workspace-topbar__context with higher specificity,
+ * so the rule lives here in the last-loaded fixes layer. --- */
+@media (min-width: 1024px) {
+  .que-workspace .workspace-topbar__context {
+    display: none;
+  }
+}
+
+/* --- Follow-up-6 (g): the sidebar footer utility ("Workspace settings" /
+ * "My appointments") must never carry the active tint. Root cause is NOT
+ * route matching — on /dashboard the utility is inactive (it points at
+ * /dashboard/profile) yet still looked active, because the last-loaded
+ * theme layer in src/styles.css (~line 34602) paints it with a solid pale
+ * fill (background: #f5f7fb, border-color: transparent), visually the same
+ * family as the active route's soft accent tint. The fixes layer restores
+ * the unfilled treatment: transparent background, hairline border — the
+ * same quiet treatment as an inactive nav row — so only the row the route
+ * actually selects ever carries a tint. Hover/focus feedback is
+ * re-declared here because the unscoped base :hover rule and this rule tie
+ * on specificity and the later file would otherwise win even on hover.
+ * The sheet variant is a Radix portal outside .que-workspace, so it gets
+ * its own unscoped rule with the same treatment. --- */
+.que-workspace .workspace-sidebar-v2__utility {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--ws-border) 80%, transparent);
+}
+
+.que-workspace .workspace-sidebar-v2__utility:hover,
+.que-workspace .workspace-sidebar-v2__utility:focus-visible {
+  border-color: var(--ws-action);
+  background: var(--ws-action-soft);
+}
+
+.workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--ws-border) 80%, transparent);
+}
+
+.workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility:hover,
+.workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility:focus-visible {
+  border-color: var(--ws-action);
+  background: var(--ws-action-soft);
 }

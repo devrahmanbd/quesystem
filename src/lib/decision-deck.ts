@@ -1,7 +1,7 @@
 /**
  * QUE Phase 5.1 — Decision Deck contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "5.4.0"
+ * DECISION_DECK_CONTRACT_VERSION "5.5.0"
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. This contract owns the entire composition so that
@@ -56,7 +56,15 @@
 // surfaces speak in one color language — coral/aqua/amber/blue, closed.
 export { WORKLINE_TONES } from "./workline-signature";
 
-export const DECISION_DECK_CONTRACT_VERSION = "5.4.0";
+export const DECISION_DECK_CONTRACT_VERSION = "5.5.0";
+
+// Contract 5.5.0 (Phase C follow-up-5 iteration 2): the deck also carries
+// tomorrowRows - tomorrow's active bookings in the run-sheet row shape,
+// chronological and bounded, so the Tomorrow preview and the Tomorrow KPI
+// count the same bookings; tomorrowFailed marks a failed tomorrow query so
+// the preview never renders "Nothing booked tomorrow" for a failed fetch.
+// The calm lead's action is relabelled "Open the calendar" (same
+// /dashboard/calendar destination).
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -184,7 +192,7 @@ export const DECISION_COPY: Record<
   "calm-with-work": {
     title: "Nothing is blocked",
     why: "The schedule is clear of pending review and overlaps. The run sheet holds today's confirmed work.",
-    nextActionLabel: "Open today's run sheet",
+    nextActionLabel: "Open the calendar",
     nextActionPath: "/dashboard/calendar",
     tone: "aqua",
   },
@@ -279,12 +287,16 @@ export interface DecisionRunSheetRow {
 }
 
 /**
- * The short booking reference, first 8 of the booking id — the same form
- * the bookings page shows (e.g. `#f3dedd7a`). Pure. The row id is the
- * booking id, so the reference needs no extra wire field.
+ * The short booking reference, first 6 of the booking id — the same form
+ * the bookings page shows (e.g. `#f3dedd`). Pure. The row id is the
+ * booking id, so the reference needs no extra wire field. There is no
+ * friendlier reference in the data: the id is a random UUID with no
+ * sequential or short-code column, so shortening is the honest fix. Six
+ * hex chars (16.7M space) is a display aid shown beside time and customer
+ * name, never a key, and stays identifying at a small business's volume.
  */
 export function shortBookingReference(id: string): string {
-  return `#${String(id ?? "").slice(0, 8)}`;
+  return `#${String(id ?? "").slice(0, 6)}`;
 }
 
 export const RUN_SHEET_STATUS_LABELS: Record<DecisionRunSheetRow["status"], string> = {
@@ -296,15 +308,19 @@ export const RUN_SHEET_STATUS_LABELS: Record<DecisionRunSheetRow["status"], stri
 };
 
 /**
- * Governs the next safe action wording for a run sheet row. The safe action
- * for a pending row is always review (never an invented bulk operation); a
- * confirmed row in the near window is "on track". No row carries more than
- * one action, and actions never include contact details.
+ * Governs the next safe action wording for a run sheet row, or null when
+ * there is no action to take. Derivation: the run sheet carries only
+ * pending + confirmed rows (DECISION_ACTIVE_STATUSES), so the slot used
+ * to render "On track" beside every CONFIRMED pill — a restatement of
+ * the status, not an action, and identical on every confirmed row. The
+ * only row with a real action is a pending one ("Review booking"); a
+ * confirmed row is done being decided and carries no label. No row
+ * carries more than one action, and actions never include contact
+ * details.
  */
-export function nextSafeActionFor(row: DecisionRunSheetRow): string {
+export function nextSafeActionFor(row: DecisionRunSheetRow): string | null {
   if (row.status === "pending") return "Review booking";
-  if (row.status === "confirmed") return "On track";
-  return "No action";
+  return null;
 }
 
 /** Orders run sheet rows chronologically (ascending scheduled_at). Pure. */
@@ -672,6 +688,8 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "companyTimezone",
   "upcomingCount",
   "tomorrowCount",
+  "tomorrowRows",
+  "tomorrowFailed",
   "nextConfirmedAt",
   "runSheet",
   "partial",

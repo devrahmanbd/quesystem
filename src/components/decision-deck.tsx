@@ -10,7 +10,7 @@
  *
  * The owner's home page leads with ONE decision composition instead of an
  * equal pulse-card grid. Every rendering rule in this component is governed
- * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.4.0`) —
+ * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.5.0`) —
  * the component does not rank priorities or invent copy; it renders what
  * the contract says and fails closed on everything else.
  *
@@ -63,7 +63,6 @@ import {
   CircleAlert,
   ListChecks,
   RefreshCw,
-  ScrollText,
 } from "@/components/icons";
 import {
   DECISION_COPY,
@@ -108,7 +107,7 @@ const headerDateFormatter = new Intl.DateTimeFormat(undefined, {
 
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
-  throw new Error("Decision Deck refresh defaults violate the 5.4.0 contract.");
+  throw new Error("Decision Deck refresh defaults violate the 5.5.0 contract.");
 }
 
 /** Tone → CSS class. Governed palette only. */
@@ -125,6 +124,12 @@ function toneClass(tone: DecisionTone): string {
  * copy (title/why/next action) and governed tone; the action link resolves
  * only to a sanctioned route. The kind is derived from the same verified
  * counts the server used, so client and contract cannot disagree.
+ *
+ * Follow-up-5: the lead is no longer a card with a large action competing
+ * with the schedule. Calm kinds demote to a slim inline row (small icon +
+ * title, no card, no button — their sanctioned action moves to the
+ * schedule header). Attention kinds stay an inline alert row with a quiet
+ * secondary action, never a large one.
  */
 function DecisionLead({
   priority,
@@ -177,9 +182,28 @@ function DecisionLead({
       : kind === "resolve-conflict" && counts.hasConflict
         ? (conflictSummary(counts.conflictRows) ?? "A scheduling conflict needs review")
         : null;
+  const isCalm = kind === "calm-with-work" || kind === "calm-empty";
+  if (isCalm) {
+    return (
+      <div
+        className={`workspace-decision workspace-decision--calm ${toneClass(copy.tone)}`}
+        role="status"
+        title={copy.why}
+      >
+        <span className="workspace-decision__icon" aria-hidden="true">
+          {copy.tone === "aqua" ? (
+            <CheckCircle2 size={16} strokeWidth={1.8} />
+          ) : (
+            <CalendarDays size={16} strokeWidth={1.8} />
+          )}
+        </span>
+        <p className="workspace-decision__title">{copy.title}</p>
+      </div>
+    );
+  }
   return (
     <div
-      className={`workspace-decision ${toneClass(copy.tone)}`}
+      className={`workspace-decision workspace-decision--alert ${toneClass(copy.tone)}`}
       role="status"
       title={whyLine ? undefined : copy.why}
     >
@@ -201,7 +225,7 @@ function DecisionLead({
       <Link
         to={sanctioned as "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services"}
         preload="intent"
-        className="workspace-button workspace-button--primary whitespace-nowrap"
+        className="workspace-button workspace-button--secondary whitespace-nowrap"
         aria-label={copy.nextActionLabel}
       >
         {copy.nextActionLabel}
@@ -270,6 +294,7 @@ function RunSheet({
   sheetFailed,
   conflictIds,
   onRetry,
+  headerAction,
 }: {
   rows: DecisionRunSheetRow[];
   /** The schedule query failed: show an error with retry, never "empty". */
@@ -277,6 +302,14 @@ function RunSheet({
   /** Ids of the rows involved in a genuine overlap (empty when none). */
   conflictIds: ReadonlySet<string>;
   onRetry: () => void;
+  /** The calm lead's sanctioned action, as a quiet text link in the
+   * header — the calm screen's only action, kept beside the work it
+   * opens. Undefined for attention leads (their action stays in the
+   * alert row) and for failed or loading decks. */
+  headerAction?: {
+    label: string;
+    path: "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services";
+  };
 }) {
   const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
   const nowMs = Date.now();
@@ -288,8 +321,21 @@ function RunSheet({
     >
       <div className="workspace-panel__header">
         <h2 id="run-sheet-title">Schedule</h2>
-        <span className="workspace-counter" aria-label={`${displayRows.length} schedule rows`}>
-          {displayRows.length}
+        <span className="workspace-panel__header-actions">
+          <span className="workspace-counter" aria-label={`${displayRows.length} schedule rows`}>
+            {displayRows.length}
+          </span>
+          {headerAction && (
+            <Link
+              to={headerAction.path}
+              preload="intent"
+              className="workspace-panel__link"
+              aria-label={headerAction.label}
+            >
+              {headerAction.label}
+              <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          )}
         </span>
       </div>
       {sheetFailed ? (
@@ -346,6 +392,23 @@ function RunSheet({
             const isDone =
               isPast && (row.status === "confirmed" || row.status === "completed");
             const isConflict = conflictIds.has(row.id);
+            // Follow-up-6 (b): the action slot renders only when there is
+            // a real action. nextSafeActionFor returns null for confirmed
+            // rows — "On track" restated the CONFIRMED pill on every row.
+            const safeAction = nextSafeActionFor(row);
+            // Follow-up-5 iteration 2: the meta leads with the useful
+            // facts (service . duration . staff); the short reference
+            // trails in its own muted span — it distinguishes
+            // duplicate-looking rows but must never lead the line.
+            // Follow-up-5 iteration 3: staff leaves metaParts so it can
+            // render inside the nowrap group with the ref — on a 375px
+            // screen the ref wrapped alone onto a second line.
+            const metaParts = [
+              row.serviceName,
+              row.durationMinutes ? `${row.durationMinutes} min` : null,
+            ].filter(
+              (part): part is string => typeof part === "string" && part.length > 0,
+            );
             return (
               <li
                 key={row.id}
@@ -355,21 +418,46 @@ function RunSheet({
                   <time dateTime={row.scheduledAt}>{when.time}</time>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[var(--ws-ink)]">
+                  <p className="workspace-run-sheet-row__name">
                     {row.customerName || "Customer booking"}
                   </p>
-                  <p className="mt-0.5 text-sm text-[var(--ws-muted)]">
-                    {[
-                      shortBookingReference(row.id),
-                      row.serviceName,
-                      row.durationMinutes ? `${row.durationMinutes} min` : null,
-                      row.staffDisplayName,
-                    ]
-                      .filter(
-                        (part): part is string =>
-                          typeof part === "string" && part.length > 0,
-                      )
-                      .join(" · ")}
+                  <p className="workspace-run-sheet-row__meta">
+                    {/* Follow-up-6 (h): the meta is flex items with a gap
+                      * and NO literal " · " separators between items, so a
+                      * separator can never dangle at a line break. The
+                      * follow-up-5 iteration-3 symptom was the ref wrapping
+                      * alone ("Staff A ·" / "#f3dedd7a"); iteration 3 fixed
+                      * it with a nowrap group, but the separator before that
+                      * group then dangled at the end of line 1 on 375px
+                      * ("Consultation · 30 min ·"). Items wrap cleanly now;
+                      * the only " · " left lives inside the nowrap
+                      * staff+ref group, where it can never straddle a break. */}
+                    {metaParts.map((part) => (
+                      <span key={part} className="workspace-run-sheet-row__meta-item">
+                        {part}
+                      </span>
+                    ))}
+                    {row.staffDisplayName ? (
+                      // Follow-up-5 iteration 3: staff + ref stay together.
+                      // On a 375px screen the ref wrapped alone onto a second
+                      // line ("Staff A ·" / "#f3dedd"); the nowrap group
+                      // keeps "Staff A · #f3dedd" intact.
+                      <span
+                        className="workspace-run-sheet-row__meta-item"
+                        style={{ whiteSpace: "nowrap" }}
+                      >
+                        {`${row.staffDisplayName} · `}
+                        <span className="workspace-run-sheet-row__ref">
+                          {shortBookingReference(row.id)}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="workspace-run-sheet-row__meta-item">
+                        <span className="workspace-run-sheet-row__ref">
+                          {shortBookingReference(row.id)}
+                        </span>
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -377,9 +465,9 @@ function RunSheet({
                     <span className="workspace-status workspace-status--attention">Overlap</span>
                   )}
                   <span className={statusTone}>{statusLabel}</span>
-                  {!isDone && (
+                  {!isDone && safeAction !== null && (
                     <span className="workspace-run-sheet-row__action">
-                      {nextSafeActionFor(row)}
+                      {safeAction}
                     </span>
                   )}
                 </div>
@@ -399,6 +487,72 @@ function RunSheet({
           All bookings
         </Link>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Tomorrow preview — the page's second act, deliberately secondary. UNBOXED:
+ * the schedule stays the only white card. Same row pattern as the run sheet
+ * (time + name + service, viewer-local via formatWhen) but visually quieter
+ * (smaller, ink-2 times, no status badge, no reference). Renders only after
+ * resolution (the caller gates on !isLoading, like the run sheet), so an
+ * empty tomorrow never flashes during loading; zero bookings is a quiet
+ * one-liner, and a failed tomorrow query is its own quiet line, never a
+ * false "Nothing booked tomorrow".
+ */
+function TomorrowPreview({
+  rows,
+  tomorrowCount,
+  tomorrowFailed,
+}: {
+  rows: DecisionRunSheetRow[];
+  tomorrowCount: number;
+  tomorrowFailed: boolean;
+}) {
+  const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
+  return (
+    <section className="workspace-tomorrow-preview" aria-labelledby="tomorrow-preview-title">
+      <div className="workspace-tomorrow-preview__header">
+        <h2 id="tomorrow-preview-title">Tomorrow</h2>
+        <span className="workspace-tomorrow-preview__count">
+          {tomorrowCount === 1 ? "1 booking" : `${tomorrowCount} bookings`}
+        </span>
+      </div>
+      {tomorrowFailed ? (
+        <p className="workspace-tomorrow-preview__empty">Tomorrow couldn&apos;t load</p>
+      ) : displayRows.length === 0 ? (
+        <p className="workspace-tomorrow-preview__empty">Nothing booked tomorrow</p>
+      ) : (
+        <ul className="workspace-tomorrow-preview__list">
+          {displayRows.map((row) => {
+            const when = formatWhen(row.scheduledAt);
+            const meta = [
+              row.serviceName,
+              row.durationMinutes ? `${row.durationMinutes} min` : null,
+            ]
+              .filter(
+                (part): part is string => typeof part === "string" && part.length > 0,
+              )
+              .join(" · ");
+            return (
+              <li key={row.id} className="workspace-tomorrow-preview__row">
+                <time dateTime={row.scheduledAt} className="workspace-tomorrow-preview__time">
+                  {when.time}
+                </time>
+                <div className="min-w-0 flex-1">
+                  <p className="workspace-tomorrow-preview__name">
+                    {row.customerName || "Customer booking"}
+                  </p>
+                  {meta.length > 0 && (
+                    <p className="workspace-tomorrow-preview__meta">{meta}</p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
@@ -440,7 +594,7 @@ function DailyActions() {
               className="workspace-daily-action"
             >
               <span className="workspace-daily-action__icon" aria-hidden="true">
-                <Icon size={18} strokeWidth={1.9} />
+                <Icon size={16} strokeWidth={1.9} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="workspace-daily-action__label">{action.label}</span>
@@ -463,6 +617,14 @@ function DailyActions() {
  * A single permission-aware content entry, deliberately not a second set of
  * dashboard counters. This is navigation only: route authority and every
  * feature's release gate remain enforced by their existing destination.
+ * Follow-up-6: one flowing footer sentence, not a section. No content data
+ * exists to give it substance — this entry receives no props, the Today
+ * page's only query is the decision deck, and the deck wire payload
+ * (DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS) carries booking/schedule fields
+ * only: no post/page/form counts, no latest item. The /dashboard/content
+ * route itself loads no counts either (a static permission-filtered
+ * launchpad). Adding a count would be a new data contract on the Today
+ * page, so the entry stays a quiet footer line with the link inline.
  */
 function ContentOperationsEntry() {
   const { hasAny, loading } = usePermissions();
@@ -478,19 +640,16 @@ function ContentOperationsEntry() {
   if (loading || !canOpenContent) return null;
 
   return (
-    <section className="workspace-content-entry" aria-labelledby="content-operations-title">
-      <span className="workspace-content-entry__icon" aria-hidden="true">
-        <ScrollText size={18} strokeWidth={1.9} />
+    <p className="workspace-content-entry">
+      <span className="workspace-content-entry__text">
+        Posts, pages, forms, and booking touchpoints
       </span>
-      <div className="min-w-0 flex-1">
-        <p className="workspace-content-entry__eyebrow">Content operations</p>
-        <h2 id="content-operations-title">Posts, pages, forms, and booking touchpoints</h2>
-      </div>
+      {" — "}
       <Link to="/dashboard/content" preload="intent" className="workspace-content-entry__action">
         Open content
         <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
       </Link>
-    </section>
+    </p>
   );
 }
 
@@ -549,14 +708,14 @@ function TodayKpiStrip({
   awaitingCount: number;
   nextConfirmedAt: string | null;
 }) {
-  // Next confirmed renders in the viewer's local timezone (contract 5.4.0),
+  // Next confirmed renders in the viewer's local timezone (contract 5.5.0),
   // the same display rule as the run-sheet rows and the calendar agenda —
   // never the company timezone, so the tile's time always matches the
   // calendar's time for the same booking.
   const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
   return (
     <section
-      className="ws-kpi-strip ws-kpi-strip--four"
+      className="ws-kpi-strip ws-kpi-strip--four ws-kpi-strip--plain"
       aria-label="Today's schedule at a glance"
     >
       <div className="ws-kpi-tile">
@@ -608,35 +767,36 @@ function rankBreakdownRows(
 function TodayBreakdowns({ rows }: { rows: DecisionRunSheetRow[] }) {
   const byService = rankBreakdownRows(rows, "serviceName");
   const byStaff = rankBreakdownRows(rows, "staffDisplayName");
+  // Follow-up-5: a breakdown earns its panel only when it says something —
+  // more than one distinct entry. A single category at 100% communicates
+  // nothing, so with seed data both panels disappear; they return when
+  // real data carries multiple services or staff.
   const panels = [
     { title: "Bookings by service", entries: byService },
     { title: "Bookings by staff", entries: byStaff },
-  ];
+  ].filter((panel) => panel.entries.length > 1);
+  if (panels.length === 0) return null;
   return (
     <div className="ws-breakdowns">
       {panels.map((panel) => (
         <section key={panel.title} className="ws-breakdown" aria-label={panel.title}>
           <h2>{panel.title}</h2>
-          {panel.entries.length === 0 ? (
-            <p className="ws-breakdown__empty">No bookings scheduled today</p>
-          ) : (
-            <ul className="ws-breakdown__list">
-              {panel.entries.map((entry) => (
-                <li
-                  key={entry.name}
-                  className="ws-breakdown__row"
-                  style={{ "--ws-share": `${entry.share}%` } as CSSProperties}
-                >
-                  <span className="ws-breakdown__avatar" aria-hidden="true">
-                    {entry.name.charAt(0).toUpperCase()}
-                  </span>
-                  <span className="ws-breakdown__name">{entry.name}</span>
-                  <span className="ws-breakdown__value">{entry.count}</span>
-                  <span className="ws-breakdown__share">{entry.share}%</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="ws-breakdown__list">
+            {panel.entries.map((entry) => (
+              <li
+                key={entry.name}
+                className="ws-breakdown__row"
+                style={{ "--ws-share": `${entry.share}%` } as CSSProperties}
+              >
+                <span className="ws-breakdown__avatar" aria-hidden="true">
+                  {entry.name.charAt(0).toUpperCase()}
+                </span>
+                <span className="ws-breakdown__name">{entry.name}</span>
+                <span className="ws-breakdown__value">{entry.count}</span>
+                <span className="ws-breakdown__share">{entry.share}%</span>
+              </li>
+            ))}
+          </ul>
         </section>
       ))}
     </div>
@@ -662,6 +822,26 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   });
   const deck = isLocalVisualFixture ? LOCAL_VISUAL_DECISION_DECK : data;
   const workspaceName = deck?.companyName || companyName || "Your workspace";
+  // Follow-up-5: the calm lead's sanctioned action moves out of the lead
+  // itself and into the schedule header as a quiet text link, so the calm
+  // screen never competes with the schedule. Derived from the same
+  // verified counts DecisionLead uses, so the two cannot disagree.
+  const leadKind =
+    deck && !deck.primaryFailed
+      ? decisionKindFor(deck.priority, {
+          isEmpty: deck.isEmpty,
+          hasUpcoming: deck.upcomingCount > 0,
+        })
+      : null;
+  const leadCopy = leadKind ? DECISION_COPY[leadKind as keyof typeof DECISION_COPY] : null;
+  const leadSanctioned =
+    leadCopy && isValidDecisionActionPath(leadCopy.nextActionPath)
+      ? (leadCopy.nextActionPath as
+          | "/dashboard/bookings"
+          | "/dashboard/calendar"
+          | "/dashboard/services")
+      : null;
+  const isCalmLead = leadKind === "calm-with-work" || leadKind === "calm-empty";
 
   // Contract sanity at module use: the forbidden metric list pins the
   // component's vocabulary; adding a vanity-metric label to JSX trips the
@@ -758,6 +938,21 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
             sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}
             conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
             onRetry={() => void refetch()}
+            headerAction={
+              isCalmLead && leadCopy && leadSanctioned
+                ? { label: leadCopy.nextActionLabel, path: leadSanctioned }
+                : undefined
+            }
+          />
+        </div>
+      )}
+
+      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
+        <div className="mt-5">
+          <TomorrowPreview
+            rows={deck.tomorrowRows ?? []}
+            tomorrowCount={deck.tomorrowCount}
+            tomorrowFailed={deck.tomorrowFailed ?? false}
           />
         </div>
       )}

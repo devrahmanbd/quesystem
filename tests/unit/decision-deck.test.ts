@@ -39,6 +39,7 @@ import {
   isMetricNameForbidden,
   isValidDecisionActionPath,
   momentumFrom,
+  nextSafeActionFor,
   sortRunSheetChronologically,
   shortBookingReference,
   validateDecisionInput,
@@ -68,13 +69,13 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("DECISION_DECK_CONTRACT_VERSION", () => {
-  it("declares the 5.4.0 version", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.4.0");
+  it("declares the 5.5.0 version", () => {
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.5.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/decision-deck.ts");
-    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.4\.0"/);
+    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.5\.0"/);
   });
 
   it("matches the release-readiness registry entry for decisionDeck", () => {
@@ -373,11 +374,20 @@ describe("run sheet", () => {
   it("the run sheet renders the booking's real customer name plus its short reference", () => {
     // Follow-up-2: rows are name-carrying — the title is the real customer
     // name (never fabricated; "Customer booking" only when the booking has
-    // no name) and the muted line leads with the short reference, the same
-    // first-8 form the bookings page shows.
+    // no name). Follow-up-5 iteration 2: the muted line leads with service
+    // . duration . staff and the short reference trails in its own muted
+    // span — the same first-6 form the bookings page shows, never leading.
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain('{row.customerName || "Customer booking"}');
     expect(component).toContain("shortBookingReference(row.id)");
+    expect(component).toContain("workspace-run-sheet-row__ref");
+    // shortBookingReference already carries the "#" — the span must not
+    // add a second one (v1 of this iteration rendered "##f3dedd").
+    expect(component).not.toContain("#{shortBookingReference(row.id)}");
+    const partsStart = component.indexOf("const metaParts = [");
+    expect(partsStart).toBeGreaterThan(-1);
+    const refIdx = component.indexOf("shortBookingReference(row.id)", partsStart);
+    expect(component.indexOf("row.serviceName", partsStart)).toBeLessThan(refIdx);
     const wire = read("src/lib/decision-deck.functions.ts");
     expect(wire.slice(wire.indexOf("runSheet"))).toContain("customer_name");
   });
@@ -388,16 +398,17 @@ describe("run sheet", () => {
  * --------------------------------------------------------------------------- */
 
 describe("follow-up-2 today rows", () => {
-  it("shortBookingReference is the first 8 of the booking id, the bookings-page form", () => {
-    expect(shortBookingReference("f3dedd7a-1234-5678-9abc-def012345678")).toBe("#f3dedd7a");
-    expect(shortBookingReference("80b1fd56")).toBe("#80b1fd56");
+  it("shortBookingReference is the first 6 of the booking id, the bookings-page form", () => {
+    expect(shortBookingReference("f3dedd7a-1234-5678-9abc-def012345678")).toBe("#f3dedd");
+    expect(shortBookingReference("80b1fd56")).toBe("#80b1fd");
   });
 
   it("a past done row carries no action control — done is a state, not a button", () => {
     const component = read("src/components/decision-deck.tsx");
     expect(component).not.toContain('{isDone ? "Done"');
-    // The action slot renders only for rows that are not done.
-    expect(component).toContain("{!isDone && (");
+    // The action slot renders only for rows that are not done AND have a
+    // real action (follow-up-6: confirmed rows carry no "On track" label).
+    expect(component).toContain("{!isDone && safeAction !== null && (");
   });
 
   it("the Today header carries no 'Updated' freshness pill", () => {
@@ -731,5 +742,272 @@ describe("tomorrow KPI (follow-up-3)", () => {
     expect(calendar).toContain("getmycompanytimezone");
     const lib = codeOnly(read("src/lib/workspace-calendar.ts"));
     expect(lib).toContain("groupbookingsbydayintimezone");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 14. Follow-up-5 — Today hierarchy: one primary surface (the schedule).
+ * --------------------------------------------------------------------------- */
+
+describe("follow-up-5 today hierarchy", () => {
+  it("the KPI strip is an unboxed at-a-glance line that still renders all four numbers", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("ws-kpi-strip--plain");
+    expect(component).toContain("ws-kpi-strip--four");
+    for (const label of ["Upcoming", "Tomorrow", "Awaiting confirmation", "Next confirmed"]) {
+      expect(component).toContain(`ws-kpi-tile__label">${label}`);
+    }
+    const css = read("src/styles/dashboard-fixes.css");
+    const start = css.indexOf(".ws-kpi-strip--plain {");
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf("}", start));
+    expect(rule).toContain("background: transparent");
+    expect(rule).toContain("border: 0");
+  });
+
+  it("the calm lead is a slim inline row with no button; its action moves to the schedule header", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("workspace-decision--calm");
+    expect(component).toContain("workspace-decision__title");
+    expect(component).toContain("headerAction={");
+    expect(component).toContain("leadCopy.nextActionLabel");
+    // The sanctioned destination still comes from the contract map, never
+    // an invented route.
+    expect(component).toContain("isValidDecisionActionPath(leadCopy.nextActionPath)");
+  });
+
+  it("attention leads keep an alert row with a quiet secondary action", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("workspace-decision--alert");
+    expect(component).toContain("workspace-button--secondary");
+  });
+
+  it("breakdown panels render only with more than one distinct entry", () => {
+    // A single category at 100% communicates nothing: with seed data both
+    // panels disappear, and they return when real data has variety.
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("panel.entries.length > 1");
+    expect(component).toContain("if (panels.length === 0) return null;");
+  });
+
+  it("run-sheet rows lead with time and name in ink, meta in ink-2", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("workspace-run-sheet-row__name");
+    expect(component).toContain("workspace-run-sheet-row__meta");
+    // The pinned name + short-reference rendering is untouched.
+    expect(component).toContain('{row.customerName || "Customer booking"}');
+    const css = read("src/styles/dashboard-fixes.css");
+    const timeStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__time {");
+    expect(timeStart).toBeGreaterThan(-1);
+    const timeRule = css.slice(timeStart, css.indexOf("}", timeStart));
+    expect(timeRule).toContain("font-size: 1.125rem");
+    expect(timeRule).toContain("color: var(--ds-ink)");
+    // The schedule title never breaks mid-word on narrow screens: the
+    // header-actions span wraps internally instead.
+    expect(css).toContain(
+      ".que-workspace .workspace-panel--schedule .workspace-panel__header h2 {",
+    );
+    const headStart = css.indexOf(
+      ".que-workspace .workspace-panel--schedule .workspace-panel__header h2 {",
+    );
+    const headRule = css.slice(headStart, css.indexOf("}", headStart));
+    expect(headRule).toContain("white-space: nowrap");
+  });
+
+  it("content operations are one footer sentence with no section and no invented counts", () => {
+    const component = read("src/components/decision-deck.tsx");
+    // Follow-up-6: the two-column flex row read as a mini-section, so the
+    // sentence and the link now flow as one footer sentence. No heading,
+    // no section wrapper, no eyebrow.
+    expect(component).toContain("workspace-content-entry__text");
+    expect(component).not.toContain("workspace-content-entry__eyebrow");
+    expect(component).not.toContain("content-operations-title");
+    expect(component).not.toContain('aria-label="Content operations"');
+    expect(component).not.toContain('<section className="workspace-content-entry"');
+    expect(component).toContain('<p className="workspace-content-entry">');
+    // The link is inline in the same sentence, not a separate column.
+    expect(component).toContain('{" — "}');
+    expect(component).toContain("Open content");
+    // The deck payload carries no content data to render: no post/page/form
+    // counts, no latest item — adding one would be a new data contract, so
+    // the entry stays navigation-only and nothing is invented.
+    for (const field of DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS) {
+      expect(field).not.toMatch(/content|post|page|form/i);
+    }
+    // The footer sentence is anchored by a hairline, not a flex row.
+    const css = read("src/styles/dashboard-fixes.css");
+    const entryStart = css.lastIndexOf(".que-workspace .workspace-content-entry {");
+    expect(entryStart).toBeGreaterThan(-1);
+    const entryRule = css.slice(entryStart, css.indexOf("}", entryStart));
+    expect(entryRule).toContain("border-top: 1px solid var(--ds-line)");
+    expect(entryRule).not.toContain("display: flex");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 15. Follow-up-5 iteration 2 — meta order, Tomorrow preview, header wrap,
+ *     KPI presence, calm relabel.
+ * --------------------------------------------------------------------------- */
+
+describe("follow-up-5 iteration 2", () => {
+  it("the calm action reads 'Open the calendar' on the same calendar route", () => {
+    expect(DECISION_COPY["calm-with-work"].nextActionLabel).toBe("Open the calendar");
+    expect(DECISION_COPY["calm-with-work"].nextActionPath).toBe("/dashboard/calendar");
+    // The label changed; the destination did not — the governed copy path
+    // still lands on the calendar route.
+    expect(DECISION_DECK_ACTION_PATHS).toContain("/dashboard/calendar");
+  });
+
+  it("tomorrow rows ride the wire in the run-sheet shape, governed like the count", () => {
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowRows");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowFailed");
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("tomorrowRows: DecisionRunSheetRow[]");
+    const block = server.slice(server.indexOf("5b. Tomorrow sheet"));
+    expect(block).toContain("tomorrow.startIso");
+    expect(block).toContain("tomorrow.endIso");
+    // Same active statuses as the run sheet and the Tomorrow count —
+    // cancelled bookings can never appear in the preview.
+    expect(block).toContain("DECISION_ACTIVE_STATUSES");
+    expect(block).toContain("customer_name");
+    expect(block).toContain("service:services(name, duration_minutes)");
+    expect(block).toContain("staff:staff_members(display_name)");
+    expect(block).toContain("sortRunSheetChronologically");
+  });
+
+  it("the Tomorrow preview renders below the schedule, only after resolution", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("TomorrowPreview");
+    expect(component).toContain("workspace-tomorrow-preview");
+    expect(component).toContain("rows={deck.tomorrowRows");
+    expect(component).toContain("Nothing booked tomorrow");
+    expect(component).toContain("Tomorrow couldn&apos;t load");
+    // Unboxed: no white-card class on the preview section, and the section
+    // is gated on resolution like the run sheet — never during loading.
+    expect(component).not.toContain("workspace-tomorrow-preview workspace-panel");
+    const renderIdx = component.indexOf("<TomorrowPreview");
+    expect(renderIdx).toBeGreaterThan(-1);
+    expect(component.slice(0, renderIdx)).toContain("!isLoading");
+  });
+
+  it("KPI values are 24px (1.5rem) in the unboxed strip, desktop and mobile", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const start = css.indexOf(".ws-kpi-strip--plain .ws-kpi-tile__value {");
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf("}", start));
+    expect(rule).toContain("font-size: 1.5rem");
+    const mobile = css.slice(css.indexOf("@media (max-width: 640px)", start));
+    expect(mobile).toContain("font-size: 1.5rem");
+  });
+
+  it("the meta is 14px ink-2 with the ref in its own muted span, and past rows stay legible", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const metaStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__meta {");
+    expect(metaStart).toBeGreaterThan(-1);
+    const metaRule = css.slice(metaStart, css.indexOf("}", metaStart));
+    expect(metaRule).toContain("font-size: 0.875rem");
+    expect(metaRule).toContain("color: var(--ds-ink-2)");
+    const refStart = css.indexOf(".que-workspace .workspace-run-sheet-row__ref {");
+    expect(refStart).toBeGreaterThan(-1);
+    const refRule = css.slice(refStart, css.indexOf("}", refStart));
+    expect(refRule).toContain("color: var(--ds-muted)");
+    // The v1 faintness was the base layer's past-row opacity (0.62), not
+    // the meta colour: the fixes layer lifts it to 0.8.
+    const pastStart = css.lastIndexOf(
+      ".que-workspace .workspace-run-sheet-row--past {",
+    );
+    expect(pastStart).toBeGreaterThan(-1);
+    const pastRule = css.slice(pastStart, css.indexOf("}", pastStart));
+    expect(pastRule).toContain("opacity: 0.8");
+  });
+
+  it("the schedule header wraps to its own left-aligned line at narrow widths", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const media = css.indexOf("@media (max-width: 640px)", css.indexOf("workspace-panel__header-actions"));
+    expect(media).toBeGreaterThan(-1);
+    const block = css.slice(media, media + 600);
+    expect(block).toContain(".workspace-panel--schedule .workspace-panel__header {");
+    expect(block).toContain("flex-wrap: wrap");
+    expect(block).toContain("flex-basis: 100%");
+    expect(block).toContain("justify-content: flex-start");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 16. Follow-up-6 (Worker B, schedule rows) — drop the redundant
+ *     "On track" label, shorten the technical-looking refs, neutral hover,
+ *     and a meta that can never dangle a separator at a line break.
+ * --------------------------------------------------------------------------- */
+
+describe("follow-up-6 schedule rows", () => {
+  const confirmedRow = {
+    id: "f3dedd7a-1234-5678-9abc-def012345678",
+    customerName: "Amara Diallo",
+    scheduledAt: "2026-11-21T16:00:00.000Z",
+    status: "confirmed" as const,
+    serviceName: "Consultation",
+    durationMinutes: 30,
+    staffDisplayName: "Staff A",
+  };
+
+  it("nextSafeActionFor returns null for confirmed rows, review for pending", () => {
+    // Derivation: the run sheet carries only pending + confirmed rows, so
+    // "On track" beside every CONFIRMED pill restated the status.
+    expect(nextSafeActionFor(confirmedRow)).toBeNull();
+    expect(nextSafeActionFor({ ...confirmedRow, status: "pending" })).toBe(
+      "Review booking",
+    );
+  });
+
+  it("no 'On track' label remains in the run-sheet code path", () => {
+    // codeOnly strips comments and lowercases, so the probes are lowercase.
+    const lib = codeOnly(read("src/lib/decision-deck.ts"));
+    const component = codeOnly(read("src/components/decision-deck.tsx"));
+    expect(lib).not.toContain("on track");
+    expect(component).not.toContain("on track");
+    expect(component).toContain("safeaction !== null");
+  });
+
+  it("the short reference is the first 6 of the id at every render site", () => {
+    expect(shortBookingReference("f3dedd7a-1234-5678-9abc-def012345678")).toBe("#f3dedd");
+    const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
+    expect(bookings).toContain("slice(0, 6)");
+    // The public confirmation page shows the same form the owner sees.
+    const book = read("src/routes/u.$slug.book.tsx");
+    expect(book).toContain("confirmation.id.slice(0, 6)");
+    // Search still indexes the first 8, so an older 8-char reference
+    // (and the new 6-char one, a substring of it) still matches.
+    expect(bookings).toContain("booking.id.slice(0, 8)");
+  });
+
+  it("the run-sheet hover is the neutral --ds-soft wash, not a live tint", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const start = css.indexOf(".que-workspace .workspace-run-sheet-row:hover {");
+    expect(start).toBeGreaterThan(-1);
+    const rule = css.slice(start, css.indexOf("}", start));
+    expect(rule).toContain("background: var(--ds-soft)");
+    expect(rule).not.toContain("--ws-live-soft");
+  });
+
+  it("the meta is flex items with a gap and no literal separator between items", () => {
+    const component = read("src/components/decision-deck.tsx");
+    const metaStart = component.indexOf('className="workspace-run-sheet-row__meta"');
+    expect(metaStart).toBeGreaterThan(-1);
+    const metaBlock = component.slice(metaStart, component.indexOf("</p>", metaStart));
+    expect(metaBlock).not.toContain('join(" · ")');
+    // The old construction built the line by joining parts and appending
+    // a trailing separator; the flex items carry no separator at all.
+    expect(metaBlock).not.toContain("metaParts.join");
+    expect(metaBlock).toContain("workspace-run-sheet-row__meta-item");
+    // The staff+ref group still stays together inside nowrap; its
+    // internal " · " can never straddle a break.
+    expect(metaBlock).toContain('whiteSpace: "nowrap"');
+    const css = read("src/styles/dashboard-fixes.css");
+    const cssStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__meta {");
+    expect(cssStart).toBeGreaterThan(-1);
+    const rule = css.slice(cssStart, css.indexOf("}", cssStart));
+    expect(rule).toContain("display: flex");
+    expect(rule).toContain("flex-wrap: wrap");
+    expect(rule).toContain("column-gap: 0.5rem");
   });
 });

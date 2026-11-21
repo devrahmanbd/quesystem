@@ -107,15 +107,21 @@ describe("dashboard + book sources carry no off-brand colour", () => {
   }
 });
 
-describe("Today page title and primary action", () => {
+describe("Today page title and decision action", () => {
   it("renders a visible H1, never an sr-only one", () => {
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain("<h1>Today at {workspaceName}</h1>");
     expect(component).not.toContain('<h1 className="sr-only">');
   });
 
-  it("makes the decision action the primary action", () => {
+  it("the decision action is never a large primary button (follow-up-5)", () => {
+    // Follow-up-5: the schedule is the primary surface, so the decision
+    // action demotes — attention kinds get a quiet secondary button, and
+    // the calm kinds carry no button at all (their sanctioned action moves
+    // to the schedule header as a text link).
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toMatch(/DecisionLead[\s\S]*?workspace-button--primary/);
+    expect(component).not.toMatch(/DecisionLead[\s\S]*?workspace-button--primary/);
+    expect(component).toMatch(/DecisionLead[\s\S]*?workspace-button--secondary/);
+    expect(component).toContain("headerAction");
   });
 });
