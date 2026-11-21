@@ -1,5 +1,5 @@
 /**
- * QUE daily workspace — Today run sheet (contract 6.0.0).
+ * QUE daily workspace — Today run sheet (contract 6.1.0).
  *
  * The owner's home page is a live business run sheet: what is happening
  * today, what needs attention, where capacity is being lost, and what to
@@ -45,12 +45,20 @@
  *      surface shows its error state, and when the schedule fails the run
  *      sheet shows its own error state with retry.
  *
+ *   6. Selecting a run sheet row opens its appointment detail in a drawer
+ *      over the schedule (plan section 4) — the row and its Review action
+ *      open the same detail, and the schedule stays behind it. The drawer
+ *      offers only the actions drawerActionsFor derives from the governed
+ *      transitions, and cancelling requires a reason, exactly as on the
+ *      bookings page.
+ *
  * @module src/components/decision-deck
  */
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   ArrowRight,
   CalendarDays,
@@ -70,18 +78,36 @@ import {
   addCompanyDays,
   buildAttentionItems,
   buildDaySummary,
+  drawerActionsFor,
   formatCompanyDay,
   formatWhen,
   nextSafeActionFor,
   shortBookingReference,
   validateDecisionRefreshConfig,
   type DecisionRunSheetRow,
+  type DrawerTransitionAction,
 } from "@/lib/decision-deck";
 import {
   getOwnerDecisionDeck,
   DECISION_DECK_ENDPOINT,
   type OwnerDecisionDeck,
 } from "@/lib/decision-deck.functions";
+import { transitionBookingForOperator } from "@/lib/bookings.functions";
+import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
+import { classifyBookingCancellationFailure } from "@/lib/booking-cancellation";
+import {
+  classifyBookingLifecycleFailure,
+  type BookingLifecycleStatus,
+} from "@/lib/booking-lifecycle";
+import { usePermissions } from "@/hooks/use-permissions";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { useWorkspaceHealth } from "@/components/workspace-health";
 import {
   isLocalVisualDashboardFixture,
@@ -90,7 +116,7 @@ import {
 
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
-  throw new Error("Decision Deck refresh defaults violate the 6.0.0 contract.");
+  throw new Error("Decision Deck refresh defaults violate the 6.1.0 contract.");
 }
 
 /**
@@ -141,10 +167,12 @@ function DateNav({
 
 /**
  * Day summary — one compact line of real, day-scoped counts. Segments are
- * flex items with a gap; the separator is a pseudo-element attached to the
- * following segment, so it can never dangle at a line break. Counts render
- * in mono; every segment links to the bookings page, where all three sets
- * are visible through the status filter.
+ * flex items with a gap; the separator is a ::after pseudo-element on the
+ * preceding segment, so it travels with the segment it follows and reads
+ * as a continuation when the line wraps — a wrapped line never starts
+ * with a dangling separator. Counts render in mono; every segment links
+ * to the bookings page, where all three sets are visible through the
+ * status filter.
  */
 function DaySummaryLine({
   appointmentsCount,
@@ -248,7 +276,10 @@ function NeedsAttention({ deck }: { deck: OwnerDecisionDeck | null }) {
  * passed renders as past/done (dimmed, no action control) instead of
  * vanishing: the sheet is the whole company day, not just the hours ahead.
  * Rows the conflict probe found carry an "Overlap" flag in place, beside
- * the action that reviews them.
+ * the action that reviews them. Selecting a row — anywhere on it, or its
+ * Review action — opens the appointment detail drawer over the
+ * schedule; the schedule stays behind it, so the detail never navigates
+ * away (plan section 4).
  *
  * The sheet renders only once its query has resolved: while loading the
  * caller shows the deck skeleton instead, so an empty rows array before
@@ -265,8 +296,11 @@ function RunSheet({
   onRetry,
   hasAnyBookings,
   nextConfirmedAt,
+  onSelectRow,
 }: {
   rows: DecisionRunSheetRow[];
+  /** Opens the appointment detail drawer for the selected row. */
+  onSelectRow: (row: DecisionRunSheetRow) => void;
   /** The schedule query failed: show an error with retry, never "empty". */
   sheetFailed: boolean;
   /** Ids of the rows involved in a genuine overlap (empty when none). */
@@ -392,7 +426,8 @@ function RunSheet({
             return (
               <li
                 key={row.id}
-                className={`workspace-run-sheet-row${isDone ? " workspace-run-sheet-row--past" : ""}`}
+                onClick={() => onSelectRow(row)}
+                className={`workspace-run-sheet-row workspace-run-sheet-row--clickable${isDone ? " workspace-run-sheet-row--past" : ""}`}
               >
                 <div className="workspace-run-sheet-row__time">
                   <time dateTime={row.scheduledAt}>{when.time}</time>
@@ -446,9 +481,17 @@ function RunSheet({
                   )}
                   <span className={statusTone}>{statusLabel}</span>
                   {!isDone && safeAction !== null && (
-                    <span className="workspace-run-sheet-row__action">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSelectRow(row);
+                      }}
+                      className="workspace-run-sheet-row__action"
+                      aria-label={`${safeAction}: ${row.customerName || "Customer booking"} at ${when.time}`}
+                    >
                       {safeAction}
-                    </span>
+                    </button>
                   )}
                 </div>
               </li>
@@ -468,6 +511,332 @@ function RunSheet({
         </Link>
       </div>
     </section>
+  );
+}
+
+/**
+ * Appointment detail drawer — plan section 4: selecting an appointment
+ * opens its detail view without losing schedule context. A Radix Sheet
+ * slides over the schedule (Escape, backdrop click, and the Close controls
+ * dismiss it); the schedule stays mounted behind it. The drawer shows the
+ * real booking state from the row and offers only the actions
+ * drawerActionsFor derives: the governed operator transitions
+ * (pending -> confirmed; confirmed -> completed / no_show) and the
+ * reason-required operator cancel, gated on bookings.cancel. Cancelling
+ * mirrors the bookings page: a reason is required, the consequences are
+ * stated before the action, and the command sends no customer message and
+ * triggers no provider action. A successful action invalidates the deck
+ * and closes the drawer, so the schedule behind shows the actual
+ * resulting state. Failures toast and leave the drawer open — never a
+ * silent failure, never a fake success.
+ */
+function AppointmentDetailDrawer({
+  row,
+  canCancel,
+  permissionsLoaded,
+  isLocalVisualFixture,
+  onClose,
+  onMutated,
+}: {
+  row: DecisionRunSheetRow | null;
+  /** The operator holds bookings.cancel (the bookings page rule). */
+  canCancel: boolean;
+  /** Permissions finished loading — the cancel gate is decided, not pending. */
+  permissionsLoaded: boolean;
+  isLocalVisualFixture: boolean;
+  onClose: () => void;
+  /** Called after a successful action so the caller refreshes the deck. */
+  onMutated: () => void;
+}) {
+  const transition = useServerFn(transitionBookingForOperator);
+  const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const cancelOperationIdRef = useRef<string | null>(null);
+
+  const actions = useMemo(
+    () => (row ? drawerActionsFor(row, canCancel) : []),
+    [row, canCancel],
+  );
+  const transitionActions = actions.filter(
+    (action): action is DrawerTransitionAction => action.kind === "transition",
+  );
+  const hasCancelAction = actions.some((action) => action.kind === "cancel");
+  const cancellable = row ? row.status === "pending" || row.status === "confirmed" : false;
+
+  const transitionMutation = useMutation({
+    mutationFn: ({ to }: { to: BookingLifecycleStatus }) => {
+      if (!row || typeof row.operationVersion !== "number") {
+        return Promise.reject(new Error("BOOKING_OPERATIONS_UNAVAILABLE"));
+      }
+      return transition({
+        data: {
+          id: row.id,
+          status: to,
+          expectedVersion: row.operationVersion,
+          operationId: crypto.randomUUID(),
+        },
+      });
+    },
+    onSuccess: (_result, variables) => {
+      toast.success(`Appointment marked ${variables.to.replace("_", " ")}`);
+      onMutated();
+      onClose();
+    },
+    onError: (mutationError) => {
+      const kind = classifyBookingLifecycleFailure(
+        mutationError instanceof Error ? mutationError.message : undefined,
+      );
+      if (kind === "conflict") {
+        toast.error("That booking changed elsewhere. Close and reopen it to see the latest state.");
+      } else if (kind === "forbidden") {
+        toast.error("Your role cannot make that lifecycle change.");
+      } else if (kind === "invalid") {
+        toast.error("That lifecycle change is not allowed from the booking’s current status.");
+      } else {
+        toast.error("The booking change could not be completed. No customer message was sent.");
+      }
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: ({ reason }: { reason: string }) => {
+      if (!row || typeof row.operationVersion !== "number") {
+        return Promise.reject(new Error("BOOKING_CANCELLATION_UNAVAILABLE"));
+      }
+      return cancelForAuthorizedOperator({
+        data: {
+          id: row.id,
+          expectedVersion: row.operationVersion,
+          operationId: cancelOperationIdRef.current ?? crypto.randomUUID(),
+          reason,
+        },
+      });
+    },
+    onSuccess: (result) => {
+      const workNotice =
+        result.cancellation_work_status === "skipped"
+          ? "Post-cancellation delivery is disabled."
+          : `Post-cancellation work is recorded as ${result.cancellation_work_status}; no delivery worker is included in this release.`;
+      toast.success(`Appointment cancelled. ${workNotice}`);
+      onMutated();
+      onClose();
+    },
+    onError: (mutationError) => {
+      const kind = classifyBookingCancellationFailure(
+        mutationError instanceof Error ? mutationError.message : undefined,
+      );
+      if (kind === "conflict") {
+        toast.error("That booking changed elsewhere. Close and reopen it before retrying.");
+      } else if (kind === "forbidden") {
+        toast.error("Your role cannot cancel this booking.");
+      } else if (kind === "invalid") {
+        toast.error("Only pending or confirmed bookings can be cancelled here.");
+      } else {
+        toast.error("Cancellation was unavailable. No customer message or provider action was sent.");
+      }
+    },
+  });
+
+  // A new selection starts with the cancel form closed: a reason typed for
+  // one booking must never carry over to the next.
+  useEffect(() => {
+    setShowCancelForm(false);
+    setCancelReason("");
+    cancelOperationIdRef.current = null;
+  }, [row?.id]);
+
+  if (!row) return null;
+
+  const when = formatWhen(row.scheduledAt);
+  const statusLabel =
+    RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ?? row.status;
+  const statusTone =
+    row.status === "pending" || row.status === "no_show"
+      ? "workspace-status workspace-status--warning"
+      : row.status === "completed"
+        ? "workspace-status workspace-status--success"
+        : row.status === "cancelled"
+          ? "workspace-status workspace-status--muted"
+          : "workspace-status workspace-status--info";
+  const mutationsBusy = transitionMutation.isPending || cancelMutation.isPending;
+
+  const requestTransition = (to: BookingLifecycleStatus) => {
+    // DEV-only fixture evidence must never invoke a server command against a
+    // synthetic booking id. The detail remains visible but non-mutating.
+    if (isLocalVisualFixture) {
+      toast.info("Preview booking — actions are disabled in the preview.");
+      return;
+    }
+    transitionMutation.mutate({ to });
+  };
+
+  const requestCancelForm = () => {
+    setCancelReason("");
+    cancelOperationIdRef.current = crypto.randomUUID();
+    setShowCancelForm(true);
+  };
+
+  const submitCancel = () => {
+    // DEV-only fixture evidence must never invoke a server command against a
+    // synthetic booking id. The confirmation remains visible but non-mutating.
+    if (isLocalVisualFixture) {
+      toast.info("Preview booking — actions are disabled in the preview.");
+      return;
+    }
+    const reason = cancelReason.trim();
+    if (!reason || reason.length > 500) return;
+    cancelMutation.mutate({ reason });
+  };
+
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent
+        side="right"
+        className="workspace-appointment-drawer w-[min(28rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
+      >
+        <SheetHeader className="text-left">
+          <SheetTitle className="workspace-appointment-drawer__title">
+            {row.customerName || "Customer booking"}
+          </SheetTitle>
+          <SheetDescription className="workspace-appointment-drawer__ref">
+            {shortBookingReference(row.id)} · {when.day} at {when.time}
+          </SheetDescription>
+        </SheetHeader>
+
+        <dl className="workspace-appointment-drawer__details">
+          <div>
+            <dt>Time</dt>
+            <dd>
+              {when.day} at {when.time}
+            </dd>
+          </div>
+          <div>
+            <dt>Service</dt>
+            <dd>{row.serviceName ?? "Not recorded"}</dd>
+          </div>
+          <div>
+            <dt>Duration</dt>
+            <dd>{row.durationMinutes ? `${row.durationMinutes} min` : "Not recorded"}</dd>
+          </div>
+          <div>
+            <dt>Staff</dt>
+            <dd>{row.staffDisplayName ?? "Not assigned"}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>
+              <span className={statusTone}>{statusLabel}</span>
+            </dd>
+          </div>
+        </dl>
+
+        <div className="workspace-appointment-drawer__actions">
+          {transitionActions.map((action) => (
+            <button
+              key={action.to}
+              type="button"
+              onClick={() => requestTransition(action.to)}
+              disabled={mutationsBusy}
+              className="workspace-button workspace-button--secondary"
+            >
+              {transitionMutation.isPending ? "Saving…" : action.label}
+            </button>
+          ))}
+          {hasCancelAction && !showCancelForm && (
+            <button
+              type="button"
+              onClick={requestCancelForm}
+              disabled={mutationsBusy}
+              className="workspace-cancel-button"
+            >
+              Cancel booking
+            </button>
+          )}
+          {showCancelForm && (
+            <div className="workspace-appointment-drawer__cancel">
+              <p className="workspace-appointment-drawer__cancel-title">
+                Cancel this appointment?
+              </p>
+              <p className="workspace-appointment-drawer__cancel-copy">
+                This changes the booking record and creates an auditable, version-checked
+                operation. It does not notify the customer, change a calendar, or trigger a
+                provider action.
+              </p>
+              <label
+                className="workspace-appointment-drawer__reason-label"
+                htmlFor="drawer-cancellation-reason"
+              >
+                Reason for cancellation
+                <textarea
+                  id="drawer-cancellation-reason"
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  maxLength={500}
+                  disabled={cancelMutation.isPending}
+                  className="workspace-appointment-drawer__reason"
+                  aria-describedby="drawer-cancellation-reason-hint"
+                  required
+                />
+              </label>
+              <p
+                id="drawer-cancellation-reason-hint"
+                className="workspace-appointment-drawer__hint"
+              >
+                Required, up to 500 characters. Share operational context only; do not add
+                unnecessary sensitive personal information.
+              </p>
+              <div className="workspace-appointment-drawer__cancel-buttons">
+                <button
+                  type="button"
+                  onClick={() => setShowCancelForm(false)}
+                  disabled={cancelMutation.isPending}
+                  className="workspace-button workspace-button--secondary"
+                >
+                  Keep booking
+                </button>
+                <button
+                  type="button"
+                  onClick={submitCancel}
+                  disabled={cancelMutation.isPending || !cancelReason.trim()}
+                  className="workspace-cancel-button workspace-cancel-button--solid"
+                >
+                  {cancelMutation.isPending ? "Cancelling…" : "Cancel appointment"}
+                </button>
+              </div>
+            </div>
+          )}
+          {actions.length === 0 && (
+            <p className="workspace-appointment-drawer__note">
+              {typeof row.operationVersion !== "number"
+                ? "This booking can’t be changed from here right now."
+                : `This booking is ${statusLabel.toLowerCase()} — no further actions.`}
+            </p>
+          )}
+          {cancellable &&
+            !hasCancelAction &&
+            permissionsLoaded &&
+            typeof row.operationVersion === "number" && (
+              <p className="workspace-appointment-drawer__note">
+                Cancellation isn’t available for your role.
+              </p>
+            )}
+        </div>
+
+        <div className="workspace-appointment-drawer__footer">
+          <SheetClose asChild>
+            <button type="button" className="workspace-button workspace-button--secondary">
+              Close
+            </button>
+          </SheetClose>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -520,6 +889,12 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   } = useWorkspaceHealth();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedRow, setSelectedRow] = useState<DecisionRunSheetRow | null>(null);
+  const queryClient = useQueryClient();
+  const { has: hasPermission, loading: permissionsLoading } = usePermissions();
+  // The drawer cancel gate mirrors the bookings page: bookings.cancel,
+  // decided only once permissions have loaded.
+  const canCancelDrawerBooking = !permissionsLoading && hasPermission("bookings.cancel");
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: [DECISION_QUERY_KEY, selectedDay ?? "today"],
     enabled: !isLocalVisualFixture,
@@ -637,6 +1012,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         <div className="today-grid">
           <RunSheet
             rows={deck?.runSheet ?? []}
+            onSelectRow={setSelectedRow}
             sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}
             conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
             onRetry={() => void refetch()}
@@ -646,6 +1022,18 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
           <NeedsAttention deck={deckReady ? deck : null} />
         </div>
       )}
+
+      <AppointmentDetailDrawer
+        row={selectedRow}
+        canCancel={canCancelDrawerBooking}
+        permissionsLoaded={!permissionsLoading}
+        isLocalVisualFixture={isLocalVisualFixture}
+        onClose={() => setSelectedRow(null)}
+        onMutated={() => {
+          void queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] });
+          void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+        }}
+      />
 
       {/* Contract guard reference: the audit pins these strings' absence
        * from rendering paths; the array must stay exported and used. */}

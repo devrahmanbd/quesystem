@@ -1,7 +1,7 @@
 /**
  * QUE Step 2 — Today run sheet contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "6.0.0"
+ * DECISION_DECK_CONTRACT_VERSION "6.1.0"
  *
  * The owner's home page is a live business run sheet, not a metrics
  * homepage (QUE dashboard visual/UX plan §2). One composition, in order:
@@ -80,6 +80,16 @@
  *      --que-* values, reached through the Today-scoped token remap in
  *      dashboard-fixes.css. --ds-* stays for non-Today surfaces.
  *
+ *   10. Selecting a run sheet row opens its appointment detail in a drawer
+ *      over the schedule (plan section 4: detail without losing schedule
+ *      context), never by navigating away. The drawer shows the real
+ *      booking state and only the actions the governed transitions allow
+ *      (drawerActionsFor): the operator transitions from booking-lifecycle
+ *      plus the reason-required operator cancel — and only when the row
+ *      carries its operation version, so a version the server cannot vouch
+ *      for can never be acted on. No action is shown that the backend
+ *      cannot perform.
+ *
  * @module src/lib/decision-deck
  */
 
@@ -88,10 +98,12 @@
 export { WORKLINE_TONES } from "./workline-signature";
 
 import { DEFAULT_WAITLIST_HOLD_MINUTES } from "./confirm-release-config";
+import { operatorNextStatuses, type BookingLifecycleStatus } from "./booking-lifecycle";
+import { canAuthorizedOperatorCancelBooking } from "./booking-cancellation";
 
-export const DECISION_DECK_CONTRACT_VERSION = "6.0.0";
+export const DECISION_DECK_CONTRACT_VERSION = "6.1.0";
 
-// Contract 6.0.0 (Step 2 — Today run sheet): the decision-first composition
+// Contract 6.1.0 (Step 2 — Today run sheet): the decision-first composition
 // is replaced by the plan §2 composition. The lead decision, the KPI strip,
 // the Tomorrow preview, the breakdowns, the quick-action row, and the
 // content-operations footer are gone. The deck is now day-navigable
@@ -99,7 +111,8 @@ export const DECISION_DECK_CONTRACT_VERSION = "6.0.0";
 // are scoped to the viewed day; the attention queue is built by
 // buildAttentionItems from verified counts and rows; the summary line is
 // built by buildDaySummary. The priority model (conflict outranks awaiting,
-// calm is the residual) still governs attention order.
+// calm is the residual) still governs attention order. The 6.1.0 fix-up
+// adds the appointment detail drawer (F1) and the row operation version.
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -474,13 +487,21 @@ export const RUN_SHEET_MAX_ROWS = 10;
  * derived) — the owner already sees both on the bookings page and the
  * calendar day panel. Email, phone, and question answers never cross. A
  * null name renders the "Customer booking" fallback, never a fabricated
- * name. */
+ * name. The row also carries the booking's operation version, so the detail
+ * drawer can offer only version-checked actions. */
 export interface DecisionRunSheetRow {
   id: string;
   /** Real customer name from bookings.customer_name; null when the booking carries none. */
   customerName: string | null;
   scheduledAt: string;
   status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
+  /**
+   * The booking's optimistic-concurrency version (bookings.operation_version)
+   * — the value the operator transition and cancellation commands must send
+   * back. Null only when the server could not read it; a row without a
+   * version renders no action (fail closed), never a guessed one.
+   */
+  operationVersion: number | null;
   serviceName: string | null;
   durationMinutes: number | null;
   staffDisplayName: string | null;
@@ -521,6 +542,58 @@ export const RUN_SHEET_STATUS_LABELS: Record<DecisionRunSheetRow["status"], stri
 export function nextSafeActionFor(row: DecisionRunSheetRow): string | null {
   if (row.status === "pending") return "Review booking";
   return null;
+}
+
+/** The governed actions the appointment detail drawer offers for one row. */
+export type DrawerTransitionAction = {
+  kind: "transition";
+  /** The status the operator transition moves the booking to. */
+  to: BookingLifecycleStatus;
+  label: string;
+};
+
+export type DrawerCancelAction = {
+  kind: "cancel";
+  label: "Cancel booking";
+};
+
+export type DrawerAction = DrawerTransitionAction | DrawerCancelAction;
+
+/** Labels for the operator transitions the drawer may offer. */
+export const DRAWER_TRANSITION_LABELS: Record<BookingLifecycleStatus, string | null> = {
+  pending: null,
+  confirmed: "Confirm booking",
+  completed: "Mark completed",
+  cancelled: null,
+  no_show: "Mark no show",
+};
+
+/**
+ * Governs which actions the appointment detail drawer offers for a run
+ * sheet row — the only actions the drawer may render. Derivation: the
+ * operator transitions from booking-lifecycle (pending -> confirmed;
+ * confirmed -> completed / no_show), plus the reason-required operator
+ * cancel from booking-cancellation when the caller says the operator may
+ * cancel (bookings.cancel). A row without an operation version offers
+ * nothing: the transition and cancellation commands are version-checked,
+ * so an unversioned row can never be acted on. Settled rows
+ * (completed / cancelled / no_show) offer nothing — there is no governed
+ * transition out of them. Pure.
+ */
+export function drawerActionsFor(
+  row: DecisionRunSheetRow,
+  canCancel: boolean,
+): DrawerAction[] {
+  if (typeof row.operationVersion !== "number") return [];
+  const actions: DrawerAction[] = [];
+  for (const to of operatorNextStatuses(row.status)) {
+    const label = DRAWER_TRANSITION_LABELS[to];
+    if (label) actions.push({ kind: "transition", to, label });
+  }
+  if (canCancel && canAuthorizedOperatorCancelBooking(row.status)) {
+    actions.push({ kind: "cancel", label: "Cancel booking" });
+  }
+  return actions;
 }
 
 /** Orders run sheet rows chronologically (ascending scheduled_at). Pure. */
@@ -944,7 +1017,7 @@ export interface MomentumSignal {
  * Governs the compact momentum line that follows the decision surface.
  * Signals are derived from the same verified counts as the decision — they
  * describe today's shape, never revenue or growth claims. Retained as a
- * pure helper (the 6.0.0 Today composition renders the summary line
+ * pure helper (the 6.1.0 Today composition renders the summary line
  * instead); the audit still pins it so a future surface cannot smuggle a
  * vanity signal through this vocabulary.
  */

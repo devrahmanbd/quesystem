@@ -414,7 +414,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data: rows, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, staff_id, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, staff_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .eq("status", "confirmed")
@@ -438,6 +438,10 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                   scheduledAt:
                     typeof row.scheduled_at === "string" ? row.scheduled_at : "",
                   status: "confirmed" as const,
+                  operationVersion:
+                    typeof row.operation_version === "number"
+                      ? (row.operation_version as number)
+                      : null,
                   serviceName: service?.name ?? null,
                   durationMinutes:
                     typeof service?.duration_minutes === "number"
@@ -493,7 +497,9 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     // 5. Run sheet: chronological, bounded, name-carrying. Selects the
     //    booking's customer name (real name for the owner surface) plus
     //    service and staff names; email, phone, and question answers stay
-    //    out of the select. Day-scoped to the viewed company day: a booking
+    //    out of the select. The operation version rides along so the detail
+    //    drawer can offer version-checked actions. Day-scoped to the viewed
+    //    company day: a booking
     //    earlier in the day stays in the sheet (rendered past/done), and
     //    other days' bookings never appear under the viewed day's heading.
     let rows: DecisionRunSheetRow[] = [];
@@ -505,7 +511,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, status, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .gte("scheduled_at", day.startIso)
@@ -529,6 +535,10 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                       typeof row.customer_name === "string" ? row.customer_name : null,
                     scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
                     status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
+                    operationVersion:
+                      typeof row.operation_version === "number"
+                        ? (row.operation_version as number)
+                        : null,
                     serviceName: service?.name ?? null,
                     durationMinutes:
                       typeof service?.duration_minutes === "number"
@@ -577,7 +587,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, status, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .eq("status", "cancelled")
@@ -600,6 +610,10 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                       typeof row.customer_name === "string" ? row.customer_name : null,
                     scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
                     status: "cancelled" as const,
+                    operationVersion:
+                      typeof row.operation_version === "number"
+                        ? (row.operation_version as number)
+                        : null,
                     serviceName: service?.name ?? null,
                     durationMinutes:
                       typeof service?.duration_minutes === "number"

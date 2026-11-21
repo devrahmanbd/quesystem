@@ -1,5 +1,5 @@
 /**
- * Phase 5.1 static audit — the Decision Deck contract (6.0.0, Step 2).
+ * Phase 5.1 static audit — the Decision Deck contract (6.1.0, Step 2).
  *
  * Mirrors the Phase 4.1/4.2/4.3 audit pattern: these tests are **build-failing
  * regressions**, not behaviour tests. They read the actual source files and
@@ -8,12 +8,18 @@
  * build here. Positive and negative probes are both used — every rule is
  * tested in both directions so a silently relaxed invariant cannot pass.
  *
- * Step 2 (6.0.0): the owner Today screen is a run sheet beside a Needs
+ * Step 2 (6.1.0): the owner Today screen is a run sheet beside a Needs
  * attention queue — the decision-lead, KPI strip, Tomorrow preview, and
  * content-operations footer are gone, replaced by day navigation, one
  * compact day-summary line, and the attention model. The contract keeps
  * its priorities, momentum helper, refresh band, and wire discipline;
  * the removed copy/kinds/paths surface is audited as ABSENT.
+ *
+ * 6.1.0 fix-up (F1): selecting a run sheet row opens an appointment detail
+ * drawer over the schedule (plan section 4); the row carries its operation
+ * version so the drawer can offer only version-checked actions. NIT 1: the
+ * day-summary separator moved to ::after on the preceding segment, so a
+ * wrapped line never starts with a dangling separator.
  *
  * The suite intentionally never imports the component tree: React 19 /
  * TanStack Start components are audited by source text and by the pure
@@ -34,6 +40,7 @@ import {
   DECISION_REFRESH_MIN_INTERVAL_MS,
   DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS,
   DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS,
+  DRAWER_TRANSITION_LABELS,
   FORBIDDEN_DECISION_METRICS,
   MOMENTUM_SIGNAL_KINDS,
   RUN_SHEET_MAX_ROWS,
@@ -44,6 +51,7 @@ import {
   companyDayBoundsForDate,
   conflictSummary,
   deriveTopDecision,
+  drawerActionsFor,
   formatCompanyDay,
   isMetricNameForbidden,
   isTodayInCompanyTimezone,
@@ -82,13 +90,13 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("DECISION_DECK_CONTRACT_VERSION", () => {
-  it("declares the 6.0.0 version", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("6.0.0");
+  it("declares the 6.1.0 version", () => {
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("6.1.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/decision-deck.ts");
-    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"6\.0\.0"/);
+    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"6\.1\.0"/);
   });
 
   it("matches the release-readiness registry entry for decisionDeck", () => {
@@ -535,6 +543,154 @@ describe("run sheet", () => {
     expect(wire.slice(wire.indexOf("runSheet"))).toContain("customer_name");
   });
 });
+
+/* ---------------------------------------------------------------------------
+ * 6a. Fix-up 6.1.0 — appointment detail drawer (F1) + summary separator (NIT 1).
+ * --------------------------------------------------------------------------- */
+
+describe("appointment detail drawer (6.1.0)", () => {
+  const baseDrawerRow = {
+    id: "b1",
+    customerName: "Priya Nair",
+    scheduledAt: "2026-11-28T09:00:00.000Z",
+    status: "pending" as const,
+    serviceName: "Consultation",
+    durationMinutes: 30,
+    staffDisplayName: "Staff A",
+    operationVersion: 1,
+  };
+
+  it("a pending row offers confirm plus the reason-required cancel when permitted", () => {
+    expect(drawerActionsFor(baseDrawerRow, true)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+      { kind: "cancel", label: "Cancel booking" },
+    ]);
+  });
+
+  it("a pending row offers confirm only when the operator may not cancel", () => {
+    expect(drawerActionsFor(baseDrawerRow, false)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+    ]);
+  });
+
+  it("a confirmed row offers complete and no-show plus cancel when permitted", () => {
+    expect(
+      drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, true),
+    ).toEqual([
+      { kind: "transition", to: "completed", label: "Mark completed" },
+      { kind: "transition", to: "no_show", label: "Mark no show" },
+      { kind: "cancel", label: "Cancel booking" },
+    ]);
+  });
+
+  it("a confirmed row offers complete and no-show only when the operator may not cancel", () => {
+    expect(
+      drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, false),
+    ).toEqual([
+      { kind: "transition", to: "completed", label: "Mark completed" },
+      { kind: "transition", to: "no_show", label: "Mark no show" },
+    ]);
+  });
+
+  it("settled rows offer nothing \u2014 there is no governed transition out of them", () => {
+    for (const status of ["completed", "cancelled", "no_show"] as const) {
+      expect(drawerActionsFor({ ...baseDrawerRow, status }, true)).toEqual([]);
+    }
+  });
+
+  it("a row without an operation version offers nothing \u2014 fail closed, never a guessed version", () => {
+    expect(
+      drawerActionsFor({ ...baseDrawerRow, operationVersion: null }, true),
+    ).toEqual([]);
+    expect(
+      drawerActionsFor(
+        { ...baseDrawerRow, status: "confirmed", operationVersion: null },
+        true,
+      ),
+    ).toEqual([]);
+  });
+
+  it("pins the drawer transition labels", () => {
+    expect(DRAWER_TRANSITION_LABELS.confirmed).toBe("Confirm booking");
+    expect(DRAWER_TRANSITION_LABELS.completed).toBe("Mark completed");
+    expect(DRAWER_TRANSITION_LABELS.no_show).toBe("Mark no show");
+    expect(DRAWER_TRANSITION_LABELS.pending).toBeNull();
+    expect(DRAWER_TRANSITION_LABELS.cancelled).toBeNull();
+  });
+
+  it("the server selects the operation version for every run-sheet row shape", () => {
+    const server = read("src/lib/decision-deck.functions.ts");
+    // Run sheet + cancelled rows share one select form; the conflict probe
+    // carries staff_id instead of status.
+    expect(
+      (server.match(/status, operation_version, service:services/g) ?? []).length,
+    ).toBe(2);
+    expect(server).toContain("staff_id, operation_version, service:services");
+    // Each of the three shaping sites maps it onto the row.
+    expect((server.match(/operationVersion:/g) ?? []).length).toBe(3);
+  });
+
+  it("the local visual fixture rows carry an operation version", () => {
+    const fixture = read("src/lib/local-visual-dashboard-fixture.ts");
+    expect((fixture.match(/operationVersion: 1/g) ?? []).length).toBe(3);
+  });
+
+  it("selecting a run sheet row opens the detail drawer over the schedule", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("AppointmentDetailDrawer");
+    expect(component).toContain("onSelectRow={setSelectedRow}");
+    expect(component).toContain("onClick={() => onSelectRow(row)}");
+    expect(component).toContain("row={selectedRow}");
+    // The drawer is a Radix Sheet over the schedule, not a navigation.
+    expect(component).toContain('from "@/components/ui/sheet"');
+    expect(component).toContain("<SheetContent");
+    expect(component).toContain("SheetClose");
+  });
+
+  it("Review booking is a real button opening the same drawer, not decorative text", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain(
+      '<span className="workspace-run-sheet-row__action">',
+    );
+    expect(component).toContain('className="workspace-run-sheet-row__action"');
+    expect(component).toContain("{!isDone && safeAction !== null && (");
+    // The button stops propagation so the row handler does not fire twice.
+    expect(component).toContain("event.stopPropagation();");
+  });
+
+  it("the drawer wires the real operator commands and refreshes the deck after one", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("transitionBookingForOperator");
+    expect(component).toContain("cancelBookingForAuthorizedOperator");
+    expect(component).toContain("drawerActionsFor(row, canCancel)");
+    expect(component).toContain(
+      "invalidateQueries({ queryKey: [DECISION_QUERY_KEY] })",
+    );
+  });
+
+  it("cancelling from the drawer requires a reason, as on the bookings page", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("Cancel this appointment?");
+    expect(component).toContain('id="drawer-cancellation-reason"');
+    expect(component).toContain("!cancelReason.trim()");
+    expect(component).toContain(
+      "It does not notify the customer, change a calendar, or trigger a",
+    );
+  });
+
+  it("the day-summary separator trails the preceding segment, never leading a wrapped line", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(
+      ".today-summary-line__segment:not(:last-child)::after",
+    );
+    expect(css).not.toContain("+ .today-summary-line__segment::before");
+    // The old comment claimed the ::before separator could never dangle;
+    // the fix-up corrects that claim where it was written.
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain("so it can never dangle at a line break");
+  });
+});
+
 
 /* ---------------------------------------------------------------------------
  * 6b. Follow-up-2 — name-carrying rows, done as a state, no freshness pill.
@@ -1046,12 +1202,17 @@ describe("step 2 today composition", () => {
     expect(rule).toContain("display: flex");
     expect(rule).toContain("flex-wrap: wrap");
     expect(rule).toContain("column-gap: 0.75rem");
+    // 6.1.0 (NIT 1): the separator is ::after on the preceding segment,
+    // so it travels with the segment it follows and can never open a
+    // wrapped line. The old ::before on the following segment dangled.
     const sepStart = css.indexOf(
-      ".que-workspace .today-summary-line__segment + .today-summary-line__segment::before {",
+      ".que-workspace .today-summary-line__segment:not(:last-child)::after {",
     );
     expect(sepStart).toBeGreaterThan(-1);
     const sepRule = css.slice(sepStart, css.indexOf("}", sepStart));
     expect(sepRule).toContain('content: "·"');
+    expect(sepRule).toContain("margin-left: 0.75rem");
+    expect(sepRule).not.toContain("margin-right");
     // No literal separator in the component: the separator lives in CSS only.
     const component = read("src/components/decision-deck.tsx");
     const summaryStart = component.indexOf("today-summary-line");
