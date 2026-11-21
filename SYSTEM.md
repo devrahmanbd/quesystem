@@ -4,7 +4,7 @@
 **Product:** QUE — a trust-first, self-hosted booking-led SaaS platform for platform operators, service-business teams, and booking customers.  
 **Repository:** [github.com/devrahmanbd/quesystem](https://github.com/devrahmanbd/quesystem)  
 **Maintained by:** QUBICKLE Architecture & Systems Council  
-**Last Updated:** 2026-11-15 (amended — see §0)  
+**Last Updated:** 2026-11-21 (§1 amended — see §0)  
 
 This document is the single written constitution for QUE. It exists because the codebase is governed by versioned contracts (`*_CONTRACT_VERSION` constants that pin closed sets at build time), and this file records the design system, architecture, security, and infrastructure decisions that those contracts enforce. Every claim below is traceable to a versioned module in `src/lib/` or an artifact in `ops/` and `tests/`. When this document disagrees with source code, the source code wins — update this file in the same commit.
 
@@ -38,36 +38,51 @@ sections (§1–§12) stand except as amended here.
    updated in the same commit.
 5. **Repository name.** The repository is `devrahmanbd/quesystem`.
    Older references to `quesystem2` are wrong.
+6. **Visual source of truth (2026-11-21).** §1 is reconciled to `src/lib/brand.ts` v2.1.0 and `src/lib/typography.ts` v2.2.0 (verified against main @ `5a208a54`). The former §1.1 table mixed three layers — the legacy `--ws-*` workspace palette, the `.que-flagship --qf-*` slate palette, and the 2026-08-17 redesign's lime `--que-signal` — and is replaced by the contract table below. `DESIGN.md` v2.0.0's palette is the legacy `--ws-*` layer as implemented, not the brand contract.
 
 ---
 
 
-## 1. Design System & Visual Foundation (Signal Atlas)
+## 1. Design System & Visual Foundation
 
-The design system is governed by versioned sources of truth: `BRAND_CONTRACT_VERSION 2.1.0` in `src/lib/brand.ts` (color) and `CONTRACT_VERSION 2.2.0` in `src/lib/typography.ts` (type roles). Together they enforce one principle: **a color means one thing, and a type role means one thing, on every product surface.** A semantic audit fails the build whenever an unapproved hue enters the stylesheet or a declared token goes unimplemented (`tests/unit/brand.test.ts`).
+The design system is governed by two versioned sources of truth in code: `BRAND_CONTRACT_VERSION 2.1.0` in `src/lib/brand.ts` (color) and `TYPOGRAPHY_CONTRACT_VERSION 2.2.0` in `src/lib/typography.ts` (type roles). Together they enforce one principle: **a color means one thing, and a type role means one thing, on every product surface.** The static audits in `tests/unit/brand.test.ts` and `tests/unit/typography.test.ts` fail the build whenever an unapproved hue enters the stylesheet or a declared token goes unimplemented. When this document disagrees with those contracts, the contracts win.
 
-### 1.1 Color Tokens & Semantic Meaning
+"Signal Atlas" is the name of one legacy workspace palette layer — the `--ws-*` tokens in `src/styles.css` (§1.1) — not the name of the design system and not the colour authority. The workspace is migrating toward the brand contract; the shipped dashboard's additional `--ds-*` layer (`src/styles/dashboard-fixes.css`) is reconciled in a separate, later step.
+
+### 1.1 Color Tokens & Semantic Meaning (brand.ts 2.1.0)
+
+Every semantic axis carries the same four state tiers (rest / hover / pressed / disabled) plus a soft-background tier. The action axis is the only axis approved for a primary button.
 
 | Token | Hex | Role | Usage Rule |
-|---|---:|---|---|
-| `--qf-ink` / `--que-ink` | `#07111F` | Deep mineral night | Primary typography, dark focus surfaces, navigation chrome. |
-| `--qf-paper` / `--que-surface` | `#EDF2F0` | Cool paper working canvas | Primary content background, quiet workspace base. |
-| `--qf-acid` | `#D2FF3F` | Electric signal lime | High-emphasis accent, active brand marker, focal signals. |
-| `--que-panel` | `#FFFFFF` | Content surface | Tables, cards, modal panels, editor canvas. |
-| `--que-signal` | `#2F6BFF` | Commit / navigate | The single primary navigation and action color. |
-| `--que-violet` | `#7C4DFF` | Automation & brand energy | Selected-state accent, onboarding emphasis; never a competing CTA. |
-| `--que-coral` | `#FF4F78` | Needs human decision | Waitlists, pending approvals, urgent customer attention. |
-| `--que-aqua` | `#00BFC6` | Live capacity & sync | Real-time capacity signal, synchronized calendar state. |
-| `--que-amber` | `#F5A524` | Time-sensitive risk | Near-term appointments, SLA risk, warning alerts. |
-| `--que-success` | `#16A36A` | Confirmed completion only | Finished appointments, successful writes; never default navigation. |
-| `--que-danger` | `#E5484D` | Irreversible failure / delete | Trash, cancellation, destructive actions only. |
+|---|---|---|---|
+| `--que-action` | `#2F6BFF` | Electric signal blue | The single primary action color: commit, creation, nav selection, visible keyboard focus ONLY. |
+| `--que-action-hover` | `#1E53E5` | Action hover | Hover tier of the action axis. |
+| `--que-action-pressed` | `#1646C8` | Action pressed | Pressed tier of the action axis. |
+| `--que-energy` | `#7C4DFF` | Restrained violet | Aurora halo and selected emphasis only; never a second CTA system. |
+| `--que-attention` | `#FF4F78` | Human attention | Required human review / follow-up. |
+| `--que-live` | `#00BFC6` | Live state | Sync, capacity, live workline; NEVER a button. |
+| `--que-risk` | `#F5A524` | Time risk | Due soon, scheduling risk, capacity conflict. |
+| `--que-completion` | `#16A36A` | Completion | Confirmation / completion ONLY; not a brand color. |
+| `--que-failure` | `#E5484D` | Destructive / failure | Errors, irreversible actions, failure. |
+| `--que-canvas` | `#F7F9FC` | Working canvas | Main workspace background (`:root` Phase 2.1 block, `src/styles.css:321`). |
+| `--que-ink` | `#07111F` | Mineral ink | Primary text and structural emphasis. |
+| `RAW_PALETTE.panel` | `#FFFFFF` | White panel | Content surfaces. (No `--que-panel` CSS variable is declared; surfaces use `--ws-surface` / `--ds-card` until migration.) |
+| `--que-<axis>-soft` | per axis | Soft background | Soft tier per axis, e.g. `--que-action-soft: #EAF0FF`. Soft tokens must never become foreground text. |
+| `--que-muted` / `--que-hairline` | `#5C6B82` / `#DCE5F1` | Neutrals | Muted text / hairline borders in the contract. |
 
-### 1.2 Typography Hierarchy
+Legacy layers (not the contract — do not copy onto new surfaces):
 
-- **Display (`Sora`):** Technical, compact, confident. Applied to marketing titles, section heroes, next-action headlines, and key time markers.
-- **Interface & Reading (`Manrope`):** Optimized for high-density operational scanning. Applied to table cells, form controls, body paragraphs, and modal sheets.
-- **Data & System Facts (`JetBrains Mono`):** Applied to timestamps, booking codes, slug permalinks, currency figures, and metrics counters.
-- **Rule:** Unregistered font declarations or raw generic fonts fail the build (`tests/unit/typography.test.ts`).
+- The `--ws-*` workspace layer (`src/styles.css`, last-wins block at line 34438): ink `#202B3A`, canvas `#F7F8FC`, action `#2459F3`. Recorded in `DESIGN.md` v2.0.0.
+- The `--ds-*` dashboard layer (`src/styles/dashboard-fixes.css`): page `#f8f8f6`, accent `#3e63dd`.
+- The `.que-flagship --qf-*` slate palette (`src/styles.css`, line 8563): ink `#0F172A`; `--qf-acid` is `#1877F2` (Facebook Blue), not lime.
+- The 2026-08-17 redesign palette progression (`src/lib/phase-2-design.ts`, `src/styles.css` line 284): vision navy + lime `--que-signal: #c8f92e`. Note `--que-signal` is a redesign token, not the contract action color.
+
+### 1.2 Typography Hierarchy (typography.ts 2.2.0)
+
+- **Display (`Sora`):** Page titles, object titles, section headings. Weights 400–800.
+- **Interface & Reading (`Manrope`):** Body copy, labels, buttons, forms, table cells. Weights 400–700.
+- **Data & System Facts (`JetBrains Mono`):** Times, IDs, counters, timestamps, currency, percentages, compact status metadata ONLY — with tabular numerals. Weights 400–600.
+- **Rule:** The type scale is one strict scale (`meta` 11px → `page-title-lg` 44px); no ad-hoc `font-size` outside the scale classes. No deprecated family (Inter, Instrument, Grotesk, Outfit) may appear in any font stack — the former marketing Inter override was closed by Phase 2.2; see `src/lib/typography.v2.ts`. Unregistered font declarations fail the build (`tests/unit/typography.test.ts`).
 
 ### 1.3 Iconography & Materials
 
