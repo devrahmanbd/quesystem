@@ -30,11 +30,12 @@ test.describe("content workspace populated fixture", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(ownerWorkspace, { waitUntil: "domcontentloaded" });
 
+    // Follow-up-6: the entry is one flowing footer sentence, not a section
+    // with a heading (no content data exists in the deck payload to give it
+    // substance, so it stays a quiet footer line). The heading assertion
+    // predates the follow-up-5 demotion and no longer matches the render.
     await expect(
-      page.getByRole("heading", {
-        name: "Posts, pages, forms, and booking touchpoints",
-        exact: true,
-      }),
+      page.getByText("Posts, pages, forms, and booking touchpoints"),
     ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("link", { name: "Open content", exact: true })).toHaveAttribute(
       "href",

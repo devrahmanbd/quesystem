@@ -88,6 +88,14 @@ export interface OwnerDecisionDeck {
   upcomingCount: number;
   /** Count of active bookings scheduled TOMORROW in the company timezone — the same active statuses as the upcoming count, in tomorrow's company-day bounds (companyTomorrowBounds), so the "Tomorrow" KPI can never read 0 while tomorrow has bookings, and can never count a day that is not the company's tomorrow. */
   tomorrowCount: number;
+  /** Tomorrow's active bookings (pending + confirmed) in tomorrow's
+   * company-day bounds — the same row shape as the run sheet, chronological
+   * and bounded, so the Tomorrow preview and the Tomorrow KPI count the
+   * same bookings. Empty when tomorrow holds nothing. */
+  tomorrowRows: DecisionRunSheetRow[];
+  /** True when the tomorrow-rows query failed — the preview must show its
+   * own quiet failure line, never "Nothing booked tomorrow". */
+  tomorrowFailed: boolean;
   /** Next confirmed booking's scheduled_at, or null. No customer content. May point past today: the run sheet is day-scoped, the KPI is the next upcoming booking. */
   nextConfirmedAt: string | null;
   /** True when there is nothing today and nothing awaiting — the genuinely empty surface. */
@@ -202,6 +210,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         conflictRows: [],
         upcomingCount: 0,
         tomorrowCount: 0,
+        tomorrowRows: [],
+        tomorrowFailed: false,
         nextConfirmedAt: null,
         isEmpty: true,
         runSheet: [],
@@ -223,6 +233,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         conflictRows: [],
         upcomingCount: 0,
         tomorrowCount: 0,
+        tomorrowRows: [],
+        tomorrowFailed: false,
         nextConfirmedAt: null,
         isEmpty: true,
         runSheet: [],
@@ -491,6 +503,78 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       });
     }
 
+    // 5b. Tomorrow sheet: the same row shape as today's run sheet, one
+    //    company day later. Same select (customer name + service + staff;
+    //    email, phone, question answers stay out), same active statuses,
+    //    same bound (RUN_SHEET_MAX_ROWS = 10) — so the Tomorrow preview and
+    //    the Tomorrow KPI are the same bookings, and cancelled bookings
+    //    never appear. A failed query marks tomorrowPartial (never an
+    //    empty-rows lie): the preview shows its own failure line.
+    let tomorrowRows: DecisionRunSheetRow[] = [];
+    let tomorrowPartial = false;
+    try {
+      await resilientWorkspaceCall(
+        DECISION_DECK_ENDPOINT,
+        async () => {
+          const { data, error } = await context.supabase
+            .from("bookings")
+            .select(
+              "id, customer_name, scheduled_at, status, service:services(name, duration_minutes), staff:staff_members(display_name)",
+            )
+            .eq("company_id", companyId as string)
+            .gte("scheduled_at", tomorrow.startIso)
+            .lt("scheduled_at", tomorrow.endIso)
+            .in("status", DECISION_ACTIVE_STATUSES)
+            .order("scheduled_at", { ascending: true })
+            .limit(10);
+          if (error) throw error;
+          tomorrowRows = Array.isArray(data)
+            ? data
+                .map((row: Record<string, unknown>) => {
+                  const service = row.service as {
+                    name?: string | null;
+                    duration_minutes?: number | null;
+                  } | null;
+                  const staff = row.staff as { display_name?: string | null } | null;
+                  const rowStatus = row.status as string;
+                  return {
+                    id: String(row.id ?? ""),
+                    customerName:
+                      typeof row.customer_name === "string" ? row.customer_name : null,
+                    scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
+                    status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
+                    serviceName: service?.name ?? null,
+                    durationMinutes:
+                      typeof service?.duration_minutes === "number"
+                        ? (service.duration_minutes as number)
+                        : null,
+                    staffDisplayName: staff?.display_name ?? null,
+                  } satisfies DecisionRunSheetRow;
+                })
+                .filter((row) => row.scheduledAt.length > 0 && row.id.length > 0)
+            : [];
+          tomorrowRows = sortRunSheetChronologically(tomorrowRows).slice(0, 10);
+          return tomorrowRows;
+        },
+        { maxAttempts: 2 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      tomorrowPartial = true;
+      logWorkspaceFailure({
+        endpoint: DECISION_DECK_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "tomorrow sheet degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: DECISION_DECK_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: DECISION_QUERY_KEY,
+      });
+    }
+
     // 6. Next confirmed timestamp for the momentum line — no identity.
     //    The run sheet is day-scoped, but this KPI may point at the next
     //    upcoming booking even when it is tomorrow: first the future
@@ -572,10 +656,12 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       conflictRows,
       upcomingCount,
       tomorrowCount,
+      tomorrowRows,
+      tomorrowFailed: tomorrowPartial,
       nextConfirmedAt,
       isEmpty,
       runSheet: rows,
-      partial: primaryFailed || conflictPartial || sheetPartial || nextPartial,
+      partial: primaryFailed || conflictPartial || sheetPartial || nextPartial || tomorrowPartial,
       primaryFailed,
       sheetFailed: sheetPartial,
       fetchedAt: new Date().toISOString(),

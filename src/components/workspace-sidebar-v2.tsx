@@ -65,9 +65,6 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
             aria-label={details.label}
             data-group={group.toLowerCase()}
           >
-            <div className="workspace-sidebar-v2__group-heading">
-              <p className="workspace-sidebar-v2__group-label">{details.label}</p>
-            </div>
             <div className="workspace-sidebar-v2__routes">
               {groupLinks.map((link) => {
                 const Icon = link.icon;
@@ -85,7 +82,7 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                     onClick={onRouteChange}
                   >
                     <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
-                      <Icon className="h-[1.05rem] w-[1.05rem]" strokeWidth={1.9} />
+                      <Icon className="h-4 w-4" strokeWidth={1.9} />
                     </span>
                     <span>{link.label}</span>
                   </Link>
@@ -114,15 +111,36 @@ export function WorkspaceSidebarV2({
   const utilityRoute = isManager ? "/dashboard/profile" : "/account/bookings";
   const utilityLabel = isManager ? "Workspace settings" : "My appointments";
   const UtilityIcon = isManager ? Settings2 : CalendarDays;
+  /* Follow-up-6 (g): the footer utility is a shortcut, not a nav item — and
+   * for managers it duplicates a nav destination ("Workspace profile" goes
+   * to the same /dashboard/profile). A TanStack Link forces
+   * aria-current="page" whenever its route is active, which would duplicate
+   * the sidebar's single current item on that route (the same reason the
+   * brand block above and the mobile dock in team-shell.tsx use a plain
+   * anchor + navigate). A plain anchor keeps client-side routing without
+   * ever being current. */
   const utility = (
-    <Link
-      to={utilityRoute as "/dashboard"}
-      preload="intent"
+    <a
+      href={utilityRoute}
       className="workspace-sidebar-v2__utility"
+      onClick={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          event.button !== 0
+        ) {
+          return;
+        }
+        event.preventDefault();
+        navigate({ to: utilityRoute as "/dashboard" });
+      }}
     >
       <UtilityIcon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
       <span>{utilityLabel}</span>
-    </Link>
+    </a>
   );
 
   return (
@@ -158,7 +176,7 @@ export function WorkspaceSidebarV2({
           }}
         >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">
-            <QueLogo className="h-7 w-7" contextual />
+            <QueLogo className="h-6 w-6" contextual />
           </span>
           <div className="min-w-0">
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
