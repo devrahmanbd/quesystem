@@ -167,6 +167,8 @@ components:
     outline: "1px solid rgba(32, 43, 58, 0.08)"
 ---
 
+> **Scope (reconciled 2026-11-21 against main @ `5a208a54`).** This document governs **marketing-page composition** — the public site's layout, type hierarchy, components, motion, and honesty rules. The colour and type **contracts** for the whole product are `src/lib/brand.ts` v2.1.0 and `src/lib/typography.ts` v2.2.0. The palette in the front matter is the legacy `--ws-*` workspace token layer exactly as implemented in `src/styles.css` (last-wins block at line 34438), declared in OKLCH as `--mkt-*` tokens in `src/styles/marketing-v3.css`; it is accurately recorded here but it is **not** the brand contract — ink `#202B3A` / canvas `#F7F8FC` / action `#2459F3` differ from the contract's `#07111F` / `#F7F9FC` / `#2F6BFF`. Do not copy this palette onto workspace/dashboard surfaces; new workspace work follows the contracts. The dashboard's own `--ds-*` layer (`src/styles/dashboard-fixes.css`: page `#f8f8f6`, accent `#3e63dd`) is a third, separate palette whose migration is plan steps 2–5.
+
 # QUE Design System & Architectural Contract
 
 ## 1. System Overview & Core Aesthetic Philosophy
@@ -183,8 +185,7 @@ wholesale. It is founded on three principles:
    slate-blue ink (`#202B3A`) from the product's `--ws-*` system. One
    ground across the whole page. Sections are separated by space, surface,
    scale, and a single field change — never by alternating bands.
-2. **One action colour, the product's working blue (`#2459F3`):** The
-   action colour the workspace itself uses. It appears on the action and
+2. **One action colour on marketing pages, the legacy workspace blue (`#2459F3`):** the action colour the marketing pages use (declared as `--mkt-action` in `src/styles/marketing-v3.css`). It appears on the action and
    almost nowhere else: under ~5% of any viewport. White text on it passes
    AA at 5.53:1.
 3. **Ruled lists, counts as evidence, one action per surface:** The
@@ -265,8 +266,7 @@ product's own type system, self-hosted, preloaded for the first viewport:
 3. **JetBrains Mono:** DATA ONLY — times, counts, prices, measurements,
    and text inside real product-interface fragments (where mono is the
    product's own data voice). Never for marketing labels, captions, or
-   decorative meta strings. Marketing figures in prose use the text face
-   with `tabular-nums`.
+   decorative meta strings. Figures that are data (times, counts, prices) use the data token (JetBrains Mono, tabular-nums); running prose uses Manrope.
 
 ### 3.1 Type Hierarchy
 
@@ -289,7 +289,7 @@ is ~4.3. Five sizes is the ceiling for a page.
 ### 3.2 Non-Negotiable Invariants
 - **The 14px Floor:** No element on any device may render below **14px**
   font size. Captions, timestamps, footers, and copyright text must all
-  be $\ge 14\text{px}$.
+  be $\ge 14\text{px}$. (on marketing pages; the workspace contract's compact `meta` step is 11px JetBrains Mono for operational metadata only.)
 - **Line Length:** Maximum body measure is **68 characters**
   (`max-width: 68ch`). Prose never spans edge-to-edge on desktop.
 - **Headline rules:** Headlines run at most 2 lines at every width.

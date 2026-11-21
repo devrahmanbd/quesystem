@@ -311,11 +311,13 @@ export const APPROVED_FONT_WEIGHTS: ReadonlySet<number> = new Set([400, 500, 600
  * font stack. The copy-audit for fonts (the `fontFamilyAudit` test) greps for
  * these names so a reintroduced Instrument or Grotesk stack fails the build.
  *
- * R16 override (marketing v2.0.0 — see `src/lib/typography.v2.ts`): Inter
- * Tight / Inter are the sanctioned families for PUBLIC marketing surfaces
- * (`.que-public-*` selectors and the `--font-display/--font-body` tokens they
- * resolve to). Inter therefore must only be tolerated inside marketing
- * selectors by the audit; it stays forbidden inside operational selectors.
+ * Historical note: an R16 override (marketing v2.0.0) once sanctioned Inter
+ * Tight / Inter on PUBLIC marketing surfaces. Phase 2.2 CLOSED that override
+ * (`src/lib/typography.v2.ts` is now a compatibility facade resolving to the
+ * canonical contract; its FORBIDDEN_MARKETING_FAMILIES are Inter Tight and
+ * Inter). The audit (`tests/unit/typography.test.ts`) rejects Inter in the
+ * complete product stylesheet — there is no marketing exception. Do not
+ * reintroduce one without a contract version bump.
  */
 export const FORBIDDEN_FONT_FAMILIES: readonly string[] = [
   "Inter",
