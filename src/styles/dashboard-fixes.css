@@ -2320,6 +2320,29 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   border-radius: 0.25rem;
 }
 
+/* Step-2 fix-up (staff queue-row time clip): the base layer gives every
+ * run-sheet row margin-inline -0.4rem (styles.css, theme layer) so the
+ * hover wash bleeds past its container, and this file's padding 1rem 0
+ * above removes the compensating horizontal padding. At <=1023px the shell
+ * also sets overflow-x clip on .workspace-route-content (styles.css
+ * @media max-width 1023px). The staff flow view's queue sits flush
+ * against that clip boundary (.flow-view-root has no horizontal
+ * padding), so the -0.4rem bleed pushed the row 6.4px past the clip on
+ * both sides: at 375px the time's first ~6px was cut ("3:00 PM" rendered
+ * as ":00 PM") and REVIEW lost its last ~6px, while scrollWidth stayed
+ * equal to innerWidth -- so getBoundingClientRect alone looked fine and
+ * only the painted pixels showed the cut. Owner rows are unaffected:
+ * their schedule panel insets the row 16px inside the clip boundary, so
+ * the same bleed stays in-bounds there (verified on the 375px owner
+ * capture: "11:00 AM" starts at x=32, whole). Neutralising the bleed on
+ * the staff queue rows only, at the clip's own breakpoint, keeps desktop
+ * (>=1024px, where route-content does not clip) pixel-identical. */
+@media (max-width: 1023px) {
+  .que-workspace .flow-view-root .workspace-flow-queue-row {
+    margin-inline: 0;
+  }
+}
+
 /* --- Content entry: one flowing footer sentence, no section, no card.
  * Follow-up-6: the two-column flex row (sentence left, link right) read as
  * a mini-section, which is what felt unfinished. The sentence and the link
