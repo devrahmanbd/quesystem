@@ -70,15 +70,17 @@ export const WORKSPACE_NAVIGATION_MODES = ["fixed-desktop-rail", "mobile-sheet"]
  * header is decorative at most and interactive at worst — both are audited.
  *
  * Phase C design direction: status pills left the header entirely. The
- * fourth member is now the page's single primary action (Book on Today);
+ * fourth member was the page's single primary action (Book on Today);
  * workspace status lives in a status card inside the page content.
+ * Step 2 moved that single primary action into the Today page header
+ * (New booking, in the decision deck), so the shell cluster is three
+ * members and the page header owns the action.
  * --------------------------------------------------------------------------- */
 
 export const HEADER_CLUSTER_MEMBERS = [
   "company-identity",
   "active-role",
   "account-profile-control",
-  "primary-action",
 ] as const;
 
 /* ---------------------------------------------------------------------------

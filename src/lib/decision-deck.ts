@@ -1,53 +1,84 @@
 /**
- * QUE Phase 5.1 — Decision Deck contract.
+ * QUE Step 2 — Today run sheet contract.
  *
- * DECISION_DECK_CONTRACT_VERSION "5.5.0"
+ * DECISION_DECK_CONTRACT_VERSION "6.0.0"
  *
- * The owner's home page leads with ONE decision composition instead of an
- * equal pulse-card grid. This contract owns the entire composition so that
- * every surface on the owner home — the lead decision, the chronological run
- * sheet, the momentum line, and the Workline-as-context strip — is derived
- * from one governed, source-backed priority model.
+ * The owner's home page is a live business run sheet, not a metrics
+ * homepage (QUE dashboard visual/UX plan §2). One composition, in order:
+ *
+ *   1. Header — "Today", the viewed day in the company timezone, business
+ *      context, date navigation (previous / next / back to today), and ONE
+ *      primary action: New booking.
+ *   2. Day summary — ONE compact line of real, day-scoped counts:
+ *      appointments · awaiting confirmation · open opportunities. The
+ *      counts are the same bookings the schedule below shows, so the line
+ *      and the sheet can never disagree. No KPI cards.
+ *   3. Schedule (65–70%) — chronological run sheet: time, customer,
+ *      service, staff, state, next action.
+ *   4. Needs attention (30–35%) — a short queue ordered by urgency:
+ *      capacity conflict, pending confirmations, released slots, waitlist
+ *      recovery. Every item explains what happened and offers one useful
+ *      next action on a sanctioned route.
  *
  * Honesty rules, in plain language:
  *
- *   1. Exactly three decision priorities exist, and all three are backed by
- *      verified sources. "awaiting-confirmation" comes from the pending
- *      bookings count (owner's own company, exact count query).
- *      "capacity-conflict" comes from genuinely overlapping confirmed
- *      bookings in today's company-day window: same staff, intersecting
- *      [start, start+duration) windows, more than one booking involved.
- *      Bookings that merely sit near each other in a rolling window — or
- *      cancelled ones — are not a conflict; counting them is a false
- *      positive. "calm" is the residual state — it only renders when both
- *      real counts are clear, never as a decorative default.
+ *   1. Every count is scoped to ONE company calendar day — the viewed day,
+ *      navigable with the date controls. "Today" is the company's today;
+ *      any other viewed day is that date in the company timezone. The
+ *      summary, the schedule, the conflict probe, and the attention queue
+ *      all read the same viewed-day bounds.
  *
- *   2. Two TODO-listed kinds are deliberately absent: "unanswered customer
+ *   2. Exactly three decision priorities exist, and all three are backed by
+ *      verified sources. "awaiting-confirmation" comes from the pending
+ *      bookings count on the viewed day. "capacity-conflict" comes from
+ *      genuinely overlapping confirmed bookings in the viewed company day:
+ *      same staff, intersecting [start, start+duration) windows, more than
+ *      one booking involved. "calm" is the residual state — it only renders
+ *      when both real counts are clear, never as a decorative default.
+ *
+ *   3. Two TODO-listed kinds are deliberately absent: "unanswered customer
  *      inquiry" and "payment exception". There is no owner-level source for
  *      either (the support inbox is super-admin-scoped; bookings carries no
  *      payment status). Until a verified source exists, inventing the kind
  *      is a contract violation — the audit enforces this by rejecting any
- *      fourth priority.
+ *      fourth priority and any payment item without a source.
  *
- *   3. The lead decision carries exactly one next action on a sanctioned
- *      route from DECISION_DECK_ACTION_PATHS. No invented destinations.
+ *   4. "Open opportunities" means released slots: cancelled bookings on the
+ *      viewed day. A cancelled booking releases its slot (Book → Confirm →
+ *      Remind → Attend, or Decline/cancel → Release slot → Offer to
+ *      waitlist → Refill), so the count is the number of slots that opened
+ *      up and can still be recovered. It is never an availability estimate
+ *      and never counts a slot twice.
  *
- *   4. Vanity metrics are forbidden from the deck surface: revenue, growth,
- *      ratings, income, profit, and any performance number that does not
- *      change today's decision. The forbidden-token audit pins this — the
- *      component source that renders the deck must not contain them.
+ *   5. The waitlist item names a real waiting entry and its preferred
+ *      window. There is no owner-side "offer to waitlist" action in the
+ *      product — freed slots are offered automatically by the confirm /
+ *      release sweep and held for DEFAULT_WAITLIST_HOLD_MINUTES — so the
+ *      item says so and links to the bookings page instead of inventing a
+ *      manual offer button.
  *
- *   5. Momentum signals are source-backed and count-based only (confirmed
- *      next, queue momentum). They render AFTER the decision surface and
- *      never as revenue or growth claims.
+ *   6. Vanity metrics are forbidden from the Today surface: revenue,
+ *      growth, ratings, income, profit, and any performance number that
+ *      does not change today's decision. The forbidden-token audit pins
+ *      this — the component source that renders Today must not contain
+ *      them.
  *
- *   6. Run sheet rows carry the booking's real customer name and booking id
+ *   7. Run sheet rows carry the booking's real customer name and booking id
  *      (owner surface only: the deck is owner-authenticated, and the owner
  *      already sees every customer name on the bookings page and the
- *      calendar day panel). Email, phone, and question answers stay off the
- *      wire — a name and a short reference identify the work; a contact
+ *      calendar day panel). Email, phone, and question answers stay off
+ *      the wire — a name and a short reference identify the work; a contact
  *      list is not the schedule's job. A row whose booking carries no name
  *      renders the "Customer booking" fallback, never a fabricated name.
+ *
+ *   8. Times, booking references, currency, and counts render in
+ *      JetBrains Mono (typography contract 2.2.0, tabular roles) on Today
+ *      surfaces. The shipped dashboard's body-face remap of --ws-font-mono
+ *      is overridden under the Today roots only.
+ *
+ *   9. Today renders in the brand contract tokens (brand.ts 2.1.0):
+ *      --que-* values, reached through the Today-scoped token remap in
+ *      dashboard-fixes.css. --ds-* stays for non-Today surfaces.
  *
  * @module src/lib/decision-deck
  */
@@ -56,15 +87,19 @@
 // surfaces speak in one color language — coral/aqua/amber/blue, closed.
 export { WORKLINE_TONES } from "./workline-signature";
 
-export const DECISION_DECK_CONTRACT_VERSION = "5.5.0";
+import { DEFAULT_WAITLIST_HOLD_MINUTES } from "./confirm-release-config";
 
-// Contract 5.5.0 (Phase C follow-up-5 iteration 2): the deck also carries
-// tomorrowRows - tomorrow's active bookings in the run-sheet row shape,
-// chronological and bounded, so the Tomorrow preview and the Tomorrow KPI
-// count the same bookings; tomorrowFailed marks a failed tomorrow query so
-// the preview never renders "Nothing booked tomorrow" for a failed fetch.
-// The calm lead's action is relabelled "Open the calendar" (same
-// /dashboard/calendar destination).
+export const DECISION_DECK_CONTRACT_VERSION = "6.0.0";
+
+// Contract 6.0.0 (Step 2 — Today run sheet): the decision-first composition
+// is replaced by the plan §2 composition. The lead decision, the KPI strip,
+// the Tomorrow preview, the breakdowns, the quick-action row, and the
+// content-operations footer are gone. The deck is now day-navigable
+// (optional `day` input, YYYY-MM-DD in the company timezone); the counts
+// are scoped to the viewed day; the attention queue is built by
+// buildAttentionItems from verified counts and rows; the summary line is
+// built by buildDaySummary. The priority model (conflict outranks awaiting,
+// calm is the residual) still governs attention order.
 
 // ---------------------------------------------------------------------------
 // 1. Decision priorities — closed set of three, all source-backed.
@@ -93,11 +128,11 @@ export const DECISION_PRIORITY_ORDER = [
 
 /** The verified inputs the priority model consumes — counts and booleans only. */
 export interface DecisionInput {
-  /** Exact count of bookings with status "pending" for the owner's company. */
+  /** Exact count of bookings with status "pending" for the owner's company on the viewed day. */
   awaitingCount: number;
-  /** True when two or more confirmed bookings genuinely overlap today (same staff, intersecting windows). */
+  /** True when two or more confirmed bookings genuinely overlap on the viewed day (same staff, intersecting windows). */
   hasConflict: boolean;
-  /** True when no bookings exist at all (the genuinely empty surface). */
+  /** True when no bookings exist at all on the viewed day (the genuinely empty surface). */
   isEmpty: boolean;
 }
 
@@ -137,103 +172,268 @@ export function validateDecisionInput(value: unknown): value is DecisionInput {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Decision kinds — closed set with pinned copy and tones.
+// 2. Attention queue — ordered by urgency, built from verified data only.
 // ---------------------------------------------------------------------------
 
 /**
- * Decision kinds. A superset of the raw priorities: one priority can render
- * in more than one copy posture depending on the surface shape (the empty
- * calm surface and the genuinely calm surface are both "calm" priorities
- * but different kinds, because they answer different operator questions).
+ * The attention queue's closed set of kinds, in urgency order: a scheduling
+ * failure first, then customers waiting on the owner, then recoverable
+ * capacity, then waitlist recovery. Payment exceptions are deliberately
+ * absent: bookings carries no payment status, so there is no verified
+ * source — see honesty rule 3.
  */
-export const DECISION_KINDS = [
-  "confirm-bookings",
-  "resolve-conflict",
-  "calm-with-work",
-  "calm-empty",
+export const ATTENTION_ITEM_KINDS = [
+  "capacity-conflict",
+  "awaiting-confirmation",
+  "released-slots",
+  "waitlist-recovery",
 ] as const;
 
-export type DecisionKind = (typeof DECISION_KINDS)[number];
+export type AttentionItemKind = (typeof ATTENTION_ITEM_KINDS)[number];
 
-/** The closed Workline palette; decision tones must resolve through it. */
-export const DECISION_TONES = ["amber", "coral", "aqua", "blue"] as const;
+/** A waitlist entry waiting for a slot. Name + preferred window only —
+ * email, phone, and notify tokens stay off the wire. */
+export interface WaitlistWaitingRow {
+  id: string;
+  customerName: string;
+  preferredFrom: string | null;
+  preferredTo: string | null;
+}
 
-export type DecisionTone = (typeof DECISION_TONES)[number];
+/** The verified inputs the attention queue consumes — counts and rows only. */
+export interface AttentionItemInput {
+  hasConflict: boolean;
+  conflictRows: DecisionRunSheetRow[];
+  awaitingCount: number;
+  /** Oldest pending booking's updated_at on the viewed day, or null when none is pending. */
+  oldestPendingAt: string | null;
+  /** Cancelled bookings on the viewed day — the released slots. */
+  releasedCount: number;
+  releasedRows: DecisionRunSheetRow[];
+  /** Waiting waitlist entries whose preferred window touches the viewed day. */
+  waitingCount: number;
+  waitingRows: WaitlistWaitingRow[];
+}
+
+/** One attention item: what happened, in plain language, plus one useful next action. */
+export interface AttentionItem {
+  kind: AttentionItemKind;
+  title: string;
+  detail: string;
+  actionLabel: string;
+  actionPath: (typeof ATTENTION_ACTION_PATHS)[number];
+}
+
+/** Sanctioned attention destinations — closed set, no invented routes. */
+export const ATTENTION_ACTION_PATHS = ["/dashboard/bookings", "/dashboard/calendar"] as const;
+
+export function isValidAttentionActionPath(value: string): value is (typeof ATTENTION_ACTION_PATHS)[number] {
+  return (ATTENTION_ACTION_PATHS as readonly string[]).includes(value);
+}
 
 /**
- * Governs decision copy and tone. Every kind names the decision in one
- * sentence, states why it matters in plain language, and offers exactly one
- * next action on a sanctioned route. Tone is Workline-governed only.
+ * Names the conflicting bookings, e.g.
+ * "Staff A — Consultation 4:00 PM overlaps Consultation 4:30 PM".
+ * The server returns the involved rows chronologically, and the first two
+ * always overlap each other (see findOverlappingCandidates), so they are
+ * the pair to name; further involved rows are counted, not listed.
  */
-export const DECISION_COPY: Record<
-  DecisionKind,
-  {
-    title: string;
-    why: string;
-    nextActionLabel: string;
-    nextActionPath: string;
-    tone: DecisionTone;
-  }
-> = {
-  "confirm-bookings": {
-    title: "Bookings are waiting for you",
-    why: "Pending bookings are on hold until you confirm them. Confirming early protects the schedule and the customer's expectation.",
-    nextActionLabel: "Review pending bookings",
-    nextActionPath: "/dashboard/bookings",
-    tone: "amber",
-  },
-  "resolve-conflict": {
-    title: "Two bookings overlap",
-    why: "More than one confirmed booking lands in the same window. Resolve the overlap before the day fills up.",
-    nextActionLabel: "Review the schedule",
-    nextActionPath: "/dashboard/calendar",
-    tone: "coral",
-  },
-  "calm-with-work": {
-    title: "Nothing is blocked",
-    why: "The schedule is clear of pending review and overlaps. The run sheet holds today's confirmed work.",
-    nextActionLabel: "Open the calendar",
-    nextActionPath: "/dashboard/calendar",
-    tone: "aqua",
-  },
-  "calm-empty": {
-    title: "No bookings yet",
-    why: "There is nothing on the schedule. Set up your services so the first customer can book.",
-    nextActionLabel: "Set up services",
-    nextActionPath: "/dashboard/services",
-    tone: "blue",
-  },
-};
+export function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
+  if (rows.length < 2) return null;
+  const [first, second] = rows;
+  const label = (row: DecisionRunSheetRow) =>
+    `${row.serviceName || "Customer booking"} ${formatWhen(row.scheduledAt).time}`;
+  const staff = first.staffDisplayName || second.staffDisplayName;
+  const extra = rows.length > 2 ? ` · +${rows.length - 2} more` : "";
+  return `${staff ? `${staff} — ` : ""}${label(first)} overlaps ${label(second)}${extra}`;
+}
 
-/** Maps a resolved priority + surface shape to the governing kind. */
-export function decisionKindFor(
-  priority: DecisionPriority,
-  opts: { isEmpty: boolean; hasUpcoming: boolean },
-): DecisionKind {
-  switch (priority) {
-    case "awaiting-confirmation":
-      return "confirm-bookings";
-    case "capacity-conflict":
-      return "resolve-conflict";
-    default:
-      return opts.isEmpty ? "calm-empty" : "calm-with-work";
+/**
+ * How long the oldest pending booking has been waiting, in plain language.
+ * Pure: `nowMs` is a parameter so tests can pin the wording. Null when the
+ * stamp is missing or unparseable — the item then carries no waiting claim.
+ */
+export function waitingDurationLabel(oldestPendingAt: string | null, nowMs: number): string | null {
+  if (!oldestPendingAt) return null;
+  const at = Date.parse(oldestPendingAt);
+  if (!Number.isFinite(at)) return null;
+  const hours = Math.floor(Math.max(0, nowMs - at) / 3_600_000);
+  if (hours < 1) return "less than an hour";
+  if (hours < 48) return `${hours} hour${hours === 1 ? "" : "s"}`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"}`;
+}
+
+const compactDayFormatter = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+
+/** "Nov 20, 1:30 PM – 2:30 PM" for a same-day preferred window; falls back
+ * to the long form when the window spans days or the end is unknown. */
+function formatPreferredWindow(row: WaitlistWaitingRow): string | null {
+  if (!row.preferredFrom) return null;
+  const from = new Date(row.preferredFrom);
+  if (Number.isNaN(from.getTime())) return null;
+  const fromWhen = formatWhen(row.preferredFrom);
+  if (!row.preferredTo) return `${fromWhen.day} ${fromWhen.time}`;
+  const to = new Date(row.preferredTo);
+  if (Number.isNaN(to.getTime())) return `${fromWhen.day} ${fromWhen.time}`;
+  const toWhen = formatWhen(row.preferredTo);
+  const sameDay = compactDayFormatter.format(from) === compactDayFormatter.format(to);
+  if (sameDay) return `${compactDayFormatter.format(from)}, ${fromWhen.time} – ${toWhen.time}`;
+  return `${fromWhen.day} ${fromWhen.time} – ${toWhen.day} ${toWhen.time}`;
+}
+
+function releasedDetail(rows: DecisionRunSheetRow[], count: number): string {
+  const named = rows.slice(0, 3).map((row) => {
+    const name = row.customerName || "Customer booking";
+    return `${name} ${formatWhen(row.scheduledAt).time}`;
+  });
+  const extra = count - named.length;
+  const list = named.join(", ") + (extra > 0 ? ` and ${extra} more` : "");
+  return `${list} cancelled — ${count === 1 ? "the slot is" : "their slots are"} open again.`;
+}
+
+function waitlistDetail(rows: WaitlistWaitingRow[], count: number): string {
+  const first = rows[0];
+  const others = Math.max(0, count - 1);
+  let head: string;
+  if (first) {
+    head = others > 0
+      ? `${first.customerName} and ${others} more are waiting for a slot`
+      : `${first.customerName} is waiting for a slot`;
+  } else {
+    head = count === 1 ? "1 person is waiting for a slot" : `${count} people are waiting for a slot`;
   }
+  const when = first ? formatPreferredWindow(first) : null;
+  if (when) head += ` (${when})`;
+  return (
+    `${head}. When a matching slot opens, QUE offers it automatically and holds it ` +
+    `for ${DEFAULT_WAITLIST_HOLD_MINUTES} minutes.`
+  );
+}
+
+/**
+ * Builds the Needs attention queue from verified counts and rows, in
+ * urgency order. Pure: no I/O, no randomness. An item appears only when its
+ * count is real and positive; an empty queue is an empty array, and the
+ * component renders a quiet confirmation instead of a banner. `nowMs` is a
+ * parameter so the waiting-duration wording is testable.
+ */
+export function buildAttentionItems(
+  input: AttentionItemInput,
+  nowMs: number = Date.now(),
+): AttentionItem[] {
+  if (!input || typeof input !== "object") return [];
+  const items: AttentionItem[] = [];
+
+  if (input.hasConflict && input.conflictRows.length > 1) {
+    const n = input.conflictRows.length;
+    items.push({
+      kind: "capacity-conflict",
+      title: n === 2 ? "Two bookings overlap" : `${n} bookings overlap`,
+      detail: conflictSummary(input.conflictRows) ?? "A scheduling conflict needs review.",
+      actionLabel: "Review the schedule",
+      actionPath: "/dashboard/calendar",
+    });
+  }
+
+  const awaiting = typeof input.awaitingCount === "number" ? input.awaitingCount : 0;
+  if (awaiting > 0) {
+    const waiting = waitingDurationLabel(input.oldestPendingAt ?? null, nowMs);
+    items.push({
+      kind: "awaiting-confirmation",
+      title:
+        awaiting === 1 ? "1 booking awaiting confirmation" : `${awaiting} bookings awaiting confirmation`,
+      detail: waiting
+        ? `The oldest request has been waiting ${waiting}. Confirming early protects the schedule and the customer's expectation.`
+        : "These bookings are on hold until you confirm them.",
+      actionLabel: "Review pending bookings",
+      actionPath: "/dashboard/bookings",
+    });
+  }
+
+  const released = typeof input.releasedCount === "number" ? input.releasedCount : 0;
+  if (released > 0) {
+    items.push({
+      kind: "released-slots",
+      title: released === 1 ? "1 slot released" : `${released} slots released`,
+      detail: releasedDetail(input.releasedRows ?? [], released),
+      actionLabel: "View cancelled bookings",
+      actionPath: "/dashboard/bookings",
+    });
+  }
+
+  const waiting = typeof input.waitingCount === "number" ? input.waitingCount : 0;
+  if (waiting > 0) {
+    items.push({
+      kind: "waitlist-recovery",
+      title:
+        waiting === 1 ? "1 person waiting for a slot" : `${waiting} people waiting for a slot`,
+      detail: waitlistDetail(input.waitingRows ?? [], waiting),
+      actionLabel: "View bookings",
+      actionPath: "/dashboard/bookings",
+    });
+  }
+
+  return items;
 }
 
 // ---------------------------------------------------------------------------
-// 3. Sanctioned routes — closed set, no invented destinations.
+// 3. Day summary — one compact line of real, day-scoped counts.
 // ---------------------------------------------------------------------------
 
-export const DECISION_DECK_ACTION_PATHS = [
-  "/dashboard/bookings",
-  "/dashboard/calendar",
-  "/dashboard/services",
-] as const;
+/** The verified inputs the summary line consumes — counts only. */
+export interface DaySummaryInput {
+  /** Active bookings (pending + confirmed) on the viewed day. */
+  appointmentsCount: number;
+  /** Pending bookings on the viewed day. */
+  awaitingCount: number;
+  /** Cancelled bookings on the viewed day — the released slots. */
+  releasedCount: number;
+}
 
-export type DecisionActionPath = (typeof DECISION_DECK_ACTION_PATHS)[number];
+/** One summary segment: a mono count, a label, and its destination. */
+export interface DaySummarySegment {
+  key: "appointments" | "awaiting" | "released";
+  count: number;
+  label: string;
+  actionPath: "/dashboard/bookings";
+}
 
-export function isValidDecisionActionPath(value: string): value is DecisionActionPath {
-  return (DECISION_DECK_ACTION_PATHS as readonly string[]).includes(value);
+/**
+ * Builds the day-summary line from verified counts, in plan order:
+ * appointments · awaiting confirmation · open opportunities. Pure. Every
+ * segment links to the bookings page, where all three sets are visible
+ * through the status filter. Counts are rendered in mono by the component.
+ */
+export function buildDaySummary(input: DaySummaryInput): DaySummarySegment[] {
+  if (!input || typeof input !== "object") return [];
+  const appointments =
+    typeof input.appointmentsCount === "number" ? input.appointmentsCount : 0;
+  const awaiting = typeof input.awaitingCount === "number" ? input.awaitingCount : 0;
+  const released = typeof input.releasedCount === "number" ? input.releasedCount : 0;
+  return [
+    {
+      key: "appointments",
+      count: appointments,
+      label: appointments === 1 ? "appointment" : "appointments",
+      actionPath: "/dashboard/bookings",
+    },
+    {
+      key: "awaiting",
+      count: awaiting,
+      label: "awaiting confirmation",
+      actionPath: "/dashboard/bookings",
+    },
+    {
+      key: "released",
+      count: released,
+      label: released === 1 ? "open opportunity" : "open opportunities",
+      actionPath: "/dashboard/bookings",
+    },
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -446,14 +646,85 @@ export function companyDayBounds(timezone: string | null, now: Date): CompanyDay
  * The company calendar day AFTER the one containing `now`, as absolute
  * [start, end) bounds. Built by re-anchoring on today's end (the next
  * local midnight), so a 23- or 25-hour DST day still bounds exactly one
- * local date. This is what the "Tomorrow" KPI counts: tomorrow's active
- * bookings in the company timezone — never the viewer's local tomorrow
- * and never a rolling 24-hour window — so the Tomorrow tile and the run
- * sheet can never disagree about which day tomorrow is.
+ * local date. Kept for the calendar and ops briefing, which still reason
+ * about the next company day; Today itself navigates by explicit date.
  */
 export function companyTomorrowBounds(timezone: string | null, now: Date): CompanyDayBounds {
   const today = companyDayBounds(timezone, now);
   return companyDayBounds(timezone, new Date(today.endIso));
+}
+
+/** True when `value` is a real YYYY-MM-DD calendar date (same rule as
+ * CompanyLocalDateSchema in availability-contract, without the zod import). */
+export function isValidDayString(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T12:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+/**
+ * The bounds of an explicit company-local date (YYYY-MM-DD) in `timezone`.
+ * The date-navigation counterpart to companyDayBounds: the server resolves
+ * the viewed day through this helper so the summary, the schedule, the
+ * conflict probe, and the attention queue all read the same window. An
+ * invalid date string falls back to the current company day rather than
+ * throwing during render; the server validates the input before calling.
+ */
+export function companyDayBoundsForDate(
+  timezone: string | null,
+  dateString: string,
+): CompanyDayBounds {
+  if (!isValidDayString(dateString)) return companyDayBounds(timezone, new Date());
+  const year = Number(dateString.slice(0, 4));
+  const month = Number(dateString.slice(5, 7));
+  const day = Number(dateString.slice(8, 10));
+  let tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
+  } catch {
+    tz = "UTC";
+  }
+  const nextDay = new Date(Date.UTC(year, month - 1, day) + 86_400_000);
+  const start = zonedMidnightUtc(tz, year, month, day);
+  const end = zonedMidnightUtc(
+    tz,
+    nextDay.getUTCFullYear(),
+    nextDay.getUTCMonth() + 1,
+    nextDay.getUTCDate(),
+  );
+  return { startIso: start.toISOString(), endIso: end.toISOString(), timezone: tz };
+}
+
+/**
+ * Shifts a YYYY-MM-DD calendar date by `delta` days (date navigation).
+ * Date math runs in UTC so a DST transition can never move the result by
+ * an hour or a day. An invalid input returns unchanged.
+ */
+export function addCompanyDays(dateString: string, delta: number): string {
+  if (!isValidDayString(dateString)) return dateString;
+  const shifted = new Date(
+    Date.UTC(
+      Number(dateString.slice(0, 4)),
+      Number(dateString.slice(5, 7)) - 1,
+      Number(dateString.slice(8, 10)),
+    ) +
+      delta * 86_400_000,
+  );
+  return shifted.toISOString().slice(0, 10);
+}
+
+/**
+ * True when `dateString` is the company-local date of `now` — the viewed
+ * day is the company's today, so the "back to today" control hides itself.
+ */
+export function isTodayInCompanyTimezone(
+  timezone: string | null,
+  dateString: string,
+  now: Date = new Date(),
+): boolean {
+  if (!isValidDayString(dateString)) return false;
+  return companyLocalDateString(timezone, now) === dateString;
 }
 
 /**
@@ -486,6 +757,52 @@ export function companyLocalDateString(timezone: string | null, now: Date): stri
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+const viewedDayFormatter = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+
+/**
+ * The viewed day's long date in the company timezone, e.g.
+ * "Saturday, November 21, 2026". Formats the viewed day's local-midnight
+ * instant (from companyDayBoundsForDate) so the wall date is exact in
+ * every zone, DST included. An invalid date falls back to the current
+ * company day's date.
+ */
+export function formatCompanyDay(timezone: string | null, dateString: string): string {
+  const bounds = companyDayBoundsForDate(timezone, dateString);
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      timeZone: bounds.timezone,
+    }).format(new Date(bounds.startIso));
+  } catch {
+    return viewedDayFormatter.format(new Date());
+  }
+}
+
+/**
+ * True when a waitlist preferred window touches the viewed company day.
+ * A missing preferred start means the waiter waits for any slot (touches
+ * every day); a missing end means the window is open-ended. Pure, ISO
+ * string comparison — every stamp is an absolute instant.
+ */
+export function waitlistWindowTouchesDay(
+  preferredFrom: string | null,
+  preferredTo: string | null,
+  day: CompanyDayBounds,
+): boolean {
+  const from = preferredFrom ?? day.startIso;
+  const to = preferredTo ?? day.endIso;
+  if (!from || !to) return false;
+  return from < day.endIso && to > day.startIso;
+}
+
 const viewerDayFormatter = new Intl.DateTimeFormat(undefined, {
   weekday: "long",
   month: "long",
@@ -503,7 +820,7 @@ const viewerTimeFormatter = new Intl.DateTimeFormat(undefined, {
  * same booking.
  *
  * Contract 5.4.0 (Phase C follow-up-4): the company timezone governs day
- * bounds, day-scoped counts, the Tomorrow count, and the heading date —
+ * bounds, day-scoped counts, and the heading date —
  * never a displayed time. Follow-up-3 rendered this tile in the company
  * timezone, so Amara Diallo's 10:00Z booking read "10:00 AM" on the tile
  * while the calendar showed the same booking at "4:00 PM" (Asia/Dhaka);
@@ -620,13 +937,16 @@ export interface MomentumSignal {
   kind: MomentumSignalKind;
   /** Count-based caption only, e.g. "3 upcoming" or "Next confirmed 10:30". */
   caption: string;
-  tone: Exclude<DecisionTone, "coral">;
+  tone: Exclude<"amber" | "coral" | "aqua" | "blue", "coral">;
 }
 
 /**
  * Governs the compact momentum line that follows the decision surface.
  * Signals are derived from the same verified counts as the decision — they
- * describe today's shape, never revenue or growth claims.
+ * describe today's shape, never revenue or growth claims. Retained as a
+ * pure helper (the 6.0.0 Today composition renders the summary line
+ * instead); the audit still pins it so a future surface cannot smuggle a
+ * vanity signal through this vocabulary.
  */
 export function momentumFrom(input: {
   upcomingCount: number;
@@ -681,16 +1001,22 @@ export const DECISION_QUERY_KEY = "decision-deck";
  * the run-sheet rows only; email, phone, and question answers never cross. */
 export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "priority",
-  "kind",
   "awaitingCount",
+  "oldestPendingAt",
   "hasConflict",
   "conflictRows",
   "companyTimezone",
-  "upcomingCount",
-  "tomorrowCount",
-  "tomorrowRows",
-  "tomorrowFailed",
+  "companySlug",
+  "viewedDay",
+  "isToday",
+  "appointmentsCount",
+  "releasedCount",
+  "cancelledRows",
+  "waitingCount",
+  "waitingRows",
+  "hasAnyBookings",
   "nextConfirmedAt",
+  "isEmpty",
   "runSheet",
   "partial",
   "primaryFailed",

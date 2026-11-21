@@ -52,7 +52,6 @@ import {
   readWorkspaceDensityPreference,
 } from "@/components/workspace-foundation";
 import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
-import { getMyPrimaryCompany } from "@/lib/tickets.functions";
 
 /* The contract governs identity, group taxonomy, and order. Phase 4.1. */
 export type TeamLink = {
@@ -123,18 +122,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
     error: permissionsError,
   } = usePermissions({ enabled: hasVerifiedWorkspaceAccess });
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
-  // Phase C: the Today header's single primary action links to the
-  // company's public book page. Resolved lazily on /dashboard only; the
-  // action renders only once a slug is known (never a dead link).
-  const getPrimaryCompany = useServerFn(getMyPrimaryCompany);
-  const { data: primaryCompany } = useQuery({
-    queryKey: ["my-primary-company"],
-    queryFn: () => getPrimaryCompany(),
-    enabled: hasVerifiedWorkspaceAccess && isManager && pathname === "/dashboard",
-    staleTime: 5 * 60_000,
-  });
-  const bookSlug =
-    (primaryCompany?.company as { slug?: string | null } | null)?.slug ?? null;
+  // Step 2: the Today header's single primary action (New booking) lives in
+  // the decision deck, which resolves the company slug from its own deck
+  // payload — the shell no longer resolves a primary company or renders a
+  // Book action, so the topbar cluster is three members.
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -382,19 +373,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
-              {isManager && pathname === "/dashboard" && bookSlug && (
-                <span data-cluster-member="primary-action">
-                  <Link
-                    to="/u/$slug/book"
-                    params={{ slug: bookSlug }}
-                    search={{ embed: undefined, publication: undefined }}
-                    preload="intent"
-                    className="workspace-button workspace-button--primary whitespace-nowrap"
-                  >
-                    Book
-                  </Link>
-                </span>
-              )}
+              {/* Step 2: the shell topbar carries no primary action. The
+                  Today header owns the single primary action (New booking);
+                  rendering a second Book control here would compete with it. */}
               {/* Phase 4.3 named persona switcher — invisible until the deferred,
                   authorized customer-context envelope resolves. */}
               <span className="workspace-topbar__persona" suppressHydrationWarning>
@@ -515,7 +496,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <main
             id="workspace-main"
             data-shell="team"
-            data-cluster="company-identity,active-role,account-profile-control,primary-action"
+            data-cluster="company-identity,active-role,account-profile-control"
             className={`relative min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-full workspace-main-grid workspace-main-grid--sidebar ${
               hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
             }`}

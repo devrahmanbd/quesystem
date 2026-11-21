@@ -119,12 +119,18 @@ describe("dashboard UI fixes", () => {
     expect(billing).toContain("The billing portal isn't available yet");
   });
 
-  it("the shell carries no header status pill and exactly one primary action", () => {
+  it("the shell carries no header status pill and no primary action — Today owns it", () => {
+    // Step 2: the single primary action (New booking) lives in the Today
+    // page header, resolved from the deck payload. The shell topbar carries
+    // neither a status pill nor a competing Book control.
     const shell = read("src/components/team-shell.tsx");
     expect(shell).not.toContain("WorkspaceStatusChip");
     expect(shell).not.toContain("LiveWorkline");
-    expect(shell).toContain('data-cluster-member="primary-action"');
-    expect(shell).toContain('to="/u/$slug/book"');
+    expect(shell).not.toContain('data-cluster-member="primary-action"');
+    expect(shell).not.toContain('to="/u/$slug/book"');
+    const deck = read("src/components/decision-deck.tsx");
+    expect(deck).toContain('data-cluster-member="primary-action"');
+    expect(deck).toContain("New booking");
   });
 
   it("the Today link is exact-active so it cannot stay highlighted on sub-routes", () => {
@@ -246,28 +252,18 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain(".workspace-deck__status");
   });
 
-  it("quick actions are one quiet row, not three cards (follow-up-5)", () => {
-    // Follow-up-5: the three action cards competed with the schedule. The
-    // actions are now a single quiet row — text actions separated by
-    // hairlines on the page background, no card backgrounds.
-    const css = read("src/styles/dashboard-fixes.css");
-    const start = css.indexOf(".que-workspace .workspace-daily-action {");
-    expect(start).toBeGreaterThan(-1);
-    const rule = css.slice(start, css.indexOf("}", start));
-    expect(rule).toContain("background: transparent");
-    expect(rule).toContain("border: 0");
-    expect(rule).not.toContain("border: 1px solid");
-    // Hairline separators between the three text actions.
-    expect(css).toContain(".que-workspace .workspace-daily-action + .workspace-daily-action {");
-    expect(css).toContain("border-left: 1px solid var(--ds-line)");
-    // The "Next confirmed" L-bracket removal stays pinned.
-    expect(css).toContain(".que-workspace .workspace-atlas-evidence__next");
-    expect(css).toContain("grid-template-columns: minmax(0, 1fr)");
-    // The quiet row keeps all three links.
+  it("there are no quick actions at all — the summary line and attention queue are the surfaces (step 2)", () => {
+    // Step 2: DailyActions is gone with the decision lead. The only
+    // post-schedule surfaces are the day-summary line and the Needs
+    // attention queue; no action row competes with the schedule.
     const deck = read("src/components/decision-deck.tsx");
-    for (const label of ["Plan availability", "Review bookings", "Refine services"]) {
-      expect(deck).toContain(label);
-    }
+    expect(deck).not.toContain("DailyActions");
+    expect(deck).not.toContain("workspace-daily-action");
+    expect(deck).toContain("today-summary-line");
+    expect(deck).toContain("Needs attention");
+    // The "Next confirmed" L-bracket removal stays pinned.
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(".que-workspace .workspace-atlas-evidence__next");
   });
 
   it("the topbar carries no route label and the sidebar no group labels (follow-up-5)", () => {
