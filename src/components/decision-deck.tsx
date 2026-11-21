@@ -50,7 +50,9 @@
  *      open the same detail, and the schedule stays behind it. The drawer
  *      offers only the actions drawerActionsFor derives from the governed
  *      transitions, and cancelling requires a reason, exactly as on the
- *      bookings page.
+ *      bookings page. The drawer is shared: the staff Flow View renders
+ *      this same `AppointmentDetailDrawer` for its own rows, so staff see
+ *      the same detail with only the actions their role permits.
  *
  * @module src/components/decision-deck
  */
@@ -530,7 +532,7 @@ function RunSheet({
  * resulting state. Failures toast and leave the drawer open — never a
  * silent failure, never a fake success.
  */
-function AppointmentDetailDrawer({
+export function AppointmentDetailDrawer({
   row,
   canCancel,
   permissionsLoaded,
