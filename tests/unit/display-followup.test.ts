@@ -74,7 +74,12 @@ describe("bookings rows are distinguishable, cancelled rows retired not hidden",
 
   it("shows a short booking reference and created time on every row", () => {
     expect(bookings).toContain("bookingReference(r.id)");
-    expect(bookings).toContain("Booked {formatBookedAt(r.created_at)}");
+    // Phase F D2: the created stamp renders in the company timezone,
+    // labelled on the page — the reference + created time still render
+    // on every row.
+    expect(bookings).toContain("Booked {formatBookedAt(r.created_at, companyTimezone)}");
+    expect(bookings).toContain("timeZone: companyTimezone ?? undefined");
+    expect(bookings).toContain("Times in {companyTimezone}");
     expect(bookings).toContain("workspace-booking-ref");
     // The reference is the first 6 of the id, the form the public
     // confirmation page already shows ("Reference: f3dedd"). Search

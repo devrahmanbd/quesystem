@@ -525,13 +525,16 @@ describe("overlap layout (D6)", () => {
   });
 
   it("reuses a column once its block has ended", () => {
+    // c starts when b ends but still overlaps a, so it shares a's
+    // cluster and reuses b's freed column — 2 columns, not 3.
+    // (Same-start blocks sort by end ascending, so b precedes a.)
     const layout = layoutOverlappingColumns([
-      block({ id: "a", startMinutes: 540, endMinutes: 570 }),
+      block({ id: "a", startMinutes: 540, endMinutes: 600 }),
       block({ id: "b", startMinutes: 540, endMinutes: 570 }),
-      block({ id: "c", startMinutes: 570, endMinutes: 600 }),
+      block({ id: "c", startMinutes: 570, endMinutes: 630 }),
     ]);
-    expect(layout.get("a")).toEqual({ column: 0, columns: 2 });
-    expect(layout.get("b")).toEqual({ column: 1, columns: 2 });
+    expect(layout.get("a")).toEqual({ column: 1, columns: 2 });
+    expect(layout.get("b")).toEqual({ column: 0, columns: 2 });
     expect(layout.get("c")).toEqual({ column: 0, columns: 2 });
   });
 });
