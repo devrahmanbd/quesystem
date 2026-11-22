@@ -142,6 +142,37 @@ describe("aggregateWorkspaceCustomers", () => {
     expect(customer.nextBookingAt).toBe("2026-11-26T10:00:00.000Z");
   });
 
+  it("labels only past held appointments as visits (D9)", () => {
+    // Mara's only booking is in the future: it is a next booking, never
+    // a "last visit" — the old label read "Last visit Nov 28, 2026".
+    const [mara] = aggregateWorkspaceCustomers(
+      [
+        row({ customer_name: "Mara Haddad", customer_email: "mara@example.com", scheduled_at: "2026-11-28T14:00:00.000Z", status: "pending" }),
+      ],
+      NOW,
+    );
+    expect(mara.lastBookingAt).toBe("2026-11-28T14:00:00.000Z");
+    expect(mara.firstVisitAt).toBeNull();
+    expect(mara.lastVisitAt).toBeNull();
+    expect(mara.nextBookingAt).toBe("2026-11-28T14:00:00.000Z");
+
+    // Pat: a completed visit, a confirmed past visit, then a cancelled
+    // booking, an unconfirmed past pending, and a future no-show. Only
+    // the two held past appointments are visits.
+    const [pat] = aggregateWorkspaceCustomers(
+      [
+        row({ customer_name: "Pat", scheduled_at: "2026-11-20T10:00:00.000Z", status: "completed" }),
+        row({ customer_name: "Pat", scheduled_at: "2026-11-21T10:00:00.000Z", status: "confirmed" }),
+        row({ customer_name: "Pat", scheduled_at: "2026-11-21T11:00:00.000Z", status: "cancelled" }),
+        row({ customer_name: "Pat", scheduled_at: "2026-11-22T11:00:00.000Z", status: "pending" }),
+        row({ customer_name: "Pat", scheduled_at: "2026-11-22T13:00:00.000Z", status: "no_show" }),
+      ],
+      NOW,
+    );
+    expect(pat.firstVisitAt).toBe("2026-11-20T10:00:00.000Z");
+    expect(pat.lastVisitAt).toBe("2026-11-21T10:00:00.000Z");
+  });
+
   it("derives the grouping key by email first, name otherwise", () => {
     expect(
       customerKeyForRow({ customer_email: "  Ada@Example.com ", customer_name: "Ada" }),
@@ -179,5 +210,12 @@ describe("customers contract + registry", () => {
     const page = read("src/routes/_authenticated/dashboard.customers.tsx");
     expect(page).toContain("Customer account profile fields are not visible to operators");
     expect(page).toContain("Grouped by email when a booking carries one, otherwise by name");
+  });
+
+  it("the page labels visits from past appointments only (D9)", () => {
+    const page = read("src/routes/_authenticated/dashboard.customers.tsx");
+    expect(page).toContain("customer.lastVisitAt");
+    expect(page).toContain("customer.firstVisitAt");
+    expect(page).toContain("No visits yet");
   });
 });
