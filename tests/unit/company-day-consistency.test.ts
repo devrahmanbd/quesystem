@@ -5,8 +5,13 @@
  * on. These run without a database: the server functions wire the same
  * helpers to the live queries (pinned by source in
  * tests/unit/decision-deck.test.ts), so a green run here plus the static
- * pins means the Today heading, the Tomorrow KPI, the calendar default,
- * and the ops briefing all agree about which day "today" and "tomorrow" are.
+ * pins means the Today heading, the date navigation, the calendar default,
+ * and the ops briefing all agree about which day "today" is.
+ *
+ * Step 2 removed the Tomorrow KPI: date navigation replaces it, and the
+ * viewed day is resolved by companyDayBoundsForDate (pinned in
+ * tests/unit/decision-deck.test.ts §13). companyTomorrowBounds stays
+ * because the ops briefing still uses it.
  *
  * Regression background: the Today page said Friday, November 20, 2026
  * (Acme's company timezone, UTC) while the Calendar defaulted to Saturday,

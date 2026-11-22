@@ -1,275 +1,272 @@
 /**
- * QUE daily workspace — Daylight Relay decision canvas.
- * Design reminder: make the day’s decision read before its supporting data.
- * A bright editorial briefing, truthful schedule evidence, ruled porcelain,
- * and the Relay line replace equal-card dashboard chrome. Motion remains
- * transform / opacity only; visual hierarchy must never obscure governed data
- * or a keyboard path.
+ * QUE daily workspace — Today run sheet (contract 6.1.0).
  *
- * QUE Phase 5.1 — Decision Deck.
- *
- * The owner's home page leads with ONE decision composition instead of an
- * equal pulse-card grid. Every rendering rule in this component is governed
- * by the decision-deck contract (`DECISION_DECK_CONTRACT_VERSION 5.5.0`) —
- * the component does not rank priorities or invent copy; it renders what
- * the contract says and fails closed on everything else.
+ * The owner's home page is a live business run sheet: what is happening
+ * today, what needs attention, where capacity is being lost, and what to
+ * do next. One composition, in order: the Today header (date, business
+ * context, date navigation, one primary action), one compact day-summary
+ * line of real day-scoped counts, then the schedule beside the Needs
+ * attention queue. Every rendering rule is governed by the decision-deck
+ * contract — the component renders what the contract says and fails
+ * closed on everything else.
  *
  * Governing rules, plain language:
  *
- *   1. The lead decision comes from the server-resolved `priority` plus the
- *      contract's governed copy map. The client derives the copy `kind`
- *      from the same verified counts the server used — never from a local
- *      ranking that could drift out of sync with the contract.
+ *   1. The header is "Today" + the viewed day in the company timezone +
+ *      business context + date navigation + ONE primary action (New
+ *      booking, to the company's public book page). The action renders
+ *      only once the company slug is known, never as a dead link.
  *
- *   2. The run sheet is the main work surface: chronological, bounded at
+ *   2. The day summary is ONE line (appointments · awaiting confirmation
+ *      · open opportunities), built by buildDaySummary from the same
+ *      verified counts the schedule shows. Counts render in mono. No KPI
+ *      cards, no second copy of the numbers anywhere on the page.
+ *
+ *   3. The run sheet is the main work surface: chronological, bounded at
  *      RUN_SHEET_MAX_ROWS, and name-carrying — each row shows the booking's
- *      real customer name plus its short reference (first 8 of the booking
+ *      real customer name plus its short reference (first 6 of the booking
  *      id, the same form the bookings page shows). A row whose booking
  *      carries no name falls back to the governed "Customer booking"
  *      label; no name is ever fabricated. Rows are a schedule, never a
  *      contact list: email, phone, and question answers stay off the wire.
  *
- *   3. The Workline renders as OPERATIONAL CONTEXT above the decision —
- *      a status strip the deck leans on, never a fourth equal widget. The
- *      strip and the deck share one governed color language.
- *
- *   4. The verified counts render ONCE as the KPI strip above the decision
- *      (Upcoming / Tomorrow / Awaiting / Next confirmed) — the old momentum line
- *      duplicated those same numbers below the decision, so it was removed
- *      in the premium polish pass. `momentumFrom` stays in the lib contract
- *      and stays tested; the component no longer renders a second copy.
+ *   4. Needs attention is a short queue built by buildAttentionItems from
+ *      verified counts and rows, ordered by urgency: capacity conflict,
+ *      pending confirmations, released slots, waitlist recovery. Every item
+ *      explains what happened and offers one useful next action. When
+ *      nothing needs attention the queue says so quietly — never a large
+ *      banner. Payment exceptions never appear: bookings carries no
+ *      payment status, so there is no verified source.
  *
  *   5. Every state surface is deliberate: loading skeleton, connection
- *      error with retry, schedule error with retry, genuinely empty
- *      (onboarding guidance), and calm-with-work. Approximated counts are
- *      never presented as fact: when the counts fail the decision surface
- *      shows its error state, and when the schedule fails the run sheet
- *      shows its own error state with retry.
+ *      error with retry, schedule error with retry, genuinely empty day,
+ *      new business (guided setup), and a day with work. Approximated
+ *      counts are never presented as fact: when the counts fail the
+ *      surface shows its error state, and when the schedule fails the run
+ *      sheet shows its own error state with retry.
+ *
+ *   6. Selecting a run sheet row opens its appointment detail in a drawer
+ *      over the schedule (plan section 4) — the row and its Review action
+ *      open the same detail, and the schedule stays behind it. The drawer
+ *      offers only the actions drawerActionsFor derives from the governed
+ *      transitions, and cancelling requires a reason, exactly as on the
+ *      bookings page. The drawer is shared: the staff Flow View renders
+ *      this same `AppointmentDetailDrawer` for its own rows, so staff see
+ *      the same detail with only the actions their role permits.
  *
  * @module src/components/decision-deck
  */
 import { Link } from "@tanstack/react-router";
-/* Daylight Relay: decision-first daily workspace with factual schedule context. */
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   ArrowRight,
-  CalendarPlus,
-  CalendarClock,
   CalendarDays,
-  CheckCircle2,
-  ClipboardList,
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
   CircleAlert,
   ListChecks,
   RefreshCw,
 } from "@/components/icons";
 import {
-  DECISION_COPY,
-  DECISION_KINDS,
-  DECISION_REFRESH_MIN_INTERVAL_MS,
-  DECISION_TONES,
   DECISION_QUERY_KEY,
+  DECISION_REFRESH_MIN_INTERVAL_MS,
   FORBIDDEN_DECISION_METRICS,
   RUN_SHEET_MAX_ROWS,
   RUN_SHEET_STATUS_LABELS,
-  WORKLINE_TONES,
-  decisionKindFor,
+  addCompanyDays,
+  buildAttentionItems,
+  buildDaySummary,
+  drawerActionsFor,
+  formatCompanyDay,
   formatWhen,
-  isValidDecisionActionPath,
   nextSafeActionFor,
   shortBookingReference,
   validateDecisionRefreshConfig,
   type DecisionRunSheetRow,
-  type DecisionTone,
+  type DrawerTransitionAction,
 } from "@/lib/decision-deck";
-import { getOwnerDecisionDeck, DECISION_DECK_ENDPOINT } from "@/lib/decision-deck.functions";
-import { useWorkspaceHealth } from "@/components/workspace-health";
+import {
+  getOwnerDecisionDeck,
+  DECISION_DECK_ENDPOINT,
+  type OwnerDecisionDeck,
+} from "@/lib/decision-deck.functions";
+import { transitionBookingForOperator } from "@/lib/bookings.functions";
+import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
+import { classifyBookingCancellationFailure } from "@/lib/booking-cancellation";
+import {
+  classifyBookingLifecycleFailure,
+  type BookingLifecycleStatus,
+} from "@/lib/booking-lifecycle";
 import { usePermissions } from "@/hooks/use-permissions";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { useWorkspaceHealth } from "@/components/workspace-health";
 import {
   isLocalVisualDashboardFixture,
   LOCAL_VISUAL_DECISION_DECK,
 } from "@/lib/local-visual-dashboard-fixture";
 
-const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-});
-
-const headerDateFormatter = new Intl.DateTimeFormat(undefined, {
-  weekday: "long",
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-});
-
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
-  throw new Error("Decision Deck refresh defaults violate the 5.5.0 contract.");
-}
-
-/** Tone → CSS class. Governed palette only. */
-function toneClass(tone: DecisionTone): string {
-  if (!(WORKLINE_TONES as readonly string[]).includes(tone))
-    return "workspace-workline__segment--blue";
-  if (!(DECISION_TONES as readonly string[]).includes(tone))
-    return "workspace-workline__segment--blue";
-  return `workspace-workline__segment--${tone}`;
+  throw new Error("Decision Deck refresh defaults violate the 6.1.0 contract.");
 }
 
 /**
- * Decision lead — the one decision the owner should make first. Governed
- * copy (title/why/next action) and governed tone; the action link resolves
- * only to a sanctioned route. The kind is derived from the same verified
- * counts the server used, so client and contract cannot disagree.
- *
- * Follow-up-5: the lead is no longer a card with a large action competing
- * with the schedule. Calm kinds demote to a slim inline row (small icon +
- * title, no card, no button — their sanctioned action moves to the
- * schedule header). Attention kinds stay an inline alert row with a quiet
- * secondary action, never a large one.
+ * Date navigation — previous day, back to today (only when viewing another
+ * day), next day. Buttons are 44px targets; the viewed day itself comes
+ * from the server payload, so navigation can never disagree with the data
+ * about which day is on screen.
  */
-function DecisionLead({
-  priority,
-  counts,
+function DateNav({
+  viewedDay,
+  isToday,
+  onSelect,
 }: {
-  priority: "awaiting-confirmation" | "capacity-conflict" | "calm";
-  counts: {
-    isEmpty: boolean;
-    hasUpcoming: boolean;
-    awaitingCount: number;
-    hasConflict: boolean;
-    /** The confirmed bookings a genuine overlap involves — the banner names these. */
-    conflictRows: DecisionRunSheetRow[];
-  };
+  viewedDay: string;
+  isToday: boolean;
+  onSelect: (day: string | null) => void;
 }) {
-  const kind = decisionKindFor(priority, {
-    isEmpty: counts.isEmpty,
-    hasUpcoming: counts.hasUpcoming,
-  });
-  const copy = DECISION_COPY[kind as keyof typeof DECISION_COPY];
-  if (!copy) {
-    // Contract violation at runtime: an unknown kind is a deployment bug,
-    // and the operator should not silently see a blank lead. Fail closed
-    // with the conservative stance — something needs review.
-    return (
-      <div className="workspace-decision workspace-decision--neutral" role="status">
-        <p className="workspace-eyebrow">Review needed</p>
-        <p>
-          Your workspace data could not be shaped into a decision.{" "}
-          <Link to="/dashboard/bookings" preload="intent" className="underline underline-offset-2">
-            Open bookings to check manually
-          </Link>
-          .
-        </p>
-      </div>
-    );
-  }
-  const sanctioned = isValidDecisionActionPath(copy.nextActionPath)
-    ? copy.nextActionPath
-    : "/dashboard/bookings";
-  // WORDLESS: the visible line is a label, not a sentence. The attention
-  // kinds show their data as a fragment (count + label, no period); the
-  // calm kinds keep the governed `why` verbatim in the card's tooltip —
-  // the title + action already say everything the calm screen needs.
-  // The conflict kind names the bookings themselves — a banner that says
-  // "two bookings overlap" without saying which two is not actionable.
-  const whyLine =
-    kind === "confirm-bookings"
-      ? `${counts.awaitingCount} booking${counts.awaitingCount === 1 ? "" : "s"} awaiting confirmation`
-      : kind === "resolve-conflict" && counts.hasConflict
-        ? (conflictSummary(counts.conflictRows) ?? "A scheduling conflict needs review")
-        : null;
-  const isCalm = kind === "calm-with-work" || kind === "calm-empty";
-  if (isCalm) {
-    return (
-      <div
-        className={`workspace-decision workspace-decision--calm ${toneClass(copy.tone)}`}
-        role="status"
-        title={copy.why}
-      >
-        <span className="workspace-decision__icon" aria-hidden="true">
-          {copy.tone === "aqua" ? (
-            <CheckCircle2 size={16} strokeWidth={1.8} />
-          ) : (
-            <CalendarDays size={16} strokeWidth={1.8} />
-          )}
-        </span>
-        <p className="workspace-decision__title">{copy.title}</p>
-      </div>
-    );
-  }
   return (
-    <div
-      className={`workspace-decision workspace-decision--alert ${toneClass(copy.tone)}`}
-      role="status"
-      title={whyLine ? undefined : copy.why}
-    >
-      <div className="workspace-decision__icon" aria-hidden="true">
-        {copy.tone === "coral" ? (
-          <CircleAlert size={20} strokeWidth={1.8} />
-        ) : copy.tone === "amber" ? (
-          <CalendarClock size={20} strokeWidth={1.8} />
-        ) : copy.tone === "aqua" ? (
-          <CheckCircle2 size={20} strokeWidth={1.8} />
-        ) : (
-          <CalendarDays size={20} strokeWidth={1.8} />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="text-xl font-semibold text-[var(--ws-ink)]">{copy.title}</h2>
-        {whyLine && <p className="mt-1 text-sm text-[var(--ws-muted)]">{whyLine}</p>}
-      </div>
-      <Link
-        to={sanctioned as "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services"}
-        preload="intent"
-        className="workspace-button workspace-button--secondary whitespace-nowrap"
-        aria-label={copy.nextActionLabel}
+    <nav className="today-date-nav" aria-label="Change day">
+      <button
+        type="button"
+        onClick={() => onSelect(addCompanyDays(viewedDay, -1))}
+        className="today-date-nav__button"
+        aria-label="Previous day"
       >
-        {copy.nextActionLabel}
-        <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-      </Link>
-    </div>
+        <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
+      </button>
+      {!isToday && (
+        <button
+          type="button"
+          onClick={() => onSelect(null)}
+          className="today-date-nav__today"
+        >
+          Today
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => onSelect(addCompanyDays(viewedDay, 1))}
+        className="today-date-nav__button"
+        aria-label="Next day"
+      >
+        <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+      </button>
+    </nav>
   );
 }
 
 /**
- * The "Today" heading date in the company timezone, so the heading and the
- * day-scoped run sheet can never disagree about which day "today" is. The
- * server validates the zone; an unknown value falls back to the browser's
- * local date rather than throwing during render.
+ * Day summary — one compact line of real, day-scoped counts. Segments are
+ * flex items with a gap; the separator is a ::after pseudo-element on the
+ * preceding segment, so it travels with the segment it follows and reads
+ * as a continuation when the line wraps — a wrapped line never starts
+ * with a dangling separator. Counts render in mono; every segment links
+ * to the bookings page, where all three sets are visible through the
+ * status filter.
  */
-function formatHeaderDate(timezone: string | null): string {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      ...(timezone ? { timeZone: timezone } : {}),
-    }).format(new Date());
-  } catch {
-    return headerDateFormatter.format(new Date());
-  }
+function DaySummaryLine({
+  appointmentsCount,
+  awaitingCount,
+  releasedCount,
+}: {
+  appointmentsCount: number;
+  awaitingCount: number;
+  releasedCount: number;
+}) {
+  const segments = buildDaySummary({ appointmentsCount, awaitingCount, releasedCount });
+  return (
+    <p className="today-summary-line" aria-label="Day summary">
+      {segments.map((segment) => (
+        <span key={segment.key} className="today-summary-line__segment">
+          <Link
+            to={segment.actionPath}
+            preload="intent"
+            className="today-summary-line__link"
+            aria-label={`${segment.count} ${segment.label} — open bookings`}
+          >
+            <span className="today-summary-line__count">{segment.count}</span> {segment.label}
+          </Link>
+        </span>
+      ))}
+    </p>
+  );
 }
 
 /**
- * Names the conflicting bookings for the banner, e.g.
- * "Staff A — Consultation 4:00 PM overlaps Consultation 4:30 PM".
- * The server returns the involved rows chronologically, and the first two
- * always overlap each other (see findOverlappingCandidates), so they are
- * the pair to name; further involved rows are counted, not listed.
+ * Needs attention — the short ordered queue of operational work. Built from
+ * verified counts and rows only; an empty queue is a quiet confirmation,
+ * never a banner. When the deck failed to load, the queue says so instead
+ * of inventing an all-clear.
  */
-function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
-  if (rows.length < 2) return null;
-  const [first, second] = rows;
-  const label = (row: DecisionRunSheetRow) =>
-    `${row.serviceName || "Customer booking"} ${timeFormatter.format(new Date(row.scheduledAt))}`;
-  const staff = first.staffDisplayName || second.staffDisplayName;
-  const extra = rows.length > 2 ? ` · +${rows.length - 2} more` : "";
-  return `${staff ? `${staff} — ` : ""}${label(first)} overlaps ${label(second)}${extra}`;
+function NeedsAttention({ deck }: { deck: OwnerDecisionDeck | null }) {
+  if (!deck) {
+    return (
+      <section className="today-attention" aria-labelledby="needs-attention-title">
+        <div className="today-attention__header">
+          <h2 id="needs-attention-title">Needs attention</h2>
+        </div>
+        <p className="today-attention__empty">
+          Attention items are unavailable while the day fails to load.
+        </p>
+      </section>
+    );
+  }
+  const items = buildAttentionItems(
+    {
+      hasConflict: deck.hasConflict,
+      conflictRows: deck.conflictRows ?? [],
+      awaitingCount: deck.awaitingCount,
+      oldestPendingAt: deck.oldestPendingAt,
+      releasedCount: deck.releasedCount,
+      releasedRows: deck.cancelledRows ?? [],
+      waitingCount: deck.waitingCount,
+      waitingRows: deck.waitingRows ?? [],
+    },
+    Date.now(),
+  );
+  return (
+    <section className="today-attention" aria-labelledby="needs-attention-title">
+      <div className="today-attention__header">
+        <h2 id="needs-attention-title">Needs attention</h2>
+        <span className="workspace-counter" aria-label={`${items.length} items need attention`}>
+          {items.length}
+        </span>
+      </div>
+      {items.length === 0 ? (
+        <p className="today-attention__empty">Nothing needs attention right now.</p>
+      ) : (
+        <ul className="today-attention__list">
+          {items.map((item) => (
+            <li key={item.kind} className="today-attention__item">
+              <p className="today-attention__title">{item.title}</p>
+              <p className="today-attention__detail">{item.detail}</p>
+              <Link
+                to={item.actionPath}
+                preload="intent"
+                className="today-attention__action"
+                aria-label={item.actionLabel}
+              >
+                {item.actionLabel}
+                <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 /**
@@ -281,38 +278,44 @@ function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
  * passed renders as past/done (dimmed, no action control) instead of
  * vanishing: the sheet is the whole company day, not just the hours ahead.
  * Rows the conflict probe found carry an "Overlap" flag in place, beside
- * the action that reviews them.
+ * the action that reviews them. Selecting a row — anywhere on it, or its
+ * Review action — opens the appointment detail drawer over the
+ * schedule; the schedule stays behind it, so the detail never navigates
+ * away (plan section 4).
  *
  * The sheet renders only once its query has resolved: while loading the
  * caller shows the deck skeleton instead, so an empty rows array before
  * resolution can never read as an empty day (the empty state with
  * a 0 counter). The genuine empty state below is reachable only with
- * resolved data and no schedule failure.
+ * resolved data and no schedule failure. An empty day is not an empty
+ * business: a company with no bookings at all gets guided setup, while a
+ * day with history gets the next upcoming booking and the open day.
  */
 function RunSheet({
   rows,
   sheetFailed,
   conflictIds,
   onRetry,
-  headerAction,
+  hasAnyBookings,
+  nextConfirmedAt,
+  onSelectRow,
 }: {
   rows: DecisionRunSheetRow[];
+  /** Opens the appointment detail drawer for the selected row. */
+  onSelectRow: (row: DecisionRunSheetRow) => void;
   /** The schedule query failed: show an error with retry, never "empty". */
   sheetFailed: boolean;
   /** Ids of the rows involved in a genuine overlap (empty when none). */
   conflictIds: ReadonlySet<string>;
   onRetry: () => void;
-  /** The calm lead's sanctioned action, as a quiet text link in the
-   * header — the calm screen's only action, kept beside the work it
-   * opens. Undefined for attention leads (their action stays in the
-   * alert row) and for failed or loading decks. */
-  headerAction?: {
-    label: string;
-    path: "/dashboard/bookings" | "/dashboard/calendar" | "/dashboard/services";
-  };
+  /** False only when the company has no bookings at all — the new-business state. */
+  hasAnyBookings: boolean;
+  /** Next confirmed booking from now onward, for the empty-day line. */
+  nextConfirmedAt: string | null;
 }) {
   const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
   const nowMs = Date.now();
+  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
 
   return (
     <section
@@ -325,17 +328,6 @@ function RunSheet({
           <span className="workspace-counter" aria-label={`${displayRows.length} schedule rows`}>
             {displayRows.length}
           </span>
-          {headerAction && (
-            <Link
-              to={headerAction.path}
-              preload="intent"
-              className="workspace-panel__link"
-              aria-label={headerAction.label}
-            >
-              {headerAction.label}
-              <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
-            </Link>
-          )}
         </span>
       </div>
       {sheetFailed ? (
@@ -344,8 +336,8 @@ function RunSheet({
             <CircleAlert size={20} strokeWidth={1.8} />
           </span>
           <div>
-            <p className="font-semibold text-[var(--ws-ink)]">Schedule couldn&apos;t load</p>
-            <p className="text-sm text-[var(--ws-muted)]">
+            <p className="font-semibold text-[var(--que-ink)]">Schedule couldn&apos;t load</p>
+            <p className="text-sm text-[var(--que-ink-muted)]">
               The schedule is unavailable right now. Your bookings are unaffected.
             </p>
           </div>
@@ -367,7 +359,31 @@ function RunSheet({
             <CalendarDays size={20} strokeWidth={1.8} />
           </span>
           <div>
-            <p className="font-semibold text-[var(--ws-ink)]">No work scheduled yet</p>
+            {hasAnyBookings ? (
+              <>
+                <p className="font-semibold text-[var(--que-ink)]">No work scheduled yet</p>
+                <p className="text-sm text-[var(--que-ink-muted)]">
+                  {next
+                    ? `Next confirmed: ${next.day} at ${next.time}. The day is open.`
+                    : "The day is open."}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-semibold text-[var(--que-ink)]">No bookings yet</p>
+                <p className="text-sm text-[var(--que-ink-muted)]">
+                  Set up your services so the first customer can book.
+                </p>
+                <Link
+                  to="/dashboard/services"
+                  preload="intent"
+                  className="workspace-button workspace-button--secondary mt-3 whitespace-nowrap"
+                >
+                  Set up services
+                  <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       ) : (
@@ -394,7 +410,7 @@ function RunSheet({
             const isConflict = conflictIds.has(row.id);
             // Follow-up-6 (b): the action slot renders only when there is
             // a real action. nextSafeActionFor returns null for confirmed
-            // rows — "On track" restated the CONFIRMED pill on every row.
+            // rows — restating the CONFIRMED pill on every row added noise.
             const safeAction = nextSafeActionFor(row);
             // Follow-up-5 iteration 2: the meta leads with the useful
             // facts (service . duration . staff); the short reference
@@ -412,7 +428,8 @@ function RunSheet({
             return (
               <li
                 key={row.id}
-                className={`workspace-run-sheet-row${isDone ? " workspace-run-sheet-row--past" : ""}`}
+                onClick={() => onSelectRow(row)}
+                className={`workspace-run-sheet-row workspace-run-sheet-row--clickable${isDone ? " workspace-run-sheet-row--past" : ""}`}
               >
                 <div className="workspace-run-sheet-row__time">
                   <time dateTime={row.scheduledAt}>{when.time}</time>
@@ -466,9 +483,17 @@ function RunSheet({
                   )}
                   <span className={statusTone}>{statusLabel}</span>
                   {!isDone && safeAction !== null && (
-                    <span className="workspace-run-sheet-row__action">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onSelectRow(row);
+                      }}
+                      className="workspace-run-sheet-row__action"
+                      aria-label={`${safeAction}: ${row.customerName || "Customer booking"} at ${when.time}`}
+                    >
                       {safeAction}
-                    </span>
+                    </button>
                   )}
                 </div>
               </li>
@@ -492,164 +517,328 @@ function RunSheet({
 }
 
 /**
- * Tomorrow preview — the page's second act, deliberately secondary. UNBOXED:
- * the schedule stays the only white card. Same row pattern as the run sheet
- * (time + name + service, viewer-local via formatWhen) but visually quieter
- * (smaller, ink-2 times, no status badge, no reference). Renders only after
- * resolution (the caller gates on !isLoading, like the run sheet), so an
- * empty tomorrow never flashes during loading; zero bookings is a quiet
- * one-liner, and a failed tomorrow query is its own quiet line, never a
- * false "Nothing booked tomorrow".
+ * Appointment detail drawer — plan section 4: selecting an appointment
+ * opens its detail view without losing schedule context. A Radix Sheet
+ * slides over the schedule (Escape, backdrop click, and the Close controls
+ * dismiss it); the schedule stays mounted behind it. The drawer shows the
+ * real booking state from the row and offers only the actions
+ * drawerActionsFor derives: the governed operator transitions
+ * (pending -> confirmed; confirmed -> completed / no_show) and the
+ * reason-required operator cancel, gated on bookings.cancel. Cancelling
+ * mirrors the bookings page: a reason is required, the consequences are
+ * stated before the action, and the command sends no customer message and
+ * triggers no provider action. A successful action invalidates the deck
+ * and closes the drawer, so the schedule behind shows the actual
+ * resulting state. Failures toast and leave the drawer open — never a
+ * silent failure, never a fake success.
  */
-function TomorrowPreview({
-  rows,
-  tomorrowCount,
-  tomorrowFailed,
+export function AppointmentDetailDrawer({
+  row,
+  canCancel,
+  permissionsLoaded,
+  isLocalVisualFixture,
+  onClose,
+  onMutated,
 }: {
-  rows: DecisionRunSheetRow[];
-  tomorrowCount: number;
-  tomorrowFailed: boolean;
+  row: DecisionRunSheetRow | null;
+  /** The operator holds bookings.cancel (the bookings page rule). */
+  canCancel: boolean;
+  /** Permissions finished loading — the cancel gate is decided, not pending. */
+  permissionsLoaded: boolean;
+  isLocalVisualFixture: boolean;
+  onClose: () => void;
+  /** Called after a successful action so the caller refreshes the deck. */
+  onMutated: () => void;
 }) {
-  const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
-  return (
-    <section className="workspace-tomorrow-preview" aria-labelledby="tomorrow-preview-title">
-      <div className="workspace-tomorrow-preview__header">
-        <h2 id="tomorrow-preview-title">Tomorrow</h2>
-        <span className="workspace-tomorrow-preview__count">
-          {tomorrowCount === 1 ? "1 booking" : `${tomorrowCount} bookings`}
-        </span>
-      </div>
-      {tomorrowFailed ? (
-        <p className="workspace-tomorrow-preview__empty">Tomorrow couldn&apos;t load</p>
-      ) : displayRows.length === 0 ? (
-        <p className="workspace-tomorrow-preview__empty">Nothing booked tomorrow</p>
-      ) : (
-        <ul className="workspace-tomorrow-preview__list">
-          {displayRows.map((row) => {
-            const when = formatWhen(row.scheduledAt);
-            const meta = [
-              row.serviceName,
-              row.durationMinutes ? `${row.durationMinutes} min` : null,
-            ]
-              .filter(
-                (part): part is string => typeof part === "string" && part.length > 0,
-              )
-              .join(" · ");
-            return (
-              <li key={row.id} className="workspace-tomorrow-preview__row">
-                <time dateTime={row.scheduledAt} className="workspace-tomorrow-preview__time">
-                  {when.time}
-                </time>
-                <div className="min-w-0 flex-1">
-                  <p className="workspace-tomorrow-preview__name">
-                    {row.customerName || "Customer booking"}
-                  </p>
-                  {meta.length > 0 && (
-                    <p className="workspace-tomorrow-preview__meta">{meta}</p>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </section>
+  const transition = useServerFn(transitionBookingForOperator);
+  const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const cancelOperationIdRef = useRef<string | null>(null);
+
+  const actions = useMemo(
+    () => (row ? drawerActionsFor(row, canCancel) : []),
+    [row, canCancel],
   );
-}
+  const transitionActions = actions.filter(
+    (action): action is DrawerTransitionAction => action.kind === "transition",
+  );
+  const hasCancelAction = actions.some((action) => action.kind === "cancel");
+  const cancellable = row ? row.status === "pending" || row.status === "confirmed" : false;
 
-/**
- * Quick actions deliberately sit between orientation and decision. They are
- * route-level work starters—not mutations—so every action remains guarded by
- * the destination route's existing authorization and tenant checks.
- */
-function DailyActions() {
-  const actions = [
-    {
-      to: "/dashboard/calendar" as const,
-      label: "Plan availability",
-      icon: CalendarPlus,
+  const transitionMutation = useMutation({
+    mutationFn: ({ to }: { to: BookingLifecycleStatus }) => {
+      if (!row || typeof row.operationVersion !== "number") {
+        return Promise.reject(new Error("BOOKING_OPERATIONS_UNAVAILABLE"));
+      }
+      return transition({
+        data: {
+          id: row.id,
+          status: to,
+          expectedVersion: row.operationVersion,
+          operationId: crypto.randomUUID(),
+        },
+      });
     },
-    {
-      to: "/dashboard/bookings" as const,
-      label: "Review bookings",
-      icon: ClipboardList,
+    onSuccess: (_result, variables) => {
+      toast.success(`Appointment marked ${variables.to.replace("_", " ")}`);
+      onMutated();
+      onClose();
     },
-    {
-      to: "/dashboard/services" as const,
-      label: "Refine services",
-      icon: ListChecks,
+    onError: (mutationError) => {
+      const kind = classifyBookingLifecycleFailure(
+        mutationError instanceof Error ? mutationError.message : undefined,
+      );
+      if (kind === "conflict") {
+        toast.error("That booking changed elsewhere. Close and reopen it to see the latest state.");
+      } else if (kind === "forbidden") {
+        toast.error("Your role cannot make that lifecycle change.");
+      } else if (kind === "invalid") {
+        toast.error("That lifecycle change is not allowed from the booking’s current status.");
+      } else {
+        toast.error("The booking change could not be completed. No customer message was sent.");
+      }
     },
-  ];
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: ({ reason }: { reason: string }) => {
+      if (!row || typeof row.operationVersion !== "number") {
+        return Promise.reject(new Error("BOOKING_CANCELLATION_UNAVAILABLE"));
+      }
+      return cancelForAuthorizedOperator({
+        data: {
+          id: row.id,
+          expectedVersion: row.operationVersion,
+          operationId: cancelOperationIdRef.current ?? crypto.randomUUID(),
+          reason,
+        },
+      });
+    },
+    onSuccess: (result) => {
+      const workNotice =
+        result.cancellation_work_status === "skipped"
+          ? "Post-cancellation delivery is disabled."
+          : `Post-cancellation work is recorded as ${result.cancellation_work_status}; no delivery worker is included in this release.`;
+      toast.success(`Appointment cancelled. ${workNotice}`);
+      onMutated();
+      onClose();
+    },
+    onError: (mutationError) => {
+      const kind = classifyBookingCancellationFailure(
+        mutationError instanceof Error ? mutationError.message : undefined,
+      );
+      if (kind === "conflict") {
+        toast.error("That booking changed elsewhere. Close and reopen it before retrying.");
+      } else if (kind === "forbidden") {
+        toast.error("Your role cannot cancel this booking.");
+      } else if (kind === "invalid") {
+        toast.error("Only pending or confirmed bookings can be cancelled here.");
+      } else {
+        toast.error("Cancellation was unavailable. No customer message or provider action was sent.");
+      }
+    },
+  });
+
+  // A new selection starts with the cancel form closed: a reason typed for
+  // one booking must never carry over to the next.
+  useEffect(() => {
+    setShowCancelForm(false);
+    setCancelReason("");
+    cancelOperationIdRef.current = null;
+  }, [row?.id]);
+
+  if (!row) return null;
+
+  const when = formatWhen(row.scheduledAt);
+  const statusLabel =
+    RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ?? row.status;
+  const statusTone =
+    row.status === "pending" || row.status === "no_show"
+      ? "workspace-status workspace-status--warning"
+      : row.status === "completed"
+        ? "workspace-status workspace-status--success"
+        : row.status === "cancelled"
+          ? "workspace-status workspace-status--muted"
+          : "workspace-status workspace-status--info";
+  const mutationsBusy = transitionMutation.isPending || cancelMutation.isPending;
+
+  const requestTransition = (to: BookingLifecycleStatus) => {
+    // DEV-only fixture evidence must never invoke a server command against a
+    // synthetic booking id. The detail remains visible but non-mutating.
+    if (isLocalVisualFixture) {
+      toast.info("Preview booking — actions are disabled in the preview.");
+      return;
+    }
+    transitionMutation.mutate({ to });
+  };
+
+  const requestCancelForm = () => {
+    setCancelReason("");
+    cancelOperationIdRef.current = crypto.randomUUID();
+    setShowCancelForm(true);
+  };
+
+  const submitCancel = () => {
+    // DEV-only fixture evidence must never invoke a server command against a
+    // synthetic booking id. The confirmation remains visible but non-mutating.
+    if (isLocalVisualFixture) {
+      toast.info("Preview booking — actions are disabled in the preview.");
+      return;
+    }
+    const reason = cancelReason.trim();
+    if (!reason || reason.length > 500) return;
+    cancelMutation.mutate({ reason });
+  };
 
   return (
-    <section className="workspace-daily-actions" aria-label="Quick actions">
-      <div className="workspace-daily-actions__list">
-        {actions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <Link
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent
+        side="right"
+        className="workspace-appointment-drawer w-[min(28rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
+      >
+        <SheetHeader className="text-left">
+          <SheetTitle className="workspace-appointment-drawer__title">
+            {row.customerName || "Customer booking"}
+          </SheetTitle>
+          <SheetDescription className="workspace-appointment-drawer__ref">
+            {shortBookingReference(row.id)} · {when.day} at {when.time}
+          </SheetDescription>
+        </SheetHeader>
+
+        <dl className="workspace-appointment-drawer__details">
+          <div>
+            <dt>Time</dt>
+            <dd>
+              {when.day} at {when.time}
+            </dd>
+          </div>
+          <div>
+            <dt>Service</dt>
+            <dd>{row.serviceName ?? "Not recorded"}</dd>
+          </div>
+          <div>
+            <dt>Duration</dt>
+            <dd>{row.durationMinutes ? `${row.durationMinutes} min` : "Not recorded"}</dd>
+          </div>
+          <div>
+            <dt>Staff</dt>
+            <dd>{row.staffDisplayName ?? "Not assigned"}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>
+              <span className={statusTone}>{statusLabel}</span>
+            </dd>
+          </div>
+        </dl>
+
+        <div className="workspace-appointment-drawer__actions">
+          {transitionActions.map((action) => (
+            <button
               key={action.to}
-              to={action.to}
-              preload="intent"
-              className="workspace-daily-action"
+              type="button"
+              onClick={() => requestTransition(action.to)}
+              disabled={mutationsBusy}
+              className="workspace-button workspace-button--secondary"
             >
-              <span className="workspace-daily-action__icon" aria-hidden="true">
-                <Icon size={16} strokeWidth={1.9} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="workspace-daily-action__label">{action.label}</span>
-              </span>
-              <ArrowRight
-                className="workspace-daily-action__arrow"
-                size={16}
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-            </Link>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
+              {transitionMutation.isPending ? "Saving…" : action.label}
+            </button>
+          ))}
+          {hasCancelAction && !showCancelForm && (
+            <button
+              type="button"
+              onClick={requestCancelForm}
+              disabled={mutationsBusy}
+              className="workspace-cancel-button"
+            >
+              Cancel booking
+            </button>
+          )}
+          {showCancelForm && (
+            <div className="workspace-appointment-drawer__cancel">
+              <p className="workspace-appointment-drawer__cancel-title">
+                Cancel this appointment?
+              </p>
+              <p className="workspace-appointment-drawer__cancel-copy">
+                This changes the booking record and creates an auditable, version-checked
+                operation. It does not notify the customer, change a calendar, or trigger a
+                provider action.
+              </p>
+              <label
+                className="workspace-appointment-drawer__reason-label"
+                htmlFor="drawer-cancellation-reason"
+              >
+                Reason for cancellation
+                <textarea
+                  id="drawer-cancellation-reason"
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  maxLength={500}
+                  disabled={cancelMutation.isPending}
+                  className="workspace-appointment-drawer__reason"
+                  aria-describedby="drawer-cancellation-reason-hint"
+                  required
+                />
+              </label>
+              <p
+                id="drawer-cancellation-reason-hint"
+                className="workspace-appointment-drawer__hint"
+              >
+                Required, up to 500 characters. Share operational context only; do not add
+                unnecessary sensitive personal information.
+              </p>
+              <div className="workspace-appointment-drawer__cancel-buttons">
+                <button
+                  type="button"
+                  onClick={() => setShowCancelForm(false)}
+                  disabled={cancelMutation.isPending}
+                  className="workspace-button workspace-button--secondary"
+                >
+                  Keep booking
+                </button>
+                <button
+                  type="button"
+                  onClick={submitCancel}
+                  disabled={cancelMutation.isPending || !cancelReason.trim()}
+                  className="workspace-cancel-button workspace-cancel-button--solid"
+                >
+                  {cancelMutation.isPending ? "Cancelling…" : "Cancel appointment"}
+                </button>
+              </div>
+            </div>
+          )}
+          {actions.length === 0 && (
+            <p className="workspace-appointment-drawer__note">
+              {typeof row.operationVersion !== "number"
+                ? "This booking can’t be changed from here right now."
+                : `This booking is ${statusLabel.toLowerCase()} — no further actions.`}
+            </p>
+          )}
+          {cancellable &&
+            !hasCancelAction &&
+            permissionsLoaded &&
+            typeof row.operationVersion === "number" && (
+              <p className="workspace-appointment-drawer__note">
+                Cancellation isn’t available for your role.
+              </p>
+            )}
+        </div>
 
-/**
- * A single permission-aware content entry, deliberately not a second set of
- * dashboard counters. This is navigation only: route authority and every
- * feature's release gate remain enforced by their existing destination.
- * Follow-up-6: one flowing footer sentence, not a section. No content data
- * exists to give it substance — this entry receives no props, the Today
- * page's only query is the decision deck, and the deck wire payload
- * (DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS) carries booking/schedule fields
- * only: no post/page/form counts, no latest item. The /dashboard/content
- * route itself loads no counts either (a static permission-filtered
- * launchpad). Adding a count would be a new data contract on the Today
- * page, so the entry stays a quiet footer line with the link inline.
- */
-function ContentOperationsEntry() {
-  const { hasAny, loading } = usePermissions();
-  const canOpenContent = hasAny([
-    "cms.manage",
-    "pages.edit",
-    "pages.publish",
-    "newsletter.manage",
-    "forms.manage",
-    "embeds.manage",
-  ]);
-
-  if (loading || !canOpenContent) return null;
-
-  return (
-    <p className="workspace-content-entry">
-      <span className="workspace-content-entry__text">
-        Posts, pages, forms, and booking touchpoints
-      </span>
-      {" — "}
-      <Link to="/dashboard/content" preload="intent" className="workspace-content-entry__action">
-        Open content
-        <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
-      </Link>
-    </p>
+        <div className="workspace-appointment-drawer__footer">
+          <SheetClose asChild>
+            <button type="button" className="workspace-button workspace-button--secondary">
+              Close
+            </button>
+          </SheetClose>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -659,8 +848,8 @@ function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
     <div className="workspace-deck workspace-deck--error" role="alert">
       <CircleAlert size={20} strokeWidth={1.8} aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-[var(--ws-ink)]">Couldn't load today's decisions</p>
-        <p className="text-sm text-[var(--ws-muted)]">
+        <p className="font-semibold text-[var(--que-ink)]">Couldn't load today's decisions</p>
+        <p className="text-sm text-[var(--que-ink-muted)]">
           The data service didn't respond. Your schedule is unaffected — the decision surface
           couldn't be shaped right now.
         </p>
@@ -678,128 +867,16 @@ function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
 }
 
 /** Deliberate skeleton while the deck loads: blocks sized like the final
- * content (KPI strip, decision card, schedule) — never zeros. */
+ * content (header, summary line, schedule + attention) — never zeros. */
 function DeckSkeleton() {
   return (
     <section className="workspace-deck workspace-deck--loading" aria-busy="true" aria-live="polite">
-      <div className="workspace-skeleton h-24 rounded-2xl" />
-      <div className="workspace-skeleton mt-4 h-20 rounded-2xl" />
-      <div className="workspace-skeleton mt-4 h-64 rounded-2xl" />
-    </section>
-  );
-}
-
-/**
- * Today KPI strip — one card, tiles divided by hairlines. The counts and
- * next scheduled time render directly from the governed deck payload; this
- * component never estimates capacity, ownership, or performance. The values
- * are the screen's answer: upcoming, tomorrow, awaiting confirmation, next
- * confirmed. Tomorrow counts the same active statuses as Upcoming, one
- * company day later — it can never read 0 while tomorrow has bookings.
- */
-function TodayKpiStrip({
-  upcomingCount,
-  tomorrowCount,
-  awaitingCount,
-  nextConfirmedAt,
-}: {
-  upcomingCount: number;
-  tomorrowCount: number;
-  awaitingCount: number;
-  nextConfirmedAt: string | null;
-}) {
-  // Next confirmed renders in the viewer's local timezone (contract 5.5.0),
-  // the same display rule as the run-sheet rows and the calendar agenda —
-  // never the company timezone, so the tile's time always matches the
-  // calendar's time for the same booking.
-  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
-  return (
-    <section
-      className="ws-kpi-strip ws-kpi-strip--four ws-kpi-strip--plain"
-      aria-label="Today's schedule at a glance"
-    >
-      <div className="ws-kpi-tile">
-        <p className="ws-kpi-tile__label">Upcoming</p>
-        <p className="ws-kpi-tile__value">{upcomingCount}</p>
-      </div>
-      <div className="ws-kpi-tile">
-        <p className="ws-kpi-tile__label">Tomorrow</p>
-        <p className="ws-kpi-tile__value">{tomorrowCount}</p>
-      </div>
-      <div className="ws-kpi-tile">
-        <p className="ws-kpi-tile__label">Awaiting confirmation</p>
-        <p className="ws-kpi-tile__value">{awaitingCount}</p>
-      </div>
-      <div className="ws-kpi-tile">
-        <p className="ws-kpi-tile__label">Next confirmed</p>
-        <p className="ws-kpi-tile__value">{next ? next.time : "—"}</p>
-        <p className="ws-kpi-tile__sub">{next ? next.day : "No confirmed time yet"}</p>
+      <div className="workspace-skeleton h-5 w-[min(28rem,88vw)]" />
+      <div className="today-grid mt-5">
+        <div className="workspace-skeleton min-h-96 rounded-2xl" />
+        <div className="workspace-skeleton min-h-72 rounded-2xl" />
       </div>
     </section>
-  );
-}
-
-/**
- * Breakdowns — bookings by service and by staff, ranked. Grouped from the
- * same run-sheet rows the schedule above shows, so the counts always agree
- * with the main view. No new query, no invented data.
- */
-function rankBreakdownRows(
-  rows: DecisionRunSheetRow[],
-  key: "serviceName" | "staffDisplayName",
-): { name: string; count: number; share: number }[] {
-  const total = rows.length;
-  const counts = new Map<string, number>();
-  for (const row of rows) {
-    const name = row[key] || (key === "serviceName" ? "Customer booking" : "Unassigned");
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-  }
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([name, count]) => ({
-      name,
-      count,
-      share: total > 0 ? Math.round((count / total) * 100) : 0,
-    }));
-}
-
-function TodayBreakdowns({ rows }: { rows: DecisionRunSheetRow[] }) {
-  const byService = rankBreakdownRows(rows, "serviceName");
-  const byStaff = rankBreakdownRows(rows, "staffDisplayName");
-  // Follow-up-5: a breakdown earns its panel only when it says something —
-  // more than one distinct entry. A single category at 100% communicates
-  // nothing, so with seed data both panels disappear; they return when
-  // real data carries multiple services or staff.
-  const panels = [
-    { title: "Bookings by service", entries: byService },
-    { title: "Bookings by staff", entries: byStaff },
-  ].filter((panel) => panel.entries.length > 1);
-  if (panels.length === 0) return null;
-  return (
-    <div className="ws-breakdowns">
-      {panels.map((panel) => (
-        <section key={panel.title} className="ws-breakdown" aria-label={panel.title}>
-          <h2>{panel.title}</h2>
-          <ul className="ws-breakdown__list">
-            {panel.entries.map((entry) => (
-              <li
-                key={entry.name}
-                className="ws-breakdown__row"
-                style={{ "--ws-share": `${entry.share}%` } as CSSProperties}
-              >
-                <span className="ws-breakdown__avatar" aria-hidden="true">
-                  {entry.name.charAt(0).toUpperCase()}
-                </span>
-                <span className="ws-breakdown__name">{entry.name}</span>
-                <span className="ws-breakdown__value">{entry.count}</span>
-                <span className="ws-breakdown__share">{entry.share}%</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
   );
 }
 
@@ -813,35 +890,23 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     refreshing,
   } = useWorkspaceHealth();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedRow, setSelectedRow] = useState<DecisionRunSheetRow | null>(null);
+  const queryClient = useQueryClient();
+  const { has: hasPermission, loading: permissionsLoading } = usePermissions();
+  // The drawer cancel gate mirrors the bookings page: bookings.cancel,
+  // decided only once permissions have loaded.
+  const canCancelDrawerBooking = !permissionsLoading && hasPermission("bookings.cancel");
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: [DECISION_QUERY_KEY],
+    queryKey: [DECISION_QUERY_KEY, selectedDay ?? "today"],
     enabled: !isLocalVisualFixture,
-    queryFn: () => getDeck(),
+    queryFn: () => getDeck({ data: selectedDay ? { day: selectedDay } : {} }),
     staleTime: DECISION_REFRESH_MIN_INTERVAL_MS,
     retry: 1,
   });
   const deck = isLocalVisualFixture ? LOCAL_VISUAL_DECISION_DECK : data;
   const workspaceName = deck?.companyName || companyName || "Your workspace";
-  // Follow-up-5: the calm lead's sanctioned action moves out of the lead
-  // itself and into the schedule header as a quiet text link, so the calm
-  // screen never competes with the schedule. Derived from the same
-  // verified counts DecisionLead uses, so the two cannot disagree.
-  const leadKind =
-    deck && !deck.primaryFailed
-      ? decisionKindFor(deck.priority, {
-          isEmpty: deck.isEmpty,
-          hasUpcoming: deck.upcomingCount > 0,
-        })
-      : null;
-  const leadCopy = leadKind ? DECISION_COPY[leadKind as keyof typeof DECISION_COPY] : null;
-  const leadSanctioned =
-    leadCopy && isValidDecisionActionPath(leadCopy.nextActionPath)
-      ? (leadCopy.nextActionPath as
-          | "/dashboard/bookings"
-          | "/dashboard/calendar"
-          | "/dashboard/services")
-      : null;
-  const isCalmLead = leadKind === "calm-with-work" || leadKind === "calm-empty";
+  const headerDate = deck ? formatCompanyDay(deck.companyTimezone, deck.viewedDay) : null;
 
   // Contract sanity at module use: the forbidden metric list pins the
   // component's vocabulary; adding a vanity-metric label to JSX trips the
@@ -858,12 +923,41 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     if (error && !isLocalVisualFixture) observeFailure(DECISION_DECK_ENDPOINT, error);
   }, [error, isLocalVisualFixture, observeFailure]);
 
+  const deckReady =
+    (!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed;
+
   return (
     <div className="workspace-deck-root">
-      <header className="ws-page-header">
-        <div>
-          <h1>Today at {workspaceName}</h1>
-          <p className="ws-page-header__date">{formatHeaderDate(deck?.companyTimezone ?? null)}</p>
+      <header className="ws-page-header today-header">
+        <div className="today-header__title">
+          <h1>Today</h1>
+          {headerDate && (
+            <p className="ws-page-header__date">
+              {headerDate} · {workspaceName}
+            </p>
+          )}
+        </div>
+        <div className="today-header__actions">
+          {deck && (
+            <DateNav
+              viewedDay={deck.viewedDay}
+              isToday={deck.isToday}
+              onSelect={setSelectedDay}
+            />
+          )}
+          {deck?.companySlug ? (
+            <Link
+              to="/u/$slug/book"
+              params={{ slug: deck.companySlug }}
+              search={{ embed: undefined, publication: undefined }}
+              preload="intent"
+              className="workspace-button workspace-button--primary whitespace-nowrap"
+              data-cluster-member="primary-action"
+            >
+              <CalendarPlus size={16} strokeWidth={2} aria-hidden="true" />
+              New booking
+            </Link>
+          ) : null}
         </div>
       </header>
 
@@ -900,27 +994,12 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         <DeckErrorSurface onRetry={refetch} />
       )}
 
-      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
-        <>
-          <TodayKpiStrip
-            upcomingCount={deck.upcomingCount}
-            tomorrowCount={deck.tomorrowCount}
-            awaitingCount={deck.awaitingCount}
-            nextConfirmedAt={deck.nextConfirmedAt}
-          />
-          <div className="mt-5">
-            <DecisionLead
-              priority={deck.priority}
-              counts={{
-                isEmpty: deck.isEmpty,
-                hasUpcoming: deck.upcomingCount > 0,
-                awaitingCount: deck.awaitingCount,
-                hasConflict: deck.hasConflict,
-                conflictRows: deck.conflictRows ?? [],
-              }}
-            />
-          </div>
-        </>
+      {deckReady && (
+        <DaySummaryLine
+          appointmentsCount={deck.appointmentsCount}
+          awaitingCount={deck.awaitingCount}
+          releasedCount={deck.releasedCount}
+        />
       )}
 
       {/* The run sheet is the schedule itself: while its query has not
@@ -932,40 +1011,31 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
           (no deck payload) the sheet shows its own error state, never the
           genuine empty state. */}
       {!isLoading && (
-        <div className="mt-5">
+        <div className="today-grid">
           <RunSheet
             rows={deck?.runSheet ?? []}
+            onSelectRow={setSelectedRow}
             sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}
             conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
             onRetry={() => void refetch()}
-            headerAction={
-              isCalmLead && leadCopy && leadSanctioned
-                ? { label: leadCopy.nextActionLabel, path: leadSanctioned }
-                : undefined
-            }
+            hasAnyBookings={deck?.hasAnyBookings ?? false}
+            nextConfirmedAt={deck?.nextConfirmedAt ?? null}
           />
+          <NeedsAttention deck={deckReady ? deck : null} />
         </div>
       )}
 
-      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
-        <div className="mt-5">
-          <TomorrowPreview
-            rows={deck.tomorrowRows ?? []}
-            tomorrowCount={deck.tomorrowCount}
-            tomorrowFailed={deck.tomorrowFailed ?? false}
-          />
-        </div>
-      )}
-
-      {(!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed && (
-        <TodayBreakdowns rows={deck.runSheet ?? []} />
-      )}
-
-      <div className="mt-5">
-        <DailyActions />
-      </div>
-
-      <ContentOperationsEntry />
+      <AppointmentDetailDrawer
+        row={selectedRow}
+        canCancel={canCancelDrawerBooking}
+        permissionsLoaded={!permissionsLoading}
+        isLocalVisualFixture={isLocalVisualFixture}
+        onClose={() => setSelectedRow(null)}
+        onMutated={() => {
+          void queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] });
+          void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+        }}
+      />
 
       {/* Contract guard reference: the audit pins these strings' absence
        * from rendering paths; the array must stay exported and used. */}
@@ -973,7 +1043,3 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     </div>
   );
 }
-
-// DECISION_KINDS must stay imported and referenced by this module so the
-// static audit can prove the copy map is the single source of posture.
-void DECISION_KINDS;

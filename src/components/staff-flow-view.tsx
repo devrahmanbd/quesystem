@@ -30,12 +30,24 @@
  *
  *   5. Owner residue is structurally absent: no imports of owner endpoints,
  *      no references to revenue/growth/billing/quota/configuration in the
- *      source — the static audit enforces it.
+ *      source — the static audit enforces it. The one import from the
+ *      owner deck is the shared `AppointmentDetailDrawer` UI component,
+ *      not an owner endpoint: the staff surface calls no owner server
+ *      function and renders no owner data.
+ *
+ *   6. Selecting a queue row — or the next-appointment card — opens the
+ *      appointment detail in the shared drawer over the schedule (plan
+ *      section 4), never by navigating away. The drawer offers only the
+ *      actions `drawerActionsFor` derives for the staff role: the operator
+ *      transitions (pending -> confirmed; confirmed -> completed /
+ *      no_show) plus the reason-required cancel gated on
+ *      `bookings.cancel`, which staff do not hold by default. A row
+ *      without an operation version opens detail with no actions.
  *
  * @module src/components/staff-flow-view
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -51,6 +63,9 @@ import {
   UserPlus,
 } from "@/components/icons";
 import { LiveWorkline } from "@/components/live-workline";
+import { AppointmentDetailDrawer } from "@/components/decision-deck";
+import { usePermissions } from "@/hooks/use-permissions";
+import type { DecisionRunSheetRow } from "@/lib/decision-deck";
 import { getStaffFlowView, FLOW_VIEW_ENDPOINT } from "@/lib/flow-view.functions";
 import { useWorkspaceHealth } from "@/components/workspace-health";
 import {
@@ -130,10 +145,13 @@ function FlowLead({ lead, handoffDue }: { lead: string; handoffDue: boolean }) {
 
 /**
  * The next appointment, with preparation posture. The subject of the lead
- * — time-math posture, identity-free detail.
+ * — time-math posture, identity-free detail. Its action opens the same
+ * appointment detail drawer as a queue row (plan section 4): detail
+ * without losing schedule context, never a navigation away.
  */
 function NextAppointmentCard({
   nextAppointment,
+  onSelect,
 }: {
   nextAppointment: {
     id: string;
@@ -143,6 +161,8 @@ function NextAppointmentCard({
     serviceName: string | null;
     durationMinutes: number | null;
   } | null;
+  /** Opens the appointment detail drawer for this appointment. */
+  onSelect: () => void;
 }) {
   if (!nextAppointment) return null;
   const { prepKind, serviceName, scheduledAt, statusLabel } = nextAppointment;
@@ -175,16 +195,15 @@ function NextAppointmentCard({
           {PREP_LABEL[prepKind]}
         </p>
       </div>
-      <Link
-        to="/dashboard/calendar"
-        search={{ connected: undefined, tab: "calendar" }}
-        preload="intent"
+      <button
+        type="button"
+        onClick={onSelect}
         className="workspace-flow-appointment__action"
-        aria-label="Open the calendar for this appointment"
+        aria-label="Open appointment details"
       >
         <CalendarDays size={18} strokeWidth={2} aria-hidden="true" />
-        Open
-      </Link>
+        Details
+      </button>
     </div>
   );
 }
@@ -209,9 +228,45 @@ function formatAppointmentTime(iso: string): string {
 }
 
 /**
- * The personal queue — chronological, bounded, identity-free.
+ * Maps an identity-free flow queue row onto the shared appointment detail
+ * row. The drawer title falls back to "Customer booking" (the name stays
+ * null — the wire never carries it), the staff column shows the staff
+ * member's own name, and the operation version rides along so the drawer
+ * can offer only version-checked actions. A row without a version opens
+ * detail with no actions — fail closed.
  */
-function FlowQueue({ queue, queueRowCount }: { queue: FlowQueueRow[]; queueRowCount: number }) {
+function flowRowToDeckRow(
+  row: FlowQueueRow,
+  staffDisplayName: string | null,
+): DecisionRunSheetRow {
+  return {
+    id: row.id,
+    customerName: null,
+    scheduledAt: row.scheduledAt,
+    status: row.status,
+    operationVersion: row.operationVersion,
+    serviceName: row.serviceName,
+    durationMinutes: row.durationMinutes,
+    staffDisplayName,
+  };
+}
+
+/**
+ * The personal queue — chronological, bounded, identity-free. Selecting a
+ * row opens its appointment detail in the shared drawer over the
+ * schedule (plan section 4); the Review / Prepare action is a real
+ * button opening the same detail.
+ */
+function FlowQueue({
+  queue,
+  queueRowCount,
+  onSelectRow,
+}: {
+  queue: FlowQueueRow[];
+  queueRowCount: number;
+  /** Opens the appointment detail drawer for the selected row. */
+  onSelectRow: (row: FlowQueueRow) => void;
+}) {
   return (
     <div className="workspace-flow-queue" role="list" aria-label="Your personal queue">
       <p className="workspace-flow-queue__heading">
@@ -231,7 +286,8 @@ function FlowQueue({ queue, queueRowCount }: { queue: FlowQueueRow[]; queueRowCo
           {queue.map((row) => (
             <li
               key={row.id}
-              className="workspace-run-sheet-row workspace-flow-queue-row"
+              onClick={() => onSelectRow(row)}
+              className="workspace-run-sheet-row workspace-run-sheet-row--clickable workspace-flow-queue-row"
               role="listitem"
             >
               <time className="workspace-run-sheet-row__time" dateTime={row.scheduledAt}>
@@ -248,9 +304,17 @@ function FlowQueue({ queue, queueRowCount }: { queue: FlowQueueRow[]; queueRowCo
               >
                 {FLOW_QUEUE_STATUS_LABELS[row.status]}
               </span>
-              <span className="workspace-run-sheet-row__action">
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onSelectRow(row);
+                }}
+                className="workspace-run-sheet-row__action"
+                aria-label={`${row.status === "pending" ? "Review" : "Prepare"}: Customer booking at ${formatAppointmentTime(row.scheduledAt)}`}
+              >
                 {row.status === "pending" ? "Review" : "Prepare"}
-              </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -357,6 +421,13 @@ function PartialBanner() {
 export function StaffFlowView() {
   const getFlow = useServerFn(getStaffFlowView);
   const { observeFailure } = useWorkspaceHealth();
+  const [selectedRow, setSelectedRow] = useState<FlowQueueRow | null>(null);
+  const { has: hasPermission, loading: permissionsLoading } = usePermissions();
+  // The drawer cancel gate mirrors the bookings page and the owner deck:
+  // bookings.cancel, decided only once permissions have loaded. The staff
+  // role does not hold it by default, so staff see no cancel action unless
+  // a company-scoped custom-role grant gives it to them.
+  const canCancelDrawerBooking = !permissionsLoading && hasPermission("bookings.cancel");
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: [FLOW_VIEW_QUERY_KEY],
@@ -377,6 +448,27 @@ export function StaffFlowView() {
 
   const entry = FLOW_LEAD_COPY[data.lead as keyof typeof FLOW_LEAD_COPY] ?? FLOW_LEAD_COPY.calm;
   const pathValid = isValidFlowViewActionPath(entry.nextActionPath);
+
+  // Opens the next-appointment card in the same detail drawer as a queue
+  // row. The card's appointment is derived from the queue, so the match
+  // is expected; the fallback opens detail from the card's own data with
+  // no operation version — detail with no actions, never a guessed one.
+  const openNextAppointment = () => {
+    const next = data.nextAppointment;
+    if (!next) return;
+    const match = data.queue.find((row) => row.id === next.id);
+    setSelectedRow(
+      match ?? {
+        id: next.id,
+        customerLabel: "Customer booking" as const,
+        scheduledAt: next.scheduledAt,
+        status: "confirmed" as const,
+        operationVersion: null,
+        serviceName: next.serviceName,
+        durationMinutes: next.durationMinutes,
+      },
+    );
+  };
 
   return (
     <section className="flow-view-root" aria-busy={false}>
@@ -407,10 +499,17 @@ export function StaffFlowView() {
 
       <div className="flow-view-root__lead" role="status" aria-live="polite">
         <FlowLead lead={data.lead} handoffDue={data.handoffDue} />
-        <NextAppointmentCard nextAppointment={data.nextAppointment} />
+        <NextAppointmentCard
+          nextAppointment={data.nextAppointment}
+          onSelect={openNextAppointment}
+        />
       </div>
 
-      <FlowQueue queue={data.queue} queueRowCount={data.queueRowCount} />
+      <FlowQueue
+        queue={data.queue}
+        queueRowCount={data.queueRowCount}
+        onSelectRow={setSelectedRow}
+      />
 
       {pathValid && (
         <footer className="flow-view-root__footer">
@@ -420,6 +519,15 @@ export function StaffFlowView() {
           </Link>
         </footer>
       )}
+
+      <AppointmentDetailDrawer
+        row={selectedRow ? flowRowToDeckRow(selectedRow, data.staffLabel) : null}
+        canCancel={canCancelDrawerBooking}
+        permissionsLoaded={!permissionsLoading}
+        isLocalVisualFixture={false}
+        onClose={() => setSelectedRow(null)}
+        onMutated={() => void refetch()}
+      />
     </section>
   );
 }

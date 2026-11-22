@@ -9,7 +9,7 @@
  * The design decisions, and why the honest answer sometimes is "nothing is
  * claimed":
  *
- *   1. FLOW_VIEW_CONTRACT_VERSION 5.2.0 — this file is the single source of
+ *   1. FLOW_VIEW_CONTRACT_VERSION 5.3.0 — this file is the single source of
  *      truth for the staff home's vocabulary. The static audit pins the
  *      version string in the source, in `TODO.md`, and on the phased
  *      delivery row. Renumbering a contract without updating the audit
@@ -62,12 +62,26 @@
  *      only on routes declared in `FLOW_VIEW_ACTION_PATHS`; anything else
  *      fails the audit.
  *
+ *   9. Selecting a queue row — or the next-appointment card — opens the
+ *      appointment detail in the shared drawer over the schedule (plan
+ *      section 4), never by navigating away. The drawer is the same
+ *      `AppointmentDetailDrawer` the owner run sheet uses, and it offers
+ *      only the actions `drawerActionsFor` derives: the operator
+ *      transitions the backend permits for the staff role
+ *      (`bookings.edit`: pending -> confirmed; confirmed -> completed /
+ *      no_show) plus the reason-required operator cancel, gated on
+ *      `bookings.cancel` — which the staff role does not hold by default,
+ *      so staff see no cancel action unless a company-scoped custom-role
+ *      grant gives it to them. Every queue row carries its operation
+ *      version, so actions are version-checked; a row without a version
+ *      opens detail with no actions, never a guessed one.
+ *
  * @module src/lib/flow-view
  */
 
 import { WORKLINE_TONES, type WorklineTone } from "@/lib/workline-signature";
 
-export const FLOW_VIEW_CONTRACT_VERSION = "5.2.0";
+export const FLOW_VIEW_CONTRACT_VERSION = "5.3.0";
 
 /* ---------------------------------------------------------------------------
  * 1. Lead model — a closed three, derived from real counts.
@@ -341,6 +355,14 @@ export interface FlowQueueRow {
   customerLabel: "Customer booking";
   scheduledAt: string;
   status: "pending" | "confirmed";
+  /**
+   * The booking's optimistic-concurrency version (bookings.operation_version)
+   * — the value the operator transition and cancellation commands must send
+   * back. Null only when the server could not read it; a row without a
+   * version renders no action in the detail drawer (fail closed), never a
+   * guessed one.
+   */
+  operationVersion: number | null;
   serviceName: string | null;
   /** Duration in minutes; null when the service row is absent. */
   durationMinutes: number | null;
