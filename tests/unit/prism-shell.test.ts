@@ -46,13 +46,13 @@ const shellSource = () => read("src/components/team-shell.tsx");
  * --------------------------------------------------------------------------- */
 
 describe("PRISM_SHELL_CONTRACT_VERSION", () => {
-  it("declares the 4.1.0 version", () => {
-    expect(PRISM_SHELL_CONTRACT_VERSION).toBe("4.1.0");
+  it("declares the 5.0.0 version", () => {
+    expect(PRISM_SHELL_CONTRACT_VERSION).toBe("5.0.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/prism-shell.ts");
-    expect(source).toMatch(/PRISM_SHELL_CONTRACT_VERSION\s*=\s*"4\.1\.0"/);
+    expect(source).toMatch(/PRISM_SHELL_CONTRACT_VERSION\s*=\s*"5\.0\.0"/);
   });
 
   it("TODO.md retains the current Phase 4 delivery plan", () => {
@@ -173,12 +173,16 @@ describe("navigation order", () => {
   const sidebar = read("src/components/workspace-sidebar-v2.tsx");
 
   it("pins the daily-work sequence exactly", () => {
+    // Contract 5.0.0 (2026-11-22 workspace redesign): the daily sequence is
+    // the Nov 21 dashboard plan's MVP list — Today, Calendar, Bookings,
+    // Customers, Services. Inbox and Meetings left the rail (live routes,
+    // not daily destinations).
     expect(DAILY_NAV_PATHS).toEqual([
       "/dashboard",
       "/dashboard/calendar",
       "/dashboard/bookings",
-      "/dashboard/inbox",
-      "/dashboard/meetings",
+      "/dashboard/customers",
+      "/dashboard/services",
     ]);
   });
 
@@ -206,10 +210,9 @@ describe("navigation order", () => {
       { to: "/dashboard", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
       { to: "/dashboard/bookings", group: "Work" as const },
-      { to: "/dashboard/inbox", group: "Work" as const },
-      { to: "/dashboard/meetings", group: "Work" as const },
+      { to: "/dashboard/customers", group: "Work" as const },
+      { to: "/dashboard/services", group: "Business" as const },
       { to: "/dashboard/staff", group: "Business" as const },
-      { to: "/dashboard/billing", group: "System" as const },
     ];
     expect(validateNavOrder(ordered)).toEqual({ ok: true });
   });
@@ -220,8 +223,8 @@ describe("navigation order", () => {
       { to: "/dashboard", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
       { to: "/dashboard/bookings", group: "Work" as const },
-      { to: "/dashboard/inbox", group: "Work" as const },
-      { to: "/dashboard/meetings", group: "Work" as const },
+      { to: "/dashboard/customers", group: "Work" as const },
+      { to: "/dashboard/services", group: "Business" as const },
     ];
     const result = validateNavOrder(inverted);
     expect(result.ok).toBe(false);
@@ -254,10 +257,10 @@ describe("navigation order", () => {
     expect(sidebar).toContain("workspace-nav-link");
   });
 
-  it("negative probe: moving Inbox before Calendar must fail validateNavOrder", () => {
+  it("negative probe: moving Customers before Calendar must fail validateNavOrder", () => {
     const wrong = [
       { to: "/dashboard", group: "Work" as const },
-      { to: "/dashboard/inbox", group: "Work" as const },
+      { to: "/dashboard/customers", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
     ];
     expect(validateNavOrder(wrong).ok).toBe(false);
@@ -321,10 +324,10 @@ describe("header cluster", () => {
   });
 
   it("declares the daily source list in the same order as the Workline contract", () => {
-    const inbox = teamShell.indexOf('to: "/dashboard/inbox"');
-    const meetings = teamShell.indexOf('to: "/dashboard/meetings"');
-    expect(inbox).toBeGreaterThan(-1);
-    expect(meetings).toBeGreaterThan(inbox);
+    const customers = teamShell.indexOf('to: "/dashboard/customers"');
+    const services = teamShell.indexOf('to: "/dashboard/services"');
+    expect(customers).toBeGreaterThan(-1);
+    expect(services).toBeGreaterThan(customers);
   });
 
   it("keeps account/profile control with a separate sign-out (never inside a persona switcher)", () => {
@@ -514,8 +517,8 @@ describe("preload policy", () => {
 describe("Phase 4.1 source-of-truth evidence", () => {
   it("ships the Prism Control shell source-of-truth document", () => {
     const document = read("docs/prism-shell-source-of-truth.md");
-    expect(document).toContain("PRISM_SHELL_CONTRACT_VERSION 4.1.0");
-    expect(document).toContain("Today, Calendar, Bookings, Inbox, Meetings");
+    expect(document).toContain("PRISM_SHELL_CONTRACT_VERSION 5.0.0");
+    expect(document).toContain("Today, Calendar, Bookings, Customers, Services");
     expect(document).toContain("TeamShell");
     expect(document).toContain("mobile navigation");
   });

@@ -1,5 +1,5 @@
 /**
- * Prism Control shell — contract v4.1.0.
+ * Prism Control shell — contract v5.0.0.
  *
  * This module is the single source of truth for the Phase 4.1 "Subscriber
  * Operating System" shell requirements. Every rule below is machine-checked
@@ -18,11 +18,18 @@
  *   hairline-ruled, ink on stone — never glass containers.
  * - The header cluster carries exactly four things: company identity, the
  *   active role, account/profile control, and a contextual live signal.
- * - Daily-work links (Today, Calendar, Bookings, Inbox, Meetings) lead;
- *   business/growth/system groups follow.
+ * - Daily-work links (Today, Calendar, Bookings, Customers, Services) lead;
+ *   business groups follow. Contract 5.0.0 (2026-11-22 workspace redesign):
+ *   the rail is restrained to the Nov 21 dashboard plan's MVP list (Today,
+ *   Calendar, Bookings, Customers, Services, Team, Settings) — Inbox,
+ *   Meetings, Recovery, Locations, Leads, Content/Pages/Forms/Newsletter,
+ *   Booking embed, Billing, and Integrations are live routes but no longer
+ *   primary navigation. Staged capabilities (Communications, QUE Agent, MCP)
+ *   are never daily nav: they live in a separate, owner-only "Staged"
+ *   section of the sidebar, labelled as not yet live.
  */
 
-export const PRISM_SHELL_CONTRACT_VERSION = "4.1.0";
+export const PRISM_SHELL_CONTRACT_VERSION = "5.0.0";
 
 /* ---------------------------------------------------------------------------
  * 1. Shell separation.
@@ -102,16 +109,19 @@ export const GLASS_TOKEN_PATTERNS = ["backdrop-blur-xl", "backdrop-blur-2xl", "b
 /* ---------------------------------------------------------------------------
  * 5. Navigation order.
  *
- * Daily work leads: Today, Calendar, Bookings, Inbox, Meetings — exactly in
- * that sequence — followed by the business/growth/system groups. Role
- * filtering (ownerOnly) and `preload="intent"` remain in force.
+ * Daily work leads: Today, Calendar, Bookings, Customers, Services — exactly
+ * in that sequence — followed by the business groups. Contract 5.0.0: Inbox
+ * and Meetings left the daily sequence with the workspace redesign (they
+ * remain live routes, reachable by direct URL, but are not daily-work
+ * destinations for a booking-led business). Role filtering (ownerOnly) and
+ * `preload="intent"` remain in force.
  * --------------------------------------------------------------------------- */
 
 export type NavGroupId = "Work" | "Business" | "Growth" | "System";
 
 export const NAV_GROUP_ORDER: readonly NavGroupId[] = ["Work", "Business", "Growth", "System"];
 
-export type DailyNavKey = "today" | "calendar" | "bookings" | "inbox" | "meetings";
+export type DailyNavKey = "today" | "calendar" | "bookings" | "customers" | "services";
 
 /**
  * The daily-work sequence the audit pins against `teamLinks`. Paths are the
@@ -122,8 +132,8 @@ export const DAILY_NAV_ORDER: readonly { key: DailyNavKey; to: string; label: st
   { key: "today", to: "/dashboard", label: "Today" },
   { key: "calendar", to: "/dashboard/calendar", label: "Calendar" },
   { key: "bookings", to: "/dashboard/bookings", label: "Bookings" },
-  { key: "inbox", to: "/dashboard/inbox", label: "Inbox" },
-  { key: "meetings", to: "/dashboard/meetings", label: "Meetings" },
+  { key: "customers", to: "/dashboard/customers", label: "Customers" },
+  { key: "services", to: "/dashboard/services", label: "Services" },
 ];
 
 export const DAILY_NAV_PATHS: readonly string[] = DAILY_NAV_ORDER.map((entry) => entry.to);

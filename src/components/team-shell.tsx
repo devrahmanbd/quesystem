@@ -9,23 +9,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BadgeDollarSign,
-  Building2,
   CalendarDays,
-  CalendarRange,
   ChevronDown,
   ClipboardList,
   FileText,
-  Globe,
   LayoutPanelTop,
-  Layers,
-  ListTodo,
   Lock,
-  Megaphone,
   MessageSquareText,
   Network,
-  ScrollText,
-  Settings2,
+  Sparkles,
   User,
   UsersRound,
 } from "./icons";
@@ -41,6 +33,7 @@ import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
 import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
+import { WorkspaceCommandPalette } from "@/components/workspace-command-palette";
 import { WorkspaceHealthProvider } from "@/components/workspace-health";
 // Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
 // preferences onto the workspace root's data attributes.
@@ -53,7 +46,18 @@ import {
 } from "@/components/workspace-foundation";
 import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
 
-/* The contract governs identity, group taxonomy, and order. Phase 4.1. */
+/* The contract governs identity, group taxonomy, and order. Phase 4.1.
+ * Contract 5.0.0 (2026-11-22 workspace redesign): the rail is restrained to
+ * the Nov 21 dashboard plan's MVP list — Today, Calendar, Bookings,
+ * Customers, Services, Team — plus Settings, which lives separated from daily
+ * operations as the sidebar footer utility (not a nav item). Recovery,
+ * Inbox, Meetings, Locations, Leads, Content/Pages/Forms/Newsletter, Booking
+ * embed, Billing, and Integrations remain live, guard-registered routes;
+ * they are reachable by direct URL and from the surfaces that own them
+ * (e.g. the Recovery queue is linked from Bookings), but they are not
+ * primary navigation — the rail must not look like a collection of database
+ * modules. Customers is new in this contract; its route is governed by
+ * `bookings.view`, the same permission the customer list is built on. */
 export type TeamLink = {
   to: string;
   label: string;
@@ -65,29 +69,28 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
   { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  { to: "/dashboard/recovery", label: "Recovery", icon: ListTodo, group: "Work" },
-  { to: "/dashboard/inbox", label: "Inbox", icon: MessageSquareText, group: "Work" },
-  { to: "/dashboard/meetings", label: "Meetings", icon: CalendarRange, group: "Work" },
+  { to: "/dashboard/customers", label: "Customers", icon: User, group: "Work" },
   { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business" },
   { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
-  { to: "/dashboard/locations", label: "Locations", icon: Building2, group: "Business" },
-  { to: "/dashboard/profile", label: "Workspace profile", icon: Settings2, group: "Business" },
-  { to: "/dashboard/leads", label: "Leads", icon: User, group: "Growth" },
-  { to: "/dashboard/content", label: "Content", icon: ScrollText, group: "Growth" },
-  { to: "/dashboard/cms", label: "Posts", icon: FileText, group: "Growth" },
-  { to: "/dashboard/pages", label: "Pages", icon: Layers, group: "Growth" },
-  { to: "/dashboard/forms", label: "Forms", icon: ScrollText, group: "Growth" },
-  { to: "/dashboard/newsletter", label: "Newsletter", icon: Megaphone, group: "Growth" },
-  { to: "/dashboard/embed", label: "Booking embed", icon: Globe, group: "Growth" },
-  { to: "/dashboard/billing", label: "Billing", icon: BadgeDollarSign, group: "System" },
-  { to: "/dashboard/integrations", label: "Integrations", icon: Network, group: "System" },
+];
+
+/* Staged capabilities are NOT daily navigation and never enter teamLinks.
+ * They render in a separate, owner-only "Staged" section of the sidebar,
+ * each labelled as not yet live, so a staged shell is discoverable without
+ * masquerading as a working feature. Communications is governed by
+ * `communications.manage`; QUE Agent and MCP are entry-kind routes whose
+ * pages carry their own honest state and role notice. */
+const stagedLinks: TeamLink[] = [
+  { to: "/dashboard/communications", label: "Communications", icon: MessageSquareText, group: "System" },
+  { to: "/dashboard/agent", label: "QUE Agent", icon: Sparkles, group: "System" },
+  { to: "/dashboard/mcp", label: "MCP", icon: Network, group: "System" },
 ];
 
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
  * pinned by the static audit — editing this list without re-running the
  * audit fails the build. */
 const teamLinksOrdered = orderNavLinks(teamLinks);
-const groups = ["Work", "Business", "Growth", "System"] as const;
+const groups = ["Work", "Business"] as const;
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -185,10 +188,16 @@ export function TeamShell({ children }: { children: ReactNode }) {
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
       ? teamLinksOrdered.filter((link) => canNavigateTo(link.to))
       : [];
-  // Recovery remains discoverable in the full navigator, while the fixed
-  // mobile dock intentionally stays on the five audited daily work routes.
-  // This prevents a sixth destination from compressing touch targets or
-  // undermining the canonical daily sequence.
+  // Staged capabilities surface only for a manager (owner / super admin),
+  // and only where the same permission check passes — the section is
+  // discoverability for honest previews, never a second nav.
+  const visibleStagedLinks =
+    hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError && isManager
+      ? stagedLinks.filter((link) => canNavigateTo(link.to))
+      : [];
+  // The fixed mobile dock intentionally stays on the five audited daily work
+  // routes (DAILY_NAV_ORDER). This prevents a sixth destination from
+  // compressing touch targets or undermining the canonical daily sequence.
   const mobileDockLinks = DAILY_NAV_ORDER.flatMap(({ to }) => {
     const link = visibleLinks.find((candidate) => candidate.to === to);
     return link ? [link] : [];
@@ -337,12 +346,22 @@ export function TeamShell({ children }: { children: ReactNode }) {
               groups={groups}
               isManager={isManager}
               links={visibleLinks}
+              stagedLinks={visibleStagedLinks}
               modeLabel={modeLabel}
               navigationOpen={mobileNavigationOpen}
               onNavigationOpenChange={setMobileNavigationOpen}
               pathname={pathname}
             />
           )}
+          {/* Command palette: keyboard-only jump (Cmd/Ctrl+K) across the
+              destinations this session can actually open. It carries no
+              header button — the header cluster stays the three governed
+              members (identity, role, account) and the palette never lists
+              a destination the permission envelope withholds. There is no
+              notifications bell: the product has no notification source
+              (the notifications table is empty and the route is a shell),
+              so the Workline on Today is the notification surface. */}
+          <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
 
           <header
             className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between px-4 lg:h-16 lg:px-8"

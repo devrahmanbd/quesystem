@@ -392,7 +392,7 @@ describe("INTENT_PREFETCH_ALLOWED_ROUTES", () => {
     for (const route of [
       "/dashboard/bookings",
       "/dashboard/calendar",
-      "/dashboard/inbox",
+      "/dashboard/customers",
       "/dashboard/services",
       "/dashboard/staff",
       "/account/bookings",
@@ -413,7 +413,7 @@ describe("INTENT_PREFETCH_ALLOWED_ROUTES", () => {
       "/",
       "/dashboard",
       "/dashboard/bookings",
-      "/dashboard/inbox",
+      "/dashboard/customers",
       "/account",
     ]) {
       const routes = getIntentPrefetchRoutes(origin) as string[];

@@ -41,7 +41,6 @@
 import { ChevronDown, Mail, User } from "@/components/icons";
 import {
   PERSONA_LABEL,
-  PERSONA_SWITCHER_INVARIANTS,
   PERSONA_ROUTES,
   routeForPersona,
   personaDisplayName,
@@ -164,8 +163,6 @@ export function PersonaSwitcher({ envelope, activePersona }: PersonaSwitcherProp
     };
   }, [open, authorityPartial]);
 
-  const switcherInv = PERSONA_SWITCHER_INVARIANTS;
-
   // Partial authority: the switcher itself stays invisible — the governed
   // partial chip is the only surface, so the health layer tells the story.
   if (noEnvelope || authorityAbsent || authorityPartial || !shouldRender) {
@@ -264,9 +261,11 @@ export function PersonaSwitcher({ envelope, activePersona }: PersonaSwitcherProp
               </Link>
             );
           })}
-          <p className="px-3 pb-1 pt-1.5 text-[11px] leading-tight text-[var(--ws-muted)]">
-            {`${switcherInv.join(", ")}`}
-          </p>
+          {/* F2 (2026-11-22): the menu used to render the switcher's internal
+              invariant identifiers as a user-facing footer line. Internal
+              contract names are never user-facing text; the invariants stay
+              pinned in persona-context.ts and its tests, and the menu ends
+              here. */}
         </div>
       )}
     </div>
