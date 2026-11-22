@@ -89,7 +89,13 @@ describe("shell restraint (F4)", () => {
     expect(sidebar).toContain("workspace-sidebar-v2__group--staged");
     expect(sidebar).toContain("Staged");
     expect(sidebar).toContain("Not yet live");
-    expect(sidebar).toContain("workspace-sidebar-v2__staged-tag");
+    // The "Staged" tag is a Tailwind-styled pill, not a stylesheet class:
+    // the staged label, note, and tag carry no styles.css rules, so they
+    // are styled inline and nothing is added to the monolithic stylesheet.
+    // The visible tag text and its pill treatment must still be present.
+    expect(sidebar).toContain("rounded-full border");
+    // The tag text itself is covered by the "Staged" assertion above; the
+    // pill treatment is what this line pins.
     // The staged section is owner-only: the shell gates it on isManager.
     expect(teamShell).toContain("visibleStagedLinks");
     expect(teamShell).toContain("isManager");
