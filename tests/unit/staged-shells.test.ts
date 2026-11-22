@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { routePolicyForPath } from "../../src/lib/capability-registry";
+import {
+  CAPABILITY_GOVERNANCE,
+  canDiscoverCapabilityRequirement,
+  routePolicyForPath,
+} from "../../src/lib/capability-registry";
 
 /**
  * Staged shells honesty — contract 1.0.0 (2026-11-22 workspace redesign).
@@ -109,5 +113,24 @@ describe("Communications staged shell", () => {
     // No channel may claim to be live on the strength of code existing.
     expect(page).not.toContain("SMS is live");
     expect(page).not.toContain("WhatsApp is live");
+  });
+
+  it("is reachable: communications.manage is discoverable, still owner-gated", () => {
+    // The staged shell is a shipped surface, so the route must not sit
+    // behind the registry's "source-visible-unreleased" gate — the page
+    // itself carries the staged honesty. The permission gate still applies:
+    // only a caller holding communications.manage (the owner) gets in.
+    expect(CAPABILITY_GOVERNANCE["communications.manage"]).toEqual({
+      lifecycle: "route-registered",
+      discovery: "available",
+      authority: "route-discovery-only",
+    });
+    expect(routePolicyForPath("/dashboard/communications")).toEqual(
+      expect.objectContaining({ requirement: "communications.manage" }),
+    );
+    expect(
+      canDiscoverCapabilityRequirement(["communications.manage"], "communications.manage"),
+    ).toBe(true);
+    expect(canDiscoverCapabilityRequirement([], "communications.manage")).toBe(false);
   });
 });

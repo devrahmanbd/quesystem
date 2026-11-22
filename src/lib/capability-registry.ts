@@ -114,7 +114,14 @@ const sourceVisibleUnreleased = new Set<Capability>([
   "seo.manage",
   "taxonomy.manage",
   "themes.manage",
-  "communications.manage",
+  // NOTE (2026-11-22 workspace redesign, contract 5.0.0): `communications.manage`
+  // was removed from this set. The Communications staged shell is a shipped
+  // surface: its page carries the staged honesty itself (nothing connected,
+  // what is needed to connect it), so the route must be discoverable. No
+  // access control is weakened — the route is still capability-gated and
+  // owner-only via `communications.manage`; only the "unreleased" lifecycle
+  // gate is lifted. CMS/embed/developer-keys/content families stay gated:
+  // their pages have no staged shell and remain source-visible only.
   "cms.manage",
   "developer_keys.manage",
   "domains.manage",
