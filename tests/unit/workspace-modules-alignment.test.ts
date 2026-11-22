@@ -62,6 +62,15 @@ describe("bookings keeps recovery reachable", () => {
   });
 });
 
+describe("customers booking-page link", () => {
+  const page = read("src/routes/_authenticated/dashboard.customers.tsx");
+
+  it("passes the book route's required search params (TS2741 regression)", () => {
+    expect(page).toContain('to="/u/$slug/book"');
+    expect(page).toContain("search={{ embed: undefined, publication: undefined }}");
+  });
+});
+
 describe("settings setup links", () => {
   const page = read("src/routes/_authenticated/dashboard.profile.tsx");
 
