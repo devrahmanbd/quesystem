@@ -411,6 +411,7 @@ function PagesListV2({
   pages,
   canEdit,
   canPublish,
+  canDelete,
   isLoading,
   onOpen,
   onCreate,
