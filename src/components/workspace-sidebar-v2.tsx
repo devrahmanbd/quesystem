@@ -7,7 +7,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type RefObject } from "react";
 import { CalendarDays, Settings2 } from "./icons";
-import { QueLogo } from "./que-logo";
 import {
   Sheet,
   SheetContent,
@@ -237,7 +236,7 @@ export function WorkspaceSidebarV2({
           }}
         >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">
-            <QueLogo className="h-6 w-6" contextual />
+            Q
           </span>
           <div className="min-w-0">
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
@@ -254,7 +253,7 @@ export function WorkspaceSidebarV2({
         <div className="workspace-sidebar-v2__footer">
           {utility}
           <p className="workspace-sidebar-v2__palette-hint">
-            Press ⌘K or Ctrl+K to jump to a workspace page
+            Press <kbd>⌘K</kbd> or <kbd>Ctrl+K</kbd> to jump to a workspace page
           </p>
         </div>
       </aside>

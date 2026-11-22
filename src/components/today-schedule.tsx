@@ -134,8 +134,22 @@ function ScheduleBlockButton({
       <span className="today-schedule__block-name">
         {showCustomerNames ? block.customerName || "Customer booking" : "Customer booking"}
       </span>
+      {(block.durationMinutes ?? 30) >= 60 && block.isConflict && (
+        <span className="today-schedule__block-tag today-schedule__block-tag--conflict">
+          Conflict
+        </span>
+      )}
+      {(block.durationMinutes ?? 30) >= 60 && block.isReleased && (
+        <span className="today-schedule__block-tag today-schedule__block-tag--released">
+          Released
+        </span>
+      )}
       <span className="today-schedule__block-meta">
-        {block.isReleased ? "Released" : statusLabel}
+        <span
+          className={`today-schedule__block-state today-schedule__block-state--${block.isReleased ? "released" : block.status}`}
+        >
+          {block.isReleased ? "Released" : statusLabel}
+        </span>
         {block.serviceName ? ` · ${block.serviceName}` : ""}
         {block.isConflict ? " · Overlap" : ""}
         {block.isReleased && block.waitlistEligible ? " · Waitlist waiting" : ""}
@@ -304,10 +318,12 @@ function LaneColumn({
         const inner = (
           <>
             {tallEnough && (
-              <span className="today-schedule__free-label">
-                Open · {minutesToClock(interval.startMinutes)}–
-                {minutesToClock(interval.endMinutes)}
-              </span>
+              <>
+                <span className="today-schedule__free-label">Open</span>{" "}
+                <span className="today-schedule__free-time">
+                  {minutesToClock(interval.startMinutes)}–{minutesToClock(interval.endMinutes)}
+                </span>
+              </>
             )}
           </>
         );
@@ -602,7 +618,8 @@ export function TodaySchedule({
               }}
               aria-label={`Now, ${minutesToClock(nowMinutes)}`}
             >
-              <span className="today-schedule__now-label">Now · {minutesToClock(nowMinutes)}</span>
+              <span className="today-schedule__now-dot" aria-hidden="true" />
+              <span className="today-schedule__now-label">NOW</span>
             </div>
           )}
         </div>
@@ -637,7 +654,10 @@ export function Workline({
       {WORKLINE_SECTIONS.map((section) => {
         const items = events.filter((event) => event.section === section.key);
         return (
-          <div key={section.key} className="today-workline__section">
+          <div
+            key={section.key}
+            className={`today-workline__section today-workline__section--${section.key}`}
+          >
             <h2 className="today-workline__heading">
               {section.heading}
               <span className="today-workline__count">{items.length}</span>
@@ -662,6 +682,8 @@ export function Workline({
                         <button
                           type="button"
                           className={`today-workline__event today-workline__event--${event.severity}`}
+                          data-section={section.key}
+                          data-kind={event.kind}
                           onClick={() => onSelectBooking(event.bookingId as string)}
                           aria-label={`${event.title}. ${event.detail}`}
                         >
@@ -670,6 +692,8 @@ export function Workline({
                       ) : (
                         <div
                           className={`today-workline__event today-workline__event--${event.severity}`}
+                          data-section={section.key}
+                          data-kind={event.kind}
                         >
                           {body}
                         </div>

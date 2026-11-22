@@ -35,7 +35,7 @@ export const COLOR_TOKEN_HEX_MAP: Record<ColorToken, string | null> = {
   muted: "#475467",
   subtle: "#667085",
   aqua: RAW_PALETTE.live,
-  violet: RAW_PALETTE.energy,
+  violet: RAW_PALETTE.action,
   coral: RAW_PALETTE.attention,
   border: "#D0D5DD",
   "border-strong": "#98A2B3",

@@ -338,7 +338,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
               The subtree may legitimately differ between server and client
               paint; suppressing hydration keeps that transition benign. */}
           <LiveAnnouncer />
-          <div className="workspace-aurora" aria-hidden="true" />
           {hasVerifiedWorkspaceAccess && (
             <WorkspaceSidebarV2
               companyIdentityLabel={companyIdentityLabel}
@@ -563,7 +562,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                       data-prism-signal={active ? "action" : "neutral"}
                       data-prism-priority={active ? "selected" : undefined}
                     >
-                      <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                      <Icon className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
                       <span>{link.label}</span>
                     </a>
                   );
