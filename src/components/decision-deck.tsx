@@ -22,21 +22,29 @@
  *      verified counts the schedule shows. Counts render in mono. No KPI
  *      cards, no second copy of the numbers anywhere on the page.
  *
- *   3. The run sheet is the main work surface: chronological, bounded at
- *      RUN_SHEET_MAX_ROWS, and name-carrying — each row shows the booking's
- *      real customer name plus its short reference (first 6 of the booking
- *      id, the same form the bookings page shows). A row whose booking
- *      carries no name falls back to the governed "Customer booking"
- *      label; no name is ever fabricated. Rows are a schedule, never a
- *      contact list: email, phone, and question answers stay off the wire.
+ *   3. The schedule is the main work surface (Step 3): a company-local
+ *      time axis, staff lanes, and time-scaled appointment blocks fed by
+ *      the today-schedule feed — bookings, working hours, authority
+ *      slots, conflicts, and released slots, all from verified sources.
+ *      Blocks are name-carrying — each shows the booking's real customer
+ *      name plus its short reference (first 6 of the booking id, the same
+ *      form the bookings page shows). A block whose booking carries no
+ *      name falls back to the governed "Customer booking" label; no name
+ *      is ever fabricated. Blocks are a schedule, never a contact list:
+ *      email, phone, and question answers stay off the wire. Selecting
+ *      an open interval carries its staff, day, and time into the public
+ *      book flow; selecting a block opens its detail drawer.
  *
- *   4. Needs attention is a short queue built by buildAttentionItems from
- *      verified counts and rows, ordered by urgency: capacity conflict,
- *      pending confirmations, released slots, waitlist recovery. Every item
- *      explains what happened and offers one useful next action. When
- *      nothing needs attention the queue says so quietly — never a large
- *      banner. Payment exceptions never appear: bookings carries no
- *      payment status, so there is no verified source.
+ *   4. The Workline beside the schedule is NOW / NEXT / AT RISK, derived
+ *      server-side from the same rows the schedule renders: what is
+ *      happening or about to happen, what comes next (including released
+ *      slots somebody is waiting for), and what needs a human — genuine
+ *      conflicts, pending confirmations, failed reminders, released slots
+ *      nobody is waiting for. Every event explains what happened and
+ *      opens the booking it belongs to. When nothing needs attention the
+ *      section says so quietly — never a large banner. Payment exceptions
+ *      never appear: bookings carries no payment status, so there is no
+ *      verified source.
  *
  *   5. Every state surface is deliberate: loading skeleton, connection
  *      error with retry, schedule error with retry, genuinely empty day,
@@ -94,6 +102,17 @@ import {
   DECISION_DECK_ENDPOINT,
   type OwnerDecisionDeck,
 } from "@/lib/decision-deck.functions";
+import {
+  getBookingHistory,
+  getTodaySchedule,
+  TODAY_SCHEDULE_QUERY_KEY,
+} from "@/lib/today-schedule.functions";
+import { TodaySchedule, Workline } from "@/components/today-schedule";
+import {
+  scheduleFeedFromDeckRows,
+  type ScheduleBlock,
+  type ScheduleFeed,
+} from "@/lib/today-schedule";
 import { transitionBookingForOperator } from "@/lib/bookings.functions";
 import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
 import { classifyBookingCancellationFailure } from "@/lib/booking-cancellation";
@@ -830,6 +849,11 @@ export function AppointmentDetailDrawer({
             )}
         </div>
 
+        <DrawerHistory
+          bookingId={row.id}
+          isLocalVisualFixture={isLocalVisualFixture}
+        />
+
         <div className="workspace-appointment-drawer__footer">
           <SheetClose asChild>
             <button type="button" className="workspace-button workspace-button--secondary">
@@ -839,6 +863,96 @@ export function AppointmentDetailDrawer({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+
+/**
+ * Booking history inside the appointment detail drawer: lifecycle
+ * transitions (status, versions, actor, time) and reminder attempts
+ * (channel, wave, status, time, failure). Only what genuinely happened —
+ * an empty history says so, a failed load says so, nothing is invented.
+ * A failed reminder shows as a failure with its recorded error, never as
+ * delivered.
+ */
+function DrawerHistory({
+  bookingId,
+  isLocalVisualFixture,
+}: {
+  bookingId: string;
+  isLocalVisualFixture: boolean;
+}) {
+  const getHistory = useServerFn(getBookingHistory);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["booking-history", bookingId],
+    queryFn: () => getHistory({ data: { bookingId } }),
+    enabled: !isLocalVisualFixture,
+    staleTime: 30_000,
+    retry: 1,
+  });
+  if (isLocalVisualFixture) return null;
+  return (
+    <section
+      className="workspace-appointment-drawer__history"
+      aria-label="Booking history"
+    >
+      <h3 className="workspace-appointment-drawer__history-title">History</h3>
+      {isLoading && (
+        <p className="workspace-appointment-drawer__history-empty">Loading history…</p>
+      )}
+      {!isLoading && error && (
+        <p className="workspace-appointment-drawer__history-empty" role="alert">
+          History could not be loaded.
+        </p>
+      )}
+      {!isLoading && !error && data && data.events.length === 0 && data.reminders.length === 0 && (
+        <p className="workspace-appointment-drawer__history-empty">
+          No recorded history for this booking yet.
+        </p>
+      )}
+      {!isLoading && !error && data && data.events.length > 0 && (
+        <ul className="workspace-appointment-drawer__history-list">
+          {data.events.map((event) => {
+            const when = formatWhen(event.createdAt);
+            const from =
+              RUN_SHEET_STATUS_LABELS[
+                event.previousStatus as keyof typeof RUN_SHEET_STATUS_LABELS
+              ] ?? event.previousStatus;
+            const to =
+              RUN_SHEET_STATUS_LABELS[
+                event.nextStatus as keyof typeof RUN_SHEET_STATUS_LABELS
+              ] ?? event.nextStatus;
+            return (
+              <li key={event.id}>
+                <span className="workspace-appointment-drawer__history-time">
+                  {when.day} {when.time}
+                </span>{" "}
+                {from} → {to} · v{event.previousVersion}→v{event.nextVersion} ·{" "}
+                {event.actorLabel}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!isLoading && !error && data && data.reminders.length > 0 && (
+        <ul className="workspace-appointment-drawer__history-list">
+          {data.reminders.map((reminder) => {
+            const when = formatWhen(reminder.scheduledAt);
+            return (
+              <li key={reminder.id}>
+                <span className="workspace-appointment-drawer__history-time">
+                  {when.day} {when.time}
+                </span>{" "}
+                {reminder.channel} {reminder.waveKey} — {reminder.status}
+                {reminder.status === "failed" && reminder.error
+                  ? ` · ${reminder.error}`
+                  : ""}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -883,6 +997,7 @@ function DeckSkeleton() {
 export function DecisionDeck({ companyName }: { companyName: string | null }) {
   void companyName;
   const getDeck = useServerFn(getOwnerDecisionDeck);
+  const getSchedule = useServerFn(getTodaySchedule);
   const {
     observeFailure,
     state: healthState,
@@ -905,6 +1020,56 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     retry: 1,
   });
   const deck = isLocalVisualFixture ? LOCAL_VISUAL_DECISION_DECK : data;
+  const {
+    data: scheduleData,
+    error: scheduleError,
+    isLoading: scheduleLoading,
+    refetch: refetchSchedule,
+  } = useQuery({
+    queryKey: [TODAY_SCHEDULE_QUERY_KEY, selectedDay ?? "today"],
+    enabled: !isLocalVisualFixture,
+    queryFn: () => getSchedule({ data: selectedDay ? { day: selectedDay } : {} }),
+    staleTime: DECISION_REFRESH_MIN_INTERVAL_MS,
+    retry: 1,
+  });
+  // DEV-only fixture: the schedule feed is derived locally from the same
+  // fixture rows the deck shows, so the preview renders a schedule too.
+  const fixtureSchedule: ScheduleFeed | null = useMemo(() => {
+    if (!isLocalVisualFixture || !deck) return null;
+    return scheduleFeedFromDeckRows(
+      {
+        companyName: deck.companyName,
+        companySlug: deck.companySlug,
+        companyTimezone: deck.companyTimezone,
+        viewedDay: deck.viewedDay,
+        isToday: deck.isToday,
+        hasAnyBookings: deck.hasAnyBookings,
+        runSheet: deck.runSheet,
+        cancelledRows: deck.cancelledRows,
+        fetchedAt: deck.fetchedAt,
+      },
+      Date.now(),
+    );
+  }, [isLocalVisualFixture, deck]);
+  const schedule = isLocalVisualFixture ? fixtureSchedule : scheduleData;
+  const openScheduleBlock = (block: ScheduleBlock) => {
+    setSelectedRow({
+      id: block.id,
+      customerName: block.customerName,
+      scheduledAt: block.startIso,
+      status: block.status,
+      operationVersion: block.operationVersion,
+      serviceName: block.serviceName,
+      durationMinutes: block.durationMinutes,
+      staffDisplayName: block.staffDisplayName,
+    });
+  };
+  const openWorklineBooking = (bookingId: string) => {
+    const block = schedule?.lanes
+      .flatMap((lane) => lane.blocks)
+      .find((candidate) => candidate.id === bookingId);
+    if (block) openScheduleBlock(block);
+  };
   const workspaceName = deck?.companyName || companyName || "Your workspace";
   const headerDate = deck ? formatCompanyDay(deck.companyTimezone, deck.viewedDay) : null;
 
@@ -1002,26 +1167,33 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         />
       )}
 
-      {/* The run sheet is the schedule itself: while its query has not
-          resolved it must not render at all — an empty rows array before
+      {/* The schedule is the work surface: while its query has not
+          resolved it must not render at all — an empty feed before
           resolution is not an empty day, and the DeckSkeleton above is the
           loading surface (skeleton blocks sized to the final content).
-          Rendering the sheet here would flash "No work scheduled yet" with
-          a 0 counter above the real rows. When the deck query fails outright
-          (no deck payload) the sheet shows its own error state, never the
-          genuine empty state. */}
+          Rendering the schedule here would flash "No work scheduled yet"
+          with a 0 counter above the real blocks. When the deck query fails
+          outright (no deck payload) the schedule shows its own error
+          state, never the genuine empty state. The Step 2 run-sheet list
+          (RunSheet) and attention queue (NeedsAttention) below are kept
+          for their contract tests and step-6 cleanup; Today renders the
+          time-based schedule beside the Workline instead. */}
       {!isLoading && (
         <div className="today-grid">
-          <RunSheet
-            rows={deck?.runSheet ?? []}
-            onSelectRow={setSelectedRow}
-            sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}
-            conflictIds={new Set((deck?.conflictRows ?? []).map((row) => row.id))}
-            onRetry={() => void refetch()}
-            hasAnyBookings={deck?.hasAnyBookings ?? false}
+          <TodaySchedule
+            feed={schedule}
+            isLoading={scheduleLoading}
+            error={scheduleError}
+            onSelectBlock={openScheduleBlock}
+            onRetry={() => void refetchSchedule()}
+            companySlug={deck?.companySlug ?? null}
+            showCustomerNames
             nextConfirmedAt={deck?.nextConfirmedAt ?? null}
           />
-          <NeedsAttention deck={deckReady ? deck : null} />
+          <Workline
+            events={schedule?.workline ?? []}
+            onSelectBooking={openWorklineBooking}
+          />
         </div>
       )}
 
@@ -1033,6 +1205,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         onClose={() => setSelectedRow(null)}
         onMutated={() => {
           void queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] });
+          void queryClient.invalidateQueries({ queryKey: [TODAY_SCHEDULE_QUERY_KEY] });
           void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
         }}
       />

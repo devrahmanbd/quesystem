@@ -354,7 +354,11 @@ export interface FlowQueueRow {
    */
   customerLabel: "Customer booking";
   scheduledAt: string;
-  status: "pending" | "confirmed";
+  // The queue derivation only ever produces pending / confirmed rows, but
+  // the wider union carries schedule blocks (finished, released, no-show)
+  // to the shared detail drawer with their real status — a released block
+  // must never be re-labelled confirmed to fit the queue type.
+  status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
   /**
    * The booking's optimistic-concurrency version (bookings.operation_version)
    * — the value the operator transition and cancellation commands must send
@@ -371,6 +375,9 @@ export interface FlowQueueRow {
 export const FLOW_QUEUE_STATUS_LABELS: Record<FlowQueueRow["status"], string> = {
   pending: "Pending",
   confirmed: "Confirmed",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  no_show: "No show",
 } as const;
 
 /**
