@@ -1,6 +1,6 @@
 /**
  * Phase C follow-up-4 (Worker A) — "Next confirmed" renders in the viewer's
- * local timezone, never the company timezone (contract 5.5.0).
+ * local timezone, never the company timezone (contract 6.1.0).
  *
  * Regression background: follow-up-3 rendered the tile in the company
  * timezone (UTC), so Amara Diallo's 10:00Z booking read "10:00 AM /
@@ -44,7 +44,7 @@ const LUCAS = "2026-11-21T13:00:00.000Z"; // cancelled -> 7:00 PM Dhaka
 const SOFIA = "2026-11-20T14:00:00.000Z"; // confirmed, today -> 8:00 PM Dhaka
 const DHAKA = "Asia/Dhaka";
 
-describe("Next confirmed renders in the viewer's local timezone (5.5.0)", () => {
+describe("Next confirmed renders in the viewer's local timezone (6.1.0)", () => {
   it("renders Amara's 10:00Z booking as the calendar does in Dhaka: 4:00 PM, Saturday, November 21", () => {
     expect(formatWhen(AMARA, DHAKA)).toEqual({ day: "Saturday, November 21", time: "4:00 PM" });
   });
@@ -80,7 +80,7 @@ describe("Next confirmed renders in the viewer's local timezone (5.5.0)", () => 
   });
 
   it("is the contract version that carries the viewer-local rule", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.5.0");
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("6.1.0");
   });
 });
 
@@ -91,21 +91,21 @@ describe("Next confirmed wiring — source pins", () => {
     expect(component).not.toContain("formatWhen(nextConfirmedAt, companyTimezone)");
   });
 
-  it("the KPI strip takes no companyTimezone prop and the component defines no local formatWhen", () => {
+  it("the summary line takes counts only and the component defines no local formatWhen", () => {
+    // Step 2: the KPI strip is gone; the day-summary line renders counts,
+    // never times, so it takes no timezone at all. The "Next confirmed"
+    // line lives in the run sheet and formats in the viewer's zone.
     const component = read("src/components/decision-deck.tsx");
-    const strip = component.slice(
-      component.indexOf("function TodayKpiStrip"),
-      component.indexOf("function TodayBreakdowns"),
-    );
-    expect(strip.length).toBeGreaterThan(0);
-    expect(strip).not.toContain("companyTimezone");
+    expect(component).not.toContain("TodayKpiStrip");
+    expect(component).not.toContain("TodayBreakdowns");
+    expect(component).toContain("DaySummaryLine");
     expect(component).not.toContain("companyTimezone={deck.companyTimezone}");
     expect(component).not.toContain("function formatWhen");
   });
 
   it("the heading still renders in the company timezone (deliberate boundary)", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("formatHeaderDate(deck?.companyTimezone ?? null)");
+    expect(component).toContain("formatCompanyDay(deck.companyTimezone, deck.viewedDay)");
   });
 
   it("the server's next-confirmed selection is confirmed-only", () => {

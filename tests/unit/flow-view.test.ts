@@ -46,6 +46,7 @@ import {
   sortFlowQueueChronologically,
   validateFlowViewRefreshConfig,
 } from "@/lib/flow-view";
+import { drawerActionsFor } from "@/lib/decision-deck";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
@@ -70,13 +71,23 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("FLOW_VIEW_CONTRACT_VERSION", () => {
-  it("declares the 5.2.0 version", () => {
-    expect(FLOW_VIEW_CONTRACT_VERSION).toBe("5.2.0");
+  it("declares the 5.3.0 version", () => {
+    expect(FLOW_VIEW_CONTRACT_VERSION).toBe("5.3.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/flow-view.ts");
-    expect(source).toMatch(/FLOW_VIEW_CONTRACT_VERSION\s*=\s*"5\.2\.0"/);
+    expect(source).toMatch(/FLOW_VIEW_CONTRACT_VERSION\s*=\s*"5\.3\.0"/);
+  });
+
+  it("matches the release-readiness registry entry for flowView", () => {
+    // The 5.1.0 -> 5.2.0 bump was missed in the registry on the first
+    // pass for the owner deck; the registry must track the contract
+    // constant here too.
+    const registry = read("src/lib/release-readiness.ts");
+    expect(registry).toContain(
+      `{ id: "flowView", version: "${FLOW_VIEW_CONTRACT_VERSION}", section: "5.2" }`,
+    );
   });
 
   it("keeps the Flow View under current RG-5 governance without backfilling a historical delivery claim", () => {
@@ -336,6 +347,7 @@ describe("personal queue", () => {
       customerLabel: "Customer booking",
       scheduledAt: "2026-08-15T09:00:00Z",
       status: "pending",
+      operationVersion: 1,
       serviceName: null,
       durationMinutes: null,
     } as const;
@@ -344,6 +356,7 @@ describe("personal queue", () => {
       customerLabel: "Customer booking",
       scheduledAt: "2026-08-16T12:00:00Z",
       status: "confirmed",
+      operationVersion: 2,
       serviceName: null,
       durationMinutes: null,
     } as const;
@@ -358,6 +371,7 @@ describe("personal queue", () => {
       customerLabel: "Customer booking",
       scheduledAt: `2026-08-1${i % 9}T09:00:00Z`,
       status: "confirmed",
+      operationVersion: 1,
       serviceName: null,
       durationMinutes: null,
     }));
@@ -376,6 +390,7 @@ describe("personal queue", () => {
         customerLabel: "Customer booking",
         scheduledAt: "2026-08-15T09:00:00Z",
         status: "pending",
+        operationVersion: 1,
         serviceName: null,
         durationMinutes: null,
       }),
@@ -386,6 +401,7 @@ describe("personal queue", () => {
         customerLabel: "Customer booking",
         scheduledAt: "2026-08-15T09:00:00Z",
         status: "confirmed",
+        operationVersion: 1,
         serviceName: null,
         durationMinutes: null,
       }),
@@ -668,11 +684,113 @@ describe("cross-file wiring", () => {
 });
 
 
+/* ---------------------------------------------------------------------------
+ * 14. Staff appointment detail drawer (5.3.0) — the same drawer as the
+ *     owner run sheet, with only the actions the staff role permits.
+ * --------------------------------------------------------------------------- */
+
+describe("staff appointment detail drawer (5.3.0)", () => {
+  // The staff drawer reuses the owner's governed derivation: the same
+  // drawerActionsFor, fed with a staff-mapped row and the staff cancel
+  // gate. Staff hold bookings.edit (the operator transitions) but not
+  // bookings.cancel by default — the RPC evidence is in
+  // supabase/migrations/20260827110000_authorized_operator_booking_cancellation.sql,
+  // which grants the transition RPC on bookings.edit and deletes
+  // bookings.cancel from the staff role.
+  const staffDrawerRow = {
+    id: "b1",
+    customerName: null,
+    scheduledAt: "2026-11-28T09:00:00.000Z",
+    status: "pending" as const,
+    serviceName: "Consultation",
+    durationMinutes: 30,
+    staffDisplayName: "Staff A",
+    operationVersion: 1,
+  };
+
+  it("a pending staff row offers confirm only — no cancel without the grant", () => {
+    expect(drawerActionsFor(staffDrawerRow, false)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+    ]);
+  });
+
+  it("a confirmed staff row offers complete and no-show only — no cancel without the grant", () => {
+    expect(drawerActionsFor({ ...staffDrawerRow, status: "confirmed" }, false)).toEqual([
+      { kind: "transition", to: "completed", label: "Mark completed" },
+      { kind: "transition", to: "no_show", label: "Mark no show" },
+    ]);
+  });
+
+  it("a company-scoped cancel grant adds the reason-required cancel for staff too", () => {
+    expect(drawerActionsFor(staffDrawerRow, true)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+      { kind: "cancel", label: "Cancel booking" },
+    ]);
+  });
+
+  it("a staff row without an operation version offers nothing — fail closed", () => {
+    expect(drawerActionsFor({ ...staffDrawerRow, operationVersion: null }, false)).toEqual([]);
+    expect(
+      drawerActionsFor(
+        { ...staffDrawerRow, status: "confirmed", operationVersion: null },
+        false,
+      ),
+    ).toEqual([]);
+  });
+
+  it("the server selects the operation version for every queue row", () => {
+    const server = read("src/lib/flow-view.functions.ts");
+    expect(server).toContain("operation_version, service:services");
+    expect(server).toContain("operationVersion:");
+  });
+
+  it("selecting a queue row opens the shared detail drawer over the schedule", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("AppointmentDetailDrawer");
+    expect(component).toContain('from "@/components/decision-deck"');
+    expect(component).toContain("onSelectRow={setSelectedRow}");
+    expect(component).toContain("onClick={() => onSelectRow(row)}");
+    expect(component).toContain(
+      "row={selectedRow ? flowRowToDeckRow(selectedRow, data.staffLabel) : null}",
+    );
+    // One drawer, shared with the owner deck — not a second divergent one.
+    expect(component).not.toContain("function StaffAppointmentDrawer");
+    expect(component).not.toContain("function AppointmentDetailDrawer");
+  });
+
+  it("Review / Prepare is a real button opening the same drawer, not decorative text", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).not.toContain('<span className="workspace-run-sheet-row__action">');
+    expect(component).toContain('className="workspace-run-sheet-row__action"');
+    expect(component).toContain("event.stopPropagation();");
+  });
+
+  it("the drawer cancel gate is bookings.cancel, decided once permissions load", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain('hasPermission("bookings.cancel")');
+    expect(component).toContain("canCancel={canCancelDrawerBooking}");
+    expect(component).toContain("permissionsLoaded={!permissionsLoading}");
+    expect(component).toContain("onMutated={() => void refetch()}");
+  });
+
+  it("the next-appointment card opens the drawer instead of navigating away", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("onSelect={openNextAppointment}");
+    expect(component).not.toContain('aria-label="Open the calendar for this appointment"');
+  });
+
+  it("the staff row maps onto the shared drawer row identity-free", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("flowRowToDeckRow");
+    expect(component).toContain("customerName: null");
+  });
+});
+
 describe("Phase 5.2 release evidence", () => {
   it("keeps the Staff Flow View source of truth aligned with the shipped contract", () => {
     const document = read("docs/staff-flow-view-source-of-truth.md");
     expect(document).toContain("Recovery Plan Phase 5.2");
-    expect(document).toContain("FLOW_VIEW_CONTRACT_VERSION = 5.2.0");
+    expect(document).toContain("FLOW_VIEW_CONTRACT_VERSION = 5.3.0");
     expect(document).toContain("What do I do next?");
     expect(document).toContain("FLOW_QUEUE_MAX_ROWS");
     expect(document).toContain("FLOW_VIEW_ACTION_PATHS");

@@ -110,18 +110,21 @@ describe("dashboard + book sources carry no off-brand colour", () => {
 describe("Today page title and decision action", () => {
   it("renders a visible H1, never an sr-only one", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("<h1>Today at {workspaceName}</h1>");
+    expect(component).toContain("<h1>Today</h1>");
     expect(component).not.toContain('<h1 className="sr-only">');
   });
 
-  it("the decision action is never a large primary button (follow-up-5)", () => {
-    // Follow-up-5: the schedule is the primary surface, so the decision
-    // action demotes — attention kinds get a quiet secondary button, and
-    // the calm kinds carry no button at all (their sanctioned action moves
-    // to the schedule header as a text link).
+  it("the Today header owns the single primary action (New booking)", () => {
+    // Step 2: the shell topbar carries no primary action; the Today header
+    // owns exactly one — New booking to the company's public book page.
+    // The deck is the only file that may render the primary-action cluster
+    // member, and it renders it once.
     const component = read("src/components/decision-deck.tsx");
-    expect(component).not.toMatch(/DecisionLead[\s\S]*?workspace-button--primary/);
-    expect(component).toMatch(/DecisionLead[\s\S]*?workspace-button--secondary/);
-    expect(component).toContain("headerAction");
+    expect(component).toContain("New booking");
+    expect(component).toContain('to="/u/$slug/book"');
+    expect(component).toContain('data-cluster-member="primary-action"');
+    const primaries = component.match(/workspace-button--primary/g) ?? [];
+    expect(primaries).toHaveLength(1);
+    expect(component).not.toContain("DecisionLead");
   });
 });

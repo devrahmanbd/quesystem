@@ -4003,6 +4003,15 @@ mark.doc-mark {
   outline-offset: 2px;
 }
 
+/* The card action is a real <button> opening the detail drawer, not a
+ * link: button reset so it renders exactly like the link it replaces. */
+button.workspace-flow-appointment__action {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+}
+
 .workspace-flow-queue {
   display: flex;
   flex-direction: column;

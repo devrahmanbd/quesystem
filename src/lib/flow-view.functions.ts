@@ -171,6 +171,11 @@ function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | null {
     customerLabel: "Customer booking" as const,
     scheduledAt,
     status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
+    // The operation version is what the detail drawer sends back with an
+    // operator transition or cancellation. Null when the server could not
+    // read it — the drawer then offers no action (fail closed).
+    operationVersion:
+      typeof row.operation_version === "number" ? (row.operation_version as number) : null,
     serviceName: service?.name ?? null,
     durationMinutes:
       typeof service?.duration_minutes === "number" ? (service.duration_minutes as number) : null,
@@ -290,7 +295,9 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
               .gte("updated_at", new Date(Date.now() - FLOW_PENDING_AT_RISK_MS).toISOString()),
             context.supabase
               .from("bookings")
-              .select("id, scheduled_at, status, service:services(name, duration_minutes)")
+              .select(
+                "id, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
+              )
               .eq("staff_id", staffId as string)
               .gte("scheduled_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
               .in("status", FLOW_ACTIVE_STATUSES)

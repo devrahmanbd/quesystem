@@ -2291,6 +2291,58 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   background: var(--ds-soft);
 }
 
+/* 6.1.0 fix-up (F1): the row opens the appointment detail drawer, so it
+ * reads as interactive — pointer cursor on hover. The Review action is
+ * now a real <button>, not a span: button reset (the base layer styles
+ * the class as small uppercase mono text) plus a visible focus outline
+ * and a hover underline, so it is recognisably a control. */
+.que-workspace .workspace-run-sheet-row--clickable {
+  cursor: pointer;
+}
+
+.que-workspace button.workspace-run-sheet-row__action {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0.375rem 0.25rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.que-workspace button.workspace-run-sheet-row__action:hover {
+  text-decoration: underline;
+}
+
+.que-workspace button.workspace-run-sheet-row__action:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+/* Step-2 fix-up (staff queue-row time clip): the base layer gives every
+ * run-sheet row margin-inline -0.4rem (styles.css, theme layer) so the
+ * hover wash bleeds past its container, and this file's padding 1rem 0
+ * above removes the compensating horizontal padding. At <=1023px the shell
+ * also sets overflow-x clip on .workspace-route-content (styles.css
+ * @media max-width 1023px). The staff flow view's queue sits flush
+ * against that clip boundary (.flow-view-root has no horizontal
+ * padding), so the -0.4rem bleed pushed the row 6.4px past the clip on
+ * both sides: at 375px the time's first ~6px was cut ("3:00 PM" rendered
+ * as ":00 PM") and REVIEW lost its last ~6px, while scrollWidth stayed
+ * equal to innerWidth -- so getBoundingClientRect alone looked fine and
+ * only the painted pixels showed the cut. Owner rows are unaffected:
+ * their schedule panel insets the row 16px inside the clip boundary, so
+ * the same bleed stays in-bounds there (verified on the 375px owner
+ * capture: "11:00 AM" starts at x=32, whole). Neutralising the bleed on
+ * the staff queue rows only, at the clip's own breakpoint, keeps desktop
+ * (>=1024px, where route-content does not clip) pixel-identical. */
+@media (max-width: 1023px) {
+  .que-workspace .flow-view-root .workspace-flow-queue-row {
+    margin-inline: 0;
+  }
+}
+
 /* --- Content entry: one flowing footer sentence, no section, no card.
  * Follow-up-6: the two-column flex row (sentence left, link right) read as
  * a mini-section, which is what felt unfinished. The sentence and the link
@@ -2500,4 +2552,423 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility:focus-visible {
   border-color: var(--ws-action);
   background: var(--ws-action-soft);
+}
+
+/* ==========================================================================
+ * Step 2 — Today scope: contract tokens + mono data type (contract 6.0.0).
+ *
+ * The Today run sheet (owner decision deck + staff flow view) renders on
+ * the --que-* contract tokens (src/lib/brand.ts v2.1.0, typography.ts
+ * v2.2.0). The --ds-* base tokens are remapped by semantic role under the
+ * Today roots only; every --ws-* alias that references a --ds-* base follows
+ * automatically, as do the derived -strong steps (they color-mix from the
+ * bases). --ds-* stays untouched for non-Today surfaces until step 6.
+ *
+ * Token map (base --ds-* -> contract --que-* by role):
+ *   page -> canvas (working canvas) · card -> surface-opaque (white panel)
+ *   soft -> surface-muted · side -> canvas · ink -> ink
+ *   ink-2 / muted -> ink-muted · line -> hairline
+ *   line-strong -> border-strong · accent -> action
+ *   on-accent -> surface-opaque (no --que-on-action token exists)
+ *   money -> completion · down -> failure · warn -> risk
+ *   tip -> ink · live -> live
+ * Shadows are left alone: they carry no hue, only black alpha.
+ *
+ * Decision (a): mono wins on Today/schedule surfaces. The base remap
+ * points --ws-font-mono at the body face; the contract requires JetBrains
+ * Mono for times, booking references, currency, and counts, so the Today
+ * roots repoint --ws-font-mono at --que-font-mono and the data-type
+ * selectors below set the mono family explicitly.
+ * ========================================================================== */
+
+.que-workspace .workspace-deck-root,
+.que-workspace .flow-view-root {
+  --ds-page: var(--que-canvas);
+  --ds-card: var(--que-surface-opaque);
+  --ds-soft: var(--que-surface-muted);
+  --ds-side: var(--que-canvas);
+  --ds-ink: var(--que-ink);
+  --ds-ink-2: var(--que-ink-muted);
+  --ds-muted: var(--que-ink-muted);
+  --ds-line: var(--que-hairline);
+  --ds-line-strong: var(--que-border-strong);
+  --ds-accent: var(--que-action);
+  --ds-on-accent: var(--que-surface-opaque);
+  --ds-money: var(--que-completion);
+  --ds-down: var(--que-failure);
+  --ds-warn: var(--que-risk);
+  --ds-tip: var(--que-ink);
+  --ds-live: var(--que-live);
+  --ws-font-mono: var(--que-font-mono);
+}
+
+/* Mono data type on Today/schedule surfaces (decision a): appointment
+ * times, booking references, counters, and summary counts render in
+ * JetBrains Mono per the typography contract. Specificity (0,3,0) beats the
+ * base (0,2,0) rules that set the body face on the time and counter. */
+.que-workspace .workspace-deck-root .workspace-run-sheet-row__time,
+.que-workspace .workspace-deck-root .workspace-run-sheet-row__ref,
+.que-workspace .workspace-deck-root .workspace-counter,
+.que-workspace .workspace-deck-root .today-summary-line__count,
+.que-workspace .flow-view-root .workspace-run-sheet-row__time,
+.que-workspace .flow-view-root .workspace-run-sheet-row__ref,
+.que-workspace .flow-view-root .workspace-counter {
+  font-family: var(--que-font-mono);
+}
+
+/* --- Today header: title + date/context on the left, date nav + the one
+ * primary action on the right. The base .ws-page-header already lays the
+ * row out and styles the h1 (Sora 30px semibold ink); these rules only add
+ * the Today-specific actions. --- */
+.que-workspace .today-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.que-workspace .today-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.que-workspace .today-date-nav__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.625rem;
+  background: var(--ds-card);
+  color: var(--ds-ink);
+  cursor: pointer;
+}
+
+.que-workspace .today-date-nav__button:hover {
+  border-color: var(--ds-line-strong);
+}
+
+.que-workspace .today-date-nav__button:focus-visible,
+.que-workspace .today-date-nav__today:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.que-workspace .today-date-nav__today {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--ds-line);
+  border-radius: 0.625rem;
+  background: var(--ds-card);
+  color: var(--ds-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- Day summary: one compact line of real day-scoped counts. Flex items
+ * with a gap; the separator is a ::after pseudo-element on the preceding
+ * segment, so it travels with the segment it follows and reads as a
+ * continuation when the line wraps — a wrapped line never starts with
+ * a dangling separator. (The old ::before on the following segment did
+ * dangle: on a 375px wrap the separator opened the wrapped line.)
+ * Counts are mono. --- */
+.que-workspace .today-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+  margin: 0 0 1.25rem;
+  color: var(--ds-muted);
+  font-size: 0.9375rem;
+}
+
+.que-workspace .today-summary-line__segment:not(:last-child)::after {
+  content: "·";
+  margin-left: 0.75rem;
+  color: var(--ds-muted);
+}
+
+.que-workspace .today-summary-line__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.que-workspace .today-summary-line__link:hover {
+  color: var(--ds-accent);
+  text-decoration: underline;
+}
+
+.que-workspace .today-summary-line__count {
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+/* --- Today grid: schedule dominant (~65-70%), attention beside it
+ * (~30-35%). Tablet keeps two columns with a narrower attention column;
+ * mobile is a single column with Needs attention first. --- */
+.que-workspace .today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 1199px) {
+  .que-workspace .today-grid {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .que-workspace .today-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .que-workspace .today-grid > .today-attention {
+    order: -1;
+  }
+}
+
+/* --- Needs attention: a quiet queue panel, same mineral-panel language as
+ * the schedule (card surface, hairline border, card shadow). Items are
+ * separated by hairlines; each item states what happened and one next
+ * action. No banner, no colour-only status. --- */
+.que-workspace .today-attention {
+  border: 1px solid var(--ds-line);
+  border-radius: 1rem;
+  background: var(--ds-card);
+  box-shadow: var(--ds-shadow-card);
+  padding: 1.25rem 1.5rem;
+}
+
+.que-workspace .today-attention__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.que-workspace .today-attention__header h2 {
+  margin: 0;
+  color: var(--ds-ink);
+  font-family: var(--ws-font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.que-workspace .today-attention__empty {
+  margin: 0;
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+}
+
+.que-workspace .today-attention__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.que-workspace .today-attention__item {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--ds-line);
+}
+
+.que-workspace .today-attention__item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.que-workspace .today-attention__item:last-child {
+  padding-bottom: 0;
+}
+
+.que-workspace .today-attention__title {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.que-workspace .today-attention__detail {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--ds-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.que-workspace .today-attention__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  color: var(--ds-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.que-workspace .today-attention__action:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+ * 6.1.0 fix-up (F1) — Appointment detail drawer (Today row detail, plan section 4).
+ *
+ * The drawer is a Radix Sheet portal, so these rules are intentionally NOT
+ * scoped under .que-workspace; the sheet only exists on dashboard routes.
+ * Colours come from the --que-* contract tokens on :root (brand.ts 2.1.0),
+ * never a new palette. The sheet is a right-side panel on desktop and
+ * full-width on phones; everything inside wraps, so nothing overflows at
+ * 375px. Buttons are 44px targets.
+ * ========================================================================== */
+.workspace-appointment-drawer {
+  font-family: var(--que-font-body);
+  box-sizing: border-box;
+}
+
+.workspace-appointment-drawer__title {
+  font-family: var(--que-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--que-ink);
+  overflow-wrap: anywhere;
+}
+
+.workspace-appointment-drawer__ref {
+  font-family: var(--que-font-mono);
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+}
+
+.workspace-appointment-drawer__details {
+  margin: 1.25rem 0 0;
+  display: grid;
+  gap: 0.75rem;
+  border-top: 1px solid var(--que-hairline);
+  padding-top: 1.25rem;
+}
+
+.workspace-appointment-drawer__details > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.workspace-appointment-drawer__details dt {
+  color: var(--que-ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__details dd {
+  margin: 0;
+  color: var(--que-ink);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.workspace-appointment-drawer__actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.workspace-appointment-drawer__actions .workspace-button,
+.workspace-appointment-drawer__actions .workspace-cancel-button {
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
+.workspace-appointment-drawer__cancel {
+  border-top: 1px solid var(--que-hairline);
+  padding-top: 1.25rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.workspace-appointment-drawer__cancel-title {
+  margin: 0;
+  color: var(--que-ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__cancel-copy {
+  margin: 0;
+  color: var(--que-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.workspace-appointment-drawer__reason-label {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--que-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__reason {
+  min-height: 6rem;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--que-border-strong);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+  padding: 0.625rem 0.75rem;
+  color: var(--que-ink);
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.workspace-appointment-drawer__reason:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: 2px;
+}
+
+.workspace-appointment-drawer__hint {
+  margin: 0;
+  color: var(--que-ink-muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.workspace-appointment-drawer__cancel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.workspace-appointment-drawer__note {
+  margin: 0;
+  color: var(--que-ink-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.workspace-appointment-drawer__footer {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--que-hairline);
+  padding-top: 1.25rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.workspace-appointment-drawer__footer .workspace-button {
+  min-height: 2.75rem;
 }
