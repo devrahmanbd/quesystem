@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { WorkspaceModuleHeader } from "@/components/workspace-module-header";
 import { getMyCompany } from "@/lib/companies.functions";
 import {
   listPaymentAccounts,
@@ -28,11 +29,23 @@ export const Route = createFileRoute("/_authenticated/dashboard/payments")({
 
 type ProviderId = "stripe" | "paypal" | "twocheckout" | "authorizenet";
 
-const PROVIDERS: { id: ProviderId; label: string; split: boolean; needsOnboarding: boolean }[] = [
-  { id: "stripe", label: "Stripe Connect", split: true, needsOnboarding: true },
-  { id: "paypal", label: "PayPal Partner", split: true, needsOnboarding: true },
-  { id: "twocheckout", label: "2Checkout (Verifone)", split: false, needsOnboarding: false },
-  { id: "authorizenet", label: "Authorize.net", split: false, needsOnboarding: false },
+/**
+ * Payments are PARKED by owner decision (2026-11-17: "Keep stripe out for
+ * now"). Stripe keys: zero anywhere; no charge, deposit, or refund path is
+ * live. The page therefore lists what is real (stored payment accounts) and
+ * disables every connect/onboard action until Stripe is re-enabled — a
+ * Connect button that cannot complete would imply charging works. The old
+ * header copy claimed a per-transaction commission; the product definition
+ * is a flat subscription with no booking take-rate and no commission on a
+ * business's own customers, so that claim is removed, not softened.
+ */
+const PAYMENTS_PARKED = true;
+
+const PROVIDERS: { id: ProviderId; label: string; needsOnboarding: boolean }[] = [
+  { id: "stripe", label: "Stripe Connect", needsOnboarding: true },
+  { id: "paypal", label: "PayPal Partner", needsOnboarding: true },
+  { id: "twocheckout", label: "2Checkout (Verifone)", needsOnboarding: false },
+  { id: "authorizenet", label: "Authorize.net", needsOnboarding: false },
 ];
 
 function PaymentsPage() {
@@ -72,14 +85,19 @@ function PaymentsPage() {
   return (
     <DashboardShell>
       <div className="space-y-6">
-        <header>
-          <h1 className="font-display text-3xl">Payment providers</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Connect a gateway so your clients can pay you. We take a small commission per
-            transaction (set by the platform). Stripe & PayPal split automatically; for 2Checkout &
-            Authorize.net we invoice the commission.
+        <WorkspaceModuleHeader
+          eyebrow="Payments"
+          title="Payment providers"
+          description="QUE charges a flat monthly subscription. There is no per-booking fee and no commission on your own customers."
+        />
+        <div className="workspace-module-note" role="note">
+          <p>Payments are paused — Stripe is parked by the owner&apos;s decision.</p>
+          <p>
+            No charges, deposits, or refunds can be collected until Stripe is configured. Provider
+            connections below are disabled until then; stored payment accounts are listed as they
+            are, and disconnecting one still works.
           </p>
-        </header>
+        </div>
 
         <div className="grid gap-4 md:grid-cols-2">
           {PROVIDERS.map((p) => {
@@ -90,7 +108,7 @@ function PaymentsPage() {
                   <div>
                     <h3 className="font-display text-lg">{p.label}</h3>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {p.split ? "Automatic commission split" : "Commission invoiced separately"}
+                      Connection disabled while payments are paused.
                     </p>
                   </div>
                   {acc?.charges_enabled && (
@@ -116,7 +134,13 @@ function PaymentsPage() {
                       {p.needsOnboarding && (
                         <button
                           onClick={() => onboardM.mutate(p.id)}
-                          className="rounded bg-foreground px-3 py-1.5 text-xs text-background"
+                          className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
+                          disabled={PAYMENTS_PARKED}
+                          title={
+                            PAYMENTS_PARKED
+                              ? "Payments are paused while Stripe is parked"
+                              : undefined
+                          }
                         >
                           {acc.charges_enabled ? "Manage" : "Continue onboarding"}
                         </button>
@@ -134,8 +158,13 @@ function PaymentsPage() {
                     {p.needsOnboarding && (
                       <button
                         onClick={() => onboardM.mutate(p.id)}
-                        className="rounded bg-foreground px-3 py-1.5 text-xs text-background"
-                        disabled={onboardM.isPending}
+                        className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
+                        disabled={PAYMENTS_PARKED || onboardM.isPending}
+                        title={
+                          PAYMENTS_PARKED
+                            ? "Payments are paused while Stripe is parked"
+                            : undefined
+                        }
                       >
                         Connect with {p.label}
                       </button>
@@ -185,7 +214,12 @@ function ByoForm({
   };
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} className="rounded border px-3 py-1.5 text-xs">
+      <button
+        onClick={() => setOpen(true)}
+        className="rounded border px-3 py-1.5 text-xs disabled:opacity-50"
+        disabled={PAYMENTS_PARKED}
+        title={PAYMENTS_PARKED ? "Payments are paused while Stripe is parked" : undefined}
+      >
         Use my own account
       </button>
     );
@@ -229,18 +263,12 @@ function ByoForm({
 }
 
 function KycBanner({ company }: { company: any }) {
-  if (company.payments_enabled) {
-    return (
-      <div className="rounded-xl border border-green-500/30 bg-green-500/10 p-4 text-sm text-green-300">
-        ✓ Payments are enabled. Customers can pay you through the booking flow.
-      </div>
-    );
-  }
   return (
-      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
-      <strong>Payments are not yet enabled.</strong> Complete onboarding with at least one provider
-      above. The platform admin will activate your account once KYC review passes (status:{" "}
-      <span className="font-mono">{company.kyc_status}</span>).
+    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
+      <strong>Payments are paused.</strong> Stripe is parked, so onboarding stays disabled and
+      no customer payment can be collected through the booking flow. Stored company state: KYC{" "}
+      <span className="font-mono">{company.kyc_status}</span>, payments{" "}
+      {company.payments_enabled ? "enabled" : "not enabled"}.
     </div>
   );
 }

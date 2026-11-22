@@ -778,6 +778,16 @@ function Bookings() {
               <Calendar className="h-4 w-4" aria-hidden="true" /> By day
             </button>
           </div>
+          {/* Recovery left the primary rail with the 5.0.0 restraint, but the
+              queue is still the home of released slots and waitlist backfill
+              — this contextual link keeps it reachable from the work it
+              belongs to instead of orphaning it behind a direct URL. */}
+          <Link
+            to="/dashboard/recovery"
+            className="workspace-view-switcher__button"
+          >
+            Recovery queue
+          </Link>
         </div>
       </header>
 

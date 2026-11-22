@@ -1,0 +1,27 @@
+Step 4: align modules to the workspace language; reconcile owner route capabilities
+
+- Payments: remove the per-transaction commission claim (product
+  definition is a flat subscription, no take-rate, no commission on a
+  business's own customers); park Connect/Manage/BYO actions while
+  Stripe is parked (2026-11-17 decision) with a plain parked-state note
+  showing the stored kyc_status / payments_enabled flags; disconnect
+  keeps working. Remove the per-provider commission-split line.
+- Locations: shared module header; honest empty state kept.
+- Bookings: contextual Recovery queue link in the header — Recovery
+  left the rail in 5.0.0 but stays reachable from the work it belongs to.
+- Profile (Settings): Workspace setup section linking the live-but-
+  unlisted routes (Services, Team, Locations, Booking pages, Payments
+  noted paused, Integrations, Insights, Developers) so none of them is
+  orphaned behind a direct URL.
+- Audit blocker #15: the capability registry named 19 capabilities the
+  permissions table never held, so the route guard denied the OWNER
+  from their own Settings (workspace.manage), Payments, Integrations,
+  Inbox, Meetings, and 11 more routes. Migration
+  20261122120000 seeds the 19 keys and grants the owner the 16
+  route-facing ones; admin.manage stays super-admin-only and
+  onboarding.view / pages.manage are vocabulary-only. Applied to the
+  staging DB (permissions 50 -> 69, owner grants 50 -> 66).
+  Production application is a separate authorization.
+
+Tests: owner-capability-reconciliation (5), workspace-modules-
+alignment (6) — all passing.
