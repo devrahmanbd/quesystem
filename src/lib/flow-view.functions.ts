@@ -533,6 +533,10 @@ function emptyStaffScheduleFeed(
     rangeSource: "default",
     lanes: [],
     releasedBlocks: [],
+    // Phase F D4: the fallback feed carries no lookahead — the empty-day
+    // context is never invented here; the server composer fills these.
+    nextUpcoming: null,
+    nextWorkingDay: null,
     hasAnyBookings: false,
     nowIso: new Date().toISOString(),
     workline: [],
