@@ -104,8 +104,16 @@ function RouteList({ groups, links, pathname, onRouteChange, stagedLinks, varian
           className="workspace-sidebar-v2__group workspace-sidebar-v2__group--staged"
           aria-label="Staged capabilities, not yet live"
         >
-          <p className="workspace-sidebar-v2__group-label">Staged</p>
-          <p className="workspace-sidebar-v2__staged-note">
+          {/* The visible "Staged" label uses Tailwind utilities, not the
+              daily-work group-label class: follow-up-5 removed rendered
+              group labels from the rail, and the staged section must stay
+              visually distinct from the daily-work groups. Likewise the
+              note and tag carry no stylesheet rules — they are styled
+              inline here so nothing is added to styles.css. */}
+          <p className="mx-1.5 font-mono text-[0.61rem] font-extrabold uppercase tracking-[0.105em] text-[var(--ws-muted)]">
+            Staged
+          </p>
+          <p className="mx-1.5 mt-1 text-xs leading-relaxed text-[var(--ws-muted)]">
             Not yet live — honest previews, not working features.
           </p>
           <div className="workspace-sidebar-v2__routes">
@@ -120,7 +128,6 @@ function RouteList({ groups, links, pathname, onRouteChange, stagedLinks, varian
                   to={link.to as "/dashboard"}
                   preload="intent"
                   activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
-                  aria-current={active ? "page" : undefined}
                   className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
                   onClick={onRouteChange}
                 >
@@ -128,7 +135,14 @@ function RouteList({ groups, links, pathname, onRouteChange, stagedLinks, varian
                     <Icon className="h-4 w-4" strokeWidth={1.9} />
                   </span>
                   <span>{link.label}</span>
-                  <span className="workspace-sidebar-v2__staged-tag">Staged</span>
+                  {/* No aria-current here: the follow-up-6 invariant allows
+                      exactly one aria-current source in the sidebar (the
+                      daily-work route link). Staged and daily routes are
+                      disjoint, so at most one link is active at a time; the
+                      router still marks the active staged link itself. */}
+                  <span className="ml-auto rounded-full border border-[var(--ws-border)] px-1.5 py-px font-mono text-[0.61rem] font-bold uppercase tracking-wide text-[var(--ws-muted)]">
+                    Staged
+                  </span>
                 </Link>
               );
             })}

@@ -16,12 +16,24 @@ describe("Phase 10 content-operating-system dashboard", () => {
   const styles = read("src/styles.css");
 
   it("makes source-backed content routes visible through the real shared shell", () => {
-    expect(shell).toContain('to: "/dashboard/content"');
-    expect(shell).toContain('to: "/dashboard/cms"');
-    expect(shell).toContain('to: "/dashboard/pages"');
-    expect(shell).toContain('to: "/dashboard/forms"');
-    expect(shell).toContain('to: "/dashboard/newsletter"');
-    expect(shell).toContain('to: "/dashboard/embed"');
+    // Contract 5.0.0 (2026-11-22 workspace redesign): the daily rail is
+    // restrained to the Nov 21 MVP list, so content routes no longer live in
+    // teamLinks — but discoverability stays attached to the real
+    // permission-gated shell: the Settings surface (workspace setup) links
+    // every content route, and the shell still routes them through the
+    // capability registry.
+    const setup = read("src/routes/_authenticated/dashboard.profile.tsx");
+    for (const path of [
+      "/dashboard/content",
+      "/dashboard/cms",
+      "/dashboard/pages",
+      "/dashboard/forms",
+      "/dashboard/newsletter",
+      "/dashboard/embed",
+    ]) {
+      expect(setup).toContain(`to: "${path}"`);
+      expect(shell).not.toContain(`to: "${path}"`);
+    }
     expect(shell).toContain("canDiscoverCapabilityRequirement");
     expect(shell).toContain("DAILY_NAV_ORDER.flatMap");
   });

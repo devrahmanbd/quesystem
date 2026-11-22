@@ -57,7 +57,7 @@ This document is descriptive rather than a second implementation authority. Cont
 
 ## Recovery-plan mapping
 
-Phase 5.1 closes the owner-home recovery item by replacing equal-weight pulse cards with a run sheet beside an attention queue. Step 3 of the workspace redesign replaces that run-sheet list with a real time-based schedule (time axis, staff lanes, time-scaled blocks, authoritative capacity, released slots) beside the NOW / NEXT / AT RISK Workline, keeping the deck contract, wire, and drawer actions unchanged. It preserves truthful server derivation, avoids fabricated business metrics, keeps staff and customer authority boundaries intact, and makes degraded data visible so the owner can act without guessing.
+Phase 5.1 closes the owner-home recovery item by replacing equal-weight pulse cards with a run sheet beside an attention queue (run sheet + attention queue). Step 3 of the workspace redesign replaces that run-sheet list with a real time-based schedule (time axis, staff lanes, time-scaled blocks, authoritative capacity, released slots) beside the NOW / NEXT / AT RISK Workline, keeping the deck contract, wire, and drawer actions unchanged. It preserves truthful server derivation, avoids fabricated business metrics, keeps staff and customer authority boundaries intact, and makes degraded data visible so the owner can act without guessing.
 
 **Repository TODO:** `TODO.md`, section `5.1 Owner home: Decision Deck`  
 **Source PDF:** `/home/ubuntu/upload/QUE_—_Product_Experience_Recovery_Plan.pdf`
