@@ -3090,7 +3090,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .workspace-appointment-drawer__footer .workspace-cancel-button {
-  border-color: var(--que-failure);
+  border: 1px solid var(--que-failure);
   background: var(--que-surface-opaque);
   color: var(--que-failure-text);
 }
