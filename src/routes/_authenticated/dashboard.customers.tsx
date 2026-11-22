@@ -143,6 +143,7 @@ function CustomersPage() {
             <Link
               to="/u/$slug/book"
               params={{ slug: companyQuery.data.slug }}
+              search={{ embed: undefined, publication: undefined }}
               className="workspace-module-state__action"
             >
               Open your booking page
