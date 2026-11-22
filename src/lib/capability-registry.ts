@@ -389,6 +389,12 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     match: "exact",
   },
   {
+    prefix: "/dashboard/agent",
+    kind: "entry",
+    description: "QUE Agent (staged — no agent capability exists yet)",
+    match: "exact",
+  },
+  {
     prefix: "/dashboard/analytics",
     kind: "capability",
     description: "Analytics",
@@ -463,6 +469,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     kind: "capability",
     description: "Coupons",
     requirement: "coupons.manage",
+    mode: "any",
+  },
+  {
+    prefix: "/dashboard/customers",
+    kind: "capability",
+    description: "Customers — booking-derived customer list",
+    requirement: "bookings.view",
     mode: "any",
   },
   {
@@ -541,6 +554,12 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     description: "Meetings",
     requirement: "meetings.manage",
     mode: "any",
+  },
+  {
+    prefix: "/dashboard/mcp",
+    kind: "entry",
+    description: "MCP control centre (staged — no live MCP endpoint exists yet)",
+    match: "exact",
   },
   {
     prefix: "/dashboard/newsletter",

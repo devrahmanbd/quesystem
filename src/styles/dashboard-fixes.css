@@ -3645,3 +3645,348 @@ button.today-workline__event:focus-visible {
     box-shadow: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Workspace redesign — Step 4 (modules): shared module header + module
+ * states. Tokens only (--que-* / brand.ts 2.1.0). The header is the one
+ * language for new/touched modules: Manrope eyebrow, Sora title, mono
+ * count only. Module states (loading / empty / error / staged note) share
+ * these quiet panels — an empty module explains itself and offers one next
+ * action, never a large illustration or a fake chart.
+ * --------------------------------------------------------------------------- */
+
+.workspace-module-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--que-hairline);
+}
+
+.workspace-module-header__text {
+  min-width: 0;
+}
+
+.workspace-module-header__eyebrow {
+  margin: 0;
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--que-ink-muted);
+}
+
+.workspace-module-header__title {
+  margin: 0.375rem 0 0;
+  font-family: var(--que-font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--que-ink);
+  overflow-wrap: anywhere;
+}
+
+.workspace-module-header__count {
+  margin-left: 0.625rem;
+  font-family: var(--que-font-mono);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--que-ink-muted);
+  vertical-align: middle;
+}
+
+.workspace-module-header__description {
+  margin: 0.5rem 0 0;
+  max-width: 42rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--que-ink-muted);
+}
+
+.workspace-module-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.workspace-module-state {
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.75rem;
+  background: var(--que-surface-opaque);
+  padding: 1.25rem;
+}
+
+.workspace-module-state__title {
+  margin: 0;
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--que-ink);
+}
+
+.workspace-module-state__body {
+  margin: 0.5rem 0 0;
+  max-width: 38rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--que-ink-muted);
+}
+
+.workspace-module-state__action {
+  margin-top: 1rem;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: 0.5rem;
+  padding: 0 1rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--que-surface-opaque);
+  background: var(--que-action);
+  text-decoration: none;
+}
+
+.workspace-module-state__action--secondary {
+  color: var(--que-ink);
+  background: var(--que-surface-muted);
+  border: 1px solid var(--que-border-strong);
+}
+
+.workspace-module-note {
+  border: 1px solid var(--que-hairline);
+  border-left: 3px solid var(--que-attention);
+  border-radius: 0.5rem;
+  background: var(--que-surface-muted);
+  padding: 0.875rem 1rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--que-ink);
+}
+
+.workspace-module-note p {
+  margin: 0;
+}
+
+.workspace-module-note p + p {
+  margin-top: 0.375rem;
+  color: var(--que-ink-muted);
+}
+
+/* ---------------------------------------------------------------------------
+ * Workspace redesign — Step 4 (Customers 1.0.0): list + detail.
+ * Tokens only (--que-*). Rows are buttons (min 44px targets), not table
+ * rows: the list must stay readable at 375px with long real names wrapping.
+ * --------------------------------------------------------------------------- */
+
+.workspace-customers__search {
+  display: grid;
+  gap: 0.375rem;
+  max-width: 24rem;
+}
+
+.workspace-customers__search-label {
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--que-ink-muted);
+}
+
+.workspace-customers__search-input {
+  min-height: 2.75rem;
+  width: 100%;
+  border: 1px solid var(--que-border-strong);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  color: var(--que-ink);
+  background: var(--que-surface-opaque);
+}
+
+.workspace-customers__search-input::placeholder {
+  color: var(--que-ink-muted);
+}
+
+.workspace-customers__layout {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .workspace-customers__layout {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.workspace-customers__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.75rem;
+  background: var(--que-surface-opaque);
+  overflow: hidden;
+}
+
+.workspace-customers__list > li + li {
+  border-top: 1px solid var(--que-hairline);
+}
+
+.workspace-customers__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  font-family: var(--que-font-body);
+  text-align: left;
+  color: var(--que-ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.workspace-customers__row:hover,
+.workspace-customers__row:focus-visible {
+  background: var(--que-surface-muted);
+  outline: none;
+}
+
+.workspace-customers__row.is-active {
+  background: var(--que-action-soft);
+  box-shadow: inset 3px 0 0 var(--que-action);
+}
+
+.workspace-customers__identity {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.workspace-customers__name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.workspace-customers__contact {
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.workspace-customers__meta {
+  display: grid;
+  gap: 0.125rem;
+  text-align: right;
+}
+
+.workspace-customers__count {
+  font-family: var(--que-font-mono);
+  font-size: 0.8125rem;
+  color: var(--que-ink);
+}
+
+.workspace-customers__dates {
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+}
+
+.workspace-customers__detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.workspace-customers__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 1rem 0 0;
+}
+
+.workspace-customers__facts > div {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.workspace-customers__facts dt {
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--que-ink-muted);
+}
+
+.workspace-customers__facts dd {
+  margin: 0;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  color: var(--que-ink);
+  overflow-wrap: anywhere;
+}
+
+.workspace-customers__subhead {
+  margin: 1.25rem 0 0;
+  font-family: var(--que-font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--que-ink);
+}
+
+.workspace-customers__history {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.workspace-customers__history-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--que-hairline);
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  color: var(--que-ink);
+}
+
+.workspace-customers__history-time {
+  font-family: var(--que-font-mono);
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+}
+
+.workspace-customers__history-service {
+  flex: 1;
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+
+.workspace-customers__history-status {
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+}
+
+.workspace-customers__detail .workspace-module-state__action {
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-customers__row {
+    transition: none;
+  }
+}
