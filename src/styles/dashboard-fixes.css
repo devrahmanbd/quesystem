@@ -3990,3 +3990,104 @@ button.today-workline__event:focus-visible {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Workspace redesign — Step 4 (staged shells): agent lifecycle + MCP keys.
+ * Tokens only (--que-*). Lists are plain text with hairlines — a staged
+ * surface must never look like a live dashboard.
+ * --------------------------------------------------------------------------- */
+
+.workspace-module-state__list {
+  margin: 0.75rem 0 0;
+  padding-left: 1.25rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--que-ink-muted);
+}
+
+.workspace-module-state__list li + li {
+  margin-top: 0.375rem;
+}
+
+.workspace-module-state__list strong {
+  color: var(--que-ink);
+  font-weight: 600;
+}
+
+.workspace-agent-lifecycle {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.workspace-agent-lifecycle__step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--que-hairline);
+  font-family: var(--que-font-body);
+}
+
+.workspace-agent-lifecycle__name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--que-ink);
+}
+
+.workspace-agent-lifecycle__state {
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+}
+
+.workspace-mcp-keys {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.workspace-mcp-keys__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--que-hairline);
+}
+
+.workspace-mcp-keys__identity {
+  display: grid;
+  gap: 0.125rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.workspace-mcp-keys__label {
+  font-family: var(--que-font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--que-ink);
+  overflow-wrap: anywhere;
+}
+
+.workspace-mcp-keys__meta {
+  font-family: var(--que-font-mono);
+  font-size: 0.8125rem;
+  color: var(--que-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.workspace-mcp-keys__status {
+  font-family: var(--que-font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--que-ink-muted);
+}
+
+.workspace-mcp-keys__row .workspace-module-state__action {
+  margin-top: 0;
+  min-height: 2.25rem;
+}
