@@ -38,9 +38,8 @@ describe("workspace visual-system contract", () => {
     expect(styles).toContain("Que Workspace — subscriber management scope");
     expect(styles).toContain("This scope belongs exclusively to /dashboard through TeamShell.");
     expect(styles).toContain("Signal Atlas — Workspace Premium Palette");
-    // v3.0: the Signal Atlas values are repointed at the contract tokens.
-    expect(styles).toContain("--ws-canvas: var(--que-canvas)");
-    expect(styles).toContain("--ws-action: var(--que-action)");
+    expect(styles).toContain("--ws-canvas: #f7f8fc");
+    expect(styles).toContain("--ws-action: #2459f3");
     expect(styles).toContain("QUE Prism Control foundation 1.1.0");
     expect(styles).toContain('.que-workspace[data-density="compact"]');
     expect(styles).toContain(".workspace-sidebar-v2__route:focus-visible");

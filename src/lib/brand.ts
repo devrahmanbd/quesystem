@@ -1,5 +1,5 @@
 /**
- * QUE Brand Source of Truth — version 3.0.0 ("Warm Operational Precision")
+ * QUE Brand Source of Truth — version 2.1.0
  *
  * This is the single binding contract for every product surface. It exists
  * so the design system can never drift back into competing palettes: the
@@ -8,37 +8,27 @@
  * `tests/unit/brand.test.ts` mechanically enforces that `styles.css`
  * implements every axis and state tier declared here.
  *
- * v3.0 (2026-11-22) supersedes v2.1.0 — the v2 to v3 migration, in words:
- * warm paper canvas replaces the cold slate canvas; the ink deepens
- * slightly; the action blue deepens to indigo with real contrast margin;
- * the violet energy axis and its aurora halo are DELETED (a second accent
- * competing with action); live moves from aqua to deep teal and its mint
- * wash is deleted; the status axes are re-valued deeper so dots and spines
- * read at small sizes, and each gains a `text` variant that is the ONLY
- * variant used for words on its soft background; the dark scope is DELETED
- * (light-only; dark mode is a future product decision, not a skin token).
- * Token names are kept except where the contract deletes them; values
- * change per the contract tables. The full tables live in
- * `~/workspace/que-core-first/workspace/skin-system.md` (§4).
+ * §2.1 Lock one visual system — decisions (TODO.md §2.1 table):
  *
- * Governing rules (contract §4):
- *   Base | deep ink, warm paper canvas, white panel
- *   Primary action | indigo — commit, creation, nav selection, visible
- *                    keyboard focus ONLY. The only chrome accent.
- *   Human attention | deep coral — required human review/follow-up
- *   Live state | deep teal — sync, capacity, live workline; NEVER a button
- *   Time risk | deep amber — due soon, scheduling risk, capacity conflict
- *   Completion | deep green — confirmation/completion ONLY; not a brand color
- *   Destructive/failure | deep red — errors, irreversible actions, failure
- *
- * Filled status chips use the `text` variant as the fill; `rest` is for
- * dots and spines only (white text on the live and attention rests fails
- * contrast). Soft tokens must never become foreground text.
+ *   Base | deep mineral ink #07111F, quiet working canvas #F7F9FC, white panel
+ *   Primary action | electric signal blue #2F6BFF — commit, creation, nav
+ *                    selection, visible keyboard focus ONLY
+ *   Brand energy | restrained violet #7C4DFF — aurora halo and selected
+ *                  emphasis only; never a second CTA system
+ *   Human attention | coral #FF4F78 — required human review/follow-up
+ *   Live state | aqua #00BFC6 — sync, capacity, live workline; NEVER a button
+ *   Time risk | amber #F5A524 — due soon, scheduling risk, capacity conflict
+ *   Completion | green #16A36A — confirmation/completion ONLY; not a brand color
+ *   Destructive/failure | red #E5484D — errors, irreversible actions, failure
  *
  * Every axis below carries the SAME four state tiers (rest / hover / pressed
- * / disabled) plus soft-background and text tiers, because a token that
+ * / disabled) plus soft-background and contrast tiers, because a token that
  * has no disabled or contrast derivation will inevitably be improvised at
  * the call site — and improvised tokens are how competing palettes are born.
+ *
+ * color-mix usage is bounded: the soft tiers derive from `color-mix` with
+ * opaque hex fallbacks so surfaces degrade visibly but correctly in engines
+ * that do not support the function.
  *
  * @module src/lib/brand
  */
@@ -48,7 +38,7 @@
  * below changes; the audit test and any consuming pipeline can pin to a
  * version so brand-breaking diffs are caught before merge.
  */
-export const BRAND_CONTRACT_VERSION = "3.0.0";
+export const BRAND_CONTRACT_VERSION = "2.1.0";
 
 /* =========================================================================
  * Raw palette — named hues, NOT semantic meaning. Callers should almost
@@ -57,54 +47,35 @@ export const BRAND_CONTRACT_VERSION = "3.0.0";
  * ========================================================================= */
 
 export const RAW_PALETTE = {
-  ink: "#0B1728",
-  canvas: "#F5F5F2",
+  ink: "#07111F",
+  canvas: "#F7F9FC",
   panel: "#FFFFFF",
-  /** Warm tonal steps (depth ladder, §4.1). */
-  surface2: "#EDEDE8",
-  surface3: "#DFDFD8",
-  surfaceWarm: "#FBFBF9",
-  gridline: "#ECECE6",
-  rowHover: "#FAFAF8",
-  /** Indigo action — the only chrome accent. */
-  action: "#2E4BE6",
-  actionHover: "#2440C4",
-  actionPressed: "#1D35A3",
-  actionSoft: "#E9EDFF",
-  /** Action hue for use ON the dark rail. */
-  actionInk: "#8FA9FF",
-  /** Deep coral — human attention. */
-  attention: "#EE3D68",
-  attentionSoft: "#FDEEF2",
-  attentionText: "#A42344",
-  /** Deep teal — live state, never a primary button. */
-  live: "#0B8A7A",
-  liveSoft: "#E5F3F0",
-  liveText: "#065F54",
-  /** Deep amber — time risk. */
-  risk: "#E09112",
-  riskSoft: "#FBF1DC",
-  riskText: "#7A4D05",
-  riskBorder: "#E3C98F",
-  /** Deep green — completion only. */
-  completion: "#158052",
-  completionSoft: "#E6F4EC",
-  completionText: "#0C5A38",
-  /** Deep red — destructive/failure only. */
-  failure: "#D92D32",
-  failureSoft: "#FDECEC",
-  failureText: "#9E1B1F",
+  /** Electric signal blue. */
+  action: "#2F6BFF",
+  actionHover: "#1E53E5",
+  actionPressed: "#1646C8",
+  /** Restrained violet — aurora/selected-state only. */
+  energy: "#7C4DFF",
+  energySoft: "#F0EBFF",
+  /** Coral — human attention. */
+  attention: "#FF4F78",
+  attentionSoft: "#FFF0F4",
+  /** Aqua — live state, never a primary button. */
+  live: "#00BFC6",
+  liveSoft: "#E8FBFB",
+  /** Amber — time risk. */
+  risk: "#F5A524",
+  riskSoft: "#FFF7E5",
+  /** Green — completion only. */
+  completion: "#16A36A",
+  completionSoft: "#EBFAF2",
+  /** Red — destructive/failure only. */
+  failure: "#E5484D",
+  failureSoft: "#FFF0F0",
   /** High-contrast ink variant for focus/contrast tiers. */
   inkContrast: "#000000",
-  muted: "#5B6779",
-  subtle: "#646E80",
-  disabled: "#A6AEBB",
-  hairline: "#E5E5DE",
-  borderStrong: "#C6CBD3",
-  /** Rail (dark) tokens — the rail background IS the brand ink. */
-  onInk: "#F2F5F9",
-  onInkMuted: "#9AA7BB",
-  onInkFaint: "#8593A8",
+  muted: "#5C6B82",
+  hairline: "#DCE5F1",
 } as const;
 
 /**
@@ -120,6 +91,7 @@ export type AxisTier = "rest" | "hover" | "pressed" | "disabled";
  */
 export type AxisName =
   | "action"
+  | "energy"
   | "attention"
   | "live"
   | "risk"
@@ -129,6 +101,7 @@ export type AxisName =
 /** The closed set of semantic axes — the audit walks this set. */
 export const SEMANTIC_AXES: readonly AxisName[] = [
   "action",
+  "energy",
   "attention",
   "live",
   "risk",
@@ -143,13 +116,10 @@ export const AXIS_TIERS: readonly AxisTier[] = ["rest", "hover", "pressed", "dis
  * Environment/state surfaces that must be represented before a brand token is
  * considered production-ready. These are CSS hooks rather than browser APIs,
  * which keeps the audit deterministic and usable in SSR/CI.
- *
- * v3.0 ships a light-only workspace: the `dark` scope is DELETED (dark mode
- * is a future product decision, not a skin token). High-contrast and
- * forced-colors scopes are KEPT.
  */
 export const BRAND_STATE_SCOPES = [
   { name: "light", selector: ":root", required: ["--que-action", "--que-canvas"] },
+  { name: "dark", selector: ".dark", required: ["--que-action", "--que-canvas"] },
   {
     name: "high-contrast",
     selector: '[data-contrast="more"]',
@@ -214,6 +184,7 @@ export function isBrandStateCoverageValid(css: string): boolean {
 
 const AXIS_ROOTS: Record<AxisName, string> = {
   action: "--que-action",
+  energy: "--que-energy",
   attention: "--que-attention",
   live: "--que-live",
   risk: "--que-risk",
@@ -248,46 +219,55 @@ export const SEMANTIC_COLORS: Readonly<Record<AxisName, Readonly<Record<AxisTier
     rest: RAW_PALETTE.action,
     hover: RAW_PALETTE.actionHover,
     pressed: RAW_PALETTE.actionPressed,
-    disabled: "rgba(46, 75, 230, 0.4)",
+    disabled: "rgba(47, 107, 255, 0.4)",
+  },
+  energy: {
+    rest: RAW_PALETTE.energy,
+    hover: "#6B3DE8",
+    pressed: "#5B2FD4",
+    disabled: "rgba(124, 77, 255, 0.4)",
   },
   attention: {
     rest: RAW_PALETTE.attention,
-    hover: "#D92F5A",
-    pressed: "#BC2549",
-    disabled: "rgba(238, 61, 104, 0.4)",
+    hover: "#E84168",
+    pressed: "#D43A5E",
+    disabled: "rgba(255, 79, 120, 0.4)",
   },
   live: {
     rest: RAW_PALETTE.live,
-    hover: "#097A6C",
-    pressed: "#07685C",
-    disabled: "rgba(11, 138, 122, 0.4)",
+    hover: "#00A9B0",
+    pressed: "#00949A",
+    disabled: "rgba(0, 191, 198, 0.4)",
   },
   risk: {
     rest: RAW_PALETTE.risk,
-    hover: "#C07E0D",
-    pressed: "#A66E0B",
-    disabled: "rgba(224, 145, 18, 0.4)",
+    hover: "#DD941B",
+    pressed: "#C78415",
+    disabled: "rgba(245, 165, 36, 0.4)",
   },
   completion: {
     rest: RAW_PALETTE.completion,
-    hover: "#116E45",
-    pressed: "#0E5C3A",
-    disabled: "rgba(21, 128, 82, 0.4)",
+    hover: "#139060",
+    pressed: "#0F7C52",
+    disabled: "rgba(22, 163, 106, 0.4)",
   },
   failure: {
     rest: RAW_PALETTE.failure,
-    hover: "#C02529",
-    pressed: "#A81F23",
-    disabled: "rgba(217, 45, 50, 0.4)",
+    hover: "#CF3D42",
+    pressed: "#B8343A",
+    disabled: "rgba(229, 72, 77, 0.4)",
   },
 } as const;
 
 /**
- * Soft-background tier per axis, expressed as opaque hex. The hex is the
- * verified value; soft tokens must never become foreground text.
+ * Soft-background tier per axis, expressed as opaque hex plus the matching
+ * `color-mix` derivation. The hex is the verified fallback; the mix is the
+ * preferred value in supporting engines. Never invert these — soft tokens
+ * must never become foreground text.
  */
 export const SOFT_COLORS: Readonly<Record<AxisName, string>> = {
-  action: RAW_PALETTE.actionSoft,
+  action: "#EAF0FF",
+  energy: RAW_PALETTE.energySoft,
   attention: RAW_PALETTE.attentionSoft,
   live: RAW_PALETTE.liveSoft,
   risk: RAW_PALETTE.riskSoft,
@@ -297,23 +277,6 @@ export const SOFT_COLORS: Readonly<Record<AxisName, string>> = {
 
 export function softVarFor(axis: AxisName): string {
   return `${AXIS_ROOTS[axis]}-soft`;
-}
-
-/**
- * Text tier per axis — the ONLY variant used for words on that axis's soft
- * background. Each passes AA against its soft (6.44–7.30:1, §4.6).
- */
-export const TEXT_COLORS: Readonly<Record<AxisName, string>> = {
-  action: RAW_PALETTE.action,
-  attention: RAW_PALETTE.attentionText,
-  live: RAW_PALETTE.liveText,
-  risk: RAW_PALETTE.riskText,
-  completion: RAW_PALETTE.completionText,
-  failure: RAW_PALETTE.failureText,
-} as const;
-
-export function textVarFor(axis: AxisName): string {
-  return `${AXIS_ROOTS[axis]}-text`;
 }
 
 /**
@@ -330,9 +293,9 @@ export function tierDeclaration(axis: AxisName, tier: AxisTier): string {
 
 /**
  * Emit the entire semantic token block (rest/hover/pressed/disabled per
- * axis, plus the soft and text tiers) as one CSS text fragment. Used by the
- * audit to assert that every declared axis+tier appears in `styles.css`,
- * and by tooling that scaffolds a fresh token scope.
+ * axis, plus the soft tier) as one CSS text fragment. Used by the audit to
+ * assert that every declared axis+tier appears in `styles.css`, and by
+ * tooling that scaffolds a fresh token scope.
  */
 export function semanticTokenBlock(): string {
   const lines: string[] = [
@@ -343,7 +306,6 @@ export function semanticTokenBlock(): string {
       lines.push(`  ${tierDeclaration(axis, tier)}`);
     }
     lines.push(`  ${softVarFor(axis)}: ${SOFT_COLORS[axis]};`);
-    lines.push(`  ${textVarFor(axis)}: ${TEXT_COLORS[axis]};`);
   }
   lines.push("");
   return lines.join("\n");
@@ -360,6 +322,7 @@ export function semanticTokenBlock(): string {
  * styles dynamically.
  */
 export const NON_ACTION_AXES: readonly AxisName[] = [
+  "energy",
   "attention",
   "live",
   "risk",
@@ -409,53 +372,52 @@ export const APPROVED_HEX: ReadonlySet<string> = new Set(
     RAW_PALETTE.ink,
     RAW_PALETTE.canvas,
     RAW_PALETTE.panel,
-    RAW_PALETTE.surface2,
-    RAW_PALETTE.surface3,
-    RAW_PALETTE.surfaceWarm,
-    RAW_PALETTE.gridline,
-    RAW_PALETTE.rowHover,
     RAW_PALETTE.action,
     RAW_PALETTE.actionHover,
     RAW_PALETTE.actionPressed,
-    RAW_PALETTE.actionSoft,
-    RAW_PALETTE.actionInk,
-    "#D92F5A", // attention-hover
-    "#BC2549", // attention-pressed
-    "#097A6C", // live-hover
-    "#07685C", // live-pressed
-    "#C07E0D", // risk-hover
-    "#A66E0B", // risk-pressed
-    "#116E45", // completion-hover
-    "#0E5C3A", // completion-pressed
-    "#C02529", // failure-hover
-    "#A81F23", // failure-pressed
+    "#6B3DE8", // energy-hover
+    "#5B2FD4", // energy-pressed
+    "#E84168", // attention-hover
+    "#D43A5E", // attention-pressed
+    "#00A9B0", // live-hover
+    "#00949A", // live-pressed
+    "#DD941B", // risk-hover
+    "#C78415", // risk-pressed
+    "#139060", // completion-hover
+    "#0F7C52", // completion-pressed
+    "#CF3D42", // failure-hover
+    "#B8343A", // failure-pressed
+    RAW_PALETTE.energy,
+    RAW_PALETTE.energySoft,
     RAW_PALETTE.attention,
     RAW_PALETTE.attentionSoft,
-    RAW_PALETTE.attentionText,
     RAW_PALETTE.live,
     RAW_PALETTE.liveSoft,
-    RAW_PALETTE.liveText,
     RAW_PALETTE.risk,
     RAW_PALETTE.riskSoft,
-    RAW_PALETTE.riskText,
-    RAW_PALETTE.riskBorder,
     RAW_PALETTE.completion,
     RAW_PALETTE.completionSoft,
-    RAW_PALETTE.completionText,
     RAW_PALETTE.failure,
     RAW_PALETTE.failureSoft,
-    RAW_PALETTE.failureText,
     RAW_PALETTE.inkContrast,
     RAW_PALETTE.muted,
-    RAW_PALETTE.subtle,
-    RAW_PALETTE.disabled,
     RAW_PALETTE.hairline,
-    RAW_PALETTE.borderStrong,
-    RAW_PALETTE.onInk,
-    RAW_PALETTE.onInkMuted,
-    RAW_PALETTE.onInkFaint,
-    // High-contrast focus (kept from v2.1, §10).
+    // State-specific semantic fallbacks: dark surface inversion and contrast focus.
+    "#142133",
+    "#1D2B40",
+    "#5F8CFF",
     "#003BBD",
+    "#EEF3F9",
+    // Additional approved neutrals already in use by earlier phases.
+    "#F0EBFF", // alias of energySoft
+    "#EAF0FF", // alias of actionSoft
+    "#E8FBFB", // alias of liveSoft
+    "#FFF7E5", // alias of riskSoft
+    "#EBFAF2", // alias of completionSoft
+    "#FFF0F0", // alias of failureSoft
+    "#FFF0F4", // alias of attentionSoft
+    "#FDF2F4", // sig-fault-soft
+    "#C2D0E2", // ws-status-unknown neutral
   ].map((hex) => hex.toUpperCase()),
 );
 

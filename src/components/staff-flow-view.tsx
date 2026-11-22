@@ -431,6 +431,7 @@ export function StaffFlowView() {
   const queryClient = useQueryClient();
   const { observeFailure } = useWorkspaceHealth();
   const [selectedRow, setSelectedRow] = useState<FlowQueueRow | null>(null);
+  const [selectedReleasedGroup, setSelectedReleasedGroup] = useState<ScheduleBlock | null>(null);
   const { has: hasPermission, loading: permissionsLoading } = usePermissions();
   // The drawer cancel gate mirrors the bookings page and the owner deck:
   // bookings.cancel, decided only once permissions have loaded. The staff
@@ -465,6 +466,14 @@ export function StaffFlowView() {
     retry: 1,
   });
   const openScheduleBlock = (block: ScheduleBlock) => {
+    // An aggregated released slot opens the group drill-down, not a
+    // booking detail: the synthetic group id is not a booking.
+    if (block.releasedGroup) {
+      setSelectedReleasedGroup(block);
+      setSelectedRow(null);
+      return;
+    }
+    setSelectedReleasedGroup(null);
     setSelectedRow({
       id: block.id,
       customerLabel: "Customer booking",
@@ -578,11 +587,16 @@ export function StaffFlowView() {
 
       <AppointmentDetailDrawer
         row={selectedRow ? flowRowToDeckRow(selectedRow, data.staffLabel) : null}
+        releasedGroup={selectedReleasedGroup}
+        companySlug={schedule?.companySlug ?? null}
         canCancel={canCancelDrawerBooking}
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={false}
         companyTimezone={schedule?.companyTimezone ?? null}
-        onClose={() => setSelectedRow(null)}
+        onClose={() => {
+          setSelectedRow(null);
+          setSelectedReleasedGroup(null);
+        }}
         onMutated={() => {
           void refetch();
           void queryClient.invalidateQueries({ queryKey: [STAFF_SCHEDULE_QUERY_KEY] });

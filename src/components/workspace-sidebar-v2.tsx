@@ -7,6 +7,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type RefObject } from "react";
 import { CalendarDays, Settings2 } from "./icons";
+import { QueLogo } from "./que-logo";
 import {
   Sheet,
   SheetContent,
@@ -23,9 +24,6 @@ type WorkspaceSidebarV2Props = {
   groups: readonly NavGroupId[];
   isManager: boolean;
   links: TeamLink[];
-  /** Owner-only staged capabilities. Rendered in their own labelled section,
-   *  never mixed into the daily-work groups. */
-  stagedLinks: TeamLink[];
   modeLabel: string;
   navigationOpen: boolean;
   onNavigationOpenChange: (open: boolean) => void;
@@ -47,11 +45,17 @@ function groupDetails(group: NavGroupId) {
 
 type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathname"> & {
   onRouteChange?: () => void;
-  stagedLinks?: TeamLink[];
   variant: "desktop" | "mobile";
 };
 
-function RouteList({ groups, links, pathname, onRouteChange, stagedLinks, variant }: RouteListProps) {
+/**
+ * Daily-work navigation only. Staged capabilities (Communications, QUE
+ * Agent, MCP) are NOT daily navigation and never render here — they are
+ * discoverable through the command palette, where they carry their
+ * "Staged" marker, and through the surfaces that own them. The rail
+ * shows the working destinations and nothing else.
+ */
+function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteListProps) {
   return (
     <nav
       className={`workspace-sidebar-v2__nav workspace-sidebar-v2__nav--${variant}`}
@@ -95,62 +99,6 @@ function RouteList({ groups, links, pathname, onRouteChange, stagedLinks, varian
           </section>
         );
       })}
-      {/* Staged capabilities: a separate, visibly labelled section — never
-          mixed into the daily-work groups, never presented as working
-          features. Each entry carries its "Staged" marker. */}
-      {stagedLinks && stagedLinks.length > 0 && (
-        <section
-          className="workspace-sidebar-v2__group workspace-sidebar-v2__group--staged"
-          aria-label="Staged capabilities, not yet live"
-        >
-          {/* The visible "Staged" label uses Tailwind utilities, not the
-              daily-work group-label class: follow-up-5 removed rendered
-              group labels from the rail, and the staged section must stay
-              visually distinct from the daily-work groups. Likewise the
-              note and tag carry no stylesheet rules — they are styled
-              inline here so nothing is added to styles.css. */}
-          <p className="mx-1.5 font-mono text-[0.61rem] font-extrabold uppercase tracking-[0.105em] text-[var(--ws-muted)]">
-            Staged
-          </p>
-          <p className="mx-1.5 mt-1 text-xs leading-relaxed text-[var(--ws-muted)]">
-            Not yet live — honest previews, not working features.
-          </p>
-          <div className="workspace-sidebar-v2__routes">
-            {stagedLinks.map((link) => {
-              const Icon = link.icon;
-              const active =
-                pathname === link.to ||
-                (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
-              return (
-                <Link
-                  key={link.to}
-                  to={link.to as "/dashboard"}
-                  preload="intent"
-                  activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
-                  className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
-                  onClick={onRouteChange}
-                >
-                  <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
-                    <Icon className="h-4 w-4" strokeWidth={1.9} />
-                  </span>
-                  {/* Long staged labels ("Communications") must not push the
-                      Staged pill out of the rail: the label truncates and
-                      the pill keeps its width. */}
-                  <span className="min-w-0 truncate">{link.label}</span>
-                  {/* No aria-current here: the follow-up-6 invariant allows
-                      exactly one aria-current source in the sidebar (the
-                      daily-work route link). Staged and daily routes are
-                      disjoint, so at most one link is active at a time; the
-                      router still marks the active staged link itself. */}
-                  <span className="ml-auto shrink-0 rounded-full border border-[var(--ws-border)] px-1.5 py-px font-mono text-[0.61rem] font-bold uppercase tracking-wide text-[var(--ws-muted)]">
-                    Staged
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
     </nav>
   );
 }
@@ -161,7 +109,6 @@ export function WorkspaceSidebarV2({
   groups,
   isManager,
   links,
-  stagedLinks,
   modeLabel,
   navigationOpen,
   onNavigationOpenChange,
@@ -236,7 +183,7 @@ export function WorkspaceSidebarV2({
           }}
         >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">
-            Q
+            <QueLogo className="h-6 w-6" contextual />
           </span>
           <div className="min-w-0">
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
@@ -247,13 +194,12 @@ export function WorkspaceSidebarV2({
           groups={groups}
           links={links}
           pathname={pathname}
-          stagedLinks={stagedLinks}
           variant="desktop"
         />
         <div className="workspace-sidebar-v2__footer">
           {utility}
           <p className="workspace-sidebar-v2__palette-hint">
-            Press <kbd>⌘K</kbd> or <kbd>Ctrl+K</kbd> to jump to a workspace page
+            Press ⌘K or Ctrl+K to jump to a workspace page
           </p>
         </div>
       </aside>
@@ -278,7 +224,6 @@ export function WorkspaceSidebarV2({
             groups={groups}
             links={links}
             pathname={pathname}
-            stagedLinks={stagedLinks}
             variant="mobile"
             onRouteChange={() => onNavigationOpenChange(false)}
           />

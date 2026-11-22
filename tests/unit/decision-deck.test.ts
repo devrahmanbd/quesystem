@@ -50,10 +50,12 @@ import {
   buildDaySummary,
   companyDayBoundsForDate,
   conflictSummary,
+  countDistinctReleasedSlots,
   deriveTopDecision,
   drawerActionsFor,
   formatCompanyDay,
   formatCompanyWhen,
+  groupReleasedRows,
   isMetricNameForbidden,
   isTodayInCompanyTimezone,
   isValidAttentionActionPath,
@@ -313,6 +315,102 @@ describe("attention model", () => {
     );
     expect(waitingDurationLabel(null, Date.now())).toBeNull();
   });
+
+describe("released slot counting — distinct slots, not cancelled rows", () => {
+  const slot = (overrides: {
+    scheduledAt: string;
+    durationMinutes?: number | null;
+    staffKey?: string | null;
+  }) => ({
+    scheduledAt: overrides.scheduledAt,
+    durationMinutes: overrides.durationMinutes ?? 30,
+    staffKey: overrides.staffKey ?? "staff-a",
+  });
+
+  it("counts one slot for four cancellations of the same slot", () => {
+    const cancelled = [
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+    ];
+    expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
+  });
+
+  it("counts two slots for the Nov 27 shape (09:00 x3, 09:30 x1)", () => {
+    const cancelled = [
+      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-27T09:30:00.000Z" }),
+    ];
+    expect(countDistinctReleasedSlots(cancelled, [])).toBe(2);
+  });
+
+  it("does not count a slot a live booking already refilled", () => {
+    const cancelled = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
+    const live = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
+    expect(countDistinctReleasedSlots(cancelled, live)).toBe(0);
+    expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
+  });
+
+  it("groups cancelled rows by staff, start, and duration", () => {
+    const rows = [
+      {
+        id: "r1",
+        customerName: "Olivia Martin",
+        scheduledAt: "2026-11-28T09:00:00.000Z",
+        status: "cancelled" as const,
+        serviceName: "Consultation",
+        durationMinutes: 30,
+        staffDisplayName: "Rachel Kim",
+      },
+      {
+        id: "r2",
+        customerName: "Sophia Turner",
+        scheduledAt: "2026-11-28T09:00:00.000Z",
+        status: "cancelled" as const,
+        serviceName: "Consultation",
+        durationMinutes: 30,
+        staffDisplayName: "Rachel Kim",
+      },
+      {
+        id: "r3",
+        customerName: "Ethan Wright",
+        scheduledAt: "2026-11-28T09:30:00.000Z",
+        status: "cancelled" as const,
+        serviceName: "Consultation",
+        durationMinutes: 30,
+        staffDisplayName: "Rachel Kim",
+      },
+    ];
+    const groups = groupReleasedRows(rows);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]?.rows).toHaveLength(2);
+    expect(groups[1]?.rows).toHaveLength(1);
+  });
+
+  it("states a grouped release as one slot with its cancellation count", () => {
+    const rows = [1, 2, 3, 4].map((n) => ({
+      id: `r${n}`,
+      customerName: `Customer ${n}`,
+      scheduledAt: "2026-11-28T09:00:00.000Z",
+      status: "cancelled" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Rachel Kim",
+    }));
+    const items = buildAttentionItems(
+      { ...emptyInput, releasedCount: 1, releasedRows: rows },
+      Date.now(),
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.kind).toBe("released-slots");
+    expect(items[0]?.title).toBe("1 slot released");
+    expect(items[0]?.detail).toContain("4 cancellations");
+    expect(items[0]?.detail).toContain("open again");
+  });
+});
 
   it("a released slot never invents a waitlist offer — the offer is automatic", () => {
     // The released item names what happened (who cancelled, slot open
@@ -1120,11 +1218,16 @@ describe("day navigation (step 2)", () => {
     });
   });
 
-  it("the drawer renders company-local times with the zone labelled (D2)", () => {
+  it("the drawer renders company-local times without a technical zone label (D2 revised)", () => {
+    // D2 still holds for the clock itself: drawer times are company-local
+    // (formatCompanyWhen, companyTimezone). The zone code is no longer
+    // printed — times are the business's local time, stated in natural
+    // language, never as a "Times in UTC" annotation.
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain("formatCompanyWhen");
     expect(component).toContain("companyTimezone");
-    expect(component).toContain("History{companyTimezone");
+    expect(component).not.toContain("Times in");
+    expect(component).not.toContain("whenTimezone");
   });
 
   it("the server accepts the day parameter and resolves the viewed day", () => {

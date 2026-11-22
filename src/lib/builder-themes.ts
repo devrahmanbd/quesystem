@@ -38,8 +38,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     description: "Bold display typography, high-contrast action CTA buttons, and structured discovery consultation modules.",
     version: 1,
     tier: "free",
-    previewGradient: "linear-gradient(135deg, #0b1728 0%, #1e293b 100%)",
-    accentColor: "#2E4BE6",
+    previewGradient: "linear-gradient(135deg, #07111f 0%, #1e293b 100%)",
+    accentColor: "#2F6BFF",
     globalStyles: {
       typography: {
         headingRole: "display",
@@ -163,7 +163,7 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     version: 1,
     tier: "pro",
     previewGradient: "linear-gradient(135deg, #2e1065 0%, #0f172a 100%)",
-    accentColor: "#2E4BE6",
+    accentColor: "#7C4DFF",
     globalStyles: {
       typography: {
         headingRole: "display",

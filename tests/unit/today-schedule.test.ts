@@ -12,8 +12,10 @@ import {
   SCHEDULE_MAX_SLOT_QUERIES,
   SCHEDULE_PENDING_AT_RISK_MS,
   TODAY_SCHEDULE_CONTRACT_VERSION,
+  aggregateReleasedBlocks,
   blockFromRow,
   companyMinutesToIso,
+  countDistinctReleasedSlots,
   deriveDayRange,
   deriveWorkline,
   dropRefilledReleasedBlocks,
@@ -51,10 +53,13 @@ function block(overrides: Partial<ScheduleBlock> & { id: string }): ScheduleBloc
     operationVersion: 2,
     confirmDeadline: null,
     updatedAt: null,
+    cancelReason: null,
+    cancelledAt: null,
     isConflict: false,
     isReleased: false,
     waitlistEligible: false,
     isPast: false,
+    releasedGroup: null,
     ...overrides,
   };
 }
@@ -457,6 +462,238 @@ describe("Workline derivation", () => {
   });
 });
 
+describe("released slot aggregation", () => {
+  // The Nov 28 shape: four sequential cancellations releasing the same
+  // single-capacity 09:00–09:30 slot. No two were ever live, so the
+  // schedule renders ONE released-slot block, never a conflict.
+  const fourReleases = () => [
+    block({
+      id: "c1",
+      reference: "#cc814a",
+      customerName: "Olivia Martin",
+      status: "cancelled",
+      isReleased: true,
+      cancelReason: "Customer asked to cancel",
+      cancelledAt: "2026-11-21T18:31:00.000Z",
+    }),
+    block({
+      id: "c2",
+      reference: "#78ceeb",
+      customerName: "Sophia Turner",
+      status: "cancelled",
+      isReleased: true,
+      cancelReason: "Customer asked to cancel",
+      cancelledAt: "2026-11-21T18:35:00.000Z",
+    }),
+    block({
+      id: "c3",
+      reference: "#002a07",
+      customerName: "Alexandria Constantinopoulos-Worthington",
+      status: "cancelled",
+      isReleased: true,
+      cancelReason: "Customer asked to cancel",
+      cancelledAt: "2026-11-21T19:02:00.000Z",
+    }),
+    block({
+      id: "c4",
+      reference: "#6efbe4",
+      customerName: "Ethan Wright",
+      status: "cancelled",
+      isReleased: true,
+      cancelReason: "Customer asked to cancel",
+      cancelledAt: "2026-11-21T19:20:00.000Z",
+    }),
+  ];
+
+  it("collapses same-slot cancellations into one block with the count", () => {
+    const merged = aggregateReleasedBlocks(fourReleases());
+    expect(merged).toHaveLength(1);
+    const group = merged[0] as ScheduleBlock;
+    expect(group.id).toBe("released-group:staff-a:540:570:svc-1");
+    expect(group.isReleased).toBe(true);
+    expect(group.customerName).toBeNull();
+    expect(group.releasedGroup?.count).toBe(4);
+    expect(group.releasedGroup?.releases.map((entry) => entry.reference)).toEqual([
+      "#cc814a",
+      "#78ceeb",
+      "#002a07",
+      "#6efbe4",
+    ]);
+    expect(group.releasedGroup?.releases[2]?.customerName).toBe(
+      "Alexandria Constantinopoulos-Worthington",
+    );
+  });
+
+  it("keeps a lone released block ungrouped", () => {
+    const merged = aggregateReleasedBlocks([
+      block({ id: "solo", status: "cancelled", isReleased: true }),
+    ]);
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.id).toBe("solo");
+    expect(merged[0]?.releasedGroup).toBeNull();
+  });
+
+  it("does not merge different services, staff, or windows", () => {
+    const merged = aggregateReleasedBlocks([
+      block({ id: "a", status: "cancelled", isReleased: true }),
+      block({ id: "b", status: "cancelled", isReleased: true, serviceId: "svc-2" }),
+      block({ id: "c", status: "cancelled", isReleased: true, staffId: "staff-b" }),
+      block({
+        id: "d",
+        status: "cancelled",
+        isReleased: true,
+        startMinutes: 570,
+        endMinutes: 600,
+        startIso: "2026-11-28T09:30:00.000Z",
+        endIso: "2026-11-28T10:00:00.000Z",
+      }),
+      block({ id: "live", status: "confirmed" }),
+    ]);
+    expect(merged.map((entry) => entry.id)).toEqual(["a", "b", "c", "d", "live"]);
+    expect(merged.every((entry) => entry.releasedGroup === null)).toBe(true);
+  });
+
+  it("counts distinct free slots, not cancelled rows", () => {
+    // Nov 28: four rows, one distinct slot. Nov 27: four rows, two slots.
+    expect(countDistinctReleasedSlots(fourReleases())).toBe(1);
+    const nov27 = [
+      block({ id: "n1", status: "cancelled", isReleased: true }),
+      block({ id: "n2", status: "cancelled", isReleased: true }),
+      block({ id: "n3", status: "cancelled", isReleased: true }),
+      block({
+        id: "n4",
+        status: "cancelled",
+        isReleased: true,
+        startMinutes: 570,
+        endMinutes: 600,
+      }),
+    ];
+    expect(countDistinctReleasedSlots(nov27)).toBe(2);
+    expect(countDistinctReleasedSlots([])).toBe(0);
+  });
+});
+
+describe("Workline dedupe", () => {
+  const nowMs = Date.parse("2026-11-28T09:45:00.000Z");
+  const base = {
+    releasedBlocks: [] as ScheduleBlock[],
+    waiting: [],
+    reminderFailures: [],
+    nowMs,
+    isToday: true,
+    isPastDay: false,
+    timezone: "UTC",
+    showCustomerNames: true,
+  };
+
+  it("represents a pending appointment once, in Needs attention only", () => {
+    const events = deriveWorkline({
+      ...base,
+      blocks: [
+        block({
+          id: "p",
+          status: "pending",
+          startMinutes: 840,
+          endMinutes: 870,
+          startIso: "2026-11-28T14:00:00.000Z",
+          endIso: "2026-11-28T14:30:00.000Z",
+          confirmDeadline: "2026-11-27T14:00:00.000Z",
+          updatedAt: "2026-11-21T18:30:00.000Z",
+        }),
+      ],
+    });
+    expect(events.filter((e) => e.bookingId === "p")).toHaveLength(1);
+    expect(events[0]?.section).toBe("at-risk");
+    expect(events[0]?.kind).toBe("pending-confirmation");
+    expect(events.filter((e) => e.section === "next" && e.kind === "upcoming")).toEqual([]);
+  });
+
+  it("lists confirmed appointments in Coming up, never pending ones", () => {
+    const events = deriveWorkline({
+      ...base,
+      blocks: [
+        block({
+          id: "c",
+          status: "confirmed",
+          startMinutes: 720,
+          endMinutes: 750,
+          startIso: "2026-11-28T12:00:00.000Z",
+          endIso: "2026-11-28T12:30:00.000Z",
+        }),
+        block({
+          id: "p",
+          status: "pending",
+          startMinutes: 840,
+          endMinutes: 870,
+          startIso: "2026-11-28T14:00:00.000Z",
+          endIso: "2026-11-28T14:30:00.000Z",
+          confirmDeadline: "2026-11-27T14:00:00.000Z",
+        }),
+      ],
+    });
+    expect(events.filter((e) => e.section === "next").map((e) => e.kind)).toEqual([
+      "upcoming",
+    ]);
+    expect(events.find((e) => e.kind === "upcoming")?.bookingId).toBe("c");
+  });
+
+  it("states a missing confirmation deadline as absent, never invented", () => {
+    const events = deriveWorkline({
+      ...base,
+      blocks: [
+        block({
+          id: "p",
+          status: "pending",
+          startMinutes: 840,
+          endMinutes: 870,
+          startIso: "2026-11-28T14:00:00.000Z",
+          endIso: "2026-11-28T14:30:00.000Z",
+          confirmDeadline: null,
+        }),
+      ],
+    });
+    const pending = events.find((e) => e.kind === "pending-confirmation");
+    expect(pending?.detail).toContain("no deadline was set");
+    expect(pending?.detail).toContain("Open the booking to confirm it");
+  });
+
+  it("states a grouped release with its cancellation count", () => {
+    const merged = aggregateReleasedBlocks([
+      block({ id: "c1", status: "cancelled", isReleased: true, cancelledAt: "2026-11-21T18:31:00.000Z" }),
+      block({ id: "c2", status: "cancelled", isReleased: true, cancelledAt: "2026-11-21T18:35:00.000Z" }),
+    ]);
+    const events = deriveWorkline({ ...base, blocks: [], releasedBlocks: merged });
+    const released = events.find((e) => e.kind === "released-unfilled");
+    expect(released?.title).toBe("Slot open again");
+    expect(released?.detail).toContain("2 cancellations");
+    expect(released?.detail).toContain("can be booked again");
+  });
+
+  it("names a failed reminder without its wave key", () => {
+    const events = deriveWorkline({
+      ...base,
+      blocks: [
+        block({
+          id: "p",
+          status: "pending",
+          startMinutes: 840,
+          endMinutes: 870,
+          startIso: "2026-11-28T14:00:00.000Z",
+          endIso: "2026-11-28T14:30:00.000Z",
+          confirmDeadline: "2026-11-27T14:00:00.000Z",
+        }),
+      ],
+      reminderFailures: [
+        { id: "f1", bookingId: "p", channel: "sms", waveKey: "two_hours", error: "No sender configured" },
+      ],
+    });
+    const failed = events.find((e) => e.kind === "reminder-failed");
+    expect(failed?.title).toBe("Reminder failed");
+    expect(failed?.title).not.toContain("two_hours");
+    expect(failed?.detail).toContain("text message reminder could not be sent");
+  });
+});
+
 describe("fixture feed", () => {
   it("scheduleFeedFromDeckRows groups lanes by staff and marks capacity honestly", () => {
     const feed = scheduleFeedFromDeckRows(
@@ -588,7 +825,7 @@ describe("pending confirmation deadline detail (D3)", () => {
       ],
     });
     const pending = events.find((event) => event.kind === "pending-confirmation");
-    expect(pending?.detail).toBe("Confirm by Nov 28, 14:00");
+    expect(pending?.detail).toBe("Confirm by Nov 28, 14:00 — open the booking to confirm it.");
   });
 
   it("flags a passed deadline as overdue with its date", () => {
@@ -609,7 +846,9 @@ describe("pending confirmation deadline detail (D3)", () => {
     });
     const pending = events.find((event) => event.kind === "pending-confirmation");
     expect(pending?.severity).toBe("high");
-    expect(pending?.detail).toBe("Confirmation deadline passed · Nov 27, 14:00");
+    expect(pending?.detail).toBe(
+      "Confirmation deadline passed · Nov 27, 14:00 — open the booking to confirm it or follow up with the customer.",
+    );
   });
 
   it("says awaiting confirmation when no deadline exists", () => {
@@ -629,7 +868,9 @@ describe("pending confirmation deadline detail (D3)", () => {
       ],
     });
     const pending = events.find((event) => event.kind === "pending-confirmation");
-    expect(pending?.detail).toBe("Awaiting confirmation");
+    expect(pending?.detail).toBe(
+      "Awaiting confirmation — no deadline was set. Open the booking to confirm it or follow up with the customer.",
+    );
   });
 
   it("formats the short company date", () => {

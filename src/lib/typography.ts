@@ -100,7 +100,6 @@ export type TypeScaleStep =
   | "data-label"
   | "body-sm"
   | "body"
-  | "section-title"
   | "body-lg"
   | "object-title"
   | "page-title-md"
@@ -163,15 +162,6 @@ export const TYPE_SCALE: Readonly<Record<TypeScaleStep, TypeScaleEntry>> = {
     letterSpacingEm: 0,
     tabular: false,
     surfaces: ["workspace", "landing"],
-  },
-  "section-title": {
-    sizeRem: 0.9375,
-    lineHeight: 1.3,
-    role: "display",
-    weight: 600,
-    letterSpacingEm: -0.01,
-    tabular: false,
-    surfaces: ["workspace"],
   },
   "body-lg": {
     sizeRem: 1,
@@ -244,7 +234,6 @@ export const TYPE_SCALE_STEPS: readonly TypeScaleStep[] = [
   "label",
   "body-sm",
   "body",
-  "section-title",
   "body-lg",
   "object-title",
   "page-title-md",

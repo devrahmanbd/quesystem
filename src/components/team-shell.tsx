@@ -74,12 +74,12 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
 ];
 
-/* Staged capabilities are NOT daily navigation and never enter teamLinks.
- * They render in a separate, owner-only "Staged" section of the sidebar,
- * each labelled as not yet live, so a staged shell is discoverable without
- * masquerading as a working feature. Communications is governed by
- * `communications.manage`; QUE Agent and MCP are entry-kind routes whose
- * pages carry their own honest state and role notice. */
+/* Staged capabilities are NOT daily navigation and never enter teamLinks
+ * or the rail. They stay discoverable through the command palette (where
+ * they carry their "Staged" marker) and through the surfaces that own
+ * them. Communications is governed by `communications.manage`; QUE Agent
+ * and MCP are entry-kind routes whose pages carry their own honest state
+ * and role notice. */
 const stagedLinks: TeamLink[] = [
   { to: "/dashboard/communications", label: "Communications", icon: MessageSquareText, group: "System" },
   { to: "/dashboard/agent", label: "QUE Agent", icon: Sparkles, group: "System" },
@@ -190,7 +190,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
       : [];
   // Staged capabilities surface only for a manager (owner / super admin),
   // and only where the same permission check passes — the section is
-  // discoverability for honest previews, never a second nav.
+  // discoverability for honest previews, never a second nav. They live in
+  // the command palette only; the rail never carries them.
   const visibleStagedLinks =
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError && isManager
       ? stagedLinks.filter((link) => canNavigateTo(link.to))
@@ -338,6 +339,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
               The subtree may legitimately differ between server and client
               paint; suppressing hydration keeps that transition benign. */}
           <LiveAnnouncer />
+          <div className="workspace-aurora" aria-hidden="true" />
           {hasVerifiedWorkspaceAccess && (
             <WorkspaceSidebarV2
               companyIdentityLabel={companyIdentityLabel}
@@ -345,7 +347,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
               groups={groups}
               isManager={isManager}
               links={visibleLinks}
-              stagedLinks={visibleStagedLinks}
               modeLabel={modeLabel}
               navigationOpen={mobileNavigationOpen}
               onNavigationOpenChange={setMobileNavigationOpen}
@@ -562,7 +563,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                       data-prism-signal={active ? "action" : "neutral"}
                       data-prism-priority={active ? "selected" : undefined}
                     >
-                      <Icon className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+                      <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
                       <span>{link.label}</span>
                     </a>
                   );

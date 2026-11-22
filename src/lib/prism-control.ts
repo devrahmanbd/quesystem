@@ -27,7 +27,7 @@ export type PrismSurfaceRole = (typeof PRISM_SURFACE_ROLES)[number];
 export const PRISM_SURFACES: Readonly<
   Record<PrismSurfaceRole, { cssVar: string; fallback: string; opaque: boolean }>
 > = {
-  canvas: { cssVar: "--prism-canvas", fallback: "#f5f5f2", opaque: true },
+  canvas: { cssVar: "--prism-canvas", fallback: "#f7f9fc", opaque: true },
   surface: { cssVar: "--prism-surface", fallback: "#ffffff", opaque: true },
   "surface-muted": { cssVar: "--prism-surface-muted", fallback: "#eef3f9", opaque: true },
   "surface-raised": { cssVar: "--prism-surface-raised", fallback: "#ffffff", opaque: true },

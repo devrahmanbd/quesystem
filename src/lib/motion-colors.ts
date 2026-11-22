@@ -16,7 +16,7 @@
  *      is either the deep canvas (`#070b14`), a glass fill, or one of the
  *      three aurora hues — never an office grey.
  *   3. Shine is white-alpha, never colored. The aurora hues (action
- *      #2E4BE6, energy #2E4BE6, live #0B8A7A) remain the ONLY gradient
+ *      #2F6BFF, energy #7C4DFF, live #00BFC6) remain the ONLY gradient
  *      sources (R2.1.1); sweep streaks are `rgba(255,255,255, x)`.
  *
  * @module src/lib/motion-colors
@@ -75,19 +75,24 @@ export const FORBIDDEN_GREY_TOKENS: readonly string[] = [
   "#1e293b",
 ] as const;
 
-/** v3.0 — the aurora is deleted: no colored gradient source is sanctioned.
- * The only gradient-like pattern in the skin is the time-off 45-degree
- * stripe, which uses ink alpha, never a hue. */
-export const SANCTIONED_GRADIENT_SOURCES: readonly string[] = [] as const;
+/** Closed gradient source list — the ONLY colored gradients allowed on marketing. */
+export const SANCTIONED_GRADIENT_SOURCES: readonly string[] = [
+  "#2F6BFF", // action
+  "#7C4DFF", // energy
+  "#00BFC6", // live
+  "rgba(47, 107, 255",
+  "rgba(124, 77, 255",
+  "rgba(0, 191, 198",
+] as const;
 
 /** Shine streaks are white-alpha only — no hue may sit inside the sweep. */
 export const SHINE_FORBIDDEN_ALPHA_PATTERNS: readonly string[] = [
   "rgba(47, 107, 255",
   "rgba(124, 77, 255",
   "rgba(0, 191, 198",
-  "#2E4BE6",
-  "#2E4BE6",
-  "#0B8A7A",
+  "#2F6BFF",
+  "#7C4DFF",
+  "#00BFC6",
 ] as const;
 
 /* =========================================================================

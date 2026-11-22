@@ -191,7 +191,7 @@ export const getBookingHistory = createServerFn({ method: "GET" })
 
     const { data: booking, error: bookingError } = await context.supabase
       .from("bookings")
-      .select("id, company_id")
+      .select("id, company_id, status")
       .eq("id", data.bookingId)
       .maybeSingle();
     if (bookingError) throw bookingError;
@@ -204,6 +204,8 @@ export const getBookingHistory = createServerFn({ method: "GET" })
       });
     }
     const companyId = booking.company_id as string;
+    const bookingStatus =
+      typeof booking.status === "string" ? (booking.status as string) : null;
 
     const [{ data: owned }, { data: staffRow }] = await Promise.all([
       context.supabase
@@ -307,7 +309,16 @@ export const getBookingHistory = createServerFn({ method: "GET" })
     );
     const historyReminders: BookingReminderEntry[] = (
       Array.isArray(reminders) ? reminders : []
-    ).map((reminder) => {
+    )
+      // Pending reminders were never cleared when a booking was
+      // cancelled, so a cancelled booking still carries pending rows.
+      // They are not pending work — never surface them as such.
+      .filter(
+        (reminder) =>
+          bookingStatus !== "cancelled" ||
+          String((reminder as Record<string, unknown>).status ?? "") !== "pending",
+      )
+      .map((reminder) => {
       const record = reminder as Record<string, unknown>;
       return {
         id: String(record.id ?? ""),

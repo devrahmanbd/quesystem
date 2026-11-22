@@ -174,11 +174,13 @@ describe("motion-policy.ts contract integrity", () => {
 
 describe("styles.css implements the motion contract", () => {
   it("carries the full keyframe inventory without loops", () => {
-    for (const name of ["que-glass-tile--mount", "que-lottie-play"]) {
+    for (const name of [
+      "que-glass-tile--mount",
+      "que-lottie-play",
+      "que-shine-sweep",
+    ]) {
       expect(cssNoComments, `missing @keyframes ${name}`).toContain(`@keyframes ${name}`);
     }
-    // v3.0: the shine sweep is deleted with the aurora.
-    expect(cssNoComments).not.toContain("@keyframes que-shine-sweep");
     // R16-invented scopes never loop — information, hero-moment, and
     // response-feedback are all finite. Pre-existing workspace pulse/aurora
     // loops belong to the live-status chrome (R7 telemetry), not this

@@ -26,10 +26,8 @@ import {
  *   * No grey on marketing — the workspace --que-surface-* ramp and its
  *     mid-grey literals may never appear inside a marketing scope rule
  *     (the light .que-public surfaces stay lawful; they are R1.3 Prism).
- *   * v3.0: the aurora and the shine sweep are deleted — no colored
- *     gradient source is sanctioned, and no shine token or keyframe may
- *     exist. The only gradient-like pattern is the time-off stripe
- *     (ink alpha, never a hue).
+ *   * Shine is white-alpha — no aurora hue may sit inside a sweep; the
+ *     three aurora hues remain the only colored gradient sources.
  *
  * The audit runs over the authored stylesheet as text, mirroring the
  * aurora-policy.ts pattern.
@@ -87,11 +85,10 @@ describe("motion-colors.ts contract integrity", () => {
     }
   });
 
-  it("sanctions no colored gradient source: the aurora is deleted (v3.0)", () => {
-    expect(SANCTIONED_GRADIENT_SOURCES.length).toBe(0);
-    // The deleted aurora hues survive nowhere in the stylesheet.
+  it("gradient sources are exactly the three aurora hues, no others", () => {
+    expect(SANCTIONED_GRADIENT_SOURCES.length).toBe(6); // hex + rgba forms
     for (const hue of ["#2F6BFF", "#7C4DFF", "#00BFC6"]) {
-      expect(cssNoComments).not.toContain(hue);
+      expect(SANCTIONED_GRADIENT_SOURCES.includes(hue)).toBe(true);
     }
   });
 
@@ -167,8 +164,14 @@ describe("validateNoGreyOnMarketing scans the authored stylesheet", () => {
     expect(isMarketingGreyFree(workspace)).toBe(true);
   });
 
-  it("the shine keyframe is gone: no que-shine-sweep (v3.0)", () => {
-    expect(cssNoComments).not.toContain("@keyframes que-shine-sweep");
+  it("the sweep keyframe is white-alpha (aurora hues never in shine)", () => {
+    const sweep = cssNoComments.split("@keyframes que-shine-sweep")[1]?.split("}")[1] ?? "";
+    for (const banned of SHINE_FORBIDDEN_ALPHA_PATTERNS) {
+      expect(
+        sweep.toLowerCase().includes(banned.toLowerCase()),
+        `que-shine-sweep contains banned hue ${banned}`,
+      ).toBe(false);
+    }
   });
 });
 
@@ -177,9 +180,17 @@ describe("validateNoGreyOnMarketing scans the authored stylesheet", () => {
  * --------------------------------------------------------------------------- */
 
 describe("styles.css declares the R16 §5 surface", () => {
-  it("declares no --qp-shine: the shine sweep is deleted (v3.0)", () => {
-    expect(/--qp-shine:\s*[^;]+;/.exec(cssNoComments)).toBeNull();
-    expect(cssNoComments).not.toContain("@keyframes que-shine-sweep");
+  it("declares --qp-shine with the white-alpha sweep", () => {
+    const match = /--qp-shine:\s*([^;]+);/.exec(cssNoComments);
+    expect(match).not.toBeNull();
+    const value = match![1].trim();
+    expect(value).toContain("rgba(255, 255, 255, 0.18)");
+    for (const banned of SHINE_FORBIDDEN_ALPHA_PATTERNS) {
+      expect(value.toLowerCase().includes(banned.toLowerCase())).toBe(false);
+    }
+    // The ::after sweep also uses the token via var() (never hard-coded).
+    const sweepRule = cssNoComments.split(".que-shine::after")[1]?.split("}")[0] ?? "";
+    expect(sweepRule).toContain("var(--qp-shine");
   });
 
   it("declares --qp-ink-deep and --qp-grid for the marketing canvas", () => {
