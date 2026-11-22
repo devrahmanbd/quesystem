@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { listWorkspaceCustomers } from "@/lib/customers.functions";
 import { getMyCompany } from "@/lib/companies.functions";
+import { getMyCompanyTimezone } from "@/lib/bookings.functions";
 import { WorkspaceModuleHeader } from "@/components/workspace-module-header";
 import type { WorkspaceCustomer } from "@/lib/customers";
 
@@ -37,28 +38,35 @@ export const Route = createFileRoute("/_authenticated/dashboard/customers")({
   }),
 });
 
-function formatDate(value: string | null): string {
+/** Company-local date when the timezone is known (D2); viewer-local
+ *  while it loads, exactly as before. A date near midnight can land on
+ *  a different day in the viewer's zone, so visit dates use the company
+ *  clock whenever it is available. */
+function formatDate(value: string | null, timezone?: string | null): string {
   if (!value) return "—";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.valueOf())) return "—";
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
+    timeZone: timezone ?? undefined,
   }).format(parsed);
 }
 
-function formatDateTime(value: string | null): string {
+function formatDateTime(value: string | null, timezone?: string | null): string {
   if (!value) return "—";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.valueOf())) return "—";
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: timezone ?? undefined,
   }).format(parsed);
 }
 
 function CustomersPage() {
   const list = useServerFn(listWorkspaceCustomers);
   const getCompany = useServerFn(getMyCompany);
+  const getTimezone = useServerFn(getMyCompanyTimezone);
   const [query, setQuery] = useState("");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
@@ -70,6 +78,13 @@ function CustomersPage() {
     queryKey: ["my-company"],
     queryFn: () => getCompany(),
   });
+  // Member-safe company timezone (D2): the customers page serves staff
+  // too, and getMyCompany is owner-only — this lookup works for both.
+  const timezoneQuery = useQuery({
+    queryKey: ["my-company-timezone"],
+    queryFn: () => getTimezone(),
+  });
+  const companyTimezone = timezoneQuery.data?.timezone ?? null;
 
   const envelope = customersQuery.data;
   const customers = useMemo(() => {
@@ -204,9 +219,11 @@ function CustomersPage() {
                             {customer.bookingCount} {customer.bookingCount === 1 ? "booking" : "bookings"}
                           </span>
                           <span className="workspace-customers__dates">
-                            Last visit {formatDate(customer.lastBookingAt)}
+                            {customer.lastVisitAt
+                              ? `Last visit ${formatDate(customer.lastVisitAt, companyTimezone)}`
+                              : "No visits yet"}
                             {customer.nextBookingAt
-                              ? ` · Next ${formatDate(customer.nextBookingAt)}`
+                              ? ` · Next ${formatDate(customer.nextBookingAt, companyTimezone)}`
                               : ""}
                           </span>
                         </span>
@@ -217,7 +234,11 @@ function CustomersPage() {
               </ul>
 
               {selected ? (
-                <CustomerDetail customer={selected} onClose={() => setSelectedKey(null)} />
+                <CustomerDetail
+                  customer={selected}
+                  timezone={companyTimezone}
+                  onClose={() => setSelectedKey(null)}
+                />
               ) : (
                 <div className="workspace-module-state workspace-customers__detail-empty" role="status">
                   <h2 className="workspace-module-state__title">Select a customer</h2>
@@ -247,9 +268,12 @@ function CustomersPage() {
 
 function CustomerDetail({
   customer,
+  timezone,
   onClose,
 }: {
   customer: WorkspaceCustomer;
+  /** Company timezone for visit dates and booking history (D2). */
+  timezone: string | null;
   onClose: () => void;
 }) {
   const statusEntries = Object.entries(customer.statusCounts).sort((a, b) => b[1] - a[1]);
@@ -282,15 +306,15 @@ function CustomerDetail({
         </div>
         <div>
           <dt>First visit</dt>
-          <dd>{formatDate(customer.firstBookingAt)}</dd>
+          <dd>{formatDate(customer.firstVisitAt, timezone)}</dd>
         </div>
         <div>
           <dt>Last visit</dt>
-          <dd>{formatDate(customer.lastBookingAt)}</dd>
+          <dd>{formatDate(customer.lastVisitAt, timezone)}</dd>
         </div>
         <div>
           <dt>Next booking</dt>
-          <dd>{formatDate(customer.nextBookingAt)}</dd>
+          <dd>{formatDate(customer.nextBookingAt, timezone)}</dd>
         </div>
         <div>
           <dt>Last service</dt>
@@ -306,7 +330,9 @@ function CustomerDetail({
         </div>
       </dl>
 
-      <h3 className="workspace-customers__subhead">Booking history</h3>
+      <h3 className="workspace-customers__subhead">
+        Booking history{timezone ? ` · Times in ${timezone}` : ""}
+      </h3>
       {statusEntries.length > 0 ? (
         <p className="workspace-module-state__body">
           {statusEntries.map(([status, count]) => `${count} ${status}`).join(" · ")}
@@ -316,7 +342,7 @@ function CustomerDetail({
         {customer.recentBookings.map((booking) => (
           <li key={booking.id} className="workspace-customers__history-row">
             <span className="workspace-customers__history-time">
-              {formatDateTime(booking.scheduledAt)}
+              {formatDateTime(booking.scheduledAt, timezone)}
             </span>
             <span className="workspace-customers__history-service">
               {booking.serviceName ?? "Service"}

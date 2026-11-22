@@ -903,6 +903,47 @@ const viewerTimeFormatter = new Intl.DateTimeFormat(undefined, {
  * nothing and the browser's local zone applies. An unknown zone falls back
  * to the browser-local formatters rather than throwing during render.
  */
+/**
+ * Short day + time for an instant, in the COMPANY's timezone — the
+ * schedule axis's clock. The appointment detail drawer and booking
+ * history must agree with the schedule: a viewer-local "3:00 PM" next
+ * to a company-local "14:00" axis is the same appointment at two times
+ * (D2). An unknown or missing zone falls back to UTC (the company-day
+ * fallback rule), never to the viewer's zone, so the result is stable
+ * for every viewer. The caller labels the timezone beside the time.
+ * An unparseable instant renders as "—" rather than throwing mid-drawer.
+ */
+export function formatCompanyWhen(
+  value: string,
+  timezone: string | null,
+): { day: string; time: string; timezone: string } {
+  const date = new Date(value);
+  let tz =
+    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(date);
+  } catch {
+    tz = "UTC";
+  }
+  if (Number.isNaN(date.getTime())) {
+    return { day: "—", time: "—", timezone: tz };
+  }
+  return {
+    day: new Intl.DateTimeFormat(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      timeZone: tz,
+    }).format(date),
+    time: new Intl.DateTimeFormat(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: tz,
+    }).format(date),
+    timezone: tz,
+  };
+}
+
 export function formatWhen(
   value: string,
   viewerTimezone?: string | null,

@@ -53,6 +53,7 @@ import {
   deriveTopDecision,
   drawerActionsFor,
   formatCompanyDay,
+  formatCompanyWhen,
   isMetricNameForbidden,
   isTodayInCompanyTimezone,
   isValidAttentionActionPath,
@@ -1093,6 +1094,37 @@ describe("day navigation (step 2)", () => {
   it("formatCompanyDay renders the viewed day for the header", () => {
     expect(formatCompanyDay("UTC", "2026-11-21")).toBe("Saturday, November 21, 2026");
     expect(formatCompanyDay("UTC", "2026-11-22")).toBe("Sunday, November 22, 2026");
+  });
+
+  it("formatCompanyWhen renders the appointment in the company clock (D2)", () => {
+    // Mara Haddad, Nov 28 14:00 UTC: the schedule axis reads 14:00, so
+    // the drawer must read the same wall time — not a viewer-local 3:00 PM.
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "UTC")).toEqual({
+      day: "Saturday, November 28",
+      time: "2:00 PM",
+      timezone: "UTC",
+    });
+    // A named zone shifts the wall time; the returned zone names itself.
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").time).toBe("8:00 PM");
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").timezone).toBe(
+      "Asia/Dhaka",
+    );
+    // Unknown zone falls back to UTC, never to the viewer's zone.
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Not/AZone").timezone).toBe("UTC");
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", null).timezone).toBe("UTC");
+    // Unparseable input renders as dashes, never throws mid-drawer.
+    expect(formatCompanyWhen("not-a-date", "UTC")).toEqual({
+      day: "—",
+      time: "—",
+      timezone: "UTC",
+    });
+  });
+
+  it("the drawer renders company-local times with the zone labelled (D2)", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("formatCompanyWhen");
+    expect(component).toContain("companyTimezone");
+    expect(component).toContain("History{companyTimezone");
   });
 
   it("the server accepts the day parameter and resolves the viewed day", () => {

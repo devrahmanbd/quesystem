@@ -90,6 +90,7 @@ import {
   buildDaySummary,
   drawerActionsFor,
   formatCompanyDay,
+  formatCompanyWhen,
   formatWhen,
   nextSafeActionFor,
   shortBookingReference,
@@ -556,6 +557,7 @@ export function AppointmentDetailDrawer({
   canCancel,
   permissionsLoaded,
   isLocalVisualFixture,
+  companyTimezone,
   onClose,
   onMutated,
 }: {
@@ -565,6 +567,9 @@ export function AppointmentDetailDrawer({
   /** Permissions finished loading — the cancel gate is decided, not pending. */
   permissionsLoaded: boolean;
   isLocalVisualFixture: boolean;
+  /** Company timezone: when present the drawer renders company-local
+   *  times (the schedule axis's clock) with the zone labelled (D2). */
+  companyTimezone?: string | null;
   onClose: () => void;
   /** Called after a successful action so the caller refreshes the deck. */
   onMutated: () => void;
@@ -669,7 +674,14 @@ export function AppointmentDetailDrawer({
 
   if (!row) return null;
 
-  const when = formatWhen(row.scheduledAt);
+  // Company-local when the caller's timezone is known (D2): the drawer
+  // must agree with the schedule axis, labelled with the zone. Without
+  // it, the established viewer-local display stands.
+  const companyWhen = companyTimezone
+    ? formatCompanyWhen(row.scheduledAt, companyTimezone)
+    : null;
+  const when = companyWhen ?? formatWhen(row.scheduledAt);
+  const whenTimezone = companyWhen?.timezone ?? null;
   const statusLabel =
     RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ?? row.status;
   const statusTone =
@@ -727,6 +739,7 @@ export function AppointmentDetailDrawer({
           </SheetTitle>
           <SheetDescription className="workspace-appointment-drawer__ref">
             {shortBookingReference(row.id)} · {when.day} at {when.time}
+            {whenTimezone ? ` · ${whenTimezone}` : ""}
           </SheetDescription>
         </SheetHeader>
 
@@ -735,6 +748,7 @@ export function AppointmentDetailDrawer({
             <dt>Time</dt>
             <dd>
               {when.day} at {when.time}
+              {whenTimezone ? ` · ${whenTimezone}` : ""}
             </dd>
           </div>
           <div>
@@ -852,6 +866,7 @@ export function AppointmentDetailDrawer({
         <DrawerHistory
           bookingId={row.id}
           isLocalVisualFixture={isLocalVisualFixture}
+          companyTimezone={companyTimezone ?? null}
         />
 
         <div className="workspace-appointment-drawer__footer">
@@ -878,9 +893,12 @@ export function AppointmentDetailDrawer({
 function DrawerHistory({
   bookingId,
   isLocalVisualFixture,
+  companyTimezone,
 }: {
   bookingId: string;
   isLocalVisualFixture: boolean;
+  /** Company timezone: history times render in it, labelled (D2). */
+  companyTimezone?: string | null;
 }) {
   const getHistory = useServerFn(getBookingHistory);
   const { data, isLoading, error } = useQuery({
@@ -891,12 +909,18 @@ function DrawerHistory({
     retry: 1,
   });
   if (isLocalVisualFixture) return null;
+  // History times use the company clock when the zone is known, so the
+  // audit trail agrees with the schedule axis (D2).
+  const historyWhen = (iso: string) =>
+    companyTimezone ? formatCompanyWhen(iso, companyTimezone) : formatWhen(iso);
   return (
     <section
       className="workspace-appointment-drawer__history"
       aria-label="Booking history"
     >
-      <h3 className="workspace-appointment-drawer__history-title">History</h3>
+      <h3 className="workspace-appointment-drawer__history-title">
+        History{companyTimezone ? ` · Times in ${companyTimezone}` : ""}
+      </h3>
       {isLoading && (
         <p className="workspace-appointment-drawer__history-empty">Loading history…</p>
       )}
@@ -913,7 +937,7 @@ function DrawerHistory({
       {!isLoading && !error && data && data.events.length > 0 && (
         <ul className="workspace-appointment-drawer__history-list">
           {data.events.map((event) => {
-            const when = formatWhen(event.createdAt);
+            const when = historyWhen(event.createdAt);
             const from =
               RUN_SHEET_STATUS_LABELS[
                 event.previousStatus as keyof typeof RUN_SHEET_STATUS_LABELS
@@ -937,7 +961,7 @@ function DrawerHistory({
       {!isLoading && !error && data && data.reminders.length > 0 && (
         <ul className="workspace-appointment-drawer__history-list">
           {data.reminders.map((reminder) => {
-            const when = formatWhen(reminder.scheduledAt);
+            const when = historyWhen(reminder.scheduledAt);
             return (
               <li key={reminder.id}>
                 <span className="workspace-appointment-drawer__history-time">
@@ -1202,6 +1226,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         canCancel={canCancelDrawerBooking}
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={isLocalVisualFixture}
+        companyTimezone={deck?.companyTimezone ?? null}
         onClose={() => setSelectedRow(null)}
         onMutated={() => {
           void queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] });

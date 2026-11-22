@@ -581,6 +581,7 @@ export function StaffFlowView() {
         canCancel={canCancelDrawerBooking}
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={false}
+        companyTimezone={schedule?.companyTimezone ?? null}
         onClose={() => setSelectedRow(null)}
         onMutated={() => {
           void refetch();

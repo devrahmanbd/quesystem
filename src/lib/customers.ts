@@ -52,6 +52,12 @@ export type WorkspaceCustomer = {
   bookingCount: number;
   firstBookingAt: string;
   lastBookingAt: string;
+  /** Earliest past visit — a completed/confirmed booking at or before
+   *  `now`. Null when the customer has no past visit yet (D9: a future
+   *  booking is not a visit, so it must never fill this field). */
+  firstVisitAt: string | null;
+  /** Latest past visit, same rule as firstVisitAt. */
+  lastVisitAt: string | null;
   /** Next pending/confirmed booking at or after `now`, if any. */
   nextBookingAt: string | null;
   upcomingCount: number;
@@ -65,6 +71,10 @@ export type WorkspaceCustomer = {
 };
 
 const ACTIVE_STATUSES = new Set(["pending", "confirmed"]);
+/** A past booking counts as a visit only when it was held: completed, or
+ *  confirmed in the past. Pending past bookings never confirmed, cancelled
+ *  bookings never happened, and no-shows did not attend (D9). */
+const VISIT_STATUSES = new Set(["completed", "confirmed"]);
 const MAX_RECENT = 5;
 
 function normalizeEmail(email: string | null | undefined): string | null {
@@ -119,6 +129,8 @@ export function aggregateWorkspaceCustomers(
       serviceName: row.serviceName ?? null,
       staffName: row.staffName ?? null,
     };
+    // A visit is a held appointment in the past — never a future booking.
+    const isVisit = VISIT_STATUSES.has(row.status) && scheduledMs <= nowMs;
     if (!existing) {
       byKey.set(key, {
         key,
@@ -128,6 +140,8 @@ export function aggregateWorkspaceCustomers(
         bookingCount: 1,
         firstBookingAt: row.scheduled_at,
         lastBookingAt: row.scheduled_at,
+        firstVisitAt: isVisit ? row.scheduled_at : null,
+        lastVisitAt: isVisit ? row.scheduled_at : null,
         nextBookingAt: ACTIVE_STATUSES.has(row.status) && scheduledMs >= nowMs ? row.scheduled_at : null,
         upcomingCount: ACTIVE_STATUSES.has(row.status) && scheduledMs >= nowMs ? 1 : 0,
         statusCounts: { [row.status]: 1 },
@@ -143,6 +157,14 @@ export function aggregateWorkspaceCustomers(
     existing.bookingCount += 1;
     existing.statusCounts[row.status] = (existing.statusCounts[row.status] ?? 0) + 1;
     if (scheduledMs < toMs(existing.firstBookingAt)) existing.firstBookingAt = row.scheduled_at;
+    if (isVisit) {
+      if (!existing.firstVisitAt || scheduledMs < toMs(existing.firstVisitAt)) {
+        existing.firstVisitAt = row.scheduled_at;
+      }
+      if (!existing.lastVisitAt || scheduledMs > toMs(existing.lastVisitAt)) {
+        existing.lastVisitAt = row.scheduled_at;
+      }
+    }
     // Rows arrive newest-first, so the first row seen already holds the
     // latest name/email/phone/service/staff; only fill gaps, never overwrite.
     if (!existing.displayName || existing.displayName === "Customer") existing.displayName = name || email || "Customer";
