@@ -3500,3 +3500,148 @@ button.today-workline__event:focus-visible {
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Workspace redesign — Step 4 (shell): staged section + command palette.
+ *
+ * Contract 5.0.0. Tokens only (--que-* / brand.ts 2.1.0). The staged section
+ * is deliberately quieter than daily nav: a hairline separates it, and the
+ * "Staged" tag is text + hairline, never a colourful badge — staged means
+ * not yet live, not "new". The command palette is keyboard-only (Cmd/Ctrl+K);
+ * it has no header button, so it needs no trigger styling.
+ * --------------------------------------------------------------------------- */
+
+.que-workspace .workspace-sidebar-v2__group--staged {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--que-hairline);
+}
+
+.que-workspace .workspace-sidebar-v2__group-label {
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--que-ink-muted);
+}
+
+.que-workspace .workspace-sidebar-v2__staged-note {
+  margin: 0.25rem 0 0.5rem;
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--que-ink-muted);
+}
+
+.que-workspace .workspace-sidebar-v2__staged-tag {
+  margin-left: auto;
+  flex: none;
+  border: 1px solid var(--que-hairline);
+  border-radius: 999px;
+  padding: 0.0625rem 0.4375rem;
+  font-family: var(--que-font-body);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--que-ink-muted);
+  background: var(--que-surface-muted);
+}
+
+.que-workspace .workspace-sidebar-v2__palette-hint {
+  margin: 0.5rem 0 0;
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--que-ink-muted);
+}
+
+.workspace-command-palette__overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 1rem 1rem;
+  background: rgb(7 17 31 / 0.45);
+}
+
+.workspace-command-palette {
+  width: min(30rem, 100%);
+  border: 1px solid var(--que-border-strong);
+  border-radius: 0.75rem;
+  background: var(--que-surface-opaque);
+  box-shadow: 0 1rem 2.5rem rgb(7 17 31 / 0.2);
+  overflow: hidden;
+}
+
+.workspace-command-palette__input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--que-hairline);
+  padding: 0.875rem 1rem;
+  font-family: var(--que-font-body);
+  font-size: 0.9375rem;
+  color: var(--que-ink);
+  background: transparent;
+  outline: none;
+}
+
+.workspace-command-palette__input::placeholder {
+  color: var(--que-ink-muted);
+}
+
+.workspace-command-palette__list {
+  list-style: none;
+  margin: 0;
+  padding: 0.375rem;
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.workspace-command-palette__item {
+  display: flex;
+  min-height: 2.75rem;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--que-ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.workspace-command-palette__item:hover,
+.workspace-command-palette__item:focus-visible {
+  background: var(--que-surface-muted);
+  outline: none;
+}
+
+.workspace-command-palette__empty {
+  margin: 0;
+  padding: 1rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  color: var(--que-ink-muted);
+}
+
+.workspace-command-palette__hint {
+  margin: 0;
+  border-top: 1px solid var(--que-hairline);
+  padding: 0.625rem 1rem;
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  color: var(--que-ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-command-palette {
+    box-shadow: none;
+  }
+}

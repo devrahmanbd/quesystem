@@ -24,6 +24,9 @@ type WorkspaceSidebarV2Props = {
   groups: readonly NavGroupId[];
   isManager: boolean;
   links: TeamLink[];
+  /** Owner-only staged capabilities. Rendered in their own labelled section,
+   *  never mixed into the daily-work groups. */
+  stagedLinks: TeamLink[];
   modeLabel: string;
   navigationOpen: boolean;
   onNavigationOpenChange: (open: boolean) => void;
@@ -45,10 +48,11 @@ function groupDetails(group: NavGroupId) {
 
 type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathname"> & {
   onRouteChange?: () => void;
+  stagedLinks?: TeamLink[];
   variant: "desktop" | "mobile";
 };
 
-function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteListProps) {
+function RouteList({ groups, links, pathname, onRouteChange, stagedLinks, variant }: RouteListProps) {
   return (
     <nav
       className={`workspace-sidebar-v2__nav workspace-sidebar-v2__nav--${variant}`}
@@ -92,6 +96,45 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
           </section>
         );
       })}
+      {/* Staged capabilities: a separate, visibly labelled section — never
+          mixed into the daily-work groups, never presented as working
+          features. Each entry carries its "Staged" marker. */}
+      {stagedLinks && stagedLinks.length > 0 && (
+        <section
+          className="workspace-sidebar-v2__group workspace-sidebar-v2__group--staged"
+          aria-label="Staged capabilities, not yet live"
+        >
+          <p className="workspace-sidebar-v2__group-label">Staged</p>
+          <p className="workspace-sidebar-v2__staged-note">
+            Not yet live — honest previews, not working features.
+          </p>
+          <div className="workspace-sidebar-v2__routes">
+            {stagedLinks.map((link) => {
+              const Icon = link.icon;
+              const active =
+                pathname === link.to ||
+                (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to as "/dashboard"}
+                  preload="intent"
+                  activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
+                  aria-current={active ? "page" : undefined}
+                  className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
+                  onClick={onRouteChange}
+                >
+                  <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
+                    <Icon className="h-4 w-4" strokeWidth={1.9} />
+                  </span>
+                  <span>{link.label}</span>
+                  <span className="workspace-sidebar-v2__staged-tag">Staged</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </nav>
   );
 }
@@ -102,6 +145,7 @@ export function WorkspaceSidebarV2({
   groups,
   isManager,
   links,
+  stagedLinks,
   modeLabel,
   navigationOpen,
   onNavigationOpenChange,
@@ -183,8 +227,19 @@ export function WorkspaceSidebarV2({
             <p className="workspace-sidebar-v2__workspace-mode">{modeLabel}</p>
           </div>
         </a>
-        <RouteList groups={groups} links={links} pathname={pathname} variant="desktop" />
-        <div className="workspace-sidebar-v2__footer">{utility}</div>
+        <RouteList
+          groups={groups}
+          links={links}
+          pathname={pathname}
+          stagedLinks={stagedLinks}
+          variant="desktop"
+        />
+        <div className="workspace-sidebar-v2__footer">
+          {utility}
+          <p className="workspace-sidebar-v2__palette-hint">
+            Press ⌘K or Ctrl+K to jump to a workspace page
+          </p>
+        </div>
       </aside>
 
       <Sheet open={navigationOpen} onOpenChange={onNavigationOpenChange}>
@@ -207,6 +262,7 @@ export function WorkspaceSidebarV2({
             groups={groups}
             links={links}
             pathname={pathname}
+            stagedLinks={stagedLinks}
             variant="mobile"
             onRouteChange={() => onNavigationOpenChange(false)}
           />
