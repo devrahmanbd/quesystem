@@ -29,7 +29,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     category: "home",
     description: "Full-fidelity landing layout with hero, service highlights, social proof, and booking callout.",
     version: 1,
-    previewGradient: "linear-gradient(135deg, #0b1728 0%, #1e293b 100%)",
+    previewGradient: "linear-gradient(135deg, #07111f 0%, #1e293b 100%)",
     buildTree: (companyName = "Aura Studio") => ({
       schema_version: BUILDER_TREE_SCHEMA_VERSION,
       globalStyles: createDefaultGlobalStyles(),
@@ -309,7 +309,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     category: "coming-soon",
     description: "High-impact countdown and announcement layout for new location openings or launches.",
     version: 1,
-    previewGradient: "linear-gradient(135deg, #0b1728 0%, #27272a 100%)",
+    previewGradient: "linear-gradient(135deg, #18181b 0%, #27272a 100%)",
     buildTree: (companyName = "Aura Studio") => ({
       schema_version: BUILDER_TREE_SCHEMA_VERSION,
       globalStyles: createDefaultGlobalStyles(),

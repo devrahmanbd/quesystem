@@ -40,16 +40,28 @@
  *   6. Released slots are cancelled bookings rendered as recovery
  *      opportunities. A released block is waitlist-eligible only when a
  *      waiting entry's preferred window touches the day and its service /
- *      staff preference (when set) matches the released block.
+ *      staff preference (when set) matches the released block. When
+ *      several cancelled bookings released the SAME slot (same staff,
+ *      same window, same service), they render as ONE released-slot
+ *      block with the count — never as side-by-side duplicates, and
+ *      never as a conflict: sequential cancellations of one slot are
+ *      not two bookings claiming the same time. The drill-down lists
+ *      every underlying cancellation. "Open opportunities" counts
+ *      DISTINCT free slots, not cancelled rows.
  *
- *   7. The Workline (NOW / NEXT / AT RISK) is derived server-side from the
- *      SAME booking rows the schedule renders, so the two can never
- *      disagree about the day. NOW is what is happening or about to happen;
- *      NEXT is what comes after (appointments first, recovery work second);
- *      AT RISK is what needs a human: genuine conflicts, pending
- *      confirmations, failed reminders, released slots nobody is waiting
- *      for. There is no payment-exception item: bookings carries no payment
- *      status, and the deck's rule stands.
+ *   7. The Workline (In progress / Coming up / Needs attention) is
+ *      derived server-side from the SAME booking rows the schedule
+ *      renders, so the two can never disagree about the day. In
+ *      progress is what is happening or about to happen; Coming up is
+ *      what comes after (confirmed appointments first, recovery work
+ *      second); Needs attention is what needs a human: genuine
+ *      conflicts, pending confirmations, failed reminders, released
+ *      slots nobody is waiting for. A booking appears in exactly ONE
+ *      section — a pending appointment lives in Needs attention with
+ *      its confirmation status and action, not also in Coming up.
+ *      Empty sections are omitted entirely: no zero counts, no generic
+ *      "nothing here" sentence. There is no payment-exception item:
+ *      bookings carries no payment status, and the deck's rule stands.
  *
  *   8. Times, booking references, and counts render in JetBrains Mono
  *      (typography contract 2.2.0). State is never colour alone: every
@@ -105,6 +117,26 @@ export type ScheduleBlockStatus =
   | "cancelled"
   | "no_show";
 
+/** One cancelled booking inside an aggregated released slot. The
+ *  cancellation reason is the recorded audit text; it is shown only in
+ *  the drill-down, never as a customer-facing label. */
+export interface ReleasedGroupEntry {
+  id: string;
+  reference: string;
+  customerName: string | null;
+  cancelReason: string | null;
+  cancelledAt: string | null;
+}
+
+/** Several cancelled bookings that released the SAME bookable slot
+ *  (same staff, same window, same service). The slot renders once, with
+ *  the count; the entries list in the drill-down. Null for a lone
+ *  released block and for every live block. */
+export interface ReleasedGroup {
+  count: number;
+  releases: ReleasedGroupEntry[];
+}
+
 export interface ScheduleBlock {
   id: string;
   reference: string;
@@ -129,6 +161,10 @@ export interface ScheduleBlock {
   confirmDeadline: string | null;
   /** ISO instant the booking row was last updated, or null. */
   updatedAt: string | null;
+  /** Recorded cancellation reason, or null (cancelled blocks only). */
+  cancelReason: string | null;
+  /** ISO instant the booking was cancelled, or null. */
+  cancelledAt: string | null;
   /** True when this confirmed block genuinely overlaps another on the
    *  same staff lane. */
   isConflict: boolean;
@@ -138,6 +174,10 @@ export interface ScheduleBlock {
   waitlistEligible: boolean;
   /** True when the block has already ended (today only). */
   isPast: boolean;
+  /** The grouped cancellations behind this released slot, or null.
+   *  Set only when two or more cancelled bookings released the same
+   *  slot — the block then represents the slot, not one booking. */
+  releasedGroup: ReleasedGroup | null;
 }
 
 export interface ScheduleLane {
@@ -479,6 +519,8 @@ export function blockFromRow(
     bufferAfterMin?: number | null;
     confirmDeadline?: string | null;
     updatedAt?: string | null;
+    cancelReason?: string | null;
+    cancelledAt?: string | null;
   },
   timezone: string,
   nowMs: number,
@@ -510,10 +552,13 @@ export function blockFromRow(
     operationVersion: row.operationVersion,
     confirmDeadline: typeof row.confirmDeadline === "string" ? row.confirmDeadline : null,
     updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : null,
+    cancelReason: typeof row.cancelReason === "string" ? row.cancelReason : null,
+    cancelledAt: typeof row.cancelledAt === "string" ? row.cancelledAt : null,
     isConflict: false,
     isReleased: row.status === "cancelled",
     waitlistEligible: false,
     isPast: Number.isFinite(endMs) && endMs <= nowMs,
+    releasedGroup: null,
   };
 }
 
@@ -629,6 +674,116 @@ export function dropRefilledReleasedBlocks(blocks: ScheduleBlock[]): ScheduleBlo
   });
 }
 
+/**
+ * Aggregate released slots: several cancelled bookings that released the
+ * SAME bookable slot (same staff, same window, same service) collapse
+ * into ONE block carrying the count and every underlying cancellation.
+ * A lone released block passes through unchanged (releasedGroup stays
+ * null). Live blocks pass through untouched, in order.
+ *
+ * Why: sequential cancellations of one slot are history, not capacity —
+ * four cancelled probes of the 09:00 slot are one free slot, not four
+ * side-by-side blocks and not a conflict. The merged block's id is a
+ * synthetic group id (it is not a booking, so it must never reach a
+ * booking-id lookup); its customer name is null (it represents the slot,
+ * not one customer); its operation version is null (no booking action
+ * applies to a group). The entries sort by cancellation time, earliest
+ * first, so the drill-down reads chronologically.
+ */
+export function aggregateReleasedBlocks(blocks: ScheduleBlock[]): ScheduleBlock[] {
+  const groups = new Map<string, ScheduleBlock[]>();
+  const order: string[] = [];
+  for (const block of blocks) {
+    if (!block.isReleased) continue;
+    const key = [
+      block.staffId ?? "",
+      block.startMinutes,
+      block.endMinutes,
+      block.serviceId ?? "",
+    ].join("|");
+    const list = groups.get(key);
+    if (list) {
+      list.push(block);
+    } else {
+      groups.set(key, [block]);
+      order.push(key);
+    }
+  }
+  if (groups.size === 0) return [...blocks];
+  const merged = new Map<string, ScheduleBlock>();
+  for (const key of order) {
+    const list = groups.get(key) ?? [];
+    if (list.length === 1) {
+      merged.set((list[0] as ScheduleBlock).id, list[0] as ScheduleBlock);
+      continue;
+    }
+    const sorted = [...list].sort(
+      (a, b) =>
+        (a.cancelledAt ?? "").localeCompare(b.cancelledAt ?? "") ||
+        a.id.localeCompare(b.id),
+    );
+    const first = sorted[0] as ScheduleBlock;
+    const groupBlock: ScheduleBlock = {
+      ...first,
+      id: `released-group:${first.staffId ?? "unassigned"}:${first.startMinutes}:${first.endMinutes}:${first.serviceId ?? "any"}`,
+      customerName: null,
+      operationVersion: null,
+      confirmDeadline: null,
+      waitlistEligible: sorted.some((entry) => entry.waitlistEligible),
+      releasedGroup: {
+        count: sorted.length,
+        releases: sorted.map((entry) => ({
+          id: entry.id,
+          reference: entry.reference,
+          customerName: entry.customerName,
+          cancelReason: entry.cancelReason,
+          cancelledAt: entry.cancelledAt,
+        })),
+      },
+    };
+    merged.set(groupBlock.id, groupBlock);
+    for (const entry of sorted) merged.set(entry.id, groupBlock);
+  }
+  // Preserve the input order: a merged group takes the position of its
+  // earliest member; duplicates collapse to that one position.
+  const seen = new Set<string>();
+  const out: ScheduleBlock[] = [];
+  for (const block of blocks) {
+    const replacement = merged.get(block.id);
+    if (!replacement) {
+      out.push(block);
+      continue;
+    }
+    if (seen.has(replacement.id)) continue;
+    seen.add(replacement.id);
+    out.push(replacement);
+  }
+  return out;
+}
+
+/**
+ * Distinct free slots among released blocks: the number of bookable
+ * slots that opened up, not the number of cancelled rows. Two cancelled
+ * bookings of the same slot count once. Pure; released blocks are
+ * expected to be aggregated already, but the key count is exact either
+ * way.
+ */
+export function countDistinctReleasedSlots(blocks: ScheduleBlock[]): number {
+  const keys = new Set<string>();
+  for (const block of blocks) {
+    if (!block.isReleased) continue;
+    keys.add(
+      [
+        block.staffId ?? "",
+        block.startMinutes,
+        block.endMinutes,
+        block.serviceId ?? "",
+      ].join("|"),
+    );
+  }
+  return keys.size;
+}
+
 /** Short company-local date ("Nov 27") for an ISO instant, or null. */
 export function formatCompanyShortDate(iso: string, timezone: string): string | null {
   const ms = Date.parse(iso);
@@ -680,12 +835,17 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
     (block) => block.status === "pending" || block.status === "confirmed",
   );
   const timeLabel = (minutes: number): string => minutesToClock(minutes);
+  // A booking appears in exactly ONE Workline section. The ids shown in
+  // In progress are remembered so a pending appointment happening now is
+  // not repeated in Needs attention.
+  const shownInProgress = new Set<string>();
 
   if (isToday && !isPastDay) {
     for (const block of active) {
       const startMs = Date.parse(block.startIso);
       const endMs = startMs + (block.durationMinutes ?? 30) * 60_000;
       if (Number.isFinite(startMs) && startMs <= nowMs && nowMs < endMs) {
+        shownInProgress.add(block.id);
         events.push({
           id: `now-${block.id}`,
           section: "now",
@@ -702,6 +862,7 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
         startMs > nowMs &&
         startMs - nowMs <= SCHEDULE_STARTING_SOON_MS
       ) {
+        shownInProgress.add(block.id);
         events.push({
           id: `soon-${block.id}`,
           section: "now",
@@ -717,10 +878,13 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
     }
   }
 
-  // NEXT — upcoming appointments (after now on today, from the day start
-  // on a future day), then recovery work. A block already in NOW as
-  // starting-soon is not repeated here.
+  // NEXT — confirmed appointments coming up (after now on today, from the
+  // day start on a future day), then recovery work. A pending appointment
+  // is NOT listed here: it lives once, in Needs attention, with its
+  // confirmation status and action. A block already in NOW as in-progress
+  // or starting-soon is not repeated here.
   const upcoming = active
+    .filter((block) => block.status === "confirmed" && !shownInProgress.has(block.id))
     .filter((block) => {
       if (isPastDay) return false;
       const startMs = Date.parse(block.startIso);
@@ -736,7 +900,7 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
       section: "next",
       kind: "upcoming",
       title: blockTitle(block, input.showCustomerNames),
-      detail: `${block.serviceName ?? "Appointment"} · ${block.staffDisplayName ?? "Unassigned"}${block.status === "pending" ? " · needs confirmation" : ""}`,
+      detail: `${block.serviceName ?? "Appointment"} · ${block.staffDisplayName ?? "Unassigned"}`,
       bookingId: block.id,
       severity: "low",
       timeMinutes: block.startMinutes,
@@ -748,12 +912,16 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
   // not a risk.
   const eligibleReleased = releasedBlocks.filter((block) => block.waitlistEligible);
   for (const block of eligibleReleased) {
+    const count = block.releasedGroup?.count ?? 1;
     events.push({
       id: `recover-${block.id}`,
       section: "next",
       kind: "recovery-opportunity",
       title: `Released slot can be refilled`,
-      detail: `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} · someone is waiting for this day`,
+      detail:
+        count > 1
+          ? `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} · ${count} cancellations released this slot — someone is waiting for this day`
+          : `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} · someone is waiting for this day`,
       bookingId: block.id,
       severity: "medium",
       timeMinutes: block.startMinutes,
@@ -798,7 +966,7 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
   }
 
   const pending = blocks
-    .filter((block) => block.status === "pending")
+    .filter((block) => block.status === "pending" && !shownInProgress.has(block.id))
     .map((block) => {
       const deadlineMs = block.confirmDeadline ? Date.parse(block.confirmDeadline) : NaN;
       const updatedMs = block.updatedAt ? Date.parse(block.updatedAt) : NaN;
@@ -831,18 +999,23 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
       deadlineDate !== null && deadlineClock !== null
         ? `${deadlineDate}, ${deadlineClock}`
         : deadlineClock;
+    // Every pending item states what happened AND what the business can
+    // do. A deadline that was never set is stated as absent — never
+    // invented — and the next action is still the booking itself: open
+    // it to confirm or follow up with the customer.
+    const detail = deadlinePassed
+      ? deadlineLabel
+        ? `Confirmation deadline passed · ${deadlineLabel} — open the booking to confirm it or follow up with the customer.`
+        : `Confirmation deadline passed — open the booking to confirm it or follow up with the customer.`
+      : deadlineLabel
+        ? `Confirm by ${deadlineLabel} — open the booking to confirm it.`
+        : `Awaiting confirmation — no deadline was set. Open the booking to confirm it or follow up with the customer.`;
     events.push({
       id: `pending-${block.id}`,
       section: "at-risk",
       kind: "pending-confirmation",
       title: blockTitle(block, input.showCustomerNames),
-      detail: deadlinePassed
-        ? deadlineLabel
-          ? `Confirmation deadline passed · ${deadlineLabel}`
-          : `Confirmation deadline passed · ${timeLabel(block.startMinutes)}`
-        : deadlineLabel
-          ? `Confirm by ${deadlineLabel}`
-          : `Awaiting confirmation`,
+      detail,
       bookingId: block.id,
       severity: deadlinePassed ? "high" : "medium",
       timeMinutes: block.startMinutes,
@@ -852,12 +1025,18 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
 
   for (const failure of reminderFailures) {
     const block = blocks.find((candidate) => candidate.id === failure.bookingId);
+    const channelWord =
+      failure.channel === "sms"
+        ? "text message"
+        : failure.channel === "email"
+          ? "email"
+          : failure.channel || "message";
     events.push({
       id: `reminder-${failure.id}`,
       section: "at-risk",
       kind: "reminder-failed",
-      title: `Reminder failed — ${failure.channel} ${failure.waveKey}`,
-      detail: `${block ? blockTitle(block, input.showCustomerNames) : "Booking"} · automatic retries exhausted${failure.error ? ` · ${failure.error.slice(0, 120)}` : ""}`,
+      title: `Reminder failed`,
+      detail: `${block ? blockTitle(block, input.showCustomerNames) : "Booking"} · the ${channelWord} reminder could not be sent. Open the booking to follow up.${failure.error ? ` (${failure.error.slice(0, 120)})` : ""}`,
       bookingId: failure.bookingId,
       severity: "medium",
       timeMinutes: block?.startMinutes ?? null,
@@ -866,12 +1045,16 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
   }
 
   for (const block of releasedBlocks.filter((candidate) => !candidate.waitlistEligible)) {
+    const count = block.releasedGroup?.count ?? 1;
     events.push({
       id: `released-${block.id}`,
       section: "at-risk",
       kind: "released-unfilled",
-      title: `Released slot unfilled`,
-      detail: `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} · nobody is waiting for this day`,
+      title: `Slot open again`,
+      detail:
+        count > 1
+          ? `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} · ${count} cancellations released this slot — it can be booked again.`
+          : `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} — the booking was cancelled and the slot can be booked again.`,
       bookingId: block.id,
       severity: "low",
       timeMinutes: block.startMinutes,
@@ -911,7 +1094,7 @@ export function scheduleFeedFromDeckRows(
   const blocks = rows
     .map((row) => blockFromRow(row, timezone, nowMs))
     .filter((block): block is ScheduleBlock => block !== null);
-  const conflicted = dropRefilledReleasedBlocks(markConflicts(blocks));
+  const conflicted = aggregateReleasedBlocks(dropRefilledReleasedBlocks(markConflicts(blocks)));
   const byStaff = new Map<string, ScheduleBlock[]>();
   for (const block of conflicted) {
     const key = block.staffDisplayName ?? "Unassigned";

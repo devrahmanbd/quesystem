@@ -32,6 +32,7 @@ import {
 } from "./decision-deck";
 import { queryAuthoritativeSlots } from "./availability-authority.server";
 import {
+  aggregateReleasedBlocks,
   blockFromRow,
   deriveDayRange,
   deriveWorkline,
@@ -127,7 +128,7 @@ export async function composeTodaySchedule(
         let query = supabase
           .from("bookings")
           .select(
-            "id, customer_name, scheduled_at, status, operation_version, staff_id, service_id, confirm_deadline, updated_at, service:services(name, duration_minutes, buffer_before_min, buffer_after_min), staff:staff_members(display_name)",
+            "id, customer_name, scheduled_at, status, operation_version, staff_id, service_id, confirm_deadline, updated_at, cancel_reason, cancelled_at, service:services(name, duration_minutes, buffer_before_min, buffer_after_min), staff:staff_members(display_name)",
           )
           .eq("company_id", options.companyId)
           .gte("scheduled_at", day.startIso)
@@ -524,13 +525,18 @@ export async function composeTodaySchedule(
         bufferAfterMin: asNumber(service.buffer_after_min),
         confirmDeadline: asString(record.confirm_deadline),
         updatedAt: asString(record.updated_at),
+        cancelReason: asString(record.cancel_reason),
+        cancelledAt: asString(record.cancelled_at),
       },
       tz,
       nowMs,
     );
     if (block) blocks.push(block);
   }
-  const conflicted = dropRefilledReleasedBlocks(markConflicts(blocks));
+  // Released blocks that share one slot aggregate into a single block
+  // (same staff, window, service) — the slot renders once, with the
+  // count, and the drill-down lists every cancellation behind it.
+  const conflicted = aggregateReleasedBlocks(dropRefilledReleasedBlocks(markConflicts(blocks)));
 
   // 5. Waitlist eligibility for released blocks.
   const waiting = waitingRows

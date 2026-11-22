@@ -165,11 +165,7 @@ export function WorkspaceCommandPalette({
           </ul>
         )}
         <p className="workspace-command-palette__hint">
-          <kbd className="workspace-command-palette__kbd">↑↓</kbd> to choose ·{" "}
-          <kbd className="workspace-command-palette__kbd">Enter</kbd> to open ·{" "}
-          <kbd className="workspace-command-palette__kbd">Esc</kbd> to close ·{" "}
-          <kbd className="workspace-command-palette__kbd">⌘K</kbd> /{" "}
-          <kbd className="workspace-command-palette__kbd">Ctrl+K</kbd> to reopen
+          ↑↓ to choose · Enter to open · Esc to close · ⌘K / Ctrl+K to reopen
         </p>
       </div>
     </div>

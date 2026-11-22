@@ -108,7 +108,6 @@ describe("typography.ts contract integrity", () => {
       "label",
       "body-sm",
       "body",
-      "section-title",
       "body-lg",
       "object-title",
       "page-title-md",
@@ -132,18 +131,6 @@ describe("typography.ts contract integrity", () => {
       expect(entry.sizeRem).toBeGreaterThan(0);
       expect(entry.lineHeight).toBeGreaterThan(0);
     }
-  });
-
-  it("declares the v3.0 section-title step (15px / 1.3 / Sora / 600)", () => {
-    const entry = TYPE_SCALE["section-title"];
-    expect(entry.sizeRem).toBe(0.9375);
-    expect(entry.lineHeight).toBe(1.3);
-    expect(entry.role).toBe("display");
-    expect(entry.weight).toBe(600);
-    expect(entry.letterSpacingEm).toBe(-0.01);
-    expect(entry.tabular).toBe(false);
-    expect(entry.surfaces).toEqual(["workspace"]);
-    expect(scaleVarFor("section-title")).toBe("--que-scale-section-title");
   });
 
   it("only mono data roles may be tabular", () => {

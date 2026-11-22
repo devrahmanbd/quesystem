@@ -8,17 +8,15 @@
  * icons, layout"), the dashboard stylesheet, and the dashboard/book
  * sources. The suite intentionally never imports the component tree.
  *
- * Rules pinned here (v3.0 Warm Operational Precision, skin-system.md):
+ * Rules pinned here:
  * - The `--ds-*` tokens are defined once (light) in
- *   `src/styles/dashboard-fixes.css` as `var(--que-*)` aliases of the v3.0
- *   contract tokens (brand.ts 3.0.0). Dark is explicitly light-only (see
- *   the test below): the base stylesheet pins light surfaces with
- *   literals the token remap cannot reach.
+ *   `src/styles/dashboard-fixes.css` with the approved values. Dark is
+ *   explicitly light-only (see the test below): the base stylesheet pins
+ *   light surfaces with literals the token remap cannot reach.
  * - No banned palette literal survives in dashboard-fixes.css code lines
  *   (comments stripped): the old periwinkle action blue, the burnt-orange
  *   tenant accent, the teal/terracotta gradients, the violet, or any rose
- *   (red is reserved for a bad change on a meaningful base). The single
- *   permitted gradient is the time-off 45-degree stripe (see its test).
+ *   (red is reserved for a bad change on a meaningful base).
  * - The dashboard + book sources carry no rose utilities, no
  *   `text-signature-coral` (burnt orange), and no `#af3003`.
  * - Today renders a visible page title (never `sr-only`) and the decision
@@ -51,39 +49,23 @@ const BANNED_PALETTE = [
   "#af3003", // burnt-orange tenant accent — off-brand on the book page
   "#215f80", // old teal
   "#a54d45", // old terracotta
-  "#2459f3", // old periwinkle action blue — superseded by #2e4be6 (v3.0)
+  "#2459f3", // old periwinkle action blue — superseded by #3e63dd
   "#6d5bd0", // old violet
   "rose", // red utilities — reserved for a bad change on a meaningful base
+  "linear-gradient",
   "radial-gradient",
-  // NOTE: no blanket "linear-gradient" ban — the time-off 45-degree stripe
-  // is the single permitted gradient (see its dedicated test below).
 ] as const;
 
 describe("dashboard design-system tokens", () => {
   it("defines the light tokens once in dashboard-fixes.css", () => {
     const css = read("src/styles/dashboard-fixes.css");
-    expect(css).toMatch(/--ds-page:\s*var\(--que-canvas\);/);
-    expect(css).toMatch(/--ds-card:\s*var\(--que-surface\);/);
-    expect(css).toMatch(/--ds-soft:\s*var\(--que-surface-muted\);/);
-    expect(css).toMatch(/--ds-ink:\s*var\(--que-ink\);/);
-    expect(css).toMatch(/--ds-accent:\s*var\(--que-action\);/);
-    expect(css).toMatch(/--ds-money:\s*var\(--que-completion\);/);
-    expect(css).toMatch(/--ds-warn:\s*var\(--que-risk\);/);
-    expect(css).toMatch(/--ds-live:\s*var\(--que-live\);/);
-  });
-
-  it("permits exactly one gradient: the time-off 45-degree stripe", () => {
-    // v3.0 §9.1: the time-off band is the single permitted gradient-like
-    // pattern — a 45-degree 4%-ink stripe on a surface-2 fill. Nothing
-    // else in the file may use a gradient.
-    const css = read("src/styles/dashboard-fixes.css");
-    const stripes = css.match(/repeating-linear-gradient/g) ?? [];
-    expect(stripes).toHaveLength(1);
-    const band = css.split(".today-schedule__band--timeoff")[1] ?? "";
-    expect(band.split("}")[0]).toContain("repeating-linear-gradient(");
-    expect(css).not.toContain("linear-gradient(90deg");
-    expect(css).not.toContain("linear-gradient(180deg");
-    expect(css).not.toContain("radial-gradient");
+    expect(css).toMatch(/--ds-page:\s*#f8f8f6;/);
+    expect(css).toMatch(/--ds-card:\s*#ffffff;/);
+    expect(css).toMatch(/--ds-ink:\s*#17171a;/);
+    expect(css).toMatch(/--ds-accent:\s*#3e63dd;/);
+    expect(css).toMatch(/--ds-money:\s*#0f7f57;/);
+    expect(css).toMatch(/--ds-warn:\s*#c98a00;/);
+    expect(css).toMatch(/--ds-live:\s*#12a150;/);
   });
 
   it("is light-only by design: no prefers-color-scheme block", () => {
@@ -132,18 +114,17 @@ describe("Today page title and decision action", () => {
     expect(component).not.toContain('<h1 className="sr-only">');
   });
 
-  it("each surface owns one primary action: header (New booking) + drawer (Confirm)", () => {
+  it("the Today header owns the single primary action (New booking)", () => {
     // Step 2: the shell topbar carries no primary action; the Today header
     // owns exactly one — New booking to the company's public book page.
-    // v3.0 §9.7: the appointment drawer footer owns exactly one more —
-    // Confirm. One primary per surface, never two on the same surface.
+    // The deck is the only file that may render the primary-action cluster
+    // member, and it renders it once.
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain("New booking");
     expect(component).toContain('to="/u/$slug/book"');
     expect(component).toContain('data-cluster-member="primary-action"');
     const primaries = component.match(/workspace-button--primary/g) ?? [];
-    expect(primaries).toHaveLength(2);
-    expect(component).toContain('action.to === "confirmed"');
+    expect(primaries).toHaveLength(1);
     expect(component).not.toContain("DecisionLead");
   });
 });

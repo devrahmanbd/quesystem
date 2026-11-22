@@ -51,7 +51,7 @@ export function buildDefaultMaintenanceTree(
       padding: { top: 96, right: 24, bottom: 96, left: 24 },
       style: {
         minHeight: "100vh",
-        backgroundColor: "#0b1728",
+        backgroundColor: "#07111f",
         color: "#edf2f0",
         textAlign: "center",
       },

@@ -54,6 +54,7 @@ import { CompanyLocalDateSchema } from "@/lib/availability-contract";
 import {
   companyDayBoundsForDate,
   companyLocalDateString,
+  countDistinctReleasedSlots,
   deriveTopDecision,
   findOverlappingCandidates,
   waitlistWindowTouchesDay,
@@ -96,7 +97,7 @@ export interface OwnerDecisionDeck {
   conflictRows: DecisionRunSheetRow[];
   /** Count of active bookings scheduled on the viewed day in the company timezone — the same set the run sheet shows, so the summary line and the schedule agree. */
   appointmentsCount: number;
-  /** Count of cancelled bookings on the viewed day — the released slots, i.e. the summary line's open opportunities. */
+  /** Count of DISTINCT free slots released by cancellations on the viewed day — the summary line's open opportunities. Several cancelled bookings of one slot count once; a slot a live booking already refilled does not count. */
   releasedCount: number;
   /** The cancelled bookings on the viewed day, chronological and bounded, in the run-sheet row shape — the attention item names these. */
   cancelledRows: DecisionRunSheetRow[];
@@ -291,15 +292,19 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     const nowIso = now.toISOString();
 
     // 3. Primary counts: pending on the viewed day (+ oldest pending
-    //    stamp), active bookings on the viewed day, cancelled bookings on
-    //    the viewed day, and whether the company has any booking at all.
-    //    These are the deck's authority — if they fail, the whole deck
-    //    degrades. The appointments count is day-scoped, not "from now
-    //    onward": it counts the same active bookings the run sheet shows,
-    //    including bookings earlier in the day (they render as past/done,
-    //    they do not vanish), so the summary line and the schedule are the
-    //    same number. hasAnyBookings distinguishes a new business (guided
-    //    setup) from an empty day.
+    //    stamp), active bookings on the viewed day, DISTINCT free slots
+    //    released by cancellations on the viewed day, and whether the
+    //    company has any booking at all. These are the deck's authority —
+    //    if they fail, the whole deck degrades. The appointments count is
+    //    day-scoped, not "from now onward": it counts the same active
+    //    bookings the run sheet shows, including bookings earlier in the
+    //    day (they render as past/done, they do not vanish), so the
+    //    summary line and the schedule are the same number. The released
+    //    count is distinct slots, not cancelled rows: several cancelled
+    //    bookings of one slot count once, and a slot a live booking
+    //    already refilled does not count — so the summary line agrees
+    //    with the schedule's aggregated released blocks. hasAnyBookings
+    //    distinguishes a new business (guided setup) from an empty day.
     let awaitingCount = 0;
     let oldestPendingAt: string | null = null;
     let appointmentsCount = 0;
@@ -314,7 +319,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             pendingResult,
             oldestPendingResult,
             appointmentsResult,
-            releasedResult,
+            releasedRowsResult,
+            liveRowsResult,
             anyBookingsResult,
           ] = await Promise.all([
             context.supabase
@@ -343,11 +349,20 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               .in("status", DECISION_ACTIVE_STATUSES),
             context.supabase
               .from("bookings")
-              .select("id", { count: "exact", head: true })
+              .select("scheduled_at, staff_id, service:services(duration_minutes)")
               .eq("company_id", companyId as string)
               .eq("status", "cancelled")
               .gte("scheduled_at", day.startIso)
-              .lt("scheduled_at", day.endIso),
+              .lt("scheduled_at", day.endIso)
+              .limit(200),
+            context.supabase
+              .from("bookings")
+              .select("scheduled_at, staff_id, service:services(duration_minutes)")
+              .eq("company_id", companyId as string)
+              .gte("scheduled_at", day.startIso)
+              .lt("scheduled_at", day.endIso)
+              .in("status", DECISION_ACTIVE_STATUSES)
+              .limit(200),
             context.supabase
               .from("bookings")
               .select("id", { count: "exact", head: true })
@@ -357,7 +372,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           if (pendingResult.error) throw pendingResult.error;
           if (oldestPendingResult.error) throw oldestPendingResult.error;
           if (appointmentsResult.error) throw appointmentsResult.error;
-          if (releasedResult.error) throw releasedResult.error;
+          if (releasedRowsResult.error) throw releasedRowsResult.error;
+          if (liveRowsResult.error) throw liveRowsResult.error;
           if (anyBookingsResult.error) throw anyBookingsResult.error;
           awaitingCount = pendingResult.count ?? 0;
           oldestPendingAt =
@@ -365,7 +381,32 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               ? oldestPendingResult.data.updated_at
               : null;
           appointmentsCount = appointmentsResult.count ?? 0;
-          releasedCount = releasedResult.count ?? 0;
+          const shapeSlotRow = (row: Record<string, unknown>) => {
+            const service = row.service as { duration_minutes?: number | null } | null;
+            return {
+              scheduledAt:
+                typeof row.scheduled_at === "string" ? row.scheduled_at : "",
+              durationMinutes:
+                typeof service?.duration_minutes === "number"
+                  ? (service.duration_minutes as number)
+                  : null,
+              staffKey:
+                typeof row.staff_id === "string" ? (row.staff_id as string) : null,
+            };
+          };
+          const cancelledSlots = (Array.isArray(releasedRowsResult.data)
+            ? releasedRowsResult.data
+            : []
+          )
+            .map((row) => shapeSlotRow(row as Record<string, unknown>))
+            .filter((row) => row.scheduledAt.length > 0);
+          const liveSlots = (Array.isArray(liveRowsResult.data)
+            ? liveRowsResult.data
+            : []
+          )
+            .map((row) => shapeSlotRow(row as Record<string, unknown>))
+            .filter((row) => row.scheduledAt.length > 0);
+          releasedCount = countDistinctReleasedSlots(cancelledSlots, liveSlots);
           hasAnyBookings = (anyBookingsResult.count ?? 0) > 0;
           return {
             awaitingCount,

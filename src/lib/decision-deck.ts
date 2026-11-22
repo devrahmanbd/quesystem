@@ -44,11 +44,12 @@
  *      fourth priority and any payment item without a source.
  *
  *   4. "Open opportunities" means released slots: cancelled bookings on the
- *      viewed day. A cancelled booking releases its slot (Book → Confirm →
- *      Remind → Attend, or Decline/cancel → Release slot → Offer to
- *      waitlist → Refill), so the count is the number of slots that opened
- *      up and can still be recovered. It is never an availability estimate
- *      and never counts a slot twice.
+ *      viewed day, counted as DISTINCT free slots. Several cancelled
+ *      bookings of the same slot (same staff, same time, same service)
+ *      are one open slot, not several — the count is the number of
+ *      distinct slots that opened up and can still be recovered. A slot
+ *      a live booking has already refilled is not open. It is never an
+ *      availability estimate and never counts a slot twice.
  *
  *   5. The waitlist item names a real waiting entry and its preferred
  *      window. There is no owner-side "offer to waitlist" action in the
@@ -299,13 +300,121 @@ function formatPreferredWindow(row: WaitlistWaitingRow): string | null {
 }
 
 function releasedDetail(rows: DecisionRunSheetRow[], count: number): string {
-  const named = rows.slice(0, 3).map((row) => {
-    const name = row.customerName || "Customer booking";
-    return `${name} ${formatWhen(row.scheduledAt).time}`;
+  const groups = groupReleasedRows(rows);
+  const shown = groups.slice(0, 3).map((group) => {
+    const time = formatWhen(group.scheduledAt).time;
+    if (group.rows.length === 1) {
+      const name = group.rows[0]?.customerName || "Customer booking";
+      return `${time} · ${name} cancelled`;
+    }
+    return `${time} · ${group.rows.length} cancellations`;
   });
-  const extra = count - named.length;
-  const list = named.join(", ") + (extra > 0 ? ` and ${extra} more` : "");
-  return `${list} cancelled — ${count === 1 ? "the slot is" : "their slots are"} open again.`;
+  const extraSlots = Math.max(0, count - groups.length);
+  const parts = [...shown];
+  if (extraSlots > 0) {
+    parts.push(`and ${extraSlots} more slot${extraSlots === 1 ? "" : "s"}`);
+  }
+  const list = parts.join("; ");
+  return `${list} — ${count === 1 ? "the slot is" : "the slots are"} open again.`;
+}
+
+/**
+ * Groups cancelled rows by the slot they released (staff + start +
+ * duration). Several cancellations of one slot form one group; a lone
+ * cancellation is a group of one. Pure.
+ */
+export function groupReleasedRows(
+  rows: DecisionRunSheetRow[],
+): { staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }[] {
+  const groups = new Map<string, { staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }>();
+  for (const row of rows) {
+    const key = [
+      row.staffDisplayName ?? "",
+      row.scheduledAt,
+      typeof row.durationMinutes === "number" ? row.durationMinutes : 30,
+    ].join("|");
+    const group = groups.get(key);
+    if (group) {
+      group.rows.push(row);
+    } else {
+      groups.set(key, {
+        staffDisplayName: row.staffDisplayName,
+        scheduledAt: row.scheduledAt,
+        durationMinutes: row.durationMinutes,
+        rows: [row],
+      });
+    }
+  }
+  return [...groups.values()].sort((a, b) => {
+    const ta = Date.parse(a.scheduledAt);
+    const tb = Date.parse(b.scheduledAt);
+    if (ta !== tb) return ta - tb;
+    return (a.staffDisplayName ?? "").localeCompare(b.staffDisplayName ?? "");
+  });
+}
+
+/**
+ * Distinct free slots among cancelled bookings: the number of bookable
+ * slots that opened up, not the number of cancelled rows. A cancelled
+ * booking whose window a live booking on the same staff already
+ * occupies is refilled — it is not open. Pure: instants compare as
+ * absolute time, so no timezone math is needed. A cancelled row with no
+ * staff or no duration falls back to the 30-minute default window and
+ * still groups with an identical row.
+ */
+export function countDistinctReleasedSlots(
+  cancelled: {
+    scheduledAt: string;
+    durationMinutes: number | null;
+    staffKey: string | null;
+  }[],
+  live: {
+    scheduledAt: string;
+    durationMinutes: number | null;
+    staffKey: string | null;
+  }[],
+): number {
+  const windowOf = (row: {
+    scheduledAt: string;
+    durationMinutes: number | null;
+  }): { start: number; end: number } | null => {
+    const start = Date.parse(row.scheduledAt);
+    if (!Number.isFinite(start)) return null;
+    const duration =
+      typeof row.durationMinutes === "number" && row.durationMinutes > 0
+        ? row.durationMinutes
+        : 30;
+    return { start, end: start + duration * 60_000 };
+  };
+  const liveWindows = live
+    .map((row) => ({ staffKey: row.staffKey, window: windowOf(row) }))
+    .filter(
+      (entry): entry is { staffKey: string; window: { start: number; end: number } } =>
+        typeof entry.staffKey === "string" &&
+        entry.staffKey.length > 0 &&
+        entry.window !== null,
+    );
+  const keys = new Set<string>();
+  for (const row of cancelled) {
+    const window = windowOf(row);
+    if (!window) continue;
+    const staffKey = typeof row.staffKey === "string" ? row.staffKey : "";
+    const refilled = liveWindows.some(
+      (liveEntry) =>
+        liveEntry.staffKey === staffKey &&
+        liveEntry.window.start < window.end &&
+        window.start < liveEntry.window.end,
+    );
+    if (refilled) continue;
+    keys.add(
+      [
+        staffKey,
+        row.scheduledAt,
+        typeof row.durationMinutes === "number" ? row.durationMinutes : 30,
+      ].join("|"),
+    );
+  }
+  return keys.size;
 }
 
 function waitlistDetail(rows: WaitlistWaitingRow[], count: number): string {

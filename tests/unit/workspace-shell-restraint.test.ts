@@ -84,28 +84,14 @@ describe("shell restraint (F4)", () => {
     expect(table).not.toContain("/dashboard/profile");
   });
 
-  it("renders staged capabilities only in a separate, labelled section", () => {
+  it("keeps staged capabilities out of the daily rail", () => {
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
-    expect(sidebar).toContain("workspace-sidebar-v2__group--staged");
-    expect(sidebar).toContain("Staged");
-    expect(sidebar).toContain("Not yet live");
-    // The "Staged" tag is a Tailwind-styled pill, not a stylesheet class:
-    // the staged label, note, and tag carry no styles.css rules, so they
-    // are styled inline and nothing is added to the monolithic stylesheet.
-    // The visible tag text and its pill treatment must still be present.
-    expect(sidebar).toContain("rounded-full border");
-    // The tag text itself is covered by the "Staged" assertion above; the
-    // pill treatment is what this line pins.
-    // Long staged labels must not push the pill out of the rail: the label
-    // truncates and the pill keeps its width.
-    expect(sidebar).toContain("min-w-0 truncate");
-    expect(sidebar).toContain("shrink-0");
-    // The staged section is owner-only: the shell gates it on isManager.
-    expect(teamShell).toContain("visibleStagedLinks");
-    expect(teamShell).toContain("isManager");
-    expect(teamShell).toContain('to: "/dashboard/communications"');
-    expect(teamShell).toContain('to: "/dashboard/agent"');
-    expect(teamShell).toContain('to: "/dashboard/mcp"');
+    // No staged section in the rail: capability discovery lives in the
+    // command palette, not in daily navigation. The sidebar takes no
+    // staged prop and renders no staged section or preview copy.
+    expect(sidebar).not.toContain("workspace-sidebar-v2__group--staged");
+    expect(sidebar).not.toContain("stagedLinks");
+    expect(sidebar).not.toContain("Not yet live");
     // And staged entries never enter the daily link table.
     const table = teamShell.slice(
       teamShell.indexOf("const teamLinks: TeamLink[]"),
@@ -114,6 +100,16 @@ describe("shell restraint (F4)", () => {
     expect(table).not.toContain("/dashboard/communications");
     expect(table).not.toContain("/dashboard/agent");
     expect(table).not.toContain("/dashboard/mcp");
+    // The staged destinations still exist as guard-registered routes and
+    // stay discoverable through the command palette, owner-only, with
+    // their marker — discovery, not daily nav.
+    expect(teamShell).toContain("visibleStagedLinks");
+    expect(teamShell).toContain("isManager");
+    expect(teamShell).toContain('to: "/dashboard/communications"');
+    expect(teamShell).toContain('to: "/dashboard/agent"');
+    expect(teamShell).toContain('to: "/dashboard/mcp"');
+    const palette = read("src/components/workspace-command-palette.tsx");
+    expect(palette).toContain("Staged");
   });
 });
 

@@ -88,6 +88,7 @@ import {
   addCompanyDays,
   buildAttentionItems,
   buildDaySummary,
+  companyLocalDateString,
   drawerActionsFor,
   formatCompanyDay,
   formatCompanyWhen,
@@ -111,6 +112,8 @@ import {
 import { TodaySchedule, Workline } from "@/components/today-schedule";
 import {
   scheduleFeedFromDeckRows,
+  minutesInTimezone,
+  minutesToClock,
   type ScheduleBlock,
   type ScheduleFeed,
 } from "@/lib/today-schedule";
@@ -537,6 +540,146 @@ function RunSheet({
 }
 
 /**
+ * Released-slot drawer — the drill-down for an aggregated released slot.
+ * One slot, the number of cancellations behind it, and every underlying
+ * cancellation with its name, reference, cancellation time, and recorded
+ * reason. The reasons are audit text shown in the detail only, never as
+ * labels on the schedule. The slot's booking action carries the staff,
+ * day, and time into the public book flow. A group is not a booking: no
+ * lifecycle actions, no history query.
+ */
+function ReleasedSlotDrawer({
+  block,
+  companySlug,
+  companyTimezone,
+  onClose,
+}: {
+  block: ScheduleBlock;
+  companySlug: string | null;
+  companyTimezone: string | null;
+  onClose: () => void;
+}) {
+  const group = block.releasedGroup;
+  if (!group) return null;
+  const companyWhen = companyTimezone
+    ? formatCompanyWhen(block.startIso, companyTimezone)
+    : null;
+  const when = companyWhen ?? formatWhen(block.startIso);
+  const endMinutes = minutesInTimezone(block.endIso, companyTimezone ?? "UTC");
+  const startMinutes = minutesInTimezone(block.startIso, companyTimezone ?? "UTC");
+  const timeRange =
+    startMinutes !== null && endMinutes !== null
+      ? `${minutesToClock(startMinutes)}–${minutesToClock(endMinutes)}`
+      : when.time;
+  const viewedDay = companyLocalDateString(
+    companyTimezone,
+    new Date(block.startIso),
+  );
+  const bookHref =
+    companySlug && block.staffId
+      ? `/u/${companySlug}/book?staff=${block.staffId}&date=${viewedDay}&slot=${encodeURIComponent(block.startIso)}`
+      : null;
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent
+        side="right"
+        className="workspace-appointment-drawer w-[min(28rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
+      >
+        <SheetHeader className="text-left">
+          <SheetTitle className="workspace-appointment-drawer__title">
+            Released slot
+          </SheetTitle>
+          <SheetDescription className="workspace-appointment-drawer__ref">
+            {when.day} · {timeRange}
+            {block.serviceName ? ` · ${block.serviceName}` : ""}
+            {block.staffDisplayName ? ` with ${block.staffDisplayName}` : ""}
+          </SheetDescription>
+        </SheetHeader>
+
+        <dl className="workspace-appointment-drawer__details">
+          <div>
+            <dt>Time</dt>
+            <dd>
+              {when.day} at {timeRange}
+            </dd>
+          </div>
+          <div>
+            <dt>Service</dt>
+            <dd>{block.serviceName ?? "Not recorded"}</dd>
+          </div>
+          <div>
+            <dt>Staff</dt>
+            <dd>{block.staffDisplayName ?? "Not assigned"}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>
+              <span className="workspace-status workspace-status--muted">Released</span>
+            </dd>
+          </div>
+        </dl>
+
+        <section
+          className="workspace-appointment-drawer__history"
+          aria-label="Cancellations behind this slot"
+        >
+          <h3 className="workspace-appointment-drawer__history-title">
+            {group.count} cancellation{group.count === 1 ? "" : "s"}
+          </h3>
+          <ul className="workspace-appointment-drawer__history-list">
+            {group.releases.map((entry) => {
+              const cancelledWhen = entry.cancelledAt
+                ? companyTimezone
+                  ? formatCompanyWhen(entry.cancelledAt, companyTimezone)
+                  : formatWhen(entry.cancelledAt)
+                : null;
+              return (
+                <li key={entry.id}>
+                  <span className="workspace-appointment-drawer__history-time">
+                    {entry.reference}
+                  </span>{" "}
+                  {entry.customerName || "Customer booking"}
+                  {cancelledWhen ? ` · cancelled ${cancelledWhen.day} at ${cancelledWhen.time}` : ""}
+                  {entry.cancelReason ? (
+                    <>
+                      <br />
+                      <span className="text-[var(--que-ink-muted)]">
+                        Reason: {entry.cancelReason}
+                      </span>
+                    </>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <div className="workspace-appointment-drawer__actions">
+          {bookHref ? (
+            <a href={bookHref} className="workspace-button workspace-button--secondary">
+              Book this time
+            </a>
+          ) : null}
+        </div>
+
+        <div className="workspace-appointment-drawer__footer">
+          <SheetClose asChild>
+            <button type="button" className="workspace-button workspace-button--secondary">
+              Close
+            </button>
+          </SheetClose>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/**
  * Appointment detail drawer — plan section 4: selecting an appointment
  * opens its detail view without losing schedule context. A Radix Sheet
  * slides over the schedule (Escape, backdrop click, and the Close controls
@@ -551,9 +694,17 @@ function RunSheet({
  * and closes the drawer, so the schedule behind shows the actual
  * resulting state. Failures toast and leave the drawer open — never a
  * silent failure, never a fake success.
+ *
+ * A released slot that several cancellations share opens as a group view
+ * instead (`releasedGroup`): one slot, the count, and every underlying
+ * cancellation with its recorded reason — plus the booking action for
+ * that time. A group is not a booking, so it carries no lifecycle
+ * actions and no history query.
  */
 export function AppointmentDetailDrawer({
   row,
+  releasedGroup,
+  companySlug,
   canCancel,
   permissionsLoaded,
   isLocalVisualFixture,
@@ -562,13 +713,18 @@ export function AppointmentDetailDrawer({
   onMutated,
 }: {
   row: DecisionRunSheetRow | null;
+  /** An aggregated released slot (several cancellations, one slot). */
+  releasedGroup?: ScheduleBlock | null;
+  /** Public book-page slug, for the group view's booking action. */
+  companySlug?: string | null;
   /** The operator holds bookings.cancel (the bookings page rule). */
   canCancel: boolean;
   /** Permissions finished loading — the cancel gate is decided, not pending. */
   permissionsLoaded: boolean;
   isLocalVisualFixture: boolean;
   /** Company timezone: when present the drawer renders company-local
-   *  times (the schedule axis's clock) with the zone labelled (D2). */
+   *  times (the schedule axis's clock). Times are the business's local
+   *  time; the zone code itself is never printed. */
   companyTimezone?: string | null;
   onClose: () => void;
   /** Called after a successful action so the caller refreshes the deck. */
@@ -672,16 +828,27 @@ export function AppointmentDetailDrawer({
     cancelOperationIdRef.current = null;
   }, [row?.id]);
 
+  if (releasedGroup) {
+    return (
+      <ReleasedSlotDrawer
+        block={releasedGroup}
+        companySlug={companySlug ?? null}
+        companyTimezone={companyTimezone ?? null}
+        onClose={onClose}
+      />
+    );
+  }
+
   if (!row) return null;
 
   // Company-local when the caller's timezone is known (D2): the drawer
-  // must agree with the schedule axis, labelled with the zone. Without
-  // it, the established viewer-local display stands.
+  // must agree with the schedule axis. Times are the business's local
+  // time; the zone code itself is never printed. Without a timezone,
+  // the established viewer-local display stands.
   const companyWhen = companyTimezone
     ? formatCompanyWhen(row.scheduledAt, companyTimezone)
     : null;
   const when = companyWhen ?? formatWhen(row.scheduledAt);
-  const whenTimezone = companyWhen?.timezone ?? null;
   const statusLabel =
     RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ?? row.status;
   const statusTone =
@@ -731,8 +898,7 @@ export function AppointmentDetailDrawer({
     >
       <SheetContent
         side="right"
-        overlayClassName="workspace-appointment-drawer__overlay"
-        className="workspace-appointment-drawer w-[min(30rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
+        className="workspace-appointment-drawer w-[min(28rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
       >
         <SheetHeader className="text-left">
           <SheetTitle className="workspace-appointment-drawer__title">
@@ -740,7 +906,6 @@ export function AppointmentDetailDrawer({
           </SheetTitle>
           <SheetDescription className="workspace-appointment-drawer__ref">
             {shortBookingReference(row.id)} · {when.day} at {when.time}
-            {whenTimezone ? ` · ${whenTimezone}` : ""}
           </SheetDescription>
         </SheetHeader>
 
@@ -749,7 +914,6 @@ export function AppointmentDetailDrawer({
             <dt>Time</dt>
             <dd>
               {when.day} at {when.time}
-              {whenTimezone ? ` · ${whenTimezone}` : ""}
             </dd>
           </div>
           <div>
@@ -772,13 +936,28 @@ export function AppointmentDetailDrawer({
           </div>
         </dl>
 
-        <DrawerHistory
-          bookingId={row.id}
-          isLocalVisualFixture={isLocalVisualFixture}
-          companyTimezone={companyTimezone ?? null}
-        />
-
         <div className="workspace-appointment-drawer__actions">
+          {transitionActions.map((action) => (
+            <button
+              key={action.to}
+              type="button"
+              onClick={() => requestTransition(action.to)}
+              disabled={mutationsBusy}
+              className="workspace-button workspace-button--secondary"
+            >
+              {transitionMutation.isPending ? "Saving…" : action.label}
+            </button>
+          ))}
+          {hasCancelAction && !showCancelForm && (
+            <button
+              type="button"
+              onClick={requestCancelForm}
+              disabled={mutationsBusy}
+              className="workspace-cancel-button"
+            >
+              Cancel booking
+            </button>
+          )}
           {showCancelForm && (
             <div className="workspace-appointment-drawer__cancel">
               <p className="workspace-appointment-drawer__cancel-title">
@@ -849,34 +1028,15 @@ export function AppointmentDetailDrawer({
             )}
         </div>
 
+        <DrawerHistory
+          bookingId={row.id}
+          isLocalVisualFixture={isLocalVisualFixture}
+          companyTimezone={companyTimezone ?? null}
+        />
+
         <div className="workspace-appointment-drawer__footer">
-          {transitionActions.map((action) => (
-            <button
-              key={action.to}
-              type="button"
-              onClick={() => requestTransition(action.to)}
-              disabled={mutationsBusy}
-              className={
-                action.to === "confirmed"
-                  ? "workspace-button workspace-button--primary"
-                  : "workspace-button workspace-button--secondary"
-              }
-            >
-              {transitionMutation.isPending ? "Saving…" : action.label}
-            </button>
-          ))}
-          {hasCancelAction && !showCancelForm && (
-            <button
-              type="button"
-              onClick={requestCancelForm}
-              disabled={mutationsBusy}
-              className="workspace-cancel-button"
-            >
-              Cancel booking
-            </button>
-          )}
           <SheetClose asChild>
-            <button type="button" className="workspace-button workspace-button--ghost">
+            <button type="button" className="workspace-button workspace-button--secondary">
               Close
             </button>
           </SheetClose>
@@ -924,7 +1084,7 @@ function DrawerHistory({
       aria-label="Booking history"
     >
       <h3 className="workspace-appointment-drawer__history-title">
-        History{companyTimezone ? ` · Times in ${companyTimezone}` : ""}
+        History
       </h3>
       {isLoading && (
         <p className="workspace-appointment-drawer__history-empty">Loading history…</p>
@@ -952,16 +1112,7 @@ function DrawerHistory({
                 event.nextStatus as keyof typeof RUN_SHEET_STATUS_LABELS
               ] ?? event.nextStatus;
             return (
-              <li
-                key={event.id}
-                className={
-                  event.nextStatus === "confirmed"
-                    ? "workspace-appointment-drawer__history-item--confirmed"
-                    : event.nextStatus === "cancelled"
-                      ? "workspace-appointment-drawer__history-item--cancelled"
-                      : undefined
-                }
-              >
+              <li key={event.id}>
                 <span className="workspace-appointment-drawer__history-time">
                   {when.day} {when.time}
                 </span>{" "}
@@ -977,14 +1128,7 @@ function DrawerHistory({
           {data.reminders.map((reminder) => {
             const when = historyWhen(reminder.scheduledAt);
             return (
-              <li
-                key={reminder.id}
-                className={
-                  reminder.status === "failed"
-                    ? "workspace-appointment-drawer__history-item--failed"
-                    : undefined
-                }
-              >
+              <li key={reminder.id}>
                 <span className="workspace-appointment-drawer__history-time">
                   {when.day} {when.time}
                 </span>{" "}
@@ -1052,6 +1196,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedRow, setSelectedRow] = useState<DecisionRunSheetRow | null>(null);
+  const [selectedReleasedGroup, setSelectedReleasedGroup] = useState<ScheduleBlock | null>(null);
   const queryClient = useQueryClient();
   const { has: hasPermission, loading: permissionsLoading } = usePermissions();
   // The drawer cancel gate mirrors the bookings page: bookings.cancel,
@@ -1098,6 +1243,14 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   }, [isLocalVisualFixture, deck]);
   const schedule = isLocalVisualFixture ? fixtureSchedule : scheduleData;
   const openScheduleBlock = (block: ScheduleBlock) => {
+    // An aggregated released slot opens the group drill-down, not a
+    // booking detail: the synthetic group id is not a booking.
+    if (block.releasedGroup) {
+      setSelectedReleasedGroup(block);
+      setSelectedRow(null);
+      return;
+    }
+    setSelectedReleasedGroup(null);
     setSelectedRow({
       id: block.id,
       customerName: block.customerName,
@@ -1244,11 +1397,16 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
 
       <AppointmentDetailDrawer
         row={selectedRow}
+        releasedGroup={selectedReleasedGroup}
+        companySlug={deck?.companySlug ?? null}
         canCancel={canCancelDrawerBooking}
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={isLocalVisualFixture}
         companyTimezone={deck?.companyTimezone ?? null}
-        onClose={() => setSelectedRow(null)}
+        onClose={() => {
+          setSelectedRow(null);
+          setSelectedReleasedGroup(null);
+        }}
         onMutated={() => {
           void queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] });
           void queryClient.invalidateQueries({ queryKey: [TODAY_SCHEDULE_QUERY_KEY] });

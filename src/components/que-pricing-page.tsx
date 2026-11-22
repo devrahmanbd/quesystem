@@ -401,7 +401,7 @@ export function QuePricingPage() {
             <div className="que-pricing-page__visual-frame">
               <img
                 src="/marketing/que-product-schedule.png"
-                alt="Placeholder: Multi-column practitioner and room schedule in QUE showing real-time working windows, buffer intervals, and live client booking statuses. Dark mode UI in mineral night (#0b1728) with electric signal lime (#d2ff3f) highlights, 16:9 aspect ratio."
+                alt="Placeholder: Multi-column practitioner and room schedule in QUE showing real-time working windows, buffer intervals, and live client booking statuses. Dark mode UI in mineral night (#07111f) with electric signal lime (#d2ff3f) highlights, 16:9 aspect ratio."
               />
               <p className="que-pricing-page__visual-caption">
                 QUE — the operational surface you are planning around.

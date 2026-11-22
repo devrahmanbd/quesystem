@@ -5,13 +5,18 @@
  * staff lanes, time-scaled appointment blocks, free capacity from the
  * availability authority, non-bookable gaps, closed bands, time-off spans,
  * released slots, and a current-time indicator. The Workline beside it is
- * NOW / NEXT / AT RISK — connected events derived from the same rows the
- * schedule renders, each opening the appointment detail drawer.
+ * In progress / Coming up / Needs attention — connected events derived
+ * from the same rows the schedule renders, each opening the appointment
+ * detail drawer. A booking appears in exactly one Workline section, and
+ * empty sections are omitted entirely.
  *
  * The component renders data only. It never invents a slot, a state, or a
  * count: empty lanes, unknown capacity, and failed loads all have their
  * own honest surfaces. Times render in JetBrains Mono; state is never
- * colour alone — every block and event carries a text label.
+ * colour alone — every block and event carries a text label. Available
+ * time is quiet inventory, not a coloured wash: open intervals carry no
+ * border and no background until hovered or focused, when they offer the
+ * booking action.
  *
  * @module src/components/today-schedule
  */
@@ -67,12 +72,24 @@ function useNowMinutes(timezone: string | null, enabled: boolean): number | null
 }
 
 function blockAriaLabel(block: ScheduleBlock, showCustomerNames: boolean): string {
+  const when = `${minutesToClock(block.startMinutes)} to ${minutesToClock(block.endMinutes)}`;
+  if (block.releasedGroup) {
+    return `Released slot, ${block.serviceName ?? "Appointment"}, ${when}, ${block.releasedGroup.count} cancellations`;
+  }
   const who = showCustomerNames ? block.customerName || "Customer booking" : "Customer booking";
   const status = RUN_SHEET_STATUS_LABELS[block.status] ?? block.status;
-  const when = `${minutesToClock(block.startMinutes)} to ${minutesToClock(block.endMinutes)}`;
   return `${who}, ${block.serviceName ?? "Appointment"}, ${when}, ${status}${block.isConflict ? ", overlapping" : ""}${block.isReleased ? ", released slot" : ""}`;
 }
 
+/**
+ * One appointment block. The internal hierarchy is fixed at every height:
+ * time, name, one status line — the status line ALWAYS renders, including
+ * on 30-minute blocks. The compact treatment tightens padding and keeps
+ * the name to one line; it never hides the only status text (the old
+ * compact rule did exactly that, so a 30-minute released block showed no
+ * status at all). A grouped released slot names the slot, not one
+ * customer, and states how many cancellations released it.
+ */
 function ScheduleBlockButton({
   block,
   rangeStart,
@@ -97,12 +114,15 @@ function ScheduleBlockButton({
   );
   const statusLabel = RUN_SHEET_STATUS_LABELS[block.status] ?? block.status;
   const compact = (block.durationMinutes ?? 30) < 45;
+  const isGroup = block.releasedGroup !== null && block.releasedGroup !== undefined;
+  const groupCount = block.releasedGroup?.count ?? 0;
   const className = [
     "today-schedule__block",
     `today-schedule__block--${block.status}`,
     block.isConflict ? "today-schedule__block--conflict" : "",
     block.isPast ? "today-schedule__block--past" : "",
     block.isReleased ? "today-schedule__block--released" : "",
+    isGroup ? "today-schedule__block--released-group" : "",
     compact ? "today-schedule__block--compact" : "",
   ]
     .filter(Boolean)
@@ -120,6 +140,14 @@ function ScheduleBlockButton({
           right: "auto",
         }
       : { top: `${topPct}%`, height: `${heightPct}%` };
+  const name = isGroup
+    ? "Released slot"
+    : showCustomerNames
+      ? block.customerName || "Customer booking"
+      : "Customer booking";
+  const statusLine = isGroup
+    ? `Released · ${block.serviceName ?? "Appointment"} · ${groupCount} cancellations`
+    : `${block.isReleased ? "Released" : statusLabel}${block.serviceName ? ` · ${block.serviceName}` : ""}${block.isConflict ? " · Overlap" : ""}${block.isReleased && block.waitlistEligible ? " · Waitlist waiting" : ""}`;
   return (
     <button
       type="button"
@@ -131,29 +159,8 @@ function ScheduleBlockButton({
       <span className="today-schedule__block-time">
         {minutesToClock(block.startMinutes)}–{minutesToClock(block.endMinutes)}
       </span>
-      <span className="today-schedule__block-name">
-        {showCustomerNames ? block.customerName || "Customer booking" : "Customer booking"}
-      </span>
-      {(block.durationMinutes ?? 30) >= 60 && block.isConflict && (
-        <span className="today-schedule__block-tag today-schedule__block-tag--conflict">
-          Conflict
-        </span>
-      )}
-      {(block.durationMinutes ?? 30) >= 60 && block.isReleased && (
-        <span className="today-schedule__block-tag today-schedule__block-tag--released">
-          Released
-        </span>
-      )}
-      <span className="today-schedule__block-meta">
-        <span
-          className={`today-schedule__block-state today-schedule__block-state--${block.isReleased ? "released" : block.status}`}
-        >
-          {block.isReleased ? "Released" : statusLabel}
-        </span>
-        {block.serviceName ? ` · ${block.serviceName}` : ""}
-        {block.isConflict ? " · Overlap" : ""}
-        {block.isReleased && block.waitlistEligible ? " · Waitlist waiting" : ""}
-      </span>
+      <span className="today-schedule__block-name">{name}</span>
+      <span className="today-schedule__block-meta">{statusLine}</span>
     </button>
   );
 }
@@ -310,7 +317,11 @@ function LaneColumn({
           interval.startMinutes,
           timezone,
         );
-        const tallEnough = interval.endMinutes - interval.startMinutes >= 45;
+        // Open time is quiet inventory: the interval itself carries no
+        // border and no wash (see the stylesheet) — only a short label on
+        // intervals long enough to read, and the booking action on hover
+        // or focus. Short gaps stay unlabelled rather than shouting.
+        const tallEnough = interval.endMinutes - interval.startMinutes >= 60;
         const bookHref =
           companySlug && slotIso
             ? `/u/${companySlug}/book?staff=${lane.staffId}&date=${viewedDay}&slot=${encodeURIComponent(slotIso)}`
@@ -318,12 +329,13 @@ function LaneColumn({
         const inner = (
           <>
             {tallEnough && (
-              <>
-                <span className="today-schedule__free-label">Open</span>{" "}
-                <span className="today-schedule__free-time">
-                  {minutesToClock(interval.startMinutes)}–{minutesToClock(interval.endMinutes)}
+              <span className="today-schedule__free-label">
+                Open{" "}
+                <span className="today-schedule__mono">
+                  {minutesToClock(interval.startMinutes)}–
+                  {minutesToClock(interval.endMinutes)}
                 </span>
-              </>
+              </span>
             )}
           </>
         );
@@ -430,31 +442,31 @@ function EmptyDayContext({
       {upcoming ? (
         <p>
           Next booking:{" "}
+          {showCustomerNames ? upcoming.customerName || "Customer booking" : "Customer booking"}
+          {upcoming.serviceName ? ` · ${upcoming.serviceName}` : ""}
+          {upcoming.staffDisplayName ? ` with ${upcoming.staffDisplayName}` : ""} ·{" "}
+          {formatCompanyDay(
+            feed.companyTimezone,
+            companyLocalDateString(feed.companyTimezone, new Date(upcoming.scheduledAt)),
+          )}{" "}
+          at{" "}
           <span className="today-schedule__mono">
-            {showCustomerNames ? upcoming.customerName || "Customer booking" : "Customer booking"}
-            {upcoming.serviceName ? ` · ${upcoming.serviceName}` : ""}
-            {upcoming.staffDisplayName ? ` with ${upcoming.staffDisplayName}` : ""} ·{" "}
-            {formatCompanyDay(
-              feed.companyTimezone,
-              companyLocalDateString(feed.companyTimezone, new Date(upcoming.scheduledAt)),
-            )}{" "}
-            at{" "}
             {minutesToClock(
               minutesInTimezone(upcoming.scheduledAt, feed.companyTimezone ?? "UTC") ?? 0,
             )}
-            {upcoming.status === "pending" ? " · needs confirmation" : ""}
           </span>
+          {upcoming.status === "pending" ? " · needs confirmation" : ""}
         </p>
       ) : (
         nextConfirmedAt && (
           <p>
             Next confirmed booking:{" "}
+            {formatCompanyDay(
+              feed.companyTimezone,
+              companyLocalDateString(feed.companyTimezone, new Date(nextConfirmedAt)),
+            )}{" "}
+            at{" "}
             <span className="today-schedule__mono">
-              {formatCompanyDay(
-                feed.companyTimezone,
-                companyLocalDateString(feed.companyTimezone, new Date(nextConfirmedAt)),
-              )}{" "}
-              at{" "}
               {minutesToClock(
                 minutesInTimezone(nextConfirmedAt, feed.companyTimezone ?? "UTC") ?? 0,
               )}
@@ -465,15 +477,13 @@ function EmptyDayContext({
       {workingDay && (
         <p>
           Next working day:{" "}
-          <span className="today-schedule__mono">
-            {formatCompanyDay(feed.companyTimezone, workingDay.date)} —{" "}
-            {workingDay.staff
-              .map(
-                (member) =>
-                  `${member.staffDisplayName} ${minutesToClock(member.startMinutes)}–${minutesToClock(member.endMinutes)}`,
-              )
-              .join(" · ")}
-          </span>
+          {formatCompanyDay(feed.companyTimezone, workingDay.date)} —{" "}
+          {workingDay.staff
+            .map(
+              (member) =>
+                `${member.staffDisplayName} ${minutesToClock(member.startMinutes)}–${minutesToClock(member.endMinutes)}`,
+            )
+            .join(" · ")}
         </p>
       )}
     </>
@@ -552,11 +562,11 @@ export function TodaySchedule({
   return (
     <section className="today-schedule" aria-label="Schedule">
       <p className="today-schedule__caption">
-        Times in {feed.companyTimezone ?? "UTC"}
-        {feed.capacityPartial ? " · Some capacity could not be checked" : ""}
-        {feed.isPastDay ? " · Past day — capacity no longer applies" : ""}
+        All times are shown in the business&rsquo;s local time.
+        {feed.capacityPartial ? " Some capacity could not be checked." : ""}
+        {feed.isPastDay ? " This day has passed — open times no longer apply." : ""}
         {!multiLane && feed.lanes.length === 1 && laneCapacityNote(feed.lanes[0])
-          ? ` · ${laneCapacityNote(feed.lanes[0] as ScheduleLane)}`
+          ? ` ${laneCapacityNote(feed.lanes[0] as ScheduleLane)}`
           : ""}
       </p>
       <div className="today-schedule__grid">
@@ -618,8 +628,7 @@ export function TodaySchedule({
               }}
               aria-label={`Now, ${minutesToClock(nowMinutes)}`}
             >
-              <span className="today-schedule__now-dot" aria-hidden="true" />
-              <span className="today-schedule__now-label">NOW</span>
+              <span className="today-schedule__now-label">Now · {minutesToClock(nowMinutes)}</span>
             </div>
           )}
         </div>
@@ -629,17 +638,20 @@ export function TodaySchedule({
 }
 
 // ---------------------------------------------------------------------------
-// Workline — NOW / NEXT / AT RISK, from the same rows as the schedule.
+// Workline — In progress / Coming up / Needs attention, from the same rows
+// as the schedule. Natural labels, no monitoring-dashboard chrome: a
+// section renders only when it has work — never an empty section with a
+// zero count and a generic sentence. When nothing at all needs doing,
+// one quiet line says so.
 // ---------------------------------------------------------------------------
 
 const WORKLINE_SECTIONS: {
   key: WorklineEvent["section"];
   heading: string;
-  empty: string;
 }[] = [
-  { key: "now", heading: "Now", empty: "Nothing in progress right now." },
-  { key: "next", heading: "Next", empty: "Nothing upcoming on this day." },
-  { key: "at-risk", heading: "At risk", empty: "Nothing needs attention right now." },
+  { key: "now", heading: "In progress" },
+  { key: "next", heading: "Coming up" },
+  { key: "at-risk", heading: "Needs attention" },
 ];
 
 export function Workline({
@@ -649,60 +661,54 @@ export function Workline({
   events: WorklineEvent[];
   onSelectBooking: (bookingId: string) => void;
 }) {
+  if (events.length === 0) {
+    return (
+      <section className="today-workline" aria-label="Workline">
+        <p className="today-workline__empty">Nothing needs attention right now.</p>
+      </section>
+    );
+  }
   return (
     <section className="today-workline" aria-label="Workline">
       {WORKLINE_SECTIONS.map((section) => {
         const items = events.filter((event) => event.section === section.key);
+        if (items.length === 0) return null;
         return (
-          <div
-            key={section.key}
-            className={`today-workline__section today-workline__section--${section.key}`}
-          >
-            <h2 className="today-workline__heading">
-              {section.heading}
-              <span className="today-workline__count">{items.length}</span>
-            </h2>
-            {items.length === 0 ? (
-              <p className="today-workline__empty">{section.empty}</p>
-            ) : (
-              <ul className="today-workline__list">
-                {items.map((event) => {
-                  const body = (
-                    <>
-                      {event.timeLabel && (
-                        <span className="today-workline__time">{event.timeLabel}</span>
-                      )}
-                      <span className="today-workline__title">{event.title}</span>
-                      <span className="today-workline__detail">{event.detail}</span>
-                    </>
-                  );
-                  return (
-                    <li key={event.id} className="today-workline__item">
-                      {event.bookingId ? (
-                        <button
-                          type="button"
-                          className={`today-workline__event today-workline__event--${event.severity}`}
-                          data-section={section.key}
-                          data-kind={event.kind}
-                          onClick={() => onSelectBooking(event.bookingId as string)}
-                          aria-label={`${event.title}. ${event.detail}`}
-                        >
-                          {body}
-                        </button>
-                      ) : (
-                        <div
-                          className={`today-workline__event today-workline__event--${event.severity}`}
-                          data-section={section.key}
-                          data-kind={event.kind}
-                        >
-                          {body}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+          <div key={section.key} className="today-workline__section">
+            <h2 className="today-workline__heading">{section.heading}</h2>
+            <ul className="today-workline__list">
+              {items.map((event) => {
+                const body = (
+                  <>
+                    {event.timeLabel && (
+                      <span className="today-workline__time">{event.timeLabel}</span>
+                    )}
+                    <span className="today-workline__title">{event.title}</span>
+                    <span className="today-workline__detail">{event.detail}</span>
+                  </>
+                );
+                return (
+                  <li key={event.id} className="today-workline__item">
+                    {event.bookingId ? (
+                      <button
+                        type="button"
+                        className={`today-workline__event today-workline__event--${event.severity}`}
+                        onClick={() => onSelectBooking(event.bookingId as string)}
+                        aria-label={`${event.title}. ${event.detail}`}
+                      >
+                        {body}
+                      </button>
+                    ) : (
+                      <div
+                        className={`today-workline__event today-workline__event--${event.severity}`}
+                      >
+                        {body}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         );
       })}
