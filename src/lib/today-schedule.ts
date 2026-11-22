@@ -1,0 +1,835 @@
+/**
+ * QUE Step 3 — Today as a real time-based schedule.
+ *
+ * TODAY_SCHEDULE_CONTRACT_VERSION "1.0.0"
+ *
+ * Step 2's Today was a vertical run-sheet list; the workspace directive
+ * supersedes that composition with a real schedule: a chronological time
+ * axis, time-scaled appointment blocks, a current-time indicator, available
+ * capacity from the authoritative availability logic, non-bookable periods,
+ * scheduling conflicts, and released slots as recovery opportunities.
+ *
+ * Honesty rules (the same discipline as the decision deck, applied to time):
+ *
+ *   1. The schedule axis is COMPANY-LOCAL time. A schedule is a business
+ *      instrument: staff work company hours, and the axis must read in the
+ *      hours the business keeps. The caption names the timezone, so a
+ *      viewer in another zone is never misled about which clock the axis
+ *      is. (Step 2's list rendered times viewer-local; a time axis cannot
+ *      do that and stay a schedule.)
+ *
+ *   2. Capacity comes only from queryAuthoritativeSlots — the same
+ *      evaluator the public booking flow uses — called per (service, staff)
+ *      for the viewed day and merged into free intervals. No slot is ever
+ *      invented. When the authority returns nothing, the lane says so
+ *      (none-configured / past-day / partial), never "open all day".
+ *
+ *   3. A past day has no capacity: the authority offers no slots for it,
+ *      so no slot query runs and the lane carries capacityState "past-day".
+ *      Booked and cancelled blocks still render — history stays visible.
+ *
+ *   4. Non-bookable time is derived, not asserted: inside a working
+ *      window, whatever is neither a free interval nor a booked block is
+ *      non-bookable (too short for any service, buffered, or otherwise
+ *      closed to booking). Outside working hours the lane is closed.
+ *
+ *   5. Conflicts are genuine overlaps only: confirmed bookings on the SAME
+ *      staff whose [start, start+duration) windows intersect, via the
+ *      deck's findOverlappingCandidates. Adjacent slots never conflict.
+ *
+ *   6. Released slots are cancelled bookings rendered as recovery
+ *      opportunities. A released block is waitlist-eligible only when a
+ *      waiting entry's preferred window touches the day and its service /
+ *      staff preference (when set) matches the released block.
+ *
+ *   7. The Workline (NOW / NEXT / AT RISK) is derived server-side from the
+ *      SAME booking rows the schedule renders, so the two can never
+ *      disagree about the day. NOW is what is happening or about to happen;
+ *      NEXT is what comes after (appointments first, recovery work second);
+ *      AT RISK is what needs a human: genuine conflicts, pending
+ *      confirmations, failed reminders, released slots nobody is waiting
+ *      for. There is no payment-exception item: bookings carries no payment
+ *      status, and the deck's rule stands.
+ *
+ *   8. Times, booking references, and counts render in JetBrains Mono
+ *      (typography contract 2.2.0). State is never colour alone: every
+ *      block and event carries a text label.
+ *
+ * @module src/lib/today-schedule
+ */
+
+import {
+  companyDayBoundsForDate,
+  findOverlappingCandidates,
+  shortBookingReference,
+  type DecisionRunSheetRow,
+} from "./decision-deck";
+
+export const TODAY_SCHEDULE_CONTRACT_VERSION = "1.0.0";
+
+/** One hour of schedule renders at this height (2px per minute). A
+ *  30-minute appointment is 60px tall — room for time, name, and service
+ *  at readable sizes, above the 44px minimum target. */
+export const SCHEDULE_HOUR_PX = 120;
+
+/** How far ahead "starting soon" reaches in the NOW section. */
+export const SCHEDULE_STARTING_SOON_MS = 30 * 60 * 1000;
+
+/** The governed pending-at-risk window, shared with the pulse module so
+ *  the schedule and the deck never disagree about what "at risk" means. */
+export const SCHEDULE_PENDING_AT_RISK_MS = 4 * 60 * 60 * 1000;
+
+/** Maximum (service, staff) authority calls per schedule feed. Acme runs
+ *  2 staff x 2 active services; the cap keeps a large catalogue from
+ *  fanning out into dozens of RPCs — past the cap the lane degrades to
+ *  capacityState "partial" instead of silently dropping services. */
+export const SCHEDULE_MAX_SLOT_QUERIES = 16;
+
+/** A lane's capacity provenance — rendered as text, never guessed. */
+export type ScheduleCapacityState =
+  | "available"
+  | "none-configured"
+  | "past-day"
+  | "partial";
+
+export interface ScheduleTimeWindow {
+  /** Minutes since company-local midnight. */
+  startMinutes: number;
+  endMinutes: number;
+}
+
+export type ScheduleBlockStatus =
+  | "pending"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "no_show";
+
+export interface ScheduleBlock {
+  id: string;
+  reference: string;
+  customerName: string | null;
+  serviceId: string | null;
+  serviceName: string | null;
+  staffId: string | null;
+  staffDisplayName: string | null;
+  /** ISO instant of the appointment start. */
+  startIso: string;
+  /** ISO instant of the appointment end (start + duration). */
+  endIso: string;
+  /** Company-local minutes since midnight, start / end. */
+  startMinutes: number;
+  endMinutes: number;
+  durationMinutes: number | null;
+  bufferBeforeMin: number;
+  bufferAfterMin: number;
+  status: ScheduleBlockStatus;
+  operationVersion: number | null;
+  /** ISO instant the customer must confirm by, or null. */
+  confirmDeadline: string | null;
+  /** ISO instant the booking row was last updated, or null. */
+  updatedAt: string | null;
+  /** True when this confirmed block genuinely overlaps another on the
+   *  same staff lane. */
+  isConflict: boolean;
+  /** True when this block is a cancelled booking (a released slot). */
+  isReleased: boolean;
+  /** True when a waiting waitlist entry could take this released slot. */
+  waitlistEligible: boolean;
+  /** True when the block has already ended (today only). */
+  isPast: boolean;
+}
+
+export interface ScheduleLane {
+  staffId: string;
+  staffDisplayName: string;
+  /** Working windows for the viewed day (availability rows, or the day's
+   *  override when one exists). Empty when the staff member is off duty. */
+  workingWindows: ScheduleTimeWindow[];
+  /** Time-off spans overlapping the viewed day, clipped to it. */
+  timeOffSpans: ScheduleTimeWindow[];
+  /** True when an override closes the day for this staff member. */
+  closedByOverride: boolean;
+  capacityState: ScheduleCapacityState;
+  /** Free intervals from the availability authority, merged across the
+   *  staff member's eligible services. Empty when capacity is unknown. */
+  freeIntervals: ScheduleTimeWindow[];
+  blocks: ScheduleBlock[];
+}
+
+export type WorklineSection = "now" | "next" | "at-risk";
+
+export interface WorklineEvent {
+  id: string;
+  section: WorklineSection;
+  kind:
+    | "in-progress"
+    | "starting-soon"
+    | "upcoming"
+    | "recovery-opportunity"
+    | "waitlist-waiting"
+    | "conflict"
+    | "pending-confirmation"
+    | "reminder-failed"
+    | "released-unfilled";
+  title: string;
+  detail: string;
+  /** Booking to open in the detail drawer, or null. */
+  bookingId: string | null;
+  severity: "high" | "medium" | "low";
+  /** Company-local minutes since midnight, for ordering within a section. */
+  timeMinutes: number | null;
+  /** Human time label (company-local clock), or null. */
+  timeLabel: string | null;
+}
+
+export interface ScheduleFeed {
+  companyName: string | null;
+  companySlug: string | null;
+  companyTimezone: string | null;
+  viewedDay: string;
+  isToday: boolean;
+  isPastDay: boolean;
+  /** Rendered day range, company-local minutes since midnight. */
+  rangeStartMinutes: number;
+  rangeEndMinutes: number;
+  /** "windows" when lanes carry working hours, "bookings" when the range
+   *  comes from booked blocks alone, "default" when neither exists. */
+  rangeSource: "windows" | "bookings" | "default";
+  lanes: ScheduleLane[];
+  /** Cancelled bookings on the viewed day, as released blocks. */
+  releasedBlocks: ScheduleBlock[];
+  /** True when the company has at least one booking (any status, any day)
+   *  — distinguishes a new business (guided setup) from an empty day. */
+  hasAnyBookings: boolean;
+  /** Server-side generation instant, for the now-line. */
+  nowIso: string;
+  workline: WorklineEvent[];
+  /** True when a secondary query only partially recovered. */
+  partial: boolean;
+  /** True when the capacity (slot) queries partially failed. */
+  capacityPartial: boolean;
+  /** True when the booking read failed — the schedule must show an error,
+   *  not "empty". */
+  sheetFailed: boolean;
+  fetchedAt: string;
+}
+
+/** Booking history for the appointment detail drawer — lifecycle events
+ *  plus reminder attempts, both genuinely recorded, never synthesized. */
+export interface BookingHistoryEntry {
+  id: string;
+  previousStatus: string;
+  nextStatus: string;
+  previousVersion: number;
+  nextVersion: number;
+  createdAt: string;
+  actorKind: "owner" | "staff" | "other";
+  actorLabel: string;
+}
+
+export interface BookingReminderEntry {
+  id: string;
+  channel: string;
+  waveKey: string;
+  status: string;
+  scheduledAt: string;
+  sentAt: string | null;
+  error: string | null;
+  provider: string | null;
+}
+
+export interface BookingHistory {
+  bookingId: string;
+  events: BookingHistoryEntry[];
+  reminders: BookingReminderEntry[];
+}
+
+// ---------------------------------------------------------------------------
+// Time math — company-local, pure, unit-tested.
+// ---------------------------------------------------------------------------
+
+const MINUTES_FORMATTER_CACHE = new Map<string, Intl.DateTimeFormat>();
+
+function minutesFormatter(timezone: string): Intl.DateTimeFormat {
+  let formatter = MINUTES_FORMATTER_CACHE.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-GB", {
+      timeZone: timezone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    MINUTES_FORMATTER_CACHE.set(timezone, formatter);
+  }
+  return formatter;
+}
+
+/**
+ * Company-local minutes since midnight for an ISO instant. Invalid input
+ * returns null — the caller must not place the block, never guess a time.
+ */
+export function minutesInTimezone(iso: string, timezone: string): number | null {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return null;
+  let tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  try {
+    const parts = minutesFormatter(tz).formatToParts(date);
+    const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "NaN");
+    const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "NaN");
+    if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+    return hour * 60 + minute;
+  } catch {
+    tz = "UTC";
+    const parts = minutesFormatter(tz).formatToParts(date);
+    const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "NaN");
+    const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "NaN");
+    if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+    return hour * 60 + minute;
+  }
+}
+
+/** "09:30" for 570 company-local minutes. Clamped to the day. */
+export function minutesToClock(minutes: number): string {
+  const clamped = Math.max(0, Math.min(24 * 60 - 1, Math.floor(minutes)));
+  const hour = Math.floor(clamped / 60);
+  const minute = clamped % 60;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+}
+
+/**
+ * ISO instant for company-local minutes on a company-local calendar day.
+ * Built from the day's company-midnight instant with one DST correction
+ * pass, so a spring-forward / fall-back day still lands on the right
+ * wall time. Returns null for an invalid day.
+ */
+export function companyMinutesToIso(
+  dateString: string,
+  minutes: number,
+  timezone: string | null,
+): string | null {
+  const bounds = companyDayBoundsForDate(timezone, dateString);
+  const startMs = Date.parse(bounds.startIso);
+  if (!Number.isFinite(startMs)) return null;
+  const tz = bounds.timezone;
+  let candidateMs = startMs + Math.round(minutes) * 60_000;
+  const actual = minutesInTimezone(new Date(candidateMs).toISOString(), tz);
+  if (actual !== null && actual !== Math.round(minutes)) {
+    candidateMs += (Math.round(minutes) - actual) * 60_000;
+  }
+  return new Date(candidateMs).toISOString();
+}
+
+/** Company-local weekday (0 = Sunday) for a YYYY-MM-DD calendar date. */
+export function weekdayOfDayString(dateString: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+  if (!match) return null;
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  if (!Number.isFinite(date.getTime())) return null;
+  return date.getUTCDay();
+}
+
+/** "HH:MM" (time without timezone) to minutes since midnight, or null. */
+export function timeOfDayToMinutes(value: string | null | undefined): number | null {  if (typeof value !== "string") return null;
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return null;
+  return hour * 60 + minute;
+}
+
+/** Sort windows by start, then merge overlapping or touching intervals. */
+export function mergeWindows(windows: ScheduleTimeWindow[]): ScheduleTimeWindow[] {
+  const sorted = [...windows]
+    .filter((window) => window.endMinutes > window.startMinutes)
+    .sort((a, b) => a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes);
+  const merged: ScheduleTimeWindow[] = [];
+  for (const window of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && window.startMinutes <= last.endMinutes) {
+      last.endMinutes = Math.max(last.endMinutes, window.endMinutes);
+    } else {
+      merged.push({ ...window });
+    }
+  }
+  return merged;
+}
+
+/**
+ * Gaps inside `base` windows that `covered` does not reach — the
+ * non-bookable time. Gaps shorter than `minGapMinutes` are dropped (a
+ * 5-minute sliver between bookings is not a segment worth labelling).
+ */
+export function subtractWindows(
+  base: ScheduleTimeWindow[],
+  covered: ScheduleTimeWindow[],
+  minGapMinutes = 15,
+): ScheduleTimeWindow[] {
+  const gaps: ScheduleTimeWindow[] = [];
+  const mergedCovered = mergeWindows(covered);
+  for (const window of base) {
+    let cursor = window.startMinutes;
+    for (const cover of mergedCovered) {
+      if (cover.endMinutes <= cursor) continue;
+      if (cover.startMinutes >= window.endMinutes) break;
+      if (cover.startMinutes > cursor) {
+        gaps.push({ startMinutes: cursor, endMinutes: cover.startMinutes });
+      }
+      cursor = Math.max(cursor, cover.endMinutes);
+    }
+    if (cursor < window.endMinutes) {
+      gaps.push({ startMinutes: cursor, endMinutes: window.endMinutes });
+    }
+  }
+  return gaps.filter((gap) => gap.endMinutes - gap.startMinutes >= minGapMinutes);
+}
+
+/** Vertical placement of a block inside the rendered day range, in %. */
+export function layoutInRange(
+  startMinutes: number,
+  endMinutes: number,
+  rangeStartMinutes: number,
+  rangeEndMinutes: number,
+): { topPct: number; heightPct: number } {
+  const span = Math.max(1, rangeEndMinutes - rangeStartMinutes);
+  const topPct = Math.max(
+    0,
+    Math.min(100, ((startMinutes - rangeStartMinutes) / span) * 100),
+  );
+  const heightPct = Math.max(
+    0,
+    Math.min(100 - topPct, ((endMinutes - startMinutes) / span) * 100),
+  );
+  return { topPct, heightPct };
+}
+
+/**
+ * The rendered day range: working windows first, booked blocks second,
+ * 09:00–17:00 when neither exists. Clamped to 06:00–22:00, minimum span
+ * four hours (expanded around the centre, clamped to the day).
+ */
+export function deriveDayRange(
+  windows: ScheduleTimeWindow[],
+  blocks: Pick<ScheduleBlock, "startMinutes" | "endMinutes">[],
+): { startMinutes: number; endMinutes: number; source: ScheduleFeed["rangeSource"] } {
+  const DAY_MIN = 6 * 60;
+  const DAY_MAX = 22 * 60;
+  const DEFAULT_START = 9 * 60;
+  const DEFAULT_END = 17 * 60;
+  let start: number | null = null;
+  let end: number | null = null;
+  let source: ScheduleFeed["rangeSource"] = "default";
+  if (windows.length > 0) {
+    start = Math.min(...windows.map((window) => window.startMinutes));
+    end = Math.max(...windows.map((window) => window.endMinutes));
+    source = "windows";
+  } else if (blocks.length > 0) {
+    start = Math.min(...blocks.map((block) => block.startMinutes));
+    end = Math.max(...blocks.map((block) => block.endMinutes));
+    source = "bookings";
+  } else {
+    start = DEFAULT_START;
+    end = DEFAULT_END;
+  }
+  start = Math.max(DAY_MIN, Math.min(start, DAY_MAX - 60));
+  end = Math.min(DAY_MAX, Math.max(end, start + 60));
+  if (end - start < 240) {
+    const centre = (start + end) / 2;
+    start = Math.max(DAY_MIN, Math.floor(centre - 120));
+    end = Math.min(DAY_MAX, start + 240);
+    start = Math.max(DAY_MIN, end - 240);
+  }
+  return { startMinutes: start, endMinutes: end, source };
+}
+
+/** Shape a deck run-sheet row into a schedule block (same row, plus time). */
+export function blockFromRow(
+  row: DecisionRunSheetRow & {
+    serviceId?: string | null;
+    staffId?: string | null;
+    bufferBeforeMin?: number | null;
+    bufferAfterMin?: number | null;
+    confirmDeadline?: string | null;
+    updatedAt?: string | null;
+  },
+  timezone: string,
+  nowMs: number,
+): ScheduleBlock | null {
+  const startMinutes = minutesInTimezone(row.scheduledAt, timezone);
+  if (startMinutes === null) return null;
+  const duration = typeof row.durationMinutes === "number" ? row.durationMinutes : 30;
+  const endMinutes = startMinutes + duration;
+  const startMs = Date.parse(row.scheduledAt);
+  const endMs = startMs + duration * 60_000;
+  const endIso = Number.isFinite(endMs) ? new Date(endMs).toISOString() : row.scheduledAt;
+  return {
+    id: row.id,
+    reference: shortBookingReference(row.id),
+    customerName: row.customerName,
+    serviceId: typeof row.serviceId === "string" ? row.serviceId : null,
+    serviceName: row.serviceName,
+    staffId: typeof row.staffId === "string" ? row.staffId : null,
+    staffDisplayName: row.staffDisplayName,
+    startIso: row.scheduledAt,
+    endIso,
+    startMinutes,
+    endMinutes,
+    durationMinutes: typeof row.durationMinutes === "number" ? row.durationMinutes : null,
+    bufferBeforeMin:
+      typeof row.bufferBeforeMin === "number" ? row.bufferBeforeMin : 0,
+    bufferAfterMin: typeof row.bufferAfterMin === "number" ? row.bufferAfterMin : 0,
+    status: row.status,
+    operationVersion: row.operationVersion,
+    confirmDeadline: typeof row.confirmDeadline === "string" ? row.confirmDeadline : null,
+    updatedAt: typeof row.updatedAt === "string" ? row.updatedAt : null,
+    isConflict: false,
+    isReleased: row.status === "cancelled",
+    waitlistEligible: false,
+    isPast: Number.isFinite(endMs) && endMs <= nowMs,
+  };
+}
+
+/** A service is bookable by a staff member when its assigned list is empty
+ *  (unassigned — any staff can take it) or contains that staff member. */
+export interface ServiceEligibilityRow {
+  id: string;
+  assigned_staff_ids: string[] | null;
+}
+
+export function eligibleServicesForStaff<T extends ServiceEligibilityRow>(
+  services: T[],
+  staffId: string,
+): T[] {
+  return services.filter((service) => {
+    const team = Array.isArray(service.assigned_staff_ids)
+      ? service.assigned_staff_ids
+      : [];
+    return team.length === 0 || team.includes(staffId);
+  });
+}
+
+/** Mark the confirmed blocks that genuinely overlap on the same staff. */
+export function markConflicts(blocks: ScheduleBlock[]): ScheduleBlock[] {  const candidates = blocks
+    .filter((block) => block.status === "confirmed")
+    .map((block) => ({
+      id: block.id,
+      scheduledAt: block.startIso,
+      durationMinutes: block.durationMinutes,
+      staffKey: block.staffId,
+    }));
+  const involved = new Set(findOverlappingCandidates(candidates).map((c) => c.id));
+  return blocks.map((block) => ({
+    ...block,
+    isConflict: involved.has(block.id) && involved.size > 1,
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Workline derivation — pure, from the same rows the schedule renders.
+// ---------------------------------------------------------------------------
+
+export interface WorklineInput {
+  blocks: ScheduleBlock[];
+  releasedBlocks: ScheduleBlock[];
+  /** Waiting waitlist entries touching the viewed day (name + window only). */
+  waiting: { id: string; customerName: string; preferredFrom: string | null; preferredTo: string | null }[];
+  /** Failed reminder attempts for the viewed day's bookings. */
+  reminderFailures: { id: string; bookingId: string; channel: string; waveKey: string; error: string | null }[];
+  nowMs: number;
+  isToday: boolean;
+  isPastDay: boolean;
+  timezone: string;
+  /** True when the surface may show customer names (owner). Staff see
+   *  "Customer booking" instead. */
+  showCustomerNames: boolean;
+}
+
+function blockTitle(block: ScheduleBlock, showCustomerNames: boolean): string {
+  const who = showCustomerNames
+    ? block.customerName || "Customer booking"
+    : "Customer booking";
+  const what = block.serviceName || "Appointment";
+  return `${who} · ${what}`;
+}
+
+export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
+  const { blocks, releasedBlocks, waiting, reminderFailures, nowMs, isToday, isPastDay } = input;
+  const events: WorklineEvent[] = [];
+  const active = blocks.filter(
+    (block) => block.status === "pending" || block.status === "confirmed",
+  );
+  const timeLabel = (minutes: number): string => minutesToClock(minutes);
+
+  if (isToday && !isPastDay) {
+    for (const block of active) {
+      const startMs = Date.parse(block.startIso);
+      const endMs = startMs + (block.durationMinutes ?? 30) * 60_000;
+      if (Number.isFinite(startMs) && startMs <= nowMs && nowMs < endMs) {
+        events.push({
+          id: `now-${block.id}`,
+          section: "now",
+          kind: "in-progress",
+          title: blockTitle(block, input.showCustomerNames),
+          detail: `In progress now · ends ${timeLabel(block.endMinutes)}`,
+          bookingId: block.id,
+          severity: "medium",
+          timeMinutes: block.startMinutes,
+          timeLabel: timeLabel(block.startMinutes),
+        });
+      } else if (
+        Number.isFinite(startMs) &&
+        startMs > nowMs &&
+        startMs - nowMs <= SCHEDULE_STARTING_SOON_MS
+      ) {
+        events.push({
+          id: `soon-${block.id}`,
+          section: "now",
+          kind: "starting-soon",
+          title: blockTitle(block, input.showCustomerNames),
+          detail: `Starts in ${Math.max(1, Math.round((startMs - nowMs) / 60_000))} min · ${block.staffDisplayName ?? "Unassigned"}`,
+          bookingId: block.id,
+          severity: "medium",
+          timeMinutes: block.startMinutes,
+          timeLabel: timeLabel(block.startMinutes),
+        });
+      }
+    }
+  }
+
+  // NEXT — upcoming appointments (after now on today, from the day start
+  // on a future day), then recovery work. A block already in NOW as
+  // starting-soon is not repeated here.
+  const upcoming = active
+    .filter((block) => {
+      if (isPastDay) return false;
+      const startMs = Date.parse(block.startIso);
+      if (!Number.isFinite(startMs)) return false;
+      if (!isToday) return true;
+      return startMs > nowMs + SCHEDULE_STARTING_SOON_MS;
+    })
+    .sort((a, b) => a.startMinutes - b.startMinutes)
+    .slice(0, 3);
+  for (const block of upcoming) {
+    events.push({
+      id: `next-${block.id}`,
+      section: "next",
+      kind: "upcoming",
+      title: blockTitle(block, input.showCustomerNames),
+      detail: `${block.serviceName ?? "Appointment"} · ${block.staffDisplayName ?? "Unassigned"}${block.status === "pending" ? " · needs confirmation" : ""}`,
+      bookingId: block.id,
+      severity: "low",
+      timeMinutes: block.startMinutes,
+      timeLabel: timeLabel(block.startMinutes),
+    });
+  }
+
+  // Recovery: a released slot somebody is waiting for is upcoming work,
+  // not a risk.
+  const eligibleReleased = releasedBlocks.filter((block) => block.waitlistEligible);
+  for (const block of eligibleReleased) {
+    events.push({
+      id: `recover-${block.id}`,
+      section: "next",
+      kind: "recovery-opportunity",
+      title: `Released slot can be refilled`,
+      detail: `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} · someone is waiting for this day`,
+      bookingId: block.id,
+      severity: "medium",
+      timeMinutes: block.startMinutes,
+      timeLabel: timeLabel(block.startMinutes),
+    });
+  }
+
+  // Waiting entries with no released slot yet — unmet demand, stated once.
+  if (waiting.length > 0 && eligibleReleased.length === 0) {
+    events.push({
+      id: "waitlist-waiting",
+      section: "next",
+      kind: "waitlist-waiting",
+      title:
+        waiting.length === 1
+          ? "1 person waiting for an opening"
+          : `${waiting.length} people waiting for an opening`,
+      detail: "No released slot on this day yet — the next cancellation can refill from the waitlist.",
+      bookingId: null,
+      severity: "low",
+      timeMinutes: null,
+      timeLabel: null,
+    });
+  }
+
+  // AT RISK — conflicts first, then pending confirmations (at-risk first),
+  // then failed reminders, then released slots nobody is waiting for.
+  const conflictBlocks = blocks.filter((block) => block.isConflict);
+  if (conflictBlocks.length > 1) {
+    const first = [...conflictBlocks].sort((a, b) => a.startMinutes - b.startMinutes);
+    events.push({
+      id: "conflict",
+      section: "at-risk",
+      kind: "conflict",
+      title: `${conflictBlocks.length} overlapping bookings`,
+      detail: `${first.map((block) => `${block.staffDisplayName ?? "Unassigned"} ${timeLabel(block.startMinutes)}`).join(", ")} — two appointments claim the same time`,
+      bookingId: first[0]?.id ?? null,
+      severity: "high",
+      timeMinutes: first[0]?.startMinutes ?? null,
+      timeLabel: first[0] ? timeLabel(first[0].startMinutes) : null,
+    });
+  }
+
+  const pending = blocks
+    .filter((block) => block.status === "pending")
+    .map((block) => {
+      const deadlineMs = block.confirmDeadline ? Date.parse(block.confirmDeadline) : NaN;
+      const updatedMs = block.updatedAt ? Date.parse(block.updatedAt) : NaN;
+      const deadlinePassed = Number.isFinite(deadlineMs) && deadlineMs <= nowMs;
+      const waitingTooLong =
+        Number.isFinite(updatedMs) && nowMs - updatedMs > SCHEDULE_PENDING_AT_RISK_MS;
+      return { block, deadlineMs, deadlinePassed, waitingTooLong };
+    })
+    .sort((a, b) => {
+      const rank = (entry: (typeof a)): number =>
+        entry.deadlinePassed || entry.waitingTooLong ? 0 : 1;
+      return rank(a) - rank(b) || a.block.startMinutes - b.block.startMinutes;
+    });
+  for (const { block, deadlineMs, deadlinePassed } of pending) {
+    const deadlineMinutes =
+      Number.isFinite(deadlineMs) && block.confirmDeadline
+        ? minutesInTimezone(block.confirmDeadline, input.timezone)
+        : null;
+    events.push({
+      id: `pending-${block.id}`,
+      section: "at-risk",
+      kind: "pending-confirmation",
+      title: blockTitle(block, input.showCustomerNames),
+      detail: deadlinePassed
+        ? `Confirmation deadline passed · ${timeLabel(block.startMinutes)}`
+        : deadlineMinutes !== null
+          ? `Confirm by ${minutesToClock(deadlineMinutes)} · ${timeLabel(block.startMinutes)}`
+          : `Awaiting confirmation · ${timeLabel(block.startMinutes)}`,
+      bookingId: block.id,
+      severity: deadlinePassed ? "high" : "medium",
+      timeMinutes: block.startMinutes,
+      timeLabel: timeLabel(block.startMinutes),
+    });
+  }
+
+  for (const failure of reminderFailures) {
+    const block = blocks.find((candidate) => candidate.id === failure.bookingId);
+    events.push({
+      id: `reminder-${failure.id}`,
+      section: "at-risk",
+      kind: "reminder-failed",
+      title: `Reminder failed — ${failure.channel} ${failure.waveKey}`,
+      detail: `${block ? blockTitle(block, input.showCustomerNames) : "Booking"} · automatic retries exhausted${failure.error ? ` · ${failure.error.slice(0, 120)}` : ""}`,
+      bookingId: failure.bookingId,
+      severity: "medium",
+      timeMinutes: block?.startMinutes ?? null,
+      timeLabel: block ? timeLabel(block.startMinutes) : null,
+    });
+  }
+
+  for (const block of releasedBlocks.filter((candidate) => !candidate.waitlistEligible)) {
+    events.push({
+      id: `released-${block.id}`,
+      section: "at-risk",
+      kind: "released-unfilled",
+      title: `Released slot unfilled`,
+      detail: `${timeLabel(block.startMinutes)}–${timeLabel(block.endMinutes)} · ${block.serviceName ?? "Appointment"} · nobody is waiting for this day`,
+      bookingId: block.id,
+      severity: "low",
+      timeMinutes: block.startMinutes,
+      timeLabel: timeLabel(block.startMinutes),
+    });
+  }
+
+  return events;
+}
+
+// ---------------------------------------------------------------------------
+// Local visual fixture — DEV-only preview feed from deck rows.
+// ---------------------------------------------------------------------------
+
+/**
+ * Build a schedule feed from deck rows for the DEV-only local visual
+ * fixture (no server, no authority data). Lanes group by staff display
+ * name, working windows span each lane's blocks, and capacity is honestly
+ * "none-configured" — the fixture has no authority to speak for it.
+ */
+export function scheduleFeedFromDeckRows(
+  deck: {
+    companyName: string | null;
+    companySlug: string | null;
+    companyTimezone: string | null;
+    viewedDay: string;
+    isToday: boolean;
+    hasAnyBookings: boolean;
+    runSheet: DecisionRunSheetRow[];
+    cancelledRows: DecisionRunSheetRow[];
+    fetchedAt: string;
+  },
+  nowMs: number,
+): ScheduleFeed {
+  const timezone = deck.companyTimezone ?? "UTC";
+  const rows = [...deck.runSheet, ...deck.cancelledRows];
+  const blocks = rows
+    .map((row) => blockFromRow(row, timezone, nowMs))
+    .filter((block): block is ScheduleBlock => block !== null);
+  const conflicted = markConflicts(blocks);
+  const byStaff = new Map<string, ScheduleBlock[]>();
+  for (const block of conflicted) {
+    const key = block.staffDisplayName ?? "Unassigned";
+    const list = byStaff.get(key) ?? [];
+    list.push(block);
+    byStaff.set(key, list);
+  }
+  const lanes: ScheduleLane[] = [...byStaff.entries()].map(([name, laneBlocks]) => {
+    const start = Math.min(...laneBlocks.map((block) => block.startMinutes));
+    const end = Math.max(...laneBlocks.map((block) => block.endMinutes));
+    return {
+      staffId: `fixture-${name}`,
+      staffDisplayName: name,
+      workingWindows: [{ startMinutes: start, endMinutes: end }],
+      timeOffSpans: [],
+      closedByOverride: false,
+      capacityState: "none-configured" as const,
+      freeIntervals: [],
+      blocks: laneBlocks,
+    };
+  });
+  const releasedBlocks = conflicted.filter((block) => block.isReleased);
+  const range = deriveDayRange(
+    lanes.flatMap((lane) => lane.workingWindows),
+    conflicted,
+  );
+  return {
+    companyName: deck.companyName,
+    companySlug: deck.companySlug,
+    companyTimezone: deck.companyTimezone,
+    viewedDay: deck.viewedDay,
+    isToday: deck.isToday,
+    isPastDay: false,
+    rangeStartMinutes: range.startMinutes,
+    rangeEndMinutes: range.endMinutes,
+    rangeSource: range.source,
+    lanes,
+    releasedBlocks,
+    hasAnyBookings: deck.hasAnyBookings,
+    nowIso: new Date(nowMs).toISOString(),
+    workline: deriveWorkline({
+      blocks: conflicted,
+      releasedBlocks,
+      waiting: [],
+      reminderFailures: [],
+      nowMs,
+      isToday: deck.isToday,
+      isPastDay: false,
+      timezone,
+      showCustomerNames: true,
+    }),
+    partial: false,
+    capacityPartial: false,
+    sheetFailed: false,
+    fetchedAt: deck.fetchedAt,
+  };
+}
