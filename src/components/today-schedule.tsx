@@ -146,7 +146,7 @@ function ScheduleBlockButton({
       ? block.customerName || "Customer booking"
       : "Customer booking";
   const statusLine = isGroup
-    ? `Released · ${block.serviceName ?? "Appointment"} · ${groupCount} cancellations`
+    ? `Released · ${groupCount} cancellations · ${block.serviceName ?? "Appointment"}`
     : `${block.isReleased ? "Released" : statusLabel}${block.serviceName ? ` · ${block.serviceName}` : ""}${block.isConflict ? " · Overlap" : ""}${block.isReleased && block.waitlistEligible ? " · Waitlist waiting" : ""}`;
   return (
     <button

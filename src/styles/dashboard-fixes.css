@@ -3062,6 +3062,18 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   white-space: nowrap;
 }
 
+/* Axis labels are centred on their hour lines — except the first and
+ * last, whose halves would be clipped by the body's edge (D16: the
+ * mobile-only fix, now applied at every width). The first label seats
+ * inside the body from the top; the last seats inside from the bottom. */
+.today-schedule__axis-label:first-child {
+  transform: none;
+}
+
+.today-schedule__axis-label:last-child {
+  transform: translateY(-100%);
+}
+
 .today-schedule__lanes {
   display: grid;
   grid-auto-flow: column;
@@ -3502,13 +3514,6 @@ button.today-workline__event:focus-visible {
   .today-schedule__lane-head-inline span {
     color: var(--que-ink-muted);
     font-weight: 400;
-  }
-
-  /* The first axis label is centred on the body's top edge; on mobile
-   * the lane-heads row is hidden, so the grid's overflow clips the
-   * label's top half (D16). Seat the first label inside the body. */
-  .today-schedule__axis-label:first-child {
-    transform: none;
   }
 }
 
