@@ -134,13 +134,16 @@ function RouteList({ groups, links, pathname, onRouteChange, stagedLinks, varian
                   <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
                     <Icon className="h-4 w-4" strokeWidth={1.9} />
                   </span>
-                  <span>{link.label}</span>
+                  {/* Long staged labels ("Communications") must not push the
+                      Staged pill out of the rail: the label truncates and
+                      the pill keeps its width. */}
+                  <span className="min-w-0 truncate">{link.label}</span>
                   {/* No aria-current here: the follow-up-6 invariant allows
                       exactly one aria-current source in the sidebar (the
                       daily-work route link). Staged and daily routes are
                       disjoint, so at most one link is active at a time; the
                       router still marks the active staged link itself. */}
-                  <span className="ml-auto rounded-full border border-[var(--ws-border)] px-1.5 py-px font-mono text-[0.61rem] font-bold uppercase tracking-wide text-[var(--ws-muted)]">
+                  <span className="ml-auto shrink-0 rounded-full border border-[var(--ws-border)] px-1.5 py-px font-mono text-[0.61rem] font-bold uppercase tracking-wide text-[var(--ws-muted)]">
                     Staged
                   </span>
                 </Link>

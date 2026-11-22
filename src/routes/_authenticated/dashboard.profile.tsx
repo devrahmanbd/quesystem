@@ -216,23 +216,19 @@ function Profile() {
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         The rest of the workspace, outside the daily rail: services and team, locations,
-        booking pages, content and pages, payments, and integrations.
+        content, payments, integrations, and insights. Content sub-routes (posts, pages,
+        forms, newsletter, booking embed) live behind the Content hub, which states
+        each one&apos;s release posture; the gated ones are not linked directly from here.
       </p>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {[
           { to: "/dashboard/services", label: "Services", note: "What you sell, and how long it takes" },
           { to: "/dashboard/staff", label: "Team", note: "Staff, availability, and assignments" },
           { to: "/dashboard/locations", label: "Locations", note: "Where the business operates" },
-          { to: "/dashboard/embed", label: "Booking pages", note: "Publish an approved booking frame" },
           { to: "/dashboard/content", label: "Content", note: "Posts, pages, forms, and embeds in one place" },
-          { to: "/dashboard/cms", label: "Posts", note: "Blog posts and their publish state" },
-          { to: "/dashboard/pages", label: "Pages", note: "Site pages and their publish state" },
-          { to: "/dashboard/forms", label: "Forms", note: "Lead and contact forms" },
-          { to: "/dashboard/newsletter", label: "Newsletter", note: "Subscriber list and email campaigns" },
           { to: "/dashboard/payments", label: "Payments", note: "Paused while Stripe is parked" },
           { to: "/dashboard/integrations", label: "Integrations", note: "Calendars, feeds, and credentials" },
           { to: "/dashboard/analytics", label: "Insights", note: "Traffic and checkout funnel, from real data" },
-          { to: "/dashboard/developers", label: "Developers", note: "Governed, test-only API keys" },
         ].map((entry) => (
           <li key={entry.to}>
             <Link

@@ -80,18 +80,30 @@ describe("settings setup links", () => {
       "/dashboard/services",
       "/dashboard/staff",
       "/dashboard/locations",
-      "/dashboard/embed",
       "/dashboard/content",
+      "/dashboard/payments",
+      "/dashboard/integrations",
+      "/dashboard/analytics",
+    ]) {
+      expect(page).toContain(`to: "${path}"`);
+    }
+  });
+
+  it("does not link gated or broken routes directly from workspace setup", () => {
+    // The Content hub owns the sub-routes and states each one's release
+    // posture; most are registry-gated and /dashboard/pages fails to load
+    // on staging, so setup links the hub instead of the dead ends.
+    // /dashboard/developers is likewise registry-gated (developer_keys
+    // is source-visible-unreleased), so it is not linked here either.
+    for (const path of [
       "/dashboard/cms",
       "/dashboard/pages",
       "/dashboard/forms",
       "/dashboard/newsletter",
-      "/dashboard/payments",
-      "/dashboard/integrations",
-      "/dashboard/analytics",
+      "/dashboard/embed",
       "/dashboard/developers",
     ]) {
-      expect(page).toContain(`to: "${path}"`);
+      expect(page).not.toContain(`to: "${path}"`);
     }
   });
 });

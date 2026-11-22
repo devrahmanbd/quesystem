@@ -19,21 +19,30 @@ describe("Phase 10 content-operating-system dashboard", () => {
     // Contract 5.0.0 (2026-11-22 workspace redesign): the daily rail is
     // restrained to the Nov 21 MVP list, so content routes no longer live in
     // teamLinks — but discoverability stays attached to the real
-    // permission-gated shell: the Settings surface (workspace setup) links
-    // every content route, and the shell still routes them through the
-    // capability registry.
+    // permission-gated shell. The Settings surface links the Content hub,
+    // and the hub is the owning surface for the sub-routes: it links each
+    // one and states its release posture. The sub-routes themselves are NOT
+    // linked from setup — most are registry-gated (cms/forms/newsletter/
+    // embed) and /dashboard/pages fails to load on staging, so a direct
+    // setup link would be a dead end; the hub is the honest entry point.
     const setup = read("src/routes/_authenticated/dashboard.profile.tsx");
+    const hub = read("src/routes/_authenticated/dashboard.content.tsx");
+    expect(setup).toContain('to: "/dashboard/content"');
+    expect(setup).not.toContain('to: "/dashboard/cms"');
+    expect(setup).not.toContain('to: "/dashboard/pages"');
+    expect(setup).not.toContain('to: "/dashboard/forms"');
+    expect(setup).not.toContain('to: "/dashboard/newsletter"');
+    expect(setup).not.toContain('to: "/dashboard/embed"');
     for (const path of [
-      "/dashboard/content",
       "/dashboard/cms",
       "/dashboard/pages",
       "/dashboard/forms",
       "/dashboard/newsletter",
       "/dashboard/embed",
     ]) {
-      expect(setup).toContain(`to: "${path}"`);
-      expect(shell).not.toContain(`to: "${path}"`);
+      expect(hub).toContain(`to: "${path}"`);
     }
+    expect(shell).not.toContain('to: "/dashboard/content"');
     expect(shell).toContain("canDiscoverCapabilityRequirement");
     expect(shell).toContain("DAILY_NAV_ORDER.flatMap");
   });

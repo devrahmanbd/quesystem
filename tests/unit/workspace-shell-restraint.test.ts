@@ -96,6 +96,10 @@ describe("shell restraint (F4)", () => {
     expect(sidebar).toContain("rounded-full border");
     // The tag text itself is covered by the "Staged" assertion above; the
     // pill treatment is what this line pins.
+    // Long staged labels must not push the pill out of the rail: the label
+    // truncates and the pill keeps its width.
+    expect(sidebar).toContain("min-w-0 truncate");
+    expect(sidebar).toContain("shrink-0");
     // The staged section is owner-only: the shell gates it on isManager.
     expect(teamShell).toContain("visibleStagedLinks");
     expect(teamShell).toContain("isManager");
