@@ -28,7 +28,10 @@ import {
   getBookingOperationsSnapshot,
   type BookingOperationsSnapshot,
 } from "@/lib/booking-operations.functions";
-import { listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
+import { getMyCompanyTimezone, listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
+import { AppointmentDetailDrawer } from "@/components/decision-deck";
+import type { DecisionRunSheetRow } from "@/lib/decision-deck";
+import { useRoles } from "@/hooks/use-roles";
 import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
 import {
   canAuthorizedOperatorCancelBooking,
@@ -88,13 +91,14 @@ function bookingReference(id: string): string {
 }
 
 /** When the booking was created, without seconds ("Nov 20, 8:07 PM"). */
-function formatBookedAt(iso: string | null | undefined): string {
+function formatBookedAt(iso: string | null | undefined, timezone?: string | null): string {
   if (!iso) return "";
   return new Date(iso).toLocaleString(undefined, {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone: timezone ?? undefined,
   });
 }
 
@@ -216,12 +220,15 @@ function BookingOperationsSummary({
   isLoading,
   isRefreshing,
   onRefresh,
+  companyTimezone,
 }: {
   snapshot: BookingOperationsSnapshot | undefined;
   error: Error | null;
   isLoading: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
+  /** Company timezone for lifecycle times (D2); null while unknown. */
+  companyTimezone?: string | null;
 }) {
   const message = error?.message ?? "";
   // The server remains authoritative: a staff member who reaches this route
@@ -317,6 +324,9 @@ function BookingOperationsSummary({
               <h3>Recent lifecycle activity</h3>
             </div>
           </header>
+          {companyTimezone ? (
+            <p className="workspace-booking-operations__scope">Times in {companyTimezone}</p>
+          ) : null}
           {lifecycle.status === "unavailable" ? (
             <OperationsUnavailable
               title="Lifecycle activity unavailable"
@@ -341,6 +351,7 @@ function BookingOperationsSummary({
                       day: "numeric",
                       hour: "numeric",
                       minute: "2-digit",
+                      timeZone: companyTimezone ?? undefined,
                     })}
                   </time>
                 </li>
@@ -475,11 +486,46 @@ function Bookings() {
   const transition = useServerFn(transitionBookingForOperator);
   const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
   const getOperations = useServerFn(getBookingOperationsSnapshot);
+  const getTimezone = useServerFn(getMyCompanyTimezone);
   const qc = useQueryClient();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { has: hasPermission, loading: permissionsLoading } = usePermissions({
     enabled: !isLocalVisualFixture,
   });
+  // D15: the drawer path for a pending future booking. Staff Today is
+  // today-only and the NEXT card is confirmed-only, so a staff member
+  // could not open the drawer for a pending future booking at all; the
+  // Bookings rows are the role-safe doorway (the drawer enforces the
+  // same actions the role holds). The staff drawer keeps its masking
+  // rule — customerName null, exactly as on staff Today (D7: no masking
+  // change). D2: booking times render in the company timezone, labelled.
+  const { isStaff } = useRoles();
+  const timezoneQuery = useQuery({
+    queryKey: ["my-company-timezone"],
+    queryFn: () => getTimezone(),
+    enabled: !isLocalVisualFixture,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const companyTimezone = timezoneQuery.data?.timezone ?? null;
+  const [drawerRow, setDrawerRow] = useState<DecisionRunSheetRow | null>(null);
+  const canCancelDrawerBooking = !permissionsLoading && hasPermission("bookings.cancel");
+  const openBookingDrawer = (booking: BookingRow) => {
+    setDrawerRow({
+      id: booking.id,
+      customerName: isStaff ? null : (booking.customer_name ?? null),
+      scheduledAt: booking.scheduled_at,
+      status: booking.status as Status,
+      operationVersion:
+        typeof booking.operation_version === "number" ? booking.operation_version : null,
+      serviceName: booking.service?.name ?? null,
+      durationMinutes:
+        typeof booking.service?.duration_minutes === "number"
+          ? booking.service.duration_minutes
+          : null,
+      staffDisplayName: booking.staff?.display_name ?? null,
+    });
+  };
   const {
     data: rows = [],
     error,
@@ -791,6 +837,10 @@ function Bookings() {
         </div>
       </header>
 
+      {companyTimezone && (
+        <p className="text-xs text-muted-foreground">Times in {companyTimezone}</p>
+      )}
+
       <p className="sr-only" role="status" aria-live="polite">
         {lastUpdate ? `Appointment status saved as ${lastUpdate.status.replace("_", " ")}` : ""}
       </p>
@@ -910,6 +960,7 @@ function Bookings() {
         isLoading={!isLocalVisualFixture && isOperationsLoading}
         isRefreshing={!isLocalVisualFixture && isOperationsFetching}
         onRefresh={() => void refetchOperations()}
+        companyTimezone={companyTimezone}
       />
 
       <section
@@ -1007,7 +1058,7 @@ function Bookings() {
               >
                 <div className="workspace-booking-mobile-card__time">
                   <span>When</span>
-                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: companyTimezone ?? undefined })}</time>
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
                   <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
@@ -1017,7 +1068,7 @@ function Bookings() {
                     {r.staff ? ` · ${r.staff.display_name}` : ""}
                   </span>
                   <span className="workspace-booking-ref">
-                    {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                    {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
                   </span>
                 </div>
                 <BookingStatusControl
@@ -1035,6 +1086,14 @@ function Bookings() {
                   }
                   className="workspace-booking-mobile-card__status workspace-status-change"
                 />
+                <button
+                  type="button"
+                  className="workspace-button workspace-button--secondary"
+                  onClick={() => openBookingDrawer(r)}
+                  aria-label={`View details for ${r.customer_name || "booking"}`}
+                >
+                  Details
+                </button>
               </article>
             ))}
           </div>
@@ -1050,6 +1109,7 @@ function Bookings() {
                   <th className="px-4 py-3 text-left">Service</th>
                   <th className="px-4 py-3 text-left">Staff</th>
                   <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-left">Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -1059,9 +1119,9 @@ function Bookings() {
                     className={r.status === "cancelled" ? "workspace-booking-row--cancelled" : undefined}
                   >
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: companyTimezone ?? undefined })}
                       <div className="workspace-booking-ref">
-                        {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                        {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -1088,6 +1148,16 @@ function Bookings() {
                         }
                         className="workspace-status-change"
                       />
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        className="workspace-button workspace-button--secondary"
+                        onClick={() => openBookingDrawer(r)}
+                        aria-label={`View details for ${r.customer_name || "booking"}`}
+                      >
+                        Details
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -1163,6 +1233,7 @@ function Bookings() {
                             {new Date(r.scheduled_at).toLocaleTimeString([], {
                               hour: "2-digit",
                               minute: "2-digit",
+                              timeZone: companyTimezone ?? undefined,
                             })}
                           </time>
                           <div className="min-w-0 flex-1">
@@ -1172,7 +1243,7 @@ function Bookings() {
                               {r.staff ? ` · ${r.staff.display_name}` : ""}
                             </span>
                             <span className="workspace-booking-ref">
-                              {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                              {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
                             </span>
                           </div>
                           <BookingStatusControl
@@ -1194,6 +1265,14 @@ function Bookings() {
                             }
                             className="workspace-day-booking__status workspace-status-change"
                           />
+                          <button
+                            type="button"
+                            className="workspace-button workspace-button--secondary"
+                            onClick={() => openBookingDrawer(r)}
+                            aria-label={`View details for ${r.customer_name || "booking"}`}
+                          >
+                            Details
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -1219,6 +1298,21 @@ function Bookings() {
           )}
         </section>
       )}
+
+      <AppointmentDetailDrawer
+        row={drawerRow}
+        canCancel={canCancelDrawerBooking}
+        permissionsLoaded={!permissionsLoading}
+        isLocalVisualFixture={isLocalVisualFixture}
+        companyTimezone={companyTimezone}
+        onClose={() => setDrawerRow(null)}
+        onMutated={() => {
+          void Promise.all([
+            qc.invalidateQueries({ queryKey: ["my-bookings"] }),
+            qc.invalidateQueries({ queryKey: ["booking-operations"] }),
+          ]);
+        }}
+      />
     </div>
   );
 }
