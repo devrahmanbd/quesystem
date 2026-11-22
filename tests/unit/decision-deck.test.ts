@@ -635,11 +635,13 @@ describe("appointment detail drawer (6.1.0)", () => {
     expect((fixture.match(/operationVersion: 1/g) ?? []).length).toBe(3);
   });
 
-  it("selecting a run sheet row opens the detail drawer over the schedule", () => {
+  it("selecting a schedule block opens the detail drawer over the schedule", () => {
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain("AppointmentDetailDrawer");
-    expect(component).toContain("onSelectRow={setSelectedRow}");
-    expect(component).toContain("onClick={() => onSelectRow(row)}");
+    // Step 3: the run-sheet list is superseded by the time-based schedule;
+    // selecting a block (or a Workline event) opens the same drawer.
+    expect(component).toContain("<TodaySchedule");
+    expect(component).toContain("onSelectBlock={openScheduleBlock}");
     expect(component).toContain("row={selectedRow}");
     // The drawer is a Radix Sheet over the schedule, not a navigation.
     expect(component).toContain('from "@/components/ui/sheet"');

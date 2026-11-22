@@ -210,10 +210,12 @@ describe("dashboard UI fixes", () => {
     // "0 schedule rows" counter — renders only once the query has resolved.
     expect(deck).toContain("!isLocalVisualFixture && isLoading && <DeckSkeleton />");
     expect(deck).toContain("{!isLoading && (");
-    expect(deck).toContain("<RunSheet");
-    // A failed deck query with no payload at all must surface the schedule
-    // error state, never the genuine empty state.
-    expect(deck).toContain("sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}");
+    // Step 3: the time-based schedule renders only once the query resolved.
+    expect(deck).toContain("<TodaySchedule");
+    // A failed schedule query surfaces its own error state with retry,
+    // never the genuine empty state.
+    expect(deck).toContain("error={scheduleError}");
+    expect(deck).toContain("onRetry={() => void refetchSchedule()}");
     // The genuine empty state itself stays, gated behind resolved rows.
     expect(deck).toContain("No work scheduled yet");
   });
