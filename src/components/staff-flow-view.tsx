@@ -48,7 +48,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import {
@@ -66,7 +66,14 @@ import { LiveWorkline } from "@/components/live-workline";
 import { AppointmentDetailDrawer } from "@/components/decision-deck";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { DecisionRunSheetRow } from "@/lib/decision-deck";
-import { getStaffFlowView, FLOW_VIEW_ENDPOINT } from "@/lib/flow-view.functions";
+import {
+  getStaffFlowView,
+  getStaffTodaySchedule,
+  FLOW_VIEW_ENDPOINT,
+  STAFF_SCHEDULE_QUERY_KEY,
+} from "@/lib/flow-view.functions";
+import { TodaySchedule, Workline } from "@/components/today-schedule";
+import type { ScheduleBlock } from "@/lib/today-schedule";
 import { useWorkspaceHealth } from "@/components/workspace-health";
 import {
   FLOW_LEAD_COPY,
@@ -420,6 +427,8 @@ function PartialBanner() {
  */
 export function StaffFlowView() {
   const getFlow = useServerFn(getStaffFlowView);
+  const getSchedule = useServerFn(getStaffTodaySchedule);
+  const queryClient = useQueryClient();
   const { observeFailure } = useWorkspaceHealth();
   const [selectedRow, setSelectedRow] = useState<FlowQueueRow | null>(null);
   const { has: hasPermission, loading: permissionsLoading } = usePermissions();
@@ -436,6 +445,42 @@ export function StaffFlowView() {
     refetchInterval: FLOW_VIEW_REFRESH_MIN_INTERVAL_MS * 2,
     retry: 1,
   });
+
+  // The staff member's own day as one time-based lane — the schedule
+  // beside the Workline, replacing the queue list (the FlowQueue
+  // component below is kept for its contract tests and step-6 cleanup).
+  // Today only: the staff home is the current shift, with no day
+  // navigation. Rows arrive identity-free; the drawer shows the same
+  // detail with only the actions the staff role permits.
+  const {
+    data: schedule,
+    error: scheduleError,
+    isLoading: scheduleLoading,
+    refetch: refetchSchedule,
+  } = useQuery({
+    queryKey: [STAFF_SCHEDULE_QUERY_KEY],
+    queryFn: () => getSchedule({ data: {} }),
+    staleTime: FLOW_VIEW_REFRESH_MIN_INTERVAL_MS,
+    refetchInterval: FLOW_VIEW_REFRESH_MIN_INTERVAL_MS * 2,
+    retry: 1,
+  });
+  const openScheduleBlock = (block: ScheduleBlock) => {
+    setSelectedRow({
+      id: block.id,
+      customerLabel: "Customer booking",
+      scheduledAt: block.startIso,
+      status: block.status,
+      operationVersion: block.operationVersion,
+      serviceName: block.serviceName,
+      durationMinutes: block.durationMinutes,
+    });
+  };
+  const openWorklineBooking = (bookingId: string) => {
+    const block = schedule?.lanes
+      .flatMap((lane) => lane.blocks)
+      .find((candidate) => candidate.id === bookingId);
+    if (block) openScheduleBlock(block);
+  };
 
   useEffect(() => {
     if (error) observeFailure(FLOW_VIEW_ENDPOINT, error);
@@ -505,11 +550,22 @@ export function StaffFlowView() {
         />
       </div>
 
-      <FlowQueue
-        queue={data.queue}
-        queueRowCount={data.queueRowCount}
-        onSelectRow={setSelectedRow}
-      />
+      <div className="today-grid">
+        <TodaySchedule
+          feed={schedule}
+          isLoading={scheduleLoading}
+          error={scheduleError}
+          onSelectBlock={openScheduleBlock}
+          onRetry={() => void refetchSchedule()}
+          companySlug={schedule?.companySlug ?? null}
+          showCustomerNames={false}
+          nextConfirmedAt={data.nextAppointment?.scheduledAt ?? null}
+        />
+        <Workline
+          events={schedule?.workline ?? []}
+          onSelectBooking={openWorklineBooking}
+        />
+      </div>
 
       {pathValid && (
         <footer className="flow-view-root__footer">
@@ -526,7 +582,10 @@ export function StaffFlowView() {
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={false}
         onClose={() => setSelectedRow(null)}
-        onMutated={() => void refetch()}
+        onMutated={() => {
+          void refetch();
+          void queryClient.invalidateQueries({ queryKey: [STAFF_SCHEDULE_QUERY_KEY] });
+        }}
       />
     </section>
   );

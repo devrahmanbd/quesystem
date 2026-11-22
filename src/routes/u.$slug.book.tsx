@@ -235,6 +235,10 @@ function BookingPage() {
   // ---------------------------------------------------------------------------
   // URL-driven config: ?embed=1, ?lang=es, prefill (?name, ?email, ?phone,
   // ?service, ?staff, ?notes), and UTM passthrough (?utm_source=…).
+  // Step 3: the workspace schedule links here with ?staff, ?date (the
+  // company-local day), and ?slot (an ISO start). The date and slot are
+  // validated — an invalid date falls back to today, and a slot that the
+  // authority no longer offers is cleared once slots load.
   // ---------------------------------------------------------------------------
   const urlParams = useMemo(() => {
     if (typeof window === "undefined") return new URLSearchParams();
@@ -285,8 +289,21 @@ function BookingPage() {
   const [step, setStepState] = useState<Step>("service");
   const [serviceId, setServiceId] = useState<string>(() => urlParams.get("service") ?? "");
   const [staffId, setStaffId] = useState<string>(() => urlParams.get("staff") ?? "");
-  const [date, setDate] = useState<string>(todayISO());
-  const [slot, setSlot] = useState<string>("");
+  const [date, setDate] = useState<string>(() => {
+    const param = urlParams.get("date");
+    if (
+      param &&
+      /^\d{4}-\d{2}-\d{2}$/.test(param) &&
+      !Number.isNaN(Date.parse(`${param}T12:00:00.000Z`))
+    ) {
+      return param;
+    }
+    return todayISO();
+  });
+  const [slot, setSlot] = useState<string>(() => {
+    const param = urlParams.get("slot");
+    return param && !Number.isNaN(Date.parse(param)) ? param : "";
+  });
   const [customerName, setName] = useState(() => urlParams.get("name") ?? "");
   const [customerEmail, setEmail] = useState(() => urlParams.get("email") ?? "");
   const [customerPhone, setPhone] = useState(() => urlParams.get("phone") ?? "");
@@ -389,6 +406,15 @@ function BookingPage() {
     }
     priorScheduleVersionRef.current = scheduleVersion;
   }, [scheduleVersion, slot]);
+
+  // A carried ?slot is only honoured while the authority still offers it:
+  // once slots load for the chosen service, staff, and day, a stale slot
+  // is cleared instead of being shown as bookable.
+  useEffect(() => {
+    if (slot && availableSlots.length > 0 && !availableSlots.includes(slot)) {
+      setSlot("");
+    }
+  }, [availableSlots, slot]);
 
   function pickService(s: any) {
     setServiceId(s.id);

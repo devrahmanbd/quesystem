@@ -67,6 +67,14 @@ import {
   type FlowQueueRow,
   prepKindFor,
 } from "@/lib/flow-view";
+import { z } from "zod";
+import { CompanyLocalDateSchema } from "@/lib/availability-contract";
+import {
+  companyDayBoundsForDate,
+  companyLocalDateString,
+} from "@/lib/decision-deck";
+import { composeTodaySchedule } from "@/lib/today-schedule.server";
+import type { ScheduleFeed } from "@/lib/today-schedule";
 
 export const FLOW_VIEW_ENDPOINT = "getStaffFlowView" as const;
 export const FLOW_VIEW_BUCKET = "workspace.flow" as const;
@@ -499,4 +507,147 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
       partial: primaryFailed || availabilityPartial || handoffPartial,
       fetchedAt: new Date().toISOString(),
     } satisfies StaffFlowEnvelope;
+  });
+
+/* ---------------------------------------------------------------------------
+ * Staff Today schedule — the staff member's own day as one time-based lane.
+ * --------------------------------------------------------------------------- */
+
+export const STAFF_SCHEDULE_ENDPOINT = "getStaffTodaySchedule";
+export const STAFF_SCHEDULE_BUCKET = "workspace.schedule";
+export const STAFF_SCHEDULE_QUERY_KEY = "staff-today-schedule";
+
+function emptyStaffScheduleFeed(
+  companyTimezone: string | null,
+  viewedDay: string,
+): ScheduleFeed {
+  return {
+    companyName: null,
+    companySlug: null,
+    companyTimezone,
+    viewedDay,
+    isToday: true,
+    isPastDay: false,
+    rangeStartMinutes: 9 * 60,
+    rangeEndMinutes: 17 * 60,
+    rangeSource: "default",
+    lanes: [],
+    releasedBlocks: [],
+    hasAnyBookings: false,
+    nowIso: new Date().toISOString(),
+    workline: [],
+    partial: true,
+    capacityPartial: false,
+    sheetFailed: false,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Staff Today schedule: the caller's own lane only — own bookings, own
+ * working hours, own free intervals — rendered identity-free (no customer
+ * names ride the wire). Optional `day` input (YYYY-MM-DD in the company
+ * timezone) selects the viewed day; without it the schedule renders the
+ * company's today. Unlinked staff get the governed empty feed with
+ * partial: true, never a 500.
+ */
+export const getStaffTodaySchedule = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({ day: CompanyLocalDateSchema.optional() })
+      .optional()
+      .default({})
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const request = getRequest();
+    const userId = context.userId;
+    const startedAt = Date.now();
+
+    const rate = await checkWorkspaceBucket(request, STAFF_SCHEDULE_BUCKET, userId);
+    if (!rate.ok && rate.reason === "rate_limited") {
+      logWorkspaceFailure({
+        endpoint: STAFF_SCHEDULE_ENDPOINT,
+        klass: "quota",
+        latencyMs: Date.now() - startedAt,
+        retryable: true,
+        detail: "staff today schedule rate limited",
+      });
+      throw new WorkspaceError({
+        klass: "quota",
+        endpoint: STAFF_SCHEDULE_ENDPOINT,
+        retryable: true,
+        message: "This page is limited. Please wait a moment.",
+      });
+    }
+
+    let staffId: string | null = null;
+    let companyId: string | null = null;
+    let companyName: string | null = null;
+    let companySlug: string | null = null;
+    let companyTimezone: string | null = null;
+    try {
+      await resilientWorkspaceCall(
+        STAFF_SCHEDULE_ENDPOINT,
+        async () => {
+          const { data: staff, error } = await context.supabase
+            .from("staff_members")
+            .select("id, company:companies(id, name, slug, timezone)")
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (error) throw error;
+          if (!staff) return null;
+          staffId = String(staff.id ?? "");
+          const company = staff.company as {
+            id?: string | null;
+            name?: string | null;
+            slug?: string | null;
+            timezone?: string | null;
+          } | null;
+          companyId = typeof company?.id === "string" ? company.id : null;
+          companyName = typeof company?.name === "string" ? company.name : null;
+          companySlug = typeof company?.slug === "string" ? company.slug : null;
+          companyTimezone =
+            typeof company?.timezone === "string" ? company.timezone : null;
+          return staff.id;
+        },
+        { maxAttempts: 2 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      logWorkspaceFailure({
+        endpoint: STAFF_SCHEDULE_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "staff resolution degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: STAFF_SCHEDULE_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: STAFF_SCHEDULE_QUERY_KEY,
+      });
+      return emptyStaffScheduleFeed(null, companyLocalDateString(null, new Date()));
+    }
+
+    const now = new Date();
+    const todayString = companyLocalDateString(companyTimezone, now);
+    const viewedDay = data?.day ?? todayString;
+    void companyDayBoundsForDate(companyTimezone, viewedDay);
+
+    if (!staffId || !companyId) {
+      return emptyStaffScheduleFeed(companyTimezone, viewedDay);
+    }
+
+    return composeTodaySchedule(context.supabase, {
+      companyId: companyId as string,
+      companyName,
+      companySlug,
+      companyTimezone,
+      viewedDay,
+      staffIds: [staffId as string],
+      includeCustomerNames: false,
+      endpoint: STAFF_SCHEDULE_ENDPOINT,
+    });
   });
