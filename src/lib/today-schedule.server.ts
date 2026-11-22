@@ -35,6 +35,7 @@ import {
   blockFromRow,
   deriveDayRange,
   deriveWorkline,
+  dropRefilledReleasedBlocks,
   eligibleServicesForStaff,
   markConflicts,
   mergeWindows,
@@ -45,6 +46,8 @@ import {
   type ScheduleBlock,
   type ScheduleFeed,
   type ScheduleLane,
+  type ScheduleNextUpcoming,
+  type ScheduleNextWorkingDay,
   type ScheduleTimeWindow,
 } from "./today-schedule";
 
@@ -323,6 +326,179 @@ export async function composeTodaySchedule(
     }
   }
 
+  // 3b. Empty-day context (D4). Next upcoming booking: the earliest
+  //    pending/confirmed booking at or after now, any day. Next working
+  //    day: the first day after the viewed day, within 14 days, on which
+  //    any in-scope staff member has working hours (availability row, or
+  //    a non-closed override). Both degrade to null on failure — the empty
+  //    day shows less, never invented context.
+  let nextUpcoming: ScheduleNextUpcoming | null = null;
+  let nextWorkingDay: ScheduleNextWorkingDay | null = null;
+  try {
+    const nextRow = await resilientWorkspaceCall(
+      endpoint,
+      async () => {
+        let query = supabase
+          .from("bookings")
+          .select(
+            "id, customer_name, scheduled_at, status, service:services(name), staff:staff_members(display_name)",
+          )
+          .eq("company_id", options.companyId)
+          .in("status", ["pending", "confirmed"])
+          .gte("scheduled_at", nowIso)
+          .order("scheduled_at", { ascending: true })
+          .limit(1);
+        if (staffIds && staffIds.length > 0) query = query.in("staff_id", staffIds);
+        const { data, error } = await query.maybeSingle();
+        if (error) throw error;
+        return data as Record<string, unknown> | null;
+      },
+      { maxAttempts: 2 },
+    );
+    if (nextRow) {
+      const record = asRecord(nextRow);
+      const service = asRecord(record.service);
+      const staff = asRecord(record.staff);
+      const scheduledAt = asString(record.scheduled_at);
+      const status = asString(record.status);
+      if (scheduledAt && (status === "pending" || status === "confirmed")) {
+        nextUpcoming = {
+          id: String(record.id ?? ""),
+          scheduledAt,
+          customerName: options.includeCustomerNames
+            ? asString(record.customer_name)
+            : null,
+          serviceName: asString(service.name),
+          staffDisplayName: asString(staff.display_name),
+          status,
+        };
+      }
+    }
+  } catch (raw) {
+    secondaryPartial = true;
+    fail("schedule next upcoming degraded", raw);
+  }
+  try {
+    const knownStaffIds = staffRows.map((row) => row.id);
+    if (knownStaffIds.length > 0) {
+      const addDays = (dateString: string, days: number): string | null => {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+        if (!match) return null;
+        const ms =
+          Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) +
+          days * 86_400_000;
+        if (!Number.isFinite(ms)) return null;
+        return new Date(ms).toISOString().slice(0, 10);
+      };
+      const windowEnd = addDays(viewedDay, 14);
+      if (windowEnd !== null) {
+        const [lookaheadAvailability, lookaheadOverrides] = await Promise.all([
+          resilientWorkspaceCall(
+            endpoint,
+            async () => {
+              const { data, error } = await supabase
+                .from("staff_availability")
+                .select("staff_id, weekday, start_time, end_time")
+                .in("staff_id", knownStaffIds)
+                .limit(500);
+              if (error) throw error;
+              return Array.isArray(data) ? data : [];
+            },
+            { maxAttempts: 2 },
+          ),
+          resilientWorkspaceCall(
+            endpoint,
+            async () => {
+              let query = supabase
+                .from("staff_hour_overrides")
+                .select("staff_id, override_date, is_closed, start_time, end_time")
+                .eq("company_id", options.companyId)
+                .gt("override_date", viewedDay)
+                .lte("override_date", windowEnd);
+              if (staffIds && staffIds.length > 0) query = query.in("staff_id", staffIds);
+              const { data, error } = await query.limit(200);
+              if (error) throw error;
+              return Array.isArray(data) ? data : [];
+            },
+            { maxAttempts: 2 },
+          ),
+        ]);
+        const availabilityByStaff = new Map<
+          string,
+          { weekday: number; startMinutes: number | null; endMinutes: number | null }[]
+        >();
+        for (const row of lookaheadAvailability as Record<string, unknown>[]) {
+          const record = asRecord(row);
+          const id = String(record.staff_id ?? "");
+          if (!id) continue;
+          const list = availabilityByStaff.get(id) ?? [];
+          list.push({
+            weekday: typeof record.weekday === "number" ? record.weekday : -1,
+            startMinutes: timeOfDayToMinutes(asString(record.start_time)),
+            endMinutes: timeOfDayToMinutes(asString(record.end_time)),
+          });
+          availabilityByStaff.set(id, list);
+        }
+        const overrideByStaffDay = new Map<string, Record<string, unknown>>();
+        for (const row of lookaheadOverrides as Record<string, unknown>[]) {
+          const record = asRecord(row);
+          overrideByStaffDay.set(
+            `${String(record.staff_id ?? "")}|${String(record.override_date ?? "")}`,
+            record,
+          );
+        }
+        for (let offset = 1; offset <= 14; offset += 1) {
+          const candidate = addDays(viewedDay, offset);
+          if (candidate === null) break;
+          const candidateWeekday = weekdayOfDayString(candidate);
+          if (candidateWeekday === null) continue;
+          const working: ScheduleNextWorkingDay["staff"] = [];
+          for (const staff of staffRows) {
+            const override = overrideByStaffDay.get(`${staff.id}|${candidate}`);
+            if (override) {
+              const closed =
+                override.is_closed === true ||
+                asString(override.start_time) === null ||
+                asString(override.end_time) === null;
+              if (closed) continue;
+              const start = timeOfDayToMinutes(asString(override.start_time));
+              const end = timeOfDayToMinutes(asString(override.end_time));
+              if (start !== null && end !== null && end > start) {
+                working.push({
+                  staffDisplayName: staff.display_name ?? "Staff member",
+                  startMinutes: start,
+                  endMinutes: end,
+                });
+              }
+              continue;
+            }
+            for (const window of availabilityByStaff.get(staff.id) ?? []) {
+              if (
+                window.weekday === candidateWeekday &&
+                window.startMinutes !== null &&
+                window.endMinutes !== null &&
+                window.endMinutes > window.startMinutes
+              ) {
+                working.push({
+                  staffDisplayName: staff.display_name ?? "Staff member",
+                  startMinutes: window.startMinutes,
+                  endMinutes: window.endMinutes,
+                });
+              }
+            }
+          }
+          if (working.length > 0) {
+            nextWorkingDay = { date: candidate, staff: working };
+            break;
+          }
+        }
+      }
+    }
+  } catch (raw) {
+    secondaryPartial = true;
+    fail("schedule next working day degraded", raw);
+  }
+
   // 4. Shape blocks from the booking rows.
   const tz = day.timezone;
   const blocks: ScheduleBlock[] = [];
@@ -354,7 +530,7 @@ export async function composeTodaySchedule(
     );
     if (block) blocks.push(block);
   }
-  const conflicted = markConflicts(blocks);
+  const conflicted = dropRefilledReleasedBlocks(markConflicts(blocks));
 
   // 5. Waitlist eligibility for released blocks.
   const waiting = waitingRows
@@ -573,6 +749,8 @@ export async function composeTodaySchedule(
     rangeSource: range.source,
     lanes,
     releasedBlocks,
+    nextUpcoming,
+    nextWorkingDay,
     hasAnyBookings,
     nowIso,
     workline,

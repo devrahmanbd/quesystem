@@ -16,7 +16,7 @@
  * @module src/components/today-schedule
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, RefreshCw } from "@/components/icons";
 import { RUN_SHEET_STATUS_LABELS, companyLocalDateString, formatCompanyDay } from "@/lib/decision-deck";
@@ -24,9 +24,11 @@ import {
   SCHEDULE_HOUR_PX,
   companyMinutesToIso,
   layoutInRange,
+  layoutOverlappingColumns,
   minutesInTimezone,
   minutesToClock,
   subtractWindows,
+  type OverlapColumnLayout,
   type ScheduleBlock,
   type ScheduleFeed,
   type ScheduleLane,
@@ -76,12 +78,15 @@ function ScheduleBlockButton({
   rangeStart,
   rangeEnd,
   showCustomerNames,
+  overlap,
   onSelect,
 }: {
   block: ScheduleBlock;
   rangeStart: number;
   rangeEnd: number;
   showCustomerNames: boolean;
+  /** Side-by-side column inside the block's overlap cluster (D6). */
+  overlap: OverlapColumnLayout | undefined;
   onSelect: (block: ScheduleBlock) => void;
 }) {
   const { topPct, heightPct } = layoutInRange(
@@ -102,11 +107,24 @@ function ScheduleBlockButton({
   ]
     .filter(Boolean)
     .join(" ");
+  // Overlapping blocks share the lane side by side instead of stacking
+  // pixel-exactly: each keeps its own clickable strip (D6). A lone block
+  // keeps the stylesheet's full-width placement.
+  const style: CSSProperties =
+    overlap && overlap.columns > 1
+      ? {
+          top: `${topPct}%`,
+          height: `${heightPct}%`,
+          left: `calc(${(overlap.column / overlap.columns) * 100}% + 0.125rem)`,
+          width: `calc(${100 / overlap.columns}% - 0.25rem)`,
+          right: "auto",
+        }
+      : { top: `${topPct}%`, height: `${heightPct}%` };
   return (
     <button
       type="button"
       className={className}
-      style={{ top: `${topPct}%`, height: `${heightPct}%` }}
+      style={style}
       onClick={() => onSelect(block)}
       aria-label={blockAriaLabel(block, showCustomerNames)}
     >
@@ -176,6 +194,11 @@ function LaneColumn({
     }
     return lines;
   }, [rangeStart, rangeEnd]);
+  // Side-by-side columns for blocks sharing a time in this lane (D6).
+  const overlapLayout = useMemo(
+    () => layoutOverlappingColumns(lane.blocks),
+    [lane.blocks],
+  );
 
   return (
     <div className="today-schedule__lane-wrap">
@@ -316,6 +339,7 @@ function LaneColumn({
           rangeStart={rangeStart}
           rangeEnd={rangeEnd}
           showCustomerNames={showCustomerNames}
+          overlap={overlapLayout.get(block.id)}
           onSelect={onSelectBlock}
         />
       ))}
@@ -360,6 +384,83 @@ function ScheduleErrorSurface({ onRetry }: { onRetry: () => void }) {
         </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * Empty-day context (D4): the next upcoming booking and the next working
+ * day, both from the feed — never invented. The feed's next upcoming
+ * booking (pending or confirmed) is preferred; the deck's confirmed-only
+ * value is the fallback when the feed has none. No working hours are
+ * claimed for this day: the empty branch only renders when no lane
+ * exists, and a lane exists for every staff member with working windows,
+ * bookings, or slots that day.
+ */
+function EmptyDayContext({
+  feed,
+  showCustomerNames,
+  nextConfirmedAt,
+}: {
+  feed: ScheduleFeed;
+  showCustomerNames: boolean;
+  nextConfirmedAt: string | null;
+}) {
+  const upcoming = feed.nextUpcoming;
+  const workingDay = feed.nextWorkingDay;
+  if (!upcoming && !nextConfirmedAt && !workingDay) return null;
+  return (
+    <>
+      <p>No working hours are scheduled for this day.</p>
+      {upcoming ? (
+        <p>
+          Next booking:{" "}
+          <span className="today-schedule__mono">
+            {showCustomerNames ? upcoming.customerName || "Customer booking" : "Customer booking"}
+            {upcoming.serviceName ? ` · ${upcoming.serviceName}` : ""}
+            {upcoming.staffDisplayName ? ` with ${upcoming.staffDisplayName}` : ""} ·{" "}
+            {formatCompanyDay(
+              feed.companyTimezone,
+              companyLocalDateString(feed.companyTimezone, new Date(upcoming.scheduledAt)),
+            )}{" "}
+            at{" "}
+            {minutesToClock(
+              minutesInTimezone(upcoming.scheduledAt, feed.companyTimezone ?? "UTC") ?? 0,
+            )}
+            {upcoming.status === "pending" ? " · needs confirmation" : ""}
+          </span>
+        </p>
+      ) : (
+        nextConfirmedAt && (
+          <p>
+            Next confirmed booking:{" "}
+            <span className="today-schedule__mono">
+              {formatCompanyDay(
+                feed.companyTimezone,
+                companyLocalDateString(feed.companyTimezone, new Date(nextConfirmedAt)),
+              )}{" "}
+              at{" "}
+              {minutesToClock(
+                minutesInTimezone(nextConfirmedAt, feed.companyTimezone ?? "UTC") ?? 0,
+              )}
+            </span>
+          </p>
+        )
+      )}
+      {workingDay && (
+        <p>
+          Next working day:{" "}
+          <span className="today-schedule__mono">
+            {formatCompanyDay(feed.companyTimezone, workingDay.date)} —{" "}
+            {workingDay.staff
+              .map(
+                (member) =>
+                  `${member.staffDisplayName} ${minutesToClock(member.startMinutes)}–${minutesToClock(member.endMinutes)}`,
+              )
+              .join(" · ")}
+          </span>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -415,20 +516,12 @@ export function TodaySchedule({
               ? "The day is open. New bookings will appear here on the time they are made for."
               : "Set up services, working hours, and your team to start taking bookings."}
           </p>
-          {feed.hasAnyBookings && nextConfirmedAt && (
-            <p>
-              Next confirmed booking:{" "}
-              <span className="today-schedule__mono">
-                {formatCompanyDay(
-                  feed.companyTimezone,
-                  companyLocalDateString(feed.companyTimezone, new Date(nextConfirmedAt)),
-                )}{" "}
-                at{" "}
-                {minutesToClock(
-                  minutesInTimezone(nextConfirmedAt, feed.companyTimezone ?? "UTC") ?? 0,
-                )}
-              </span>
-            </p>
+          {feed.hasAnyBookings && (
+            <EmptyDayContext
+              feed={feed}
+              showCustomerNames={showCustomerNames}
+              nextConfirmedAt={nextConfirmedAt}
+            />
           )}
           {!feed.hasAnyBookings && (
             <Link to="/dashboard/onboarding" className="workspace-button workspace-button--primary">
