@@ -744,12 +744,14 @@ describe("staff appointment detail drawer (5.3.0)", () => {
     expect(server).toContain("operationVersion:");
   });
 
-  it("selecting a queue row opens the shared detail drawer over the schedule", () => {
+  it("selecting a schedule block opens the shared detail drawer over the schedule", () => {
     const component = read("src/components/staff-flow-view.tsx");
     expect(component).toContain("AppointmentDetailDrawer");
     expect(component).toContain('from "@/components/decision-deck"');
-    expect(component).toContain("onSelectRow={setSelectedRow}");
-    expect(component).toContain("onClick={() => onSelectRow(row)}");
+    // Step 3: the staff queue is superseded by the staff member's own
+    // schedule lane; selecting a block opens the same shared drawer.
+    expect(component).toContain("<TodaySchedule");
+    expect(component).toContain("onSelectBlock={openScheduleBlock}");
     expect(component).toContain(
       "row={selectedRow ? flowRowToDeckRow(selectedRow, data.staffLabel) : null}",
     );
@@ -770,7 +772,12 @@ describe("staff appointment detail drawer (5.3.0)", () => {
     expect(component).toContain('hasPermission("bookings.cancel")');
     expect(component).toContain("canCancel={canCancelDrawerBooking}");
     expect(component).toContain("permissionsLoaded={!permissionsLoading}");
-    expect(component).toContain("onMutated={() => void refetch()}");
+    // A drawer action refreshes the flow view AND the staff schedule.
+    expect(component).toContain("onMutated={() => {");
+    expect(component).toContain("void refetch();");
+    expect(component).toContain(
+      "void queryClient.invalidateQueries({ queryKey: [STAFF_SCHEDULE_QUERY_KEY] });",
+    );
   });
 
   it("the next-appointment card opens the drawer instead of navigating away", () => {
