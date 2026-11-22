@@ -127,7 +127,7 @@
 
   /* Editorial signature surfaces (Stitch — used by /u/$slug tenant page) */
   --color-signature-coral: #af3003;
-  --color-signature-coral-bright: #ff693c;
+  --color-signature-coral-bright: #af3003;
   --color-signature-forest: #2b4f2b;
   --color-signature-navy: #181d26;
   --color-signature-cream: #fdfaf5;
@@ -136,18 +136,18 @@
   /* QUE marketing tokens (used by / landing) — indirect through :root vars
      so .que-landing can override the palette without re-emitting utilities. */
   --color-canvas: var(--que-canvas);
-  --color-surface-1: var(--que-surface-1);
+  --color-surface-1: var(--que-surface);
   --color-surface-2: var(--que-surface-2);
   --color-surface-3: var(--que-surface-3);
-  --color-surface-4: var(--que-surface-4);
+  --color-surface-4: var(--que-surface-3);
   --color-ink: var(--que-ink);
   --color-ink-muted: var(--que-ink-muted);
   --color-ink-subtle: var(--que-ink-subtle);
   --color-ink-disabled: var(--que-ink-disabled);
   --color-hairline: var(--que-hairline);
   --color-hairline-strong: var(--que-hairline-strong);
-  --color-que-primary: var(--que-primary);
-  --color-que-primary-hover: var(--que-primary-hover);
+  --color-que-primary: var(--que-action);
+  --color-que-primary-hover: var(--que-action-hover);
 
   /* Typography — every surface resolves through the Phase 2.2 roles. */
   --font-display: "Sora", system-ui, -apple-system, sans-serif;
@@ -198,87 +198,105 @@
   --que-bp-tablet: 1024px;
   --que-bp-mobile: 767px;
 
-  /* QUE marketing palette — light defaults (overridden inside .que-landing) */
-  --que-canvas: #fcfcfc;
-  --que-surface-1: #ffffff;
-  --que-surface-2: #f4f4f5;
-  --que-surface-3: #e4e4e7;
-  --que-surface-4: #d4d4d8;
-  --que-ink: #18181b;
-  --que-ink-muted: #52525b;
-  --que-ink-subtle: #71717A; /* was #71717A: 4.3:1 on the paper surface, below the AA floor */
-  --que-ink-disabled: #a1a1aa;
-  --que-hairline: #e4e4e7;
-  --que-hairline-strong: #a1a1aa;
-  --que-primary: #4f46e5;
-  --que-primary-hover: #4338ca;
+  /* v3.0: ONE canvas, ONE palette. The marketing-palette duplicate
+     --que-* lines that lived here (a second palette: zinc surfaces,
+     --que-primary indigo) are deleted; the v3.0 tokens below are the
+     only --que-* definitions on :root. .que-landing keeps its own
+     scoped overrides further down the file. */
 
   /* ============================================================
-     Phase 2.1 — QUE Brand Source of Truth (version 2.1.0).
+     QUE Brand Source of Truth (version 3.0.0) — "Warm Operational Precision".
 
-     These global semantic ALIASES are the single binding contract for
-     color meaning across every product surface: marketing landing,
-     subscriber workspace, authentication, and metadata. Names describe
-     operational meaning (--que-action, --que-attention), never a hue.
-
-     The authoritative color table lives in `src/lib/brand.ts`
-     (SEMANTIC_COLORS + SOFT_COLORS). Every value below is the opaque
-     hex fallback — no `color-mix` lives in this block, so every engine
-     renders an exact contract color. Shared components read these
-     names; scopes (`.que-landing`, `.que-workspace`) may override
-     them when a surface needs a deliberate different meaning.
-
-     Governing rules (TODO.md §2.1):
-       action      — commit, creation, nav selection, visible keyboard focus
-       energy      — aurora halo and selected-state emphasis ONLY
-       attention   — required human review / follow-up (coral)
-       live        — sync, capacity, live Workline — NEVER a button
-       risk        — due soon, scheduling risk, capacity conflict (amber)
-       completion  — confirmation / successful completion — NOT a brand color
-       failure     — errors, irreversible actions, destructive state (red)
+     The single binding palette for every product surface (contract:
+     `src/lib/brand.ts`, BRAND_CONTRACT_VERSION 3.0.0; full tables in
+     `skin-system.md` §4). One palette everywhere: warm paper canvas,
+     deep-ink rail, one indigo action, status hues for meaning only.
+     Every value below is the opaque hex fallback — no `color-mix` lives
+     in this block, so every engine renders an exact contract color.
+     Deleted in v3.0: the violet energy axis + aurora, the zinc surface
+     scale, the old indigo primary token, the canvas-warm/paper family,
+     the gradient sweep token, and the whole dark block (light-only;
+     dark is a future decision).
      ============================================================ */
-  --que-action: #2f6bff;
-  --que-action-hover: #1e53e5;
-  --que-action-pressed: #1646c8;
-  --que-action-disabled: rgba(47, 107, 255, 0.4);
-  --que-action-soft: #eaf0ff;
-  --que-energy: #7c4dff;
-  --que-energy-hover: #6b3de8;
-  --que-energy-pressed: #5b2fd4;
-  --que-energy-disabled: rgba(124, 77, 255, 0.4);
-  --que-energy-soft: #f0ebff;
-  --que-attention: #ff4f78;
-  --que-attention-hover: #e84168;
-  --que-attention-pressed: #d43a5e;
-  --que-attention-disabled: rgba(255, 79, 120, 0.4);
-  --que-attention-soft: #fff0f4;
-  --que-live: #00bfc6;
-  --que-live-hover: #00a9b0;
-  --que-live-pressed: #00949a;
-  --que-live-disabled: rgba(0, 191, 198, 0.4);
-  --que-live-soft: #e8fbfb;
-  --que-risk: #f5a524;
-  --que-risk-hover: #dd941b;
-  --que-risk-pressed: #c78415;
-  --que-risk-disabled: rgba(245, 165, 36, 0.4);
-  --que-risk-soft: #fff7e5;
-  --que-completion: #16a36a;
-  --que-completion-hover: #139060;
-  --que-completion-pressed: #0f7c52;
-  --que-completion-disabled: rgba(22, 163, 106, 0.4);
-  --que-completion-soft: #ebfaf2;
-  --que-failure: #e5484d;
-  --que-failure-hover: #cf3d42;
-  --que-failure-pressed: #b8343a;
-  --que-failure-disabled: rgba(229, 72, 77, 0.4);
-  --que-failure-soft: #fff0f0;
-  /* R16 §5 — a single reusable material sweep for nonessential affordance motion. */
-  --qp-shine: linear-gradient(
-    110deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.18) 46%,
-    transparent 62%
-  );
+  --que-canvas: #f5f5f2;
+  --que-surface: #ffffff;
+  --que-surface-opaque: #ffffff;
+  --que-surface-muted: #edede8;
+  --que-surface-2: #edede8;
+  --que-surface-3: #dfdfd8;
+  --que-surface-warm: #fbfbf9;
+  --que-gridline: #ecece6;
+  --que-row-hover: #fafaf8;
+  --que-ink: #0b1728;
+  --que-ink-muted: #5b6779;
+  --que-ink-subtle: #646e80;
+  --que-ink-disabled: #a6aebb;
+  --que-hairline: #e5e5de;
+  --que-hairline-strong: #c6cbd3;
+  --que-border: #e5e5de;
+  --que-border-strong: #c6cbd3;
+  --que-focus: #2e4be6;
+  --que-focus-ring: rgba(46, 75, 230, 0.16);
+  --que-action: #2e4be6;
+  --que-action-hover: #2440c4;
+  --que-action-pressed: #1d35a3;
+  --que-action-disabled: rgba(46, 75, 230, 0.4);
+  --que-action-soft: #e9edff;
+  --que-action-text: #2e4be6;
+  --que-action-ink: #8fa9ff;
+  --que-on-action: #ffffff;
+  --que-attention: #ee3d68;
+  --que-attention-hover: #d92f5a;
+  --que-attention-pressed: #bc2549;
+  --que-attention-disabled: rgba(238, 61, 104, 0.4);
+  --que-attention-soft: #fdeef2;
+  --que-attention-text: #a42344;
+  --que-live: #0b8a7a;
+  --que-live-hover: #097a6c;
+  --que-live-pressed: #07685c;
+  --que-live-disabled: rgba(11, 138, 122, 0.4);
+  --que-live-soft: #e5f3f0;
+  --que-live-text: #065f54;
+  --que-risk: #e09112;
+  --que-risk-hover: #c07e0d;
+  --que-risk-pressed: #a66e0b;
+  --que-risk-disabled: rgba(224, 145, 18, 0.4);
+  --que-risk-soft: #fbf1dc;
+  --que-risk-text: #7a4d05;
+  --que-risk-border: #e3c98f;
+  --que-completion: #158052;
+  --que-completion-hover: #116e45;
+  --que-completion-pressed: #0e5c3a;
+  --que-completion-disabled: rgba(21, 128, 82, 0.4);
+  --que-completion-soft: #e6f4ec;
+  --que-completion-text: #0c5a38;
+  --que-failure: #d92d32;
+  --que-failure-hover: #c02529;
+  --que-failure-pressed: #a81f23;
+  --que-failure-disabled: rgba(217, 45, 50, 0.4);
+  --que-failure-soft: #fdecec;
+  --que-failure-text: #9e1b1f;
+  /* Rail (dark) tokens — the rail background IS the brand ink (§4.3). */
+  --que-rail: #0b1728;
+  --que-rail-hover: rgba(255, 255, 255, 0.06);
+  --que-rail-active: rgba(255, 255, 255, 0.10);
+  --que-on-ink: #f2f5f9;
+  --que-on-ink-muted: #9aa7bb;
+  --que-on-ink-faint: #8593a8;
+  --que-on-ink-border: rgba(255, 255, 255, 0.14);
+  --que-rail-spine: #8fa9ff;
+  /* Shadow ladder (§5.2) — ink-based only, never coloured, never black. */
+  --que-shadow-1: 0 1px 2px rgba(11, 23, 40, 0.06), 0 1px 3px rgba(11, 23, 40, 0.04);
+  --que-shadow-2: 0 8px 24px rgba(11, 23, 40, 0.12), 0 2px 8px rgba(11, 23, 40, 0.08);
+  --que-shadow-3: 0 24px 64px rgba(11, 23, 40, 0.20), 0 4px 16px rgba(11, 23, 40, 0.10);
+  /* Radii scale (§6). */
+  --que-radius-xs: 6px;
+  --que-radius-sm: 8px;
+  --que-radius-md: 10px;
+  --que-radius-lg: 12px;
+  --que-radius-xl: 16px;
+  --que-radius-2xl: 20px;
+  --que-radius-full: 999px;
 
   /* ============================================================
      2026-08-17 redesign — Palette progression (version 2.1.0).
@@ -289,14 +307,7 @@
      flat layered surfaces instead of glass everywhere. High contrast
      headings, comfortable body text, no grey-on-grey.
      ============================================================ */
-  --que-canvas-warm: #f8f7f4;
-  --que-canvas-paper: #ffffff;
-  --que-canvas-paper-soft: #fcfbf9;
-  --que-canvas-line-soft: #eceae4;
-  --que-canvas-line-mid: #dddbd4;
-  --que-ink-deep: #0f1a30;
   --que-ink-muted: #4b5263;
-  --que-ink-secondary: #6b7180;
 
   --que-vision-night: #070c17;
   --que-vision-deep: #0f1a30;
@@ -314,18 +325,6 @@
   --que-support-violet: #b9a8f2;
   --que-support-amber: #f2c14e;
 
-  /* Semantic surface aliases. These names describe the role consumed by a
-     surface, not the hue that happens to implement it. They are intentionally
-     opaque so reduced-transparency and unsupported color-mix paths remain
-     legible on first paint. */
-  --que-canvas: #f7f9fc;
-  --que-surface-opaque: #ffffff;
-  --que-surface-muted: #eef3f9;
-  --que-ink: #07111f;
-  --que-ink-muted: #5c6b82;
-  --que-border: #dce5f1;
-  --que-border-strong: #c2d0e2;
-  --que-focus: #2f6bff;
 
   /* ============================================================
      Phase 2.2 — QUE Typography Source of Truth (TYPOGRAPHY_CONTRACT_VERSION 2.2.0).
@@ -368,6 +367,9 @@
   --que-scale-body-size: 0.875rem;
   --que-scale-body-lh: 1.5;
   --que-scale-body-tracking: 0;
+  --que-scale-section-title-size: 0.9375rem;
+  --que-scale-section-title-lh: 1.3;
+  --que-scale-section-title-tracking: -0.01em;
   --que-scale-body-lg-size: 1rem;
   --que-scale-body-lg-lh: 1.5;
   --que-scale-body-lg-tracking: 0;
@@ -437,37 +439,6 @@
   color: var(--que-ink-muted, currentColor);
 }
 
-.dark {
-  /* Dark mode owns the same meanings with a deliberate surface inversion;
-     it does not introduce a second action or status vocabulary. */
-  --que-canvas: #07111f;
-  --que-surface-opaque: #142133;
-  --que-surface-muted: #1d2b40;
-  --que-ink: #f7f9fc;
-  --que-ink-muted: #c2d0e2;
-  --que-border: #34435a;
-  --que-border-strong: #8794a7;
-  --que-focus: #5f8cff;
-  --background: #121315;
-  --foreground: #f0f1f1;
-  --card: #1d1f22;
-  --card-foreground: #f0f1f1;
-  --popover: #1d1f22;
-  --popover-foreground: #f0f1f1;
-  --primary: #f0f1f1;
-  --primary-foreground: #181d26;
-  --secondary: #ff693c;
-  --secondary-foreground: #181d26;
-  --muted: #2a2c30;
-  --muted-foreground: #c6c6cc;
-  --accent: #2a2c30;
-  --accent-foreground: #f0f1f1;
-  --destructive: #ff5252;
-  --destructive-foreground: #ffffff;
-  --border: #2f3134;
-  --input: #2f3134;
-  --ring: #c2c6d3;
-}
 
 @layer base {
   html,
@@ -511,29 +482,26 @@
 /* ============================================================
    QUE landing scope — mirrors devrahmanbd/que tailwind.config.js.
    Redefines `primary` so bg-primary / text-primary / border-primary
-   resolve to QUE indigo (#4f46e5) inside the landing, while leaving
+   resolve to QUE indigo (#2e4be6) inside the landing, while leaving
    the global shadcn primary (dark slate) intact for dashboards.
    ============================================================ */
 .que-landing {
   /* Public surfaces remain lighter than the subscriber shell, but inherit
      the same semantic meaning and action vocabulary. */
-  --que-canvas: #f7f9fc;
-  --que-surface-1: #ffffff;
+  --que-canvas: #f5f5f2;
+  --que-surface: #ffffff;
   --que-surface-2: #f4f6f9;
   --que-surface-3: #e8ecf1;
-  --que-surface-4: #d6dde6;
   --que-ink: #0f172a;
   --que-ink-muted: #475569;
   --que-ink-subtle: #94a3b8;
   --que-ink-disabled: #cbd5e1;
   --que-hairline: #e8ecf1;
   --que-hairline-strong: #cbd5e1;
-  --que-primary: var(--que-action);
-  --que-primary-hover: var(--que-action-hover);
 
   --color-primary: var(--que-action);
   --color-primary-hover: var(--que-action-hover);
-  --color-primary-focus: rgba(47, 107, 255, 0.25);
+  --color-primary-focus: rgba(46, 75, 230, 0.25);
   background-color: var(--que-canvas);
   color: var(--que-ink);
 
@@ -718,32 +686,6 @@
   position: relative;
   overflow: hidden;
 }
-.que-shine::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: var(--qp-shine, linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.18) 46%, transparent 62%));
-  transform: translateX(-120%);
-  opacity: 0;
-}
-.que-shine:hover::after,
-.que-shine:focus-visible::after {
-  animation: que-shine-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes que-shine-sweep {
-  from {
-    transform: translateX(-120%);
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  to {
-    transform: translateX(120%);
-    opacity: 0;
-  }
-}
 
 /* ============================================================
    QUE Layout Policy (LAYOUT_POLICY_CONTRACT_VERSION 2.0.0).
@@ -799,7 +741,7 @@
   margin-top: 0.75rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #2f6bff;
+  color: #2e4be6;
 }
 .que-zigzag-section {
   display: grid;
@@ -884,7 +826,7 @@
   font-size: 3rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  color: #00bfc6;
+  color: #0b8a7a;
 }
 .que-stat-label {
   margin-top: 0.25rem;
@@ -982,7 +924,7 @@
   flex-wrap: wrap;
 }
 .que-final-cta__primary {
-  background: #2f6bff;
+  background: #2e4be6;
   color: #fff;
   border-radius: 999px;
   padding: 0.875rem 2rem;
@@ -1054,8 +996,8 @@
   font-weight: 600;
 }
 .que-pricing-card--featured .que-pricing-cta {
-  background: #2f6bff;
-  border-color: #2f6bff;
+  background: #2e4be6;
+  border-color: #2e4be6;
 }
 @media (prefers-reduced-motion: reduce) {
   .que-zigzag-visual > * {
@@ -1434,33 +1376,33 @@ mark.doc-mark {
      a quieter cobalt action axis so long operational sessions remain focused
      without the visual agitation of a lime-led primary color.
      ============================================================ */
-  --ws-canvas: #f7f8fc;
-  --ws-surface: #ffffff;
-  --ws-surface-muted: #f1f4f9;
-  --ws-surface-raised: #ffffff;
-  --ws-ink: #202b3a;
-  --ws-muted: #5d6b7c;
-  --ws-subtle: #718095;
-  --ws-border: rgba(32, 43, 58, 0.13);
-  --ws-border-strong: rgba(32, 43, 58, 0.22);
-  --ws-action: #2459f3;
-  --ws-action-strong: #173798;
-  --ws-action-soft: rgba(36, 89, 243, 0.1);
-  --ws-action-pressed: #1f46c6;
-  --ws-action-disabled: rgba(36, 89, 243, 0.28);
-  --ws-violet: #6d5bd0;
-  --ws-violet-soft: rgba(109, 91, 208, 0.1);
-  --ws-coral: #b74b59;
-  --ws-coral-soft: rgba(183, 75, 89, 0.1);
-  --ws-live: #117a9f;
-  --ws-live-soft: rgba(17, 122, 159, 0.1);
-  --ws-success: #16795b;
-  --ws-success-soft: rgba(22, 121, 91, 0.1);
-  --ws-warning: #9a6208;
-  --ws-warning-soft: rgba(154, 98, 8, 0.1);
-  --ws-danger: #b33349;
-  --ws-danger-soft: rgba(179, 51, 73, 0.1);
-  --ws-focus: rgba(36, 89, 243, 0.38);
+  --ws-canvas: var(--que-canvas);
+  --ws-surface: var(--que-surface);
+  --ws-surface-muted: var(--que-surface-2);
+  --ws-surface-raised: var(--que-surface);
+  --ws-ink: var(--que-ink);
+  --ws-muted: var(--que-ink-muted);
+  --ws-subtle: var(--que-ink-subtle);
+  --ws-border: var(--que-hairline);
+  --ws-border-strong: var(--que-border-strong);
+  --ws-action: var(--que-action);
+  --ws-action-strong: var(--que-action);
+  --ws-action-soft: var(--que-action-soft);
+  --ws-action-pressed: var(--que-action-pressed);
+  --ws-action-disabled: var(--que-action-disabled);
+  --ws-violet: var(--que-action);
+  --ws-violet-soft: var(--que-action-soft);
+  --ws-coral: var(--que-attention);
+  --ws-coral-soft: var(--que-attention-soft);
+  --ws-live: var(--que-live);
+  --ws-live-soft: var(--que-live-soft);
+  --ws-success: var(--que-completion);
+  --ws-success-soft: var(--que-completion-soft);
+  --ws-warning: var(--que-risk);
+  --ws-warning-soft: var(--que-risk-soft);
+  --ws-danger: var(--que-failure);
+  --ws-danger-soft: var(--que-failure-soft);
+  --ws-focus: var(--que-action);
   /* Dashboard routes still use the shared shadcn semantic utilities
      (`bg-card`, `bg-background`, `text-muted-foreground`). Bind those
      utilities to the contained mineral workspace rather than leaking the
@@ -1484,16 +1426,13 @@ mark.doc-mark {
   --ring: var(--ws-focus);
   /* Progressive enhancement only: the opaque/rgba fallback above is the
      first-paint contract for engines without color-mix support. */
-  @supports (color: color-mix(in srgb, black 50%, transparent)) {
-    --ws-focus: color-mix(in srgb, var(--ws-action) 38%, transparent);
-  }
-  --ws-aura-blue: rgba(92, 140, 255, 0.1);
-  --ws-aura-violet: rgba(167, 139, 250, 0.08);
-  --ws-aura-aqua: rgba(111, 216, 255, 0.08);
-  --ws-radius-control: 0.75rem;
-  --ws-radius-panel: 1.125rem;
-  --ws-shadow-float: 0 22px 54px -30px rgba(0, 0, 0, 0.5), 0 8px 20px -16px rgba(0, 0, 0, 0.3);
-  --ws-shadow-active: 0 14px 30px -20px rgba(111, 155, 255, 0.38);
+  --ws-aura-blue: transparent;
+  --ws-aura-violet: transparent;
+  --ws-aura-aqua: transparent;
+  --ws-radius-control: 0.625rem;
+  --ws-radius-panel: 1rem;
+  --ws-shadow-float: var(--que-shadow-2);
+  --ws-shadow-active: var(--que-shadow-1);
   --ws-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ws-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ws-duration-press: 90ms;
@@ -1522,9 +1461,9 @@ mark.doc-mark {
      brand.ts; these --prism-* names make the product language explicit at the
      component boundary and keep route-specific CSS from reaching into raw hue.
      ============================================================ */
-  --prism-canvas: var(--ws-canvas, #f7f9fc);
+  --prism-canvas: var(--ws-canvas, #f5f5f2);
   --prism-surface: var(--ws-surface);
-  --prism-surface-muted: var(--ws-surface-muted, #eef3f9);
+  --prism-surface-muted: var(--ws-surface-muted, #edede8);
   --prism-surface-raised: var(--ws-surface-raised, #ffffff);
   --prism-navigation: var(--ws-surface);
   --prism-divider: var(--ws-border, var(--que-border));
@@ -2210,7 +2149,7 @@ mark.doc-mark {
     var(--ws-action),
     color-mix(in srgb, var(--ws-action) 88%, var(--ws-violet) 18%)
   );
-  color: #07111f;
+  color: #0b1728;
   box-shadow:
     var(--ws-shadow-active),
     0 0 24px -10px rgba(111, 155, 255, 0.5);
@@ -6364,25 +6303,19 @@ button.workspace-flow-appointment__action {
 .que-public {
   --qp-ink-deep: #070b14;
   --qp-grid: rgba(187, 208, 255, 0.06);
-  --qp-shine: linear-gradient(
-    110deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.18) 46%,
-    transparent 62%
-  );
-  --qp-ink: #07111f;
+  --qp-ink: #0b1728;
   --qp-ink-2: #17253b;
   --qp-muted: #5b6b82;
   --qp-muted-2: #718198;
-  --qp-canvas: #f7f9fc;
+  --qp-canvas: #f5f5f2;
   --qp-surface: #ffffff;
   --qp-surface-2: #edf2f9;
   --qp-border: #d9e3f0;
-  --qp-action: #2f6bff;
+  --qp-action: #2e4be6;
   --qp-action-strong: #1e53e5;
-  --qp-violet: #7c4dff;
+  --qp-violet: #2e4be6;
   --qp-coral: #ff4f78;
-  --qp-aqua: #00bfc6;
+  --qp-aqua: #0b8a7a;
   --qp-success: #16a36a;
   --qp-warning: #b77912;
   --qp-radius-sm: 0.75rem;
@@ -7337,7 +7270,7 @@ button.workspace-flow-appointment__action {
 .que-public-conversion {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #142652, #07111f 58%, #201747);
+  background: linear-gradient(135deg, #142652, #0b1728 58%, #201747);
   color: #fff;
   padding: clamp(4.5rem, 10vw, 7rem) 0;
 }
@@ -7998,7 +7931,7 @@ button.workspace-flow-appointment__action {
 }
 .que-marketing-page__eyebrow {
   margin-bottom: 0.75rem;
-  color: var(--qp-violet, #7c4dff);
+  color: var(--qp-violet, #2e4be6);
   font-family: var(--ws-font-mono, monospace);
   font-size: 0.68rem;
   font-weight: 700;
@@ -9942,7 +9875,7 @@ button.workspace-flow-appointment__action {
 }
 .home-content-page {
   position: relative;
-  background: linear-gradient(180deg, #07111f 0%, #0a1524 56%, #0e1c2d 100%);
+  background: linear-gradient(180deg, #0b1728 0%, #0a1524 56%, #0e1c2d 100%);
   color: #edf5ff;
   border-top: 1px solid rgba(141, 190, 255, 0.18);
 }
@@ -13250,7 +13183,7 @@ button.workspace-flow-appointment__action {
   text-underline-offset: 3px;
 }
 .que-booking-page__link:focus-visible {
-  outline: 2px solid #07111f;
+  outline: 2px solid #0b1728;
   outline-offset: 3px;
 }
 
@@ -13575,7 +13508,7 @@ button.workspace-flow-appointment__action {
   color: var(--why-ink);
 }
 .que-why-page__section--dark {
-  background: #07111f;
+  background: #0b1728;
   color: #f8f7f4;
 }
 .que-why-page__intro-title {
@@ -13630,7 +13563,7 @@ button.workspace-flow-appointment__action {
 
 /* ---------- HERO ---------- */
 .que-why-page__hero {
-  background: #07111f;
+  background: #0b1728;
   color: #f8f7f4;
 }
 .que-why-page__hero-headline {
@@ -14070,7 +14003,7 @@ button.workspace-flow-appointment__action {
   display: inline-block;
   padding: 0.2rem 0.55rem;
   font-weight: 700;
-  color: #07111f;
+  color: #0b1728;
   background: #d2ff3f;
 }
 .que-why-page__state-card h3 {
@@ -14696,7 +14629,7 @@ button.workspace-flow-appointment__action {
 
 /* ---------- CLOSING ---------- */
 .que-why-page__closing {
-  background: #07111f;
+  background: #0b1728;
   color: #f8f7f4;
 }
 .que-why-page__closing-inner {
@@ -16463,7 +16396,7 @@ button.workspace-flow-appointment__action {
   overflow-x: auto;
   border: 1px solid var(--qf-line, rgba(210, 255, 63, 0.16));
   background: var(--qf-paper, #f8f7f4);
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
 }
 .que-pricing-page__compare {
   width: 100%;
@@ -16478,11 +16411,11 @@ button.workspace-flow-appointment__action {
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  border-bottom: 1px solid color-mix(in srgb, var(--qf-ink, #07111f) 12%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--qf-ink, #0b1728) 12%, transparent);
 }
 .que-pricing-page__compare td {
   padding: 11px 18px;
-  border-bottom: 1px solid color-mix(in srgb, var(--qf-ink, #07111f) 7%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--qf-ink, #0b1728) 7%, transparent);
   line-height: 1.45;
 }
 .que-pricing-page__compare-group td {
@@ -16491,23 +16424,23 @@ button.workspace-flow-appointment__action {
   font-size: 0.7rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 55%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 55%, transparent);
   border-bottom: none;
 }
 .que-pricing-page__ok {
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 70%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 70%, transparent);
 }
 .que-pricing-page__ok svg {
   display: inline-block;
   vertical-align: -3px;
 }
 .que-pricing-page__na {
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 42%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 42%, transparent);
   font-family: var(--qf-mono, monospace);
   font-size: 0.78rem;
 }
 .que-pricing-page__custom {
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
   font-family: var(--qf-mono, monospace);
   font-size: 0.76rem;
   letter-spacing: 0.06em;
@@ -16986,7 +16919,7 @@ button.workspace-flow-appointment__action {
 .que-pricing-page__cta--primary {
   padding: 15px 28px !important;
   background: #d2ff3f !important;
-  color: #07111f !important;
+  color: #0b1728 !important;
   font-weight: 800 !important;
   font-size: 0.92rem !important;
   box-shadow: 0 14px 40px rgba(210, 255, 63, 0.26);
@@ -17006,7 +16939,7 @@ button.workspace-flow-appointment__action {
   font-size: 0.66rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
   opacity: 0.55;
   margin-bottom: 6px;
 }
@@ -17016,15 +16949,15 @@ button.workspace-flow-appointment__action {
   font-size: 0.64rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 78%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 78%, transparent);
   margin: 12px 0 5px;
   line-height: 1.4;
 }
 .que-pricing-page__shape-for {
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
 }
 .que-pricing-page__shape-note {
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 84%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 84%, transparent);
 }
 
 /* -- Responsive compare ------------------------------------------------------- */
@@ -17039,7 +16972,7 @@ button.workspace-flow-appointment__action {
   font-size: 0.68rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 70%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 70%, transparent);
   padding: 18px 18px 8px;
   border-bottom: none;
 }
@@ -17048,12 +16981,12 @@ button.workspace-flow-appointment__action {
   flex-direction: column;
   gap: 8px;
   padding: 14px 18px;
-  border-bottom: 1px solid color-mix(in srgb, var(--qf-ink, #07111f) 8%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--qf-ink, #0b1728) 8%, transparent);
 }
 .que-pricing-page__compare-mobile-name {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
 }
 .que-pricing-page__compare-mobile-marks {
   display: flex;
@@ -17071,19 +17004,19 @@ button.workspace-flow-appointment__action {
   font-size: 0.62rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 62%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 62%, transparent);
   min-width: 64px;
 }
 
 /* -- Table mark contrast lifts -------------------------------------------------- */
 .que-pricing-page__ok {
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 90%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 90%, transparent);
 }
 .que-pricing-page__na {
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 64%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 64%, transparent);
 }
 .que-pricing-page__compare-group td {
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 74%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 74%, transparent);
 }
 
 /* -- Progressive de-emphasis: later sections shrink -------------------------------- */
@@ -17096,7 +17029,7 @@ button.workspace-flow-appointment__action {
   color: rgba(246, 248, 247, 0.9);
 }
 .que-pricing-page__shape-for {
-  color: color-mix(in srgb, var(--qf-ink, #07111f) 92%, transparent);
+  color: color-mix(in srgb, var(--qf-ink, #0b1728) 92%, transparent);
 }
 
 @media (max-width: 1023px) {
@@ -17236,15 +17169,15 @@ button.workspace-flow-appointment__action {
 .que-flagship.que-docs--dark,
 .que-docs--dark {
   --qf-ink: #f4f4f1;
-  --qf-paper: #07111f;
+  --qf-paper: #0b1728;
   --qf-line: rgba(244, 244, 241, 0.12);
   --qf-line-strong: rgba(244, 244, 241, 0.22);
   --qf-muted: rgba(244, 244, 241, 0.62);
   --qf-muted-2: rgba(244, 244, 241, 0.45);
-  background: #07111f;
+  background: #0b1728;
 }
 .que-flagship.que-docs--dark .que-site-palette {
-  background: #07111f;
+  background: #0b1728;
 }
 
 /* ---------------- shared doc layout --------------------------------------- */
@@ -17601,7 +17534,7 @@ button.workspace-flow-appointment__action {
   border-radius: 14px;
   padding: 22px 20px;
   background: var(--qf-paper);
-  color: #07111f;
+  color: #0b1728;
   text-align: left;
   cursor: pointer;
   display: flex;
@@ -18463,7 +18396,7 @@ button.workspace-flow-appointment__action {
 }
 /* dark theme: complete sidebar treatment */
 .que-docs--dark .que-docs-page__sidebar {
-  background: #07111f;
+  background: #0b1728;
   border-right-color: rgba(244, 244, 241, 0.12);
 }
 .que-docs--dark .que-docs-page__sidebar-group-label {
@@ -19574,7 +19507,7 @@ button.workspace-flow-appointment__action {
   border: 1px solid var(--qf-line-strong);
   border-radius: 10px;
   padding: 16px 20px;
-  color: #07111f;
+  color: #0b1728;
   text-decoration: none;
   transition:
     border-color 0.18s ease,
@@ -22898,7 +22831,7 @@ button.workspace-flow-appointment__action {
 
 /* ============================================================
    QUE — Multi-Location Teams page
-   Signal Atlas: mineral night #07111f, signal lime #d2ff3f, paper #f8f7f4
+   Signal Atlas: mineral night #0b1728, signal lime #d2ff3f, paper #f8f7f4
    ============================================================ */
 
 /* ---------- section foundations ---------- */
@@ -22912,7 +22845,7 @@ button.workspace-flow-appointment__action {
   color: var(--qf-ink, #0a1420);
 }
 .que-multilocation-page__section--deep {
-  background: linear-gradient(180deg, #0d1a2b 0%, #07111f 100%);
+  background: linear-gradient(180deg, #0d1a2b 0%, #0b1728 100%);
   color: var(--qf-paper, #f8f7f4);
 }
 .que-multilocation-page__container {
@@ -22983,7 +22916,7 @@ button.workspace-flow-appointment__action {
 .que-multilocation-page__central-mark {
   width: 2.15rem;
   height: 2.15rem;
-  color: #07111f;
+  color: #0b1728;
 }
 .que-multilocation-page__central-label {
   font-weight: 700;
@@ -23089,7 +23022,7 @@ button.workspace-flow-appointment__action {
   padding: 0.9rem;
 }
 .que-multilocation-page__growth-stage--3 {
-  background: #07111f;
+  background: #0b1728;
   color: var(--qf-paper, #f8f7f4);
   border-color: #1d2a3f;
 }
@@ -23177,7 +23110,7 @@ button.workspace-flow-appointment__action {
 .que-multilocation-page__split-reveal {
   margin-top: 1.4rem;
   background: var(--qf-acid, #d2ff3f);
-  color: #07111f;
+  color: #0b1728;
   border-radius: 14px;
   padding: 1.6rem;
   display: grid;
@@ -23359,7 +23292,7 @@ button.workspace-flow-appointment__action {
   font-family: "JetBrains Mono", monospace;
   font-size: 0.62rem;
   background: var(--qf-acid, #d2ff3f);
-  color: #07111f;
+  color: #0b1728;
   border-radius: 5px;
   padding: 0.15rem 0.45rem;
   margin-inline-start: 0.4rem;
@@ -24553,7 +24486,7 @@ button.workspace-flow-appointment__action {
   font-size: 0.64rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #07111f;
+  color: #0b1728;
   background: #f1c93f;
   border-radius: 5px;
   padding: 0.2rem 0.55rem;
@@ -24897,7 +24830,7 @@ button.workspace-flow-appointment__action {
   border: 1px solid var(--qf-line, #e3e0d8);
   border-radius: 12px;
   padding: 1.2rem;
-  color: #07111f;
+  color: #0b1728;
   text-align: left;
   cursor: pointer;
   transition:
@@ -25074,10 +25007,10 @@ button.workspace-flow-appointment__action {
 
 /* ================================================================
    QUE JOURNAL — editorial archive (que-journal-*)
-   Canvas: mineral night (#07111f), cool paper (#edf2f0), acid lime accent — matches flagship Signal Atlas.
+   Canvas: mineral night (#0b1728), cool paper (#edf2f0), acid lime accent — matches flagship Signal Atlas.
    ================================================================ */
 .que-journal {
-  background: var(--qf-ink, #07111f);
+  background: var(--qf-ink, #0b1728);
   color: var(--qf-paper, #edf2f0);
   font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
@@ -25151,11 +25084,11 @@ button.workspace-flow-appointment__action {
 .que-journal__entry--wide,
 .que-journal__feature-body,
 .que-journal__entry--wide .que-journal__entry-body {
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
 }
 .que-journal__feature h3,
 .que-journal__entry--wide h3 {
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
 }
 .que-journal__feature-excerpt,
 .que-journal__entry--wide > p,
@@ -25195,7 +25128,7 @@ button.workspace-flow-appointment__action {
 }
 .que-journal__cta--solid {
   background: var(--qf-acid, #d2ff3f);
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
   box-shadow: 0 4px 14px rgba(210, 255, 63, 0.28);
 }
 .que-journal__cta--solid:hover {
@@ -25360,7 +25293,7 @@ button.workspace-flow-appointment__action {
   gap: 0.8rem;
 }
 .que-journal__read-more:focus-visible {
-  outline: 2px solid #07111f;
+  outline: 2px solid #0b1728;
   outline-offset: 3px;
 }
 
@@ -25399,7 +25332,7 @@ button.workspace-flow-appointment__action {
 }
 .que-journal__topic.is-active {
   background: var(--qf-acid, #d2ff3f);
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
   border-color: var(--qf-acid, #d2ff3f);
   box-shadow: 0 2px 10px rgba(210, 255, 63, 0.3);
 }
@@ -25502,7 +25435,7 @@ button.workspace-flow-appointment__action {
 }
 .que-journal__type-chip.is-active {
   background: var(--qf-acid, #d2ff3f);
-  color: var(--qf-ink, #07111f);
+  color: var(--qf-ink, #0b1728);
   border-color: var(--qf-acid, #d2ff3f);
   box-shadow: 0 2px 10px rgba(210, 255, 63, 0.3);
 }
@@ -25726,7 +25659,7 @@ button.workspace-flow-appointment__action {
 
 /* ---------- DEEP READ (dark) ---------- */
 .que-journal__deepread {
-  background: var(--qf-ink, #07111f);
+  background: var(--qf-ink, #0b1728);
   max-width: none;
   padding: 5rem 1.5rem;
 }
@@ -25897,7 +25830,7 @@ button.workspace-flow-appointment__action {
   border: 1.5px solid var(--qf-ink-2, #0b1727);
   border-radius: 12px;
   padding: 1.4rem;
-  background: var(--qf-ink, #07111f);
+  background: var(--qf-ink, #0b1728);
 }
 .que-journal__bridge-tag {
   font-family: "JetBrains Mono", ui-monospace, monospace;
@@ -25948,7 +25881,7 @@ button.workspace-flow-appointment__action {
   width: 3.2rem;
   height: 3.2rem;
   border-radius: 10px;
-  background: var(--qf-ink, #07111f);
+  background: var(--qf-ink, #0b1728);
   color: var(--qf-acid, #d2ff3f);
   font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
   font-weight: 800;
@@ -26024,7 +25957,7 @@ button.workspace-flow-appointment__action {
 
 /* ---------- FINAL CTA ---------- */
 .que-journal__final {
-  background: var(--qf-ink, #07111f);
+  background: var(--qf-ink, #0b1728);
   max-width: none;
   padding: 5rem 1.5rem;
 }
@@ -26137,7 +26070,7 @@ button.workspace-flow-appointment__action {
    Signal Atlas tokens only: --qf-ink --qf-paper --qf-muted --qf-acid.
    ================================================================ */
 .que-resources {
-  --qr-ink: #07111f;
+  --qr-ink: #0b1728;
   --qr-paper: #edf2f0;
   --qr-line: rgba(218, 231, 232, 0.13);
   --qr-line-strong: rgba(218, 231, 232, 0.24);
@@ -26151,19 +26084,19 @@ button.workspace-flow-appointment__action {
 }
 .que-resources__section--light {
   background: #eef3f1;
-  color: #07111f;
+  color: #0b1728;
   border-top: 1px solid var(--qf-line);
   border-bottom: 1px solid var(--qf-line);
 }
 .que-resources__section--light .que-flagship__section-intro h2 {
-  color: #07111f;
+  color: #0b1728;
   font-weight: 700;
 }
 .que-resources__section--light .que-flagship__section-intro p {
-  color: #07111f;
+  color: #0b1728;
 }
 .que-resources__section--light .que-flagship__section-label {
-  color: color-mix(in srgb, #07111f 68%, transparent);
+  color: color-mix(in srgb, #0b1728 68%, transparent);
 }
 
 /* ---------- hero ---------- */
@@ -26239,7 +26172,7 @@ button.workspace-flow-appointment__action {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  background: linear-gradient(160deg, #0b1727, #07111f);
+  background: linear-gradient(160deg, #0b1727, #0b1728);
   border: 1px solid var(--qr-line-strong);
   border-radius: 16px;
   padding: 1.1rem 1.3rem;
@@ -26304,10 +26237,10 @@ button.workspace-flow-appointment__action {
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.25;
-  color: #07111f;
+  color: #0b1728;
 }
 .que-resources__path p {
-  color: #07111f;
+  color: #0b1728;
   font-size: 0.93rem;
   line-height: 1.6;
 }
@@ -26327,7 +26260,7 @@ button.workspace-flow-appointment__action {
   padding: 0.55rem 0.75rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #07111f;
+  color: #0b1728;
   text-decoration: none;
   transition:
     background 0.2s,
@@ -26347,7 +26280,7 @@ button.workspace-flow-appointment__action {
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--qr-acid);
-  background: #07111f;
+  background: #0b1728;
   border-radius: 999px;
   padding: 0.6rem 1.1rem;
   text-decoration: none;
@@ -26372,7 +26305,7 @@ button.workspace-flow-appointment__action {
   border-radius: 18px;
   overflow: hidden;
   text-decoration: none;
-  color: #07111f;
+  color: #0b1728;
   transition:
     transform 0.25s var(--qf-ease),
     border-color 0.25s,
@@ -26387,7 +26320,7 @@ button.workspace-flow-appointment__action {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #07111f;
+  background: #0b1728;
 }
 .que-resources__card-media img {
   width: 100%;
@@ -26441,7 +26374,7 @@ button.workspace-flow-appointment__action {
 .que-resources__card-topic {
   font-size: 0.74rem;
   font-weight: 600;
-  color: color-mix(in srgb, #07111f 70%, transparent);
+  color: color-mix(in srgb, #0b1728 70%, transparent);
 }
 .que-resources__card-minutes {
   margin-left: auto;
@@ -26458,7 +26391,7 @@ button.workspace-flow-appointment__action {
 .que-resources__card-body > p {
   font-size: 0.88rem;
   line-height: 1.6;
-  color: color-mix(in srgb, #07111f 88%, transparent);
+  color: color-mix(in srgb, #0b1728 88%, transparent);
 }
 .que-resources__card-cta {
   margin-top: 0.4rem;
@@ -26469,11 +26402,11 @@ button.workspace-flow-appointment__action {
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #07111f;
+  color: #0b1728;
   transition: color 0.2s;
 }
 .que-resources__card:hover .que-resources__card-cta {
-  color: color-mix(in srgb, #07111f 45%, var(--qr-acid));
+  color: color-mix(in srgb, #0b1728 45%, var(--qr-acid));
 }
 
 /* ---------- library controls ---------- */
@@ -26509,11 +26442,11 @@ button.workspace-flow-appointment__action {
     color 0.2s;
 }
 .que-resources__topic:hover {
-  border-color: color-mix(in srgb, #07111f 45%, transparent);
+  border-color: color-mix(in srgb, #0b1728 45%, transparent);
 }
 .que-resources__topic--active {
-  background: #07111f;
-  border-color: #07111f;
+  background: #0b1728;
+  border-color: #0b1728;
   color: var(--qr-acid);
 }
 .que-resources__search {
@@ -26540,7 +26473,7 @@ button.workspace-flow-appointment__action {
   outline: none;
   font-family: "Manrope", system-ui, sans-serif;
   font-size: 0.88rem;
-  color: #07111f;
+  color: #0b1728;
 }
 .que-resources__search input::placeholder {
   color: var(--qf-muted);
@@ -26574,7 +26507,7 @@ button.workspace-flow-appointment__action {
   max-width: 30rem;
   font-size: 0.95rem;
   line-height: 1.65;
-  color: color-mix(in srgb, #07111f 78%, transparent);
+  color: color-mix(in srgb, #0b1728 78%, transparent);
 }
 .que-resources__empty-actions {
   margin-top: 0.6rem;
@@ -26688,7 +26621,7 @@ button.workspace-flow-appointment__action {
 .que-resources__map-step p {
   font-size: 0.88rem;
   line-height: 1.6;
-  color: color-mix(in srgb, #07111f 75%, transparent);
+  color: color-mix(in srgb, #0b1728 75%, transparent);
 }
 .que-resources__map-link {
   margin-top: 0.5rem;
@@ -26698,9 +26631,9 @@ button.workspace-flow-appointment__action {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.74rem;
   font-weight: 700;
-  color: #07111f;
+  color: #0b1728;
   background: rgba(210, 255, 63, 0.35);
-  border: 1px solid color-mix(in srgb, #07111f 30%, var(--qr-acid));
+  border: 1px solid color-mix(in srgb, #0b1728 30%, var(--qr-acid));
   border-radius: 999px;
   padding: 0.55rem 0.95rem;
   text-decoration: none;
@@ -28365,7 +28298,7 @@ button.workspace-flow-appointment__action {
     var(--ws-action),
     color-mix(in srgb, var(--ws-action) 86%, var(--ws-live) 14%)
   );
-  color: #07111f;
+  color: #0b1728;
   box-shadow:
     0 0.5rem 1.2rem -0.9rem color-mix(in srgb, var(--ws-action) 86%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.36);
@@ -30048,29 +29981,29 @@ button.workspace-flow-appointment__action {
 }
 
 .que-workspace {
-  --ws-canvas: #071a33;
-  --ws-surface: #0c2441;
-  --ws-surface-muted: #132f50;
-  --ws-surface-raised: #102b4b;
-  --ws-ink: #f7f9ff;
-  --ws-muted: #b2c1d4;
-  --ws-subtle: #8da2bd;
-  --ws-border: rgba(190, 211, 240, 0.16);
-  --ws-border-strong: rgba(190, 211, 240, 0.3);
-  --ws-action: #5d88ff;
-  --ws-action-strong: #d7e2ff;
-  --ws-action-soft: rgba(93, 136, 255, 0.18);
-  --ws-action-pressed: #356dff;
-  --ws-action-disabled: rgba(93, 136, 255, 0.34);
-  --ws-coral: #ff7658;
-  --ws-coral-soft: rgba(255, 118, 88, 0.14);
-  --ws-live: #63c7f6;
-  --ws-success: #18a57c;
-  --ws-warning: #f5b84b;
-  --ws-focus: rgba(93, 136, 255, 0.56);
-  --ws-aura-blue: rgba(53, 109, 255, 0.16);
-  --ws-aura-violet: rgba(255, 118, 88, 0.07);
-  --ws-aura-aqua: rgba(99, 199, 246, 0.08);
+  --ws-canvas: var(--que-canvas);
+  --ws-surface: var(--que-surface);
+  --ws-surface-muted: var(--que-surface-2);
+  --ws-surface-raised: var(--que-surface);
+  --ws-ink: var(--que-ink);
+  --ws-muted: var(--que-ink-muted);
+  --ws-subtle: var(--que-ink-subtle);
+  --ws-border: var(--que-hairline);
+  --ws-border-strong: var(--que-border-strong);
+  --ws-action: var(--que-action);
+  --ws-action-strong: var(--que-action);
+  --ws-action-soft: var(--que-action-soft);
+  --ws-action-pressed: var(--que-action-pressed);
+  --ws-action-disabled: var(--que-action-disabled);
+  --ws-coral: var(--que-attention);
+  --ws-coral-soft: var(--que-attention-soft);
+  --ws-live: var(--que-live);
+  --ws-success: var(--que-completion);
+  --ws-warning: var(--que-risk);
+  --ws-focus: var(--que-action);
+  --ws-aura-blue: transparent;
+  --ws-aura-violet: transparent;
+  --ws-aura-aqua: transparent;
 }
 
 .que-workspace :is(button, a, [role="button"]) svg,
@@ -31000,33 +30933,30 @@ button.workspace-flow-appointment__action {
  * and outline iconography replace the retired deep-blue instrument-panel look.
  */
 .que-workspace {
-  --ws-canvas: #f4f2ec;
-  --ws-surface: #fffdf8;
-  --ws-surface-muted: #edf4f5;
-  --ws-surface-raised: #ffffff;
-  --ws-ink: #263d4b;
-  --ws-muted: #59717d;
-  --ws-subtle: #738993;
-  --ws-border: rgba(48, 91, 105, 0.19);
-  --ws-border-strong: rgba(33, 95, 128, 0.42);
-  --ws-action: #215f80;
-  --ws-action-strong: #164a65;
-  --ws-action-soft: rgba(33, 95, 128, 0.11);
-  --ws-action-pressed: #174b66;
-  --ws-action-disabled: rgba(33, 95, 128, 0.34);
-  --ws-coral: #a54d45;
-  --ws-coral-soft: rgba(201, 103, 92, 0.12);
-  --ws-live: #4d9fc1;
-  --ws-success: #178460;
-  --ws-warning: #8f5815;
-  --ws-focus: rgba(33, 95, 128, 0.5);
-  --ws-aura-blue: rgba(116, 183, 213, 0.17);
-  --ws-aura-violet: rgba(201, 103, 92, 0.08);
-  --ws-aura-aqua: rgba(116, 183, 213, 0.1);
-  background:
-    radial-gradient(64rem 31rem at 98% -14%, rgba(116, 183, 213, 0.2), transparent 65%),
-    radial-gradient(42rem 28rem at -10% 85%, rgba(201, 103, 92, 0.06), transparent 68%),
-    var(--ws-canvas);
+  --ws-canvas: var(--que-canvas);
+  --ws-surface: var(--que-surface);
+  --ws-surface-muted: var(--que-surface-2);
+  --ws-surface-raised: var(--que-surface);
+  --ws-ink: var(--que-ink);
+  --ws-muted: var(--que-ink-muted);
+  --ws-subtle: var(--que-ink-subtle);
+  --ws-border: var(--que-hairline);
+  --ws-border-strong: var(--que-border-strong);
+  --ws-action: var(--que-action);
+  --ws-action-strong: var(--que-action);
+  --ws-action-soft: var(--que-action-soft);
+  --ws-action-pressed: var(--que-action-pressed);
+  --ws-action-disabled: var(--que-action-disabled);
+  --ws-coral: var(--que-attention);
+  --ws-coral-soft: var(--que-attention-soft);
+  --ws-live: var(--que-live);
+  --ws-success: var(--que-completion);
+  --ws-warning: var(--que-risk);
+  --ws-focus: var(--que-action);
+  --ws-aura-blue: transparent;
+  --ws-aura-violet: transparent;
+  --ws-aura-aqua: transparent;
+  background: var(--que-canvas);
   color: var(--ws-ink);
 }
 
@@ -31532,9 +31462,7 @@ button.workspace-flow-appointment__action {
   --ws-atlas-paper: #f8f7f1;
   --ws-atlas-sky: #e8f4f5;
   --ws-atlas-rule: rgba(38, 61, 75, 0.11);
-  background:
-    radial-gradient(52rem 28rem at 100% -16%, rgba(116, 183, 213, 0.16), transparent 68%),
-    linear-gradient(124deg, rgba(255, 253, 248, 0.56), transparent 43%), var(--ws-canvas);
+  background: var(--que-canvas);
 }
 
 .que-workspace .workspace-sidebar-v2 {
@@ -32292,16 +32220,12 @@ button.workspace-flow-appointment__action {
   --dr-workspace-sky: #d7efff;
   --dr-workspace-lilac: #eeeaff;
   --dr-workspace-rule: rgba(24, 33, 58, 0.12);
-  --ws-canvas: var(--dr-workspace-canvas);
-  --ws-paper: var(--dr-workspace-paper);
-  --ws-ink: var(--dr-workspace-ink);
-  --ws-muted: var(--dr-workspace-muted);
-  --ws-atlas-rule: var(--dr-workspace-rule);
-  color: var(--dr-workspace-ink);
-  background:
-    radial-gradient(circle at 92% -6%, rgba(215, 239, 255, 0.92), transparent 30rem),
-    radial-gradient(circle at 8% 10%, rgba(238, 234, 255, 0.72), transparent 24rem),
-    var(--dr-workspace-canvas);
+  --ws-canvas: var(--que-canvas);
+  --ws-ink: var(--que-ink);
+  --ws-muted: var(--que-ink-muted);
+  --ws-atlas-rule: var(--que-hairline);
+  color: var(--que-ink);
+  background: var(--que-canvas);
 }
 
 .que-workspace .workspace-sidebar-v2,
@@ -34445,16 +34369,16 @@ button.workspace-flow-appointment__action {
    pale cloud and lilac are contextual fields rather than decorative wallpaper.
    =========================================================================== */
 .que-workspace {
-  --ws-canvas: #f7f8fc;
-  --ws-surface: #ffffff;
-  --ws-surface-muted: #f1f4f9;
-  --ws-surface-raised: #ffffff;
-  --ws-ink: #202b3a;
-  --ws-muted: #5d6b7c;
-  --ws-border: rgba(32, 43, 58, 0.13);
-  --ws-action: #2459f3;
-  --ws-action-soft: rgba(36, 89, 243, 0.1);
-  --ws-focus: rgba(36, 89, 243, 0.38);
+  --ws-canvas: var(--que-canvas);
+  --ws-surface: var(--que-surface);
+  --ws-surface-muted: var(--que-surface-2);
+  --ws-surface-raised: var(--que-surface);
+  --ws-ink: var(--que-ink);
+  --ws-muted: var(--que-ink-muted);
+  --ws-border: var(--que-hairline);
+  --ws-action: var(--que-action);
+  --ws-action-soft: var(--que-action-soft);
+  --ws-focus: var(--que-action);
   background: #f7f8fc;
   color: var(--ws-ink);
 }
@@ -35266,21 +35190,21 @@ button.workspace-flow-appointment__action {
 .q-clamp-5xl  { font-size: clamp(2.5rem, 2rem + 2.5vw, 3rem); }
 
 .q-bg-transparent    { background-color: transparent; }
-.q-bg-ink            { background-color: #07111f; }
+.q-bg-ink            { background-color: #0b1728; }
 .q-bg-muted          { background-color: #5d6b7c; }
 .q-bg-subtle         { background-color: #718095; }
-.q-bg-aqua           { background-color: #00bfc6; }
-.q-bg-violet         { background-color: #7c4dff; }
+.q-bg-aqua           { background-color: #0b8a7a; }
+.q-bg-violet         { background-color: #2e4be6; }
 .q-bg-coral          { background-color: #ff4f78; }
 .q-bg-border         { background-color: rgba(32, 43, 58, 0.13); }
 .q-bg-border-strong  { background-color: rgba(32, 43, 58, 0.22); }
 
 .q-fg-transparent    { color: transparent; }
-.q-fg-ink            { color: #07111f; }
+.q-fg-ink            { color: #0b1728; }
 .q-fg-muted          { color: #5d6b7c; }
 .q-fg-subtle         { color: #718095; }
-.q-fg-aqua           { color: #00bfc6; }
-.q-fg-violet         { color: #7c4dff; }
+.q-fg-aqua           { color: #0b8a7a; }
+.q-fg-violet         { color: #2e4be6; }
 .q-fg-coral          { color: #ff4f78; }
 .q-fg-accent-strong  { color: var(--qf-acid, #d2ff3f); }
 .q-fg-success        { color: #22c55e; }
@@ -35293,7 +35217,7 @@ button.workspace-flow-appointment__action {
 .q-gradient-none           { background-image: none; }
 .q-gradient-aurora-drift   { background-image: linear-gradient(135deg, rgba(111, 216, 255, 0.12), rgba(167, 139, 250, 0.12)); }
 .q-gradient-aurora-glow    { background-image: linear-gradient(180deg, rgba(210, 255, 63, 0.15) 0%, transparent 70%); }
-.q-gradient-mineral-dark   { background-image: linear-gradient(180deg, #07111f 0%, #0d1b2e 100%); }
+.q-gradient-mineral-dark   { background-image: linear-gradient(180deg, #0b1728 0%, #0d1b2e 100%); }
 .q-gradient-signal-fade    { background-image: linear-gradient(90deg, rgba(111, 155, 255, 0.15), transparent); }
 .q-gradient-subtle-surface { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01)); }
 
@@ -35396,8 +35320,8 @@ button.workspace-flow-appointment__action {
 .q-border-border-strong { border-color: rgba(32, 43, 58, 0.22); }
 .q-border-accent        { border-color: var(--primary); }
 .q-border-accent-strong { border-color: var(--qf-acid, #d2ff3f); }
-.q-border-aqua          { border-color: #00bfc6; }
-.q-border-violet        { border-color: #7c4dff; }
+.q-border-aqua          { border-color: #0b8a7a; }
+.q-border-violet        { border-color: #2e4be6; }
 .q-border-coral         { border-color: #ff4f78; }
 .q-border-muted         { border-color: #5d6b7c; }
 

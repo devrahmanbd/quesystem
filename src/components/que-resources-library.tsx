@@ -7,7 +7,7 @@
  * editorial material; no fabricated downloads, no fake gated assets.
  *
  * Composition rules (Signal Atlas):
- *   - Mineral night (#07111f) dark sections; cool paper (#edf2f0) light sections.
+ *   - Mineral night (#0b1728) dark sections; cool paper (#edf2f0) light sections.
  *   - Lime = booking/primary action; aqua = live/read state; violet = automation;
  *     coral = attention/next-step. Mono (JetBrains Mono) for labels/badges.
  *   - Sora display, Manrope body. No people, no stock photography.

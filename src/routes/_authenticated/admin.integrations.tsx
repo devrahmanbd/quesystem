@@ -127,7 +127,7 @@ function AdminIntegrationsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#07111f] flex items-center justify-center">
+      <div className="min-h-screen bg-[#0b1728] flex items-center justify-center">
         <div className="text-[#edf2f0] font-mono text-sm animate-pulse">Loading integrations...</div>
       </div>
     );
@@ -143,7 +143,7 @@ function AdminIntegrationsPage() {
   const circuitsOpenCount = circuits.filter((c) => c.state === "open").length;
 
   return (
-    <div className="min-h-screen bg-[#07111f] text-[#edf2f0]">
+    <div className="min-h-screen bg-[#0b1728] text-[#edf2f0]">
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -161,7 +161,7 @@ function AdminIntegrationsPage() {
               onClick={() => setActiveCategory(cat)}
               className={`px-4 py-2 rounded text-sm font-mono transition-colors ${
                 activeCategory === cat
-                  ? "bg-[#d2ff3f] text-[#07111f] font-bold"
+                  ? "bg-[#d2ff3f] text-[#0b1728] font-bold"
                   : "bg-[#1a2a3f] text-[#edf2f0] hover:bg-[#243450]"
               }`}
             >

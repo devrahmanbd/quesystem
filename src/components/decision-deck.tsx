@@ -731,7 +731,8 @@ export function AppointmentDetailDrawer({
     >
       <SheetContent
         side="right"
-        className="workspace-appointment-drawer w-[min(28rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
+        overlayClassName="workspace-appointment-drawer__overlay"
+        className="workspace-appointment-drawer w-[min(30rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
       >
         <SheetHeader className="text-left">
           <SheetTitle className="workspace-appointment-drawer__title">
@@ -771,28 +772,13 @@ export function AppointmentDetailDrawer({
           </div>
         </dl>
 
+        <DrawerHistory
+          bookingId={row.id}
+          isLocalVisualFixture={isLocalVisualFixture}
+          companyTimezone={companyTimezone ?? null}
+        />
+
         <div className="workspace-appointment-drawer__actions">
-          {transitionActions.map((action) => (
-            <button
-              key={action.to}
-              type="button"
-              onClick={() => requestTransition(action.to)}
-              disabled={mutationsBusy}
-              className="workspace-button workspace-button--secondary"
-            >
-              {transitionMutation.isPending ? "Saving…" : action.label}
-            </button>
-          ))}
-          {hasCancelAction && !showCancelForm && (
-            <button
-              type="button"
-              onClick={requestCancelForm}
-              disabled={mutationsBusy}
-              className="workspace-cancel-button"
-            >
-              Cancel booking
-            </button>
-          )}
           {showCancelForm && (
             <div className="workspace-appointment-drawer__cancel">
               <p className="workspace-appointment-drawer__cancel-title">
@@ -863,15 +849,34 @@ export function AppointmentDetailDrawer({
             )}
         </div>
 
-        <DrawerHistory
-          bookingId={row.id}
-          isLocalVisualFixture={isLocalVisualFixture}
-          companyTimezone={companyTimezone ?? null}
-        />
-
         <div className="workspace-appointment-drawer__footer">
+          {transitionActions.map((action) => (
+            <button
+              key={action.to}
+              type="button"
+              onClick={() => requestTransition(action.to)}
+              disabled={mutationsBusy}
+              className={
+                action.to === "confirmed"
+                  ? "workspace-button workspace-button--primary"
+                  : "workspace-button workspace-button--secondary"
+              }
+            >
+              {transitionMutation.isPending ? "Saving…" : action.label}
+            </button>
+          ))}
+          {hasCancelAction && !showCancelForm && (
+            <button
+              type="button"
+              onClick={requestCancelForm}
+              disabled={mutationsBusy}
+              className="workspace-cancel-button"
+            >
+              Cancel booking
+            </button>
+          )}
           <SheetClose asChild>
-            <button type="button" className="workspace-button workspace-button--secondary">
+            <button type="button" className="workspace-button workspace-button--ghost">
               Close
             </button>
           </SheetClose>
@@ -947,7 +952,16 @@ function DrawerHistory({
                 event.nextStatus as keyof typeof RUN_SHEET_STATUS_LABELS
               ] ?? event.nextStatus;
             return (
-              <li key={event.id}>
+              <li
+                key={event.id}
+                className={
+                  event.nextStatus === "confirmed"
+                    ? "workspace-appointment-drawer__history-item--confirmed"
+                    : event.nextStatus === "cancelled"
+                      ? "workspace-appointment-drawer__history-item--cancelled"
+                      : undefined
+                }
+              >
                 <span className="workspace-appointment-drawer__history-time">
                   {when.day} {when.time}
                 </span>{" "}
@@ -963,7 +977,14 @@ function DrawerHistory({
           {data.reminders.map((reminder) => {
             const when = historyWhen(reminder.scheduledAt);
             return (
-              <li key={reminder.id}>
+              <li
+                key={reminder.id}
+                className={
+                  reminder.status === "failed"
+                    ? "workspace-appointment-drawer__history-item--failed"
+                    : undefined
+                }
+              >
                 <span className="workspace-appointment-drawer__history-time">
                   {when.day} {when.time}
                 </span>{" "}

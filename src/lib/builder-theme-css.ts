@@ -170,7 +170,7 @@ ${rootDeclarations}
 
 .que-theme-btn-primary {
   background-color: var(--qf-theme-accent);
-  color: #07111f;
+  color: #0b1728;
   border-radius: var(--qf-theme-btn-radius);
   font-weight: var(--qf-theme-btn-font-weight);
   padding: 0.625rem 1.25rem;

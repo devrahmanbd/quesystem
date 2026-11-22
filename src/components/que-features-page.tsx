@@ -46,7 +46,7 @@ gsap.registerPlugin(ScrollTrigger);
 const FEATURE_VISUALS = {
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Placeholder: Floor schedule interface in QUE. Shows practitioner calendar columns, buffer intervals, working windows, and room capacity allocations for clinic and studio operations. Mineral night theme (#07111f) with electric signal lime (#d2ff3f) accents, 16:9 aspect ratio.",
+    alt: "Placeholder: Floor schedule interface in QUE. Shows practitioner calendar columns, buffer intervals, working windows, and room capacity allocations for clinic and studio operations. Mineral night theme (#0b1728) with electric signal lime (#d2ff3f) accents, 16:9 aspect ratio.",
     label: "QUE — SCHEDULE SURFACE",
   },
   booking: {

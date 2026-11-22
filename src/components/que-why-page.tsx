@@ -74,7 +74,7 @@ const VISUALS = {
   },
   schedule: {
     src: "/marketing/que-product-schedule.png",
-    alt: "Placeholder: Live floor schedule in QUE categorizing appointments into Now, Next, and At-Risk states with buffer intervals and staff assignment cards. Dark slate background (#07111f), electric lime highlights (#d2ff3f), 16:9 aspect ratio.",
+    alt: "Placeholder: Live floor schedule in QUE categorizing appointments into Now, Next, and At-Risk states with buffer intervals and staff assignment cards. Dark slate background (#0b1728), electric lime highlights (#d2ff3f), 16:9 aspect ratio.",
     label: "QUE — OPERATIONAL VIEW",
   },
   team: {

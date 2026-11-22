@@ -43,10 +43,10 @@ export const QUE_PALETTE_PROGRESS = {
 } as const;
 
 /** CSS custom properties that must exist for the palette progression. */
+// v3.0: the canvas-warm/paper and ink-deep markers are DELETED with the
+// warm-paper token family (skin-system.md §4.7); the vision/signal/support
+// markers are the surviving 2026-08-17 marketing palette and stay.
 export const PALETTE_PROGRESS_MARKERS = [
-  "--que-canvas-warm",
-  "--que-canvas-paper",
-  "--que-ink-deep",
   "--que-vision-night",
   "--que-vision-deep",
   "--que-signal",
@@ -216,7 +216,6 @@ export type Phase2AuditFinding = { category: string; detail: string };
 const REQUIRED_CSS_MARKERS = [
   ...PALETTE_PROGRESS_MARKERS,
   "--que-action",
-  "--que-energy",
   "--que-attention",
   "--que-live",
   "--que-risk",

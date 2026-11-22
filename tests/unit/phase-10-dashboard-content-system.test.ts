@@ -60,8 +60,9 @@ describe("Phase 10 content-operating-system dashboard", () => {
   });
 
   it("keeps the Daylight Relay system light, opaque, and action-led inside the workspace scope", () => {
-    expect(styles).toContain("--ws-canvas: #f7f8fc");
-    expect(styles).toContain("--ws-action: #2459f3");
+    // v3.0: the Signal Atlas values are repointed at the contract tokens.
+    expect(styles).toContain("--ws-canvas: var(--que-canvas)");
+    expect(styles).toContain("--ws-action: var(--que-action)");
     expect(styles).toContain("Phase 10 — Daylight Relay content-operating-system rebuild");
     expect(styles).toContain("background: #ffffff");
   });

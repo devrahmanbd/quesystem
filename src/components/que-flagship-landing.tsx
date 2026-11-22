@@ -30,7 +30,7 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 const CHAPTER_EVIDENCE: Record<string, { src: string; alt: string; label: string }> = {
   bookings: {
     src: "/marketing/que-product-booking.png",
-    alt: "Placeholder: Active clinic consultation record in QUE dark mode UI (#07111f). Displays patient intake form status, selected protocol (Initial Skin Analysis, 45 min), Dr. Reyes assigned, Consult Room 2 reserved, and Stripe deposit confirmed badge. High-contrast typography in Sora and JetBrains Mono, crisp card borders, 16:9 aspect ratio.",
+    alt: "Placeholder: Active clinic consultation record in QUE dark mode UI (#0b1728). Displays patient intake form status, selected protocol (Initial Skin Analysis, 45 min), Dr. Reyes assigned, Consult Room 2 reserved, and Stripe deposit confirmed badge. High-contrast typography in Sora and JetBrains Mono, crisp card borders, 16:9 aspect ratio.",
     label: "BOOKINGS & CONTEXT",
   },
   schedule: {
@@ -563,7 +563,7 @@ function ProductSurface({ caption }: { caption: string }) {
       <img
         className="que-product-surface__art"
         src="/marketing/que-hero-cinema.png"
-        alt="Placeholder: High-fidelity dark mode operational calendar interface in mineral night (#07111f) with electric signal lime (#d2ff3f) accents. Shows multi-column practitioner and room allocation schedule, real-time client booking cards with live status badges (Confirmed, In-Session, Buffer), staff avatar indicators, and Stripe card deposit lock indicator. Crisp card layout, soft atmospheric glow, 16:9 aspect ratio."
+        alt="Placeholder: High-fidelity dark mode operational calendar interface in mineral night (#0b1728) with electric signal lime (#d2ff3f) accents. Shows multi-column practitioner and room allocation schedule, real-time client booking cards with live status badges (Confirmed, In-Session, Buffer), staff avatar indicators, and Stripe card deposit lock indicator. Crisp card layout, soft atmospheric glow, 16:9 aspect ratio."
         onError={(event) => {
           event.currentTarget.hidden = true;
         }}
@@ -654,7 +654,7 @@ function TransformationStage() {
         <img
           className="que-flagship__transformation-after"
           src="/marketing/que-brand-after.png"
-          alt="Placeholder: Modern unified appointment workspace in QUE. Shows synchronized calendar timeline, instant deposit statuses, staff shift assignments, and zero empty room gaps. Mineral night theme (#07111f) with vibrant lime accents, clean card borders, 16:9 aspect ratio."
+          alt="Placeholder: Modern unified appointment workspace in QUE. Shows synchronized calendar timeline, instant deposit statuses, staff shift assignments, and zero empty room gaps. Mineral night theme (#0b1728) with vibrant lime accents, clean card borders, 16:9 aspect ratio."
         />
         <div ref={afterRef} className="que-flagship__transformation-before" aria-hidden="true">
           <img
@@ -809,7 +809,7 @@ function SolutionsTeaserScene() {
       title: "Clinics & Medspas",
       img: "/marketing/que-sol-clinics.png",
       imgAlt:
-        "Placeholder: Clinical floor management interface in QUE. Displays gated medical consent forms, aesthetic treatment room allocation, Dr. Reyes consultation schedule, and Stripe deposit confirmation badge. Mineral night aesthetic (#07111f), electric lime accent, 16:9 aspect ratio.",
+        "Placeholder: Clinical floor management interface in QUE. Displays gated medical consent forms, aesthetic treatment room allocation, Dr. Reyes consultation schedule, and Stripe deposit confirmation badge. Mineral night aesthetic (#0b1728), electric lime accent, 16:9 aspect ratio.",
       copy: "Eliminate front-desk delays with gated digital consent forms, laser/treatment room capacity rules, and automatic deposit collection.",
       path: "/solutions/clinics-medspas",
     },
