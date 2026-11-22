@@ -2730,7 +2730,10 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .que-workspace .today-grid > .today-attention {
+  /* Below 768px attention comes first: the Workline is the live
+   * attention surface in both grids (the legacy .today-attention
+   * panel is never a grid child), so it takes order -1. */
+  .que-workspace .today-grid > .today-workline {
     order: -1;
   }
 }

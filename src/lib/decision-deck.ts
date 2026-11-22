@@ -1014,7 +1014,7 @@ const viewerTimeFormatter = new Intl.DateTimeFormat(undefined, {
  */
 /**
  * Short day + time for an instant, in the COMPANY's timezone — the
- * schedule axis's clock. The appointment detail drawer and booking
+ * schedule axis's clock, 24-hour like the axis. The appointment detail drawer and booking
  * history must agree with the schedule: a viewer-local "3:00 PM" next
  * to a company-local "14:00" axis is the same appointment at two times
  * (D2). An unknown or missing zone falls back to UTC (the company-day
@@ -1045,8 +1045,9 @@ export function formatCompanyWhen(
       timeZone: tz,
     }).format(date),
     time: new Intl.DateTimeFormat(undefined, {
-      hour: "numeric",
+      hour: "2-digit",
       minute: "2-digit",
+      hourCycle: "h23",
       timeZone: tz,
     }).format(date),
     timezone: tz,

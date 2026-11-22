@@ -1196,14 +1196,14 @@ describe("day navigation (step 2)", () => {
 
   it("formatCompanyWhen renders the appointment in the company clock (D2)", () => {
     // Mara Haddad, Nov 28 14:00 UTC: the schedule axis reads 14:00, so
-    // the drawer must read the same wall time — not a viewer-local 3:00 PM.
+    // the drawer must read the same 24-hour wall time — not a viewer-local 3:00 PM.
     expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "UTC")).toEqual({
       day: "Saturday, November 28",
-      time: "2:00 PM",
+      time: "14:00",
       timezone: "UTC",
     });
     // A named zone shifts the wall time; the returned zone names itself.
-    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").time).toBe("8:00 PM");
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").time).toBe("20:00");
     expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").timezone).toBe(
       "Asia/Dhaka",
     );
@@ -1365,12 +1365,29 @@ describe("step 2 today composition", () => {
     expect(rule).toContain("display: grid");
     expect(rule).toContain("grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)");
     expect(rule).toContain("align-items: start");
-    // Mobile is a single column with Needs attention first.
+    // Mobile is a single column with Needs attention first (D1): the
+    // Workline — the live attention surface in both grids — takes
+    // order -1. The old selector targeted .today-attention, which is
+    // never a grid child, so attention silently stayed below the schedule.
     const mobile = css.indexOf("@media (max-width: 767px)", start);
     expect(mobile).toBeGreaterThan(-1);
-    const mobileBlock = css.slice(mobile, mobile + 400);
+    const mobileBlock = css.slice(mobile, mobile + 600);
     expect(mobileBlock).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(mobileBlock).toContain(".today-grid > .today-workline");
     expect(mobileBlock).toContain("order: -1");
+    expect(mobileBlock).not.toContain(".today-grid > .today-attention");
+  });
+
+  it("the empty-day next booking and the grouped status line read as complete, fitting copy (D3/D5)", () => {
+    const schedule = read("src/components/today-schedule.tsx");
+    // D3: the pending status is a second sentence, never a dangling fragment.
+    expect(schedule).toContain("It still needs confirmation.");
+    expect(schedule).not.toContain("· needs confirmation");
+    // D5: the grouped status line leads with the count and the service —
+    // "Released" is already the block name — so the service name fits the
+    // 177px lane at 1024px instead of truncating.
+    expect(schedule).toContain("`${groupCount} cancellations · ${block.serviceName");
+    expect(schedule).not.toContain("Released · ${groupCount} cancellations");
   });
 
   it("the attention queue renders with a quiet empty state, never a banner", () => {
