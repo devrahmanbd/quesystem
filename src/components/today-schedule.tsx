@@ -145,8 +145,12 @@ function ScheduleBlockButton({
     : showCustomerNames
       ? block.customerName || "Customer booking"
       : "Customer booking";
+  // The group status line leads with the count and the service: "Released"
+  // is already the block's name ("Released slot") and its dashed border,
+  // and the full "Released · N cancellations · Service" line measured 224px
+  // against a 177px lane at 1024px, truncating the service name (D5).
   const statusLine = isGroup
-    ? `Released · ${groupCount} cancellations · ${block.serviceName ?? "Appointment"}`
+    ? `${groupCount} cancellations · ${block.serviceName ?? "Appointment"}`
     : `${block.isReleased ? "Released" : statusLabel}${block.serviceName ? ` · ${block.serviceName}` : ""}${block.isConflict ? " · Overlap" : ""}${block.isReleased && block.waitlistEligible ? " · Waitlist waiting" : ""}`;
   return (
     <button
@@ -455,7 +459,7 @@ function EmptyDayContext({
               minutesInTimezone(upcoming.scheduledAt, feed.companyTimezone ?? "UTC") ?? 0,
             )}
           </span>
-          {upcoming.status === "pending" ? " · needs confirmation" : ""}
+          {upcoming.status === "pending" ? ". It still needs confirmation." : "."}
         </p>
       ) : (
         nextConfirmedAt && (
