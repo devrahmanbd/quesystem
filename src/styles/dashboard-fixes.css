@@ -4875,3 +4875,82 @@ button.today-workline__event:focus-visible {
 .que-workspace .workspace-display {
   color: var(--que-ink);
 }
+
+/* --- Skin fix round 2 (visual review 2026-11-22) ---------------------- */
+/* D6: the appointment drawer is portaled to document.body, outside
+   .que-workspace, so the scoped button rules never reach its footer —
+   and the base primary gradient is invalid there (it reads --ws-action,
+   which only exists under .que-workspace), leaving Confirm transparent.
+   Mirror the primary/secondary/ghost treatments here on the
+   globally-defined --que-* tokens. The button box (padding, min-height)
+   already comes from the unscoped .workspace-button base. */
+.workspace-appointment-drawer__footer .workspace-button--primary {
+  background: var(--que-action);
+  background-image: none;
+  color: var(--que-on-action);
+  border-color: transparent;
+  border-radius: 0.625rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.workspace-appointment-drawer__footer .workspace-button--primary:hover:not(:disabled) {
+  background: var(--que-action-hover);
+  background-image: none;
+  box-shadow: var(--que-shadow-1);
+  transform: none;
+}
+
+.workspace-appointment-drawer__footer .workspace-button--primary:focus-visible:not(:disabled) {
+  background: var(--que-action);
+  background-image: none;
+  box-shadow: none;
+  outline: 2px solid var(--que-focus);
+  outline-offset: 2px;
+  transform: none;
+}
+
+.workspace-appointment-drawer__footer .workspace-button--primary:active:not(:disabled) {
+  background: var(--que-action-pressed);
+  box-shadow: none;
+  transform: none;
+}
+
+.workspace-appointment-drawer__footer .workspace-button--secondary {
+  background: var(--que-surface);
+  background-image: none;
+  box-shadow: none;
+  border-color: var(--que-border-strong);
+  border-radius: 0.625rem;
+  color: var(--que-ink);
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__footer .workspace-button--secondary:hover:not(:disabled) {
+  background: var(--que-surface-2);
+  border-color: var(--que-ink-subtle);
+}
+
+.workspace-appointment-drawer__footer .workspace-button--secondary:focus-visible:not(:disabled) {
+  outline: 2px solid var(--que-focus);
+  outline-offset: 2px;
+}
+
+.workspace-appointment-drawer__footer .workspace-button--ghost {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  border-radius: 0.625rem;
+  box-shadow: none;
+  color: var(--que-ink);
+  font-weight: 600;
+}
+
+.workspace-appointment-drawer__footer .workspace-button--ghost:hover:not(:disabled) {
+  background: var(--que-surface-2);
+}
+
+.workspace-appointment-drawer__footer .workspace-button--ghost:focus-visible:not(:disabled) {
+  outline: 2px solid var(--que-focus);
+  outline-offset: 2px;
+}
