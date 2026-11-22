@@ -3010,7 +3010,13 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .today-schedule__lane-heads {
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
+  /* One explicit corner column, then one implicit column per lane — the
+   * same multi-column flow as .today-schedule__lanes below. A fixed
+   * two-column template crushed the second lane head into the 52px
+   * corner column ("Staf f B" over the 09:00 label, D1). */
+  grid-template-columns: 3.25rem;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   border-bottom: 1px solid var(--que-hairline);
   background: var(--que-surface-muted);
 }
@@ -3491,6 +3497,13 @@ button.today-workline__event:focus-visible {
     color: var(--que-ink-muted);
     font-weight: 400;
   }
+
+  /* The first axis label is centred on the body's top edge; on mobile
+   * the lane-heads row is hidden, so the grid's overflow clips the
+   * label's top half (D16). Seat the first label inside the body. */
+  .today-schedule__axis-label:first-child {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3618,9 +3631,15 @@ button.today-workline__event:focus-visible {
 }
 
 .workspace-command-palette__item:hover,
-.workspace-command-palette__item:focus-visible {
+.workspace-command-palette__item:focus-visible,
+.workspace-command-palette__item.is-selected {
   background: var(--que-surface-muted);
   outline: none;
+}
+
+.workspace-command-palette__item.is-selected {
+  outline: 2px solid var(--que-focus);
+  outline-offset: -2px;
 }
 
 .workspace-command-palette__empty {

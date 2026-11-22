@@ -16,7 +16,10 @@ import {
   companyMinutesToIso,
   deriveDayRange,
   deriveWorkline,
+  dropRefilledReleasedBlocks,
+  formatCompanyShortDate,
   layoutInRange,
+  layoutOverlappingColumns,
   markConflicts,
   mergeWindows,
   minutesInTimezone,
@@ -495,5 +498,139 @@ describe("fixture feed", () => {
     expect(feed.lanes[0].capacityState).toBe("none-configured");
     expect(feed.lanes[0].blocks).toHaveLength(2);
     expect(feed.workline.some((e) => e.kind === "pending-confirmation")).toBe(true);
+  });
+});
+
+describe("overlap layout (D6)", () => {
+  it("gives same-time blocks distinct side-by-side columns", () => {
+    const layout = layoutOverlappingColumns([
+      block({ id: "a", startMinutes: 540, endMinutes: 570 }),
+      block({ id: "b", status: "pending", startMinutes: 540, endMinutes: 570 }),
+      block({ id: "c", status: "cancelled", isReleased: true, startMinutes: 540, endMinutes: 570 }),
+    ]);
+    expect(layout.get("a")).toEqual({ column: 0, columns: 3 });
+    expect(layout.get("b")).toEqual({ column: 1, columns: 3 });
+    expect(layout.get("c")).toEqual({ column: 2, columns: 3 });
+  });
+
+  it("keeps non-overlapping and adjacent blocks full-width", () => {
+    const layout = layoutOverlappingColumns([
+      block({ id: "a", startMinutes: 540, endMinutes: 570 }),
+      block({ id: "b", startMinutes: 570, endMinutes: 600 }),
+      block({ id: "c", startMinutes: 600, endMinutes: 630 }),
+    ]);
+    expect(layout.get("a")).toEqual({ column: 0, columns: 1 });
+    expect(layout.get("b")).toEqual({ column: 0, columns: 1 });
+    expect(layout.get("c")).toEqual({ column: 0, columns: 1 });
+  });
+
+  it("reuses a column once its block has ended", () => {
+    const layout = layoutOverlappingColumns([
+      block({ id: "a", startMinutes: 540, endMinutes: 570 }),
+      block({ id: "b", startMinutes: 540, endMinutes: 570 }),
+      block({ id: "c", startMinutes: 570, endMinutes: 600 }),
+    ]);
+    expect(layout.get("a")).toEqual({ column: 0, columns: 2 });
+    expect(layout.get("b")).toEqual({ column: 1, columns: 2 });
+    expect(layout.get("c")).toEqual({ column: 0, columns: 2 });
+  });
+});
+
+describe("refilled released blocks (D6)", () => {
+  it("clears a released block once a live booking takes its time", () => {
+    const kept = dropRefilledReleasedBlocks([
+      block({ id: "released", status: "cancelled", isReleased: true, startMinutes: 540, endMinutes: 570 }),
+      block({ id: "refill", status: "confirmed", startMinutes: 540, endMinutes: 570 }),
+    ]);
+    expect(kept.map((candidate) => candidate.id)).toEqual(["refill"]);
+  });
+
+  it("keeps a released block with no live overlap on the same staff", () => {
+    const kept = dropRefilledReleasedBlocks([
+      block({ id: "released", status: "cancelled", isReleased: true, startMinutes: 540, endMinutes: 570 }),
+      block({ id: "other-staff", status: "confirmed", staffId: "staff-b", startMinutes: 540, endMinutes: 570 }),
+      block({ id: "later", status: "confirmed", startMinutes: 600, endMinutes: 630 }),
+    ]);
+    expect(kept.map((candidate) => candidate.id)).toEqual(["released", "other-staff", "later"]);
+  });
+});
+
+describe("pending confirmation deadline detail (D3)", () => {
+  const nowMs = Date.parse("2026-11-28T12:00:00.000Z");
+  const base = {
+    releasedBlocks: [] as ScheduleBlock[],
+    waiting: [],
+    reminderFailures: [],
+    nowMs,
+    isToday: false,
+    isPastDay: false,
+    timezone: "UTC",
+    showCustomerNames: true,
+  };
+
+  it("names the deadline date and never repeats the start time", () => {
+    const events = deriveWorkline({
+      ...base,
+      blocks: [
+        block({
+          id: "p",
+          status: "pending",
+          startMinutes: 840,
+          endMinutes: 870,
+          startIso: "2026-11-28T14:00:00.000Z",
+          endIso: "2026-11-28T14:30:00.000Z",
+          confirmDeadline: "2026-11-28T14:00:00.000Z",
+          updatedAt: "2026-11-28T08:00:00.000Z",
+        }),
+      ],
+    });
+    const pending = events.find((event) => event.kind === "pending-confirmation");
+    expect(pending?.detail).toBe("Confirm by Nov 28, 14:00");
+  });
+
+  it("flags a passed deadline as overdue with its date", () => {
+    const events = deriveWorkline({
+      ...base,
+      blocks: [
+        block({
+          id: "p",
+          status: "pending",
+          startMinutes: 840,
+          endMinutes: 870,
+          startIso: "2026-11-28T14:00:00.000Z",
+          endIso: "2026-11-28T14:30:00.000Z",
+          confirmDeadline: "2026-11-27T14:00:00.000Z",
+          updatedAt: "2026-11-27T08:00:00.000Z",
+        }),
+      ],
+    });
+    const pending = events.find((event) => event.kind === "pending-confirmation");
+    expect(pending?.severity).toBe("high");
+    expect(pending?.detail).toBe("Confirmation deadline passed · Nov 27, 14:00");
+  });
+
+  it("says awaiting confirmation when no deadline exists", () => {
+    const events = deriveWorkline({
+      ...base,
+      blocks: [
+        block({
+          id: "p",
+          status: "pending",
+          startMinutes: 840,
+          endMinutes: 870,
+          startIso: "2026-11-28T14:00:00.000Z",
+          endIso: "2026-11-28T14:30:00.000Z",
+          confirmDeadline: null,
+          updatedAt: "2026-11-28T08:00:00.000Z",
+        }),
+      ],
+    });
+    const pending = events.find((event) => event.kind === "pending-confirmation");
+    expect(pending?.detail).toBe("Awaiting confirmation");
+  });
+
+  it("formats the short company date", () => {
+    expect(formatCompanyShortDate("2026-11-27T14:00:00.000Z", "UTC")).toBe("Nov 27");
+    expect(formatCompanyShortDate("not-a-date", "UTC")).toBeNull();
   });
 });

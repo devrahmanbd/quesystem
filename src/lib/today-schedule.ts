@@ -183,6 +183,26 @@ export interface WorklineEvent {
   timeLabel: string | null;
 }
 
+export interface ScheduleNextUpcoming {
+  id: string;
+  /** ISO instant of the appointment start. */
+  scheduledAt: string;
+  customerName: string | null;
+  serviceName: string | null;
+  staffDisplayName: string | null;
+  status: ScheduleBlockStatus;
+}
+
+export interface ScheduleNextWorkingDay {
+  /** Company-local YYYY-MM-DD of the next day with working hours. */
+  date: string;
+  staff: {
+    staffDisplayName: string;
+    startMinutes: number;
+    endMinutes: number;
+  }[];
+}
+
 export interface ScheduleFeed {
   companyName: string | null;
   companySlug: string | null;
@@ -199,6 +219,13 @@ export interface ScheduleFeed {
   lanes: ScheduleLane[];
   /** Cancelled bookings on the viewed day, as released blocks. */
   releasedBlocks: ScheduleBlock[];
+  /** Next pending/confirmed booking at or after now, any day — the
+   *  empty-day context (D4). Null when no upcoming booking exists, or
+   *  when the lookup failed (never invented). */
+  nextUpcoming: ScheduleNextUpcoming | null;
+  /** Next day after the viewed day with working hours, within 14 days —
+   *  the empty-day capacity context (D4). Null when none was found. */
+  nextWorkingDay: ScheduleNextWorkingDay | null;
   /** True when the company has at least one booking (any status, any day)
    *  — distinguishes a new business (guided setup) from an empty day. */
   hasAnyBookings: boolean;
@@ -525,6 +552,99 @@ export function markConflicts(blocks: ScheduleBlock[]): ScheduleBlock[] {  const
   }));
 }
 
+export interface OverlapColumnLayout {
+  /** Zero-based column inside the block's overlap cluster. */
+  column: number;
+  /** Number of side-by-side columns in the block's overlap cluster. */
+  columns: number;
+}
+
+/**
+ * Side-by-side layout for blocks that overlap in time within one lane.
+ * Blocks sharing a time used to stack pixel-exactly, so only the topmost
+ * was clickable (D6). Overlapping blocks are clustered (transitively, by
+ * intersecting windows) and given greedy columns inside their cluster, so
+ * every block keeps its own clickable strip. Non-overlapping blocks get
+ * column 0 of 1 — full lane width, unchanged.
+ */
+export function layoutOverlappingColumns(
+  blocks: Pick<ScheduleBlock, "id" | "startMinutes" | "endMinutes">[],
+): Map<string, OverlapColumnLayout> {
+  const sorted = [...blocks].sort(
+    (a, b) =>
+      a.startMinutes - b.startMinutes ||
+      a.endMinutes - b.endMinutes ||
+      a.id.localeCompare(b.id),
+  );
+  const layout = new Map<string, OverlapColumnLayout>();
+  let cluster: typeof sorted = [];
+  let clusterEnd = -Infinity;
+  const flush = () => {
+    if (cluster.length === 0) return;
+    const columnEnds: number[] = [];
+    const assigned = new Map<string, number>();
+    for (const block of cluster) {
+      let column = columnEnds.findIndex((end) => end <= block.startMinutes);
+      if (column === -1) {
+        column = columnEnds.length;
+        columnEnds.push(block.endMinutes);
+      } else {
+        columnEnds[column] = block.endMinutes;
+      }
+      assigned.set(block.id, column);
+    }
+    const columns = columnEnds.length;
+    for (const block of cluster) {
+      layout.set(block.id, { column: assigned.get(block.id) ?? 0, columns });
+    }
+    cluster = [];
+    clusterEnd = -Infinity;
+  };
+  for (const block of sorted) {
+    if (cluster.length > 0 && block.startMinutes >= clusterEnd) flush();
+    cluster.push(block);
+    clusterEnd = Math.max(clusterEnd, block.endMinutes);
+  }
+  flush();
+  return layout;
+}
+
+/**
+ * A released (cancelled) block whose window intersects a live booking on
+ * the same staff is refilled: the released slot no longer exists, so the
+ * released block clears instead of persisting under (or over) the booking
+ * that took its time (D6). A released block with no live overlap stays —
+ * it is still a genuine recovery opportunity.
+ */
+export function dropRefilledReleasedBlocks(blocks: ScheduleBlock[]): ScheduleBlock[] {
+  const live = blocks.filter((block) => block.status !== "cancelled");
+  return blocks.filter((block) => {
+    if (!block.isReleased) return true;
+    return !live.some(
+      (other) =>
+        other.staffId === block.staffId &&
+        other.startMinutes < block.endMinutes &&
+        block.startMinutes < other.endMinutes,
+    );
+  });
+}
+
+/** Short company-local date ("Nov 27") for an ISO instant, or null. */
+export function formatCompanyShortDate(iso: string, timezone: string): string | null {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  const tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      month: "short",
+      day: "numeric",
+    }).format(new Date(ms));
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Workline derivation — pure, from the same rows the schedule renders.
 // ---------------------------------------------------------------------------
@@ -697,16 +817,32 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
       Number.isFinite(deadlineMs) && block.confirmDeadline
         ? minutesInTimezone(block.confirmDeadline, input.timezone)
         : null;
+    // The deadline carries its own date: a deadline from a previous day
+    // must say so, and a passed deadline must say it is overdue (D3).
+    // The appointment start time is NOT repeated here — the workline
+    // already renders it as the event's time label, which is what
+    // produced "Confirm by 14:00 · 14:00".
+    const deadlineDate =
+      block.confirmDeadline !== null
+        ? formatCompanyShortDate(block.confirmDeadline, input.timezone)
+        : null;
+    const deadlineClock = deadlineMinutes !== null ? minutesToClock(deadlineMinutes) : null;
+    const deadlineLabel =
+      deadlineDate !== null && deadlineClock !== null
+        ? `${deadlineDate}, ${deadlineClock}`
+        : deadlineClock;
     events.push({
       id: `pending-${block.id}`,
       section: "at-risk",
       kind: "pending-confirmation",
       title: blockTitle(block, input.showCustomerNames),
       detail: deadlinePassed
-        ? `Confirmation deadline passed · ${timeLabel(block.startMinutes)}`
-        : deadlineMinutes !== null
-          ? `Confirm by ${minutesToClock(deadlineMinutes)} · ${timeLabel(block.startMinutes)}`
-          : `Awaiting confirmation · ${timeLabel(block.startMinutes)}`,
+        ? deadlineLabel
+          ? `Confirmation deadline passed · ${deadlineLabel}`
+          : `Confirmation deadline passed · ${timeLabel(block.startMinutes)}`
+        : deadlineLabel
+          ? `Confirm by ${deadlineLabel}`
+          : `Awaiting confirmation`,
       bookingId: block.id,
       severity: deadlinePassed ? "high" : "medium",
       timeMinutes: block.startMinutes,
@@ -775,7 +911,7 @@ export function scheduleFeedFromDeckRows(
   const blocks = rows
     .map((row) => blockFromRow(row, timezone, nowMs))
     .filter((block): block is ScheduleBlock => block !== null);
-  const conflicted = markConflicts(blocks);
+  const conflicted = dropRefilledReleasedBlocks(markConflicts(blocks));
   const byStaff = new Map<string, ScheduleBlock[]>();
   for (const block of conflicted) {
     const key = block.staffDisplayName ?? "Unassigned";
@@ -814,6 +950,8 @@ export function scheduleFeedFromDeckRows(
     rangeSource: range.source,
     lanes,
     releasedBlocks,
+    nextUpcoming: null,
+    nextWorkingDay: null,
     hasAnyBookings: deck.hasAnyBookings,
     nowIso: new Date(nowMs).toISOString(),
     workline: deriveWorkline({
