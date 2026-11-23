@@ -458,15 +458,17 @@ test.describe.serial("design contract — computed styles", () => {
     );
 
     // An icon button: hovering paints the Energy-soft wash and shifts
-    // its icon to Energy. The Today date nav carries the first one.
-    const iconButton = page.locator(".workspace-icon-button:not(.workspace-icon-button--danger)").first();
-    await expect(iconButton).toBeVisible();
-    await iconButton.hover();
+    // its icon to Energy. The Today date nav carries the first one on
+    // this page (.workspace-icon-button has no non-danger instance in
+    // the workspace today — its only render is the Staff delete button).
+    const dateNavButton = page.locator(".today-date-nav__button").first();
+    await expect(dateNavButton).toBeVisible();
+    await dateNavButton.hover();
     await page.waitForTimeout(300);
-    expect(await iconButton.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    expect(await dateNavButton.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
       ENERGY_SOFT,
     );
-    expect(await iconColor(iconButton.locator("[data-que-icon]"))).toBe(ENERGY);
+    expect(await iconColor(dateNavButton.locator("[data-que-icon]"))).toBe(ENERGY);
     await ctx.close();
   });
 

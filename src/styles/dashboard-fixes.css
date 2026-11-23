@@ -4055,14 +4055,23 @@ button.today-workline__event:focus-visible {
 /* Icon buttons: an Energy-soft wash plus the Energy icon shift on hover,
  * icon shift only on keyboard focus. The wash is a hover state, not a
  * permanent tile. Danger buttons are excluded — their destructive red
- * must never read as an invitation. */
-.que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):hover {
+ * must never read as an invitation. The classes are the ones that
+ * actually render: .workspace-icon-button (Staff), .today-date-nav__button
+ * (Today prev/next), .ws-cal__nav-button (Calendar prev/next — not the
+ * text-only --today button). */
+.que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):hover,
+.que-workspace .today-date-nav__button:hover,
+.que-workspace .ws-cal__nav-button:not(.ws-cal__nav-button--today):hover {
   background: var(--que-energy-soft);
   border-color: color-mix(in srgb, var(--que-energy) 30%, var(--que-hairline));
 }
 
 .que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):hover [data-que-icon],
-.que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):focus-visible [data-que-icon] {
+.que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):focus-visible [data-que-icon],
+.que-workspace .today-date-nav__button:hover [data-que-icon],
+.que-workspace .today-date-nav__button:focus-visible [data-que-icon],
+.que-workspace .ws-cal__nav-button:not(.ws-cal__nav-button--today):hover [data-que-icon],
+.que-workspace .ws-cal__nav-button:not(.ws-cal__nav-button--today):focus-visible [data-que-icon] {
   color: var(--que-energy);
 }
 

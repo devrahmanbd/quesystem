@@ -468,6 +468,29 @@ describe("design contract — icon + colour refresh (2026-11-23)", () => {
         ) && rule.body.includes("color: var(--que-energy)"),
     );
     expect(shift, "icon-button hover shifts its icon to Energy").toBe(true);
+    // The wash also covers the icon-only controls that actually render:
+    // the Today date nav and the Calendar prev/next buttons (not the
+    // text-only --today button). The workspace-icon-button class has no
+    // non-danger instance in the workspace today — its only render is
+    // the Staff delete button — so the date nav is the live surface.
+    const dateNavWash = rules.some(
+      (rule) =>
+        rule.selector.includes(".today-date-nav__button:hover") &&
+        rule.body.includes("background: var(--que-energy-soft)"),
+    );
+    expect(dateNavWash, "date-nav button hover paints the Energy wash").toBe(true);
+    const calNavWash = rules.some(
+      (rule) =>
+        rule.selector.includes(".ws-cal__nav-button:not(.ws-cal__nav-button--today):hover") &&
+        rule.body.includes("background: var(--que-energy-soft)"),
+    );
+    expect(calNavWash, "calendar-nav button hover paints the Energy wash").toBe(true);
+    const dateNavShift = rules.some(
+      (rule) =>
+        rule.selector.includes(".today-date-nav__button:hover [data-que-icon]") &&
+        rule.body.includes("color: var(--que-energy)"),
+    );
+    expect(dateNavShift, "date-nav button hover shifts its icon to Energy").toBe(true);
     // The wash is a hover state, not a permanent tile: no resting
     // icon-button rule may carry the Energy-soft background.
     const restingWash = rules.some(
