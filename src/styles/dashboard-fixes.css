@@ -4496,6 +4496,7 @@ button.today-workline__event:focus-visible {
 .que-workspace .today-workspace .today-grid {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: .6rem;
 }
 .today-workspace .daybook-workline:not([open]), .today-workspace .daybook-workline[open] {
