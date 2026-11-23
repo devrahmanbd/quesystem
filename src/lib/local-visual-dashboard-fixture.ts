@@ -87,7 +87,7 @@ const runSheet: DecisionRunSheetRow[] = [
     operationVersion: 1,
     serviceName: "Strategy session",
     durationMinutes: 45,
-    staffDisplayName: "Scheduling team",
+    staffDisplayName: "Mira Shah",
   },
   {
     id: "00000000-0000-4000-8000-000000000002",
@@ -97,7 +97,7 @@ const runSheet: DecisionRunSheetRow[] = [
     operationVersion: 1,
     serviceName: "Product consult",
     durationMinutes: 30,
-    staffDisplayName: "Scheduling team",
+    staffDisplayName: "Ellis Park",
   },
   {
     id: "00000000-0000-4000-8000-000000000003",
@@ -107,7 +107,7 @@ const runSheet: DecisionRunSheetRow[] = [
     operationVersion: 1,
     serviceName: "Implementation review",
     durationMinutes: 60,
-    staffDisplayName: "Scheduling team",
+    staffDisplayName: "Mira Shah",
   },
 ];
 
