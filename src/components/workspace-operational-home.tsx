@@ -52,7 +52,7 @@ type StaffPulse = {
 function PartialBanner() {
   return (
     <p
-      className="workspace-surface--partial mb-4 flex items-center gap-2 text-xs font-medium text-[var(--ws-muted)]"
+      className="workspace-surface--partial mb-4 flex items-center gap-2 text-xs font-medium text-[var(--que-ink-muted)]"
       role="status"
     >
       <CircleAlert size={14} strokeWidth={2} aria-hidden="true" />
@@ -115,10 +115,10 @@ function ScheduleRow({ booking, showStaff = false }: { booking: Booking; showSta
         <time dateTime={booking.scheduled_at}>{when.time}</time>
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-[var(--ws-ink)]">
+        <p className="truncate font-semibold text-[var(--que-ink)]">
           {booking.customer_name || "Customer booking"}
         </p>
-        <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
+        <p className="mt-0.5 truncate text-sm text-[var(--que-ink-muted)]">
           {booking.service?.name || "Booking"}
           {booking.service?.duration_minutes ? ` · ${booking.service.duration_minutes} min` : ""}
           {showStaff && booking.staff?.display_name ? ` · ${booking.staff.display_name}` : ""}
@@ -160,7 +160,7 @@ function EmptySchedule({ staff = false }: { staff?: boolean }) {
         <CalendarDays size={20} strokeWidth={1.8} />
       </span>
       <div>
-        <p className="font-semibold text-[var(--ws-ink)]">
+        <p className="font-semibold text-[var(--que-ink)]">
           {staff ? "Your queue is clear" : "No upcoming appointments"}
         </p>
         <p>
@@ -243,10 +243,10 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="workspace-eyebrow">Next up · {formatWhen(next.scheduled_at).time}</p>
-                <p className="mt-1 truncate text-lg font-bold text-[var(--ws-ink)]">
+                <p className="mt-1 truncate text-lg font-bold text-[var(--que-ink)]">
                   {next.customer_name || "Customer booking"}
                 </p>
-                <p className="mt-1 truncate text-sm text-[var(--ws-muted)]">
+                <p className="mt-1 truncate text-sm text-[var(--que-ink-muted)]">
                   {next.service?.name || "Booking"}
                   {next.staff?.display_name ? ` with ${next.staff.display_name}` : ""}
                 </p>
@@ -255,7 +255,7 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
             </div>
           ) : null}
           {pulse.nextBookings.length ? (
-            <ul className="mt-2 divide-y divide-[var(--ws-border)]">
+            <ul className="mt-2 divide-y divide-[var(--que-hairline)]">
               {pulse.nextBookings.slice(next ? 1 : 0).map((booking) => (
                 <ScheduleRow key={booking.id} booking={booking} showStaff />
               ))}
@@ -284,7 +284,7 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
           {pulse.pendingBookings.length ? (
             <>
               {pulse.pendingBookingCount > pulse.pendingBookings.length && (
-                <p className="mt-2 text-xs font-medium text-[var(--ws-muted)]">
+                <p className="mt-2 text-xs font-medium text-[var(--que-ink-muted)]">
                   Showing the earliest {pulse.pendingBookings.length} of {pulse.pendingBookingCount}{" "}
                   pending bookings.
                 </p>
@@ -315,7 +315,7 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
                   >
                     <CircleAlert size={17} strokeWidth={1.9} aria-hidden="true" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-[var(--ws-ink)]">
+                      <p className="truncate font-semibold text-[var(--que-ink)]">
                         {booking.customer_name || "Customer booking"}
                       </p>
                       <p>
@@ -345,7 +345,7 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
                 <CheckCircle2 size={20} strokeWidth={1.8} />
               </span>
               <div>
-                <p className="font-semibold text-[var(--ws-ink)]">Nothing is blocked</p>
+                <p className="font-semibold text-[var(--que-ink)]">Nothing is blocked</p>
                 <p>There are no pending bookings to review.</p>
               </div>
             </div>
@@ -356,7 +356,7 @@ export function OwnerWorkspaceHome({ pulse }: { pulse: OwnerPulse }) {
       <section className="workspace-action-strip" aria-label="Workspace shortcuts">
         <div>
           <p className="workspace-eyebrow">Workspace</p>
-          <p className="font-semibold text-[var(--ws-ink)]">
+          <p className="font-semibold text-[var(--que-ink)]">
             Keep your public booking experience current.
           </p>
         </div>
@@ -430,10 +430,10 @@ export function StaffWorkspaceHome({ pulse }: { pulse: StaffPulse }) {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="workspace-eyebrow">Next up · {formatWhen(next.scheduled_at).time}</p>
-                <p className="mt-1 truncate text-lg font-bold text-[var(--ws-ink)]">
+                <p className="mt-1 truncate text-lg font-bold text-[var(--que-ink)]">
                   {next.customer_name || "Customer booking"}
                 </p>
-                <p className="mt-1 text-sm text-[var(--ws-muted)]">
+                <p className="mt-1 text-sm text-[var(--que-ink-muted)]">
                   {next.service?.name || "Booking"}
                 </p>
               </div>
@@ -443,12 +443,12 @@ export function StaffWorkspaceHome({ pulse }: { pulse: StaffPulse }) {
           {pulse.nextBookings.length ? (
             <>
               {pulse.queueCount > pulse.nextBookings.length && (
-                <p className="mt-2 text-xs font-medium text-[var(--ws-muted)]">
+                <p className="mt-2 text-xs font-medium text-[var(--que-ink-muted)]">
                   Showing the next {pulse.nextBookings.length} of {pulse.queueCount} assigned
                   appointments.
                 </p>
               )}
-              <ul className="mt-2 divide-y divide-[var(--ws-border)]">
+              <ul className="mt-2 divide-y divide-[var(--que-hairline)]">
                 {pulse.nextBookings.slice(next ? 1 : 0).map((booking) => (
                   <ScheduleRow key={booking.id} booking={booking} />
                 ))}
@@ -464,7 +464,7 @@ export function StaffWorkspaceHome({ pulse }: { pulse: StaffPulse }) {
           <h2 id="shift-title" className="mt-1">
             {pulse.queueCount ? "Your next task is ready" : "Your queue is clear"}
           </h2>
-          <p className="mt-2 text-sm text-[var(--ws-muted)]">
+          <p className="mt-2 text-sm text-[var(--que-ink-muted)]">
             {pulse.queueCount
               ? `${pulse.queueCount} assigned ${pulse.queueCount === 1 ? "appointment needs" : "appointments need"} your attention. Open your shift to update status and availability.`
               : "You have no active assigned appointments. Your next scheduled task will appear here."}
@@ -505,11 +505,11 @@ export function WorkspaceAccessEmpty() {
       <p className="workspace-eyebrow mt-4">Workspace access</p>
       <h1
         id="workspace-access-title"
-        className="workspace-display mt-2 text-2xl font-bold text-[var(--ws-ink)]"
+        className="workspace-display mt-2 text-2xl font-bold text-[var(--que-ink)]"
       >
         Your workspace is not ready yet
       </h1>
-      <p className="mx-auto mt-3 max-w-md text-sm text-[var(--ws-muted)]">
+      <p className="mx-auto mt-3 max-w-md text-sm text-[var(--que-ink-muted)]">
         Ask your account owner to link your account to a workspace, then return here to manage your
         assigned work.
       </p>

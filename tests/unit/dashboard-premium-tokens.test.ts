@@ -1,22 +1,25 @@
 /**
- * Phase C premium polish — design-system tokens and palette audit.
+ * Workspace Design contract — canonical tokens and palette audit.
  *
  * Mirrors the Phase 5.1 static-audit pattern: these tests are build-failing
  * regressions, not behaviour tests. They read the actual source files and
  * fail the build on drift between the approved design system
- * (dashboard-design-direction.md, "Design system — color, principles,
- * icons, layout"), the dashboard stylesheet, and the dashboard/book
- * sources. The suite intentionally never imports the component tree.
+ * (docs/WORKSPACE-DESIGN.md, brand.ts v2.1.0, typography.ts v2.3.0),
+ * the workspace stylesheets, and the dashboard/book sources. The suite
+ * intentionally never imports the component tree.
  *
  * Rules pinned here:
- * - The `--ds-*` tokens are defined once (light) in
- *   `src/styles/dashboard-fixes.css` with the approved values. Dark is
- *   explicitly light-only (see the test below): the base stylesheet pins
- *   light surfaces with literals the token remap cannot reach.
+ * - The `--que-*` contract tokens are defined once in `src/styles.css`
+ *   :root (Phase 2.1 block) with the canonical values from brand.ts
+ *   v2.1.0. The retired `--ds-*` / `--ws-*` / `--sig-*` layers are gone:
+ *   no such token is defined or referenced anywhere in the workspace
+ *   stylesheets (see the retirement test in decision-deck.test.ts).
+ *   Dark is explicitly light-only (see the test below).
  * - No banned palette literal survives in dashboard-fixes.css code lines
- *   (comments stripped): the old periwinkle action blue, the burnt-orange
- *   tenant accent, the teal/terracotta gradients, the violet, or any rose
- *   (red is reserved for a bad change on a meaningful base).
+ *   (comments stripped): the old periwinkle action blue, the retired
+ *   Phase C accent, the burnt-orange tenant accent, the teal/terracotta
+ *   gradients, the violet, or any rose (red is reserved for a bad change
+ *   on a meaningful base).
  * - The dashboard + book sources carry no rose utilities, no
  *   `text-signature-coral` (burnt orange), and no `#af3003`.
  * - Today renders a visible page title (never `sr-only`) and the decision
@@ -49,7 +52,8 @@ const BANNED_PALETTE = [
   "#af3003", // burnt-orange tenant accent — off-brand on the book page
   "#215f80", // old teal
   "#a54d45", // old terracotta
-  "#2459f3", // old periwinkle action blue — superseded by #3e63dd
+  "#2459f3", // old periwinkle action blue — superseded by #2F6BFF
+  "#3e63dd", // retired Phase C accent — superseded by #2F6BFF
   "#6d5bd0", // old violet
   "rose", // red utilities — reserved for a bad change on a meaningful base
   "linear-gradient",
@@ -57,26 +61,30 @@ const BANNED_PALETTE = [
 ] as const;
 
 describe("dashboard design-system tokens", () => {
-  it("defines the light tokens once in dashboard-fixes.css", () => {
-    const css = read("src/styles/dashboard-fixes.css");
-    expect(css).toMatch(/--ds-page:\s*#f8f8f6;/);
-    expect(css).toMatch(/--ds-card:\s*#ffffff;/);
-    expect(css).toMatch(/--ds-ink:\s*#17171a;/);
-    expect(css).toMatch(/--ds-accent:\s*#3e63dd;/);
-    expect(css).toMatch(/--ds-money:\s*#0f7f57;/);
-    expect(css).toMatch(/--ds-warn:\s*#c98a00;/);
-    expect(css).toMatch(/--ds-live:\s*#12a150;/);
+  it("defines the canonical --que-* tokens once in src/styles.css :root", () => {
+    const css = read("src/styles.css");
+    expect(css).toMatch(/--que-canvas:\s*#f7f9fc;/i);
+    expect(css).toMatch(/--que-surface-opaque:\s*#ffffff;/i);
+    expect(css).toMatch(/--que-surface-muted:\s*#eef3f9;/i);
+    expect(css).toMatch(/--que-ink:\s*#07111f;/i);
+    expect(css).toMatch(/--que-ink-muted:\s*#5c6b82;/i);
+    expect(css).toMatch(/--que-hairline:\s*#dce5f1;/i);
+    expect(css).toMatch(/--que-action:\s*#2f6bff;/i);
+    expect(css).toMatch(/--que-action-soft:\s*#eaf0ff;/i);
+    expect(css).toMatch(/--que-energy:\s*#7c4dff;/i);
+    expect(css).toMatch(/--que-attention:\s*#ff4f78;/i);
+    expect(css).toMatch(/--que-live:\s*#00bfc6;/i);
+    expect(css).toMatch(/--que-risk:\s*#f5a524;/i);
+    expect(css).toMatch(/--que-completion:\s*#16a36a;/i);
+    expect(css).toMatch(/--que-failure:\s*#e5484d;/i);
   });
 
   it("is light-only by design: no prefers-color-scheme block", () => {
-    // The approved system lists dark token values, but the base stylesheet
-    // pins light surfaces with literals in late layers and `!important`
-    // cream backgrounds on the topbar, decision card, and panels. A token
-    // remap alone cannot reach them: a dark probe rendered near-white ink
-    // on light surfaces (H1, schedule titles, service names invisible).
-    // Until the base layers are reworked for dark, the dashboard renders
-    // the verified light theme in every color scheme — never a half-dark
-    // hybrid. Code lines only: comments may name the mechanism.
+    // The workspace renders the verified light theme in every color
+    // scheme by decision: a dark probe rendered near-white ink on light
+    // surfaces (H1, schedule titles, service names invisible), so no
+    // dark-scheme block ships until the base layers are reworked for
+    // dark. Code lines only: comments may name the mechanism.
     const css = codeOnly(read("src/styles/dashboard-fixes.css"));
     expect(css).not.toContain("prefers-color-scheme");
   });

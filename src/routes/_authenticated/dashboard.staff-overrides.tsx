@@ -84,7 +84,7 @@ function Page() {
       <header className="workspace-overrides__header">
         <div>
           <p className="workspace-eyebrow">Team availability</p>
-          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">
+          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--que-ink)]">
             Working-hour overrides
           </h1>
           <p>

@@ -60,8 +60,8 @@ describe("Phase 10 content-operating-system dashboard", () => {
   });
 
   it("keeps the Daylight Relay system light, opaque, and action-led inside the workspace scope", () => {
-    expect(styles).toContain("--ws-canvas: #f7f8fc");
-    expect(styles).toContain("--ws-action: #2459f3");
+    expect(styles).toContain("--que-canvas: #f7f9fc");
+    expect(styles).toContain("--que-action: #2f6bff");
     expect(styles).toContain("Phase 10 — Daylight Relay content-operating-system rebuild");
     expect(styles).toContain("background: #ffffff");
   });

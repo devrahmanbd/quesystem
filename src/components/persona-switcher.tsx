@@ -206,7 +206,7 @@ export function PersonaSwitcher({ envelope, activePersona }: PersonaSwitcherProp
           ref={menuRef}
           role="menu"
           aria-label="Choose a persona"
-          className="absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
+          className="absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-1.5 shadow-[var(--que-shadow-float)]"
         >
           {options.map((persona, index) => {
             const isActive = persona === activePersona;
@@ -229,22 +229,22 @@ export function PersonaSwitcher({ envelope, activePersona }: PersonaSwitcherProp
                 }
                 preload="intent"
                 onClick={() => setOpen(false)}
-                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)] ${
+                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-[var(--que-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)] ${
                   isActive
-                    ? "font-bold text-[var(--ws-ink)]"
-                    : "font-semibold text-[var(--ws-muted)]"
+                    ? "font-bold text-[var(--que-ink)]"
+                    : "font-semibold text-[var(--que-ink-muted)]"
                 }`}
                 aria-current={isActive ? "true" : undefined}
               >
                 {persona === "customer" ? (
                   <User
-                    className="h-4 w-4 text-[var(--ws-action)]"
+                    className="h-4 w-4 text-[var(--que-action)]"
                     strokeWidth={1.9}
                     aria-hidden="true"
                   />
                 ) : (
                   <Mail
-                    className="h-4 w-4 text-[var(--ws-action)]"
+                    className="h-4 w-4 text-[var(--que-action)]"
                     strokeWidth={1.9}
                     aria-hidden="true"
                   />
@@ -252,7 +252,7 @@ export function PersonaSwitcher({ envelope, activePersona }: PersonaSwitcherProp
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{personaDisplayName(persona, envelope)}</span>
                   {persona === "customer" && envelope.customerEmail ? (
-                    <span className="block truncate text-xs text-[var(--ws-muted)]">
+                    <span className="block truncate text-xs text-[var(--que-ink-muted)]">
                       {envelope.customerEmail}
                     </span>
                   ) : null}

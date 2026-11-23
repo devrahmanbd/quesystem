@@ -57,7 +57,7 @@ export function WorkspaceErrorState({
           <h1 id="workspace-error-title">{title}</h1>
           <p>{description}</p>
           {retryFailed && (
-            <p className="mt-4 text-sm text-[var(--ws-danger)]" role="status">
+            <p className="mt-4 text-sm text-[var(--que-failure)]" role="status">
               We still can’t reach the workspace. Please try again shortly.
             </p>
           )}

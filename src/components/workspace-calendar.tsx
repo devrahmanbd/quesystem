@@ -167,8 +167,8 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
       <section className="ws-cal" role="alert">
         <div className="workspace-deck workspace-deck--error">
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-[var(--ws-ink)]">Couldn't load the calendar</p>
-            <p className="text-sm text-[var(--ws-muted)]">
+            <p className="font-semibold text-[var(--que-ink)]">Couldn't load the calendar</p>
+            <p className="text-sm text-[var(--que-ink-muted)]">
               The bookings could not be read right now. Your schedule is unaffected.
             </p>
           </div>
@@ -385,10 +385,10 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                         {formatBookingTime(row.scheduled_at)}
                       </time>
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-[var(--ws-ink)]">
+                        <p className="font-semibold text-[var(--que-ink)]">
                           {row.customer_name || "Customer booking"}
                         </p>
-                        <p className="mt-0.5 text-sm text-[var(--ws-muted)]">
+                        <p className="mt-0.5 text-sm text-[var(--que-ink-muted)]">
                           {row.service?.name || "Booking"}
                         </p>
                       </div>
@@ -423,10 +423,10 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                   {formatBookingTime(row.scheduled_at)}
                 </time>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-[var(--ws-ink)]">
+                  <p className="truncate font-semibold text-[var(--que-ink)]">
                     {row.customer_name || "Customer booking"}
                   </p>
-                  <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
+                  <p className="mt-0.5 truncate text-sm text-[var(--que-ink-muted)]">
                     {row.service?.name || "Booking"}
                     {row.staff?.display_name ? ` · ${row.staff.display_name}` : ""}
                   </p>

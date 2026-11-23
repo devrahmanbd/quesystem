@@ -1,0 +1,253 @@
+/**
+ * Workspace Design contract — computed-style gate (unit half).
+ *
+ * The static presence tests (brand/typography contract tests) proved
+ * insufficient: they check token *presence*, not the values the workspace
+ * actually renders. Three palettes coexisted for months while those tests
+ * passed, because a late override re-declared the canonical names with
+ * wrong values and the fixes layer remapped tokens under Today roots only.
+ *
+ * This gate audits the authored CSS as the browser will resolve it:
+ *
+ *   1. No retired token names (--ws-*, --ds-*, --sig-*) in *code* lines of
+ *      either stylesheet or any src TS/TSX file. Comments may describe the
+ *      retirement; code must not reference the retired names.
+ *   2. The canonical values in styles.css :root (hairline #DCE5F1,
+ *      action #2F6BFF) — the two values the old overrides got wrong.
+ *   3. No gradient() paint on workspace surfaces, except the two keepers:
+ *      .workspace-aurora (required by the aurora-policy test) and the
+ *      .workspace-skeleton::after shimmer (a loading indicator).
+ *   4. No resting drop shadow on the rendered panel/decision surfaces
+ *      (panels, decision cards, icon tiles, developer keys, content
+ *      create button). Shadows survive only for genuinely floating
+ *      surfaces (account menu, command palette, context menu) — pinned
+ *      positively so a blanket deletion fails here too.
+ *   5. The KPI strip is gone from CSS and from the bookings page.
+ *   6. The contract type roles are pinned where they are authored
+ *      (H1 Sora 30/700; run-sheet time mono 14/500).
+ *
+ * What this proves: the authored stylesheets contain no competing values.
+ * What it does NOT prove: the browser's computed styles — a rule can still
+ * lose a specificity fight or be overridden by a later layer. That half is
+ * tests/e2e/design-contract-computed.spec.ts, which reads computed styles
+ * from the live staging render. Both halves must pass; neither alone is
+ * the gate.
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+
+/** Strip /* ... *\/ comments (CSS + JSDoc) so comments cannot satisfy or break a code assertion. */
+const stripComments = (source: string): string =>
+  source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
+
+/** Code lines only, lowercased (same probe the other audits use). */
+const codeOnly = (source: string): string =>
+  stripComments(source)
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .join("\n")
+    .toLowerCase();
+
+interface CssRule {
+  selector: string;
+  body: string;
+}
+
+/**
+ * Flat list of every rule in a stylesheet, including rules nested inside
+ * @media blocks. At-rules themselves are skipped; their inner rules are
+ * collected with their own selectors. Multi-line selectors are joined.
+ */
+function parseRules(css: string): CssRule[] {
+  const code = stripComments(css);
+  const rules: CssRule[] = [];
+  const stack: { selector: string; bodyStart: number }[] = [];
+  let selectorStart = 0;
+  for (let i = 0; i < code.length; i += 1) {
+    const ch = code[i];
+    if (ch === "{") {
+      const selector = code.slice(selectorStart, i).replace(/\s+/g, " ").trim();
+      stack.push({ selector, bodyStart: i + 1 });
+      selectorStart = i + 1;
+    } else if (ch === "}") {
+      const frame = stack.pop();
+      if (frame && !frame.selector.startsWith("@")) {
+        rules.push({ selector: frame.selector, body: code.slice(frame.bodyStart, i) });
+      }
+      selectorStart = i + 1;
+    }
+  }
+  return rules;
+}
+
+const RETIRED_TOKEN = /--(?:ws|ds|sig)-/;
+
+function srcFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir)) {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) walk(path);
+      else if (/\.(ts|tsx|css)$/.test(entry)) out.push(path);
+    }
+  };
+  walk(resolve(ROOT, "src"));
+  return out;
+}
+
+describe("design contract — retired tokens are gone from code", () => {
+  it("no --ws-/--ds-/--sig- references in either stylesheet's code", () => {
+    for (const rel of ["src/styles.css", "src/styles/dashboard-fixes.css"]) {
+      expect(codeOnly(read(rel))).not.toMatch(RETIRED_TOKEN);
+    }
+  });
+
+  it("no --ws-/--ds-/--sig- references in any src TS/TSX/CSS code", () => {
+    const offenders: string[] = [];
+    for (const path of srcFiles()) {
+      if (path.endsWith("marketing-v3.css")) continue; // marketing copy, out of workspace scope
+      if (RETIRED_TOKEN.test(codeOnly(readFileSync(path, "utf8")))) {
+        offenders.push(path.replace(`${ROOT}/`, ""));
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the canonical values are the ones declared in :root", () => {
+    const root = codeOnly(read("src/styles.css"));
+    expect(root).toContain("--que-hairline: #dce5f1");
+    expect(root).toContain("--que-action: #2f6bff");
+    expect(root).toContain("--que-canvas: #f7f9fc");
+    expect(root).toContain("--que-ink: #07111f");
+    // No workspace-scoped override re-declares the action to the old blue.
+    const workspaceOverrides = [...root.matchAll(/\.que-workspace\s*\{[^}]*--que-action:\s*(#[0-9a-f]{6})/g)];
+    for (const [, hex] of workspaceOverrides) {
+      expect(hex).toBe("#2f6bff");
+    }
+  });
+});
+
+describe("design contract — no gradients on workspace surfaces", () => {
+  it("gradient() appears only in the two keepers", () => {
+    const keepers = [/\.workspace-aurora\b/, /\.workspace-skeleton::after\b/];
+    for (const rel of ["src/styles.css", "src/styles/dashboard-fixes.css"]) {
+      const offenders = parseRules(read(rel)).filter(
+        (rule) =>
+          /gradient\(/.test(rule.body) &&
+          (/\.que-workspace\b/.test(rule.selector) || /\.workspace-/.test(rule.selector)) &&
+          !keepers.some((keeper) => keeper.test(rule.selector)),
+      );
+      expect(offenders.map((rule) => `${rel} :: ${rule.selector}`)).toEqual([]);
+    }
+  });
+});
+
+describe("design contract — shadows only for floating surfaces", () => {
+  /** Resting surfaces that must carry no drop shadow. */
+  const RESTING = [
+    ".workspace-panel",
+    ".workspace-mineral-panel",
+    ".workspace-decision",
+    ".workspace-decision__icon",
+    ".developer-keys__list",
+    ".content-workspace__create",
+  ];
+
+  it("no resting shadow on panels, decision cards, icon tiles, or settings lists", () => {
+    const offenders: string[] = [];
+    for (const rel of ["src/styles.css", "src/styles/dashboard-fixes.css"]) {
+      for (const rule of parseRules(read(rel))) {
+        const shadow = rule.body.match(/box-shadow\s*:\s*([^;]+);?/);
+        if (!shadow) continue;
+        // A shadow value is a resting drop shadow only when at least one
+        // comma-separated layer is not `none` and not a pure `inset`
+        // hairline highlight. `none !important` is still none, and an
+        // inset-only 1px edge light is not elevation.
+        const layers = shadow[1]
+          .split(",")
+          .map((layer) => layer.replace(/!important/g, "").trim());
+        if (
+          !layers.some(
+            (layer) => layer !== "" && layer !== "none" && !layer.startsWith("inset"),
+          )
+        )
+          continue;
+        // Match whole class tokens: `.workspace-panel--schedule` is a
+        // different class from `.workspace-panel` and must not trip it.
+        const classes = new Set(rule.selector.match(/\.[\w-]+/g) ?? []);
+        if (RESTING.some((surface) => classes.has(surface))) {
+          offenders.push(
+            `${rel} :: ${rule.selector} :: box-shadow: ${shadow[1].trim()}`,
+          );
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("floating surfaces keep the one floating shadow system", () => {
+    const fixes = codeOnly(read("src/styles/dashboard-fixes.css"));
+    const styles = codeOnly(read("src/styles.css"));
+    const combined = `${styles}\n${fixes}`;
+    for (const surface of [
+      ".workspace-account-menu",
+      ".workspace-command-palette",
+      ".workspace-context-menu",
+    ]) {
+      const rules = parseRules(combined).filter((r) => r.selector.includes(surface));
+      expect(rules.length).toBeGreaterThan(0);
+      expect(rules.some((rule) => rule.body.includes("var(--que-shadow-float)"))).toBe(true);
+    }
+    expect(combined).toContain("--que-shadow-float:");
+  });
+});
+
+describe("design contract — KPI strip is gone", () => {
+  it("no KPI strip selectors in either stylesheet", () => {
+    for (const rel of ["src/styles.css", "src/styles/dashboard-fixes.css"]) {
+      const code = codeOnly(read(rel));
+      expect(code).not.toContain(".ws-kpi-strip");
+      expect(code).not.toContain(".ws-kpi-tile");
+    }
+  });
+
+  it("the bookings page renders a summary line, not KPI tiles", () => {
+    const bookings = codeOnly(read("src/routes/_authenticated/dashboard.bookings.tsx"));
+    expect(bookings).not.toContain("ws-kpi-strip");
+    expect(bookings).not.toContain("ws-kpi-tile");
+    expect(bookings).toContain("workspace-booking-summary-line");
+    expect(bookings).toContain("summarizebookingqueue");
+  });
+});
+
+describe("design contract — type roles as authored", () => {
+  it("H1 is Sora 30/700 in the fixes layer", () => {
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const h1 = parseRules(fixes).find((rule) => rule.selector.includes(".ws-page-header h1"));
+    expect(h1).toBeDefined();
+    expect(h1!.body).toContain("1.875rem");
+    expect(h1!.body).toMatch(/font-weight:\s*700/);
+  });
+
+  it("run-sheet times are mono 14/500 tabular", () => {
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const time = parseRules(fixes).find(
+      (rule) => rule.selector.includes(".workspace-run-sheet-row__time") && rule.body.includes("0.875rem"),
+    );
+    expect(time).toBeDefined();
+    expect(time!.body).toMatch(/font-weight:\s*500/);
+  });
+
+  it("no 11px type for decision-critical text in the fixes layer", () => {
+    const fixes = codeOnly(read("src/styles/dashboard-fixes.css"));
+    // 11px survives only as the tertiary floor (12px is the floor; 11px
+    // appears in legacy comments and the skeleton shimmer only). Any
+    // font-size: 11px / 0.6875rem declaration in code is a violation.
+    const declarations = [...fixes.matchAll(/font-size:\s*(0\.6875rem|11px)/g)];
+    expect(declarations.map((d) => d[0])).toEqual([]);
+  });
+});

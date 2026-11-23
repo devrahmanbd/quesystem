@@ -233,7 +233,7 @@ function Profile() {
           <li key={entry.to}>
             <Link
               to={entry.to as "/dashboard"}
-              className="block rounded-lg border border-border p-4 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+              className="block rounded-lg border border-border p-4 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
             >
               <span className="block text-sm font-semibold">{entry.label}</span>
               <span className="mt-0.5 block text-sm text-muted-foreground">{entry.note}</span>

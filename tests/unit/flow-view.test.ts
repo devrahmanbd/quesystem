@@ -32,6 +32,7 @@ import {
   FLOW_VIEW_QUERY_KEY,
   FLOW_VIEW_REFRESH_MAX_INTERVAL_MS,
   FLOW_VIEW_REFRESH_MIN_INTERVAL_MS,
+  formatAppointmentTime,
   FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS,
   FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS,
   FORBIDDEN_STAFF_METRICS,
@@ -335,6 +336,30 @@ describe("owner-residue and vanity-metric exclusion", () => {
 /* ---------------------------------------------------------------------------
  * 7. Personal queue — chronological, own-customers-only (D7), bounded.
  * --------------------------------------------------------------------------- */
+
+describe("appointment times — company-local 24-hour (D2)", () => {
+  // The NEXT card and queue rows sit beside a company-local schedule axis,
+  // so their times must be the same clock: 24-hour, in the company zone.
+  // 14:00Z is 14:00 in UTC and 09:00 in Toronto (EST, November).
+  it("renders the company time in 24-hour form", () => {
+    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "UTC")).toBe("14:00");
+    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "America/Toronto")).toBe("09:00");
+  });
+
+  it("never renders 12-hour times, even without a zone", () => {
+    const time = formatAppointmentTime("2026-11-28T14:00:00.000Z", null);
+    expect(time).toMatch(/^\d{2}:\d{2}$/);
+    expect(time).not.toMatch(/AM|PM/i);
+  });
+
+  it("falls back safely for bad input", () => {
+    expect(formatAppointmentTime("not-a-date", "UTC")).toBe("");
+    // Invalid zone falls back to the viewer-local 24-hour form, never a throw.
+    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "Not/AZone")).toMatch(
+      /^\d{2}:\d{2}$/,
+    );
+  });
+});
 
 describe("personal queue", () => {
   it("caps the queue at the governed maximum", () => {
@@ -674,7 +699,7 @@ describe("cross-file wiring", () => {
       css.indexOf("/* Phase 4.3 persona switcher"),
     );
     expect(cssSnippet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    expect(cssSnippet).toMatch(/var\(--ws-/);
+    expect(cssSnippet).toMatch(/var\(--que-/);
   });
 
   it("the dashboard no longer carries a staff pulse query for the staff home", () => {

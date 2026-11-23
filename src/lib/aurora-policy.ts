@@ -14,7 +14,7 @@ export const AURORA_POLICY_CONTRACT_VERSION = "2.2.0" as const;
 /** Declaration markers that identify atmospheric aurora treatment. */
 export const AURORA_DECLARATION_MARKERS = [
   "radial-gradient(",
-  "--ws-aura-",
+  "--que-aura-",
   "--qp-violet",
   "rgba(124, 77, 255",
 ] as const;

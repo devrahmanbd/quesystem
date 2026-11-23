@@ -411,6 +411,39 @@ export function nextSafeActionFor(row: FlowQueueRow): string {
  * component must never slice a wire it was already handed unbounded data
  * for.
  */
+/**
+ * The clock for a staff queue/NEXT time: company-local 24-hour when the
+ * zone is known, viewer-local 24-hour otherwise — never 12-hour, never a
+ * different clock from the schedule axis beside it (D2). An invalid zone
+ * falls back to the viewer-local 24-hour form; an unparseable instant
+ * renders as "" rather than throwing mid-row.
+ */
+export function formatAppointmentTime(iso: string, companyTimezone?: string | null): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const tz =
+    typeof companyTimezone === "string" && companyTimezone.trim().length > 0
+      ? companyTimezone.trim()
+      : null;
+  if (tz) {
+    try {
+      return date.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: tz,
+      });
+    } catch {
+      // Invalid zone falls back to the viewer-local 24-hour form below.
+    }
+  }
+  return date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
 export function boundedFlowQueue(rows: FlowQueueRow[]): FlowQueueRow[] {
   return sortFlowQueueChronologically(rows).slice(0, FLOW_QUEUE_MAX_ROWS);
 }

@@ -48,6 +48,7 @@ import {
   addCompanyDays,
   buildAttentionItems,
   buildDaySummary,
+  businessTimezoneSentence,
   companyDayBoundsForDate,
   conflictSummary,
   countDistinctReleasedSlots,
@@ -301,6 +302,71 @@ describe("attention model", () => {
     expect(summary).toContain("overlaps");
     expect(conflictSummary([])).toBeNull();
     expect(conflictSummary([row])).toBeNull();
+  });
+
+  it("a company timezone renders attention times company-local 24-hour (D2)", () => {
+    const row = {
+      id: "c1",
+      customerName: "Priya Nair",
+      scheduledAt: "2026-11-21T12:00:00.000Z",
+      status: "confirmed" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Staff A",
+    };
+    // UTC: the same instant the legacy form would render viewer-local 12-hour
+    // ("12:00 PM" in a UTC runner, "7:00 AM" in Toronto) is "12:00" for every
+    // viewer. America/Toronto proves the zone itself is honoured, not just
+    // the 24-hour clock: 12:00Z is 07:00 EST in November.
+    expect(conflictSummary([row, { ...row, id: "c2" }], "UTC")).toContain("12:00");
+    expect(conflictSummary([row, { ...row, id: "c2" }], "America/Toronto")).toContain("07:00");
+    expect(conflictSummary([row, { ...row, id: "c2" }])).not.toContain("12:00 overlaps");
+  });
+
+  it("released + waitlist details use the company clock when given", () => {
+    const releasedRow = {
+      id: "r1",
+      customerName: "Jordan Ellis",
+      scheduledAt: "2026-11-21T10:00:00.000Z",
+      status: "cancelled" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Staff A",
+    };
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        releasedCount: 1,
+        releasedRows: [releasedRow],
+        waitingCount: 1,
+        waitingRows: [
+          {
+            id: "w1",
+            customerName: "E2E Waiter Five",
+            preferredFrom: "2026-11-20T13:30:00.000Z",
+            preferredTo: "2026-11-20T14:30:00.000Z",
+          },
+        ],
+        companyTimezone: "UTC",
+      },
+      Date.parse("2026-11-21T09:00:00.000Z"),
+    );
+    const released = items.find((item) => item.kind === "released-slots");
+    expect(released?.detail).toContain("10:00");
+    const waitlist = items.find((item) => item.kind === "waitlist-recovery");
+    expect(waitlist?.detail).toContain("Nov 20, 13:30 – 14:30");
+  });
+
+  it("businessTimezoneSentence names the zone once, plainly", () => {
+    expect(businessTimezoneSentence("UTC")).toBe(
+      "All times are shown in the business's local time (UTC).",
+    );
+    expect(businessTimezoneSentence("America/Toronto")).toBe(
+      "All times are shown in the business's local time (America/Toronto).",
+    );
+    expect(businessTimezoneSentence(null)).toBeNull();
+    expect(businessTimezoneSentence("")).toBeNull();
+    expect(businessTimezoneSentence("Not/AZone")).toBeNull();
   });
 
   it("waitingDurationLabel measures the wait in hours, then days", () => {
@@ -1422,8 +1488,9 @@ describe("step 2 today composition", () => {
     const timeStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__time {");
     expect(timeStart).toBeGreaterThan(-1);
     const timeRule = css.slice(timeStart, css.indexOf("}", timeStart));
-    expect(timeRule).toContain("font-size: 1.125rem");
-    expect(timeRule).toContain("color: var(--ds-ink)");
+    expect(timeRule).toContain("font-size: 0.875rem");
+    expect(timeRule).toContain("font-weight: 500");
+    expect(timeRule).toContain("color: var(--que-ink)");
     // The schedule title never breaks mid-word on narrow screens: the
     // header-actions span wraps internally instead.
     expect(css).toContain(
@@ -1451,11 +1518,11 @@ describe("follow-up-5 iteration 2", () => {
     expect(metaStart).toBeGreaterThan(-1);
     const metaRule = css.slice(metaStart, css.indexOf("}", metaStart));
     expect(metaRule).toContain("font-size: 0.875rem");
-    expect(metaRule).toContain("color: var(--ds-ink-2)");
+    expect(metaRule).toContain("color: var(--que-ink-muted)");
     const refStart = css.indexOf(".que-workspace .workspace-run-sheet-row__ref {");
     expect(refStart).toBeGreaterThan(-1);
     const refRule = css.slice(refStart, css.indexOf("}", refStart));
-    expect(refRule).toContain("color: var(--ds-muted)");
+    expect(refRule).toContain("color: var(--que-ink-muted)");
     // The v1 faintness was the base layer's past-row opacity (0.62), not
     // the meta colour: the fixes layer lifts it to 0.8.
     const pastStart = css.lastIndexOf(
@@ -1525,13 +1592,13 @@ describe("follow-up-6 schedule rows", () => {
     expect(bookings).toContain("booking.id.slice(0, 8)");
   });
 
-  it("the run-sheet hover is the neutral --ds-soft wash, not a live tint", () => {
+  it("the run-sheet hover is the neutral --que-surface-muted wash, not a live tint", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const start = css.indexOf(".que-workspace .workspace-run-sheet-row:hover {");
     expect(start).toBeGreaterThan(-1);
     const rule = css.slice(start, css.indexOf("}", start));
-    expect(rule).toContain("background: var(--ds-soft)");
-    expect(rule).not.toContain("--ws-live-soft");
+    expect(rule).toContain("background: var(--que-surface-muted)");
+    expect(rule).not.toContain("--que-live-soft");
   });
 
   it("the meta is flex items with a gap and no literal separator between items", () => {
@@ -1558,47 +1625,26 @@ describe("follow-up-6 schedule rows", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 17. Step 2 — contract tokens + mono data type (decisions a + c).
- *    Today renders on the --que-* contract tokens; --ds-* stays for
- *    non-Today surfaces until step 6. Times, refs, counters, and summary
- *    counts render in JetBrains Mono.
+ * 17. Workspace Design contract — canonical tokens + mono data type.
+ *    The --ds-/--ws- token layers are retired: Today renders on the
+ *    --que-* contract tokens directly (no remap under the Today roots).
+ *    Times, refs, counters, and summary counts render in JetBrains Mono.
  * --------------------------------------------------------------------------- */
 
 describe("step 2 contract tokens and mono", () => {
-  const step2Css = () => {
+  it("retires the --ds-/--ws- token layers: no such references remain in fixes.css", () => {
     const css = read("src/styles/dashboard-fixes.css");
-    const start = css.indexOf("Step 2 — Today scope");
-    expect(start).toBeGreaterThan(-1);
-    return css.slice(start);
-  };
-
-  it("remaps the --ds-* base tokens to --que-* by semantic role under the Today roots", () => {
-    const css = step2Css();
-    const scopeStart = css.indexOf(".que-workspace .workspace-deck-root,");
-    expect(scopeStart).toBeGreaterThan(-1);
-    const scopeRule = css.slice(scopeStart, css.indexOf("}", scopeStart));
-    expect(scopeRule).toContain("--ds-page: var(--que-canvas)");
-    expect(scopeRule).toContain("--ds-card: var(--que-surface-opaque)");
-    expect(scopeRule).toContain("--ds-soft: var(--que-surface-muted)");
-    expect(scopeRule).toContain("--ds-ink: var(--que-ink)");
-    expect(scopeRule).toContain("--ds-ink-2: var(--que-ink-muted)");
-    expect(scopeRule).toContain("--ds-muted: var(--que-ink-muted)");
-    expect(scopeRule).toContain("--ds-line: var(--que-hairline)");
-    expect(scopeRule).toContain("--ds-line-strong: var(--que-border-strong)");
-    expect(scopeRule).toContain("--ds-accent: var(--que-action)");
-    expect(scopeRule).toContain("--ds-money: var(--que-completion)");
-    expect(scopeRule).toContain("--ds-down: var(--que-failure)");
-    expect(scopeRule).toContain("--ds-warn: var(--que-risk)");
-    expect(scopeRule).toContain("--ds-live: var(--que-live)");
-    // The scope covers the staff flow view too — staff times are mono.
-    expect(scopeRule).toContain(".que-workspace .flow-view-root");
-    // The scoped remap repoints the mono alias at the contract mono face
-    // (decision a), overriding the body-face remap in the base block.
-    expect(scopeRule).toContain("--ws-font-mono: var(--que-font-mono)");
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).not.toMatch(/--ds-[a-z0-9-]+/);
+    expect(code).not.toMatch(/--ws-[a-z0-9-]+/);
+    expect(code).not.toMatch(/--sig-[a-z0-9-]+/);
+    // No Today-scoped remap block remains.
+    expect(css).not.toContain(".que-workspace .workspace-deck-root,");
+    expect(css).not.toContain("Step 2 — Today scope");
   });
 
   it("renders times, refs, counters, and summary counts in JetBrains Mono", () => {
-    const css = step2Css();
+    const css = read("src/styles/dashboard-fixes.css");
     const timeSel = css.indexOf(
       ".que-workspace .workspace-deck-root .workspace-run-sheet-row__time,",
     );
@@ -1608,26 +1654,33 @@ describe("step 2 contract tokens and mono", () => {
     expect(rule).toContain(".workspace-run-sheet-row__ref");
     expect(rule).toContain(".workspace-counter");
     expect(rule).toContain(".today-summary-line__count");
-    // The scoped mono rule must not disturb the probed base rules: the
-    // last time/meta/ref rules keep their pinned size and colour.
-    const full = read("src/styles/dashboard-fixes.css");
-    const timeStart = full.lastIndexOf(".que-workspace .workspace-run-sheet-row__time {");
-    const timeRule = full.slice(timeStart, full.indexOf("}", timeStart));
-    expect(timeRule).toContain("font-size: 1.125rem");
-    expect(timeRule).toContain("color: var(--ds-ink)");
+    // The mono rule must not disturb the probed base rules: the
+    // last time rule keeps its pinned size and colour (mono 14/500 ink).
+    const timeStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__time {");
+    const timeRule = css.slice(timeStart, css.indexOf("}", timeStart));
+    expect(timeRule).toContain("font-size: 0.875rem");
+    expect(timeRule).toContain("font-weight: 500");
+    expect(timeRule).toContain("color: var(--que-ink)");
   });
 
-  it("the Step 2 CSS block introduces no new hex colour", () => {
-    // The hex-approved-colours audit allows the legacy set only; the Step 2
-    // scope must be pure var() references, never a new literal.
-    expect(step2Css()).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  it("the Today mono rule introduces no new hex colour", () => {
+    // The hex-approved-colours audit allows the legacy set only; the mono
+    // rule must be pure var() references, never a new literal.
+    const css = read("src/styles/dashboard-fixes.css");
+    const timeSel = css.indexOf(
+      ".que-workspace .workspace-deck-root .workspace-run-sheet-row__time,",
+    );
+    expect(timeSel).toBeGreaterThan(-1);
+    const rule = css.slice(timeSel, css.indexOf("}", timeSel));
+    expect(rule).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   });
 
   it("the Today scope never references the old dashboard palette literals", () => {
-    const css = step2Css();
-    expect(css).not.toContain("#f8f8f6");
-    expect(css).not.toContain("#3e63dd");
-    expect(css).not.toContain("#17171a");
+    const css = read("src/styles/dashboard-fixes.css");
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).not.toContain("#f8f8f6");
+    expect(code).not.toContain("#3e63dd");
+    expect(code).not.toContain("#17171a");
   });
 
   it("waitlistWindowTouchesDay keeps the recovery item day-scoped", () => {

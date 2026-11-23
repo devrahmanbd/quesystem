@@ -167,7 +167,7 @@ function DateNav({
         className="today-date-nav__button"
         aria-label="Previous day"
       >
-        <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
+        <ChevronLeft size={18} strokeWidth={1.9} aria-hidden="true" />
       </button>
       {!isToday && (
         <button
@@ -184,7 +184,7 @@ function DateNav({
         className="today-date-nav__button"
         aria-label="Next day"
       >
-        <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
+        <ChevronRight size={18} strokeWidth={1.9} aria-hidden="true" />
       </button>
     </nav>
   );
@@ -256,6 +256,7 @@ function NeedsAttention({ deck }: { deck: OwnerDecisionDeck | null }) {
       releasedRows: deck.cancelledRows ?? [],
       waitingCount: deck.waitingCount,
       waitingRows: deck.waitingRows ?? [],
+      companyTimezone: deck.companyTimezone,
     },
     Date.now(),
   );
@@ -282,7 +283,7 @@ function NeedsAttention({ deck }: { deck: OwnerDecisionDeck | null }) {
                 aria-label={item.actionLabel}
               >
                 {item.actionLabel}
-                <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
+                <ArrowRight size={15} strokeWidth={1.9} aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -321,6 +322,7 @@ function RunSheet({
   onRetry,
   hasAnyBookings,
   nextConfirmedAt,
+  companyTimezone,
   onSelectRow,
 }: {
   rows: DecisionRunSheetRow[];
@@ -335,10 +337,18 @@ function RunSheet({
   hasAnyBookings: boolean;
   /** Next confirmed booking from now onward, for the empty-day line. */
   nextConfirmedAt: string | null;
+  /** Company timezone: NEXT + row times render in it (D2). */
+  companyTimezone?: string | null;
 }) {
   const displayRows = useMemo(() => rows.slice(0, RUN_SHEET_MAX_ROWS), [rows]);
   const nowMs = Date.now();
-  const next = nextConfirmedAt ? formatWhen(nextConfirmedAt) : null;
+  // Company-local 24-hour when the zone is known, so the NEXT chip agrees
+  // with the schedule axis beside it; legacy viewer-local otherwise.
+  const next = nextConfirmedAt
+    ? companyTimezone
+      ? formatCompanyWhen(nextConfirmedAt, companyTimezone)
+      : formatWhen(nextConfirmedAt)
+    : null;
 
   return (
     <section
@@ -356,7 +366,7 @@ function RunSheet({
       {sheetFailed ? (
         <div className="workspace-empty-state workspace-empty-state--compact" role="alert">
           <span className="workspace-empty-state__icon" aria-hidden="true">
-            <CircleAlert size={20} strokeWidth={1.8} />
+            <CircleAlert size={18} strokeWidth={1.8} />
           </span>
           <div>
             <p className="font-semibold text-[var(--que-ink)]">Schedule couldn&apos;t load</p>
@@ -369,7 +379,7 @@ function RunSheet({
             onClick={onRetry}
             className="workspace-button workspace-button--secondary whitespace-nowrap"
           >
-            <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+            <RefreshCw size={15} strokeWidth={1.9} aria-hidden="true" />
             Try again
           </button>
         </div>
@@ -379,7 +389,7 @@ function RunSheet({
             className="workspace-empty-state__icon workspace-empty-state__icon--success"
             aria-hidden="true"
           >
-            <CalendarDays size={20} strokeWidth={1.8} />
+            <CalendarDays size={18} strokeWidth={1.8} />
           </span>
           <div>
             {hasAnyBookings ? (
@@ -403,16 +413,18 @@ function RunSheet({
                   className="workspace-button workspace-button--secondary mt-3 whitespace-nowrap"
                 >
                   Set up services
-                  <ArrowRight size={16} strokeWidth={2} aria-hidden="true" />
+                  <ArrowRight size={16} strokeWidth={1.9} aria-hidden="true" />
                 </Link>
               </>
             )}
           </div>
         </div>
       ) : (
-        <ul className="divide-y divide-[var(--ws-border)]">
+        <ul className="divide-y divide-[var(--que-hairline)]">
           {displayRows.map((row) => {
-            const when = formatWhen(row.scheduledAt);
+            const when = companyTimezone
+              ? formatCompanyWhen(row.scheduledAt, companyTimezone)
+              : formatWhen(row.scheduledAt);
             const statusLabel =
               RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ??
               row.status;
@@ -531,7 +543,7 @@ function RunSheet({
           className="workspace-panel__link"
           aria-label="Open all bookings"
         >
-          <ListChecks size={15} strokeWidth={2} aria-hidden="true" />
+          <ListChecks size={15} strokeWidth={1.9} aria-hidden="true" />
           All bookings
         </Link>
       </div>
@@ -1149,7 +1161,7 @@ function DrawerHistory({
 function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="workspace-deck workspace-deck--error" role="alert">
-      <CircleAlert size={20} strokeWidth={1.8} aria-hidden="true" />
+      <CircleAlert size={18} strokeWidth={1.8} aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-[var(--que-ink)]">Couldn't load today's decisions</p>
         <p className="text-sm text-[var(--que-ink-muted)]">
@@ -1162,7 +1174,7 @@ function DeckErrorSurface({ onRetry }: { onRetry: () => void }) {
         onClick={onRetry}
         className="workspace-button workspace-button--secondary whitespace-nowrap"
       >
-        <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+        <RefreshCw size={15} strokeWidth={1.9} aria-hidden="true" />
         Try again
       </button>
     </div>
@@ -1317,7 +1329,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
               className="workspace-button workspace-button--primary whitespace-nowrap"
               data-cluster-member="primary-action"
             >
-              <CalendarPlus size={16} strokeWidth={2} aria-hidden="true" />
+              <CalendarPlus size={16} strokeWidth={1.9} aria-hidden="true" />
               New booking
             </Link>
           ) : null}

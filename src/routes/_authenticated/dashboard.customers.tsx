@@ -107,7 +107,6 @@ function CustomersPage() {
   return (
     <section className="workspace-customers space-y-6" aria-label="Customers">
       <WorkspaceModuleHeader
-        eyebrow="Customers"
         title="Customers"
         description="People who have booked with you, built from your booking records — visits, last service, and next booking. Customer account profile fields are not visible to operators, so they are not shown here."
         countLabel={

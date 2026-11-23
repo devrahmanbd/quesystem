@@ -7,7 +7,8 @@
  * (AGENTS.md: do not add to it) and outside CSS modules (none exist in this
  * repo and the marketing redesign established they do not work here).
  *
- * Tokens come from DESIGN.md / the product's own `--ws-*` variables only.
+ * Tokens come from the Workspace Design contract (docs/WORKSPACE-DESIGN.md)
+ * via the canonical `--que-*` variables in src/styles.css :root only.
  * No new colors or fonts. Rules are ordered after the historic layers so
  * they win ties on equal specificity.
  */
@@ -60,15 +61,15 @@
   display: flex;
   gap: 0.25rem;
   margin-top: 1rem;
-  border-bottom: 1px solid var(--ws-border);
+  border-bottom: 1px solid var(--que-hairline);
 }
 
 .ws-dash-tabs__tab {
   padding: 0.625rem 0.875rem;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
-  color: var(--ws-muted);
-  font-family: var(--ws-font-display);
+  color: var(--que-ink-muted);
+  font-family: var(--que-font-display);
   font-size: 0.9375rem;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -76,12 +77,12 @@
 }
 
 .ws-dash-tabs__tab:hover {
-  color: var(--ws-ink);
+  color: var(--que-ink);
 }
 
 .ws-dash-tabs__tab--active {
-  border-bottom-color: var(--ws-action);
-  color: var(--ws-ink);
+  border-bottom-color: var(--que-action);
+  color: var(--que-ink);
 }
 
 /* ---------------------------------------------------------------------------
@@ -101,8 +102,8 @@
 
 .ws-cal__month {
   margin: 0;
-  color: var(--ws-ink);
-  font-family: var(--ws-font-display);
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
   font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -119,15 +120,15 @@
   min-width: 2.75rem;
   min-height: 2.75rem;
   place-items: center;
-  border: 1px solid var(--ws-border);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.625rem;
-  background: var(--ws-surface);
-  color: var(--ws-ink);
+  background: var(--que-surface-opaque);
+  color: var(--que-ink);
   cursor: pointer;
 }
 
 .ws-cal__nav-button:hover {
-  background: var(--ws-surface-muted);
+  background: var(--que-surface-muted);
 }
 
 .ws-cal__nav-button:disabled {
@@ -137,23 +138,23 @@
 
 .ws-cal__nav-button--today {
   padding-inline: 0.875rem;
-  font-family: var(--ws-font-display);
+  font-family: var(--que-font-display);
   font-size: 0.875rem;
   font-weight: 650;
 }
 
 .ws-cal__note {
   margin-top: 0.75rem;
-  color: var(--ws-muted);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
 }
 
 .ws-cal__grid {
   margin-top: 1rem;
   overflow: hidden;
-  border: 1px solid var(--ws-border);
-  border-radius: 0.85rem;
-  background: var(--ws-surface);
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
 }
 
 .ws-cal__weekdays,
@@ -163,23 +164,21 @@
 }
 
 .ws-cal__weekdays {
-  border-bottom: 1px solid var(--ws-border);
-  background: var(--ws-surface-muted);
+  border-bottom: 1px solid var(--que-hairline);
+  background: var(--que-surface-muted);
 }
 
 .ws-cal__week + .ws-cal__week {
-  border-top: 1px solid var(--ws-border);
+  border-top: 1px solid var(--que-hairline);
 }
 
 .ws-cal__weekday {
   padding: 0.625rem 0.25rem;
-  color: var(--ws-muted);
-  font-family: var(--ws-font-mono);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  color: var(--que-ink-muted);
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
   text-align: center;
-  text-transform: uppercase;
 }
 
 .ws-cal__day {
@@ -191,7 +190,7 @@
   gap: 0.25rem;
   padding: 0.5rem 0.375rem;
   border: 0;
-  border-right: 1px solid var(--ws-border);
+  border-right: 1px solid var(--que-hairline);
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -202,21 +201,21 @@
 }
 
 .ws-cal__day:hover {
-  background: var(--ws-surface-muted);
+  background: var(--que-surface-muted);
 }
 
 .ws-cal__day--outside {
-  background: var(--ws-surface-muted);
+  background: var(--que-surface-muted);
   opacity: 0.55;
 }
 
 .ws-cal__day--today .ws-cal__day-number {
-  background: var(--ws-action);
+  background: var(--que-action);
   color: #fff;
 }
 
 .ws-cal__day--selected {
-  box-shadow: inset 0 0 0 2px var(--ws-action);
+  box-shadow: inset 0 0 0 2px var(--que-action);
 }
 
 .ws-cal__day-number {
@@ -226,8 +225,8 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 999px;
-  color: var(--ws-ink);
-  font-family: var(--ws-font-display);
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
   font-size: 0.875rem;
   font-weight: 650;
 }
@@ -248,8 +247,7 @@
 
 .ws-cal-chip__time {
   flex-shrink: 0;
-  font-family: var(--ws-font-mono);
-  font-size: 0.6875rem;
+  font-family: var(--que-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -259,36 +257,36 @@
 }
 
 .ws-cal-chip--info {
-  background: color-mix(in srgb, var(--ws-live) 12%, var(--ws-surface));
-  color: var(--ws-live);
+  background: color-mix(in srgb, var(--que-live) 12%, var(--que-surface-opaque));
+  color: var(--que-live);
 }
 
 .ws-cal-chip--warning {
-  background: color-mix(in srgb, var(--ws-warning) 14%, var(--ws-surface));
-  color: var(--ws-warning);
+  background: color-mix(in srgb, var(--que-risk) 14%, var(--que-surface-opaque));
+  color: var(--que-risk);
 }
 
 .ws-cal-chip--success {
-  background: color-mix(in srgb, var(--ws-success) 12%, var(--ws-surface));
-  color: var(--ws-success);
+  background: color-mix(in srgb, var(--que-completion) 12%, var(--que-surface-opaque));
+  color: var(--que-completion);
 }
 
 .ws-cal-chip--muted {
-  background: var(--ws-surface-muted);
-  color: var(--ws-muted);
+  background: var(--que-surface-muted);
+  color: var(--que-ink-muted);
 }
 
 .ws-cal-chip--more {
   background: transparent;
-  color: var(--ws-muted);
+  color: var(--que-ink-muted);
   font-weight: 600;
 }
 
 .ws-cal__agenda {
   margin-top: 1.25rem;
-  border: 1px solid var(--ws-border);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.85rem;
-  background: var(--ws-surface);
+  background: var(--que-surface-opaque);
   padding: 1.1rem 1.25rem;
 }
 
@@ -302,8 +300,8 @@
   margin: 0;
   min-width: 0;
   flex: 1;
-  color: var(--ws-ink);
-  font-family: var(--ws-font-display);
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -311,12 +309,12 @@
 
 .ws-cal__agenda-head svg {
   flex-shrink: 0;
-  color: var(--ws-action);
+  color: var(--que-action);
 }
 
 .ws-cal__empty {
   margin: 0.875rem 0 0;
-  color: var(--ws-muted);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
 }
 
@@ -334,14 +332,14 @@
 }
 
 .ws-cal__agenda-row + .ws-cal__agenda-row {
-  border-top: 1px solid var(--ws-border);
+  border-top: 1px solid var(--que-hairline);
 }
 
 .ws-cal__agenda-time {
   width: 4.75rem;
   flex-shrink: 0;
-  color: var(--ws-muted);
-  font-family: var(--ws-font-mono);
+  color: var(--que-ink-muted);
+  font-family: var(--que-font-mono);
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -432,7 +430,7 @@
 }
 
 .que-workspace .workspace-daily-action + .workspace-daily-action {
-  border-left: 1px solid var(--ds-line);
+  border-left: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-daily-action:hover {
@@ -453,7 +451,7 @@
 
   .que-workspace .workspace-daily-action + .workspace-daily-action {
     border-left: 0;
-    border-top: 1px solid var(--ds-line);
+    border-top: 1px solid var(--que-hairline);
   }
 }
 
@@ -466,9 +464,9 @@
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 1rem;
-  border: 1px solid var(--ws-border);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.85rem;
-  background: var(--ws-surface);
+  background: var(--que-surface-opaque);
   padding: 0.875rem 1rem;
 }
 
@@ -476,7 +474,7 @@
   min-width: 0;
   flex: 1;
   margin: 0;
-  color: var(--ws-ink);
+  color: var(--que-ink);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -498,9 +496,9 @@
 
 .ws-cal__view-switcher {
   display: flex;
-  border: 1px solid var(--ws-border);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.625rem;
-  background: var(--ws-surface);
+  background: var(--que-surface-opaque);
   padding: 0.2rem;
 }
 
@@ -510,15 +508,15 @@
   border-radius: 0.45rem;
   background: transparent;
   padding: 0.25rem 0.875rem;
-  color: var(--ws-muted);
+  color: var(--que-ink-muted);
   cursor: pointer;
-  font-family: var(--ws-font-display);
+  font-family: var(--que-font-display);
   font-size: 0.8125rem;
   font-weight: 650;
 }
 
 .ws-cal__view-button--active {
-  background: var(--ws-action);
+  background: var(--que-action);
   color: #fff;
 }
 
@@ -536,20 +534,20 @@
   flex-direction: column;
   align-items: stretch;
   gap: 0.3rem;
-  border: 1px solid var(--ws-border);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.75rem;
-  background: var(--ws-surface);
+  background: var(--que-surface-opaque);
   cursor: pointer;
   padding: 0.625rem 0.5rem;
   text-align: left;
 }
 
 .ws-cal__week-day:hover {
-  background: var(--ws-surface-muted);
+  background: var(--que-surface-muted);
 }
 
 .ws-cal__week-day--selected {
-  box-shadow: inset 0 0 0 2px var(--ws-action);
+  box-shadow: inset 0 0 0 2px var(--que-action);
 }
 
 .ws-cal__week-day-head {
@@ -559,11 +557,12 @@
 }
 
 .ws-cal__week-day-name {
-  color: var(--ws-muted);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--que-ink-muted);
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .ws-cal__week-day-number {
@@ -572,19 +571,19 @@
   height: 1.625rem;
   place-items: center;
   border-radius: 999px;
-  color: var(--ws-ink);
-  font-family: var(--ws-font-display);
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
   font-size: 0.875rem;
   font-weight: 650;
 }
 
 .ws-cal__week-day--today .ws-cal__week-day-number {
-  background: var(--ws-action);
+  background: var(--que-action);
   color: #fff;
 }
 
 .ws-cal__week-day-empty {
-  color: var(--ws-muted);
+  color: var(--que-ink-muted);
   font-size: 0.75rem;
 }
 
@@ -597,9 +596,9 @@
 
 .ws-cal__lane {
   min-width: 0;
-  border: 1px solid var(--ws-border);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.85rem;
-  background: var(--ws-surface);
+  background: var(--que-surface-opaque);
   padding: 1rem 1.1rem;
 }
 
@@ -613,8 +612,8 @@
   margin: 0;
   min-width: 0;
   flex: 1;
-  color: var(--ws-ink);
-  font-family: var(--ws-font-display);
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -634,14 +633,14 @@
 }
 
 .ws-cal__lane-row + .ws-cal__lane-row {
-  border-top: 1px solid var(--ws-border);
+  border-top: 1px solid var(--que-hairline);
 }
 
 .ws-cal__lane-time {
   width: 4.5rem;
   flex-shrink: 0;
-  color: var(--ws-muted);
-  font-family: var(--ws-font-mono);
+  color: var(--que-ink-muted);
+  font-family: var(--que-font-mono);
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -687,10 +686,10 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: var(--ws-action-soft);
+  background: var(--que-action-soft);
   padding: 0 0.55rem;
-  color: var(--ws-action);
-  font-family: var(--ws-font-display);
+  color: var(--que-action);
+  font-family: var(--que-font-display);
   font-size: 0.875rem;
   font-weight: 700;
   vertical-align: middle;
@@ -705,23 +704,23 @@
 }
 
 .que-workspace .workspace-status-select--pending {
-  background-color: color-mix(in srgb, var(--sig-attention) 14%, var(--ws-surface));
+  background-color: color-mix(in srgb, var(--que-attention) 14%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-status-select--confirmed {
-  background-color: color-mix(in srgb, var(--ws-live) 12%, var(--ws-surface));
+  background-color: color-mix(in srgb, var(--que-live) 12%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-status-select--completed {
-  background-color: color-mix(in srgb, var(--sig-handled) 12%, var(--ws-surface));
+  background-color: color-mix(in srgb, var(--que-completion) 12%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-status-select--cancelled {
-  background-color: color-mix(in srgb, var(--sig-fault) 10%, var(--ws-surface));
+  background-color: color-mix(in srgb, var(--que-attention) 10%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-status-select--no-show {
-  background-color: color-mix(in srgb, var(--sig-risk) 12%, var(--ws-surface));
+  background-color: color-mix(in srgb, var(--que-risk) 12%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-booking-operations__event {
@@ -733,7 +732,7 @@
 
 .que-workspace .workspace-booking-operations__event-name {
   min-width: 0;
-  color: var(--ws-ink);
+  color: var(--que-ink);
   font-weight: 600;
 }
 
@@ -748,10 +747,10 @@
  *
  * The approved design system (dashboard-design-direction.md, "Design system
  * — color, principles, icons, layout") REPLACES the periwinkle palette.
- * Tokens are defined once here (light + dark) and the workspace's existing
- * `--ws-*` contract is remapped onto them, so every historic layer that
- * reads `--ws-action`, `--ws-live`, `--ws-warning`, etc. follows the new
- * system without edits to the monolithic `src/styles.css`.
+ * Tokens live in src/styles.css :root as the canonical --que-* contract
+ * (brand.ts v2.1.0); the --ds-/--ws-/--sig- token layers this file used
+ * to define were retired by the Workspace Design contract build
+ * (typography.ts v2.3.0), which also deleted the Today remap below.
  *
  * Adaptations for QUE's stack (not silent drift — see the Phase C report):
  * - Dark is light-only BY DESIGN (not an oversight): the base stylesheet
@@ -766,111 +765,25 @@
  *   and fighting it in CSS would break the adapter. The system's other
  *   icon rules (16px, monochrome squares, tooltips on icon-only controls)
  *   ARE applied.
- * - `--ws-font-mono` is remapped to the UI body face: the system wants
- *   tabular numerals on the UI face, never monospace. Existing
- *   `font-variant-numeric: tabular-nums` declarations keep numbers aligned.
+ * - Operational data (times, references, counts, currency) renders in
+ *   JetBrains Mono 14/500 tabular per the Workspace Design contract
+ *   (typography.ts v2.3.0); body text stays Manrope with tabular numerals
+ *   where numbers align in prose.
  * - Dashboards grow past 1800px (content to ~1640px); content/form pages
  *   keep the 80rem cap via the base rule — only the dashboard shell grows.
  * ========================================================================== */
 
-/* --- Tokens, defined once (light is the default) --- */
-.que-workspace {
-  --ds-page: #f8f8f6;
-  --ds-card: #ffffff;
-  --ds-soft: #f1f1ef;
-  --ds-side: #f3f3f1;
-  --ds-ink: #17171a;
-  --ds-ink-2: #48484d;
-  --ds-muted: #66666d;
-  --ds-line: rgb(0 0 0 / 0.075);
-  --ds-line-strong: rgb(0 0 0 / 0.14);
-  --ds-accent: #3e63dd;
-  --ds-on-accent: #ffffff;
-  --ds-money: #0f7f57;
-  --ds-down: #d23f45;
-  --ds-warn: #c98a00;
-  --ds-tip: #1f2530;
-  --ds-live: #12a150;
-  --ds-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
-  --ds-shadow-popover: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
-  /* Text on a tint needs a darker step than the token itself (warn and down
-     fail 4.5:1 at 12px on their own tints). Computed, not invented. */
-  --ds-warn-strong: color-mix(in srgb, var(--ds-warn) 72%, #000000);
-  --ds-down-strong: color-mix(in srgb, var(--ds-down) 78%, #000000);
-  --ds-accent-strong: color-mix(in srgb, var(--ds-accent) 80%, #000000);
-  --ds-accent-pressed: color-mix(in srgb, var(--ds-accent) 82%, #000000);
 
-  /* Map the workspace contract onto the tokens. */
-  --ws-canvas: var(--ds-page);
-  --ws-surface: var(--ds-card);
-  --ws-surface-muted: var(--ds-soft);
-  --ws-surface-raised: var(--ds-card);
-  --ws-ink: var(--ds-ink);
-  --ws-muted: var(--ds-muted);
-  --ws-subtle: var(--ds-ink-2);
-  --ws-border: var(--ds-line);
-  --ws-border-strong: var(--ds-line-strong);
-  --ws-action: var(--ds-accent);
-  --ws-action-strong: var(--ds-accent-strong);
-  --ws-action-soft: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  --ws-action-pressed: var(--ds-accent-pressed);
-  --ws-action-disabled: color-mix(in srgb, var(--ds-accent) 28%, transparent);
-  /* No second hue: the old violet axis becomes the accent. */
-  --ws-violet: var(--ds-accent);
-  --ws-violet-soft: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  --ws-coral: var(--ds-down);
-  --ws-coral-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
-  --ws-live: var(--ds-live);
-  --ws-live-soft: color-mix(in srgb, var(--ds-live) 10%, var(--ds-card));
-  --ws-success: var(--ds-money);
-  --ws-success-soft: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
-  --ws-warning: var(--ds-warn);
-  --ws-warning-soft: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
-  --ws-danger: var(--ds-down);
-  --ws-danger-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
-  --ws-focus: color-mix(in srgb, var(--ds-accent) 38%, transparent);
-  /* Decorative washes are gone: no aura gradients anywhere. */
-  --ws-aura-blue: transparent;
-  --ws-aura-violet: transparent;
-  --ws-aura-aqua: transparent;
-  --ws-shadow-float: var(--ds-shadow-popover);
-  --ws-shadow-active: var(--ds-shadow-card);
-  --ws-font-mono: var(--ws-font-body);
-  /* Signal tokens follow the same two-hue + warn system. */
-  --sig-attention: var(--ds-down);
-  --sig-attention-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
-  --sig-risk: var(--ds-warn);
-  --sig-risk-soft: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
-  --sig-fault: var(--ds-down);
-  --sig-fault-soft: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
-  --sig-handled: var(--ds-money);
-  --sig-handled-soft: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
-  --sig-action-shadow: color-mix(in srgb, var(--ds-accent) 30%, transparent);
-  --prism-action: var(--ds-accent);
-  --prism-live: var(--ds-live);
-  --prism-attention: var(--ds-down);
-  --prism-risk: var(--ds-warn);
-  --prism-completion: var(--ds-money);
-  --prism-failure: var(--ds-down);
-  --ws-status-healthy: var(--ds-live);
-  --ws-status-degraded: var(--ds-warn);
-  --ws-status-failing: var(--ds-down);
-  --ws-status-unknown: var(--ds-muted);
-}
-
-/* Dark mode is deliberately NOT shipped: the base stylesheet pins light
-   surfaces with literals (a late layer sets the workspace canvas to a
-   light literal) and `!important` cream backgrounds on the topbar, decision
-   card, and panels. A token remap alone cannot reach them — making only
-   the ink dark-aware renders near-white text on light surfaces (verified
+/* Dark mode is deliberately NOT shipped: the workspace renders the
+   verified light theme in every color scheme. A dark-scheme block here
+   would need the base layers reworked for dark first — making only the
+   ink dark-aware renders near-white text on light surfaces (verified
    in a dark-scheme probe: H1, schedule titles, and service names
-   invisible). The dashboard therefore renders the verified light theme
-   in every color scheme until the base layers are reworked for dark.
-   Do NOT re-add a dark-scheme block here without that rework. */
+   invisible). Do NOT re-add a dark-scheme block here without that rework. */
 
 /* --- Shell: flat canvas, no cream topbar, dashboards grow past 1800px --- */
 .que-workspace .workspace-topbar {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   backdrop-filter: none;
 }
 
@@ -897,19 +810,20 @@
 /* --- Type scale: 12px labels, 14px base, 30px page titles, tabular data --- */
 .que-workspace .workspace-eyebrow,
 .que-workspace .workspace-nav-group-label {
-  font-family: var(--ws-font-body);
-  font-size: 0.75rem;
-  color: var(--ds-muted);
+  font-family: var(--que-font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-page-title {
-  color: var(--ds-ink);
+  color: var(--que-ink);
   font-size: 1.875rem;
   line-height: 1.2;
 }
 
 .que-workspace .workspace-page-subtitle {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-page-intro::after {
@@ -919,48 +833,47 @@
 /* --- Primary action: flat accent, white text, no gradient, no glow, no lift.
  * Exactly one action per view is primary; everything else is secondary. */
 .que-workspace .workspace-button--primary {
-  background: var(--ds-accent);
+  background: var(--que-action);
   background-image: none;
-  color: var(--ds-on-accent);
+  color: var(--que-surface-opaque);
   box-shadow: none;
 }
 
 .que-workspace .workspace-button--primary:hover:not(:disabled) {
-  background: var(--ds-accent-pressed);
+  background: var(--que-action-pressed);
   background-image: none;
   box-shadow: none;
   transform: none;
 }
 
 .que-workspace .workspace-button--primary:focus-visible:not(:disabled) {
-  background: var(--ds-accent);
+  background: var(--que-action);
   background-image: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-accent) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--que-action) 25%, transparent);
   outline: none;
   transform: none;
 }
 
 .que-workspace .workspace-button--primary:active:not(:disabled) {
-  background: var(--ds-accent-pressed);
+  background: var(--que-action-pressed);
   transform: none;
 }
 
 .que-workspace .workspace-button--secondary {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
   box-shadow: none;
-  border-color: var(--ds-line-strong);
-  color: var(--ds-ink);
+  border-color: var(--que-border-strong);
+  color: var(--que-ink);
 }
 
 /* --- Decision card: flat card surface, tone tints, no lime/violet wash.
  * Tones (governed): amber = awaiting (warn), coral = conflict (down),
  * aqua = calm with work (live), blue = empty (accent). */
 .que-workspace .workspace-decision {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
-  border: 1px solid var(--ds-line);
-  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-decision::before {
@@ -968,35 +881,35 @@
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--amber {
-  background: color-mix(in srgb, var(--ds-warn) 8%, var(--ds-card));
+  background: color-mix(in srgb, var(--que-risk) 8%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--amber .workspace-decision__icon {
-  color: var(--ds-warn-strong);
+  color: var(--que-risk-pressed);
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--coral {
-  background: color-mix(in srgb, var(--ds-down) 8%, var(--ds-card));
+  background: color-mix(in srgb, var(--que-failure) 8%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--coral .workspace-decision__icon {
-  color: var(--ds-down-strong);
+  color: var(--que-failure-pressed);
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--aqua {
-  background: color-mix(in srgb, var(--ds-live) 8%, var(--ds-card));
+  background: color-mix(in srgb, var(--que-live) 8%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--aqua .workspace-decision__icon {
-  color: var(--ds-live);
+  color: var(--que-live);
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--blue {
-  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
+  background: color-mix(in srgb, var(--que-action) 8%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-decision.workspace-workline__segment--blue .workspace-decision__icon {
-  color: var(--ds-accent);
+  color: var(--que-action);
 }
 
 /* --- Page header row (Today): title left, Updated pill right --- */
@@ -1011,17 +924,17 @@
 
 .que-workspace .ws-page-header h1 {
   margin: 0;
-  color: var(--ds-ink);
-  font-family: var(--ws-font-display);
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
   font-size: 1.875rem;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 
 .ws-page-header__date {
   margin: 0.375rem 0 0;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
 }
 
@@ -1036,153 +949,22 @@
   display: inline-flex;
   align-items: center;
   min-height: 2.25rem;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--que-hairline);
   border-radius: 999px;
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   padding: 0 0.875rem;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
 }
 
-/* --- KPI strip: one card, tiles divided by hairlines.
- * Tile = label (14px ink-2) + value (28–32px semibold, tabular).
- * Phones: two columns on top, the third tile spans full width below —
- * except the four-tile Today strip, which lays out two-by-two. */
-.ws-kpi-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid var(--ds-line);
-  border-radius: 1rem;
-  background: var(--ds-card);
-  box-shadow: var(--ds-shadow-card);
-  overflow: hidden;
-}
-
-/* The Today strip carries a fourth tile (Tomorrow) beside Upcoming,
- * Awaiting confirmation, and Next confirmed. The bookings strip keeps
- * three tiles and keeps the base three-column grid above. */
-.ws-kpi-strip--four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.ws-kpi-tile {
-  min-width: 0;
-  padding: 1.25rem 1.5rem;
-  text-align: left;
-}
-
-.ws-kpi-tile + .ws-kpi-tile {
-  border-left: 1px solid var(--ds-line);
-}
-
-.ws-kpi-tile__label {
-  display: block;
-  margin: 0;
-  color: var(--ds-ink-2);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.ws-kpi-tile__value {
-  display: block;
-  margin: 0.375rem 0 0;
-  color: var(--ds-ink);
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.ws-kpi-tile__sub {
-  display: block;
-  margin: 0.25rem 0 0;
-  color: var(--ds-muted);
-  font-size: 0.75rem;
-}
-
-/* KPI tiles that are also filters (Bookings queue): the pressed tile is
-   the selected pattern — soft tinted fill + faint ring, never an
-   underline or left edge. */
-button.ws-kpi-tile {
-  background: transparent;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  cursor: pointer;
-  font-family: inherit;
-}
-
-button.ws-kpi-tile:hover {
-  background: var(--ds-soft);
-}
-
-button.ws-kpi-tile[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-accent) 20%, transparent);
-}
-
-button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
-  color: var(--ds-accent-strong);
-}
-
-.ws-kpi-tile__icon {
-  display: inline-grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  flex-shrink: 0;
-  border-radius: 0.5rem;
-  background: var(--ds-soft);
-  color: var(--ds-ink-2);
-}
-
-.ws-kpi-tile__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-@media (max-width: 640px) {
-  .ws-kpi-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ws-kpi-tile {
-    padding: 1rem 1.125rem;
-  }
-
-  .ws-kpi-tile__value {
-    font-size: 1.5rem;
-  }
-
-  .ws-kpi-tile:nth-child(3) {
-    grid-column: 1 / -1;
-    border-left: 0;
-    border-top: 1px solid var(--ds-line);
-  }
-
-  /* Four-tile Today strip: two-by-two. The third tile keeps its row-start
-   * (no left border) and both second-row tiles gain a top hairline; the
-   * base rule above (third tile spans full width) does not apply here. */
-  .ws-kpi-strip--four .ws-kpi-tile:nth-child(3) {
-    grid-column: auto;
-  }
-
-  .ws-kpi-strip--four .ws-kpi-tile:nth-child(4) {
-    border-top: 1px solid var(--ds-line);
-  }
-}
 
 /* --- Panels: flat card, soft shadow, no gradient top line, no voids --- */
 .que-workspace .workspace-panel {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
-  border: 1px solid var(--ds-line);
-  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-panel::after {
@@ -1199,64 +981,68 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-panel__header h2,
 .que-workspace .workspace-panel h2 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
-/* --- Run sheet: 14px tabular times (never monospace), calm status.
- * Times never wrap mid-value ("11:00" over "AM" reads as two facts). --- */
+/* --- Run sheet: operational times are JetBrains Mono 14/500 tabular
+ * (Workspace Design contract — the old "never monospace" direction is
+ * superseded). Times never wrap mid-value. --- */
 .que-workspace .workspace-run-sheet-row__time {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-mono);
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ds-ink-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--que-ink-muted);
   white-space: nowrap;
 }
 
 .que-workspace .workspace-counter {
-  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  color: var(--ds-accent-strong);
-  border: 1px solid color-mix(in srgb, var(--ds-accent) 20%, transparent);
-  font-family: var(--ws-font-body);
+  background: color-mix(in srgb, var(--que-action) 10%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
+  border: 1px solid color-mix(in srgb, var(--que-action) 20%, transparent);
+  font-family: var(--que-font-body);
 }
 
 /* Status pills — soft tints + a shape/icon, never colour alone, never flat
    grey, never loud red. Confirmed = accent, pending = warn, completed =
    money, cancelled = muted, no-show = warn. Warn/down text uses the darker
-   -strong step so 12px text keeps contrast on its tint. */
+   -strong step so 13px text keeps contrast on its tint. */
 .que-workspace .workspace-status {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 600;
+  text-transform: none;
 }
 
 .que-workspace .workspace-status--info {
-  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  color: var(--ds-accent-strong);
+  background: color-mix(in srgb, var(--que-action) 10%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
 }
 
 .que-workspace .workspace-status--warning {
-  background: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
-  color: var(--ds-warn-strong);
+  background: color-mix(in srgb, var(--que-risk) 12%, var(--que-surface-opaque));
+  color: var(--que-risk-pressed);
 }
 
 .que-workspace .workspace-status--attention {
-  background: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
-  color: var(--ds-down-strong);
+  background: color-mix(in srgb, var(--que-failure) 10%, var(--que-surface-opaque));
+  color: var(--que-failure-pressed);
 }
 
 .que-workspace .workspace-status--success {
-  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
-  color: var(--ds-money);
+  background: color-mix(in srgb, var(--que-completion) 10%, var(--que-surface-opaque));
+  color: var(--que-completion);
 }
 
 .que-workspace .workspace-status--live {
-  background: color-mix(in srgb, var(--ds-live) 10%, var(--ds-card));
-  color: var(--ds-live);
+  background: color-mix(in srgb, var(--que-live) 10%, var(--que-surface-opaque));
+  color: var(--que-live);
 }
 
 .que-workspace .workspace-status--muted {
-  background: var(--ds-soft);
-  color: var(--ds-muted);
+  background: var(--que-surface-muted);
+  color: var(--que-ink-muted);
 }
 
 /* --- Breakdowns (bookings by service / by staff): ranked lists.
@@ -1283,19 +1069,18 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .ws-breakdown {
-  border: 1px solid var(--ds-line);
-  border-radius: 1rem;
-  background: var(--ds-card);
-  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
   padding: 1.25rem 1.5rem;
 }
 
 .ws-breakdown h2 {
   margin: 0;
-  color: var(--ds-ink);
-  font-family: var(--ws-font-display);
-  font-size: 1rem;
-  font-weight: 600;
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -1323,7 +1108,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   bottom: 0;
   height: 3px;
   border-radius: 999px;
-  background: var(--ds-soft);
+  background: var(--que-surface-muted);
 }
 
 .ws-breakdown__row::before {
@@ -1333,8 +1118,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   bottom: 0;
   height: 3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ds-accent) 75%, transparent);
-  width: var(--ws-share, 0%);
+  background: color-mix(in srgb, var(--que-action) 75%, transparent);
+  width: var(--que-share, 0%);
   z-index: 1;
 }
 
@@ -1345,8 +1130,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   height: 1.75rem;
   flex-shrink: 0;
   border-radius: 0.5rem;
-  background: var(--ds-soft);
-  color: var(--ds-ink-2);
+  background: var(--que-surface-muted);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -1354,7 +1139,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .ws-breakdown__name {
   min-width: 0;
   flex: 1;
-  color: var(--ds-ink);
+  color: var(--que-ink);
   font-size: 0.875rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1362,7 +1147,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .ws-breakdown__value {
-  color: var(--ds-ink);
+  color: var(--que-ink);
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -1371,7 +1156,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .ws-breakdown__share {
   width: 2.75rem;
   flex-shrink: 0;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1379,40 +1164,48 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .ws-breakdown__empty {
   margin: 0.75rem 0 0;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
 }
 
-/* --- Calendar: 12px non-mono labels, accent-tinted confirmed chips,
- * mobile day cells show the number + a dot (chips hidden below 640px). */
+/* --- Calendar: 12px labels, mono 14/500 times, accent-tinted confirmed
+ * chips, mobile day cells show the number + a dot (chips hidden below
+ * 640px). */
 .que-workspace .ws-cal__weekday {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: none;
 }
 
 .que-workspace .ws-cal-chip__time {
-  font-family: var(--ws-font-body);
-  font-size: 0.75rem;
+  font-family: var(--que-font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .que-workspace .ws-cal__agenda-time,
 .que-workspace .ws-cal__lane-time {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .que-workspace .ws-cal-chip--info {
-  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  color: var(--ds-accent-strong);
+  background: color-mix(in srgb, var(--que-action) 10%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
 }
 
 .que-workspace .ws-cal-chip--warning {
-  background: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
-  color: var(--ds-warn-strong);
+  background: color-mix(in srgb, var(--que-risk) 12%, var(--que-surface-opaque));
+  color: var(--que-risk-pressed);
 }
 
 .que-workspace .ws-cal-chip--success {
-  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
-  color: var(--ds-money);
+  background: color-mix(in srgb, var(--que-completion) 10%, var(--que-surface-opaque));
+  color: var(--que-completion);
 }
 
 @media (max-width: 640px) {
@@ -1433,7 +1226,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
     height: 6px;
     flex-shrink: 0;
     border-radius: 999px;
-    background: var(--ds-accent);
+    background: var(--que-action);
   }
 }
 
@@ -1445,8 +1238,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .que-workspace .ws-dash-tabs__tab--active {
   border-bottom-color: transparent;
   border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
-  color: var(--ds-accent-strong);
+  background: color-mix(in srgb, var(--que-action) 8%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
 }
 
 /* --- Daily actions: quiet row, plain muted icons (no icon squares) --- */
@@ -1454,7 +1247,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   width: auto;
   height: auto;
   background: transparent;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-daily-action__label {
@@ -1463,30 +1256,28 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-content-entry {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
-  border: 1px solid var(--ds-line);
-  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-content-entry__eyebrow {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.75rem;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-content-entry__icon {
-  background: var(--ds-soft);
-  color: var(--ds-ink-2);
+  background: var(--que-surface-muted);
+  color: var(--que-ink-muted);
 }
 
 /* --- Empty states: solid border, centred, one clear action --- */
 .que-workspace .workspace-bookings-empty,
 .que-workspace .workspace-empty-state {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
-  border: 1px solid var(--ds-line);
-  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--que-hairline);
 }
 
 /* (The old `.workspace-bookings-header--atlas` rules were deleted with the
@@ -1510,68 +1301,107 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .que-workspace .workspace-view-switcher__button {
   flex: 0 0 auto;
   white-space: nowrap;
-  font-family: var(--ws-font-body);
-  font-size: 0.8125rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  font-weight: 500;
   box-shadow: none;
 }
 
 .que-workspace .workspace-view-switcher__button.is-active {
-  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  color: var(--ds-accent-strong);
+  background: color-mix(in srgb, var(--que-action) 10%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
   /* The Daylight Relay layer draws a 2px indigo underline with
      !important on the active button; only !important beats it. */
   box-shadow: none !important;
 }
 
-/* --- Bookings queue: the signals ARE the KPI strip (see .ws-kpi-strip).
- * The routes row stays as a quiet muted link row beneath the strip. */
+/* --- Bookings queue: one compact summary line (same language as the
+ * Today summary line below); the routes row stays as a quiet muted link
+ * row beneath it. The KPI-card strip is gone — see the bookings page. */
+
+/* --- Bookings summary line: counts in mono 14/500, labels in body
+ * 14/400; segments separated by middots, wrapping cleanly. The three
+ * count segments are text buttons applying the status filter. --- */
+.que-workspace .workspace-booking-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+  margin: 0;
+  color: var(--que-ink-muted);
+  font-size: 0.875rem;
+}
+
+.que-workspace .workspace-booking-summary-line__segment:not(:last-child)::after {
+  content: "·";
+  margin-left: 0.75rem;
+  color: var(--que-ink-muted);
+}
+
+.que-workspace .workspace-booking-summary-line__link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.que-workspace .workspace-booking-summary-line__link:hover {
+  color: var(--que-action);
+  text-decoration: underline;
+}
+
+.que-workspace .workspace-booking-summary-line__count {
+  font-family: var(--que-font-mono);
+  font-weight: 500;
+  color: var(--que-ink);
+}
 
 .que-workspace .workspace-booking-attention__routes {
   background: transparent;
   border: 0;
   padding: 0.75rem 0 0;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
 }
 
-/* --- Operations: flat cards, monochrome glyphs, metric tiles in soft --- */
+/* --- Operations: flat panels, plain glyphs, metrics as inline mono counts --- */
 .que-workspace .workspace-booking-operations {
   background: transparent;
   background-image: none;
 }
 
 .que-workspace .workspace-booking-operations__card {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
-  border: 1px solid var(--ds-line);
-  box-shadow: var(--ds-shadow-card);
-}
-
-.que-workspace .workspace-booking-operations__glyph {
-  background: var(--ds-soft);
-  color: var(--ds-ink-2);
+  border: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-booking-operations__card h3 {
+  font-family: var(--que-font-body);
   font-size: 1rem;
   font-weight: 600;
 }
 
 .que-workspace .workspace-booking-operations__metrics dt {
-  font-family: var(--ws-font-body);
-  font-size: 0.75rem;
-  color: var(--ds-muted);
+  font-family: var(--que-font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-booking-operations__metrics dd {
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-family: var(--que-font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .que-workspace .workspace-booking-operations__metrics > div {
-  background: var(--ds-soft);
+  background: transparent;
 }
 
 /* The reminder counts are reminder messages, not bookings — one booking
@@ -1583,44 +1413,44 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
  * background) and is never added to the total. */
 .que-workspace .workspace-booking-operations__scope {
   margin: 0 0 0.75rem;
-  font-size: 0.75rem;
-  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-booking-operations__soon {
   margin-top: 0.75rem;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--ds-line);
+  border-top: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-booking-operations__soon-label {
   margin: 0;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ds-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-booking-operations__soon-value {
   margin: 0.375rem 0 0;
   font-size: 0.875rem;
-  color: var(--ds-ink-2);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-booking-operations__soon-value strong {
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-family: var(--que-font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: var(--ds-ink);
+  color: var(--que-ink);
 }
 
 .que-workspace .workspace-booking-operations__soon-note {
   margin: 0.25rem 0 0;
   font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1.45;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 /* Timeline: the status never truncates (it keeps its width; the name
@@ -1631,35 +1461,35 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-booking-operations__status.is-pending,
 .que-workspace .workspace-booking-operations__status.is-no_show {
-  background: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
-  color: var(--ds-warn-strong);
+  background: color-mix(in srgb, var(--que-risk) 12%, var(--que-surface-opaque));
+  color: var(--que-risk-pressed);
 }
 
 .que-workspace .workspace-booking-operations__status.is-confirmed {
-  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  color: var(--ds-accent-strong);
+  background: color-mix(in srgb, var(--que-action) 10%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
 }
 
 .que-workspace .workspace-booking-operations__status.is-completed {
-  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
-  color: var(--ds-money);
+  background: color-mix(in srgb, var(--que-completion) 10%, var(--que-surface-opaque));
+  color: var(--que-completion);
 }
 
 .que-workspace .workspace-booking-operations__status.is-cancelled {
-  background: var(--ds-soft);
-  color: var(--ds-muted);
+  background: var(--que-surface-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-booking-operations__notice {
-  background: color-mix(in srgb, var(--ds-warn) 10%, var(--ds-card));
-  color: var(--ds-warn-strong);
-  border-color: color-mix(in srgb, var(--ds-warn) 25%, transparent);
+  background: color-mix(in srgb, var(--que-risk) 10%, var(--que-surface-opaque));
+  color: var(--que-risk-pressed);
+  border-color: color-mix(in srgb, var(--que-risk) 25%, transparent);
 }
 
-/* --- Status selects: 13px UI face, semantic tints (never flat grey) --- */
+/* --- Status selects: 14px UI face, semantic tints (never flat grey) --- */
 .que-workspace .workspace-status-select {
-  font-family: var(--ws-font-body);
-  font-size: 0.8125rem;
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
 }
 
 /* --- Booking status badge (follow-up): the status DISPLAY is a
@@ -1678,7 +1508,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   border-radius: 999px;
   border: 1px solid transparent;
   padding: 0.2rem 0.6rem;
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.4;
@@ -1691,33 +1521,33 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-status-badge--pending {
-  background-color: color-mix(in srgb, var(--ds-warn) 14%, var(--ds-card));
-  color: var(--ds-warn-strong);
-  border-color: color-mix(in srgb, var(--ds-warn) 30%, transparent);
+  background-color: color-mix(in srgb, var(--que-risk) 14%, var(--que-surface-opaque));
+  color: var(--que-risk-pressed);
+  border-color: color-mix(in srgb, var(--que-risk) 30%, transparent);
 }
 
 .que-workspace .workspace-status-badge--confirmed {
-  background-color: color-mix(in srgb, var(--ds-accent) 12%, var(--ds-card));
-  color: var(--ds-accent-strong);
-  border-color: color-mix(in srgb, var(--ds-accent) 30%, transparent);
+  background-color: color-mix(in srgb, var(--que-action) 12%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
+  border-color: color-mix(in srgb, var(--que-action) 30%, transparent);
 }
 
 .que-workspace .workspace-status-badge--completed {
-  background-color: color-mix(in srgb, var(--ds-money) 12%, var(--ds-card));
-  color: var(--ds-money);
-  border-color: color-mix(in srgb, var(--ds-money) 30%, transparent);
+  background-color: color-mix(in srgb, var(--que-completion) 12%, var(--que-surface-opaque));
+  color: var(--que-completion);
+  border-color: color-mix(in srgb, var(--que-completion) 30%, transparent);
 }
 
 .que-workspace .workspace-status-badge--cancelled {
-  background-color: var(--ds-soft);
-  color: var(--ds-muted);
-  border-color: color-mix(in srgb, var(--ds-muted) 25%, transparent);
+  background-color: var(--que-surface-muted);
+  color: var(--que-ink-muted);
+  border-color: color-mix(in srgb, var(--que-ink-muted) 25%, transparent);
 }
 
 .que-workspace .workspace-status-badge--no-show {
-  background-color: color-mix(in srgb, var(--ds-down) 12%, var(--ds-card));
-  color: var(--ds-down-strong);
-  border-color: color-mix(in srgb, var(--ds-down) 30%, transparent);
+  background-color: color-mix(in srgb, var(--que-failure) 12%, var(--que-surface-opaque));
+  color: var(--que-failure-pressed);
+  border-color: color-mix(in srgb, var(--que-failure) 30%, transparent);
 }
 
 /* The change action is a deliberately quiet neutral control: the badge
@@ -1733,17 +1563,17 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   -webkit-appearance: none;
   min-height: 2.25rem;
   max-width: none;
-  border: 1px solid var(--ds-line-strong);
+  border: 1px solid var(--que-border-strong);
   border-radius: 0.5rem;
   padding: 0.375rem 1.75rem 0.375rem 0.625rem;
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.8125rem;
   font-weight: 500;
   line-height: 1.4;
   text-transform: none;
   white-space: nowrap;
-  color: var(--ds-ink-2);
-  background-color: var(--ds-card);
+  color: var(--que-ink-muted);
+  background-color: var(--que-surface-opaque);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2366666d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.5rem center;
@@ -1752,13 +1582,13 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-status-change:hover:not(:disabled) {
-  border-color: var(--ds-accent);
+  border-color: var(--que-action);
 }
 
 .que-workspace .workspace-status-change:focus-visible {
-  outline: 2px solid var(--ds-accent);
+  outline: 2px solid var(--que-action);
   outline-offset: 2px;
-  border-color: var(--ds-accent);
+  border-color: var(--que-action);
 }
 
 .que-workspace .workspace-status-change:disabled {
@@ -1776,24 +1606,24 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   display: block;
   margin-top: 0.125rem;
   font-size: 0.75rem;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .que-workspace .workspace-booking-row--cancelled {
-  background-color: color-mix(in srgb, var(--ds-muted) 5%, var(--ds-card));
+  background-color: color-mix(in srgb, var(--que-ink-muted) 5%, var(--que-surface-opaque));
 }
 
 .que-workspace .workspace-booking-row--cancelled td,
 .que-workspace .workspace-booking-mobile-card--cancelled,
 .que-workspace .workspace-day-booking--cancelled {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-booking-row--cancelled .workspace-booking-customer,
 .que-workspace .workspace-booking-mobile-card--cancelled .workspace-booking-customer,
 .que-workspace .workspace-day-booking--cancelled .workspace-booking-customer {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   text-decoration: line-through;
 }
 
@@ -1823,11 +1653,11 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-billing-feature.is-included .workspace-billing-feature__mark {
-  color: var(--ds-money);
+  color: var(--que-completion);
 }
 
 .que-workspace .workspace-billing-feature.is-excluded .workspace-billing-feature__mark {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-billing-feature.is-excluded {
@@ -1835,32 +1665,32 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-status-select:hover:not(:disabled) {
-  border-color: var(--ds-accent);
+  border-color: var(--que-action);
 }
 
 .que-workspace .workspace-status-select--pending {
-  background-color: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
-  color: var(--ds-warn-strong);
+  background-color: color-mix(in srgb, var(--que-risk) 12%, var(--que-surface-opaque));
+  color: var(--que-risk-pressed);
 }
 
 .que-workspace .workspace-status-select--confirmed {
-  background-color: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
-  color: var(--ds-accent-strong);
+  background-color: color-mix(in srgb, var(--que-action) 10%, var(--que-surface-opaque));
+  color: var(--que-action-pressed);
 }
 
 .que-workspace .workspace-status-select--completed {
-  background-color: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
-  color: var(--ds-money);
+  background-color: color-mix(in srgb, var(--que-completion) 10%, var(--que-surface-opaque));
+  color: var(--que-completion);
 }
 
 .que-workspace .workspace-status-select--cancelled {
-  background-color: var(--ds-soft);
-  color: var(--ds-muted);
+  background-color: var(--que-surface-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-status-select--no-show {
-  background-color: color-mix(in srgb, var(--ds-warn) 12%, var(--ds-card));
-  color: var(--ds-warn-strong);
+  background-color: color-mix(in srgb, var(--que-risk) 12%, var(--que-surface-opaque));
+  color: var(--que-risk-pressed);
 }
 
 /* --- Cancel is a destructive action, not a rose decoration. The row
@@ -1875,11 +1705,11 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   align-items: center;
   gap: 0.375rem;
   min-height: 2.25rem;
-  border: 1px solid var(--ds-line-strong);
+  border: 1px solid var(--que-border-strong);
   border-radius: 0.5rem;
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   padding: 0.375rem 0.625rem;
-  color: var(--ds-ink-2);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.4;
@@ -1893,13 +1723,13 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .workspace-cancel-button:hover:not(:disabled),
 .workspace-cancel-button:focus-visible {
-  background: color-mix(in srgb, var(--ds-down) 10%, var(--ds-card));
-  border-color: color-mix(in srgb, var(--ds-down) 45%, transparent);
-  color: var(--ds-down-strong);
+  background: color-mix(in srgb, var(--que-failure) 10%, var(--que-surface-opaque));
+  border-color: color-mix(in srgb, var(--que-failure) 45%, transparent);
+  color: var(--que-failure-pressed);
 }
 
 .workspace-cancel-button:focus-visible {
-  outline: 2px solid var(--ds-down);
+  outline: 2px solid var(--que-failure);
   outline-offset: 2px;
 }
 
@@ -1917,7 +1747,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   min-height: 2.5rem;
   border: 1px solid transparent;
   border-radius: 0.375rem;
-  background: var(--ds-down);
+  background: var(--que-failure);
   padding: 0.5rem 1rem;
   color: #ffffff;
   font-size: 0.875rem;
@@ -1926,34 +1756,33 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .workspace-cancel-button--solid:hover:not(:disabled) {
-  background: var(--ds-down-strong);
+  background: var(--que-failure-pressed);
 }
 
 /* --- Table + data grids: flat card, soft thead, 12px labels, calm hover --- */
 .que-workspace .workspace-table,
 .que-workspace .workspace-data-grid {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
-  box-shadow: var(--ds-shadow-card);
-  border-color: var(--ds-line);
+  border-color: var(--que-hairline);
 }
 
 .que-workspace .workspace-table thead {
-  background: var(--ds-soft);
+  background: var(--que-surface-muted);
   background-image: none;
 }
 
 .que-workspace .workspace-table th {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: none;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-table tbody tr:hover {
-  background: var(--ds-soft);
+  background: var(--que-surface-muted);
   box-shadow: none;
 }
 
@@ -1962,30 +1791,29 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-booking-mobile-card {
-  background: var(--ds-card);
+  background: var(--que-surface-opaque);
   background-image: none;
-  border: 1px solid var(--ds-line);
-  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-day-booking__time {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.875rem;
-  color: var(--ds-ink-2);
+  color: var(--que-ink-muted);
   white-space: nowrap;
 }
 
 /* --- Filter chips: 12px, wrap on phones (never a scrolling tab row) --- */
 .que-workspace .workspace-filter-chip {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.75rem;
 }
 
 .que-workspace .workspace-filter-chip.is-active {
-  background: color-mix(in srgb, var(--ds-accent) 10%, var(--ds-card));
+  background: color-mix(in srgb, var(--que-action) 10%, var(--que-surface-opaque));
   background-image: none;
-  border-color: color-mix(in srgb, var(--ds-accent) 25%, transparent);
-  color: var(--ds-accent-strong);
+  border-color: color-mix(in srgb, var(--que-action) 25%, transparent);
+  color: var(--que-action-pressed);
 }
 
 @media (max-width: 640px) {
@@ -1998,8 +1826,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 /* --- Billing: selected plan = soft tint + faint ring; no dark primary --- */
 .workspace-billing-plan--active {
   border-color: transparent;
-  background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-accent) 25%, transparent);
+  background: color-mix(in srgb, var(--que-action) 6%, var(--que-surface-opaque));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--que-action) 25%, transparent);
 }
 
 .workspace-billing-plan__action {
@@ -2007,17 +1835,17 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .workspace-billing-plan__action:disabled {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .workspace-billing-plan__current {
   display: block;
   width: 100%;
   border-radius: 0.375rem;
-  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-accent) 20%, transparent);
+  background: color-mix(in srgb, var(--que-action) 8%, var(--que-surface-opaque));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--que-action) 20%, transparent);
   padding: 0.5rem 0.75rem;
-  color: var(--ds-accent-strong);
+  color: var(--que-action-pressed);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: center;
@@ -2027,33 +1855,35 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   display: block;
   width: 100%;
   border-radius: 0.375rem;
-  background: color-mix(in srgb, var(--ds-money) 10%, var(--ds-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ds-money) 20%, transparent);
+  background: color-mix(in srgb, var(--que-completion) 10%, var(--que-surface-opaque));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--que-completion) 20%, transparent);
   padding: 0.5rem 0.75rem;
-  color: var(--ds-money);
+  color: var(--que-completion);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: center;
 }
 
-/* --- Sidebar: flat active state, solid accent bar, 12px group labels --- */
+/* --- Sidebar: active = action-soft surface + action text + 600 + ONE
+ * solid blue cue (Workspace Design contract). --- */
 .que-workspace .workspace-nav-link.is-active {
-  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
+  background: var(--que-action-soft);
   background-image: none;
-  border-color: color-mix(in srgb, var(--ds-accent) 30%, transparent);
+  border-color: transparent;
   box-shadow: none;
-  color: var(--ds-accent-strong);
+  color: var(--que-action);
+  font-weight: 600;
 }
 
 .que-workspace .workspace-nav-link.is-active::before {
-  background: var(--ds-accent);
+  background: var(--que-action);
   background-image: none;
 }
 
 .que-workspace .workspace-sidebar-v2__group-label {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.75rem;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 /* Phones: the mobile nav sheet opens a grid of all pages — 3 columns,
@@ -2080,19 +1910,19 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   }
 
   .workspace-sidebar-v2__nav--mobile .workspace-sidebar-v2__route.is-active {
-    background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card));
-    color: var(--ds-accent-strong);
+    background: color-mix(in srgb, var(--que-action) 8%, var(--que-surface-opaque));
+    color: var(--que-action-pressed);
   }
 }
 
 /* --- Settings / sync surfaces: flat, 12px non-mono status --- */
 .que-workspace .workspace-settings-card {
-  background: var(--ds-card);
-  border-color: var(--ds-line);
+  background: var(--que-surface-opaque);
+  border-color: var(--que-hairline);
 }
 
 .que-workspace .workspace-sync-status {
-  font-family: var(--ws-font-body);
+  font-family: var(--que-font-body);
   font-size: 0.75rem;
 }
 
@@ -2112,56 +1942,11 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
  *   with a soft tone tint and a quiet secondary action (the tone tints
  *   need !important: the Daylight Relay layer sets the decision background
  *   with !important, and these more specific rules win that tie).
- * - Run sheet: the only white card on the page; time 18px semibold ink,
- *   name 16px semibold ink, meta 13px ink-2, 16px row padding.
+ * - Run sheet: the only white card on the page; time mono 14/500 ink,
+ *   name 16px semibold ink, meta 14px ink-muted, 16px row padding.
  * - Content entry: quiet footer line, no card, no eyebrow.
  * --------------------------------------------------------------------------- */
 
-/* --- KPI strip, plain variant (Today only; the bookings queue strip keeps
- * its card — its tiles are filter buttons). --- */
-.ws-kpi-strip--plain {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-
-.ws-kpi-strip--plain .ws-kpi-tile {
-  padding: 0.25rem 1.5rem;
-}
-
-.ws-kpi-strip--plain .ws-kpi-tile:first-child {
-  padding-left: 0;
-}
-
-.ws-kpi-strip--plain .ws-kpi-tile:last-child {
-  padding-right: 0;
-}
-
-.ws-kpi-strip--plain .ws-kpi-tile__label {
-  color: var(--ds-muted);
-  font-size: 0.8125rem;
-}
-
-.ws-kpi-strip--plain .ws-kpi-tile__value {
-  margin-top: 0.25rem;
-  font-size: 1.5rem;
-}
-
-@media (max-width: 640px) {
-  .ws-kpi-strip--plain .ws-kpi-tile {
-    padding: 0.5rem 1rem;
-  }
-
-  .ws-kpi-strip--plain .ws-kpi-tile:nth-child(odd) {
-    padding-left: 0;
-  }
-
-  .ws-kpi-strip--plain .ws-kpi-tile__value {
-    font-size: 1.5rem;
-  }
-}
 
 /* --- Decision lead: calm slim row, attention alert row. --- */
 .que-workspace .workspace-decision.workspace-decision--calm {
@@ -2183,7 +1968,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-decision__title {
   margin: 0;
-  color: var(--ds-ink-2);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.4;
@@ -2192,25 +1977,25 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .que-workspace .workspace-decision.workspace-decision--alert {
   align-items: center;
   min-height: 0;
-  border: 1px solid var(--ds-line);
-  box-shadow: var(--ds-shadow-card) !important;
+  border: 1px solid var(--que-hairline);
   padding: 0.75rem 1rem;
 }
 
 .que-workspace .workspace-decision--alert.workspace-workline__segment--amber {
-  background: color-mix(in srgb, var(--ds-warn) 8%, var(--ds-card)) !important;
+  background: color-mix(in srgb, var(--que-risk) 8%, var(--que-surface-opaque)) !important;
 }
 
 .que-workspace .workspace-decision--alert.workspace-workline__segment--coral {
-  background: color-mix(in srgb, var(--ds-down) 8%, var(--ds-card)) !important;
+  background: color-mix(in srgb, var(--que-failure) 8%, var(--que-surface-opaque)) !important;
 }
 
-/* --- Run sheet: the primary surface. Header 17px semibold + quiet
- * counter + text link; rows with 18px ink times, 16px ink names, 13px
+/* --- Run sheet: the primary surface. Header Sora 18/700 + quiet
+ * counter + text link; rows with mono 14/500 times, 16px ink names, 13px
  * ink-2 meta, 16px vertical padding. --- */
 .que-workspace .workspace-panel--schedule .workspace-panel__header h2 {
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -2243,14 +2028,14 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-run-sheet-row__time {
   width: 5rem;
-  color: var(--ds-ink);
-  font-size: 1.125rem;
-  font-weight: 600;
+  color: var(--que-ink);
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .que-workspace .workspace-run-sheet-row__name {
   margin: 0;
-  color: var(--ds-ink);
+  color: var(--que-ink);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
@@ -2258,7 +2043,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-run-sheet-row__meta {
   margin: 0.125rem 0 0;
-  color: var(--ds-ink-2);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
   line-height: 1.4;
   /* Follow-up-6 (h): flex items with a gap and no literal separators —
@@ -2271,7 +2056,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-run-sheet-row__ref {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 /* Follow-up-5 iteration 2: the base layer dims past rows to opacity 0.62,
@@ -2282,13 +2067,13 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   opacity: 0.8;
 }
 
-/* Follow-up-6 (f): hover is the neutral --ds-soft wash, the same token
+/* Follow-up-6 (f): hover is the neutral --que-surface-muted wash, the same token
  * the table-row hover uses — unmistakably a hover, never a selection.
- * The base layer's live-tint wash (36% --ws-live-soft) read as a pale
+ * The base layer's live-tint wash (36% --que-live-soft) read as a pale
  * green selected-row tint in the captures. Specificity (0,3,0) beats
  * both base-layer hover rules; focus-visible keeps its outline. */
 .que-workspace .workspace-run-sheet-row:hover {
-  background: var(--ds-soft);
+  background: var(--que-surface-muted);
 }
 
 /* 6.1.0 fix-up (F1): the row opens the appointment detail drawer, so it
@@ -2315,7 +2100,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace button.workspace-run-sheet-row__action:focus-visible {
-  outline: 2px solid var(--ds-accent);
+  outline: 2px solid var(--que-action);
   outline-offset: 2px;
   border-radius: 0.25rem;
 }
@@ -2358,17 +2143,17 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   display: block;
   margin: 1.25rem 0 0;
   border: 0;
-  border-top: 1px solid var(--ds-line);
+  border-top: 1px solid var(--que-hairline);
   background: transparent;
   box-shadow: none;
   padding: 0.75rem 0 0;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 
 .que-workspace .workspace-content-entry__text {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .workspace-content-entry__action {
@@ -2379,7 +2164,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   background: transparent;
   box-shadow: none;
   padding: 0;
-  color: var(--ds-accent-strong);
+  color: var(--que-action-pressed);
   font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
@@ -2387,42 +2172,42 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-content-entry__action:hover {
   background: transparent;
-  color: var(--ds-accent-strong);
+  color: var(--que-action-pressed);
 }
 
-/* --- Sidebar active state: soft accent tint + ink text, NO left bar.
- * Six stacked layers in src/styles.css each re-add the bar, so this
- * last-loaded fixes layer must outrank all of them — do NOT remove these
- * overrides when editing a theme layer, or the bar silently returns:
- *   1. inset shadow  "box-shadow: inset 0.19rem 0 #215f80" on
- *      .que-workspace .workspace-sidebar-v2__route.is-active (~line 31568)
- *   2. ::before marker on
- *      .que-workspace .workspace-sidebar-v2__route[aria-current="page"]
- *      (~line 32328, indigo background)
- *   3-5. ::before markers on .workspace-nav-link.is-active in three
- *      separate theme layers (~lines 2148, 3004, 3171)
- *   6. gradient current-page background on
- *      .que-workspace .workspace-sidebar-v2__route[aria-current="page"]
- *      (~line 32321) — no bar itself, but it re-tints the row the bar sat on
- * Scoped to the sidebar nav: the mobile dock keeps its own styling. --- */
+/* --- Sidebar active state (contract): action-soft surface + action
+ * text + 600 + ONE solid blue cue. The ::before below IS the cue (the
+ * canonical styles.css rule defines the same 3px bar; this last-loaded
+ * fixes layer restates it so no base layer can outrank it). The ::after
+ * stays killed: it was the second, gradient cue. Scoped to the sidebar
+ * nav: the mobile dock keeps its own styling. --- */
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"],
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active {
-  background: color-mix(in srgb, var(--ds-accent) 8%, var(--ds-card)) !important;
+  background: var(--que-action-soft) !important;
   border-color: transparent !important;
   box-shadow: none !important;
-  color: var(--ds-ink) !important;
+  color: var(--que-action) !important;
+  font-weight: 600;
 }
 
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"]::before,
+.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 0 999px 999px 0;
+  background: var(--que-action);
+  content: "";
+}
+
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"]::after,
-.que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before,
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::after {
   content: none !important;
 }
 
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route[aria-current="page"] .workspace-sidebar-v2__route-icon,
 .que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon {
-  color: var(--ds-ink) !important;
+  color: var(--que-action) !important;
 }
 
 /* --- Tomorrow preview (follow-up-5 iteration 2): unboxed and secondary —
@@ -2441,11 +2226,11 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .que-workspace .workspace-tomorrow-preview__header h2 {
   font-size: 1rem;
   font-weight: 600;
-  color: var(--ds-ink);
+  color: var(--que-ink);
 }
 
 .que-workspace .workspace-tomorrow-preview__count {
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
 }
 
@@ -2463,13 +2248,13 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .workspace-tomorrow-preview__row + .workspace-tomorrow-preview__row {
-  border-top: 1px solid var(--ds-line);
+  border-top: 1px solid var(--que-hairline);
 }
 
 .que-workspace .workspace-tomorrow-preview__time {
   width: 5rem;
   flex-shrink: 0;
-  color: var(--ds-ink-2);
+  color: var(--que-ink-muted);
   font-size: 0.9375rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -2478,7 +2263,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-tomorrow-preview__name {
   margin: 0;
-  color: var(--ds-ink);
+  color: var(--que-ink);
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.35;
@@ -2486,14 +2271,14 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .workspace-tomorrow-preview__meta {
   margin: 0.125rem 0 0;
-  color: var(--ds-ink-2);
+  color: var(--que-ink-muted);
   font-size: 0.8125rem;
   line-height: 1.4;
 }
 
 .que-workspace .workspace-tomorrow-preview__empty {
   margin: 0.5rem 0 0;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
 }
 
@@ -2534,73 +2319,26 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
  * its own unscoped rule with the same treatment. --- */
 .que-workspace .workspace-sidebar-v2__utility {
   background: transparent;
-  border-color: color-mix(in srgb, var(--ws-border) 80%, transparent);
+  border-color: color-mix(in srgb, var(--que-hairline) 80%, transparent);
 }
 
 .que-workspace .workspace-sidebar-v2__utility:hover,
 .que-workspace .workspace-sidebar-v2__utility:focus-visible {
-  border-color: var(--ws-action);
-  background: var(--ws-action-soft);
+  border-color: var(--que-action);
+  background: var(--que-action-soft);
 }
 
 .workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility {
   background: transparent;
-  border-color: color-mix(in srgb, var(--ws-border) 80%, transparent);
+  border-color: color-mix(in srgb, var(--que-hairline) 80%, transparent);
 }
 
 .workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility:hover,
 .workspace-sidebar-v2__sheet-footer .workspace-sidebar-v2__utility:focus-visible {
-  border-color: var(--ws-action);
-  background: var(--ws-action-soft);
+  border-color: var(--que-action);
+  background: var(--que-action-soft);
 }
 
-/* ==========================================================================
- * Step 2 — Today scope: contract tokens + mono data type (contract 6.0.0).
- *
- * The Today run sheet (owner decision deck + staff flow view) renders on
- * the --que-* contract tokens (src/lib/brand.ts v2.1.0, typography.ts
- * v2.2.0). The --ds-* base tokens are remapped by semantic role under the
- * Today roots only; every --ws-* alias that references a --ds-* base follows
- * automatically, as do the derived -strong steps (they color-mix from the
- * bases). --ds-* stays untouched for non-Today surfaces until step 6.
- *
- * Token map (base --ds-* -> contract --que-* by role):
- *   page -> canvas (working canvas) · card -> surface-opaque (white panel)
- *   soft -> surface-muted · side -> canvas · ink -> ink
- *   ink-2 / muted -> ink-muted · line -> hairline
- *   line-strong -> border-strong · accent -> action
- *   on-accent -> surface-opaque (no --que-on-action token exists)
- *   money -> completion · down -> failure · warn -> risk
- *   tip -> ink · live -> live
- * Shadows are left alone: they carry no hue, only black alpha.
- *
- * Decision (a): mono wins on Today/schedule surfaces. The base remap
- * points --ws-font-mono at the body face; the contract requires JetBrains
- * Mono for times, booking references, currency, and counts, so the Today
- * roots repoint --ws-font-mono at --que-font-mono and the data-type
- * selectors below set the mono family explicitly.
- * ========================================================================== */
-
-.que-workspace .workspace-deck-root,
-.que-workspace .flow-view-root {
-  --ds-page: var(--que-canvas);
-  --ds-card: var(--que-surface-opaque);
-  --ds-soft: var(--que-surface-muted);
-  --ds-side: var(--que-canvas);
-  --ds-ink: var(--que-ink);
-  --ds-ink-2: var(--que-ink-muted);
-  --ds-muted: var(--que-ink-muted);
-  --ds-line: var(--que-hairline);
-  --ds-line-strong: var(--que-border-strong);
-  --ds-accent: var(--que-action);
-  --ds-on-accent: var(--que-surface-opaque);
-  --ds-money: var(--que-completion);
-  --ds-down: var(--que-failure);
-  --ds-warn: var(--que-risk);
-  --ds-tip: var(--que-ink);
-  --ds-live: var(--que-live);
-  --ws-font-mono: var(--que-font-mono);
-}
 
 /* Mono data type on Today/schedule surfaces (decision a): appointment
  * times, booking references, counters, and summary counts render in
@@ -2639,20 +2377,20 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   justify-content: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.625rem;
-  background: var(--ds-card);
-  color: var(--ds-ink);
+  background: var(--que-surface-opaque);
+  color: var(--que-ink);
   cursor: pointer;
 }
 
 .que-workspace .today-date-nav__button:hover {
-  border-color: var(--ds-line-strong);
+  border-color: var(--que-border-strong);
 }
 
 .que-workspace .today-date-nav__button:focus-visible,
 .que-workspace .today-date-nav__today:focus-visible {
-  outline: 2px solid var(--ds-accent);
+  outline: 2px solid var(--que-action);
   outline-offset: 2px;
 }
 
@@ -2661,10 +2399,10 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   align-items: center;
   min-height: 2.75rem;
   padding: 0 0.875rem;
-  border: 1px solid var(--ds-line);
+  border: 1px solid var(--que-hairline);
   border-radius: 0.625rem;
-  background: var(--ds-card);
-  color: var(--ds-ink);
+  background: var(--que-surface-opaque);
+  color: var(--que-ink);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
@@ -2684,14 +2422,14 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   column-gap: 0.75rem;
   row-gap: 0.25rem;
   margin: 0 0 1.25rem;
-  color: var(--ds-muted);
-  font-size: 0.9375rem;
+  color: var(--que-ink-muted);
+  font-size: 0.875rem;
 }
 
 .que-workspace .today-summary-line__segment:not(:last-child)::after {
   content: "·";
   margin-left: 0.75rem;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
 }
 
 .que-workspace .today-summary-line__link {
@@ -2700,13 +2438,13 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .que-workspace .today-summary-line__link:hover {
-  color: var(--ds-accent);
+  color: var(--que-action);
   text-decoration: underline;
 }
 
 .que-workspace .today-summary-line__count {
   font-weight: 600;
-  color: var(--ds-ink);
+  color: var(--que-ink);
 }
 
 /* --- Today grid: schedule dominant (~65-70%), attention beside it
@@ -2738,15 +2476,14 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   }
 }
 
-/* --- Needs attention: a quiet queue panel, same mineral-panel language as
- * the schedule (card surface, hairline border, card shadow). Items are
+/* --- Needs attention: a quiet queue panel, same panel language as
+ * the schedule (card surface, hairline border, no shadow). Items are
  * separated by hairlines; each item states what happened and one next
  * action. No banner, no colour-only status. --- */
 .que-workspace .today-attention {
-  border: 1px solid var(--ds-line);
-  border-radius: 1rem;
-  background: var(--ds-card);
-  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
   padding: 1.25rem 1.5rem;
 }
 
@@ -2760,16 +2497,16 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .today-attention__header h2 {
   margin: 0;
-  color: var(--ds-ink);
-  font-family: var(--ws-font-display);
-  font-size: 1rem;
-  font-weight: 600;
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .que-workspace .today-attention__empty {
   margin: 0;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
 }
 
@@ -2781,7 +2518,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .today-attention__item {
   padding: 0.75rem 0;
-  border-top: 1px solid var(--ds-line);
+  border-top: 1px solid var(--que-hairline);
 }
 
 .que-workspace .today-attention__item:first-child {
@@ -2795,14 +2532,14 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .que-workspace .today-attention__title {
   margin: 0;
-  color: var(--ds-ink);
+  color: var(--que-ink);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .que-workspace .today-attention__detail {
   margin: 0.25rem 0 0.5rem;
-  color: var(--ds-muted);
+  color: var(--que-ink-muted);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -2812,7 +2549,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   align-items: center;
   gap: 0.375rem;
   min-height: 2.75rem;
-  color: var(--ds-accent);
+  color: var(--que-action);
   font-size: 0.875rem;
   font-weight: 600;
   text-decoration: none;
@@ -2838,8 +2575,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 }
 
 .workspace-appointment-drawer__title {
-  font-family: var(--que-font-display);
-  font-size: 1.25rem;
+  font-family: var(--que-font-body);
+  font-size: 1rem;
   font-weight: 600;
   color: var(--que-ink);
   overflow-wrap: anywhere;
@@ -2847,7 +2584,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .workspace-appointment-drawer__ref {
   font-family: var(--que-font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--que-ink-muted);
 }
 
@@ -2869,13 +2607,14 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .workspace-appointment-drawer__details dt {
   color: var(--que-ink-muted);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .workspace-appointment-drawer__details dd {
   margin: 0;
   color: var(--que-ink);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+  font-weight: 400;
   overflow-wrap: anywhere;
 }
 
@@ -2947,6 +2686,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   margin: 0;
   color: var(--que-ink-muted);
   font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1.45;
 }
 
@@ -2981,7 +2721,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
  *
  * The schedule is a company-local time axis, staff lanes, and time-scaled
  * appointment blocks. Colours come from the --que-* contract tokens on
- * :root (brand.ts 2.1.0); type follows typography.ts 2.2.0 (Sora titles,
+ * :root (brand.ts 2.1.0); type follows typography.ts 2.3.0 (Sora titles,
  * Manrope reading, JetBrains Mono ONLY for times, references, counts).
  * Direction: Quiet operational precision. No gradients, glass, decorative
  * shadows, KPI cards, or decorative widgets. State is never colour alone:
@@ -3007,7 +2747,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 .today-schedule__grid {
   background: var(--que-surface-opaque);
   border: 1px solid var(--que-hairline);
-  border-radius: 1rem;
+  border-radius: 0.5rem;
   overflow: hidden;
 }
 
@@ -3030,7 +2770,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .today-schedule__lane-heads .today-schedule__lane-head {
   padding: 0.625rem 0.75rem;
-  font-size: 0.8125rem;
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--que-ink);
   border-left: 1px solid var(--que-hairline);
@@ -3040,6 +2781,7 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
 
 .today-schedule__lane-heads .today-schedule__lane-head span {
   color: var(--que-ink-muted);
+  font-size: 0.8125rem;
   font-weight: 400;
 }
 
@@ -3058,7 +2800,8 @@ button.ws-kpi-tile[aria-pressed="true"] .ws-kpi-tile__label {
   right: 0.5rem;
   transform: translateY(-50%);
   font-family: var(--que-font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--que-ink-muted);
@@ -3170,7 +2913,8 @@ a.today-schedule__free:focus-visible {
 }
 
 .today-schedule__free-label {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
   line-height: 1.4;
   color: var(--que-ink-muted);
 }
@@ -3240,14 +2984,15 @@ a.today-schedule__free:focus-visible {
 
 .today-schedule__block-time {
   font-family: var(--que-font-mono);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .today-schedule__block-name {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -3258,7 +3003,8 @@ a.today-schedule__free:focus-visible {
 }
 
 .today-schedule__block-meta {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
   line-height: 1.3;
   color: var(--que-ink-muted);
   overflow-wrap: anywhere;
@@ -3301,7 +3047,8 @@ a.today-schedule__free:focus-visible {
   border-radius: 999px;
   background: var(--que-surface-opaque);
   font-family: var(--que-font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
   color: var(--que-ink);
@@ -3419,20 +3166,22 @@ button.today-workline__event:focus-visible {
 
 .today-workline__time {
   font-family: var(--que-font-mono);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   color: var(--que-ink-muted);
 }
 
 .today-workline__title {
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
 }
 
 .today-workline__detail {
   font-size: 0.8125rem;
+  font-weight: 400;
   line-height: 1.45;
   color: var(--que-ink-muted);
 }
@@ -3446,8 +3195,9 @@ button.today-workline__event:focus-visible {
 
 .workspace-appointment-drawer__history-title {
   margin: 0 0 0.5rem;
-  font-family: var(--que-font-display);
-  font-size: 0.9375rem;
+  font-family: var(--que-font-body);
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--que-ink);
 }
@@ -3455,6 +3205,7 @@ button.today-workline__event:focus-visible {
 .workspace-appointment-drawer__history-empty {
   margin: 0;
   font-size: 0.875rem;
+  font-weight: 400;
   line-height: 1.5;
   color: var(--que-ink-muted);
 }
@@ -3474,7 +3225,8 @@ button.today-workline__event:focus-visible {
 
 .workspace-appointment-drawer__history-time {
   font-family: var(--que-font-mono);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--que-ink-muted);
 }
@@ -3508,7 +3260,8 @@ button.today-workline__event:focus-visible {
     padding: 0.625rem 0.75rem;
     border-bottom: 1px solid var(--que-hairline);
     background: var(--que-surface-muted);
-    font-size: 0.8125rem;
+    font-size: 1rem;
+    font-weight: 600;
     line-height: 1.4;
     color: var(--que-ink);
     overflow-wrap: anywhere;
@@ -3516,6 +3269,7 @@ button.today-workline__event:focus-visible {
 
   .today-schedule__lane-head-inline span {
     color: var(--que-ink-muted);
+    font-size: 0.8125rem;
     font-weight: 400;
   }
 }
@@ -3568,8 +3322,8 @@ button.today-workline__event:focus-visible {
   border-radius: 999px;
   padding: 0.0625rem 0.4375rem;
   font-family: var(--que-font-body);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 500;
   line-height: 1.5;
   color: var(--que-ink-muted);
   background: var(--que-surface-muted);
@@ -3597,9 +3351,9 @@ button.today-workline__event:focus-visible {
 .workspace-command-palette {
   width: min(30rem, 100%);
   border: 1px solid var(--que-border-strong);
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   background: var(--que-surface-opaque);
-  box-shadow: 0 1rem 2.5rem rgb(7 17 31 / 0.2);
+  box-shadow: var(--que-shadow-float);
   overflow: hidden;
 }
 
@@ -3705,18 +3459,16 @@ button.today-workline__event:focus-visible {
 .workspace-module-header__eyebrow {
   margin: 0;
   font-family: var(--que-font-body);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 400;
   color: var(--que-ink-muted);
 }
 
 .workspace-module-header__title {
   margin: 0.375rem 0 0;
   font-family: var(--que-font-display);
-  font-size: 1.75rem;
-  font-weight: 600;
+  font-size: 1.875rem;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.01em;
   color: var(--que-ink);
@@ -3727,7 +3479,7 @@ button.today-workline__event:focus-visible {
   margin-left: 0.625rem;
   font-family: var(--que-font-mono);
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--que-ink-muted);
   vertical-align: middle;
 }
