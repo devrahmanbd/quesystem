@@ -9,7 +9,7 @@
  * The design decisions, and why the honest answer sometimes is "nothing is
  * claimed":
  *
- *   1. FLOW_VIEW_CONTRACT_VERSION 5.3.0 — this file is the single source of
+ *   1. FLOW_VIEW_CONTRACT_VERSION 5.4.0 — this file is the single source of
  *      truth for the staff home's vocabulary. The static audit pins the
  *      version string in the source, in `TODO.md`, and on the phased
  *      delivery row. Renumbering a contract without updating the audit
@@ -50,7 +50,8 @@
  *
  *   6. The personal queue is chronological and bounded. Rows arrive sorted
  *      by `scheduled_at`, capped at `FLOW_QUEUE_MAX_ROWS` — the queue is a
- *      work surface, not a report. Every row is identity-free.
+ *      work surface, not a report. Every row carries only the viewer's
+ *      own customer's name (D7).
  *
  *   7. The unlinked-staff state is deliberate. A caller whose session
  *      carries the staff persona claim but no `staff_members` row is not
@@ -81,7 +82,7 @@
 
 import { WORKLINE_TONES, type WorklineTone } from "@/lib/workline-signature";
 
-export const FLOW_VIEW_CONTRACT_VERSION = "5.3.0";
+export const FLOW_VIEW_CONTRACT_VERSION = "5.4.0";
 
 /* ---------------------------------------------------------------------------
  * 1. Lead model — a closed three, derived from real counts.
@@ -340,7 +341,7 @@ export const FLOW_LEAD_COPY: Record<FlowLead, FlowLeadEntry> = {
 } as const;
 
 /* ---------------------------------------------------------------------------
- * 6. Personal queue — chronological, bounded, identity-free.
+ * 6. Personal queue — chronological, bounded, own-customers-only (D7).
  * --------------------------------------------------------------------------- */
 
 export const FLOW_QUEUE_MAX_ROWS = 10;
@@ -348,11 +349,14 @@ export const FLOW_QUEUE_MAX_ROWS = 10;
 export interface FlowQueueRow {
   id: string;
   /**
-   * Identity-free customer column — the governed label. The wire never
-   * carries customer_name, customer_email, customer_phone, notes, or
-   * question_answers; the static audit enforces this in the server source.
+   * Customer column — the governed label. D7 (own-customers-only): the
+   * queue holds only the viewer's own appointments, so this is the
+   * customer's real name, falling back to "Customer booking" when the
+   * name is absent. The wire never carries customer_email,
+   * customer_phone, notes, or question_answers; the static audit
+   * enforces this in the server source.
    */
-  customerLabel: "Customer booking";
+  customerLabel: string;
   scheduledAt: string;
   // The queue derivation only ever produces pending / confirmed rows, but
   // the wider union carries schedule blocks (finished, released, no-show)
@@ -516,7 +520,6 @@ export const FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS = [
 ] as const;
 
 export const FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS = [
-  "customer_name",
   "customer_email",
   "customer_phone",
   "notes",

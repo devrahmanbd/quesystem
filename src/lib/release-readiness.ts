@@ -69,7 +69,7 @@ export const RELEASE_CONTRACT_VERSIONS: readonly ReleaseContractEntry[] = [
   { id: "worklineSignature", version: "4.2.0", section: "4.2" },
   { id: "personaScope", version: "4.3.0", section: "4.3" },
   { id: "decisionDeck", version: "6.1.0", section: "5.1" },
-  { id: "flowView", version: "5.3.0", section: "5.2" },
+  { id: "flowView", version: "5.4.0", section: "5.2" },
   { id: "interactionContract", version: "5.3.0", section: "5.3" },
   { id: "stateIntegrity", version: "6.1.0", section: "6.1" },
   { id: "executionRoutes", version: "6.2.0", section: "6.2" },

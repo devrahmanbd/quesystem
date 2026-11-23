@@ -41,6 +41,7 @@ import {
   markConflicts,
   mergeWindows,
   minutesInTimezone,
+  scheduleCustomerNameForRow,
   timeOfDayToMinutes,
   weekdayOfDayString,
   SCHEDULE_MAX_SLOT_QUERIES,
@@ -60,8 +61,18 @@ export interface ComposeScheduleOptions {
   viewedDay: string;
   /** When set, only these staff members are composed (staff view). */
   staffIds?: string[] | null;
-  /** Owner rows carry customer names; staff rows arrive identity-free. */
+  /**
+   * Owner rows carry customer names; a staff feed carries a name only for
+   * rows assigned to the viewer (D7). includeCustomerNames is the owner
+   * blanket; viewerStaffId is the per-row staff rule.
+   */
   includeCustomerNames: boolean;
+  /**
+   * D7 — the viewing staff member's id. When set, a row's customer name
+   * is included only when the row's staff assignment is this viewer.
+   * Omitted for the owner feed (includeCustomerNames governs there).
+   */
+  viewerStaffId?: string | null;
   endpoint: string;
 }
 
@@ -342,7 +353,7 @@ export async function composeTodaySchedule(
         let query = supabase
           .from("bookings")
           .select(
-            "id, customer_name, scheduled_at, status, service:services(name), staff:staff_members(display_name)",
+            "id, customer_name, scheduled_at, status, staff_id, service:services(name), staff:staff_members(display_name)",
           )
           .eq("company_id", options.companyId)
           .in("status", ["pending", "confirmed"])
@@ -366,9 +377,12 @@ export async function composeTodaySchedule(
         nextUpcoming = {
           id: String(record.id ?? ""),
           scheduledAt,
-          customerName: options.includeCustomerNames
-            ? asString(record.customer_name)
-            : null,
+          customerName: scheduleCustomerNameForRow({
+            includeCustomerNames: options.includeCustomerNames,
+            viewerStaffId: options.viewerStaffId,
+            rowStaffId: asString(record.staff_id),
+            customerName: asString(record.customer_name),
+          }),
           serviceName: asString(service.name),
           staffDisplayName: asString(staff.display_name),
           status,
@@ -510,9 +524,12 @@ export async function composeTodaySchedule(
     const block = blockFromRow(
       {
         id: String(record.id ?? ""),
-        customerName: options.includeCustomerNames
-          ? asString(record.customer_name)
-          : null,
+        customerName: scheduleCustomerNameForRow({
+          includeCustomerNames: options.includeCustomerNames,
+          viewerStaffId: options.viewerStaffId,
+          rowStaffId: asString(record.staff_id),
+          customerName: asString(record.customer_name),
+        }),
         scheduledAt: asString(record.scheduled_at) ?? "",
         status: (asString(record.status) ?? "confirmed") as ScheduleBlock["status"],
         operationVersion: asNumber(record.operation_version),
@@ -562,7 +579,22 @@ export async function composeTodaySchedule(
     )
     .filter((entry) =>
       waitlistWindowTouchesDay(entry.preferredFrom, entry.preferredTo, day),
-    );
+    )
+    // D7: waitlist names are never rendered — only counts reach the UI —
+    // but the feed still carries them, so a non-own entry's name is
+    // masked here, after the validity and lane filters, so counts are
+    // unaffected. A no-preference entry has no assigned appointment, so
+    // it is masked for a staff viewer too.
+    .map((entry) => ({
+      ...entry,
+      customerName:
+        scheduleCustomerNameForRow({
+          includeCustomerNames: options.includeCustomerNames,
+          viewerStaffId: options.viewerStaffId,
+          rowStaffId: entry.staffId,
+          customerName: entry.customerName,
+        }) ?? "",
+    }));
   const releasedBlocks = conflicted
     .filter((block) => block.isReleased)
     .map((block) => ({
@@ -733,7 +765,11 @@ export async function composeTodaySchedule(
     isToday,
     isPastDay,
     timezone: tz,
-    showCustomerNames: options.includeCustomerNames,
+    // D7: a staff feed shows names only for the viewer's own rows, so the
+    // workline may use the per-row names the composer already resolved;
+    // an owner feed shows every name.
+    showCustomerNames:
+      options.includeCustomerNames || options.viewerStaffId != null,
   });
 
   recordWorkspaceDiagnostic({

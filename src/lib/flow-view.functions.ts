@@ -129,7 +129,7 @@ export interface StaffFlowEnvelope {
   } | null;
   /** Exact count of pending bookings in the governed at-risk window. */
   pendingCount: number;
-  /** Chronological, identity-free personal queue rows, bounded. */
+  /** Chronological, own-customers-only (D7) personal queue rows, bounded. */
   queue: FlowQueueRow[];
   /** Queue row count before the cap — the component may display "N of M". */
   queueRowCount: number;
@@ -161,9 +161,12 @@ function unlinkedEnvelope(): StaffFlowEnvelope {
 }
 
 /**
- * Sanitize a queue row: identity-free fields only. Any field a row might
+ * Sanitize a queue row: the governed fields only. Any field a row might
  * carry beyond the governed set is dropped — the wire type below declares
- * exactly what may arrive.
+ * exactly what may arrive. D7: the queue is own-only by construction
+ * (the query filters staff_id to the viewer), so the customer's name
+ * travels with the row; email, phone, notes, and question answers
+ * never do.
  */
 function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | null {
   const service = row.service as {
@@ -176,7 +179,13 @@ function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | null {
   if (!id || scheduledAt.length === 0) return null;
   return {
     id,
-    customerLabel: "Customer booking" as const,
+    // D7: the queue holds only the viewer's own appointments, so the
+    // real name is the label; a row without a name falls back to the
+    // neutral label (fail closed, never a guess).
+    customerLabel:
+      typeof row.customer_name === "string" && row.customer_name.length > 0
+        ? row.customer_name
+        : "Customer booking",
     scheduledAt,
     status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
     // The operation version is what the detail drawer sends back with an
@@ -304,7 +313,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
             context.supabase
               .from("bookings")
               .select(
-                "id, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
+                "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
               )
               .eq("staff_id", staffId as string)
               .gte("scheduled_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
@@ -651,7 +660,10 @@ export const getStaffTodaySchedule = createServerFn({ method: "GET" })
       companyTimezone,
       viewedDay,
       staffIds: [staffId as string],
+      // D7: the blanket stays off — the per-row rule (viewerStaffId)
+      // carries the viewer's own appointment names and masks the rest.
       includeCustomerNames: false,
+      viewerStaffId: staffId as string,
       endpoint: STAFF_SCHEDULE_ENDPOINT,
     });
   });
