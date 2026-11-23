@@ -250,4 +250,33 @@ describe("design contract — type roles as authored", () => {
     const declarations = [...fixes.matchAll(/font-size:\s*(0\.6875rem|11px)/g)];
     expect(declarations.map((d) => d[0])).toEqual([]);
   });
+
+  it("eyebrows read in sentence case, not 10px caps", () => {
+    // The base .workspace-eyebrow is 10px/700 uppercase (staff "RACHEL KIM
+    // · ACME STUDIO"); the fixes layer must complete the contract mapping
+    // to 13/400 sentence case or the caps survive (text-transform is not
+    // overridden by font-size/weight alone).
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const eyebrow = parseRules(fixes).find((rule) =>
+      rule.selector.includes(".workspace-eyebrow"),
+    );
+    expect(eyebrow).toBeDefined();
+    expect(eyebrow!.body).toContain("0.8125rem");
+    expect(eyebrow!.body).toContain("text-transform: none");
+    expect(eyebrow!.body).not.toContain("text-transform: uppercase");
+  });
+
+  it("the workline Next time uses the shared 24-hour company clock", () => {
+    // The retired local formatter rendered viewer-local 12-hour ("3:00 PM")
+    // on the staff NEXT chip while every other workspace time reads 24-hour
+    // company-local ("15:00"). Both call sites must go through
+    // formatAppointmentTime with the company timezone threaded in.
+    const workline = read("src/components/live-workline.tsx");
+    expect(workline).not.toContain("formatScheduledTime");
+    expect(workline).not.toMatch(/hour:\s*"numeric"/);
+    expect(workline).toContain("formatAppointmentTime(");
+    expect(workline).toContain("companyTimezone");
+    const staff = read("src/components/staff-flow-view.tsx");
+    expect(staff).toContain("<LiveWorkline companyTimezone={schedule?.companyTimezone ?? null} />");
+  });
 });
