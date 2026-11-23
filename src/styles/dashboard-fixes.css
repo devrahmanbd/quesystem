@@ -4445,3 +4445,21 @@ button.today-workline__event:focus-visible {
   .que-workspace .today-workspace { padding: 0.75rem 0; border-radius: 0; }
   .today-workspace .daybook-tools { gap: 0.5rem; padding-inline-end: 7rem; }
 }
+
+.que-workspace:has(.today-workspace) .workspace-topbar .workspace-menu-button__avatar,
+.que-workspace:has(.today-workspace) .workspace-topbar .workspace-sidebar-v2__mobile-trigger {
+  background: transparent;
+  color: var(--que-ink);
+  box-shadow: none;
+}
+@media(max-width: 767px) {
+  .today-workspace .daybook-tools select {
+    width: 6.25rem;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+  .today-workspace .daybook-tools {
+    gap: 0.375rem;
+    padding-inline-end: 7.15rem;
+  }
+}
