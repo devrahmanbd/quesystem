@@ -439,6 +439,16 @@ describe("design contract — icon + colour refresh (2026-11-23)", () => {
       );
     });
     expect(activeEnergy, "no rule paints an active nav icon Energy").toBe(false);
+    // The account menu button's chevron shifts to Energy on hover/focus.
+    // The chevron renders directly inside the button (no wrapper span),
+    // so the rule targets its data hook — and the avatar's user icon is
+    // a different hook and must not be caught by it.
+    const menuChevron = rules.some(
+      (rule) =>
+        rule.selector.includes('.workspace-menu-button:hover [data-que-icon="chevron-down"]') &&
+        rule.body.includes("color: var(--que-energy)"),
+    );
+    expect(menuChevron, "menu-button hover shifts its chevron to Energy").toBe(true);
   });
 
   it("icon buttons get the Energy-soft hover wash and the Energy icon shift, except danger", () => {
