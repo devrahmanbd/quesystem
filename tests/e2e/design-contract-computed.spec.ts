@@ -310,6 +310,15 @@ test.describe.serial("design contract — computed styles", () => {
     // D1: the rail stayed 232px wide while content offset was 5.25rem, so
     // the H1 slid underneath it at every width in the band. Overlap is not
     // overflow (scrollX stays 0), so this asserts geometry, not scrolling.
+    // Session lifetime: the spec shares one stored session across many
+    // contexts, and an earlier context's token refresh rotates the stored
+    // refresh token — a late context then lands on the public entry page
+    // instead of the workspace. Re-sign in fresh here.
+    const signInCtx = await browser.newContext();
+    const signInPage = await signInCtx.newPage();
+    await signIn(signInPage);
+    await signInCtx.storageState({ path: STATE_PATH });
+    await signInCtx.close();
     for (const width of [1024, 1150, 1199]) {
       const ctx = await browser.newContext({
         storageState: STATE_PATH,
