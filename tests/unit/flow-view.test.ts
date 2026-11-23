@@ -120,9 +120,33 @@ describe("flow leads", () => {
   });
 
   it("deriveFlowLead: calm is the residual when nothing waits", () => {
-    expect(deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 0, isEmpty: false })).toBe(
-      "calm",
-    );
+    // The queue holds no pending rows either (pendingQueueCount 0): a
+    // non-empty queue of confirmed in-progress rows alone does not wait.
+    expect(
+      deriveFlowLead({
+        upcomingConfirmedCount: 0,
+        pendingCount: 0,
+        pendingQueueCount: 0,
+        isEmpty: false,
+      }),
+    ).toBe("calm");
+  });
+
+  it("deriveFlowLead: pending rows in the queue wait even when the recency-windowed count reads 0", () => {
+    // Regression (2026-11-23 fix-up): pendingCount only counts pending
+    // bookings updated in the last 4h, so Mara/Felix (updated days ago)
+    // read pendingCount 0 while still sitting in the staff member's own
+    // queue — the old fall-through called that "calm" and the staff Today
+    // claimed the schedule was clear. The queue rows are the proof the
+    // work is still waiting.
+    expect(
+      deriveFlowLead({
+        upcomingConfirmedCount: 0,
+        pendingCount: 0,
+        pendingQueueCount: 2,
+        isEmpty: false,
+      }),
+    ).toBe("queue-wait");
   });
 
   it("deriveFlowLead: an empty schedule cannot wait", () => {

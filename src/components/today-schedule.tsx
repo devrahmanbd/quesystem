@@ -565,6 +565,7 @@ export function TodaySchedule({
 
   return (
     <section className="today-schedule" aria-label="Schedule">
+      <h2 className="today-schedule__heading">Schedule</h2>
       <p className="today-schedule__caption">
         {businessTimezoneSentence(feed.companyTimezone) ??
           "All times are shown in the business's local time."}

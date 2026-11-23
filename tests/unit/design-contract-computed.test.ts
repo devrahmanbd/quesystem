@@ -25,6 +25,11 @@
  *   5. The KPI strip is gone from CSS and from the bookings page.
  *   6. The contract type roles are pinned where they are authored
  *      (H1 Sora 30/700; run-sheet time mono 14/500).
+ *   7. Section headings (H2 Sora 18/700) are pinned for every surface that
+ *      renders one — the gate used to assert H1 only, which is exactly how
+ *      15px/400 workline headings and 22px month titles shipped (fix-up
+ *      2026-11-23). The collapsed-rail width, calendar chip clock, palette
+ *      marker ban, and workline value split are pinned here too.
  *
  * What this proves: the authored stylesheets contain no competing values.
  * What it does NOT prove: the browser's computed styles — a rule can still
@@ -278,6 +283,110 @@ describe("design contract — type roles as authored", () => {
     expect(label!.body).toContain("0.75rem");
     expect(label!.body).toContain("text-transform: none");
     expect(label!.body).not.toContain("text-transform: uppercase");
+  });
+
+  it("section H2s are Sora 18/700 wherever they are authored", () => {
+    // The gate hole that shipped D2: H1 was asserted, H2 never was. Every
+    // H2 surface gets its own assertion so a 15px/400 workline heading, a
+    // 16.32px operations heading, or a 22px month title fails here again.
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const rules = parseRules(fixes);
+    // Size and weight need not live in one rule: the month title's weight
+    // (700) is in its base rule while its size (1.125rem) is in the
+    // .que-workspace override. Both must be authored for each H2.
+    const hasSize = (fragment: string) =>
+      rules.some((rule) => rule.selector.includes(fragment) && rule.body.includes("1.125rem"));
+    const hasWeight = (fragment: string) =>
+      rules.some(
+        (rule) => rule.selector.includes(fragment) && /font-weight:\s*700/.test(rule.body),
+      );
+    for (const fragment of [
+      ".today-workline__heading",
+      ".workspace-booking-operations__header h2",
+      ".ws-cal__month",
+      ".today-schedule__heading",
+    ]) {
+      expect(hasSize(fragment), `${fragment} at 1.125rem`).toBe(true);
+      expect(hasWeight(fragment), `${fragment} at 700`).toBe(true);
+    }
+    // And the authored H2s must not carry a second size: the workline
+    // heading's old 0.9375rem rule and the month title's 1.375rem rule are
+    // overridden by the .que-workspace rules above, never left as the only
+    // value a lower-specificity reader could take.
+    expect(
+      rules.some(
+        (rule) =>
+          rule.selector.includes(".que-workspace .today-workline__heading") &&
+          rule.body.includes("1.125rem"),
+      ),
+    ).toBe(true);
+  });
+
+  it("the collapsed rail keeps its 4.5rem width at 1024-1199px", () => {
+    // D1: styles.css:30686 re-declares the rail width as 14.5rem at
+    // (0,2,0), beating the collapsed-rail media rule at (0,1,0) — the
+    // rail stayed 232px wide while content offset was 5.25rem. The fixes
+    // layer must carry the collapsed width at the same specificity.
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const rules = parseRules(fixes);
+    expect(
+      rules.some(
+        (rule) =>
+          rule.selector.includes(".workspace-sidebar-v2") &&
+          rule.body.includes("width: 4.5rem"),
+      ),
+    ).toBe(true);
+  });
+
+  it("calendar chips read 24-hour company-local times at 13px or larger", () => {
+    // D8: month chips rendered viewer-local 12-hour ("9:37 PM") with 12px
+    // service names. The formatter must be 24-hour with an hourCycle, and
+    // the service name must sit at the 13px supporting floor, wrapping.
+    const lib = read("src/lib/workspace-calendar.ts");
+    expect(lib).toContain('hourCycle: "h23"');
+    expect(lib).not.toContain('hour: "numeric"');
+    const cal = read("src/components/workspace-calendar.tsx");
+    expect(cal).toContain("formatBookingTime(row.scheduled_at, companyTimezone)");
+    expect(cal).not.toMatch(/formatBookingTime\(row\.scheduled_at\)/);
+    const fixes = read("src/styles/dashboard-fixes.css");
+    // The base .ws-cal-chip__service rule carries only overflow/ellipsis;
+    // the 13px size lives in the .que-workspace override — find that one.
+    const service = parseRules(fixes).find((rule) =>
+      rule.selector.includes(".que-workspace .ws-cal-chip__service"),
+    );
+    expect(service).toBeDefined();
+    expect(service!.body).toContain("0.8125rem");
+  });
+
+  it("the command palette carries no internal STAGED label", () => {
+    // D3: the palette rendered "Staged" badges on Communications / QUE
+    // Agent / MCP. The contract forbids internal labels such as "STAGED".
+    const palette = read("src/components/workspace-command-palette.tsx");
+    expect(palette).not.toContain("staged-tag");
+    expect(palette).not.toContain(">Staged<");
+  });
+
+  it("workline segment values split times from words", () => {
+    // D7 tension: one slot carried "14:00" and "Needs human review" at
+    // 13px/700 Manrope. Times must read mono 14/500, words 13/400.
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const rules = parseRules(fixes);
+    const time = rules.find((rule) =>
+      rule.selector.includes(".workspace-workline__value--time"),
+    );
+    expect(time).toBeDefined();
+    expect(time!.body).toContain("0.875rem");
+    expect(time!.body).toMatch(/font-weight:\s*500/);
+    expect(time!.body).toContain("var(--que-font-mono)");
+    const text = rules.find((rule) =>
+      rule.selector.includes(".workspace-workline__value--text"),
+    );
+    expect(text).toBeDefined();
+    expect(text!.body).toContain("0.8125rem");
+    expect(text!.body).toMatch(/font-weight:\s*400/);
+    const workline = read("src/components/live-workline.tsx");
+    expect(workline).toContain("WORKLINE_SEGMENT_VALUE_KIND");
+    expect(workline).toContain("workspace-workline__value--${WORKLINE_SEGMENT_VALUE_KIND[segment]}");
   });
 
   it("the workline Next time uses the shared 24-hour company clock", () => {

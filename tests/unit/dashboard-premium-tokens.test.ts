@@ -131,8 +131,17 @@ describe("Today page title and decision action", () => {
     expect(component).toContain("New booking");
     expect(component).toContain('to="/u/$slug/book"');
     expect(component).toContain('data-cluster-member="primary-action"');
-    const primaries = component.match(/workspace-button--primary/g) ?? [];
-    expect(primaries).toHaveLength(1);
+    // The header rule is scoped to the DecisionDeck function body: the
+    // appointment detail drawer is a different surface earlier in the
+    // file, and its lead transition (Confirm booking / Mark completed)
+    // legitimately carries the primary signal once (fix-up D10). Counting
+    // the whole file would conflate the two surfaces.
+    const [, drawerAndRest] = component.split("export function AppointmentDetailDrawer({");
+    const [drawer, deckTail] = drawerAndRest.split("export function DecisionDeck({");
+    const headerPrimaries = deckTail.match(/workspace-button--primary/g) ?? [];
+    expect(headerPrimaries).toHaveLength(1);
+    const drawerPrimaries = drawer.match(/workspace-button--primary/g) ?? [];
+    expect(drawerPrimaries).toHaveLength(1);
     expect(component).not.toContain("DecisionLead");
   });
 });

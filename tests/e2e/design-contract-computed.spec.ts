@@ -257,6 +257,132 @@ test.describe.serial("design contract — computed styles", () => {
     await ctx.close();
   });
 
+  test("section H2s render Sora 18/700 on Today, Bookings, and Calendar", async ({
+    browser,
+  }) => {
+    // D2: the gate asserted H1 only, so 15px/400 workline headings,
+    // 16.32px operations headings, and a 22px month title shipped.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    const h2Style = async (locator: ReturnType<Page["locator"]>) =>
+      locator.first().evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { size: cs.fontSize, weight: cs.fontWeight, family: cs.fontFamily };
+      });
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    // Step forward day by day (at most a week) until the schedule shows
+    // blocks — the run date itself may be a non-working day, and the
+    // workline heading only renders when its sections have events.
+    for (let step = 0; step < 7; step += 1) {
+      if ((await page.locator(".today-schedule__block").count()) > 0) break;
+      await page.getByRole("button", { name: "Next day" }).click();
+      await page.waitForTimeout(800);
+    }
+    const scheduleH2 = await h2Style(page.locator(".today-schedule__heading"));
+    expect(scheduleH2.size).toBe("18px");
+    expect(scheduleH2.weight).toBe("700");
+    expect(scheduleH2.family).toContain("Sora");
+    const attentionH2 = await h2Style(page.locator(".today-workline__heading"));
+    expect(attentionH2.size).toBe("18px");
+    expect(attentionH2.weight).toBe("700");
+    expect(attentionH2.family).toContain("Sora");
+
+    await page.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
+    await page.locator("#booking-operations-title").first().waitFor({ timeout: 15_000 });
+    const opsH2 = await h2Style(page.locator("#booking-operations-title"));
+    expect(opsH2.size).toBe("18px");
+    expect(opsH2.weight).toBe("700");
+    expect(opsH2.family).toContain("Sora");
+
+    await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
+    await page.locator(".ws-cal__month").first().waitFor({ timeout: 15_000 });
+    const monthH2 = await h2Style(page.locator(".ws-cal__month"));
+    expect(monthH2.size).toBe("18px");
+    expect(monthH2.weight).toBe("700");
+    expect(monthH2.family).toContain("Sora");
+    await ctx.close();
+  });
+
+  test("collapsed rail never overlays content at 1024, 1150, or 1199px", async ({
+    browser,
+  }) => {
+    // D1: the rail stayed 232px wide while content offset was 5.25rem, so
+    // the H1 slid underneath it at every width in the band. Overlap is not
+    // overflow (scrollX stays 0), so this asserts geometry, not scrolling.
+    for (const width of [1024, 1150, 1199]) {
+      const ctx = await browser.newContext({
+        storageState: STATE_PATH,
+        viewport: { width, height: 768 },
+      });
+      const page = await ctx.newPage();
+      for (const route of ["/dashboard", "/dashboard/bookings"]) {
+        await page.goto(route, { waitUntil: "domcontentloaded" });
+        await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+        const geometry = await page.evaluate(() => {
+          const rail = document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect();
+          const h1 = document.querySelector("h1")?.getBoundingClientRect();
+          return { railRight: rail?.right ?? 0, h1Left: h1?.x ?? 0, railWidth: rail?.width ?? 0 };
+        });
+        expect(geometry.railWidth, `rail width at ${width}px on ${route}`).toBeCloseTo(72, 0);
+        expect(
+          geometry.h1Left,
+          `H1 starts right of the rail at ${width}px on ${route}`,
+        ).toBeGreaterThanOrEqual(geometry.railRight);
+      }
+      await ctx.close();
+    }
+  });
+
+  test("calendar month chips read 24-hour company-local times", async ({ browser }) => {
+    // D8: chips rendered viewer-local 12-hour ("9:37 PM") with 12px
+    // service names. Every chip time must be HH:MM, 24-hour; every service
+    // name must sit at or above the 13px floor.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
+    await page.locator(".ws-cal-chip__time").first().waitFor({ timeout: 15_000 });
+    const chips = await page.evaluate(() =>
+      [...document.querySelectorAll(".ws-cal-chip")].map((chip) => {
+        const time = chip.querySelector(".ws-cal-chip__time");
+        const service = chip.querySelector(".ws-cal-chip__service");
+        return {
+          time: time?.textContent ?? "",
+          serviceSize: service ? parseFloat(getComputedStyle(service).fontSize) : null,
+        };
+      }),
+    );
+    expect(chips.length).toBeGreaterThan(0);
+    for (const chip of chips) {
+      expect(chip.time, `chip time ${chip.time}`).toMatch(/^\d{2}:\d{2}$/);
+      if (chip.serviceSize !== null) expect(chip.serviceSize).toBeGreaterThanOrEqual(13);
+    }
+    await ctx.close();
+  });
+
+  test("drawer Confirm booking carries the blue primary action", async ({ browser }) => {
+    // D10: the drawer Confirm rendered as a neutral outline. The lead
+    // transition is the forward action and must carry the action signal.
+    // Reads the computed style only — the button is never clicked, so no
+    // booking is confirmed by this gate.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    for (let step = 0; step < 7; step += 1) {
+      if ((await page.locator(".today-schedule__block", { hasText: "Mara Haddad" }).count()) > 0)
+        break;
+      await page.getByRole("button", { name: "Next day" }).click();
+      await page.waitForTimeout(800);
+    }
+    await page.locator(".today-schedule__block", { hasText: "Mara Haddad" }).first().click();
+    const confirm = page.getByRole("button", { name: "Confirm booking" }).first();
+    await expect(confirm).toBeVisible({ timeout: 15_000 });
+    const bg = await confirm.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).toBe(ACTION);
+    await ctx.close();
+  });
+
   test("no horizontal overflow at 390px", async ({ browser }) => {
     const ctx = await browser.newContext({
       storageState: STATE_PATH,

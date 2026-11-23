@@ -10,8 +10,9 @@
  * typed text. It never invents a destination, never lists a withheld one,
  * and never performs an action — selecting an entry navigates, nothing more.
  *
- * Staged entries carry their "Staged" marker here exactly as in the rail,
- * so a jump target cannot look more live than its page.
+ * Staged destinations are listed by name only: the contract forbids
+ * internal labels such as "STAGED", so no marker is rendered here — the
+ * destination pages carry their own honest state.
  */
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -156,9 +157,6 @@ export function WorkspaceCommandPalette({
                   onClick={() => selectEntry(entry)}
                 >
                   <span>{entry.label}</span>
-                  {entry.staged ? (
-                    <span className="workspace-sidebar-v2__staged-tag">Staged</span>
-                  ) : null}
                 </button>
               </li>
             ))}

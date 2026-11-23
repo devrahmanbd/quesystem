@@ -16,8 +16,8 @@
  * The grid's "today" is the company day (company timezone), never the
  * viewer's local day: the month cursor, the today marker, the default
  * selected day, and the day grouping all read the same company day as the
- * Today page. Row times stay viewer-local (the established display rule,
- * same as the Today run sheet).
+ * Today page. Row times read in the company timezone, 24-hour — the same
+ * rule as the Today run sheet and the Bookings list.
  */
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -295,7 +295,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                       key={row.id}
                       className={`ws-cal-chip ${statusTone(row.status)}`}
                     >
-                      <span className="ws-cal-chip__time">{formatBookingTime(row.scheduled_at)}</span>
+                      <span className="ws-cal-chip__time">{formatBookingTime(row.scheduled_at, companyTimezone)}</span>
                       <span className="ws-cal-chip__service">
                         {row.service?.name || "Booking"}
                       </span>
@@ -343,7 +343,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                 </span>
                 {dayRows.slice(0, 3).map((row) => (
                   <span key={row.id} className={`ws-cal-chip ${statusTone(row.status)}`}>
-                    <span className="ws-cal-chip__time">{formatBookingTime(row.scheduled_at)}</span>
+                    <span className="ws-cal-chip__time">{formatBookingTime(row.scheduled_at, companyTimezone)}</span>
                     <span className="ws-cal-chip__service">
                       {row.service?.name || "Booking"}
                     </span>
@@ -382,7 +382,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                   {lane.rows.map((row) => (
                     <li key={row.id} className="ws-cal__lane-row">
                       <time dateTime={row.scheduled_at} className="ws-cal__lane-time">
-                        {formatBookingTime(row.scheduled_at)}
+                        {formatBookingTime(row.scheduled_at, companyTimezone)}
                       </time>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-[var(--que-ink)]">
@@ -420,7 +420,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
             {selectedRows.map((row) => (
               <li key={row.id} className="ws-cal__agenda-row">
                 <time dateTime={row.scheduled_at} className="ws-cal__agenda-time">
-                  {formatBookingTime(row.scheduled_at)}
+                  {formatBookingTime(row.scheduled_at, companyTimezone)}
                 </time>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-[var(--que-ink)]">

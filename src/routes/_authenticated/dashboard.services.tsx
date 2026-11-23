@@ -381,8 +381,11 @@ function ServiceRow({
       >
         <span
           className={`workspace-service-card__state ${v.is_active ? "is-active" : ""}`}
-          aria-label={v.is_active ? "Active service" : "Inactive service"}
+          aria-hidden="true"
         />
+        <span className="workspace-service-card__state-label">
+          {v.is_active ? "Active" : "Inactive"}
+        </span>
         <span className="min-w-0 flex-1 text-left">
           <strong>{v.name || "Untitled service"}</strong>
           <span>{v.description || "No description added"}</span>

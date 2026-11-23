@@ -101,15 +101,17 @@ describe("shell restraint (F4)", () => {
     expect(table).not.toContain("/dashboard/agent");
     expect(table).not.toContain("/dashboard/mcp");
     // The staged destinations still exist as guard-registered routes and
-    // stay discoverable through the command palette, owner-only, with
-    // their marker — discovery, not daily nav.
+    // stay discoverable through the command palette, owner-only, listed
+    // by name with no internal marker — discovery, not daily nav. The
+    // contract forbids internal labels such as "STAGED" in the UI.
     expect(teamShell).toContain("visibleStagedLinks");
     expect(teamShell).toContain("isManager");
     expect(teamShell).toContain('to: "/dashboard/communications"');
     expect(teamShell).toContain('to: "/dashboard/agent"');
     expect(teamShell).toContain('to: "/dashboard/mcp"');
     const palette = read("src/components/workspace-command-palette.tsx");
-    expect(palette).toContain("Staged");
+    expect(palette).not.toContain("staged-tag");
+    expect(palette).not.toContain(">Staged<");
   });
 });
 

@@ -2774,7 +2774,7 @@
    * same multi-column flow as .today-schedule__lanes below. A fixed
    * two-column template crushed the second lane head into the 52px
    * corner column ("Staf f B" over the 09:00 label, D1). */
-  grid-template-columns: 3.25rem;
+  grid-template-columns: 3.5rem;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   border-bottom: 1px solid var(--que-hairline);
@@ -2805,7 +2805,7 @@
 .today-schedule__body {
   position: relative;
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
+  grid-template-columns: 3.5rem minmax(0, 1fr);
 }
 
 .today-schedule__axis {
@@ -3892,4 +3892,135 @@ button.today-workline__event:focus-visible {
 .workspace-mcp-keys__row .workspace-module-state__action {
   margin-top: 0;
   min-height: 2.25rem;
+}
+
+/* ---------------------------------------------------------------------------
+ * Design-contract fix-up (2026-11-23, independent verifier round D1-D12).
+ * Each rule below is scoped .que-workspace so it wins ties against the
+ * historic layers in styles.css on equal specificity. No new colours,
+ * fonts, or type sizes: every value is a contract role.
+ * --------------------------------------------------------------------------- */
+
+/* D1 — the collapsed 1024-1199px rail: styles.css:30686 re-declares the
+ * rail width as 14.5rem at (0,2,0), which beats the collapsed-rail media
+ * rule at (0,1,0), so the rail stayed 232px wide while the content offset
+ * was 5.25rem and the H1 slid underneath it. This rule restores the
+ * collapsed 4.5rem width in the same band, at the same specificity, from
+ * the later-loaded fixes layer. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .que-workspace .workspace-sidebar-v2 {
+    width: 4.5rem;
+  }
+}
+
+/* D2 — section headings render at the contract's Sora 18/700. The
+ * workline heading was 15px/400 (its own unscoped rule); the Bookings
+ * operations heading was 16.32px/400 (styles.css 1.02rem, no weight); the
+ * calendar month title was 22px/700; Today had no Schedule heading. */
+.que-workspace .today-workline__heading {
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.que-workspace .workspace-booking-operations__header h2 {
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.que-workspace .ws-cal__month {
+  font-size: 1.125rem;
+}
+
+.que-workspace .today-schedule__heading,
+.que-workspace .workspace-schedule__empty h2 {
+  margin: 0 0 0.5rem;
+  color: var(--que-ink);
+  font-family: var(--que-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+/* D7 (tension) — the workline value slot carried times and words in one
+ * slot at 13px/700 Manrope. The split: time values read as operational
+ * mono data (14/500), word values as supporting copy (13/400). */
+.que-workspace .workspace-workline__value--time {
+  font-family: var(--que-font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.que-workspace .workspace-workline__value--text {
+  font-family: var(--que-font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+/* D8 — month/week chips: the time keeps its own line (mono 14/500, set
+ * above); the service name reads at 13px Manrope and wraps to two lines
+ * instead of truncating at 12px. */
+.que-workspace .ws-cal-chip {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  white-space: normal;
+}
+
+.que-workspace .ws-cal-chip__service {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-family: var(--que-font-body);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+/* D11 — service status is a readable label, never a colour-only dot. */
+.que-workspace .workspace-service-card__state-label {
+  font-family: var(--que-font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--que-ink);
+  white-space: nowrap;
+}
+
+/* D12 — the calendar Today button is a neutral control, never a
+ * washed-out action colour. Root cause: the global disabled rule in
+ * styles.css paints every disabled workspace control
+ * var(--que-action-disabled) (action blue at 40%), so the disabled Today
+ * button read as a faded blue action. Disabled reads as neutral muted
+ * ink here instead. */
+.que-workspace .ws-cal__nav-button--today {
+  color: var(--que-ink);
+  font-family: var(--que-font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.que-workspace .ws-cal__nav-button--today:disabled {
+  cursor: default;
+  opacity: 1;
+  color: var(--que-ink-muted);
+}
+
+/* D6 — axis end labels: measured live on Nov 28, the 09:00 label sits
+ * exactly on the body's top edge and the 17:00 exactly on its bottom
+ * edge, and 2px from the card's left hairline, so at a glance they read
+ * as half outside the card. The column is one step wider (below) and
+ * the end labels gain 2px of clearance from the body's edges. */
+.que-workspace .today-schedule__axis-label:first-child {
+  transform: translateY(0.125rem);
+}
+
+.que-workspace .today-schedule__axis-label:last-child {
+  transform: translateY(calc(-100% - 0.125rem));
 }

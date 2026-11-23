@@ -51,8 +51,8 @@ type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathna
 /**
  * Daily-work navigation only. Staged capabilities (Communications, QUE
  * Agent, MCP) are NOT daily navigation and never render here — they are
- * discoverable through the command palette, where they carry their
- * "Staged" marker, and through the surfaces that own them. The rail
+ * discoverable through the command palette (by name only, no internal
+ * marker) and through the surfaces that own them. The rail
  * shows the working destinations and nothing else.
  */
 function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteListProps) {

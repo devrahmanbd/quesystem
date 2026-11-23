@@ -21,6 +21,7 @@ import {
 } from "@/components/icons";
 import { summarizeBookingQueue } from "@/lib/booking-queue";
 import { businessTimezoneSentence } from "@/lib/decision-deck";
+import { useRoles } from "@/hooks/use-roles";
 import {
   getBookingOperationsSnapshot,
   type BookingOperationsSnapshot,
@@ -402,12 +403,12 @@ function BookingOperationsSummary({
               </div>
             </dl>
             {/*
-             * Due soon is a DIFFERENT measure from the five status tiles
-             * above: a time-window count (scheduled in the next N hours),
-             * not a delivery status. Those five tiles sum to the total in
-             * the scope line; this count overlaps them (a due-soon
+             * Due soon is a DIFFERENT measure from the five reminder-status
+             * totals above: a time-window count (scheduled in the next N
+             * hours), not a delivery status. Those five totals sum to the
+             * total in the scope line; this count overlaps them (a due-soon
              * reminder is also pending, sent, etc.), so it must never sit
-             * in the same grid — adding all six tiles gave 59 against a
+             * in the same grid — adding all six figures gave 59 against a
              * total of 47. It lives in its own separated group below the
              * grid, labelled as a different axis, and is not added to the
              * total.
@@ -419,7 +420,7 @@ function BookingOperationsSummary({
                 next {reminders.windowHours}h
               </p>
               <p className="workspace-booking-operations__soon-note">
-                These reminders are also counted in the status tiles above,
+                These reminders are also counted in the reminder totals above,
                 so this number is not added to the total.
               </p>
             </div>
@@ -480,6 +481,13 @@ function Bookings() {
   const { has: hasPermission, loading: permissionsLoading } = usePermissions({
     enabled: !isLocalVisualFixture,
   });
+  const { isOwner, isSuperAdmin } = useRoles();
+  // The recovery queue resolves its company only for an owner (or a super
+  // admin); a staff member who follows the link lands on an "unavailable"
+  // surface. The link is a usable destination only for a manager, so it
+  // renders only then — the shell's "only usable authorized destinations"
+  // rule (verifier D4, related finding).
+  const isManager = isOwner || isSuperAdmin;
   // D15: the drawer path for a pending future booking. Staff Today is
   // today-only and the NEXT card is confirmed-only, so a staff member
   // could not open the drawer for a pending future booking at all; the
@@ -812,12 +820,14 @@ function Bookings() {
               queue is still the home of released slots and waitlist backfill
               — this contextual link keeps it reachable from the work it
               belongs to instead of orphaning it behind a direct URL. */}
-          <Link
-            to="/dashboard/recovery"
-            className="workspace-view-switcher__button"
-          >
-            Recovery queue
-          </Link>
+          {isManager ? (
+            <Link
+              to="/dashboard/recovery"
+              className="workspace-view-switcher__button"
+            >
+              Recovery queue
+            </Link>
+          ) : null}
         </div>
       </header>
 
