@@ -520,9 +520,13 @@ test.describe.serial("design contract — computed styles", () => {
     browser,
   }) => {
     // Animate UI claims reduced-motion respect; this proves it on the
-    // render. The New booking icon (calendar-plus) rotates its plus 90
-    // degrees when played, so under reduced motion every path inside it
-    // must stay untransformed after a hover that would otherwise play it.
+    // render. The New booking icon (calendar-plus) plays a 0.5s animation
+    // on hover (rings bob, plus rotates 90 degrees), so the read happens
+    // MID-play at 250ms: under reduced motion every path must still be
+    // untransformed. Reading after the play would be vacuous — the rings
+    // end back at rest and the rotated plus looks identical to a plus.
+    // The control (same hover in normal motion shows non-none transforms
+    // at 200ms) is probed by the icon-colour screenshot run.
     const ctx = await browser.newContext({
       storageState: STATE_PATH,
       reducedMotion: "reduce",
@@ -533,7 +537,7 @@ test.describe.serial("design contract — computed styles", () => {
     const newBooking = page.getByRole("link", { name: /new booking/i }).first();
     await expect(newBooking).toBeVisible();
     await newBooking.hover();
-    await page.waitForTimeout(700);
+    await page.waitForTimeout(250);
     const transforms = await newBooking
       .locator('[data-que-icon="calendar-plus"] svg path')
       .evaluateAll((paths) => paths.map((p) => getComputedStyle(p).transform));
