@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Calendar, Clock, Plus, Save, Trash2, User } from "@/components/icons";
+import { QueIconTrigger } from "@/components/icon";
 import { TeamShell } from "@/components/team-shell";
 import {
   getMyStaffProfile,
@@ -414,15 +415,19 @@ function AvailabilityPanel() {
             onChange={(event) => setDraft({ ...draft, end_time: event.target.value })}
           />
         </label>
-        <button
-          type="button"
-          onClick={() => add.mutate()}
-          disabled={add.isPending || Boolean(timeError)}
-          className="workspace-button workspace-button--primary"
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />{" "}
-          {add.isPending ? "Adding…" : "Add period"}
-        </button>
+        {/* Icon + colour refresh (2026-11-23): hovering or pressing the
+            button animates its plus. */}
+        <QueIconTrigger animateOnHover animateOnTap>
+          <button
+            type="button"
+            onClick={() => add.mutate()}
+            disabled={add.isPending || Boolean(timeError)}
+            className="workspace-button workspace-button--primary"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />{" "}
+            {add.isPending ? "Adding…" : "Add period"}
+          </button>
+        </QueIconTrigger>
       </div>
       {timeError && (
         <p className="workspace-staff-availability__error" role="alert">

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Plus, Save } from "@/components/icons";
+import { QueIconTrigger } from "@/components/icon";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
@@ -215,15 +216,19 @@ function Services() {
           </h1>
           <p>Control what customers can book and how appointments are scheduled.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsCreating((current) => !current)}
-          aria-expanded={isCreating}
-          className="workspace-button workspace-button--primary"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />{" "}
-          {isCreating ? "Close editor" : "New service"}
-        </button>
+        {/* Icon + colour refresh (2026-11-23): hovering or pressing the
+            button animates its plus. */}
+        <QueIconTrigger animateOnHover animateOnTap>
+          <button
+            type="button"
+            onClick={() => setIsCreating((current) => !current)}
+            aria-expanded={isCreating}
+            className="workspace-button workspace-button--primary"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />{" "}
+            {isCreating ? "Close editor" : "New service"}
+          </button>
+        </QueIconTrigger>
       </header>
 
       <section className="workspace-service-controls" aria-label="Find services">

@@ -7,6 +7,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type RefObject } from "react";
 import { CalendarDays, Settings2 } from "./icons";
+import { QueIconTrigger } from "./icon";
 import { QueLogo } from "./que-logo";
 import {
   Sheet,
@@ -78,21 +79,26 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                 const active =
                   pathname === link.to ||
                   (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                // Icon + colour refresh (2026-11-23): hovering or pressing
+                // the whole row animates the icons that have an animated
+                // variant (Bookings, Customers); the rest stay static and
+                // shift to Energy on hover via CSS. Active stays blue.
                 return (
-                  <Link
-                    key={link.to}
-                    to={link.to as "/dashboard"}
-                    preload="intent"
-                    activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
-                    aria-current={active ? "page" : undefined}
-                    className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
-                    onClick={onRouteChange}
-                  >
-                    <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
-                      <Icon className="h-4 w-4" strokeWidth={1.9} />
-                    </span>
-                    <span>{link.label}</span>
-                  </Link>
+                  <QueIconTrigger key={link.to} animateOnHover animateOnTap>
+                    <Link
+                      to={link.to as "/dashboard"}
+                      preload="intent"
+                      activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
+                      onClick={onRouteChange}
+                    >
+                      <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
+                        <Icon className="h-4 w-4" strokeWidth={1.9} />
+                      </span>
+                      <span>{link.label}</span>
+                    </Link>
+                  </QueIconTrigger>
                 );
               })}
             </div>

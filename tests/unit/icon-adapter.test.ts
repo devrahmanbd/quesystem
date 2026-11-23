@@ -3,7 +3,7 @@ import { basename, resolve } from "node:path";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { QueIcon } from "../../src/components/icon";
+import { QueIcon, QueIconTrigger } from "../../src/components/icon";
 
 /*
  * The audit reads the policy module as a normal ESM import. `icon-policy.ts`
@@ -17,8 +17,10 @@ import {
   ICON_SIZE_MIN,
   ICON_STROKE_MAX,
   ICON_STROKE_MIN,
+  QUE_ANIMATED_ICONS,
   QUE_EDITORIAL_LUCIDE_SOURCE_ALLOWLIST,
   QUE_ICON_POLICY_NAMES,
+  hasAnimatedVariant,
   isQueIconPolicyName,
   strokeForPolicySize,
 } from "../../src/lib/icon-policy";
@@ -28,7 +30,7 @@ import {
  *
  * This suite mechanically verifies that the product's entire icon surface
  * runs through the single Phase 2.4 adapter declared in
- * `src/lib/icon-policy.ts` / `src/components/icon.tsx` 2.4.0:
+ * `src/lib/icon-policy.ts` / `src/components/icon.tsx` 2.5.0:
  *
  *   1. Contract integrity — the closed name set, the 1.8–2.0 stroke band,
  *      the 12–48 px size band, and the size-derived stroke curve are all
@@ -40,6 +42,12 @@ import {
  *   3. Migration coverage — the shim exports exactly the lucide-named icons
  *      the migrated product files still reference, so the compatibility
  *      surface cannot silently drift out of sync with real usage.
+ *   4. Animated variants (2.5.0, icon + colour refresh) — the closed
+ *      animated set in `QUE_ANIMATED_ICONS` agrees with the adapter's
+ *      ANIMATED_MAP, every vendored file draws the glyph its role
+ *      actually renders (path-data comparison against GLYPH_MAP's
+ *      module, not a same-named module), and only the sanctioned
+ *      triggers are wired.
  *
  * The audit is pure (no browser, no build) so it runs in milliseconds and
  * is safe to pin in CI on every pull request to `main`.
@@ -108,10 +116,10 @@ const policySource = readFileSync(POLICY_PATH, "utf8");
  * --------------------------------------------------------------------------- */
 
 describe("icon-policy contract integrity", () => {
-  it("pins the contract version to 2.4.0 on both sides", () => {
-    expect(ICON_ADAPTER_VERSION).toBe("2.4.0");
-    expect(policySource).toContain('ICON_ADAPTER_VERSION = "2.4.0"');
-    expect(adapterSource).toContain('ICON_ADAPTER_VERSION = "2.4.0"');
+  it("pins the contract version to 2.5.0 on both sides", () => {
+    expect(ICON_ADAPTER_VERSION).toBe("2.5.0");
+    expect(policySource).toContain('ICON_ADAPTER_VERSION = "2.5.0"');
+    expect(adapterSource).toContain('ICON_ADAPTER_VERSION = "2.5.0"');
   });
 
   it("pins the family to hugeicons-stroke-rounded on both sides", () => {
@@ -289,6 +297,243 @@ describe("icon adapter implementation", () => {
     );
     expect(unknown).toContain("data-que-icon-unknown");
     expect(unknown).not.toContain("<svg");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Animated variants (adapter 2.5.0) — the closed animated set, the
+ * vendored geometry, and trigger discipline.
+ *
+ * The rule this suite exists to enforce: an animated variant must draw
+ * the glyph its role ACTUALLY RENDERS (GLYPH_MAP), not a same-named
+ * module. The bell caught this: Animate UI "Notification 01" matches the
+ * shipped Notification01Icon module exactly, but the bell role renders
+ * BellIcon — a different drawing — so bell stays static-only.
+ * --------------------------------------------------------------------------- */
+
+describe("animated icon variants (adapter 2.5.0)", () => {
+  const animatedMapBody = adapterSource.slice(
+    adapterSource.indexOf("const ANIMATED_MAP"),
+    adapterSource.indexOf("};", adapterSource.indexOf("const ANIMATED_MAP")),
+  );
+  const glyphMapBody = adapterSource.slice(
+    adapterSource.indexOf("const GLYPH_MAP"),
+    adapterSource.indexOf("};", adapterSource.indexOf("const GLYPH_MAP")),
+  );
+  const esmRoot = resolve(REPO_ROOT, "node_modules/@hugeicons/core-free-icons/dist/esm");
+
+  function animatedMapEntry(name: string): string | null {
+    const m = new RegExp(`(?:^|,)\\s*["']?${name}["']?\\s*:\\s*([A-Za-z0-9_]+)\\s*,`, "m").exec(
+      animatedMapBody,
+    );
+    return m ? m[1] : null;
+  }
+
+  function staticGlyphIdentifier(name: string): string {
+    const m = new RegExp(`(?:^|,)\\s*["']?${name}["']?\\s*:\\s*([A-Za-z0-9_]+)\\s*,`, "m").exec(
+      glyphMapBody,
+    );
+    expect(m, `GLYPH_MAP has no entry for animated role "${name}"`).toBeTruthy();
+    return m![1];
+  }
+
+  function shippedModuleFor(identifier: string): string {
+    const staticImportMatcher = new RegExp(
+      'import\\s+([A-Za-z0-9_]+)\\s+from\\s+"@hugeicons/core-free-icons/([^"]+)"',
+      "g",
+    );
+    for (const m of adapterSource.matchAll(staticImportMatcher)) {
+      if (m[1] === identifier) return m[2];
+    }
+    throw new Error(`no static hugeicons import for "${identifier}"`);
+  }
+
+  /** Every `d` in a shipped module (`d: "..."`) or a vendored file (`d="..."`). */
+  function pathData(source: string): string[] {
+    const out: string[] = [];
+    for (const m of source.matchAll(/d[:=]\s*"([^"]+)"/g)) out.push(m[1]);
+    return out;
+  }
+
+  /**
+   * Split each path into its M-started subpaths and sort them by their
+   * numeric start point: the shipped pack and the vendored files group
+   * strokes differently (PlusSign is one shipped path, two vendored
+   * paths; calendar-plus puts the plus first in the shipped pack, last
+   * in the vendored file), so order and grouping carry no meaning — the
+   * start-point-ordered subpath set does. Lexicographic sorting does NOT
+   * work here ("M2.5 ..." sorts before "M20.5 ..." but the vendored
+   * "M21 ..." sorts before "M3 ..."), so the key is the move-to
+   * coordinates as numbers.
+   */
+  function subpaths(dStrings: string[]): string[] {
+    const subs: string[] = [];
+    for (const d of dStrings) {
+      for (const part of d.split(/(?=[Mm])/)) {
+        const trimmed = part.trim();
+        if (trimmed) subs.push(trimmed);
+      }
+    }
+    const startPoint = (sub: string): [number, number] => {
+      const nums = sub.match(/-?\d*\.?\d+/g) ?? [];
+      return [Number(nums[0] ?? 0), Number(nums[1] ?? 0)];
+    };
+    return subs.sort((a, b) => {
+      const [ax, ay] = startPoint(a);
+      const [bx, by] = startPoint(b);
+      return ax - bx || ay - by;
+    });
+  }
+
+  function tokens(d: string): Array<string | number> {
+    return (d.match(/[A-Za-z]|-?\d*\.?\d+/g) ?? []).map((t) =>
+      /[A-Za-z]/.test(t) ? t : Number(t),
+    );
+  }
+
+  it("keeps the animated set closed, policy-bound, and in sync with the adapter", () => {
+    // Exactly three roles animate: calendar-plus, check, plus.
+    expect(QUE_ANIMATED_ICONS.map((e) => e.name).sort()).toEqual([
+      "calendar-plus",
+      "check",
+      "plus",
+    ]);
+    for (const entry of QUE_ANIMATED_ICONS) {
+      expect(QUE_ICON_POLICY_NAMES).toContain(entry.name);
+      expect(entry.registry).toMatch(/^[a-z][a-z0-9-]*$/);
+      expect(entry.file).toBe(`components/animate-ui/icons/hugeicons/${entry.registry}.tsx`);
+      expect(["exact", "grid-shift"]).toContain(entry.basis);
+      // The adapter's ANIMATED_MAP must wire exactly this component for
+      // this role — no silent rename, no extra animated role.
+      expect(animatedMapEntry(entry.name)).toBe(`Animated${entry.glyph}`);
+      expect(hasAnimatedVariant(entry.name)).toBe(true);
+    }
+    // And nothing else animates: every ANIMATED_MAP key is a policy entry.
+    const mapKeys = [...animatedMapBody.matchAll(/["']?([a-z][a-z0-9-]*)["']?\s*:/g)].map(
+      (m) => m[1],
+    );
+    expect(mapKeys.sort()).toEqual(QUE_ANIMATED_ICONS.map((e) => e.name).sort());
+    // Bell is deliberately static-only (see icon-policy.ts): the vendored
+    // "Notification 01" is a different drawing from the shipped BellIcon.
+    expect(hasAnimatedVariant("bell")).toBe(false);
+    expect(animatedMapEntry("bell")).toBeNull();
+  });
+
+  it("vendors every animated icon from Animate UI source with the default stroke", () => {
+    const licence = readFileSync(
+      resolve(REPO_ROOT, "src/components/animate-ui/LICENSE.md"),
+      "utf8",
+    );
+    // The upstream licence heading is "MIT + Commons Clause License
+    // Condition" (not the plain "MIT License" heading) — Copyright
+    // (c) 2025 Elliot Sutton.
+    expect(licence).toContain("MIT + Commons Clause");
+    expect(licence).toContain("Commons Clause");
+    expect(licence).toContain("Copyright (c) 2025 Elliot Sutton");
+    for (const entry of QUE_ANIMATED_ICONS) {
+      const vendored = readFileSync(resolve(REPO_ROOT, "src", entry.file), "utf8");
+      expect(vendored).toContain(`export {`);
+      expect(vendored).toContain(entry.glyph);
+      expect(vendored).toContain("IconWrapper");
+      // The vendored default stroke is 2 (inside the 1.8–2.0 band); the
+      // adapter overrides it with the size-derived stroke at render time.
+      expect(vendored).toContain("strokeWidth={2}");
+      // No looping or view-triggered animation in the vendored source.
+      expect(vendored).not.toContain("animateOnView");
+      expect(vendored).not.toMatch(/\bloop\s*[:=]/);
+    }
+  });
+
+  it("draws the glyph the role renders — path data vs the shipped module", () => {
+    for (const entry of QUE_ANIMATED_ICONS) {
+      const shippedIdentifier = staticGlyphIdentifier(entry.name);
+      const shippedModule = shippedModuleFor(shippedIdentifier);
+      // The policy's glyph name must be the shipped module the role
+      // renders — the comparison below is against THAT module.
+      expect(entry.glyph).toBe(shippedModule);
+      const shipped = readFileSync(resolve(esmRoot, `${shippedModule}.js`), "utf8");
+      const vendored = readFileSync(resolve(REPO_ROOT, "src", entry.file), "utf8");
+      const shippedSubs = subpaths(pathData(shipped));
+      const vendoredSubs = subpaths(pathData(vendored));
+      expect(
+        vendoredSubs.length,
+        `${entry.name}: vendored subpath count (${vendoredSubs.length}) != shipped (${shippedSubs.length})`,
+      ).toBe(shippedSubs.length);
+      // "exact" is a numeric match (trailing zeros differ: 17 vs 17.0001);
+      // "grid-shift" allows the newer generation's 0.5-unit grid. The
+      // 1e-9 slack is float representation noise only (19.8284 - 19.3284
+      // is a hair over 0.5 in doubles).
+      const tolerance = entry.basis === "exact" ? 0.001 : 0.5;
+      for (let i = 0; i < shippedSubs.length; i++) {
+        const shippedTokens = tokens(shippedSubs[i]);
+        const vendoredTokens = tokens(vendoredSubs[i]);
+        expect(
+          vendoredTokens.length,
+          `${entry.name} subpath ${i}: token count ${vendoredTokens.length} != shipped ${shippedTokens.length}`,
+        ).toBe(shippedTokens.length);
+        for (let j = 0; j < shippedTokens.length; j++) {
+          const a = shippedTokens[j];
+          const b = vendoredTokens[j];
+          if (typeof a === "string" || typeof b === "string") {
+            expect(b, `${entry.name} subpath ${i} token ${j}`).toBe(a);
+          } else {
+            expect(
+              Math.abs(b - a),
+              `${entry.name} subpath ${i} token ${j}: ${b} vs shipped ${a} (tolerance ${tolerance})`,
+            ).toBeLessThanOrEqual(tolerance + 1e-9);
+          }
+        }
+      }
+    }
+  });
+
+  it("wires only the sanctioned triggers — no loop, no animateOnView", () => {
+    // Comments document the ban ("No `loop`, no `animateOnView`"), so the
+    // assertion runs on code with /* */ comments stripped.
+    const code = adapterSource.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).not.toContain("animateOnView");
+    expect(code).not.toMatch(/\bloop\s*[:=]/);
+    // QueIconTrigger passes hover + tap only, and nothing else, onto its
+    // single child via asChild.
+    const triggerBody = adapterSource.slice(
+      adapterSource.indexOf("export function QueIconTrigger"),
+      adapterSource.indexOf("\n}\n", adapterSource.indexOf("export function QueIconTrigger")) + 3,
+    );
+    expect(triggerBody).toContain(
+      "<AnimateIcon asChild animateOnHover={animateOnHover} animateOnTap={animateOnTap}>",
+    );
+    expect(triggerBody).not.toContain("animateOnView");
+    expect(triggerBody).not.toContain("animate={");
+  });
+
+  it("renders an animated check as SVG with the size-derived stroke, and a static role ignores trigger props", () => {
+    const animated = renderToString(
+      createElement(QueIcon, { name: "check", size: 20, animate: true }),
+    );
+    expect(animated).toContain("<svg");
+    expect(animated).toContain("data-que-icon-animated");
+    const stroke = animated.match(/stroke-width="([0-9.]+)"/);
+    expect(stroke, "animated check renders a stroke-width").toBeTruthy();
+    expect(Number.parseFloat(stroke![1])).toBeCloseTo(1.9, 1);
+    // A role with no animated variant renders its static glyph and
+    // ignores trigger props entirely.
+    const staticRendered = renderToString(
+      createElement(QueIcon, { name: "calendar", size: 16, animateOnHover: true }),
+    );
+    expect(staticRendered).toContain("<svg");
+    expect(staticRendered).not.toContain("data-que-icon-animated");
+  });
+
+  it("renders QueIconTrigger server-side without dropping its child", () => {
+    const wrapped = renderToString(
+      createElement(
+        QueIconTrigger,
+        { animateOnHover: true, animateOnTap: true },
+        createElement("button", { type: "button" }, "Add"),
+      ),
+    );
+    expect(wrapped).toContain("<button");
+    expect(wrapped).toContain("Add");
   });
 });
 

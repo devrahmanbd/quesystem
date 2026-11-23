@@ -29,6 +29,7 @@ import { usePersonaScope } from "@/hooks/use-persona";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 import { canDiscoverCapabilityRequirement, routePolicyForPath } from "@/lib/capability-registry";
 import { PersonaSwitcher } from "@/components/persona-switcher";
+import { QueIconTrigger } from "@/components/icon";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
@@ -541,33 +542,36 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   // which would duplicate the sidebar single current item
                   // (harness check (i) counts document-wide). The dock
                   // keeps its visual is-active state only; navigation
-                  // stays client-side via navigate().
+                  // stays client-side via navigate(). Icon + colour
+                  // refresh (2026-11-23): pressing a dock item animates
+                  // the icons that have an animated variant.
                   return (
-                    <a
-                      key={link.to}
-                      href={link.to}
-                      onClick={(event) => {
-                        if (
-                          event.defaultPrevented ||
-                          event.metaKey ||
-                          event.ctrlKey ||
-                          event.shiftKey ||
-                          event.altKey ||
-                          event.button !== 0
-                        ) {
-                          return;
-                        }
-                        event.preventDefault();
-                        navigate({ to: link.to as "/dashboard" });
-                      }}
-                      className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
-                      aria-label={link.label}
-                      data-prism-signal={active ? "action" : "neutral"}
-                      data-prism-priority={active ? "selected" : undefined}
-                    >
-                      <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                      <span>{link.label}</span>
-                    </a>
+                    <QueIconTrigger key={link.to} animateOnHover animateOnTap>
+                      <a
+                        href={link.to}
+                        onClick={(event) => {
+                          if (
+                            event.defaultPrevented ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            event.button !== 0
+                          ) {
+                            return;
+                          }
+                          event.preventDefault();
+                          navigate({ to: link.to as "/dashboard" });
+                        }}
+                        className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
+                        aria-label={link.label}
+                        data-prism-signal={active ? "action" : "neutral"}
+                        data-prism-priority={active ? "selected" : undefined}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                        <span>{link.label}</span>
+                      </a>
+                    </QueIconTrigger>
                   );
                 })}
               </nav>

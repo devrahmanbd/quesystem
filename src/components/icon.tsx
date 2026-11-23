@@ -35,10 +35,27 @@
  *      font adapter; this module is the only icon surface outside the
  *      vendored shadcn library components (excluded by plan — they are
  *      generated library code, not product surfaces).
+ *   5. Animated variants (adapter v2.5.0, icon + colour refresh
+ *      2026-11-23) are Animate UI Hugeicons — the SAME glyphs, animated.
+ *      The wired set is closed in `src/lib/icon-policy.ts`
+ *      (`QUE_ANIMATED_ICONS`): calendar-plus, check, plus. Each
+ *      animated name renders its vendored component behind the same
+ *      `name` + `size` API; stroke stays on the size-derived scale (the
+ *      vendored default of 2 is overridden with the adapter stroke).
+ *      Triggers only: `animateOnHover` on nav items and buttons,
+ *      `animateOnTap` for touch, state-driven `animate` for genuine
+ *      state changes. No `loop`, no `animateOnView`, no ambient motion.
+ *      Reduced motion is respected by the Animate UI core — a reducing
+ *      icon snaps to rest and never plays. A role with no animated
+ *      variant renders its static glyph and ignores trigger props.
  */
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ComponentType, ReactElement } from "react";
+import { AnimateIcon } from "@animate-ui/react/icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { CalendarPlus as AnimatedCalendarPlusIcon } from "./animate-ui/icons/hugeicons/calendar-plus";
+import { Check as AnimatedCheckIcon } from "./animate-ui/icons/hugeicons/check";
+import { PlusSign as AnimatedPlusSignIcon } from "./animate-ui/icons/hugeicons/plus-sign";
 import Activity01Icon from "@hugeicons/core-free-icons/Activity01Icon";
 import Alert01Icon from "@hugeicons/core-free-icons/Alert01Icon";
 import AlertCircleIcon from "@hugeicons/core-free-icons/AlertCircleIcon";
@@ -155,7 +172,7 @@ export type { QueIconPolicyName as QueIconName } from "../lib/icon-policy";
 
 /** Pinned identity contract version — bumped when the family or scale changes. */
 export const ICON_FAMILY = "hugeicons-stroke-rounded" as const;
-export const ICON_ADAPTER_VERSION = "2.4.0" as const;
+export const ICON_ADAPTER_VERSION = "2.5.0" as const;
 
 /** The sanctioned stroke-width band. No stroke may fall outside it. */
 const ICON_STROKE_MIN = 1.8 as const;
@@ -296,6 +313,36 @@ const GLYPH_MAP: Record<QueIconName, IconSvgElement> = {
   link: Link01Icon,
 };
 
+/**
+ * Props the adapter passes to a vendored animated icon. Narrow on purpose:
+ * the adapter only ever drives size, colour, stroke, and the three
+ * sanctioned triggers — never loop, delay, or view triggers.
+ */
+export interface QueAnimatedIconProps {
+  size?: number;
+  color?: string;
+  strokeWidth?: number | string;
+  className?: string;
+  /** Boolean triggers only: the adapter never names an animation. */
+  animate?: boolean;
+  animateOnHover?: boolean;
+  animateOnTap?: boolean;
+}
+
+/**
+ * The role → animated-component table (adapter v2.5.0). The closed set is
+ * owned by `src/lib/icon-policy.ts` (`QUE_ANIMATED_ICONS` — name, registry
+ * slug, shipped glyph, verification basis); this map is the component side
+ * of the same decision, and the audit test asserts the two agree. A role
+ * absent here renders its static GLYPH_MAP glyph and ignores trigger
+ * props — there is no fallback animated family and no second drawing.
+ */
+const ANIMATED_MAP: Partial<Record<QueIconName, ComponentType<QueAnimatedIconProps>>> = {
+  "calendar-plus": AnimatedCalendarPlusIcon,
+  check: AnimatedCheckIcon,
+  plus: AnimatedPlusSignIcon,
+};
+
 // ---------------------------------- scale -----------------------------------
 
 /**
@@ -323,6 +370,26 @@ export interface QueIconProps {
   label?: string;
   /** Color override — defaults to currentColor so text tokens rule. */
   color?: string;
+  /**
+   * State-driven animation for a role with an animated variant: plays
+   * while true. Used only for genuine state changes — e.g. the check
+   * draws when a booking is confirmed. When undefined the icon inherits
+   * its parent `<QueIconTrigger>`'s triggers, or stays static. Roles
+   * without an animated variant ignore all three trigger props and
+   * render their static glyph.
+   */
+  animate?: boolean;
+  /**
+   * Animate while the pointer is over the icon. Prefer
+   * `<QueIconTrigger>` at the control (nav link, button) so hovering
+   * the whole control animates the icon; this prop is the icon-level
+   * form for icon-only controls. Never pass `false` explicitly — false
+   * counts as "provided" to the animation core and would detach the
+   * icon from a parent trigger. Omit it instead.
+   */
+  animateOnHover?: boolean;
+  /** Animate while pressed — the touch form of `animateOnHover`. */
+  animateOnTap?: boolean;
   /**
    * Escape hatch for status-driven sizing (e.g. 32px panel icons). Values
    * below 12 or above 48 are rejected; the product scale stays 16–24.
@@ -354,6 +421,12 @@ const ICON_SIZE_MAX = 48;
  *
  * Icon-only control usage (requires label):
  *   <QueIcon name="close" size={16} label="Dismiss dialog" />
+ *
+ * Animated usage (roles in `QUE_ANIMATED_ICONS` only):
+ *   <QueIconTrigger animateOnHover animateOnTap>
+ *     <button type="button"><QueIcon name="plus" size={16} /> Add</button>
+ *   </QueIconTrigger>
+ *   <QueIcon name="check" size={16} animate />
  */
 export function QueIcon({
   name,
@@ -361,6 +434,9 @@ export function QueIcon({
   className,
   label,
   color = "currentColor",
+  animate,
+  animateOnHover,
+  animateOnTap,
 }: QueIconProps) {
   if (size < ICON_SIZE_MIN || size > ICON_SIZE_MAX) {
     console.error(
@@ -377,6 +453,53 @@ export function QueIcon({
     flexShrink: 0,
     lineHeight: 0,
   };
+
+  // Animated variant (adapter v2.5.0): the same glyph, animated. The
+  // vendored component's default stroke (2) is overridden with the
+  // adapter's size-derived stroke, and only the trigger props the caller
+  // actually set are forwarded — an explicit `false` would detach the
+  // icon from a parent `<QueIconTrigger>`, so unset props stay unset.
+  // The wrapper span is identical to the static path (same data hooks,
+  // same decorative/labelled contract) so hover-colour rules and tests
+  // treat animated and static icons alike. `data-que-icon-animated`
+  // marks the animated renders for inspection.
+  const Animated = ANIMATED_MAP[name];
+  if (Animated) {
+    const triggerProps = {
+      ...(animate !== undefined ? { animate } : {}),
+      ...(animateOnHover !== undefined ? { animateOnHover } : {}),
+      ...(animateOnTap !== undefined ? { animateOnTap } : {}),
+    };
+    const animatedNode = (
+      <Animated size={size} color={color} strokeWidth={stroke} {...triggerProps} />
+    );
+    if (label) {
+      return (
+        <span
+          className={className}
+          role="img"
+          aria-label={label}
+          style={box}
+          data-que-icon={name}
+          data-que-icon-labeled
+          data-que-icon-animated
+        >
+          {animatedNode}
+        </span>
+      );
+    }
+    return (
+      <span
+        className={className}
+        aria-hidden="true"
+        style={box}
+        data-que-icon={name}
+        data-que-icon-animated
+      >
+        {animatedNode}
+      </span>
+    );
+  }
 
   // Static map: the glyph is present on first render, server and client
   // alike, for every name in the closed set. There is no loading state.
@@ -429,6 +552,45 @@ export function QueIcon({
     <span className={className} aria-hidden="true" style={box} data-que-icon={name}>
       <HugeiconsIcon icon={glyph} size={size} color={color} strokeWidth={stroke} />
     </span>
+  );
+}
+
+/**
+ * `<QueIconTrigger>` — parent-owned animation triggers for one control.
+ *
+ * Wrap exactly one control (a nav link, a button) so hovering or pressing
+ * the WHOLE control animates the animated `<QueIcon>`s inside it. The
+ * triggers merge onto the child element (`asChild`), so the control's
+ * layout, navigation, and handlers are untouched — only pointer
+ * enter/leave/down/up are observed. Animated icons with no trigger props
+ * of their own inherit these triggers from context; static icons are
+ * unaffected; an icon with its own explicit trigger props keeps them.
+ *
+ * Only hover and tap are offered here, both on by default. There is no
+ * loop and no view trigger to pass: a looping status icon would read as
+ * an unread alert, and ambient animation is out of the workspace
+ * contract. Reduced motion is respected by the animation core.
+ *
+ *   <QueIconTrigger animateOnHover animateOnTap>
+ *     <Link to="/dashboard/bookings"><QueIcon name="plus" size={16} /> Bookings</Link>
+ *   </QueIconTrigger>
+ */
+export function QueIconTrigger({
+  children,
+  animateOnHover = true,
+  animateOnTap = true,
+}: {
+  /** Exactly one control element (a link, a button, an anchor). */
+  children: ReactElement;
+  /** Animate while the pointer is over the control (ignored on touch). */
+  animateOnHover?: boolean;
+  /** Animate while the control is pressed. */
+  animateOnTap?: boolean;
+}) {
+  return (
+    <AnimateIcon asChild animateOnHover={animateOnHover} animateOnTap={animateOnTap}>
+      {children}
+    </AnimateIcon>
   );
 }
 
