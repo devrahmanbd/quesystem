@@ -562,9 +562,7 @@ function emptyStaffScheduleFeed(
 }
 
 /**
- * Staff Today schedule: the caller's own lane only — own bookings, own
- * working hours, own free intervals — rendered identity-free (no customer
- * names ride the wire). Optional `day` input (YYYY-MM-DD in the company
+ * Staff Today schedule with customer identity limited to the viewer’s assignments. Optional `day` input (YYYY-MM-DD in the company
  * timezone) selects the viewed day; without it the schedule renders the
  * company's today. Unlinked staff get the governed empty feed with
  * partial: true, never a 500.
@@ -611,18 +609,19 @@ export const getStaffTodaySchedule = createServerFn({ method: "GET" })
         async () => {
           const { data: staff, error } = await context.supabase
             .from("staff_members")
-            .select("id, company:companies(id, name, slug, timezone)")
+            .select("id, company_id")
             .eq("user_id", userId)
             .maybeSingle();
           if (error) throw error;
           if (!staff) return null;
           staffId = String(staff.id ?? "");
-          const company = staff.company as {
-            id?: string | null;
-            name?: string | null;
-            slug?: string | null;
-            timezone?: string | null;
-          } | null;
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: company, error: companyError } = await supabaseAdmin
+            .from("companies")
+            .select("id, name, slug, timezone")
+            .eq("id", staff.company_id)
+            .maybeSingle();
+          if (companyError) throw companyError;
           companyId = typeof company?.id === "string" ? company.id : null;
           companyName = typeof company?.name === "string" ? company.name : null;
           companySlug = typeof company?.slug === "string" ? company.slug : null;
@@ -658,13 +657,13 @@ export const getStaffTodaySchedule = createServerFn({ method: "GET" })
       return emptyStaffScheduleFeed(companyTimezone, viewedDay);
     }
 
-    return composeTodaySchedule(context.supabase, {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return composeTodaySchedule(supabaseAdmin, {
       companyId: companyId as string,
       companyName,
       companySlug,
       companyTimezone,
       viewedDay,
-      staffIds: [staffId as string],
       // D7: the blanket stays off — the per-row rule (viewerStaffId)
       // carries the viewer's own appointment names and masks the rest.
       includeCustomerNames: false,

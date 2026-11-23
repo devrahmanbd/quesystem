@@ -63,7 +63,8 @@ import {
   UserPlus,
 } from "@/components/icons";
 import { LiveWorkline } from "@/components/live-workline";
-import { AppointmentDetailDrawer } from "@/components/decision-deck";
+import { formatCompanyDay } from "@/lib/decision-deck";
+import { DateNav, AppointmentDetailDrawer } from "@/components/decision-deck";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { DecisionRunSheetRow } from "@/lib/decision-deck";
 import {
@@ -434,7 +435,8 @@ export function StaffFlowView() {
   const getSchedule = useServerFn(getStaffTodaySchedule);
   const queryClient = useQueryClient();
   const { observeFailure } = useWorkspaceHealth();
-  const [selectedRow, setSelectedRow] = useState<FlowQueueRow | null>(null);
+  const [selectedRow, setSelectedRow] = useState<DecisionRunSheetRow | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedReleasedGroup, setSelectedReleasedGroup] = useState<ScheduleBlock | null>(null);
   const { has: hasPermission, loading: permissionsLoading } = usePermissions();
   // The drawer cancel gate mirrors the bookings page and the owner deck:
@@ -451,20 +453,15 @@ export function StaffFlowView() {
     retry: 1,
   });
 
-  // The staff member's own day as one time-based lane — the schedule
-  // beside the Workline, replacing the queue list (the FlowQueue
-  // component below is kept for its contract tests and step-6 cleanup).
-  // Today only: the staff home is the current shift, with no day
-  // navigation. Rows arrive identity-free; the drawer shows the same
-  // detail with only the actions the staff role permits.
+  // The company schedule delivers customer names only for the viewer’s assignments.
   const {
     data: schedule,
     error: scheduleError,
     isLoading: scheduleLoading,
     refetch: refetchSchedule,
   } = useQuery({
-    queryKey: [STAFF_SCHEDULE_QUERY_KEY],
-    queryFn: () => getSchedule({ data: {} }),
+    queryKey: [STAFF_SCHEDULE_QUERY_KEY, selectedDay],
+    queryFn: () => getSchedule({ data: { day: selectedDay ?? undefined } }),
     staleTime: FLOW_VIEW_REFRESH_MIN_INTERVAL_MS,
     refetchInterval: FLOW_VIEW_REFRESH_MIN_INTERVAL_MS * 2,
     retry: 1,
@@ -472,7 +469,7 @@ export function StaffFlowView() {
   const openScheduleBlock = (block: ScheduleBlock) => {
     // An aggregated released slot opens the group drill-down, not a
     // booking detail: the synthetic group id is not a booking.
-    if (block.releasedGroup) {
+    if (block.isReleased) {
       setSelectedReleasedGroup(block);
       setSelectedRow(null);
       return;
@@ -482,7 +479,8 @@ export function StaffFlowView() {
       id: block.id,
       // D7: the schedule feed carries the name only for the viewer's own
       // appointments; anything else falls back to the neutral label.
-      customerLabel: block.customerName ?? "Customer booking",
+      customerName: block.customerName,
+      staffDisplayName: block.staffDisplayName,
       scheduledAt: block.startIso,
       status: block.status,
       operationVersion: block.operationVersion,
@@ -518,7 +516,7 @@ export function StaffFlowView() {
     if (!next) return;
     const match = data.queue.find((row) => row.id === next.id);
     setSelectedRow(
-      match ?? {
+      flowRowToDeckRow(match ?? {
         id: next.id,
         customerLabel: "Customer booking" as const,
         scheduledAt: next.scheduledAt,
@@ -526,7 +524,7 @@ export function StaffFlowView() {
         operationVersion: null,
         serviceName: next.serviceName,
         durationMinutes: next.durationMinutes,
-      },
+      }, data.staffLabel),
     );
   };
 
@@ -537,7 +535,13 @@ export function StaffFlowView() {
           {data.staffLabel ?? "Your shift"}
           {data.companyLabel ? ` · ${data.companyLabel}` : ""}
         </p>
-        <h1 className="workspace-display">Today</h1>
+        <h1 className="workspace-display">{schedule && !schedule.isToday ? "Day schedule" : "Today"}</h1>
+        {schedule && (
+          <div className="staff-schedule-date">
+            <time dateTime={schedule.viewedDay}>{formatCompanyDay(schedule.companyTimezone, schedule.viewedDay)}</time>
+            <DateNav viewedDay={schedule.viewedDay} isToday={schedule.isToday} onSelect={setSelectedDay} />
+          </div>
+        )}
         <div className="flow-view-root__context-chips">
           <AvailabilityChip kind={data.availabilityKind} />
           {data.handoffDue && (
@@ -601,7 +605,7 @@ export function StaffFlowView() {
       )}
 
       <AppointmentDetailDrawer
-        row={selectedRow ? flowRowToDeckRow(selectedRow, data.staffLabel) : null}
+        row={selectedRow}
         releasedGroup={selectedReleasedGroup}
         companySlug={schedule?.companySlug ?? null}
         canCancel={canCancelDrawerBooking}

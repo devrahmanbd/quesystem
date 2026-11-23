@@ -305,7 +305,13 @@ export async function composeTodaySchedule(
   // 3. Failed reminders for the viewed day's bookings — the AT RISK source
   //    for message failure. Needs the booking ids first.
   let reminderFailures: { id: string; bookingId: string; channel: string; waveKey: string; error: string | null }[] = [];
-  const bookingIds = bookingRows.map((row) => String(asRecord(row).id ?? "")).filter(Boolean);
+  const canSeeCustomer = (record: Record<string, unknown>) =>
+    options.includeCustomerNames ||
+    (options.viewerStaffId != null && options.viewerStaffId === record.staff_id);
+  const bookingIds = bookingRows
+    .filter((row) => canSeeCustomer(asRecord(row)))
+    .map((row) => String(asRecord(row).id ?? ""))
+    .filter(Boolean);
   if (bookingIds.length > 0) {
     try {
       reminderFailures = await resilientWorkspaceCall(
@@ -532,7 +538,7 @@ export async function composeTodaySchedule(
         }),
         scheduledAt: asString(record.scheduled_at) ?? "",
         status: (asString(record.status) ?? "confirmed") as ScheduleBlock["status"],
-        operationVersion: asNumber(record.operation_version),
+        operationVersion: canSeeCustomer(record) ? asNumber(record.operation_version) : null,
         serviceName: asString(service.name),
         durationMinutes: asNumber(service.duration_minutes),
         staffDisplayName: asString(staff.display_name),
@@ -542,7 +548,7 @@ export async function composeTodaySchedule(
         bufferAfterMin: asNumber(service.buffer_after_min),
         confirmDeadline: asString(record.confirm_deadline),
         updatedAt: asString(record.updated_at),
-        cancelReason: asString(record.cancel_reason),
+        cancelReason: canSeeCustomer(record) ? asString(record.cancel_reason) : null,
         cancelledAt: asString(record.cancelled_at),
       },
       tz,

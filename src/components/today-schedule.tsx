@@ -166,10 +166,10 @@ function ScheduleBlockButton({
     >
       <span className="today-schedule__block-name">{name}</span>
       <span className="today-schedule__block-status">
-        {visibleStatus}
+        <span className="today-schedule__block-state">{visibleStatus}</span>
+        {detail && <span className="today-schedule__block-meta">{detail}</span>}
         <span className="today-schedule__block-time">{minutesToClock(block.startMinutes)}</span>
       </span>
-      {detail && <span className="today-schedule__block-meta">{detail}</span>}
     </button>
   );
 }
@@ -337,7 +337,7 @@ function LaneColumn({
           <>
             {tallEnough && (
               <span className="today-schedule__free-label">
-                Open{" "}
+                Available{" "}
                 <span className="today-schedule__mono">
                   {minutesToClock(interval.startMinutes)}–
                   {minutesToClock(interval.endMinutes)}

@@ -189,11 +189,23 @@ export const getBookingHistory = createServerFn({ method: "GET" })
     const userId = context.userId;
     const startedAt = Date.now();
 
-    const { data: booking, error: bookingError } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: ownedCompanies, error: ownerError }, { data: memberships, error: staffError }] =
+      await Promise.all([
+        context.supabase.from("companies").select("id").eq("owner_id", userId),
+        context.supabase.from("staff_members").select("id, company_id").eq("user_id", userId),
+      ]);
+    if (ownerError || staffError) throw ownerError ?? staffError;
+    const companies = [
+      ...(ownedCompanies ?? []).map((company) => company.id),
+      ...(memberships ?? []).map((membership) => membership.company_id),
+    ];
+    const { data: booking, error: bookingError } = companies.length ? await supabaseAdmin
       .from("bookings")
-      .select("id, company_id, status")
+      .select("id, company_id, staff_id, status")
       .eq("id", data.bookingId)
-      .maybeSingle();
+      .in("company_id", companies)
+      .maybeSingle() : { data: null, error: null };
     if (bookingError) throw bookingError;
     if (!booking) {
       throw new WorkspaceError({
@@ -236,20 +248,21 @@ export const getBookingHistory = createServerFn({ method: "GET" })
       });
     }
 
+    const mayReadReminders = Boolean(owned || staffRow?.id === booking.staff_id);
     const [{ data: events }, { data: reminders }, { data: company }] = await Promise.all([
-      context.supabase
+      supabaseAdmin
         .from("booking_lifecycle_events")
         .select("id, previous_status, next_status, previous_version, next_version, created_at, actor_id")
         .eq("booking_id", data.bookingId)
         .order("created_at", { ascending: true })
         .limit(20),
-      context.supabase
+      mayReadReminders ? supabaseAdmin
         .from("reminders")
         .select("id, channel, wave_key, status, scheduled_at, sent_at, error, provider")
         .eq("booking_id", data.bookingId)
         .order("scheduled_at", { ascending: true })
-        .limit(20),
-      context.supabase
+        .limit(20) : Promise.resolve({ data: [] }),
+      supabaseAdmin
         .from("companies")
         .select("owner_id")
         .eq("id", companyId)
@@ -261,7 +274,7 @@ export const getBookingHistory = createServerFn({ method: "GET" })
       .map((event) => String((event as Record<string, unknown>).actor_id ?? ""))
       .filter(Boolean);
     if (actorIds.length > 0) {
-      const { data: actors } = await context.supabase
+      const { data: actors } = await supabaseAdmin
         .from("staff_members")
         .select("user_id, display_name")
         .eq("company_id", companyId)
@@ -327,7 +340,7 @@ export const getBookingHistory = createServerFn({ method: "GET" })
         status: String(record.status ?? ""),
         scheduledAt: String(record.scheduled_at ?? ""),
         sentAt: typeof record.sent_at === "string" ? record.sent_at : null,
-        error: typeof record.error === "string" ? record.error : null,
+        error: null,
         provider: typeof record.provider === "string" ? record.provider : null,
       };
     });

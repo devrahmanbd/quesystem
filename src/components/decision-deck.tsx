@@ -67,7 +67,7 @@
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Children, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowRight,
@@ -152,7 +152,7 @@ if (!validateDecisionRefreshConfig({})) {
  * from the server payload, so navigation can never disagree with the data
  * about which day is on screen.
  */
-function DateNav({
+export function DateNav({
   viewedDay,
   isToday,
   onSelect,
@@ -171,6 +171,15 @@ function DateNav({
       >
         <ChevronLeft size={18} strokeWidth={1.9} aria-hidden="true" />
       </button>
+      <input
+        type="date"
+        aria-label="Jump to date"
+        className="today-date-nav__picker"
+        value={viewedDay}
+        onChange={(event) => {
+          if (event.currentTarget.value) onSelect(event.currentTarget.value);
+        }}
+      />
       {!isToday && (
         <button
           type="button"
@@ -577,7 +586,13 @@ function ReleasedSlotDrawer({
   onClose: () => void;
 }) {
   const group = block.releasedGroup;
-  if (!group) return null;
+  const releases = group?.releases ?? [{
+    id: block.id,
+    reference: block.reference,
+    customerName: block.customerName,
+    cancelledAt: block.cancelledAt,
+    cancelReason: block.cancelReason,
+  }];
   const companyWhen = companyTimezone
     ? formatCompanyWhen(block.startIso, companyTimezone)
     : null;
@@ -593,7 +608,7 @@ function ReleasedSlotDrawer({
     new Date(block.startIso),
   );
   const bookHref =
-    companySlug && block.staffId
+    companySlug && block.staffId && Date.parse(block.startIso) > Date.now()
       ? `/u/${companySlug}/book?staff=${block.staffId}&date=${viewedDay}&slot=${encodeURIComponent(block.startIso)}`
       : null;
   return (
@@ -646,10 +661,10 @@ function ReleasedSlotDrawer({
           aria-label="Cancellations behind this slot"
         >
           <h3 className="workspace-appointment-drawer__history-title">
-            {group.count} cancellation{group.count === 1 ? "" : "s"}
+            {releases.length === 1 ? "Cancellation record" : `${releases.length} cancellation records`}
           </h3>
           <ul className="workspace-appointment-drawer__history-list">
-            {group.releases.map((entry) => {
+            {releases.map((entry) => {
               const cancelledWhen = entry.cancelledAt
                 ? companyTimezone
                   ? formatCompanyWhen(entry.cancelledAt, companyTimezone)
@@ -657,25 +672,21 @@ function ReleasedSlotDrawer({
                 : null;
               return (
                 <li key={entry.id}>
-                  <span className="workspace-appointment-drawer__history-time">
-                    {entry.reference}
-                  </span>{" "}
-                  {entry.customerName || "Customer booking"}
-                  {cancelledWhen ? ` · cancelled ${cancelledWhen.day} at ${cancelledWhen.time}` : ""}
-                  {entry.cancelReason ? (
-                    <>
-                      <br />
-                      <span className="text-[var(--que-ink-muted)]">
-                        Reason: {entry.cancelReason}
-                      </span>
-                    </>
-                  ) : null}
+                  <CancellationRecord>
+                    <summary>{entry.customerName || "Customer booking"} · {entry.reference}</summary>
+                    {cancelledWhen && <p>Cancelled {cancelledWhen.day} at {cancelledWhen.time}</p>}
+                    {entry.cancelReason && <p>{entry.cancelReason}</p>}
+                    <DrawerHistory bookingId={entry.id} companyTimezone={companyTimezone} isLocalVisualFixture={false} />
+                  </CancellationRecord>
                 </li>
               );
             })}
           </ul>
         </section>
 
+        <p className="workspace-appointment-drawer__recovery">
+          {block.waitlistEligible ? "A matching request is on the waitlist." : "This time was released by a cancellation."}
+        </p>
         <div className="workspace-appointment-drawer__actions">
           {bookHref ? (
             <a href={bookHref} className="workspace-button workspace-button--secondary">
@@ -943,10 +954,8 @@ export function AppointmentDetailDrawer({
 
         <dl className="workspace-appointment-drawer__details">
           <div>
-            <dt>Time</dt>
-            <dd>
-              {when.day} at {when.time}
-            </dd>
+            <dt>Booking status</dt>
+            <dd><span className={statusTone}>{statusLabel}</span></dd>
           </div>
           <div>
             <dt>Service</dt>
@@ -959,12 +968,6 @@ export function AppointmentDetailDrawer({
           <div>
             <dt>Staff</dt>
             <dd>{row.staffDisplayName ?? "Not assigned"}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>
-              <span className={statusTone}>{statusLabel}</span>
-            </dd>
           </div>
         </dl>
 
@@ -1095,6 +1098,17 @@ export function AppointmentDetailDrawer({
  * A failed reminder shows as a failure with its recorded error, never as
  * delivered.
  */
+function CancellationRecord({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [summary, ...content] = Children.toArray(children);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+      {summary}
+      {open && content}
+    </details>
+  );
+}
+
 function DrawerHistory({
   bookingId,
   isLocalVisualFixture,
@@ -1156,7 +1170,7 @@ function DrawerHistory({
                 <span className="workspace-appointment-drawer__history-time">
                   {when.day} {when.time}
                 </span>{" "}
-                {from} → {to} · v{event.previousVersion}→v{event.nextVersion} ·{" "}
+                {from ? `${from} → ${to}` : to} ·{" "}
                 {event.actorLabel}
               </li>
             );
@@ -1285,7 +1299,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
   const openScheduleBlock = (block: ScheduleBlock) => {
     // An aggregated released slot opens the group drill-down, not a
     // booking detail: the synthetic group id is not a booking.
-    if (block.releasedGroup) {
+    if (block.isReleased) {
       setSelectedReleasedGroup(block);
       setSelectedRow(null);
       return;
