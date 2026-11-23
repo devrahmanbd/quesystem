@@ -820,6 +820,19 @@
   letter-spacing: normal;
 }
 
+/* Workline segment labels ("Next", "At risk") — the base rule is the same
+   10px/700 caps as the eyebrow; the contract's tertiary floor is 12/500
+   sentence case. (The segment VALUE mixes times and words in one slot, so
+   it keeps its 13px read — see the build report's known tensions.) */
+.que-workspace .workspace-workline__label {
+  font-family: var(--que-font-body);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--que-ink-muted);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 .que-workspace .workspace-page-title {
   color: var(--que-ink);
   font-size: 1.875rem;

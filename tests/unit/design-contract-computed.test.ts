@@ -266,6 +266,20 @@ describe("design contract — type roles as authored", () => {
     expect(eyebrow!.body).not.toContain("text-transform: uppercase");
   });
 
+  it("workline segment labels read in sentence case at the 12px floor", () => {
+    // Same 10px/700 caps defect as the eyebrow, on the strip labels
+    // ("NEXT" / "AT RISK"). The copy is sentence case in code; only CSS
+    // upper-cases it.
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const label = parseRules(fixes).find((rule) =>
+      rule.selector.includes(".workspace-workline__label"),
+    );
+    expect(label).toBeDefined();
+    expect(label!.body).toContain("0.75rem");
+    expect(label!.body).toContain("text-transform: none");
+    expect(label!.body).not.toContain("text-transform: uppercase");
+  });
+
   it("the workline Next time uses the shared 24-hour company clock", () => {
     // The retired local formatter rendered viewer-local 12-hour ("3:00 PM")
     // on the staff NEXT chip while every other workspace time reads 24-hour
