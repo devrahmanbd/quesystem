@@ -450,7 +450,7 @@ test.describe.serial("design contract — computed styles", () => {
     await expect(menuButton).toBeVisible();
     await menuButton.hover();
     await page.waitForTimeout(300);
-    expect(await iconColor(menuButton.locator(".workspace-menu-button__chevron [data-que-icon]"))).toBe(
+    expect(await iconColor(menuButton.locator('[data-que-icon="chevron-down"]'))).toBe(
       ENERGY,
     );
     expect(await iconColor(menuButton.locator(".workspace-menu-button__avatar [data-que-icon]"))).toBe(

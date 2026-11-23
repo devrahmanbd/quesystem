@@ -4078,12 +4078,12 @@ button.today-workline__event:focus-visible {
 }
 
 /* Shift only, no wash: the account menu button keeps its surface-muted
- * hover and its action-tinted avatar; only its chevron shifts. The rail
- * toggle is the same — its icon shifts, its surface does not change. */
-.que-workspace .workspace-menu-button:hover .workspace-menu-button__chevron [data-que-icon],
-.que-workspace .workspace-menu-button:focus-visible .workspace-menu-button__chevron [data-que-icon],
-.que-workspace .workspace-rail-toggle:hover [data-que-icon],
-.que-workspace .workspace-rail-toggle:focus-visible [data-que-icon] {
+ * hover and its action-tinted avatar; only its chevron shifts. The
+ * chevron renders directly inside the button (no wrapper span), so the
+ * rule targets its data hook, not a __chevron class — the avatar's user
+ * icon is a different hook and stays action blue. */
+.que-workspace .workspace-menu-button:hover [data-que-icon="chevron-down"],
+.que-workspace .workspace-menu-button:focus-visible [data-que-icon="chevron-down"] {
   color: var(--que-energy);
 }
 
