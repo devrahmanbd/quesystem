@@ -113,7 +113,7 @@ function ScheduleBlockButton({
     rangeEnd,
   );
   const statusLabel = RUN_SHEET_STATUS_LABELS[block.status] ?? block.status;
-  const compact = (block.durationMinutes ?? 30) < 45;
+  const compact = block.endMinutes - block.startMinutes < 30;
   const isGroup = block.releasedGroup !== null && block.releasedGroup !== undefined;
   const groupCount = block.releasedGroup?.count ?? 0;
   const className = [
@@ -145,13 +145,16 @@ function ScheduleBlockButton({
     : showCustomerNames
       ? block.customerName || "Customer booking"
       : "Customer booking";
-  // The group status line leads with the count and the service: "Released"
-  // is already the block's name ("Released slot") and its dashed border,
-  // and the full "Released · N cancellations · Service" line measured 224px
-  // against a 177px lane at 1024px, truncating the service name (D5).
-  const statusLine = isGroup
+  const visibleStatus = block.isConflict
+    ? "Overlap"
+    : block.isReleased || isGroup
+      ? "Released"
+      : statusLabel;
+  const detail = isGroup
     ? `${groupCount} cancellations · ${block.serviceName ?? "Appointment"}`
-    : `${block.isReleased ? "Released" : statusLabel}${block.serviceName ? ` · ${block.serviceName}` : ""}${block.isConflict ? " · Overlap" : ""}${block.isReleased && block.waitlistEligible ? " · Waitlist waiting" : ""}`;
+    : [block.serviceName, block.isReleased && block.waitlistEligible ? "Waitlist waiting" : null]
+        .filter(Boolean)
+        .join(" · ");
   return (
     <button
       type="button"
@@ -160,11 +163,12 @@ function ScheduleBlockButton({
       onClick={() => onSelect(block)}
       aria-label={blockAriaLabel(block, showCustomerNames)}
     >
-      <span className="today-schedule__block-time">
-        {minutesToClock(block.startMinutes)}–{minutesToClock(block.endMinutes)}
-      </span>
       <span className="today-schedule__block-name">{name}</span>
-      <span className="today-schedule__block-meta">{statusLine}</span>
+      <span className="today-schedule__block-status">
+        {visibleStatus}
+        <span className="today-schedule__block-time">{minutesToClock(block.startMinutes)}</span>
+      </span>
+      {detail && <span className="today-schedule__block-meta">{detail}</span>}
     </button>
   );
 }
@@ -321,11 +325,9 @@ function LaneColumn({
           interval.startMinutes,
           timezone,
         );
-        // Open time is quiet inventory: the interval itself carries no
-        // border and no wash (see the stylesheet) — only a short label on
-        // intervals long enough to read, and the booking action on hover
-        // or focus. Short gaps stay unlabelled rather than shouting.
-        const tallEnough = interval.endMinutes - interval.startMinutes >= 60;
+        // Keep the label inside the actual interval. Smaller openings still
+        // expose their exact times through the accessible booking link.
+        const tallEnough = interval.endMinutes - interval.startMinutes >= 15;
         const bookHref =
           companySlug && slotIso
             ? `/u/${companySlug}/book?staff=${lane.staffId}&date=${viewedDay}&slot=${encodeURIComponent(slotIso)}`
@@ -575,7 +577,13 @@ export function TodaySchedule({
           ? ` ${laneCapacityNote(feed.lanes[0] as ScheduleLane)}`
           : ""}
       </p>
-      <div className="today-schedule__grid">
+      <div
+        className="today-schedule__grid"
+        style={{ "--today-staff-count": feed.lanes.length } as CSSProperties}
+        tabIndex={multiLane ? 0 : undefined}
+        role={multiLane ? "region" : undefined}
+        aria-label={multiLane ? "Staff schedule, scroll sideways for more staff" : undefined}
+      >
         {multiLane && (
           <div className="today-schedule__lane-heads" role="row">
             <span className="today-schedule__corner" aria-hidden="true" />
@@ -655,9 +663,9 @@ const WORKLINE_SECTIONS: {
   key: WorklineEvent["section"];
   heading: string;
 }[] = [
+  { key: "at-risk", heading: "Needs attention" },
   { key: "now", heading: "In progress" },
   { key: "next", heading: "Coming up" },
-  { key: "at-risk", heading: "Needs attention" },
 ];
 
 export function Workline({
@@ -669,19 +677,21 @@ export function Workline({
 }) {
   if (events.length === 0) {
     return (
-      <section className="today-workline" aria-label="Workline">
+      <section id="today-workline" className="today-workline" aria-labelledby="today-workline-heading">
+        <h2 id="today-workline-heading" className="today-workline__heading">Workline</h2>
         <p className="today-workline__empty">Nothing needs attention right now.</p>
       </section>
     );
   }
   return (
-    <section className="today-workline" aria-label="Workline">
+    <section id="today-workline" className="today-workline" aria-labelledby="today-workline-heading">
+      <h2 id="today-workline-heading" className="today-workline__heading">Workline</h2>
       {WORKLINE_SECTIONS.map((section) => {
         const items = events.filter((event) => event.section === section.key);
         if (items.length === 0) return null;
         return (
           <div key={section.key} className="today-workline__section">
-            <h2 className="today-workline__heading">{section.heading}</h2>
+            <h3 className="today-workline__group-heading">{section.heading}</h3>
             <ul className="today-workline__list">
               {items.map((event) => {
                 const body = (

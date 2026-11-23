@@ -531,7 +531,7 @@ export function StaffFlowView() {
   };
 
   return (
-    <section className="flow-view-root" aria-busy={false}>
+    <section className="flow-view-root today-workspace" aria-busy={false}>
       <header className="workspace-deck__heading">
         <p className="workspace-eyebrow">
           {data.staffLabel ?? "Your shift"}
@@ -567,6 +567,9 @@ export function StaffFlowView() {
       </div>
 
       <div className="today-grid">
+        {!!schedule?.workline.length && (
+          <a className="today-workline-jump" href="#today-workline">View Workline</a>
+        )}
         <TodaySchedule
           feed={schedule}
           isLoading={scheduleLoading}

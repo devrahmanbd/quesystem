@@ -2464,35 +2464,6 @@
   color: var(--que-ink);
 }
 
-/* --- Today grid: schedule dominant (~65-70%), attention beside it
- * (~30-35%). Tablet keeps two columns with a narrower attention column;
- * mobile is a single column with Needs attention first. --- */
-.que-workspace .today-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-@media (max-width: 1199px) {
-  .que-workspace .today-grid {
-    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 767px) {
-  .que-workspace .today-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Below 768px attention comes first: the Workline is the live
-   * attention surface in both grids (the legacy .today-attention
-   * panel is never a grid child), so it takes order -1. */
-  .que-workspace .today-grid > .today-workline {
-    order: -1;
-  }
-}
-
 /* --- Needs attention: a quiet queue panel, same panel language as
  * the schedule (card surface, hairline border, no shadow). Items are
  * separated by hairlines; each item states what happened and one next
@@ -4112,4 +4083,316 @@ button.today-workline__event:focus-visible {
 .workspace-toast-check {
   display: inline-flex;
   color: var(--que-completion);
+}
+
+/* Today: one continuous calendar, with a supporting list of work. */
+.que-workspace .today-workspace .today-grid {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 23%);
+  gap: clamp(1.25rem, 2vw, 2rem);
+}
+
+.que-workspace .today-workspace .today-header {
+  padding-block: 0 0.75rem;
+  border-bottom: 1px solid var(--que-hairline);
+  margin-bottom: 0.625rem;
+}
+
+.que-workspace .today-workspace .today-header h1 {
+  font-weight: 700;
+}
+
+.que-workspace .today-workspace .today-date-nav {
+  gap: 0;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+}
+
+.que-workspace .today-workspace :is(.today-date-nav__button, .today-date-nav__today) {
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+}
+
+.que-workspace .today-workspace :is(.today-date-nav__button, .today-date-nav__today):hover {
+  background: var(--que-surface-muted);
+}
+
+.que-workspace .today-workspace .today-header__actions .workspace-button--primary {
+  /* Preserve the action hue with enough contrast for the Manrope label. */
+  background: color-mix(in srgb, var(--que-action) 94%, var(--que-ink));
+  border-color: transparent;
+  border-radius: 0.5rem;
+  box-shadow: none;
+}
+
+.que-workspace .today-workspace .today-header__actions .workspace-button--primary:hover {
+  background: color-mix(in srgb, var(--que-action) 86%, var(--que-ink));
+}
+
+.today-workspace .today-workline-jump {
+  display: none;
+}
+
+.today-workspace .today-schedule__grid {
+  --today-axis-width: 3.5rem;
+  --today-lane-width: 11.5rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+
+.today-workspace :is(.today-schedule__lane-heads, .today-schedule__body) {
+  min-inline-size: calc(var(--today-axis-width) + var(--today-staff-count) * var(--today-lane-width));
+}
+
+.today-workspace .today-schedule__lane-heads {
+  display: grid;
+  grid-template-columns: var(--today-axis-width);
+}
+
+.today-workspace .today-schedule__body {
+  grid-template-columns: var(--today-axis-width) minmax(0, 1fr);
+}
+
+.today-workspace :is(.today-schedule__axis, .today-schedule__corner) {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  border-inline-end: 1px solid var(--que-hairline);
+  background: var(--que-surface-opaque);
+}
+
+.today-workspace .today-schedule__corner {
+  background: var(--que-surface-muted);
+}
+
+.today-workspace .today-schedule__lane-heads .today-schedule__lane-head {
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--que-hairline);
+  padding: 0.75rem;
+}
+
+.today-workspace .today-schedule__lanes {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.today-workspace .today-schedule__lane-wrap {
+  border: 0;
+  border-inline-end: 1px solid var(--que-hairline);
+}
+
+.today-workspace .today-schedule__lane-head-inline {
+  display: none;
+}
+
+.today-workspace .today-schedule__block {
+  min-height: 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-inline-start: 3px solid var(--que-border-strong);
+  border-radius: 0.25rem;
+  background: var(--que-surface-muted);
+  color: var(--que-ink);
+  gap: 0;
+  box-shadow: none;
+}
+
+.today-workspace .today-schedule__block:hover {
+  background: var(--que-action-soft);
+}
+
+.today-workspace .today-schedule__block--pending {
+  border-inline-start-color: var(--que-risk);
+}
+
+.today-workspace .today-schedule__block--confirmed {
+  border-inline-start-color: var(--que-completion);
+}
+
+.today-workspace .today-schedule__block--released {
+  background: var(--que-surface-opaque);
+  border-inline-start-color: var(--que-live);
+  outline: 1px solid var(--que-hairline);
+  outline-offset: -1px;
+}
+
+.today-workspace .today-schedule__block--conflict {
+  border-inline-start-color: var(--que-attention);
+}
+
+.today-workspace .today-schedule__block--past {
+  opacity: 1;
+}
+
+.today-workspace .today-schedule__block:focus-visible {
+  outline: 2px solid var(--que-focus);
+  outline-offset: -2px;
+}
+
+.today-workspace :is(.today-schedule__block-name, .today-schedule__block-meta) {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.today-workspace .today-schedule__block-name {
+  line-height: 1.15;
+}
+
+.today-workspace .today-schedule__block-status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.375rem;
+  color: var(--que-ink);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.today-workspace .today-schedule__block-time {
+  color: var(--que-ink-muted);
+}
+
+.today-workspace .today-schedule__block-meta {
+  line-height: 1.15;
+}
+
+.today-workspace .today-schedule__block--compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding-block: 0;
+}
+
+.today-workspace .today-schedule__block--compact .today-schedule__block-status {
+  flex: 0 0 auto;
+}
+
+.today-workspace .today-schedule__block--compact :is(.today-schedule__block-time, .today-schedule__block-meta) {
+  display: none;
+}
+
+.today-workspace .today-schedule__free {
+  padding-block: 0.125rem;
+  border-inline-start: 2px solid var(--que-hairline);
+  border-radius: 0.25rem;
+}
+
+.today-workspace .today-schedule__free-label {
+  color: var(--que-ink-muted);
+  white-space: nowrap;
+}
+
+.today-workspace .today-workline {
+  gap: 0.875rem;
+  border-inline-start: 1px solid var(--que-hairline);
+  padding-inline-start: 1rem;
+  scroll-margin-top: 5rem;
+}
+
+.today-workspace .today-workline__heading {
+  margin: 0 0 0.25rem;
+}
+
+.today-workspace .today-workline__group-heading {
+  margin: 0 0 0.25rem;
+  font: 600 0.875rem/1.35 var(--que-font-body);
+  color: var(--que-ink-muted);
+}
+
+.today-workspace .today-workline__list {
+  gap: 0;
+}
+
+.today-workspace .today-workline__event {
+  padding: 0.625rem 0.375rem;
+  border: 0;
+  border-block-start: 1px solid var(--que-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.today-workspace button.today-workline__event:hover {
+  border-block-start-color: var(--que-hairline);
+  background: var(--que-surface-muted);
+}
+
+.today-workspace .today-workline__event--high .today-workline__title {
+  border-inline-start: 2px solid var(--que-attention);
+  padding-inline-start: 0.375rem;
+}
+
+/* Today opens with a neutral shell; active navigation carries the blue cue. */
+.que-workspace:has(.today-workspace) .workspace-topbar {
+  background: var(--que-surface-opaque);
+  box-shadow: none;
+  border-block-end: 1px solid var(--que-hairline);
+}
+
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__route-icon {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__route {
+  font: 500 0.875rem/1.35 var(--que-font-body);
+}
+
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__route[aria-current="page"] {
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .que-workspace .today-workspace .today-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+
+  .que-workspace .today-workspace .today-grid > .today-workline {
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--que-hairline);
+    padding: 0.875rem 0 0;
+  }
+
+  .today-workspace .today-grid > .today-schedule {
+    grid-area: 1 / 1;
+  }
+
+  .today-workspace .today-workline-jump {
+    display: block;
+    grid-area: 1 / 1;
+    z-index: 1;
+    justify-self: end;
+    align-self: start;
+    color: var(--que-ink);
+    font: 600 0.875rem/1.5 var(--que-font-body);
+    text-underline-offset: 0.2em;
+  }
+}
+
+@media (max-width: 767px) {
+  .que-workspace .today-workspace .today-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .que-workspace .today-workspace .today-summary-line {
+    margin-bottom: 0.875rem;
+  }
+
+  .que-workspace .today-workspace .today-header__actions {
+    justify-content: space-between;
+  }
+
+  .today-workspace .today-schedule__grid {
+    --today-lane-width: 12rem;
+  }
 }

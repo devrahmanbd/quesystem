@@ -1423,25 +1423,16 @@ describe("step 2 today composition", () => {
     expect(summaryBlock).not.toContain('" · "');
   });
 
-  it("the grid puts the schedule first at ~65-70% with attention beside it", () => {
+  it("gives the schedule priority at wide and narrow widths", () => {
     const css = read("src/styles/dashboard-fixes.css");
-    const start = css.indexOf(".que-workspace .today-grid {");
-    expect(start).toBeGreaterThan(-1);
-    const rule = css.slice(start, css.indexOf("}", start));
-    expect(rule).toContain("display: grid");
-    expect(rule).toContain("grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)");
-    expect(rule).toContain("align-items: start");
-    // Mobile is a single column with Needs attention first (D1): the
-    // Workline — the live attention surface in both grids — takes
-    // order -1. The old selector targeted .today-attention, which is
-    // never a grid child, so attention silently stayed below the schedule.
-    const mobile = css.indexOf("@media (max-width: 767px)", start);
-    expect(mobile).toBeGreaterThan(-1);
-    const mobileBlock = css.slice(mobile, mobile + 600);
-    expect(mobileBlock).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(mobileBlock).toContain(".today-grid > .today-workline");
-    expect(mobileBlock).toContain("order: -1");
-    expect(mobileBlock).not.toContain(".today-grid > .today-attention");
+    expect(css).toContain("grid-template-columns: minmax(0, 1fr) minmax(14rem, 23%)");
+    const mobile = css.slice(css.lastIndexOf("@media (max-width: 1100px)"));
+    expect(mobile).toContain("grid-template-columns: minmax(0, 1fr)");
+    expect(mobile).not.toContain("order: -1");
+    const component = read("src/components/decision-deck.tsx");
+    const grid = component.slice(component.indexOf('<div className="today-grid">'));
+    expect(grid.indexOf("<TodaySchedule")).toBeLessThan(grid.indexOf("<Workline"));
+    expect(grid).toContain('href="#today-workline"');
   });
 
   it("the empty-day next booking and the grouped status line read as complete, fitting copy (D3/D5)", () => {
