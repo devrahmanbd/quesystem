@@ -1308,7 +1308,6 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
       .find((candidate) => candidate.id === bookingId);
     if (block) openScheduleBlock(block);
   };
-  const workspaceName = deck?.companyName || companyName || "Your workspace";
   const headerDate = deck ? formatCompanyDay(deck.companyTimezone, deck.viewedDay) : null;
 
   // Contract sanity at module use: the forbidden metric list pins the
@@ -1330,13 +1329,13 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     (!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed;
 
   return (
-    <div className="workspace-deck-root">
+    <div className="workspace-deck-root today-workspace">
       <header className="ws-page-header today-header">
         <div className="today-header__title">
           <h1>Today</h1>
           {headerDate && (
             <p className="ws-page-header__date">
-              {headerDate} · {workspaceName}
+              {headerDate}
             </p>
           )}
         </div>
@@ -1420,6 +1419,9 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
           time-based schedule beside the Workline instead. */}
       {!isLoading && (
         <div className="today-grid">
+          {!!schedule?.workline.length && (
+            <a className="today-workline-jump" href="#today-workline">View Workline</a>
+          )}
           <TodaySchedule
             feed={schedule}
             isLoading={scheduleLoading}
