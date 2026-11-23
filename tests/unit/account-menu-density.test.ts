@@ -43,7 +43,7 @@ describe("account menu workspace-view density control is spaced", () => {
     expect(buttonBlock).toBeDefined();
     const buttonBody = buttonBlock.split("}")[0];
     expect(buttonBody).toContain("padding: 0.375rem 0.75rem;");
-    expect(buttonBody).toContain("border: 1px solid var(--ws-border);");
+    expect(buttonBody).toContain("border: 1px solid var(--que-hairline);");
     expect(buttonBody).toContain("border-radius: 0.5rem;");
   });
 
@@ -51,14 +51,14 @@ describe("account menu workspace-view density control is spaced", () => {
     const block = css.split(".workspace-account-menu__preference {")[1];
     expect(block).toBeDefined();
     const body = block.split("}")[0];
-    expect(body).toContain("border-top: 1px solid var(--ws-border);");
+    expect(body).toContain("border-top: 1px solid var(--que-hairline);");
     expect(body).toContain("gap: 0.375rem;");
   });
 
   it("shows which density is selected", () => {
     expect(css).toContain(".workspace-density-control button.is-selected {");
     const block = css.split(".workspace-density-control button.is-selected {")[1];
-    expect(block.split("}")[0]).toContain("background: var(--ws-action-soft);");
+    expect(block.split("}")[0]).toContain("background: var(--que-action-soft);");
   });
 });
 

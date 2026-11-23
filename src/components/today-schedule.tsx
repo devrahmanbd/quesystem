@@ -24,7 +24,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, RefreshCw } from "@/components/icons";
-import { RUN_SHEET_STATUS_LABELS, companyLocalDateString, formatCompanyDay } from "@/lib/decision-deck";
+import { RUN_SHEET_STATUS_LABELS, businessTimezoneSentence, companyLocalDateString, formatCompanyDay } from "@/lib/decision-deck";
 import {
   SCHEDULE_HOUR_PX,
   companyMinutesToIso,
@@ -399,7 +399,7 @@ function ScheduleErrorSurface({ onRetry }: { onRetry: () => void }) {
   return (
     <section className="today-schedule today-schedule--error" role="alert">
       <div className="workspace-deck workspace-deck--error">
-        <CircleAlert size={20} strokeWidth={1.8} aria-hidden="true" />
+        <CircleAlert size={18} strokeWidth={1.8} aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-[var(--que-ink)]">Couldn't load the schedule</p>
           <p className="text-sm text-[var(--que-ink-muted)]">
@@ -411,7 +411,7 @@ function ScheduleErrorSurface({ onRetry }: { onRetry: () => void }) {
           onClick={onRetry}
           className="workspace-button workspace-button--secondary whitespace-nowrap"
         >
-          <RefreshCw size={15} strokeWidth={2} aria-hidden="true" />
+          <RefreshCw size={15} strokeWidth={1.9} aria-hidden="true" />
           Try again
         </button>
       </div>
@@ -566,7 +566,8 @@ export function TodaySchedule({
   return (
     <section className="today-schedule" aria-label="Schedule">
       <p className="today-schedule__caption">
-        All times are shown in the business&rsquo;s local time.
+        {businessTimezoneSentence(feed.companyTimezone) ??
+          "All times are shown in the business's local time."}
         {feed.capacityPartial ? " Some capacity could not be checked." : ""}
         {feed.isPastDay ? " This day has passed — open times no longer apply." : ""}
         {!multiLane && feed.lanes.length === 1 && laneCapacityNote(feed.lanes[0])

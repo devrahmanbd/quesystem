@@ -15,7 +15,7 @@ const styles = readFileSync("src/styles.css", "utf8");
 describe("Phase 2 Signal Atlas design contract", () => {
   it("binds the contract to the existing brand and typography versions", () => {
     expect(PHASE_2_DESIGN_CONTRACT.brandVersion).toBe("2.1.0");
-    expect(PHASE_2_DESIGN_CONTRACT.typographyVersion).toBe("2.2.0");
+    expect(PHASE_2_DESIGN_CONTRACT.typographyVersion).toBe("2.3.0");
     expect(PHASE_2_DESIGN_CONTRACT.surfaces).toEqual(["public", "workspace", "customer", "auth"]);
   });
 

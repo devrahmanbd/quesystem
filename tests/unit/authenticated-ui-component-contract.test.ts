@@ -40,9 +40,11 @@ describe("authenticated Signal Atlas component contract", () => {
     const styles = read("src/styles.css");
 
     expect(bookings).toContain("workspace-booking-attention");
-    expect(bookings).toContain("Awaiting confirmation");
-    expect(bookings).toContain("Confirmed today");
-    expect(bookings).toContain("No-shows to review");
+    // Workspace Design contract: the KPI strip is gone; the three queue
+    // sets survive as a plain summary line in sentence form.
+    expect(bookings).toContain("awaiting confirmation");
+    expect(bookings).toContain("confirmed today");
+    expect(bookings).toContain("no-shows to review");
     expect(bookings).toContain('to="/dashboard/calendar"');
     expect(bookings).toContain('to="/dashboard/staff-overrides"');
     expect(bookings).toContain("booking-status-effect");
@@ -57,10 +59,10 @@ describe("authenticated Signal Atlas component contract", () => {
     const styles = read("src/styles.css");
 
     expect(bookings).toContain("BookingOperationsSummary");
-    // WORDLESS (design system): the subtitle is the bare label, and the
-    // safety-note sentence is gone — the read-only nature is the subtitle,
-    // not a paragraph.
-    expect(bookings).toContain("<p>Read-only</p>");
+    // Workspace Design contract: the "Read-only" label is gone. The
+    // surface stays read-only by construction — it carries no mutation
+    // controls, only Refresh — and says so in plain language instead.
+    expect(bookings).not.toContain("<p>Read-only</p>");
     expect(bookings).not.toContain("workspace-booking-operations__safety-note");
     expect(bookings).toContain("Recent lifecycle activity");
     expect(bookings).toContain("Reminder delivery overview");
@@ -77,10 +79,14 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(styles).toContain("Signal Atlas — authenticated component-system extension");
     expect(styles).toContain(".workspace-account-menu");
     expect(styles).toContain(".workspace-status-select");
-    expect(styles).toContain(".workspace-mobile-dock__link.is-active::before");
+    // Workspace Design contract: the dock active state is one flat
+    // action-soft surface + action colour — the old ::before bar (one half
+    // of the double left-bar defect) is gone.
+    expect(styles).toContain(".workspace-mobile-dock__link.is-active {");
+    expect(styles).not.toContain(".workspace-mobile-dock__link.is-active::before");
     expect(styles).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(styles).toContain("--card: var(--ws-surface-raised)");
-    expect(styles).toContain("--muted-foreground: var(--ws-muted)");
+    expect(styles).toContain("--card: var(--que-surface-opaque)");
+    expect(styles).toContain("--muted-foreground: var(--que-ink-muted)");
     expect(styles).toContain("color-scheme: dark");
   });
 });

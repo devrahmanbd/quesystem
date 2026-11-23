@@ -174,15 +174,16 @@ describe("dashboard UI fixes", () => {
     expect(countCurrent(read("src/routes/_authenticated/-dashboard.calendar-page.tsx"))).toBe(0);
     expect(countCurrent(read("src/components/intent-prefetcher.tsx"))).toBe(0);
     expect(read("src/components/intent-prefetcher.tsx")).not.toContain("@tanstack/react-router");
-    // The bookings When column keeps the UI typeface with tabular
-    // numerals — the mono stack is gone from the table (harness (e)).
+    // The bookings When column is operational data: JetBrains Mono 14/500
+    // tabular (Workspace Design contract — the old "never monospace"
+    // direction and its harness check (e) are superseded).
     const css = read("src/styles.css");
     const ruleStart = css.indexOf(".workspace-booking-table td:first-child");
     expect(ruleStart).toBeGreaterThan(-1);
     const rule = css.slice(ruleStart, css.indexOf("}", ruleStart));
-    expect(rule).not.toContain("IBM Plex Mono");
-    expect(rule).not.toContain("monospace");
-    expect(rule).toContain("font-family: inherit");
+    expect(rule).toContain("font-family: var(--que-font-mono)");
+    expect(rule).toContain("font-size: 0.875rem");
+    expect(rule).toContain("font-weight: 500");
     expect(rule).toContain("font-variant-numeric: tabular-nums");
   });
 
@@ -326,7 +327,12 @@ describe("dashboard UI fixes", () => {
     expect(bookings).toContain("workspace-count-badge");
     expect(bookings).not.toContain("font-mono text-base font-semibold");
     expect(bookings).not.toContain("new Date(r.scheduled_at).toLocaleString()");
-    expect(bookings).toContain('month: "short", day: "numeric", hour: "numeric"');
+    // 24-hour, like Today (contract: one consistent time presentation).
+    expect(bookings).toContain('month: "short",');
+    expect(bookings).toContain('day: "numeric",');
+    expect(bookings).toContain('hour: "2-digit",');
+    expect(bookings).toContain('minute: "2-digit",');
+    expect(bookings).toContain('hourCycle: "h23"');
     expect(bookings).toContain('{r.customer_name || "Customer booking"}');
     expect(bookings).toContain("event.customerName");
     expect(bookings).toContain("event.serviceName");
@@ -359,19 +365,19 @@ describe("dashboard UI fixes", () => {
   });
 
   it("the fixes stylesheet uses only the approved design-system token colours", () => {
-    // Supersedes the old "only #fff" rule: the design system defines the
-    // palette once as --ds-* tokens (light only — dark is out until the
-    // base layers are reworked; see the tokens test). Any hex outside that
-    // set is an ad-hoc colour and fails here. Code lines only: comments
-    // may cite other values as examples.
+    // The Workspace Design contract defines the palette once as --que-*
+    // tokens in src/styles.css :root (brand.ts v2.1.0; see the tokens
+    // test). Any hex outside that set is an ad-hoc colour and fails here.
+    // Code lines only: comments may cite other values as examples.
     const css = codeOnly(read("src/styles/dashboard-fixes.css"));
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
     const approved = new Set([
-      // Light tokens (the dashboard is light-only by design — see the
-      // tokens test; dark values stay out until the base layers are
-      // reworked for dark).
-      "#f8f8f6", "#ffffff", "#f1f1ef", "#f3f3f1", "#17171a", "#48484d", "#66666d",
-      "#3e63dd", "#0f7f57", "#d23f45", "#c98a00", "#1f2530", "#12a150",
+      // Canonical --que-* values (brand.ts v2.1.0), lowercase as written.
+      "#f7f9fc", "#ffffff", "#eef3f9", "#07111f", "#5c6b82", "#dce5f1", "#c2d0e2",
+      "#2f6bff", "#1e53e5", "#1646c8", "#eaf0ff", "#7c4dff", "#6b3de8", "#5b2fd4",
+      "#f0ebff", "#ff4f78", "#e84168", "#d43a5e", "#fff0f4", "#00bfc6", "#00a9b0",
+      "#00949a", "#e8fbfb", "#f5a524", "#dd941b", "#c78415", "#fff7e5", "#16a36a",
+      "#139060", "#0f7c52", "#ebfaf2", "#e5484d", "#cf3d42", "#b8343a", "#fff0f0",
       // Sanctioned text-on-action (pre-existing rules) and the color-mix
       // target for the -strong text variants.
       "#fff", "#000000",

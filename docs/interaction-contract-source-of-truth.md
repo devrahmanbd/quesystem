@@ -8,7 +8,7 @@
 
 Phase 5.3 governs how Prism Control communicates interaction without making motion responsible for truth. The contract is client-side by design: it owns timing, easing, property safety, state-settlement rules, preference handling, and route announcement text. It does not make network requests, define a server function, or create a rate-limit bucket. Authorization, refresh, destructive-action, and error truth must remain visible independently of animation.
 
-The implementation replaces scattered duration literals with one typed, versioned contract and the corresponding `--ws-*` stylesheet tokens. Surfaces consume named presets rather than hand-rolled timing values. The static audit reads the real contract, stylesheet, and workspace components and fails the build when motion governance drifts.
+The implementation replaces scattered duration literals with one typed, versioned contract and the corresponding `--que-*` stylesheet tokens. Surfaces consume named presets rather than hand-rolled timing values. The static audit reads the real contract, stylesheet, and workspace components and fails the build when motion governance drifts.
 
 ## Timing and easing bands
 
@@ -16,13 +16,13 @@ The timing presets are a closed set mapped directly to the TODO.md timing table.
 
 | Interaction preset | Governed range | Default | CSS token |
 |---|---:|---:|---|
-| Press/tap acknowledgement | 80–100ms | 90ms | `--ws-duration-press` |
-| Button, filter, and chip selection | 140–160ms | 150ms | `--ws-duration-control` |
-| Route or panel transition | 180–220ms | 200ms | `--ws-duration-route` |
-| Queue or status settlement | 240–320ms | 280ms | `--ws-duration-settlement` |
-| First Workline orientation | 300–420ms, once | 360ms | `--ws-duration-orientation` |
+| Press/tap acknowledgement | 80–100ms | 90ms | `--que-duration-press` |
+| Button, filter, and chip selection | 140–160ms | 150ms | `--que-duration-control` |
+| Route or panel transition | 180–220ms | 200ms | `--que-duration-route` |
+| Queue or status settlement | 240–320ms | 280ms | `--que-duration-settlement` |
+| First Workline orientation | 300–420ms, once | 360ms | `--que-duration-orientation` |
 
-Only two easings are sanctioned: `cubic-bezier(0.16, 1, 0.3, 1)` for `out` and `cubic-bezier(0.65, 0, 0.35, 1)` for `in-out`. The stylesheet exposes them through the `--ws-ease-out` and `--ws-ease-in-out` tokens. It declares each duration and easing token once in the Prism workspace root rather than allowing local overrides.
+Only two easings are sanctioned: `cubic-bezier(0.16, 1, 0.3, 1)` for `out` and `cubic-bezier(0.65, 0, 0.35, 1)` for `in-out`. The stylesheet exposes them through the `--que-ease-out` and `--que-ease-in-out` tokens. It declares each duration and easing token once in the Prism workspace root rather than allowing local overrides.
 
 ## Property and layout policy
 

@@ -81,6 +81,7 @@ import {
   FLOW_TONES,
   FLOW_VIEW_QUERY_KEY,
   FLOW_VIEW_REFRESH_MIN_INTERVAL_MS,
+  formatAppointmentTime,
   isValidFlowViewActionPath,
   validateFlowViewRefreshConfig,
   type FlowPrepKind,
@@ -121,11 +122,11 @@ function FlowLead({ lead, handoffDue }: { lead: string; handoffDue: boolean }) {
     <div className={`workspace-decision workspace-decision__lead ${toneClass(tone)}`} role="status">
       <div className="workspace-decision__icon" aria-hidden="true">
         {lead === "next-appointment" ? (
-          <CalendarDays size={20} strokeWidth={1.8} />
+          <CalendarDays size={18} strokeWidth={1.8} />
         ) : lead === "queue-wait" ? (
-          <Inbox size={20} strokeWidth={1.8} />
+          <Inbox size={18} strokeWidth={1.8} />
         ) : (
-          <Clock size={20} strokeWidth={1.8} />
+          <Clock size={18} strokeWidth={1.8} />
         )}
       </div>
       <div className="workspace-decision__body">
@@ -142,7 +143,7 @@ function FlowLead({ lead, handoffDue }: { lead: string; handoffDue: boolean }) {
             className="workspace-button workspace-button--soft workspace-decision__action"
           >
             {entry.nextActionLabel}
-            <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+            <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
           </Link>
         )}
       </div>
@@ -158,6 +159,7 @@ function FlowLead({ lead, handoffDue }: { lead: string; handoffDue: boolean }) {
  */
 function NextAppointmentCard({
   nextAppointment,
+  companyTimezone,
   onSelect,
 }: {
   nextAppointment: {
@@ -168,6 +170,8 @@ function NextAppointmentCard({
     serviceName: string | null;
     durationMinutes: number | null;
   } | null;
+  /** Company timezone: the NEXT time renders in it (D2). */
+  companyTimezone?: string | null;
   /** Opens the appointment detail drawer for this appointment. */
   onSelect: () => void;
 }) {
@@ -180,13 +184,13 @@ function NextAppointmentCard({
       aria-label="Next appointment"
     >
       <div className={`workspace-decision__icon ${toneClass("aqua")}`} aria-hidden="true">
-        <UserPlus size={20} strokeWidth={1.8} />
+        <UserPlus size={18} strokeWidth={1.8} />
       </div>
       <div className="workspace-flow-appointment__body">
         <p className="workspace-flow-appointment__label">
           <span className="workspace-decision__title">{statusLabel}</span>
           <time className="workspace-flow-appointment__time" dateTime={scheduledAt}>
-            {scheduledAt ? formatAppointmentTime(scheduledAt) : ""}
+            {scheduledAt ? formatAppointmentTime(scheduledAt, companyTimezone) : ""}
           </time>
         </p>
         <p className="workspace-flow-appointment__service">
@@ -208,7 +212,7 @@ function NextAppointmentCard({
         className="workspace-flow-appointment__action"
         aria-label="Open appointment details"
       >
-        <CalendarDays size={18} strokeWidth={2} aria-hidden="true" />
+        <CalendarDays size={18} strokeWidth={1.9} aria-hidden="true" />
         Details
       </button>
     </div>
@@ -226,12 +230,6 @@ function prepTone(kind: FlowPrepKind): string {
     case "ahead":
       return "blue";
   }
-}
-
-function formatAppointmentTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 /**
@@ -270,17 +268,20 @@ function flowRowToDeckRow(
 function FlowQueue({
   queue,
   queueRowCount,
+  companyTimezone,
   onSelectRow,
 }: {
   queue: FlowQueueRow[];
   queueRowCount: number;
+  /** Company timezone: queue times render in it (D2). */
+  companyTimezone?: string | null;
   /** Opens the appointment detail drawer for the selected row. */
   onSelectRow: (row: FlowQueueRow) => void;
 }) {
   return (
     <div className="workspace-flow-queue" role="list" aria-label="Your personal queue">
       <p className="workspace-flow-queue__heading">
-        <ListChecks size={16} strokeWidth={2} aria-hidden="true" />
+        <ListChecks size={16} strokeWidth={1.9} aria-hidden="true" />
         Your queue
         {queueRowCount > queue.length ? (
           <span className="workspace-flow-queue__cap">
@@ -301,7 +302,7 @@ function FlowQueue({
               role="listitem"
             >
               <time className="workspace-run-sheet-row__time" dateTime={row.scheduledAt}>
-                {formatAppointmentTime(row.scheduledAt)}
+                {formatAppointmentTime(row.scheduledAt, companyTimezone)}
               </time>
               <span className="workspace-flow-queue-row__label">
                 {row.customerLabel}
@@ -321,7 +322,7 @@ function FlowQueue({
                   onSelectRow(row);
                 }}
                 className="workspace-run-sheet-row__action"
-                aria-label={`${row.status === "pending" ? "Review" : "Prepare"}: Customer booking at ${formatAppointmentTime(row.scheduledAt)}`}
+                aria-label={`${row.status === "pending" ? "Review" : "Prepare"}: Customer booking at ${formatAppointmentTime(row.scheduledAt, companyTimezone)}`}
               >
                 {row.status === "pending" ? "Review" : "Prepare"}
               </button>
@@ -346,7 +347,7 @@ function AvailabilityChip({ kind }: { kind: string }) {
       className={`workspace-flow-availability workspace-workline__segment--${tone}`}
       aria-label={`Availability: ${label}`}
     >
-      <Clock size={14} strokeWidth={2} aria-hidden="true" />
+      <Clock size={14} strokeWidth={1.9} aria-hidden="true" />
       {label}
     </span>
   );
@@ -371,7 +372,7 @@ function FlowErrorSurface({ onRetry }: { onRetry: () => void }) {
   return (
     <section className="flow-view-root flow-view-root--error" aria-live="assertive">
       <div className="workspace-deck--error">
-        <CircleAlert size={20} strokeWidth={1.8} aria-hidden="true" />
+        <CircleAlert size={18} strokeWidth={1.8} aria-hidden="true" />
         <div>
           <p className="workspace-decision__title">The shift overview could not load</p>
           <p className="workspace-decision__why">
@@ -395,7 +396,7 @@ function UnlinkedStaffSurface() {
   return (
     <section className="flow-view-root flow-view-root--unlinked" aria-live="polite">
       <div className="workspace-flow-unlinked">
-        <User size={20} strokeWidth={1.8} aria-hidden="true" />
+        <User size={18} strokeWidth={1.8} aria-hidden="true" />
         <div>
           <p className="workspace-decision__title">Your account is not linked to a staff member</p>
           <p className="workspace-decision__why">
@@ -404,7 +405,7 @@ function UnlinkedStaffSurface() {
             show your appointments or queue.
           </p>
           <Link to="/support" preload="intent" className="workspace-button workspace-button--soft">
-            <ExternalLink size={16} strokeWidth={2} aria-hidden="true" />
+            <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" />
             Ask the workspace owner to link this account
           </Link>
         </div>
@@ -560,6 +561,7 @@ export function StaffFlowView() {
         <FlowLead lead={data.lead} handoffDue={data.handoffDue} />
         <NextAppointmentCard
           nextAppointment={data.nextAppointment}
+          companyTimezone={schedule?.companyTimezone ?? null}
           onSelect={openNextAppointment}
         />
       </div>
@@ -588,7 +590,7 @@ export function StaffFlowView() {
         <footer className="flow-view-root__footer">
           <Link to={entry.nextActionPath} className="workspace-button workspace-button--primary">
             {entry.nextActionLabel}
-            <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
+            <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
           </Link>
         </footer>
       )}

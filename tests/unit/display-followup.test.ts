@@ -59,10 +59,10 @@ describe("bookings status is a colour-coded badge, not a plain select", () => {
     for (const status of ["pending", "confirmed", "completed", "cancelled", "no-show"]) {
       expect(css).toContain(`.workspace-status-badge--${status}`);
     }
-    expect(css).toContain("var(--ds-accent)");
-    expect(css).toContain("var(--ds-warn)");
-    expect(css).toContain("var(--ds-money)");
-    expect(css).toContain("var(--ds-down)");
+    expect(css).toContain("var(--que-action)");
+    expect(css).toContain("var(--que-risk)");
+    expect(css).toContain("var(--que-completion)");
+    expect(css).toContain("var(--que-failure)");
     // The badge carries a shape/icon element as well as colour.
     expect(css).toContain(".workspace-status-badge__icon");
   });
@@ -76,10 +76,11 @@ describe("bookings rows are distinguishable, cancelled rows retired not hidden",
     expect(bookings).toContain("bookingReference(r.id)");
     // Phase F D2: the created stamp renders in the company timezone,
     // labelled on the page — the reference + created time still render
-    // on every row.
+    // on every row. The label is the one shared human-readable sentence
+    // (businessTimezoneSentence), not the raw "Times in {zone}" form.
     expect(bookings).toContain("Booked {formatBookedAt(r.created_at, companyTimezone)}");
     expect(bookings).toContain("timeZone: companyTimezone ?? undefined");
-    expect(bookings).toContain("Times in {companyTimezone}");
+    expect(bookings).toContain("businessTimezoneSentence(companyTimezone)");
     expect(bookings).toContain("workspace-booking-ref");
     // The reference is the first 6 of the id, the form the public
     // confirmation page already shows ("Reference: f3dedd"). Search

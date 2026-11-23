@@ -15,7 +15,7 @@
  * Rules, in the order the TODO.md §5.3 items state them:
  *
  * 1. All timing and easing values flow through this module and the
- *    `--ws-*` stylesheet tokens. Continuous `top`, `left`, `width`,
+ *    `--que-*` stylesheet tokens. Continuous `top`, `left`, `width`,
  *    `height`, `margin`, `padding`, `blur`, `filter`, and `letter-spacing`
  *    animation is forbidden except inside the one audited exception list
  *    (`INTERACTION_ALLOWED_LAYOUT_EXCEPTIONS`), which is the only honest
@@ -81,11 +81,11 @@ export const INTERACTION_DEFAULT_MS: Record<InteractionPreset, number> = {
 
 /** The stylesheet token each preset reads from. The tokens live in CSS. */
 export const INTERACTION_CSS_TOKENS: Record<InteractionPreset, string> = {
-  press: "--ws-duration-press",
-  control: "--ws-duration-control",
-  route: "--ws-duration-route",
-  settlement: "--ws-duration-settlement",
-  orientation: "--ws-duration-orientation",
+  press: "--que-duration-press",
+  control: "--que-duration-control",
+  route: "--que-duration-route",
+  settlement: "--que-duration-settlement",
+  orientation: "--que-duration-orientation",
 };
 
 /**
@@ -319,13 +319,13 @@ export function validateRouteAnnounceText(text: string): boolean {
 
 /** The stylesheet tokens this contract depends on existing in CSS. */
 export const INTERACTION_REQUIRED_CSS_TOKENS = [
-  "--ws-duration-press",
-  "--ws-duration-control",
-  "--ws-duration-route",
-  "--ws-duration-settlement",
-  "--ws-duration-orientation",
-  "--ws-ease-out",
-  "--ws-ease-in-out",
+  "--que-duration-press",
+  "--que-duration-control",
+  "--que-duration-route",
+  "--que-duration-settlement",
+  "--que-duration-orientation",
+  "--que-ease-out",
+  "--que-ease-in-out",
 ] as const;
 
 /**

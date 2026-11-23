@@ -169,8 +169,8 @@ describe("INTERACTION_EASINGS", () => {
 
   it("the stylesheet declares both beziers as workspace tokens", () => {
     const css = read("src/styles.css");
-    expect(css).toContain("--ws-ease-out: cubic-bezier(0.16, 1, 0.3, 1)");
-    expect(css).toContain("--ws-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1)");
+    expect(css).toContain("--que-ease-out: cubic-bezier(0.16, 1, 0.3, 1)");
+    expect(css).toContain("--que-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1)");
   });
 });
 
@@ -418,7 +418,7 @@ describe("hover parity", () => {
 describe("token plumbing", () => {
   it("every preset maps to a stylesheet token", () => {
     for (const preset of INTERACTION_PRESETS) {
-      expect(INTERACTION_CSS_TOKENS[preset]).toMatch(/^--ws-duration-/);
+      expect(INTERACTION_CSS_TOKENS[preset]).toMatch(/^--que-duration-/);
     }
   });
 
@@ -428,7 +428,7 @@ describe("token plumbing", () => {
 
   it("rejects a stylesheet missing a required token", () => {
     expect(validateInteractionTokensInStylesheet(":root { }")).toBe(false);
-    expect(validateInteractionTokensInStylesheet("--ws-duration-press: 90ms")).toBe(false);
+    expect(validateInteractionTokensInStylesheet("--que-duration-press: 90ms")).toBe(false);
   });
 
   it("all required tokens appear in the stylesheet", () => {

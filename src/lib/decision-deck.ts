@@ -73,13 +73,12 @@
  *      renders the "Customer booking" fallback, never a fabricated name.
  *
  *   8. Times, booking references, currency, and counts render in
- *      JetBrains Mono (typography contract 2.2.0, tabular roles) on Today
- *      surfaces. The shipped dashboard's body-face remap of --ws-font-mono
- *      is overridden under the Today roots only.
+ *      JetBrains Mono 14/500 tabular (typography contract 2.3.0) on Today
+ *      surfaces.
  *
  *   9. Today renders in the brand contract tokens (brand.ts 2.1.0):
- *      --que-* values, reached through the Today-scoped token remap in
- *      dashboard-fixes.css. --ds-* stays for non-Today surfaces.
+ *      --que-* values from src/styles.css :root. The --ds-/--ws- token
+ *      layers were retired by the Workspace Design contract build.
  *
  *   10. Selecting a run sheet row opens its appointment detail in a drawer
  *      over the schedule (plan section 4: detail without losing schedule
@@ -227,6 +226,13 @@ export interface AttentionItemInput {
   /** Waiting waitlist entries whose preferred window touches the viewed day. */
   waitingCount: number;
   waitingRows: WaitlistWaitingRow[];
+  /**
+   * Company timezone (IANA name). When present, the times inside attention
+   * details render company-local 24-hour, agreeing with the schedule axis
+   * (D2); when absent the legacy viewer-local 12-hour form is kept so
+   * callers without a zone do not break.
+   */
+  companyTimezone?: string | null;
 }
 
 /** One attention item: what happened, in plain language, plus one useful next action. */
@@ -246,17 +252,32 @@ export function isValidAttentionActionPath(value: string): value is (typeof ATTE
 }
 
 /**
+ * The clock for a time inside an attention detail: company-local 24-hour
+ * when the zone is known, the legacy viewer-local 12-hour form otherwise.
+ * One place, so the three detail builders cannot drift apart.
+ */
+function detailTime(iso: string, companyTimezone?: string | null): string {
+  if (companyTimezone) return formatCompanyWhen(iso, companyTimezone).time;
+  return formatWhen(iso).time;
+}
+
+/**
  * Names the conflicting bookings, e.g.
  * "Staff A — Consultation 4:00 PM overlaps Consultation 4:30 PM".
  * The server returns the involved rows chronologically, and the first two
  * always overlap each other (see findOverlappingCandidates), so they are
  * the pair to name; further involved rows are counted, not listed.
+ * With a company timezone the times are company-local 24-hour
+ * ("Consultation 14:00 overlaps Consultation 14:30").
  */
-export function conflictSummary(rows: DecisionRunSheetRow[]): string | null {
+export function conflictSummary(
+  rows: DecisionRunSheetRow[],
+  companyTimezone?: string | null,
+): string | null {
   if (rows.length < 2) return null;
   const [first, second] = rows;
   const label = (row: DecisionRunSheetRow) =>
-    `${row.serviceName || "Customer booking"} ${formatWhen(row.scheduledAt).time}`;
+    `${row.serviceName || "Customer booking"} ${detailTime(row.scheduledAt, companyTimezone)}`;
   const staff = first.staffDisplayName || second.staffDisplayName;
   const extra = rows.length > 2 ? ` · +${rows.length - 2} more` : "";
   return `${staff ? `${staff} — ` : ""}${label(first)} overlaps ${label(second)}${extra}`;
@@ -284,11 +305,47 @@ const compactDayFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 /** "Nov 20, 1:30 PM – 2:30 PM" for a same-day preferred window; falls back
- * to the long form when the window spans days or the end is unknown. */
-function formatPreferredWindow(row: WaitlistWaitingRow): string | null {
+ * to the long form when the window spans days or the end is unknown. With
+ * a company timezone the window is company-local 24-hour
+ * ("Nov 20, 13:30 – 14:30"), agreeing with the schedule axis (D2). */
+function formatPreferredWindow(
+  row: WaitlistWaitingRow,
+  companyTimezone?: string | null,
+): string | null {
   if (!row.preferredFrom) return null;
   const from = new Date(row.preferredFrom);
   if (Number.isNaN(from.getTime())) return null;
+  // An invalid zone falls back to the legacy viewer-local form, never a
+  // throw inside the attention queue (same rule as formatCompanyWhen).
+  let tz: string | null = null;
+  if (companyTimezone) {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: companyTimezone }).format(from);
+      tz = companyTimezone;
+    } catch {
+      tz = null;
+    }
+  }
+  if (tz) {
+    const fmtDay = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: tz,
+    });
+    const fmtTime = new Intl.DateTimeFormat("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: tz,
+    });
+    if (!row.preferredTo) return `${fmtDay.format(from)} ${fmtTime.format(from)}`;
+    const to = new Date(row.preferredTo);
+    if (Number.isNaN(to.getTime())) return `${fmtDay.format(from)} ${fmtTime.format(from)}`;
+    if (fmtDay.format(from) === fmtDay.format(to)) {
+      return `${fmtDay.format(from)}, ${fmtTime.format(from)} – ${fmtTime.format(to)}`;
+    }
+    return `${fmtDay.format(from)} ${fmtTime.format(from)} – ${fmtDay.format(to)} ${fmtTime.format(to)}`;
+  }
   const fromWhen = formatWhen(row.preferredFrom);
   if (!row.preferredTo) return `${fromWhen.day} ${fromWhen.time}`;
   const to = new Date(row.preferredTo);
@@ -299,10 +356,14 @@ function formatPreferredWindow(row: WaitlistWaitingRow): string | null {
   return `${fromWhen.day} ${fromWhen.time} – ${toWhen.day} ${toWhen.time}`;
 }
 
-function releasedDetail(rows: DecisionRunSheetRow[], count: number): string {
+function releasedDetail(
+  rows: DecisionRunSheetRow[],
+  count: number,
+  companyTimezone?: string | null,
+): string {
   const groups = groupReleasedRows(rows);
   const shown = groups.slice(0, 3).map((group) => {
-    const time = formatWhen(group.scheduledAt).time;
+    const time = detailTime(group.scheduledAt, companyTimezone);
     if (group.rows.length === 1) {
       const name = group.rows[0]?.customerName || "Customer booking";
       return `${time} · ${name} cancelled`;
@@ -417,7 +478,11 @@ export function countDistinctReleasedSlots(
   return keys.size;
 }
 
-function waitlistDetail(rows: WaitlistWaitingRow[], count: number): string {
+function waitlistDetail(
+  rows: WaitlistWaitingRow[],
+  count: number,
+  companyTimezone?: string | null,
+): string {
   const first = rows[0];
   const others = Math.max(0, count - 1);
   let head: string;
@@ -428,7 +493,7 @@ function waitlistDetail(rows: WaitlistWaitingRow[], count: number): string {
   } else {
     head = count === 1 ? "1 person is waiting for a slot" : `${count} people are waiting for a slot`;
   }
-  const when = first ? formatPreferredWindow(first) : null;
+  const when = first ? formatPreferredWindow(first, companyTimezone) : null;
   if (when) head += ` (${when})`;
   return (
     `${head}. When a matching slot opens, QUE offers it automatically and holds it ` +
@@ -455,7 +520,7 @@ export function buildAttentionItems(
     items.push({
       kind: "capacity-conflict",
       title: n === 2 ? "Two bookings overlap" : `${n} bookings overlap`,
-      detail: conflictSummary(input.conflictRows) ?? "A scheduling conflict needs review.",
+      detail: conflictSummary(input.conflictRows, input.companyTimezone) ?? "A scheduling conflict needs review.",
       actionLabel: "Review the schedule",
       actionPath: "/dashboard/calendar",
     });
@@ -481,7 +546,7 @@ export function buildAttentionItems(
     items.push({
       kind: "released-slots",
       title: released === 1 ? "1 slot released" : `${released} slots released`,
-      detail: releasedDetail(input.releasedRows ?? [], released),
+      detail: releasedDetail(input.releasedRows ?? [], released, input.companyTimezone),
       actionLabel: "View cancelled bookings",
       actionPath: "/dashboard/bookings",
     });
@@ -493,7 +558,7 @@ export function buildAttentionItems(
       kind: "waitlist-recovery",
       title:
         waiting === 1 ? "1 person waiting for a slot" : `${waiting} people waiting for a slot`,
-      detail: waitlistDetail(input.waitingRows ?? [], waiting),
+      detail: waitlistDetail(input.waitingRows ?? [], waiting, input.companyTimezone),
       actionLabel: "View bookings",
       actionPath: "/dashboard/bookings",
     });
@@ -1052,6 +1117,24 @@ export function formatCompanyWhen(
     }).format(date),
     timezone: tz,
   };
+}
+
+/**
+ * The one timezone sentence every workspace surface uses: "All times are
+ * shown in the business's local time (UTC)." The zone in parens is the
+ * IANA name as stored — stable across DST, unlike a display name such as
+ * "Eastern Standard Time". Null when the zone is unknown, so callers fall
+ * back to the zone-less sentence instead of printing an empty paren.
+ */
+export function businessTimezoneSentence(timezone: string | null | undefined): string | null {
+  if (typeof timezone !== "string" || timezone.trim().length === 0) return null;
+  const tz = timezone.trim();
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(new Date());
+  } catch {
+    return null;
+  }
+  return `All times are shown in the business's local time (${tz}).`;
 }
 
 export function formatWhen(

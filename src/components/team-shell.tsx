@@ -412,7 +412,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   onClick={() => {
                     setAccountMenuOpen((open) => !open);
                   }}
-                  className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 text-sm font-bold focus-visible:outline-none"
+                  className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 text-sm font-semibold focus-visible:outline-none"
                   aria-label="Open account menu"
                   aria-expanded={accountMenuOpen}
                   aria-controls="workspace-account-menu"
@@ -434,7 +434,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     ref={accountMenuRef}
                     role="group"
                     aria-label="Account actions"
-                    className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
+                    className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-1.5 shadow-[var(--que-shadow-float)]"
                   >
                     {/* Phase 4.3: the account menu's customer entry is now
                         governed by the persona authority envelope — the legacy
@@ -443,10 +443,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
                       <Link
                         to="/account/bookings"
                         preload="intent"
-                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--que-ink)] hover:bg-[var(--que-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
                       >
                         <CalendarDays
-                          className="h-4 w-4 text-[var(--ws-action)]"
+                          className="h-4 w-4 text-[var(--que-action)]"
                           strokeWidth={1.9}
                           aria-hidden="true"
                         />
@@ -457,10 +457,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
                       <Link
                         to="/account/developers"
                         preload="intent"
-                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--que-ink)] hover:bg-[var(--que-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
                       >
                         <Lock
-                          className="h-4 w-4 text-[var(--ws-action)]"
+                          className="h-4 w-4 text-[var(--que-action)]"
                           strokeWidth={1.9}
                           aria-hidden="true"
                         />
@@ -501,7 +501,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     <button
                       type="button"
                       onClick={() => void signOut()}
-                      className="workspace-account-menu__item workspace-account-menu__item--quiet flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                      className="workspace-account-menu__item workspace-account-menu__item--quiet flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--que-ink-muted)] hover:bg-[var(--que-surface-muted)] hover:text-[var(--que-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
                     >
                       Sign out
                     </button>
@@ -560,6 +560,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                         navigate({ to: link.to as "/dashboard" });
                       }}
                       className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
+                      aria-label={link.label}
                       data-prism-signal={active ? "action" : "neutral"}
                       data-prism-priority={active ? "selected" : undefined}
                     >

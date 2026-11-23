@@ -207,9 +207,9 @@ function Services() {
       <header className="workspace-services__header">
         <div>
           <p className="workspace-eyebrow">Booking catalogue</p>
-          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">
+          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--que-ink)]">
             Services{" "}
-            <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">
+            <span className="font-mono text-base font-semibold text-[var(--que-ink-muted)]">
               {filteredRows.length}
             </span>
           </h1>

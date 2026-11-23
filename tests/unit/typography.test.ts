@@ -26,7 +26,8 @@ import {
  * Phase 2.2 — Typography Source of Truth static audit.
  *
  * This suite mechanically verifies that the codebase implements the contract
- * declared in `src/lib/typography.ts` 2.2.0 (TODO.md §2.2):
+ * declared in `src/lib/typography.ts` 2.3.0 (TODO.md §2.2 + the QUE Workspace
+ * Design contract, docs/WORKSPACE-DESIGN.md):
  *
  *   1. Sora / Manrope / JetBrains Mono are the ONLY approved shared families,
  *      with one sanctioned fallback stack per role.
@@ -54,8 +55,8 @@ const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
  * --------------------------------------------------------------------------- */
 
 describe("typography.ts contract integrity", () => {
-  it("pins the contract version to 2.2.0", () => {
-    expect(TYPOGRAPHY_CONTRACT_VERSION).toBe("2.2.0");
+  it("pins the contract version to 2.3.0", () => {
+    expect(TYPOGRAPHY_CONTRACT_VERSION).toBe("2.3.0");
   });
 
   it("declares exactly the three sanctioned font roles", () => {
@@ -106,11 +107,16 @@ describe("typography.ts contract integrity", () => {
       "meta",
       "data-label",
       "label",
+      "tertiary",
       "body-sm",
       "body",
+      "nav",
+      "cta",
+      "data",
       "body-lg",
       "object-title",
       "page-title-md",
+      "page-title",
       "page-title-lg",
     ]);
     // Strict scale: sizes must be monotonically non-decreasing — the order of
@@ -131,6 +137,36 @@ describe("typography.ts contract integrity", () => {
       expect(entry.sizeRem).toBeGreaterThan(0);
       expect(entry.lineHeight).toBeGreaterThan(0);
     }
+  });
+
+  it("binds the Workspace Design contract roles to the scale (2.3.0)", () => {
+    // Page title: Sora 30/700. Navigation: Manrope 14/500. CTA: Manrope
+    // 14/600. Operational data: JetBrains Mono 14/500 tabular. Tertiary
+    // metadata: Manrope 12/500. Object title: Manrope 16/600 (not the
+    // v2.2.0 Sora 18/700).
+    expect(TYPE_SCALE["page-title"]).toEqual({
+      sizeRem: 1.875,
+      lineHeight: 1.2,
+      role: "display",
+      weight: 700,
+      letterSpacingEm: -0.02,
+      tabular: false,
+      surfaces: ["workspace"],
+    });
+    expect(TYPE_SCALE.nav).toMatchObject({ sizeRem: 0.875, role: "body", weight: 500 });
+    expect(TYPE_SCALE.cta).toMatchObject({ sizeRem: 0.875, role: "body", weight: 600 });
+    expect(TYPE_SCALE.data).toMatchObject({
+      sizeRem: 0.875,
+      role: "mono",
+      weight: 500,
+      tabular: true,
+    });
+    expect(TYPE_SCALE.tertiary).toMatchObject({ sizeRem: 0.75, role: "body", weight: 500 });
+    expect(TYPE_SCALE["object-title"]).toMatchObject({
+      sizeRem: 1,
+      role: "body",
+      weight: 600,
+    });
   });
 
   it("only mono data roles may be tabular", () => {
@@ -226,14 +262,19 @@ describe("styles.css implements the typography contract", () => {
     expect(css).not.toContain("typography.v2.ts");
   });
 
-  it("keeps operational stacks on the scoped tokens, not hardcoded families", () => {
-    // The .que-workspace scope must point at --ws-font-* (which resolve to the
-    // global aliases), so workspace surfaces inherit the contract instead of
-    // re-declaring stacks. The audit reads comments-stripped CSS so rule
-    // declarations are what is checked, not governance prose.
-    expect(cssNoComments).toContain("--ws-font-display: var(--que-font-display);");
-    expect(cssNoComments).toContain("--ws-font-body: var(--que-font-body);");
-    expect(cssNoComments).toContain("--ws-font-mono: var(--que-font-mono);");
+  it("keeps operational stacks on the canonical tokens, not scoped aliases", () => {
+    // The workspace renders on --que-font-* directly. The retired --ws-font-*
+    // aliases must not be declared anywhere: a second alias layer is how
+    // the workspace silently rendered a different face (the base remap
+    // pointed --ws-font-mono at the body face outside Today). The audit
+    // reads comments-stripped CSS so rule declarations are what is checked,
+    // not governance prose.
+    expect(cssNoComments).toContain('--que-font-display: "Sora", system-ui, -apple-system, sans-serif;');
+    expect(cssNoComments).toContain('--que-font-body: "Manrope", system-ui, -apple-system, sans-serif;');
+    expect(cssNoComments).toContain('--que-font-mono: "JetBrains Mono", ui-monospace, monospace;');
+    expect(cssNoComments).not.toContain("--ws-font-display:");
+    expect(cssNoComments).not.toContain("--ws-font-body:");
+    expect(cssNoComments).not.toContain("--ws-font-mono:");
   });
 
   it("exposes the role-enforcing type utilities", () => {

@@ -95,7 +95,7 @@ export function findEvidenceEntry(
 }
 
 /** Tone class map — one source of truth for the badge's color language.
- *  Uses the QUE workspace semantic palette (--ws-*) so the badge inherits the
+ *  Uses the QUE workspace semantic palette (--que-*) so the badge inherits the
  *  same signal language as every operational surface (§2.1 axes, §2.4 icon policy). */
 export const TONE_CLASSES: Record<BadgeRender["tone"], string> = {
   positive: "que-evidence-badge--success",

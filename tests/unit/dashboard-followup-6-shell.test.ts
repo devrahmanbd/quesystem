@@ -71,7 +71,7 @@ describe("follow-up-6 shell: sidebar footer utility never looks active", () => {
     // fixes layer restores the unfilled treatment of an inactive row.
     const fixes = codeOnly(read("src/styles/dashboard-fixes.css"));
     expect(fixes).toMatch(
-      /\.que-workspace \.workspace-sidebar-v2__utility \{\s*background: transparent;\s*border-color: color-mix\(in srgb, var\(--ws-border\) 80%, transparent\);\s*\}/,
+      /\.que-workspace \.workspace-sidebar-v2__utility \{\s*background: transparent;\s*border-color: color-mix\(in srgb, var\(--que-hairline\) 80%, transparent\);\s*\}/,
     );
     expect(fixes).not.toContain("#f5f7fb");
     // Hover/focus feedback survives: the fixes layer re-declares it, since
