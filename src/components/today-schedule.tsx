@@ -124,6 +124,7 @@ function ScheduleBlockButton({
     block.isReleased ? "today-schedule__block--released" : "",
     isGroup ? "today-schedule__block--released-group" : "",
     compact ? "today-schedule__block--compact" : "",
+    block.endMinutes - block.startMinutes === 30 ? "today-schedule__block--half-hour" : "",
   ]
     .filter(Boolean)
     .join(" ");

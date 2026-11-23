@@ -4488,8 +4488,8 @@ button.today-workline__event:focus-visible {
   font: 500 .9rem/1.4 var(--que-font-body);
 }
 .que-workspace:has(.today-workspace) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active {
-  color: var(--que-ink);
-  background: transparent;
+  color: var(--que-ink) !important;
+  background: transparent !important;
   font-weight: 750;
 }
 .que-workspace:has(.today-workspace) .workspace-sidebar-v2__route.is-active svg {stroke-width: 2.4;}
@@ -4535,3 +4535,10 @@ button.today-workline__event:focus-visible {
 .today-workspace .today-schedule__block-name {font: 700 .94rem/1.25 var(--que-font-body);}
 .today-workspace .today-schedule__block-time {font-family: var(--que-font-mono);}
 .today-workspace .today-schedule__block {box-shadow: none;}
+
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__route.is-active .workspace-sidebar-v2__route-icon {
+  color: inherit !important;
+}
+.today-workspace .today-schedule__block--half-hour .today-schedule__block-meta {
+  display: none;
+}

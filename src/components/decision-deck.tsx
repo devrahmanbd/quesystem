@@ -1332,7 +1332,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     <div className="workspace-deck-root today-workspace">
       <header className="ws-page-header today-header">
         <div className="today-header__title">
-          <h1>Today</h1>
+          <h1>{deck && !deck.isToday ? "Day schedule" : "Today"}</h1>
           {headerDate && (
             <p className="ws-page-header__date">
               {headerDate}
