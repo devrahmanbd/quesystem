@@ -43,7 +43,26 @@ const CANVAS = "rgb(247, 249, 252)"; // #F7F9FC
 const INK = "rgb(7, 17, 31)"; // #07111F
 const ENERGY = "rgb(124, 77, 255)"; // #7C4DFF
 const ENERGY_SOFT = "rgb(240, 235, 255)"; // #F0EBFF
-const LIVE_DEEP = "rgb(3, 125, 135)"; // color-mix(in srgb, #00BFC6 62%, #07111F)
+const LIVE_DEEP_RGB: [number, number, number] = [3, 125, 135]; // color-mix(in srgb, #00BFC6 62%, #07111F)
+
+/**
+ * Computed colours serialize as `rgb(r, g, b)` for plain tokens but as
+ * `color(srgb r g b)` for color-mix() values — normalise both to [r, g, b]
+ * so the assertion compares the colour, not the serialisation.
+ */
+function parseComputedRgb(value: string): [number, number, number] {
+  const srgb = value.match(/color\(srgb ([0-9.]+) ([0-9.]+) ([0-9.]+)\)/);
+  if (srgb) {
+    return [
+      Math.round(Number(srgb[1]) * 255),
+      Math.round(Number(srgb[2]) * 255),
+      Math.round(Number(srgb[3]) * 255),
+    ];
+  }
+  const rgb = value.match(/rgb\((\d+), (\d+), (\d+)\)/);
+  if (!rgb) throw new Error(`unparseable computed colour: ${value}`);
+  return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+}
 
 async function signIn(page: Page) {
   await page.addInitScript(() => {
@@ -491,7 +510,9 @@ test.describe.serial("design contract — computed styles", () => {
       ".today-summary-line__segment--released .today-summary-line__count",
     ).first();
     await expect(releasedCount).toBeVisible({ timeout: 15_000 });
-    expect(await releasedCount.evaluate((el) => getComputedStyle(el).color)).toBe(LIVE_DEEP);
+    expect(
+      parseComputedRgb(await releasedCount.evaluate((el) => getComputedStyle(el).color)),
+    ).toEqual(LIVE_DEEP_RGB);
     await ctx.close();
   });
 
