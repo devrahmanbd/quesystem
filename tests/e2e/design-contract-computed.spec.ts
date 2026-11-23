@@ -54,9 +54,14 @@ async function signIn(page: Page) {
     }
   });
   await page.goto("/auth");
-  await page.getByLabel(/email/i).first().fill(EMAIL);
-  await page.getByLabel(/password/i).first().fill(PASSWORD);
+  // /auth is an entry chooser ("Create your account" / "Sign in"), not
+  // the form itself — the form appears after the Sign in button, as the
+  // dashboard harness signs in (qa/today-shots.mjs). Robust type
+  // selectors: the form fields carry no associated <label>.
   await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page.locator('input[type="email"]').first().fill(EMAIL);
+  await page.locator('input[type="password"]').first().fill(PASSWORD);
+  await page.locator('form button[type="submit"]').first().click();
   await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
 }
 
