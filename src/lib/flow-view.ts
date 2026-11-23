@@ -156,6 +156,13 @@ export interface DeriveFlowLeadInput {
    * work at all. An empty schedule cannot "wait" for anything.
    */
   isEmpty: boolean;
+  /**
+   * Pending rows already sitting in the staff member's own queue
+   * (bounded, chronological). The recency-windowed pendingCount reads 0
+   * for pending work created days ago — the queue rows themselves are
+   * the proof the work is still waiting, so they count here too.
+   */
+  pendingQueueCount?: number;
 }
 
 /**
@@ -172,11 +179,14 @@ export function deriveFlowLead(input: DeriveFlowLeadInput): FlowLead {
   const pending = Number.isFinite(safe.pendingCount)
     ? Math.max(0, Math.floor(safe.pendingCount as number))
     : 0;
+  const pendingQueue = Number.isFinite(safe.pendingQueueCount)
+    ? Math.max(0, Math.floor(safe.pendingQueueCount as number))
+    : 0;
   const isEmpty = safe.isEmpty === true;
 
   if (upcoming > 0) return "next-appointment";
   if (isEmpty) return "calm";
-  if (pending > 0) return "queue-wait";
+  if (pending > 0 || pendingQueue > 0) return "queue-wait";
   return "calm";
 }
 
@@ -333,7 +343,7 @@ export const FLOW_LEAD_COPY: Record<FlowLead, FlowLeadEntry> = {
   calm: {
     lead: "calm",
     title: "Your schedule is clear",
-    why: "No upcoming work and no pending items — the day is genuinely open.",
+    why: "Nothing scheduled today — the day is genuinely open.",
     nextActionLabel: "Browse services",
     nextActionPath: "/dashboard/services",
     tone: "blue",

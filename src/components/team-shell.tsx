@@ -75,9 +75,10 @@ const teamLinks: TeamLink[] = [
 ];
 
 /* Staged capabilities are NOT daily navigation and never enter teamLinks
- * or the rail. They stay discoverable through the command palette (where
- * they carry their "Staged" marker) and through the surfaces that own
- * them. Communications is governed by `communications.manage`; QUE Agent
+ * or the rail. They stay discoverable through the command palette (listed
+ * by name only, with no internal marker — the contract forbids "STAGED"
+ * labels) and through the surfaces that own them. Communications is
+ * governed by `communications.manage`; QUE Agent
  * and MCP are entry-kind routes whose pages carry their own honest state
  * and role notice. */
 const stagedLinks: TeamLink[] = [

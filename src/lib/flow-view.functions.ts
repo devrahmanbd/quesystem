@@ -455,7 +455,12 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     const isEmpty = upcomingConfirmedCount === 0 && pendingCount === 0 && queue.length === 0;
     let lead: FlowLead = "calm";
     if (!primaryFailed) {
-      lead = deriveFlowLead({ upcomingConfirmedCount, pendingCount, isEmpty });
+      lead = deriveFlowLead({
+        upcomingConfirmedCount,
+        pendingCount,
+        isEmpty,
+        pendingQueueCount: queue.filter((row) => row.status === "pending").length,
+      });
     } else if (pendingCount > 0) {
       lead = "queue-wait";
     }

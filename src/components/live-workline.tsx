@@ -229,7 +229,7 @@ export function LiveWorkline({ companyTimezone }: { companyTimezone?: string | n
         </span>
         <span className="min-w-0 flex-1">
           <span className="workspace-workline__label">Status unavailable</span>
-          <span className="workspace-workline__value">
+          <span className="workspace-workline__value workspace-workline__value--text">
             {failureMessage ?? "Workspace status is temporarily unavailable."}
           </span>
         </span>
@@ -262,7 +262,7 @@ export function LiveWorkline({ companyTimezone }: { companyTimezone?: string | n
         </span>
         <span className="min-w-0 flex-1">
           <span className="workspace-workline__label">Workspace access pending</span>
-          <span className="workspace-workline__value">
+          <span className="workspace-workline__value workspace-workline__value--text">
             Your account has not been linked to a workspace yet.
           </span>
         </span>
@@ -386,6 +386,14 @@ function riskCopy(reason: "pending-overdue" | "capacity-conflict"): string {
  * SegmentView — label + value + icon + tone, opens the detail panel.
  * --------------------------------------------------------------------------- */
 
+/** The value slot carries either a time or words, never both: times read
+ * as operational mono data (14/500), words as supporting copy (13/400). */
+const WORKLINE_SEGMENT_VALUE_KIND: Record<WorklineSegmentId, "time" | "text"> = {
+  now: "time",
+  next: "time",
+  "at-risk": "text",
+};
+
 function SegmentView({
   segment,
   value,
@@ -491,7 +499,9 @@ function SegmentView({
         </span>
         <span className="workspace-workline__segment-body">
           <span className="workspace-workline__label">{copy.label}</span>
-          <span className="workspace-workline__value">
+          <span
+            className={`workspace-workline__value workspace-workline__value--${WORKLINE_SEGMENT_VALUE_KIND[segment]}`}
+          >
             {value}
             {count > 1 ? ` · ${count}` : ""}
           </span>

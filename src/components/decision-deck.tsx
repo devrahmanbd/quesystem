@@ -949,13 +949,21 @@ export function AppointmentDetailDrawer({
         </dl>
 
         <div className="workspace-appointment-drawer__actions">
-          {transitionActions.map((action) => (
+          {/* The lead transition (Confirm booking / Mark completed) is the
+              forward action, so it carries the blue primary signal; any
+              further transition stays neutral. Cancel keeps its own
+              destructive treatment below. */}
+          {transitionActions.map((action, index) => (
             <button
               key={action.to}
               type="button"
               onClick={() => requestTransition(action.to)}
               disabled={mutationsBusy}
-              className="workspace-button workspace-button--secondary"
+              className={
+                index === 0
+                  ? "workspace-button workspace-button--primary"
+                  : "workspace-button workspace-button--secondary"
+              }
             >
               {transitionMutation.isPending ? "Saving…" : action.label}
             </button>

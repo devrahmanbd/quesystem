@@ -230,7 +230,32 @@ export function groupBookingsByDayInTimezone<T extends CalendarBookingLike>(
   return byDay;
 }
 
-/** Local short time for a booking timestamp, e.g. "2:00 PM". */
-export function formatBookingTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+/**
+ * Company-local 24-hour time for a booking timestamp, e.g. "14:00".
+ * The company timezone is required to place the instant on the business
+ * clock honestly. A missing or invalid zone falls back to UTC — the same
+ * fallback the calendar shell uses — never to the viewer-local 12-hour
+ * clock, which is how month chips used to read ("9:37 PM" for a 20:37 UTC
+ * booking seen from Berlin).
+ */
+export function formatBookingTime(iso: string, timezone?: string | null): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const tz =
+    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  try {
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: tz,
+    });
+  } catch {
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC",
+    });
+  }
 }
