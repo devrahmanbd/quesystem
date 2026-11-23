@@ -814,6 +814,10 @@
   font-size: 0.8125rem;
   font-weight: 400;
   color: var(--que-ink-muted);
+  /* The base rule is 10px/700 caps; the contract has no uppercase
+     micro-labels — the eyebrow reads in sentence case at 13/400. */
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .que-workspace .workspace-page-title {

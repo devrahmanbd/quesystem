@@ -552,7 +552,7 @@ export function StaffFlowView() {
       </header>
 
       <div className="flow-view-root__workline-context">
-        <LiveWorkline />
+        <LiveWorkline companyTimezone={schedule?.companyTimezone ?? null} />
       </div>
 
       {data.partial && <PartialBanner />}

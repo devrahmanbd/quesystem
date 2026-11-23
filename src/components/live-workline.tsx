@@ -43,6 +43,7 @@ import {
   RefreshCw,
 } from "./icons";
 import { getWorkspaceWorkline } from "@/lib/workspace-pulse.functions";
+import { formatAppointmentTime } from "@/lib/flow-view";
 import { reportWorkspaceHealth } from "@/lib/workspace-health.functions";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import {
@@ -112,11 +113,11 @@ function isErrorLike(value: unknown): value is Error {
   return value instanceof Error || (typeof value === "object" && value !== null);
 }
 
-function formatScheduledTime(iso: string): string {
-  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(
-    new Date(iso),
-  );
-}
+/* The Next time renders through the shared company-local 24-hour clock
+ * (formatAppointmentTime, src/lib/flow-view.ts) — the same clock as the
+ * schedule axis beside it (D2). A local 12-hour viewer-local formatter
+ * used to live here; it is retired — it rendered "3:00 PM" where every
+ * other workspace time reads "15:00". */
 
 /* ---------------------------------------------------------------------------
  * Safe telemetry — latency and failure categories only, never content.
@@ -149,7 +150,7 @@ function reportWorklinePerformance(
  * LiveWorkline
  * --------------------------------------------------------------------------- */
 
-export function LiveWorkline() {
+export function LiveWorkline({ companyTimezone }: { companyTimezone?: string | null }) {
   const getWorkline = useServerFn(getWorkspaceWorkline);
   const reportHealth = useServerFn(reportWorkspaceHealth);
   const { observeFailure, refreshWorkspace, refreshing } = useWorkspaceHealth();
@@ -269,7 +270,7 @@ export function LiveWorkline() {
     );
   }
 
-  return <WorklineSignature data={data} refetch={refetch} isFetching={isFetching} />;
+  return <WorklineSignature data={data} refetch={refetch} isFetching={isFetching} companyTimezone={companyTimezone} />;
 }
 
 /* ---------------------------------------------------------------------------
@@ -280,10 +281,12 @@ function WorklineSignature({
   data,
   refetch,
   isFetching,
+  companyTimezone,
 }: {
   data: WorklineData;
   refetch: () => void;
   isFetching: boolean;
+  companyTimezone?: string | null;
 }) {
   const signature = data.workline;
   const ageMs = Date.now() - new Date(data.fetchedAt).getTime();
@@ -297,7 +300,9 @@ function WorklineSignature({
       count: signature.now?.itemCount ?? 0,
     },
     next: {
-      value: signature.next ? formatScheduledTime(signature.next.scheduledAt) : null,
+      value: signature.next
+        ? formatAppointmentTime(signature.next.scheduledAt, companyTimezone)
+        : null,
       count: signature.next?.serviceCount ?? 0,
     },
     "at-risk": {
@@ -332,6 +337,7 @@ function WorklineSignature({
           value={segments[segment].value as string}
           count={segments[segment].count}
           signature={signature}
+          companyTimezone={companyTimezone}
         />
       ))}
       <div className="workspace-workline__tail" aria-hidden="true">
@@ -385,11 +391,13 @@ function SegmentView({
   value,
   count,
   signature,
+  companyTimezone,
 }: {
   segment: WorklineSegmentId;
   value: string;
   count: number;
   signature: WorklineSignature;
+  companyTimezone?: string | null;
 }) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelSegment, setPanelSegment] = useState<WorklineSegmentId | null>(null);
@@ -501,6 +509,7 @@ function SegmentView({
           id="workline-detail-panel"
           segment={segment}
           signature={signature}
+          companyTimezone={companyTimezone}
           onClose={closePanel}
           interrupted={panelInterrupted}
         />
@@ -528,6 +537,7 @@ function DetailPanel({
   id,
   segment,
   signature,
+  companyTimezone,
   onClose,
   interrupted,
   ref,
@@ -535,13 +545,14 @@ function DetailPanel({
   id: string;
   segment: WorklineSegmentId;
   signature: WorklineSignature;
+  companyTimezone?: string | null;
   onClose: () => void;
   interrupted: boolean;
   ref?: React.Ref<HTMLDivElement>;
 }) {
   const tone = WORKLINE_SEGMENT_TONE[segment];
   const copy = WORKLINE_SEGMENT_COPY[segment];
-  const rows = panelRows(segment, signature);
+  const rows = panelRows(segment, signature, companyTimezone);
   // Bounded by the contract: content beyond the cap defers to the target
   // route instead of stretching the panel into a page.
   const rowsRendered = rows.slice(0, DETAIL_PANEL_BEHAVIOR.maxItems);
@@ -607,7 +618,11 @@ function DetailPanel({
  * timestamps formatted here; no customer identity, note, or contact field
  * ever enters a row — the panel is a routing surface, not a data sheet.
  */
-function panelRows(segment: WorklineSegmentId, signature: WorklineSignature): React.ReactNode[] {
+function panelRows(
+  segment: WorklineSegmentId,
+  signature: WorklineSignature,
+  companyTimezone?: string | null,
+): React.ReactNode[] {
   const rows: React.ReactNode[] = [];
   switch (segment) {
     case "now":
@@ -630,7 +645,7 @@ function panelRows(segment: WorklineSegmentId, signature: WorklineSignature): Re
         rows.push(
           <span key="at" className="workspace-workline__row-value">
             <CalendarClock size={13} strokeWidth={2} aria-hidden="true" />
-            {formatScheduledTime(signature.next.scheduledAt)}
+            {formatAppointmentTime(signature.next.scheduledAt, companyTimezone)}
           </span>,
         );
         rows.push(
