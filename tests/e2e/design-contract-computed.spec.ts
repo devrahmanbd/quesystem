@@ -319,6 +319,13 @@ test.describe.serial("design contract — computed styles", () => {
       for (const route of ["/dashboard", "/dashboard/bookings"]) {
         await page.goto(route, { waitUntil: "domcontentloaded" });
         await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+        // The rail exists in the SSR HTML at width 0 until the workspace
+        // settles; measuring before that reads a first-paint 0, not the
+        // collapsed 72px. Wait for the settled width.
+        await page.waitForFunction(
+          () => (document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect().width ?? 0) > 0,
+          { timeout: 15_000 },
+        );
         const geometry = await page.evaluate(() => {
           const rail = document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect();
           const h1 = document.querySelector("h1")?.getBoundingClientRect();
