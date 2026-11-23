@@ -79,10 +79,10 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                 const active =
                   pathname === link.to ||
                   (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
-                // Icon + colour refresh (2026-11-23): hovering or pressing
-                // the whole row animates the icons that have an animated
-                // variant (Bookings, Customers); the rest stay static and
-                // shift to Energy on hover via CSS. Active stays blue.
+                // Icon + colour refresh (2026-11-23): no nav glyph has
+                // an animated variant, so nav icons stay static; hovering
+                // or pressing the whole row shifts the icon to Energy via
+                // CSS. Active stays blue.
                 return (
                   <QueIconTrigger key={link.to} animateOnHover animateOnTap>
                     <Link
