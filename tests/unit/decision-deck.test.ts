@@ -1318,7 +1318,7 @@ describe("day navigation (step 2)", () => {
     // The "Today" button returns from another day; it never renders while
     // already viewing today.
     expect(component).toContain("!isToday && (");
-    expect(component).toContain("<h1>{deck && !deck.isToday ? "Day schedule" : "Today"}</h1>");
+    expect(component).toContain('<h1>{deck && !deck.isToday ? "Day schedule" : "Today"}</h1>');
     expect(component).toContain("New booking");
     expect(component).toContain('to="/u/$slug/book"');
     expect(component).toContain('data-cluster-member="primary-action"');
