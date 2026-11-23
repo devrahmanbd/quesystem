@@ -326,6 +326,10 @@ test.describe.serial("design contract — computed styles", () => {
           () => (document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect().width ?? 0) > 0,
           { timeout: 15_000 },
         );
+        // The rail settles before the page content renders: on Bookings the
+        // skeleton carries no h1 yet, and the `?? 0` fallback would read as
+        // an overlap. Wait for the page H1 itself.
+        await page.locator("h1").first().waitFor({ state: "visible", timeout: 15_000 });
         const geometry = await page.evaluate(() => {
           const rail = document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect();
           const h1 = document.querySelector("h1")?.getBoundingClientRect();
