@@ -12,6 +12,43 @@ import {
 // else. The previous owner-only lookup silently locked staff out of bookings.
 const myCompanyId = resolveCallerCompanyId;
 
+/**
+ * D7 — own-customers-only masking for the booking queue. A staff member
+ * sees identifiable customer fields (name, email, phone, form answers)
+ * only on rows for appointments assigned to that staff member; every
+ * other row is masked to null. Owners and super admins see the company
+ * scope unmasked. An unresolvable staff identity masks every row
+ * (fail closed). Pure, so the rule is unit-testable.
+ */
+export type BookingNameScope = "company" | "own" | "none";
+
+export function maskBookingRowsForViewer<
+  T extends {
+    staff_id?: string | null;
+    customer_name?: string | null;
+    customer_email?: string | null;
+    customer_phone?: string | null;
+    question_answers?: unknown;
+  },
+>(rows: T[], scope: BookingNameScope, viewerStaffId: string | null): T[] {
+  if (scope === "company") return rows;
+  return rows.map((row) => {
+    const own =
+      scope === "own" &&
+      viewerStaffId != null &&
+      row.staff_id != null &&
+      row.staff_id === viewerStaffId;
+    if (own) return row;
+    return {
+      ...row,
+      customer_name: null,
+      customer_email: null,
+      customer_phone: null,
+      question_answers: null,
+    };
+  });
+}
+
 export const listMyBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
@@ -26,6 +63,42 @@ export const listMyBookings = createServerFn({ method: "GET" })
     if (authorizationError) throw new Error("BOOKING_OPERATIONS_UNAVAILABLE");
     if (!canView) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
 
+    // D7 — own-customers-only: resolve the viewer's name scope the same
+    // way the Customers page does (owner or super admin sees the company;
+    // anyone else must resolve to a staff row in this company and sees
+    // only their own appointments' customers; an unresolvable identity
+    // masks every row). Masking is a visibility rule inside the existing
+    // permission model — no grant or RLS access is widened here.
+    const [{ data: ownedCompany }, { data: isSuperAdmin }] = await Promise.all([
+      context.supabase
+        .from("companies")
+        .select("id")
+        .eq("id", companyId)
+        .eq("owner_id", context.userId)
+        .maybeSingle(),
+      (context.supabase as any).rpc("has_role", {
+        _user_id: context.userId,
+        _role: "super_admin",
+      }),
+    ]);
+    let scope: BookingNameScope = "company";
+    let viewerStaffId: string | null = null;
+    if (!ownedCompany && isSuperAdmin !== true) {
+      const { data: staffRow, error: staffError } = await context.supabase
+        .from("staff_members")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (staffError) throw staffError;
+      if (staffRow?.id) {
+        scope = "own";
+        viewerStaffId = staffRow.id as string;
+      } else {
+        scope = "none";
+      }
+    }
+
     const { data: rows, error } = await context.supabase
       .from("bookings")
       .select("*, service:services(name, duration_minutes), staff:staff_members(display_name)")
@@ -33,7 +106,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
       .order("scheduled_at", { ascending: false })
       .limit(input.limit);
     if (error) throw error;
-    return rows ?? [];
+    return maskBookingRowsForViewer(rows ?? [], scope, viewerStaffId);
   });
 
 /**
