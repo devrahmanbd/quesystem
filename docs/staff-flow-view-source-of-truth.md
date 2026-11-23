@@ -1,7 +1,7 @@
 # QUE Staff Flow View Source of Truth
 
 **Release phase:** Recovery Plan Phase 5.2
-**Contract:** `FLOW_VIEW_CONTRACT_VERSION = 5.3.0`  
+**Contract:** `FLOW_VIEW_CONTRACT_VERSION = 5.4.0`  
 **Primary sources:** `src/lib/flow-view.ts`, `src/lib/flow-view.functions.ts`, `src/components/staff-flow-view.tsx`, `src/routes/_authenticated/dashboard.index.tsx`, and `tests/unit/flow-view.test.ts`
 
 ## Product question and persona boundary
@@ -14,7 +14,7 @@ The visible hierarchy is deliberately stable: the next confirmed appointment and
 
 The server derives the Flow View from authorized staff-scoped data. A closed lead set contains `next-appointment`, `queue-wait`, and `calm`. The lead is based on confirmed upcoming work, pending personal work, and a genuinely empty schedule; it never uses company-wide owner counts. Preparation state is pure time math over the scheduled instant, governed service duration, and the declared preparation and handoff windows.
 
-The personal queue is chronological, identity-free, and bounded by `FLOW_QUEUE_MAX_ROWS`. Wire payloads do not contain customer names, email addresses, phone numbers, notes, or question answers. Each row exposes only the sanctioned customer-booking label, schedule, status, service label, and duration needed for staff execution, plus its operation version so the detail drawer can offer only version-checked actions. Selecting a queue row — or the next-appointment card — opens the appointment detail in the shared `AppointmentDetailDrawer` over the schedule, never by navigating away; the drawer offers only the actions `drawerActionsFor` derives for the staff role (the operator transitions, plus the reason-required cancel gated on `bookings.cancel`, which staff do not hold by default). Actions resolve only to the closed route set in `FLOW_VIEW_ACTION_PATHS`.
+The personal queue is chronological, own-customers-only (D7), and bounded by `FLOW_QUEUE_MAX_ROWS`: the queue holds only the viewer's own appointments, so each row carries that customer's real name as its label, falling back to "Customer booking" when the name is absent. Wire payloads carry the customer's name only for the viewer's own appointments; they never contain email addresses, phone numbers, notes, or question answers. Each row exposes only the sanctioned customer label, schedule, status, service label, and duration needed for staff execution, plus its operation version so the detail drawer can offer only version-checked actions. Selecting a queue row — or the next-appointment card — opens the appointment detail in the shared `AppointmentDetailDrawer` over the schedule, never by navigating away; the drawer offers only the actions `drawerActionsFor` derives for the staff role (the operator transitions, plus the reason-required cancel gated on `bookings.cancel`, which staff do not hold by default). Actions resolve only to the closed route set in `FLOW_VIEW_ACTION_PATHS`.
 
 Availability is derived from governed `staff_availability` rows using weekday and time intersection. Malformed or absent rows produce the closed `not-scheduled` state; the UI never invents availability. The unlinked state is explicit and gives exactly one authorized support or next step rather than silently failing or presenting company data.
 

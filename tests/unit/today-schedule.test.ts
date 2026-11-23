@@ -26,6 +26,7 @@ import {
   mergeWindows,
   minutesInTimezone,
   minutesToClock,
+  scheduleCustomerNameForRow,
   scheduleFeedFromDeckRows,
   subtractWindows,
   timeOfDayToMinutes,
@@ -876,5 +877,67 @@ describe("pending confirmation deadline detail (D3)", () => {
   it("formats the short company date", () => {
     expect(formatCompanyShortDate("2026-11-27T14:00:00.000Z", "UTC")).toBe("Nov 27");
     expect(formatCompanyShortDate("not-a-date", "UTC")).toBeNull();
+  });
+});
+
+describe("scheduleCustomerNameForRow — D7 own-customers-only name rule", () => {
+  it("the owner sees every name", () => {
+    expect(
+      scheduleCustomerNameForRow({
+        includeCustomerNames: true,
+        customerName: "Mara Haddad",
+      }),
+    ).toBe("Mara Haddad");
+  });
+
+  it("a staff viewer sees their own appointment's name", () => {
+    expect(
+      scheduleCustomerNameForRow({
+        includeCustomerNames: false,
+        viewerStaffId: "staff-a",
+        rowStaffId: "staff-a",
+        customerName: "Mara Haddad",
+      }),
+    ).toBe("Mara Haddad");
+  });
+
+  it("a staff viewer is masked for another staff member's appointment", () => {
+    expect(
+      scheduleCustomerNameForRow({
+        includeCustomerNames: false,
+        viewerStaffId: "staff-a",
+        rowStaffId: "staff-b",
+        customerName: "Ruth Alvarez",
+      }),
+    ).toBeNull();
+  });
+
+  it("an unresolvable staff identity is masked everywhere — fail closed", () => {
+    expect(
+      scheduleCustomerNameForRow({
+        includeCustomerNames: false,
+        viewerStaffId: null,
+        rowStaffId: "staff-a",
+        customerName: "Mara Haddad",
+      }),
+    ).toBeNull();
+    expect(
+      scheduleCustomerNameForRow({
+        includeCustomerNames: false,
+        rowStaffId: "staff-a",
+        customerName: "Mara Haddad",
+      }),
+    ).toBeNull();
+  });
+
+  it("a missing name stays missing for every viewer", () => {
+    expect(scheduleCustomerNameForRow({ includeCustomerNames: true })).toBeNull();
+    expect(
+      scheduleCustomerNameForRow({
+        includeCustomerNames: false,
+        viewerStaffId: "staff-a",
+        rowStaffId: "staff-a",
+      }),
+    ).toBeNull();
   });
 });

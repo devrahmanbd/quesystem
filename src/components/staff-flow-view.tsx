@@ -240,7 +240,9 @@ function formatAppointmentTime(iso: string): string {
  * null — the wire never carries it), the staff column shows the staff
  * member's own name, and the operation version rides along so the drawer
  * can offer only version-checked actions. A row without a version opens
- * detail with no actions — fail closed.
+ * detail with no actions — fail closed. D7: the row's label is the
+ * customer's real name for the viewer's own appointment, so the drawer
+ * receives it; the neutral fallback label maps back to null.
  */
 function flowRowToDeckRow(
   row: FlowQueueRow,
@@ -248,7 +250,8 @@ function flowRowToDeckRow(
 ): DecisionRunSheetRow {
   return {
     id: row.id,
-    customerName: null,
+    customerName:
+      row.customerLabel === "Customer booking" ? null : row.customerLabel,
     scheduledAt: row.scheduledAt,
     status: row.status,
     operationVersion: row.operationVersion,
@@ -259,7 +262,7 @@ function flowRowToDeckRow(
 }
 
 /**
- * The personal queue — chronological, bounded, identity-free. Selecting a
+ * The personal queue — chronological, bounded, own-customers-only (D7). Selecting a
  * row opens its appointment detail in the shared drawer over the
  * schedule (plan section 4); the Review / Prepare action is a real
  * button opening the same detail.
@@ -476,7 +479,9 @@ export function StaffFlowView() {
     setSelectedReleasedGroup(null);
     setSelectedRow({
       id: block.id,
-      customerLabel: "Customer booking",
+      // D7: the schedule feed carries the name only for the viewer's own
+      // appointments; anything else falls back to the neutral label.
+      customerLabel: block.customerName ?? "Customer booking",
       scheduledAt: block.startIso,
       status: block.status,
       operationVersion: block.operationVersion,
@@ -567,7 +572,10 @@ export function StaffFlowView() {
           onSelectBlock={openScheduleBlock}
           onRetry={() => void refetchSchedule()}
           companySlug={schedule?.companySlug ?? null}
-          showCustomerNames={false}
+          // D7: the staff feed carries names only for the viewer's own
+          // appointments (server-enforced per row), so the schedule may
+          // show them; other customers arrive masked as "Customer booking".
+          showCustomerNames
           nextConfirmedAt={data.nextAppointment?.scheduledAt ?? null}
         />
         <Workline

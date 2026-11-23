@@ -820,6 +820,32 @@ export interface WorklineInput {
   showCustomerNames: boolean;
 }
 
+/**
+ * D7 — own-customers-only name rule. A staff member sees a customer's
+ * identifiable name only for appointments assigned to that staff member.
+ * The owner (includeCustomerNames) sees every name. A staff feed passes
+ * its viewerStaffId; a row matches only when its staff assignment is the
+ * viewer. Anything else — including a viewer whose staff identity could
+ * not be resolved — is masked to null (fail closed). Pure, so the rule
+ * is unit-testable without the server composer.
+ */
+export function scheduleCustomerNameForRow(args: {
+  includeCustomerNames: boolean;
+  viewerStaffId?: string | null;
+  rowStaffId?: string | null;
+  customerName?: string | null;
+}): string | null {
+  if (args.includeCustomerNames) return args.customerName ?? null;
+  if (
+    args.viewerStaffId != null &&
+    args.rowStaffId != null &&
+    args.viewerStaffId === args.rowStaffId
+  ) {
+    return args.customerName ?? null;
+  }
+  return null;
+}
+
 function blockTitle(block: ScheduleBlock, showCustomerNames: boolean): string {
   const who = showCustomerNames
     ? block.customerName || "Customer booking"

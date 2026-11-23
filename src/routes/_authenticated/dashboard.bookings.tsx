@@ -31,7 +31,6 @@ import {
 import { getMyCompanyTimezone, listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
 import { AppointmentDetailDrawer } from "@/components/decision-deck";
 import type { DecisionRunSheetRow } from "@/lib/decision-deck";
-import { useRoles } from "@/hooks/use-roles";
 import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
 import {
   canAuthorizedOperatorCancelBooking,
@@ -496,10 +495,10 @@ function Bookings() {
   // today-only and the NEXT card is confirmed-only, so a staff member
   // could not open the drawer for a pending future booking at all; the
   // Bookings rows are the role-safe doorway (the drawer enforces the
-  // same actions the role holds). The staff drawer keeps its masking
-  // rule — customerName null, exactly as on staff Today (D7: no masking
-  // change). D2: booking times render in the company timezone, labelled.
-  const { isStaff } = useRoles();
+  // same actions the role holds). D7: the drawer takes the name from
+  // the server-masked row — the real name for the viewer's own
+  // appointments, null ("Customer booking") for everyone else. D2:
+  // booking times render in the company timezone, labelled.
   const timezoneQuery = useQuery({
     queryKey: ["my-company-timezone"],
     queryFn: () => getTimezone(),
@@ -513,7 +512,7 @@ function Bookings() {
   const openBookingDrawer = (booking: BookingRow) => {
     setDrawerRow({
       id: booking.id,
-      customerName: isStaff ? null : (booking.customer_name ?? null),
+      customerName: booking.customer_name ?? null,
       scheduledAt: booking.scheduled_at,
       status: booking.status as Status,
       operationVersion:
