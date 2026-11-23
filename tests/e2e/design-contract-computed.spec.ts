@@ -539,8 +539,8 @@ test.describe.serial("design contract — computed styles", () => {
     await newBooking.hover();
     await page.waitForTimeout(250);
     const transforms = await newBooking
-      .locator('[data-que-icon="calendar-plus"] svg path')
-      .evaluateAll((paths) => paths.map((p) => getComputedStyle(p).transform));
+      .locator('[data-que-icon="calendar-plus"] svg path, [data-que-icon="calendar-plus"] svg g')
+      .evaluateAll((els) => els.map((p) => getComputedStyle(p).transform));
     expect(transforms.length).toBeGreaterThan(0);
     expect(transforms, "animated icon paths stay untransformed under reduced motion").toEqual(
       transforms.map(() => "none"),
