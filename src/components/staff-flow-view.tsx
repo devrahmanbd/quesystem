@@ -72,7 +72,7 @@ import {
   FLOW_VIEW_ENDPOINT,
   STAFF_SCHEDULE_QUERY_KEY,
 } from "@/lib/flow-view.functions";
-import { TodaySchedule, Workline } from "@/components/today-schedule";
+import { TodaySchedule, Workline, worklineBrief } from "@/components/today-schedule";
 import type { ScheduleBlock } from "@/lib/today-schedule";
 import { useWorkspaceHealth } from "@/components/workspace-health";
 import {
@@ -569,7 +569,7 @@ export function StaffFlowView() {
       <div className="today-grid">
         {schedule && !schedule.sheetFailed && (
             <details className="daybook-workline">
-              <summary>Workline <span>{schedule.workline.length}</span></summary>
+              <summary>Workline <span>{worklineBrief(schedule.workline)}</span></summary>
               <Workline
           events={schedule?.workline ?? []}
           onSelectBooking={openWorklineBooking}

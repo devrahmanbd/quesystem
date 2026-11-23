@@ -4463,3 +4463,74 @@ button.today-workline__event:focus-visible {
     padding-inline-end: 7.15rem;
   }
 }
+
+/* One continuous day surface, with the staff roster anchored to its timeline. */
+.que-workspace:has(.today-workspace),
+.que-workspace:has(.today-workspace) main,
+.que-workspace:has(.today-workspace) .workspace-topbar {
+  background: var(--que-surface-opaque);
+}
+.que-workspace .today-workspace {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+}
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2 {
+  border-inline-end: 1px solid var(--que-hairline);
+}
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route {
+  background: transparent;
+  padding-block: .7rem;
+  gap: .85rem;
+  color: var(--que-ink-muted);
+  font: 500 .9rem/1.4 var(--que-font-body);
+}
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active {
+  color: var(--que-ink);
+  background: transparent;
+  font-weight: 750;
+}
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__route.is-active svg {stroke-width: 2.4;}
+.que-workspace .today-workspace .today-grid {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+}
+.today-workspace .daybook-workline:not([open]), .today-workspace .daybook-workline[open] {
+  position: static;
+  margin: 0;
+  padding: .35rem 0;
+  border: 0;
+}
+.today-workspace .daybook-workline > summary {
+  margin: 0;
+  padding: .2rem 0;
+  border: 0;
+  font-family: var(--que-font-body);
+}
+.today-workspace .daybook-workline > summary span {
+  font: 500 .85rem/1.4 var(--que-font-body);
+  margin-inline-start: .7rem;
+  color: var(--que-ink-muted);
+}
+.today-workspace .daybook-tools {padding: .65rem 0 0; justify-content: space-between; border-top: 1px solid var(--que-hairline);}
+.today-workspace .today-schedule__lane-head strong {
+  display: block;
+  font: 600 .98rem/1.45 var(--que-font-display);
+  letter-spacing: -.025em;
+}
+.today-workspace .today-schedule__lane-head small {
+  display: block;
+  font: 500 .78rem/1.5 var(--que-font-body);
+  color: var(--que-ink-muted);
+}
+.today-workspace .today-schedule__corner {
+  align-self: end;
+  padding-block: .8rem;
+  font: 500 .75rem/1.4 var(--que-font-body);
+}
+.today-workspace .today-schedule__block-name {font: 700 .94rem/1.25 var(--que-font-body);}
+.today-workspace .today-schedule__block-time {font-family: var(--que-font-mono);}
+.today-workspace .today-schedule__block {box-shadow: none;}

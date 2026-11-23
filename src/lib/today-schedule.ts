@@ -82,7 +82,7 @@ export const TODAY_SCHEDULE_CONTRACT_VERSION = "1.0.0";
 /** One hour of schedule renders at this height (2px per minute). A
  *  30-minute appointment is 60px tall — room for time, name, and service
  *  at readable sizes, above the 44px minimum target. */
-export const SCHEDULE_HOUR_PX = 120;
+export const SCHEDULE_HOUR_PX = 96;
 
 /** How far ahead "starting soon" reaches in the NOW section. */
 export const SCHEDULE_STARTING_SOON_MS = 30 * 60 * 1000;

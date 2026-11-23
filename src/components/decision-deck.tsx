@@ -111,7 +111,7 @@ import {
   getTodaySchedule,
   TODAY_SCHEDULE_QUERY_KEY,
 } from "@/lib/today-schedule.functions";
-import { TodaySchedule, Workline } from "@/components/today-schedule";
+import { TodaySchedule, Workline, worklineBrief } from "@/components/today-schedule";
 import {
   scheduleFeedFromDeckRows,
   minutesInTimezone,
@@ -1421,7 +1421,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
         <div className="today-grid">
           {schedule && !schedule.sheetFailed && (
             <details className="daybook-workline">
-              <summary>Workline <span>{schedule.workline.length}</span></summary>
+              <summary>Workline <span>{worklineBrief(schedule.workline)}</span></summary>
               <Workline
             events={schedule?.workline ?? []}
             onSelectBooking={openWorklineBooking}

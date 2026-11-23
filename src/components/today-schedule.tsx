@@ -598,10 +598,11 @@ export function TodaySchedule({
       >
         {lanes.length > 0 && (
           <div className="today-schedule__lane-heads" role="row">
-            <span className="today-schedule__corner" aria-hidden="true" />
+            <span className="today-schedule__corner" aria-hidden="true">Time</span>
             {lanes.map((lane) => (
               <div key={lane.staffId} className="today-schedule__lane-head" role="columnheader">
                 <strong>{lane.staffDisplayName}</strong>
+                <small>{lane.blocks.length} {lane.blocks.length === 1 ? "schedule entry" : "schedule entries"}</small>
                 {lane.closedByOverride && <span> · Closed today</span>}
                 {laneCapacityNote(lane) && <span> · {laneCapacityNote(lane)}</span>}
               </div>
@@ -679,6 +680,14 @@ const WORKLINE_SECTIONS: {
   { key: "now", heading: "In progress" },
   { key: "next", heading: "Coming up" },
 ];
+
+export function worklineBrief(events: WorklineEvent[]) {
+  const attention = events.filter(event => event.section === "at-risk").length;
+  if (attention) return `${attention} need${attention === 1 ? "s" : ""} attention`;
+  const active = events.filter(event => event.section === "now").length;
+  if (active) return `${active} in progress`;
+  return events.length ? `${events.length} coming up` : "All clear";
+}
 
 export function Workline({
   events,
