@@ -4396,3 +4396,52 @@ button.today-workline__event:focus-visible {
     --today-lane-width: 12rem;
   }
 }
+
+/* A full-width staff calendar. The day brief opens in the toolbar. */
+.que-workspace .today-workspace .today-grid {
+  position: relative;
+  display: block;
+}
+.que-workspace .today-workspace {
+  background: var(--que-surface-opaque);
+  border-radius: 1rem;
+  padding: clamp(0.875rem, 2.4vw, 2.25rem);
+}
+.daybook-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding-inline-end: 8rem;
+}
+.daybook-tools select, .daybook-workline > summary {
+  font: 600 0.875rem/1.4 var(--que-font-body);
+  color: var(--que-ink);
+  background: var(--que-surface-opaque);
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  cursor: pointer;
+}
+.daybook-tools select { max-width: 100%; }
+.daybook-workline > summary { width: fit-content; margin-inline-start: auto; }
+.daybook-workline > summary span { font-family: var(--que-font-mono); margin-inline-start: 0.4rem; }
+.daybook-workline:not([open]) { position: absolute; top: 0.25rem; right: 0; z-index: 2; }
+.daybook-workline[open] { padding-block: 0.25rem 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--que-hairline); }
+.daybook-workline[open] .today-workline { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); border: 0; padding: 0; }
+.daybook-workline .today-workline__heading { grid-column: 1/-1; }
+.daybook-tools select:focus-visible, .daybook-workline > summary:focus-visible { outline: 2px solid var(--que-focus); outline-offset: 2px; }
+.today-workspace .daybook-tools .today-schedule__heading { margin: 0; }
+.today-workspace .today-schedule__caption { margin-block: 0.35rem 1rem; }
+.today-workspace .today-schedule__lane-heads { background: var(--que-surface-opaque); }
+.today-workspace .today-schedule__lane-heads .today-schedule__lane-head { padding-block: 1rem; }
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2 { background: var(--que-canvas); box-shadow: none; }
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active { color: var(--que-ink); background: var(--que-surface-opaque); box-shadow: none; border: 0; }
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:is(.is-active,[aria-current="page"])::before,
+.que-workspace:has(.today-workspace) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:is(.is-active,[aria-current="page"])::after { display: none; }
+.que-workspace:has(.today-workspace) .workspace-topbar { background: var(--que-canvas); border: 0; }
+@media(max-width: 767px) {
+  .que-workspace .today-workspace { padding: 0.75rem 0; border-radius: 0; }
+  .today-workspace .daybook-tools { gap: 0.5rem; padding-inline-end: 7rem; }
+}

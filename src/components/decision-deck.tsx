@@ -1419,8 +1419,14 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
           time-based schedule beside the Workline instead. */}
       {!isLoading && (
         <div className="today-grid">
-          {!!schedule?.workline.length && (
-            <a className="today-workline-jump" href="#today-workline">View Workline</a>
+          {schedule && !schedule.sheetFailed && (
+            <details className="daybook-workline">
+              <summary>Workline <span>{schedule.workline.length}</span></summary>
+              <Workline
+            events={schedule?.workline ?? []}
+            onSelectBooking={openWorklineBooking}
+          />
+            </details>
           )}
           <TodaySchedule
             feed={schedule}
@@ -1431,10 +1437,6 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
             companySlug={deck?.companySlug ?? null}
             showCustomerNames
             nextConfirmedAt={deck?.nextConfirmedAt ?? null}
-          />
-          <Workline
-            events={schedule?.workline ?? []}
-            onSelectBooking={openWorklineBooking}
           />
         </div>
       )}
