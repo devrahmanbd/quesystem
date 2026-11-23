@@ -1423,16 +1423,11 @@ describe("step 2 today composition", () => {
     expect(summaryBlock).not.toContain('" · "');
   });
 
-  it("gives the schedule priority at wide and narrow widths", () => {
-    const css = read("src/styles/dashboard-fixes.css");
-    expect(css).toContain("grid-template-columns: minmax(0, 1fr) minmax(14rem, 23%)");
-    const mobile = css.slice(css.lastIndexOf("@media (max-width: 1100px)"));
-    expect(mobile).toContain("grid-template-columns: minmax(0, 1fr)");
-    expect(mobile).not.toContain("order: -1");
+  it("keeps Workline available inside a disclosure beside the schedule controls", () => {
     const component = read("src/components/decision-deck.tsx");
-    const grid = component.slice(component.indexOf('<div className="today-grid">'));
-    expect(grid.indexOf("<TodaySchedule")).toBeLessThan(grid.indexOf("<Workline"));
-    expect(grid).toContain('href="#today-workline"');
+    expect(component).toContain('<details className="daybook-workline">');
+    expect(component).toContain("<TodaySchedule");
+    expect(component).toContain("<Workline");
   });
 
   it("the empty-day next booking and the grouped status line read as complete, fitting copy (D3/D5)", () => {

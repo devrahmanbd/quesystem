@@ -567,10 +567,16 @@ export function StaffFlowView() {
       </div>
 
       <div className="today-grid">
-        {!!schedule?.workline.length && (
-          <a className="today-workline-jump" href="#today-workline">View Workline</a>
-        )}
-        <TodaySchedule
+        {schedule && !schedule.sheetFailed && (
+            <details className="daybook-workline">
+              <summary>Workline <span>{schedule.workline.length}</span></summary>
+              <Workline
+          events={schedule?.workline ?? []}
+          onSelectBooking={openWorklineBooking}
+        />
+            </details>
+          )}
+          <TodaySchedule
           feed={schedule}
           isLoading={scheduleLoading}
           error={scheduleError}
@@ -582,10 +588,6 @@ export function StaffFlowView() {
           // show them; other customers arrive masked as "Customer booking".
           showCustomerNames
           nextConfirmedAt={data.nextAppointment?.scheduledAt ?? null}
-        />
-        <Workline
-          events={schedule?.workline ?? []}
-          onSelectBooking={openWorklineBooking}
         />
       </div>
 

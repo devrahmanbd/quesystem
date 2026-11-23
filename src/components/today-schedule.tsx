@@ -530,7 +530,10 @@ export function TodaySchedule({
     }
     return labels;
   }, [rangeStart, rangeEnd]);
-  const multiLane = (feed?.lanes.length ?? 0) > 1;
+  const [staffFocus, setStaffFocus] = useState("");
+  const focus = feed?.lanes.find(lane => lane.staffId === staffFocus);
+  const lanes = focus ? [focus] : feed?.lanes ?? [];
+  const multiLane = lanes.length > 1;
 
   if (isLoading) return <ScheduleSkeleton />;
   if (error || !feed || feed.sheetFailed) {
@@ -567,7 +570,16 @@ export function TodaySchedule({
 
   return (
     <section className="today-schedule" aria-label="Schedule">
-      <h2 className="today-schedule__heading">Schedule</h2>
+      <div className="daybook-tools">
+        <h2 className="today-schedule__heading">Schedule</h2>
+        {feed.lanes.length > 1 && (
+          <select aria-label="Staff shown in schedule" value={focus?.staffId ?? ""}
+            onChange={event => setStaffFocus(event.target.value)}>
+            <option value="">All staff</option>
+            {feed.lanes.map(lane => <option key={lane.staffId} value={lane.staffId}>{lane.staffDisplayName}</option>)}
+          </select>
+        )}
+      </div>
       <p className="today-schedule__caption">
         {businessTimezoneSentence(feed.companyTimezone) ??
           "All times are shown in the business's local time."}
@@ -579,15 +591,15 @@ export function TodaySchedule({
       </p>
       <div
         className="today-schedule__grid"
-        style={{ "--today-staff-count": feed.lanes.length } as CSSProperties}
+        style={{ "--today-staff-count": lanes.length } as CSSProperties}
         tabIndex={multiLane ? 0 : undefined}
         role={multiLane ? "region" : undefined}
         aria-label={multiLane ? "Staff schedule, scroll sideways for more staff" : undefined}
       >
-        {multiLane && (
+        {lanes.length > 0 && (
           <div className="today-schedule__lane-heads" role="row">
             <span className="today-schedule__corner" aria-hidden="true" />
-            {feed.lanes.map((lane) => (
+            {lanes.map((lane) => (
               <div key={lane.staffId} className="today-schedule__lane-head" role="columnheader">
                 <strong>{lane.staffDisplayName}</strong>
                 {lane.closedByOverride && <span> · Closed today</span>}
@@ -618,7 +630,7 @@ export function TodaySchedule({
           <div
             className={`today-schedule__lanes${multiLane ? " today-schedule__lanes--multi" : ""}`}
           >
-            {feed.lanes.map((lane) => (
+            {lanes.map((lane) => (
               <LaneColumn
                 key={lane.staffId}
                 lane={lane}
