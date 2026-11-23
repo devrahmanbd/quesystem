@@ -368,12 +368,22 @@ test.describe.serial("design contract — computed styles", () => {
         const service = chip.querySelector(".ws-cal-chip__service");
         return {
           time: time?.textContent ?? "",
+          hasTime: !!time,
           serviceSize: service ? parseFloat(getComputedStyle(service).fontSize) : null,
+          kind: chip.className,
         };
       }),
     );
     expect(chips.length).toBeGreaterThan(0);
-    for (const chip of chips) {
+    // Non-booking chips carry no time by design: "+N more" overflow
+    // indicators and the muted "Cancelled" label. Only booking chips
+    // (those with a time child) must read 24-hour.
+    const bookingChips = chips.filter((chip) => chip.hasTime);
+    expect(bookingChips.length).toBeGreaterThan(0);
+    for (const chip of chips.filter((c) => !c.hasTime)) {
+      expect(chip.kind).toMatch(/ws-cal-chip--(more|muted)/);
+    }
+    for (const chip of bookingChips) {
       expect(chip.time, `chip time ${chip.time}`).toMatch(/^\d{2}:\d{2}$/);
       if (chip.serviceSize !== null) expect(chip.serviceSize).toBeGreaterThanOrEqual(13);
     }
