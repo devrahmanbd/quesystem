@@ -150,7 +150,8 @@ test.describe.serial("design contract — computed styles", () => {
     const inactiveColor = await inactiveNav.evaluate((el) => getComputedStyle(el).color);
     expect(inactiveColor).toBe(INK);
 
-    const cta = page.getByRole("button", { name: /new booking/i }).first();
+    // The primary action is a Link (role "link"), not a <button>.
+    const cta = page.getByRole("link", { name: /new booking/i }).first();
     await expect(cta).toBeVisible();
     const ctaStyle = await cta.evaluate((el) => {
       const cs = getComputedStyle(el);
