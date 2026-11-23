@@ -403,3 +403,92 @@ describe("design contract — type roles as authored", () => {
     expect(staff).toContain("<LiveWorkline companyTimezone={schedule?.companyTimezone ?? null} />");
   });
 });
+
+describe("design contract — icon + colour refresh (2026-11-23)", () => {
+  it("nav icons shift to Energy on hover/focus, never on the active route", () => {
+    // User-directed revision: Energy is the hover/focus icon accent.
+    // Resting icons stay ink/muted; the active route's icon stays action
+    // blue (the selection signal is unchanged).
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const rules = parseRules(fixes);
+    const hasEnergyShift = (fragment: string) =>
+      rules.some(
+        (rule) =>
+          rule.selector.includes(fragment) &&
+          rule.selector.includes("[data-que-icon]") &&
+          rule.body.includes("color: var(--que-energy)"),
+      );
+    for (const fragment of [
+      ".workspace-nav-link:not(.is-active):hover",
+      ".workspace-nav-link:not(.is-active):focus-visible",
+      ".workspace-mobile-dock__link:not(.is-active):hover",
+      ".workspace-mobile-dock__link:not(.is-active):focus-visible",
+    ]) {
+      expect(hasEnergyShift(fragment), `${fragment} shifts its icon to Energy`).toBe(true);
+    }
+    // No authored rule may paint an active nav icon Energy — the active
+    // cue is action blue, in the base stylesheet. The `:not(.is-active)`
+    // exclusion in the hover rules contains the ".is-active" substring,
+    // so it is stripped before the check.
+    const activeEnergy = rules.some((rule) => {
+      const withoutNot = rule.selector.replace(/:not\([^)]*\)/g, "");
+      return (
+        withoutNot.includes(".is-active") &&
+        rule.selector.includes("[data-que-icon]") &&
+        rule.body.includes("var(--que-energy)")
+      );
+    });
+    expect(activeEnergy, "no rule paints an active nav icon Energy").toBe(false);
+  });
+
+  it("icon buttons get the Energy-soft hover wash and the Energy icon shift, except danger", () => {
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const rules = parseRules(fixes);
+    const wash = rules.find(
+      (rule) =>
+        rule.selector.includes(".workspace-icon-button:not(.workspace-icon-button--danger):hover"),
+    );
+    expect(wash).toBeDefined();
+    expect(wash!.body).toContain("background: var(--que-energy-soft)");
+    expect(wash!.body).toContain("var(--que-energy)");
+    const shift = rules.some(
+      (rule) =>
+        rule.selector.includes(
+          ".workspace-icon-button:not(.workspace-icon-button--danger):hover [data-que-icon]",
+        ) && rule.body.includes("color: var(--que-energy)"),
+    );
+    expect(shift, "icon-button hover shifts its icon to Energy").toBe(true);
+    // The wash is a hover state, not a permanent tile: no resting
+    // icon-button rule may carry the Energy-soft background.
+    const restingWash = rules.some(
+      (rule) =>
+        rule.selector.includes(".workspace-icon-button") &&
+        !rule.selector.includes(":hover") &&
+        !rule.selector.includes(":focus-visible") &&
+        rule.body.includes("var(--que-energy-soft)"),
+    );
+    expect(restingWash, "no resting icon-button rule carries the Energy wash").toBe(false);
+  });
+
+  it("the released capacity count reads in deep Live teal", () => {
+    // Live mixed 62% toward ink holds 4.9:1 on white at 14px; the live
+    // chip's lighter mix does not, so it is not reused here.
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const released = parseRules(fixes).find((rule) =>
+      rule.selector.includes(".today-summary-line__segment--released .today-summary-line__count"),
+    );
+    expect(released).toBeDefined();
+    expect(released!.body).toContain(
+      "color: color-mix(in srgb, var(--que-live) 62%, var(--que-ink))",
+    );
+  });
+
+  it("the confirm toast check reads in completion green", () => {
+    const fixes = read("src/styles/dashboard-fixes.css");
+    const toastCheck = parseRules(fixes).find((rule) =>
+      rule.selector.includes(".workspace-toast-check"),
+    );
+    expect(toastCheck).toBeDefined();
+    expect(toastCheck!.body).toContain("color: var(--que-completion)");
+  });
+});

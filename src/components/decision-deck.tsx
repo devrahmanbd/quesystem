@@ -73,12 +73,14 @@ import {
   ArrowRight,
   CalendarDays,
   CalendarPlus,
+  Check,
   ChevronLeft,
   ChevronRight,
   CircleAlert,
   ListChecks,
   RefreshCw,
 } from "@/components/icons";
+import { QueIconTrigger } from "@/components/icon";
 import {
   DECISION_QUERY_KEY,
   DECISION_REFRESH_MIN_INTERVAL_MS,
@@ -212,7 +214,10 @@ function DaySummaryLine({
   return (
     <p className="today-summary-line" aria-label="Day summary">
       {segments.map((segment) => (
-        <span key={segment.key} className="today-summary-line__segment">
+        <span
+          key={segment.key}
+          className={`today-summary-line__segment${segment.key === "released" ? " today-summary-line__segment--released" : ""}`}
+        >
           <Link
             to={segment.actionPath}
             preload="intent"
@@ -773,7 +778,22 @@ export function AppointmentDetailDrawer({
       });
     },
     onSuccess: (_result, variables) => {
-      toast.success(`Appointment marked ${variables.to.replace("_", " ")}`);
+      if (variables.to === "confirmed") {
+        // Icon + colour refresh: confirming draws the check. The drawer
+        // closes on success, so the toast carries the state change — the
+        // state-driven `animate` plays the draw once as the toast mounts;
+        // under reduced motion the animation core snaps the check to its
+        // solid rest state instead of playing.
+        toast.success(`Appointment marked confirmed`, {
+          icon: (
+            <span className="workspace-toast-check" aria-hidden="true">
+              <Check size={16} animate />
+            </span>
+          ),
+        });
+      } else {
+        toast.success(`Appointment marked ${variables.to.replace("_", " ")}`);
+      }
       onMutated();
       onClose();
     },
@@ -1329,17 +1349,19 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
             />
           )}
           {deck?.companySlug ? (
-            <Link
-              to="/u/$slug/book"
-              params={{ slug: deck.companySlug }}
-              search={{ embed: undefined, publication: undefined }}
-              preload="intent"
-              className="workspace-button workspace-button--primary whitespace-nowrap"
-              data-cluster-member="primary-action"
-            >
-              <CalendarPlus size={16} strokeWidth={1.9} aria-hidden="true" />
-              New booking
-            </Link>
+            <QueIconTrigger animateOnHover animateOnTap>
+              <Link
+                to="/u/$slug/book"
+                params={{ slug: deck.companySlug }}
+                search={{ embed: undefined, publication: undefined }}
+                preload="intent"
+                className="workspace-button workspace-button--primary whitespace-nowrap"
+                data-cluster-member="primary-action"
+              >
+                <CalendarPlus size={16} strokeWidth={1.9} aria-hidden="true" />
+                New booking
+              </Link>
+            </QueIconTrigger>
           ) : null}
         </div>
       </header>

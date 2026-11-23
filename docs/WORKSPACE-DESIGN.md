@@ -11,7 +11,7 @@ QUE should feel like a premium, calm business product: precise, welcoming and ea
 ## Authority
 
 - Colour: `src/lib/brand.ts` **v2.1.0**.
-- Typography: `src/lib/typography.ts` **v2.2.0**.
+- Typography: `src/lib/typography.ts` **v2.3.0**.
 - These are the only authorities for operational UI. Use their CSS variables and named scale roles.
 - Do not introduce a second palette, font family, shadow system or local one-off type scale. If a required role is missing, add it deliberately to the canonical contract and its tests.
 
@@ -26,9 +26,9 @@ QUE should feel like a premium, calm business product: precise, welcoming and ea
 | Hairline | `#DCE5F1` | Necessary separators and control outlines |
 | Primary action | `#2F6BFF` | Primary CTA, active navigation cue, keyboard focus |
 | Action soft | `#EAF0FF` | Restrained selected/hover surface |
-| Energy | `#7C4DFF` | Selected emphasis only; never a second CTA colour |
+| Energy | `#7C4DFF` | Hover/focus icon accent; Energy-soft (`#F0EBFF`) as the icon-button hover wash only. Resting icons stay ink/muted; active selection stays action blue. Energy is never a second CTA colour or a second selection signal |
 | Attention | `#FF4F78` | Human review required |
-| Live | `#00BFC6` | Genuine live/synchronizing/capacity state; never a button |
+| Live | `#00BFC6` | Genuine live/synchronizing/capacity state — the Today now-line, "available now" capacity counts, live states; never a button |
 | Risk | `#F5A524` | Genuine time or scheduling risk |
 | Completion | `#16A36A` | Confirmed/completed state only |
 | Failure | `#E5484D` | Errors and destructive actions |
@@ -53,7 +53,7 @@ Rules:
 | Operational data | JetBrains Mono | 14px / 500, tabular | Times, counts, references, currency and measured values |
 | Tertiary metadata | Manrope | 12px / 500 | Non-critical metadata only |
 
-The roles above are the target mapping. Bind them to named tokens in `typography.ts`. If a role or size is not represented by v2.2.0, extend the canonical scale and tests as a versioned change; do not add ad-hoc component CSS. Do not use 11–12px text for customer names, appointment state, navigation or any decision-critical information.
+The roles above are the target mapping. Bind them to named tokens in `typography.ts`. If a role or size is not represented by v2.3.0, extend the canonical scale and tests as a versioned change; do not add ad-hoc component CSS. Do not use 11–12px text for customer names, appointment state, navigation or any decision-critical information.
 
 Font roles are fixed:
 - **Sora:** page and section hierarchy.
@@ -65,7 +65,7 @@ Font roles are fixed:
 
 - Sidebar: white surface, one quiet hairline, 14px Manrope labels. Use ink for readable labels and muted text only for genuinely secondary items.
 - Active item: subtle action-soft background, one clear blue active cue and 600 weight. No glow, gradient, drop shadow or icon tile.
-- Icons: one consistent outline family, 16–18px, approximately 1.75–1.9 stroke, optical alignment with the label. Default icons inherit the text colour; active icons use action blue. No permanent coloured squares/circles behind every icon.
+- Icons: one consistent outline family (Hugeicons Stroke Rounded), 16–18px, approximately 1.75–1.9 stroke, optical alignment with the label. Default icons inherit the text colour; active icons use action blue. On hover or keyboard focus, an icon shifts to Energy — the active selection stays action blue. No permanent coloured squares/circles behind every icon. A closed set of icons animates through the `<QueIcon>` adapter (Animate UI Hugeicons, vendored per-icon source): `animateOnHover` on nav items and buttons, `animateOnTap` for touch, state-driven `animate` only for genuine state changes (confirming draws the check). No looping, no ambient animation, no animation on view; reduced motion is respected and animated icons snap to their rest state.
 - Controls: 8px radius, clear hover/focus/disabled states. Primary CTA uses action blue and white text; secondary CTA stays neutral.
 - Use shadows only for genuinely floating menus, popovers and drawers. Resting page surfaces are flat.
 

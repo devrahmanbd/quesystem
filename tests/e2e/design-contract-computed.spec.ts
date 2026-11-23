@@ -41,6 +41,9 @@ const ACTION_SOFT = "rgb(234, 240, 255)"; // #EAF0FF
 const HAIRLINE = "rgb(220, 229, 241)"; // #DCE5F1
 const CANVAS = "rgb(247, 249, 252)"; // #F7F9FC
 const INK = "rgb(7, 17, 31)"; // #07111F
+const ENERGY = "rgb(124, 77, 255)"; // #7C4DFF
+const ENERGY_SOFT = "rgb(240, 235, 255)"; // #F0EBFF
+const LIVE_DEEP = "rgb(3, 125, 135)"; // color-mix(in srgb, #00BFC6 62%, #07111F)
 
 async function signIn(page: Page) {
   await page.addInitScript(() => {
@@ -410,6 +413,111 @@ test.describe.serial("design contract — computed styles", () => {
     await expect(confirm).toBeVisible({ timeout: 15_000 });
     const bg = await confirm.evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(bg).toBe(ACTION);
+    await ctx.close();
+  });
+
+  test("icon + colour refresh — hover shifts icons to Energy, active stays action blue", async ({
+    browser,
+  }) => {
+    // User-directed revision (2026-11-23): Energy is the hover/focus icon
+    // accent; the active selection stays action blue. The icon colour
+    // fades over the control transition, so each hover settles 300ms
+    // before the computed colour is read.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+
+    const iconColor = (locator: ReturnType<Page["locator"]>) =>
+      locator.first().evaluate((el) => getComputedStyle(el).color);
+
+    // A non-active nav link: hovering shifts its icon to Energy.
+    const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
+    await expect(inactiveNav).toBeVisible();
+    await inactiveNav.hover();
+    await page.waitForTimeout(300);
+    expect(await iconColor(inactiveNav.locator("[data-que-icon]"))).toBe(ENERGY);
+
+    // The active route's icon stays action blue, hovered or not.
+    const activeNav = page.locator(".workspace-sidebar-v2__route.is-active").first();
+    await activeNav.hover();
+    await page.waitForTimeout(300);
+    expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(ACTION);
+
+    // The account menu button: hovering shifts its chevron to Energy,
+    // while the action-tinted avatar icon stays action blue.
+    const menuButton = page.locator(".workspace-menu-button").first();
+    await expect(menuButton).toBeVisible();
+    await menuButton.hover();
+    await page.waitForTimeout(300);
+    expect(await iconColor(menuButton.locator(".workspace-menu-button__chevron [data-que-icon]"))).toBe(
+      ENERGY,
+    );
+    expect(await iconColor(menuButton.locator(".workspace-menu-button__avatar [data-que-icon]"))).toBe(
+      ACTION,
+    );
+
+    // An icon button: hovering paints the Energy-soft wash and shifts
+    // its icon to Energy. The Today date nav carries the first one.
+    const iconButton = page.locator(".workspace-icon-button:not(.workspace-icon-button--danger)").first();
+    await expect(iconButton).toBeVisible();
+    await iconButton.hover();
+    await page.waitForTimeout(300);
+    expect(await iconButton.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      ENERGY_SOFT,
+    );
+    expect(await iconColor(iconButton.locator("[data-que-icon]"))).toBe(ENERGY);
+    await ctx.close();
+  });
+
+  test("icon + colour refresh — released capacity count reads in deep Live teal", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    // Step forward day by day (at most a week) until the day summary
+    // shows a released (open-opportunity) segment — the run date itself
+    // may have no released slots.
+    for (let step = 0; step < 7; step += 1) {
+      if ((await page.locator(".today-summary-line__segment--released").count()) > 0) break;
+      await page.getByRole("button", { name: "Next day" }).click();
+      await page.waitForTimeout(800);
+    }
+    const releasedCount = page.locator(
+      ".today-summary-line__segment--released .today-summary-line__count",
+    ).first();
+    await expect(releasedCount).toBeVisible({ timeout: 15_000 });
+    expect(await releasedCount.evaluate((el) => getComputedStyle(el).color)).toBe(LIVE_DEEP);
+    await ctx.close();
+  });
+
+  test("icon + colour refresh — reduced motion keeps animated icons at rest", async ({
+    browser,
+  }) => {
+    // Animate UI claims reduced-motion respect; this proves it on the
+    // render. The New booking icon (calendar-plus) rotates its plus 90
+    // degrees when played, so under reduced motion every path inside it
+    // must stay untransformed after a hover that would otherwise play it.
+    const ctx = await browser.newContext({
+      storageState: STATE_PATH,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    const newBooking = page.getByRole("link", { name: /new booking/i }).first();
+    await expect(newBooking).toBeVisible();
+    await newBooking.hover();
+    await page.waitForTimeout(700);
+    const transforms = await newBooking
+      .locator('[data-que-icon="calendar-plus"] svg path')
+      .evaluateAll((paths) => paths.map((p) => getComputedStyle(p).transform));
+    expect(transforms.length).toBeGreaterThan(0);
+    expect(transforms, "animated icon paths stay untransformed under reduced motion").toEqual(
+      transforms.map(() => "none"),
+    );
     await ctx.close();
   });
 

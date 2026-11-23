@@ -4024,3 +4024,83 @@ button.today-workline__event:focus-visible {
 .que-workspace .today-schedule__axis-label:last-child {
   transform: translateY(calc(-100% - 0.125rem));
 }
+
+/* ================= Icon + colour refresh (2026-11-23) =================
+ * User-directed revision of the workspace design contract: the icon and
+ * colour rules only. Energy violet (#7C4DFF) gains a real job as the
+ * hover/focus icon accent; Live teal (#00BFC6) gains a real job as the
+ * live-capacity accent. Action blue keeps only its job (primary CTA,
+ * active nav, focus). No palette change, no brand.ts version bump: both
+ * axes already exist in the v2.1.0 contract and are declared as
+ * --que-energy* / --que-live* tokens. Resting icons stay ink/muted;
+ * Energy appears only while the pointer or keyboard focus is on the
+ * control, and never on an active selection. The animated icons are
+ * driven by <QueIconTrigger> / QueIcon trigger props (icon.tsx); the
+ * rules below are colour only — no motion is declared here. The icon
+ * colour fade uses the same control timing as the nav link itself.
+ */
+.que-workspace [data-que-icon] {
+  transition: color var(--que-duration-control) var(--que-ease-out);
+}
+
+/* Nav icons shift to Energy on hover / keyboard focus, except the active
+ * route, whose icon stays action blue (the selection signal is unchanged). */
+.que-workspace .workspace-nav-link:not(.is-active):hover [data-que-icon],
+.que-workspace .workspace-nav-link:not(.is-active):focus-visible [data-que-icon],
+.que-workspace .workspace-mobile-dock__link:not(.is-active):hover [data-que-icon],
+.que-workspace .workspace-mobile-dock__link:not(.is-active):focus-visible [data-que-icon] {
+  color: var(--que-energy);
+}
+
+/* Icon buttons: an Energy-soft wash plus the Energy icon shift on hover,
+ * icon shift only on keyboard focus. The wash is a hover state, not a
+ * permanent tile. Danger buttons are excluded — their destructive red
+ * must never read as an invitation. */
+.que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):hover {
+  background: var(--que-energy-soft);
+  border-color: color-mix(in srgb, var(--que-energy) 30%, var(--que-hairline));
+}
+
+.que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):hover [data-que-icon],
+.que-workspace .workspace-icon-button:not(.workspace-icon-button--danger):focus-visible [data-que-icon] {
+  color: var(--que-energy);
+}
+
+/* The mobile nav trigger is an icon-only button: same wash + shift. */
+.que-workspace .workspace-sidebar-v2__mobile-trigger:hover {
+  background: var(--que-energy-soft);
+  border-color: color-mix(in srgb, var(--que-energy) 30%, var(--que-hairline));
+}
+
+.que-workspace .workspace-sidebar-v2__mobile-trigger:hover [data-que-icon],
+.que-workspace .workspace-sidebar-v2__mobile-trigger:focus-visible [data-que-icon] {
+  color: var(--que-energy);
+}
+
+/* Shift only, no wash: the account menu button keeps its surface-muted
+ * hover and its action-tinted avatar; only its chevron shifts. The rail
+ * toggle is the same — its icon shifts, its surface does not change. */
+.que-workspace .workspace-menu-button:hover .workspace-menu-button__chevron [data-que-icon],
+.que-workspace .workspace-menu-button:focus-visible .workspace-menu-button__chevron [data-que-icon],
+.que-workspace .workspace-rail-toggle:hover [data-que-icon],
+.que-workspace .workspace-rail-toggle:focus-visible [data-que-icon] {
+  color: var(--que-energy);
+}
+
+/* Live capacity: the day summary's released (open-opportunity) count
+ * reads in deep teal — Live mixed 62% toward ink, which holds 4.9:1 on
+ * white for 14px text. The live chip's lighter mix does not hold
+ * contrast at this size, so it is not reused here. The Today now-line
+ * already renders in Live (see the now-line rule above); this extends
+ * the same accent to the capacity count. */
+.que-workspace .today-summary-line__segment--released .today-summary-line__count {
+  color: color-mix(in srgb, var(--que-live) 62%, var(--que-ink));
+}
+
+/* The confirm toast's check draws in completion green. The toast portal
+ * sits outside the workspace root, so this rule is deliberately
+ * unscoped. */
+.workspace-toast-check {
+  display: inline-flex;
+  color: var(--que-completion);
+}
