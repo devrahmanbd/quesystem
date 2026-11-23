@@ -71,7 +71,7 @@ describe("schedule contract", () => {
   });
 
   it("renders a 30-minute block above the 44px minimum target", () => {
-    expect(SCHEDULE_HOUR_PX).toBe(120);
+    expect(SCHEDULE_HOUR_PX).toBe(96);
     expect((30 * SCHEDULE_HOUR_PX) / 60).toBeGreaterThanOrEqual(44);
   });
 
