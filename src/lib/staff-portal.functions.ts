@@ -217,6 +217,20 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (!staff) throw new Error("Not linked to any staff profile.");
+    // D3: update only when the row exists for this staff member; a
+    // supplied id for a nonexistent row inserts (server-generated id)
+    // instead of dying on .single() with an opaque PostgREST error.
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("staff_availability")
+        .select("id")
+        .eq("id", data.id)
+        .eq("staff_id", staff.id)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
     // Audit F15: end > start with a clear message (the DB CHECK used to
     // surface this as a raw DB error), and no window overlapping an
     // existing row for the same weekday.
@@ -229,12 +243,15 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
       data.end_time,
       data.id ?? null,
     );
-    const row = { ...data, staff_id: staff.id };
-    const { data: result, error } = data.id
+    // The client-supplied id never reaches the row: on insert the id is
+    // generated server-side; on update the row was proven to exist above.
+    const { id, ...fields } = data;
+    const row = { ...fields, staff_id: staff.id };
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("staff_availability")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", existingId)
           .eq("staff_id", staff.id)
           .select()
           .single()

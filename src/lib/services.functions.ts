@@ -111,7 +111,22 @@ export const upsertMyService = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => serviceInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
-    if (!data.id) {
+    // D3: a supplied id selects the update path ONLY when the row exists
+    // for this company. Branching on id presence alone sent an insert
+    // with an arbitrary id down the update path, where .single() on zero
+    // rows surfaced an opaque PostgREST error and created nothing.
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("services")
+        .select("id")
+        .eq("id", data.id)
+        .eq("company_id", companyId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
+    if (!existingId) {
       const { enforceQuota } = await import("./quota-enforce");
       await enforceQuota(context.supabase, companyId, "services");
     }
@@ -129,16 +144,15 @@ export const upsertMyService = createServerFn({ method: "POST" })
         throw new Error("Assigned staff includes members who do not belong to this workspace.");
       }
     }
-    // A client-supplied id is honoured only for updates; on insert the
-    // id is generated server-side (previously a supplied id was used
-    // verbatim on insert).
+    // The client-supplied id never reaches the row: on insert the id is
+    // generated server-side; on update the row was proven to exist above.
     const { id, ...fields } = data;
     const row = { ...fields, company_id: companyId };
-    const { data: result, error } = id
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("services")
           .update(row)
-          .eq("id", id)
+          .eq("id", existingId)
           .eq("company_id", companyId)
           .select()
           .single()

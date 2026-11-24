@@ -70,6 +70,20 @@ export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" }
   .inputValidator((data: unknown) => availInput.parse(data))
   .handler(async ({ data, context }) => {
     await companyForStaff(context.supabase, context.userId, data.staffId);
+    // D3: update only when the row exists for this staff member; a
+    // supplied id for a nonexistent row inserts (server-generated id)
+    // instead of dying on .single() with an opaque PostgREST error.
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("staff_availability")
+        .select("id")
+        .eq("id", data.id)
+        .eq("staff_id", data.staffId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
     assertTimeRange(data.start_time, data.end_time, "Availability");
     await assertNoAvailabilityOverlap(
       context.supabase,
@@ -85,11 +99,11 @@ export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" }
       start_time: data.start_time,
       end_time: data.end_time,
     };
-    const { data: result, error } = data.id
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("staff_availability")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", existingId)
           .eq("staff_id", data.staffId)
           .select()
           .single()
