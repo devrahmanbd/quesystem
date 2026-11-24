@@ -35,6 +35,7 @@ import {
   pickChannel,
   runConfirmReleaseSweep,
   type ConfirmReleaseStore,
+  type AdmissionArgs,
   type SweepBookingRow,
   type SweepCompanyRow,
   type WaitlistEntryRow,
@@ -336,6 +337,9 @@ interface FakeState {
   planned: string[];
   confirmed: string[];
   admittedKeys: Map<string, { id: string; scheduled_at: string }>;
+  // A13: what the refill actually booked / checked the slot for.
+  lastAdmit: AdmissionArgs | null;
+  lastSlot: { partySize: number } | null;
 }
 
 const COMPANY: SweepCompanyRow = {
@@ -379,6 +383,7 @@ function entry(overrides: Partial<WaitlistEntryRow> & { id: string }): WaitlistE
     customer_phone: "+12125550135",
     preferred_from: null,
     preferred_to: null,
+    party_size: 1,
     status: "waiting",
     notified_at: null,
     notify_token: `wl-${overrides.id}`,
@@ -398,6 +403,8 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
     planned: [],
     confirmed: [],
     admittedKeys: new Map(),
+    lastAdmit: null,
+    lastSlot: null,
   };
   let nextBooking = 100;
   const store: ConfirmReleaseStore = {
@@ -465,6 +472,7 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       return state.entries.find((e) => e.notify_token === token) ?? null;
     },
     async admitBooking(args) {
+      state.lastAdmit = args;
       const seen = state.admittedKeys.get(args.idempotencyKey);
       if (seen) return seen; // RPC replay: same key -> same booking.
       const clash = state.bookings.find(
@@ -520,6 +528,7 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       return { dispatched: state.reminders.length, failed: 0 };
     },
     async slotIsFree(args) {
+      state.lastSlot = { partySize: args.partySize };
       return !state.bookings.some(
         (b) =>
           b.company_id === args.companyId &&
@@ -605,6 +614,22 @@ describe("2.2 sweep (fake store)", () => {
     expect(offer?.channel).toBe("sms");
     expect(offer?.payload.accept_url).toBe("https://que.qubickle.com/waitlist/wl-e-1");
     expect(offer?.payload.customer_name).toBe("Walt");
+  });
+
+  it("A13: offering a party-4 waiter checks the slot for 4 seats, not 1", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      scheduled_at: hoursAhead(48),
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-1", created_at: hoursAgo(3), party_size: 4 });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersMade).toBe(1);
+    expect(state.lastSlot).toEqual({ partySize: 4 });
   });
 
   it("does not offer a slot that has already been rebooked", async () => {
@@ -700,6 +725,17 @@ describe("2.2 waitlist accept / decline (fake store)", () => {
     expect(state.planned).toContain("b-100");
     // The admission carried the waitlist idempotency key.
     expect(state.admittedKeys.has("waitlist:e-1")).toBe(true);
+  });
+
+  it("A13: accept books the waiter's party size, not 1", async () => {
+    const { freed, offered } = liveOfferSeed();
+    offered.party_size = 4;
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [offered] });
+
+    const result = await acceptWaitlistOffer("wl-e-1", store, NOW);
+
+    expect(result.ok).toBe(true);
+    expect(state.lastAdmit?.partySize).toBe(4);
   });
 
   it("accept of an expired offer is unavailable and returns the waiter to the line", async () => {
