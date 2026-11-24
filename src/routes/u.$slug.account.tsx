@@ -53,9 +53,12 @@ function CustomerPortal() {
       // Membership binding + booking backfill is handled server-side by
       // bindCustomerAccount on the login page. Don't upsert here.
       const acctId = acct?.id;
+      // Explicit display-only projection: the management_token is a bearer
+      // credential for the booking and must never be returned by a list
+      // read (nor any other booking column this page does not render).
       const bq = supabase
         .from("bookings")
-        .select("*, services(name)")
+        .select("id, scheduled_at, status, services(name)")
         .eq("company_id", c.id)
         .order("scheduled_at", { ascending: false })
         .limit(20);
@@ -215,15 +218,6 @@ function CustomerPortal() {
                     {new Date(b.scheduled_at).toLocaleString()} · {b.status}
                   </div>
                 </div>
-                {b.management_token && (
-                  <Link
-                    to="/u/$slug/booking/$token"
-                    params={{ slug, token: b.management_token }}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    Manage
-                  </Link>
-                )}
               </li>
             ))}
           </ul>
