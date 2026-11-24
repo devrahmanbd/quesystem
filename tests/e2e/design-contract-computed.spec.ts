@@ -1,0 +1,567 @@
+/**
+ * Workspace Design contract — computed-style gate (browser half).
+ *
+ * Reads the browser's COMPUTED styles from the live render and asserts
+ * them against the contract. This is the half the static tests cannot do:
+ * a rule can be authored correctly and still lose a specificity fight or
+ * be overridden by a later layer — only getComputedStyle() sees the
+ * winner. Companion: tests/unit/design-contract-computed.test.ts, which
+ * audits the authored stylesheets (no competing values at source).
+ *
+ * What it proves: on the rendered pages, the canonical values win — the
+ * action blue is #2F6BFF (not the old #2459F3), the hairline is #DCE5F1,
+ * H1 is Sora 30/700, the active nav has one blue cue, times are mono
+ * 14/500, panels carry no resting shadow, and the Bookings KPI strip is
+ * gone. What it does NOT prove: every page at every viewport (it covers
+ * Today, Bookings, Customers at desktop + 390px), or non-visual behaviour.
+ *
+ * Runs against BASE_URL (default http://localhost:8080). Against staging
+ * it needs STAGING_OWNER_EMAIL / STAGING_OWNER_PASSWORD; when staging is
+ * the target and the credentials are absent — or the server is
+ * unreachable — the file skips cleanly instead of failing. Local runs
+ * use the repo's documented seed owner (owner-a@test.lovable.dev).
+ */
+import { test, expect, type Page } from "@playwright/test";
+
+const BASE_URL = process.env.BASE_URL ?? "http://localhost:8080";
+const IS_STAGING = /staging\.qubickle\.com/.test(BASE_URL);
+const EMAIL =
+  process.env.STAGING_OWNER_EMAIL ??
+  process.env.E2E_OWNER_EMAIL ??
+  (IS_STAGING ? "" : "owner-a@test.lovable.dev");
+const PASSWORD =
+  process.env.STAGING_OWNER_PASSWORD ??
+  process.env.E2E_OWNER_PASSWORD ??
+  (IS_STAGING ? "" : "Test1234!");
+const STATE_PATH = "tests/.artifacts/design-contract-owner.json";
+
+/** Canonical contract values as the browser reports them. */
+const ACTION = "rgb(47, 107, 255)"; // #2F6BFF
+const ACTION_SOFT = "rgb(234, 240, 255)"; // #EAF0FF
+const HAIRLINE = "rgb(220, 229, 241)"; // #DCE5F1
+const CANVAS = "rgb(247, 249, 252)"; // #F7F9FC
+const INK = "rgb(7, 17, 31)"; // #07111F
+const ENERGY = "rgb(124, 77, 255)"; // #7C4DFF
+const ENERGY_SOFT = "rgb(240, 235, 255)"; // #F0EBFF
+const LIVE_DEEP_RGB: [number, number, number] = [3, 125, 135]; // color-mix(in srgb, #00BFC6 62%, #07111F)
+
+/**
+ * Computed colours serialize as `rgb(r, g, b)` for plain tokens but as
+ * `color(srgb r g b)` for color-mix() values — normalise both to [r, g, b]
+ * so the assertion compares the colour, not the serialisation.
+ */
+function parseComputedRgb(value: string): [number, number, number] {
+  const srgb = value.match(/color\(srgb ([0-9.]+) ([0-9.]+) ([0-9.]+)\)/);
+  if (srgb) {
+    return [
+      Math.round(Number(srgb[1]) * 255),
+      Math.round(Number(srgb[2]) * 255),
+      Math.round(Number(srgb[3]) * 255),
+    ];
+  }
+  const rgb = value.match(/rgb\((\d+), (\d+), (\d+)\)/);
+  if (!rgb) throw new Error(`unparseable computed colour: ${value}`);
+  return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+}
+
+async function signIn(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem(
+        "que_cookie_consent_v1",
+        JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
+      );
+    } catch {
+      // Storage can be unavailable in hardened contexts; the app must still be testable.
+    }
+  });
+  await page.goto("/auth");
+  // /auth is an entry chooser ("Create your account" / "Sign in"), not
+  // the form itself — the form appears after the Sign in button, as the
+  // dashboard harness signs in (qa/today-shots.mjs). Robust type
+  // selectors: the form fields carry no associated <label>.
+  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page.locator('input[type="email"]').first().fill(EMAIL);
+  await page.locator('input[type="password"]').first().fill(PASSWORD);
+  await page.locator('form button[type="submit"]').first().click();
+  await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
+}
+
+test.describe.serial("design contract — computed styles", () => {
+  test.beforeAll(async () => {
+    test.skip(!EMAIL || !PASSWORD, "owner credentials absent for this target");
+    try {
+      const res = await fetch(`${BASE_URL}/api/public/healthz`, {
+        signal: AbortSignal.timeout(5_000),
+      });
+      test.skip(!res.ok, `server at ${BASE_URL} is not healthy (healthz ${res.status})`);
+    } catch {
+      test.skip(true, `server at ${BASE_URL} is unreachable`);
+    }
+  });
+
+  test("sign in as owner", async ({ page, context }) => {
+    await signIn(page);
+    await context.storageState({ path: STATE_PATH });
+  });
+
+  test("canonical tokens win on the workspace root", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    const vars = await page.evaluate(() => {
+      const el = document.querySelector(".que-workspace") as HTMLElement;
+      const cs = getComputedStyle(el);
+      return {
+        action: cs.getPropertyValue("--que-action").trim(),
+        hairline: cs.getPropertyValue("--que-hairline").trim(),
+        canvas: cs.getPropertyValue("--que-canvas").trim(),
+        ink: cs.getPropertyValue("--que-ink").trim(),
+      };
+    });
+    expect(vars.action.toLowerCase()).toBe("#2f6bff");
+    expect(vars.hairline.toLowerCase()).toBe("#dce5f1");
+    expect(vars.canvas.toLowerCase()).toBe("#f7f9fc");
+    expect(vars.ink.toLowerCase()).toBe("#07111f");
+    await ctx.close();
+  });
+
+  test("Today header, nav, and primary action match the contract", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+
+    const h1 = page.locator(".ws-page-header h1").first();
+    await expect(h1).toBeVisible();
+    const h1Style = await h1.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { size: cs.fontSize, weight: cs.fontWeight, family: cs.fontFamily, color: cs.color };
+    });
+    expect(h1Style.size).toBe("30px");
+    expect(h1Style.weight).toBe("700");
+    expect(h1Style.family).toContain("Sora");
+    expect(h1Style.color).toBe(INK);
+
+    const activeNav = page.locator(".workspace-sidebar-v2__route.is-active").first();
+    await expect(activeNav).toBeVisible();
+    const navStyle = await activeNav.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      const before = getComputedStyle(el, "::before");
+      const after = getComputedStyle(el, "::after");
+      return {
+        background: cs.backgroundColor,
+        color: cs.color,
+        weight: cs.fontWeight,
+        size: cs.fontSize,
+        beforeBackground: before.backgroundColor,
+        beforeWidth: before.width,
+        afterContent: after.content,
+      };
+    });
+    expect(navStyle.background).toBe(ACTION_SOFT);
+    expect(navStyle.color).toBe(ACTION);
+    expect(navStyle.weight).toBe("600");
+    expect(navStyle.size).toBe("14px");
+    expect(navStyle.beforeBackground).toBe(ACTION);
+    expect(navStyle.beforeWidth).toBe("3px");
+    expect(navStyle.afterContent).toBe("none");
+
+    const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
+    const inactiveColor = await inactiveNav.evaluate((el) => getComputedStyle(el).color);
+    expect(inactiveColor).toBe(INK);
+
+    // The primary action is a Link (role "link"), not a <button>.
+    const cta = page.getByRole("link", { name: /new booking/i }).first();
+    await expect(cta).toBeVisible();
+    const ctaStyle = await cta.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        background: cs.backgroundColor,
+        color: cs.color,
+        weight: cs.fontWeight,
+        size: cs.fontSize,
+        radius: cs.borderRadius,
+        shadow: cs.boxShadow,
+      };
+    });
+    expect(ctaStyle.background).toBe(ACTION);
+    expect(ctaStyle.color).toBe("rgb(255, 255, 255)");
+    expect(ctaStyle.weight).toBe("600");
+    expect(ctaStyle.size).toBe("14px");
+    expect(ctaStyle.radius).toBe("8px");
+    expect(ctaStyle.shadow).toBe("none");
+
+    const panel = page.locator(".workspace-panel").first();
+    if (await panel.count()) {
+      expect(await panel.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+    }
+    await ctx.close();
+  });
+
+  test("schedule blocks render mono 14/500 times on a day with bookings", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    // Step forward day by day (at most a week) until the schedule shows
+    // blocks — the run date itself may be a non-working day.
+    for (let step = 0; step < 7; step += 1) {
+      if ((await page.locator(".today-schedule__block-time").count()) > 0) break;
+      await page.getByRole("button", { name: "Next day" }).click();
+      await page.waitForTimeout(800);
+    }
+    const blockTime = page.locator(".today-schedule__block-time").first();
+    await expect(blockTime).toBeVisible({ timeout: 15_000 });
+    const timeStyle = await blockTime.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
+    });
+    expect(timeStyle.family).toContain("JetBrains Mono");
+    expect(timeStyle.size).toBe("14px");
+    expect(timeStyle.weight).toBe("500");
+
+    const blockName = page.locator(".today-schedule__block-name").first();
+    const nameStyle = await blockName.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
+    });
+    expect(nameStyle.family).toContain("Manrope");
+    expect(nameStyle.size).toBe("16px");
+    expect(nameStyle.weight).toBe("600");
+
+    // The caption names the business timezone once, plainly.
+    const caption = await page.locator(".today-schedule__caption").first().innerText();
+    expect(caption).toContain("All times are shown in the business's local time (");
+    await ctx.close();
+  });
+
+  test("Bookings has a summary line, no KPI strip, 24-hour mono times", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    expect(await page.locator(".ws-kpi-strip").count()).toBe(0);
+    const summary = page.locator(".workspace-booking-summary-line").first();
+    await expect(summary).toBeVisible();
+    const countStyle = await page
+      .locator(".workspace-booking-summary-line__count")
+      .first()
+      .evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
+      });
+    expect(countStyle.family).toContain("JetBrains Mono");
+    expect(countStyle.size).toBe("14px");
+    expect(countStyle.weight).toBe("500");
+    // 24-hour When column: a time like "14:00" with no AM/PM marker.
+    const when = page.locator(".workspace-booking-table tbody tr td").first();
+    if ((await when.count()) > 0) {
+      const whenStyle = await when.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { family: cs.fontFamily, size: cs.fontSize, text: (el as HTMLElement).innerText };
+      });
+      expect(whenStyle.family).toContain("JetBrains Mono");
+      expect(whenStyle.size).toBe("14px");
+      expect(whenStyle.text).not.toMatch(/AM|PM/i);
+    }
+    await ctx.close();
+  });
+
+  test("Customers has no duplicated eyebrow", async ({ browser }) => {
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard/customers", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    expect(await page.locator(".workspace-module-header__eyebrow").count()).toBe(0);
+    await expect(page.locator(".workspace-module-header__title").first()).toContainText("Customers");
+    await ctx.close();
+  });
+
+  test("section H2s render Sora 18/700 on Today, Bookings, and Calendar", async ({
+    browser,
+  }) => {
+    // D2: the gate asserted H1 only, so 15px/400 workline headings,
+    // 16.32px operations headings, and a 22px month title shipped.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    const h2Style = async (locator: ReturnType<Page["locator"]>) =>
+      locator.first().evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { size: cs.fontSize, weight: cs.fontWeight, family: cs.fontFamily };
+      });
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    // Step forward day by day (at most a week) until the schedule shows
+    // blocks — the run date itself may be a non-working day, and the
+    // workline heading only renders when its sections have events.
+    for (let step = 0; step < 7; step += 1) {
+      if ((await page.locator(".today-schedule__block").count()) > 0) break;
+      await page.getByRole("button", { name: "Next day" }).click();
+      await page.waitForTimeout(800);
+    }
+    const scheduleH2 = await h2Style(page.locator(".today-schedule__heading"));
+    expect(scheduleH2.size).toBe("18px");
+    expect(scheduleH2.weight).toBe("700");
+    expect(scheduleH2.family).toContain("Sora");
+    const attentionH2 = await h2Style(page.locator(".today-workline__heading"));
+    expect(attentionH2.size).toBe("18px");
+    expect(attentionH2.weight).toBe("700");
+    expect(attentionH2.family).toContain("Sora");
+
+    await page.goto("/dashboard/bookings", { waitUntil: "domcontentloaded" });
+    await page.locator("#booking-operations-title").first().waitFor({ timeout: 15_000 });
+    const opsH2 = await h2Style(page.locator("#booking-operations-title"));
+    expect(opsH2.size).toBe("18px");
+    expect(opsH2.weight).toBe("700");
+    expect(opsH2.family).toContain("Sora");
+
+    await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
+    await page.locator(".ws-cal__month").first().waitFor({ timeout: 15_000 });
+    const monthH2 = await h2Style(page.locator(".ws-cal__month"));
+    expect(monthH2.size).toBe("18px");
+    expect(monthH2.weight).toBe("700");
+    expect(monthH2.family).toContain("Sora");
+    await ctx.close();
+  });
+
+  test("collapsed rail never overlays content at 1024, 1150, or 1199px", async ({
+    browser,
+  }) => {
+    // D1: the rail stayed 232px wide while content offset was 5.25rem, so
+    // the H1 slid underneath it at every width in the band. Overlap is not
+    // overflow (scrollX stays 0), so this asserts geometry, not scrolling.
+    // Session lifetime: the spec shares one stored session across many
+    // contexts, and an earlier context's token refresh rotates the stored
+    // refresh token — a late context then lands on the public entry page
+    // instead of the workspace. Re-sign in fresh here.
+    const signInCtx = await browser.newContext();
+    const signInPage = await signInCtx.newPage();
+    await signIn(signInPage);
+    await signInCtx.storageState({ path: STATE_PATH });
+    await signInCtx.close();
+    for (const width of [1024, 1150, 1199]) {
+      const ctx = await browser.newContext({
+        storageState: STATE_PATH,
+        viewport: { width, height: 768 },
+      });
+      const page = await ctx.newPage();
+      for (const route of ["/dashboard", "/dashboard/bookings"]) {
+        await page.goto(route, { waitUntil: "domcontentloaded" });
+        await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+        // The rail exists in the SSR HTML at width 0 until the workspace
+        // settles; measuring before that reads a first-paint 0, not the
+        // collapsed 72px. Wait for the settled width.
+        await page.waitForFunction(
+          () => (document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect().width ?? 0) > 0,
+          { timeout: 15_000 },
+        );
+        // The rail settles before the page content renders: on Bookings the
+        // skeleton carries no h1 yet, and the `?? 0` fallback would read as
+        // an overlap. Wait for the page H1 itself.
+        await page.locator("h1").first().waitFor({ state: "visible", timeout: 15_000 });
+        const geometry = await page.evaluate(() => {
+          const rail = document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect();
+          const h1 = document.querySelector("h1")?.getBoundingClientRect();
+          return { railRight: rail?.right ?? 0, h1Left: h1?.x ?? 0, railWidth: rail?.width ?? 0 };
+        });
+        expect(geometry.railWidth, `rail width at ${width}px on ${route}`).toBeCloseTo(72, 0);
+        expect(
+          geometry.h1Left,
+          `H1 starts right of the rail at ${width}px on ${route}`,
+        ).toBeGreaterThanOrEqual(geometry.railRight);
+      }
+      await ctx.close();
+    }
+  });
+
+  test("calendar month chips read 24-hour company-local times", async ({ browser }) => {
+    // D8: chips rendered viewer-local 12-hour ("9:37 PM") with 12px
+    // service names. Every chip time must be HH:MM, 24-hour; every service
+    // name must sit at or above the 13px floor.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
+    await page.locator(".ws-cal-chip__time").first().waitFor({ timeout: 15_000 });
+    const chips = await page.evaluate(() =>
+      [...document.querySelectorAll(".ws-cal-chip")].map((chip) => {
+        const time = chip.querySelector(".ws-cal-chip__time");
+        const service = chip.querySelector(".ws-cal-chip__service");
+        return {
+          time: time?.textContent ?? "",
+          hasTime: !!time,
+          serviceSize: service ? parseFloat(getComputedStyle(service).fontSize) : null,
+          kind: chip.className,
+        };
+      }),
+    );
+    expect(chips.length).toBeGreaterThan(0);
+    // Non-booking chips carry no time by design: "+N more" overflow
+    // indicators and the muted "Cancelled" label. Only booking chips
+    // (those with a time child) must read 24-hour.
+    const bookingChips = chips.filter((chip) => chip.hasTime);
+    expect(bookingChips.length).toBeGreaterThan(0);
+    for (const chip of chips.filter((c) => !c.hasTime)) {
+      expect(chip.kind).toMatch(/ws-cal-chip--(more|muted)/);
+    }
+    for (const chip of bookingChips) {
+      expect(chip.time, `chip time ${chip.time}`).toMatch(/^\d{2}:\d{2}$/);
+      if (chip.serviceSize !== null) expect(chip.serviceSize).toBeGreaterThanOrEqual(13);
+    }
+    await ctx.close();
+  });
+
+  test("drawer Confirm booking carries the blue primary action", async ({ browser }) => {
+    // D10: the drawer Confirm rendered as a neutral outline. The lead
+    // transition is the forward action and must carry the action signal.
+    // Reads the computed style only — the button is never clicked, so no
+    // booking is confirmed by this gate.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    for (let step = 0; step < 7; step += 1) {
+      if ((await page.locator(".today-schedule__block", { hasText: "Mara Haddad" }).count()) > 0)
+        break;
+      await page.getByRole("button", { name: "Next day" }).click();
+      await page.waitForTimeout(800);
+    }
+    await page.locator(".today-schedule__block", { hasText: "Mara Haddad" }).first().click();
+    const confirm = page.getByRole("button", { name: "Confirm booking" }).first();
+    await expect(confirm).toBeVisible({ timeout: 15_000 });
+    const bg = await confirm.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg).toBe(ACTION);
+    await ctx.close();
+  });
+
+  test("icon + colour refresh — hover shifts icons to Energy, active stays action blue", async ({
+    browser,
+  }) => {
+    // User-directed revision (2026-11-23): Energy is the hover/focus icon
+    // accent; the active selection stays action blue. The icon colour
+    // fades over the control transition, so each hover settles 300ms
+    // before the computed colour is read.
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+
+    const iconColor = (locator: ReturnType<Page["locator"]>) =>
+      locator.first().evaluate((el) => getComputedStyle(el).color);
+
+    // A non-active nav link: hovering shifts its icon to Energy.
+    const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
+    await expect(inactiveNav).toBeVisible();
+    await inactiveNav.hover();
+    await page.waitForTimeout(300);
+    expect(await iconColor(inactiveNav.locator("[data-que-icon]"))).toBe(ENERGY);
+
+    // The active route's icon stays action blue, hovered or not.
+    const activeNav = page.locator(".workspace-sidebar-v2__route.is-active").first();
+    await activeNav.hover();
+    await page.waitForTimeout(300);
+    expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(ACTION);
+
+    // The account menu button: hovering shifts its chevron to Energy,
+    // while the action-tinted avatar icon stays action blue.
+    const menuButton = page.locator(".workspace-menu-button").first();
+    await expect(menuButton).toBeVisible();
+    await menuButton.hover();
+    await page.waitForTimeout(300);
+    expect(await iconColor(menuButton.locator('[data-que-icon="chevron-down"]'))).toBe(
+      ENERGY,
+    );
+    expect(await iconColor(menuButton.locator(".workspace-menu-button__avatar [data-que-icon]"))).toBe(
+      ACTION,
+    );
+
+    // An icon button: hovering paints the Energy-soft wash and shifts
+    // its icon to Energy. The Today date nav carries the first one on
+    // this page (.workspace-icon-button has no non-danger instance in
+    // the workspace today — its only render is the Staff delete button).
+    const dateNavButton = page.locator(".today-date-nav__button").first();
+    await expect(dateNavButton).toBeVisible();
+    await dateNavButton.hover();
+    await page.waitForTimeout(300);
+    expect(await dateNavButton.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+      ENERGY_SOFT,
+    );
+    expect(await iconColor(dateNavButton.locator("[data-que-icon]"))).toBe(ENERGY);
+    await ctx.close();
+  });
+
+  test("icon + colour refresh — released capacity count reads in deep Live teal", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({ storageState: STATE_PATH });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    // Step forward day by day (at most a week) until the day summary
+    // shows a released (open-opportunity) segment — the run date itself
+    // may have no released slots.
+    for (let step = 0; step < 7; step += 1) {
+      if ((await page.locator(".today-summary-line__segment--released").count()) > 0) break;
+      await page.getByRole("button", { name: "Next day" }).click();
+      await page.waitForTimeout(800);
+    }
+    const releasedCount = page.locator(
+      ".today-summary-line__segment--released .today-summary-line__count",
+    ).first();
+    await expect(releasedCount).toBeVisible({ timeout: 15_000 });
+    expect(
+      parseComputedRgb(await releasedCount.evaluate((el) => getComputedStyle(el).color)),
+    ).toEqual(LIVE_DEEP_RGB);
+    await ctx.close();
+  });
+
+  test("icon + colour refresh — reduced motion keeps animated icons at rest", async ({
+    browser,
+  }) => {
+    // Animate UI claims reduced-motion respect; this proves it on the
+    // render. The New booking icon (calendar-plus) plays a 0.5s animation
+    // on hover (rings bob, plus rotates 90 degrees), so the read happens
+    // MID-play at 250ms: under reduced motion every path must still be
+    // untransformed. Reading after the play would be vacuous — the rings
+    // end back at rest and the rotated plus looks identical to a plus.
+    // The control (same hover in normal motion shows non-none transforms
+    // at 200ms) is probed by the icon-colour screenshot run.
+    const ctx = await browser.newContext({
+      storageState: STATE_PATH,
+      reducedMotion: "reduce",
+    });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+    const newBooking = page.getByRole("link", { name: /new booking/i }).first();
+    await expect(newBooking).toBeVisible();
+    await newBooking.hover();
+    await page.waitForTimeout(250);
+    const transforms = await newBooking
+      .locator('[data-que-icon="calendar-plus"] svg path, [data-que-icon="calendar-plus"] svg g')
+      .evaluateAll((els) => els.map((p) => getComputedStyle(p).transform));
+    expect(transforms.length).toBeGreaterThan(0);
+    expect(transforms, "animated icon paths stay untransformed under reduced motion").toEqual(
+      transforms.map(() => "none"),
+    );
+    await ctx.close();
+  });
+
+  test("no horizontal overflow at 390px", async ({ browser }) => {
+    const ctx = await browser.newContext({
+      storageState: STATE_PATH,
+      viewport: { width: 390, height: 844 },
+    });
+    const page = await ctx.newPage();
+    for (const route of ["/dashboard", "/dashboard/bookings"]) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+      await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow, `horizontal overflow on ${route}`).toBe(0);
+    }
+    await ctx.close();
+  });
+});

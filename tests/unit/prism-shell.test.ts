@@ -46,13 +46,13 @@ const shellSource = () => read("src/components/team-shell.tsx");
  * --------------------------------------------------------------------------- */
 
 describe("PRISM_SHELL_CONTRACT_VERSION", () => {
-  it("declares the 4.1.0 version", () => {
-    expect(PRISM_SHELL_CONTRACT_VERSION).toBe("4.1.0");
+  it("declares the 5.0.0 version", () => {
+    expect(PRISM_SHELL_CONTRACT_VERSION).toBe("5.0.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/prism-shell.ts");
-    expect(source).toMatch(/PRISM_SHELL_CONTRACT_VERSION\s*=\s*"4\.1\.0"/);
+    expect(source).toMatch(/PRISM_SHELL_CONTRACT_VERSION\s*=\s*"5\.0\.0"/);
   });
 
   it("TODO.md retains the current Phase 4 delivery plan", () => {
@@ -173,12 +173,16 @@ describe("navigation order", () => {
   const sidebar = read("src/components/workspace-sidebar-v2.tsx");
 
   it("pins the daily-work sequence exactly", () => {
+    // Contract 5.0.0 (2026-11-22 workspace redesign): the daily sequence is
+    // the Nov 21 dashboard plan's MVP list — Today, Calendar, Bookings,
+    // Customers, Services. Inbox and Meetings left the rail (live routes,
+    // not daily destinations).
     expect(DAILY_NAV_PATHS).toEqual([
       "/dashboard",
       "/dashboard/calendar",
       "/dashboard/bookings",
-      "/dashboard/inbox",
-      "/dashboard/meetings",
+      "/dashboard/customers",
+      "/dashboard/services",
     ]);
   });
 
@@ -206,10 +210,9 @@ describe("navigation order", () => {
       { to: "/dashboard", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
       { to: "/dashboard/bookings", group: "Work" as const },
-      { to: "/dashboard/inbox", group: "Work" as const },
-      { to: "/dashboard/meetings", group: "Work" as const },
+      { to: "/dashboard/customers", group: "Work" as const },
+      { to: "/dashboard/services", group: "Business" as const },
       { to: "/dashboard/staff", group: "Business" as const },
-      { to: "/dashboard/billing", group: "System" as const },
     ];
     expect(validateNavOrder(ordered)).toEqual({ ok: true });
   });
@@ -220,8 +223,8 @@ describe("navigation order", () => {
       { to: "/dashboard", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
       { to: "/dashboard/bookings", group: "Work" as const },
-      { to: "/dashboard/inbox", group: "Work" as const },
-      { to: "/dashboard/meetings", group: "Work" as const },
+      { to: "/dashboard/customers", group: "Work" as const },
+      { to: "/dashboard/services", group: "Business" as const },
     ];
     const result = validateNavOrder(inverted);
     expect(result.ok).toBe(false);
@@ -254,10 +257,10 @@ describe("navigation order", () => {
     expect(sidebar).toContain("workspace-nav-link");
   });
 
-  it("negative probe: moving Inbox before Calendar must fail validateNavOrder", () => {
+  it("negative probe: moving Customers before Calendar must fail validateNavOrder", () => {
     const wrong = [
       { to: "/dashboard", group: "Work" as const },
-      { to: "/dashboard/inbox", group: "Work" as const },
+      { to: "/dashboard/customers", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
     ];
     expect(validateNavOrder(wrong).ok).toBe(false);
@@ -271,21 +274,21 @@ describe("navigation order", () => {
 describe("header cluster", () => {
   const teamShell = read("src/components/team-shell.tsx");
 
-  it("pins the four governed cluster members", () => {
-    // Phase C: status pills left the header; the fourth member is the
-    // page's single primary action (Book on Today). Status lives in a
-    // status card inside the page content.
+  it("pins the three governed cluster members", () => {
+    // Phase C: status pills left the header. Step 2 moved the page's single
+    // primary action (New booking on Today) into the Today page header, so
+    // the shell cluster is three members and the page header owns the action.
+    // Status lives in a status card inside the page content.
     expect([...HEADER_CLUSTER_MEMBERS]).toEqual([
       "company-identity",
       "active-role",
       "account-profile-control",
-      "primary-action",
     ]);
   });
 
   it("declares the cluster membership on the main region", () => {
     expect(teamShell).toContain(
-      'data-cluster="company-identity,active-role,account-profile-control,primary-action"',
+      'data-cluster="company-identity,active-role,account-profile-control"',
     );
   });
 
@@ -295,9 +298,16 @@ describe("header cluster", () => {
     expect(teamShell).not.toContain("workspace-workline-wrap");
   });
 
-  it("renders the primary Book action in the header on Today", () => {
-    expect(teamShell).toContain('data-cluster-member="primary-action"');
-    expect(teamShell).toContain('to="/u/$slug/book"');
+  it("carries no primary action in the shell — Today owns it (step 2)", () => {
+    // Step 2: the single primary action (New booking) lives in the Today
+    // page header, resolved from the deck payload. The shell must not render
+    // a competing Book control or resolve a primary company.
+    expect(teamShell).not.toContain('data-cluster-member="primary-action"');
+    expect(teamShell).not.toContain('to="/u/$slug/book"');
+    expect(teamShell).not.toContain("getMyPrimaryCompany");
+    const deck = read("src/components/decision-deck.tsx");
+    expect(deck).toContain('data-cluster-member="primary-action"');
+    expect(deck).toContain('to="/u/$slug/book"');
   });
 
   it("shows the active role through the mode label (Manage workspace / My operations)", () => {
@@ -314,10 +324,10 @@ describe("header cluster", () => {
   });
 
   it("declares the daily source list in the same order as the Workline contract", () => {
-    const inbox = teamShell.indexOf('to: "/dashboard/inbox"');
-    const meetings = teamShell.indexOf('to: "/dashboard/meetings"');
-    expect(inbox).toBeGreaterThan(-1);
-    expect(meetings).toBeGreaterThan(inbox);
+    const customers = teamShell.indexOf('to: "/dashboard/customers"');
+    const services = teamShell.indexOf('to: "/dashboard/services"');
+    expect(customers).toBeGreaterThan(-1);
+    expect(services).toBeGreaterThan(customers);
   });
 
   it("keeps account/profile control with a separate sign-out (never inside a persona switcher)", () => {
@@ -507,8 +517,8 @@ describe("preload policy", () => {
 describe("Phase 4.1 source-of-truth evidence", () => {
   it("ships the Prism Control shell source-of-truth document", () => {
     const document = read("docs/prism-shell-source-of-truth.md");
-    expect(document).toContain("PRISM_SHELL_CONTRACT_VERSION 4.1.0");
-    expect(document).toContain("Today, Calendar, Bookings, Inbox, Meetings");
+    expect(document).toContain("PRISM_SHELL_CONTRACT_VERSION 5.0.0");
+    expect(document).toContain("Today, Calendar, Bookings, Customers, Services");
     expect(document).toContain("TeamShell");
     expect(document).toContain("mobile navigation");
   });

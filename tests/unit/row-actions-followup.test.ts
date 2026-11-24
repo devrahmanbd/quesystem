@@ -48,11 +48,11 @@ describe("bookings row actions are designed controls, badge untouched", () => {
     expect(css).toContain(".que-workspace .workspace-status-change {");
     expect(css).toContain("appearance: none;");
     expect(css).toContain('background-image: url("data:image/svg+xml,');
-    expect(css).toContain("border: 1px solid var(--ds-line-strong);");
-    expect(css).toContain("background-color: var(--ds-card);");
+    expect(css).toContain("border: 1px solid var(--que-border-strong);");
+    expect(css).toContain("background-color: var(--que-surface-opaque);");
     expect(css).toContain(".que-workspace .workspace-status-change:hover:not(:disabled) {");
     expect(css).toContain(".que-workspace .workspace-status-change:focus-visible {");
-    expect(css).toContain("outline: 2px solid var(--ds-accent);");
+    expect(css).toContain("outline: 2px solid var(--que-action);");
     expect(css).toContain("max-width: none;");
     // No call site carries ad-hoc Tailwind sizing/border classes any more:
     // the desktop table used to pass its own rounded-md/border/px-2.
@@ -71,19 +71,19 @@ describe("bookings row actions are designed controls, badge untouched", () => {
   it("makes Cancel a quiet outline with an affordance, destructive only on hover/focus", () => {
     // At rest: card surface, line-strong outline, ink-2 text — no down tint.
     const rest = css.split(".workspace-cancel-button {")[1].split("}")[0];
-    expect(rest).toContain("border: 1px solid var(--ds-line-strong);");
-    expect(rest).toContain("background: var(--ds-card);");
-    expect(rest).toContain("color: var(--ds-ink-2);");
-    expect(rest).not.toContain("var(--ds-down)");
+    expect(rest).toContain("border: 1px solid var(--que-border-strong);");
+    expect(rest).toContain("background: var(--que-surface-opaque);");
+    expect(rest).toContain("color: var(--que-ink-muted);");
+    expect(rest).not.toContain("var(--que-failure)");
     // The ✕ affordance glyph renders beside the label.
     expect(bookings).toContain("workspace-cancel-button__icon");
     expect(bookings).toContain("✕");
     // Hover/focus reveals the destructive meaning; the dialog's solid
     // confirm keeps the real destructive moment.
     expect(css).toContain(".workspace-cancel-button:hover:not(:disabled),");
-    expect(css).toContain("color: var(--ds-down-strong);");
+    expect(css).toContain("color: var(--que-failure-pressed);");
     expect(css).toContain(".workspace-cancel-button--solid {");
-    expect(css).toContain("background: var(--ds-down);");
+    expect(css).toContain("background: var(--que-failure);");
   });
 });
 
@@ -172,11 +172,11 @@ describe("billing marks are consistent across all four cards", () => {
     expect(css).toContain(
       ".que-workspace .workspace-billing-feature.is-included .workspace-billing-feature__mark {",
     );
-    expect(css).toContain("color: var(--ds-money);");
+    expect(css).toContain("color: var(--que-completion);");
     expect(css).toContain(
       ".que-workspace .workspace-billing-feature.is-excluded .workspace-billing-feature__mark {",
     );
-    expect(css).toContain("color: var(--ds-muted);");
+    expect(css).toContain("color: var(--que-ink-muted);");
   });
 });
 
@@ -209,7 +209,7 @@ describe("reminder due-soon count is a separate axis from the status tiles", () 
 
   it("renders the due-soon count in its own labelled group, not added to the total", () => {
     expect(bookings).toContain("workspace-booking-operations__soon");
-    expect(bookings).toContain("Due soon — a different count");
+    expect(bookings).toContain("Due soon");
     expect(bookings).toContain("{reminders.scheduledSoon}");
     expect(bookings).toContain("{reminders.windowHours}h");
     expect(bookings).toContain("not added to the total");
@@ -223,7 +223,7 @@ describe("reminder due-soon count is a separate axis from the status tiles", () 
       ".que-workspace .workspace-booking-operations__soon {",
     )[1];
     expect(block).toBeDefined();
-    expect(block.split("}")[0]).toContain("border-top: 1px solid var(--ds-line);");
+    expect(block.split("}")[0]).toContain("border-top: 1px solid var(--que-hairline);");
     expect(css).toContain(
       ".que-workspace .workspace-booking-operations__soon-label {",
     );

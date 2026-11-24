@@ -119,12 +119,18 @@ describe("dashboard UI fixes", () => {
     expect(billing).toContain("The billing portal isn't available yet");
   });
 
-  it("the shell carries no header status pill and exactly one primary action", () => {
+  it("the shell carries no header status pill and no primary action — Today owns it", () => {
+    // Step 2: the single primary action (New booking) lives in the Today
+    // page header, resolved from the deck payload. The shell topbar carries
+    // neither a status pill nor a competing Book control.
     const shell = read("src/components/team-shell.tsx");
     expect(shell).not.toContain("WorkspaceStatusChip");
     expect(shell).not.toContain("LiveWorkline");
-    expect(shell).toContain('data-cluster-member="primary-action"');
-    expect(shell).toContain('to="/u/$slug/book"');
+    expect(shell).not.toContain('data-cluster-member="primary-action"');
+    expect(shell).not.toContain('to="/u/$slug/book"');
+    const deck = read("src/components/decision-deck.tsx");
+    expect(deck).toContain('data-cluster-member="primary-action"');
+    expect(deck).toContain("New booking");
   });
 
   it("the Today link is exact-active so it cannot stay highlighted on sub-routes", () => {
@@ -168,15 +174,16 @@ describe("dashboard UI fixes", () => {
     expect(countCurrent(read("src/routes/_authenticated/-dashboard.calendar-page.tsx"))).toBe(0);
     expect(countCurrent(read("src/components/intent-prefetcher.tsx"))).toBe(0);
     expect(read("src/components/intent-prefetcher.tsx")).not.toContain("@tanstack/react-router");
-    // The bookings When column keeps the UI typeface with tabular
-    // numerals — the mono stack is gone from the table (harness (e)).
+    // The bookings When column is operational data: JetBrains Mono 14/500
+    // tabular (Workspace Design contract — the old "never monospace"
+    // direction and its harness check (e) are superseded).
     const css = read("src/styles.css");
     const ruleStart = css.indexOf(".workspace-booking-table td:first-child");
     expect(ruleStart).toBeGreaterThan(-1);
     const rule = css.slice(ruleStart, css.indexOf("}", ruleStart));
-    expect(rule).not.toContain("IBM Plex Mono");
-    expect(rule).not.toContain("monospace");
-    expect(rule).toContain("font-family: inherit");
+    expect(rule).toContain("font-family: var(--que-font-mono)");
+    expect(rule).toContain("font-size: 0.875rem");
+    expect(rule).toContain("font-weight: 500");
     expect(rule).toContain("font-variant-numeric: tabular-nums");
   });
 
@@ -204,10 +211,12 @@ describe("dashboard UI fixes", () => {
     // "0 schedule rows" counter — renders only once the query has resolved.
     expect(deck).toContain("!isLocalVisualFixture && isLoading && <DeckSkeleton />");
     expect(deck).toContain("{!isLoading && (");
-    expect(deck).toContain("<RunSheet");
-    // A failed deck query with no payload at all must surface the schedule
-    // error state, never the genuine empty state.
-    expect(deck).toContain("sheetFailed={deck?.sheetFailed ?? (!isLoading && !!error)}");
+    // Step 3: the time-based schedule renders only once the query resolved.
+    expect(deck).toContain("<TodaySchedule");
+    // A failed schedule query surfaces its own error state with retry,
+    // never the genuine empty state.
+    expect(deck).toContain("error={scheduleError}");
+    expect(deck).toContain("onRetry={() => void refetchSchedule()}");
     // The genuine empty state itself stays, gated behind resolved rows.
     expect(deck).toContain("No work scheduled yet");
   });
@@ -246,28 +255,18 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain(".workspace-deck__status");
   });
 
-  it("quick actions are one quiet row, not three cards (follow-up-5)", () => {
-    // Follow-up-5: the three action cards competed with the schedule. The
-    // actions are now a single quiet row — text actions separated by
-    // hairlines on the page background, no card backgrounds.
-    const css = read("src/styles/dashboard-fixes.css");
-    const start = css.indexOf(".que-workspace .workspace-daily-action {");
-    expect(start).toBeGreaterThan(-1);
-    const rule = css.slice(start, css.indexOf("}", start));
-    expect(rule).toContain("background: transparent");
-    expect(rule).toContain("border: 0");
-    expect(rule).not.toContain("border: 1px solid");
-    // Hairline separators between the three text actions.
-    expect(css).toContain(".que-workspace .workspace-daily-action + .workspace-daily-action {");
-    expect(css).toContain("border-left: 1px solid var(--ds-line)");
-    // The "Next confirmed" L-bracket removal stays pinned.
-    expect(css).toContain(".que-workspace .workspace-atlas-evidence__next");
-    expect(css).toContain("grid-template-columns: minmax(0, 1fr)");
-    // The quiet row keeps all three links.
+  it("there are no quick actions at all — the summary line and attention queue are the surfaces (step 2)", () => {
+    // Step 2: DailyActions is gone with the decision lead. The only
+    // post-schedule surfaces are the day-summary line and the Needs
+    // attention queue; no action row competes with the schedule.
     const deck = read("src/components/decision-deck.tsx");
-    for (const label of ["Plan availability", "Review bookings", "Refine services"]) {
-      expect(deck).toContain(label);
-    }
+    expect(deck).not.toContain("DailyActions");
+    expect(deck).not.toContain("workspace-daily-action");
+    expect(deck).toContain("today-summary-line");
+    expect(deck).toContain("Needs attention");
+    // The "Next confirmed" L-bracket removal stays pinned.
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(".que-workspace .workspace-atlas-evidence__next");
   });
 
   it("the topbar carries no route label and the sidebar no group labels (follow-up-5)", () => {
@@ -328,7 +327,12 @@ describe("dashboard UI fixes", () => {
     expect(bookings).toContain("workspace-count-badge");
     expect(bookings).not.toContain("font-mono text-base font-semibold");
     expect(bookings).not.toContain("new Date(r.scheduled_at).toLocaleString()");
-    expect(bookings).toContain('month: "short", day: "numeric", hour: "numeric"');
+    // 24-hour, like Today (contract: one consistent time presentation).
+    expect(bookings).toContain('month: "short",');
+    expect(bookings).toContain('day: "numeric",');
+    expect(bookings).toContain('hour: "2-digit",');
+    expect(bookings).toContain('minute: "2-digit",');
+    expect(bookings).toContain('hourCycle: "h23"');
     expect(bookings).toContain('{r.customer_name || "Customer booking"}');
     expect(bookings).toContain("event.customerName");
     expect(bookings).toContain("event.serviceName");
@@ -361,19 +365,19 @@ describe("dashboard UI fixes", () => {
   });
 
   it("the fixes stylesheet uses only the approved design-system token colours", () => {
-    // Supersedes the old "only #fff" rule: the design system defines the
-    // palette once as --ds-* tokens (light only — dark is out until the
-    // base layers are reworked; see the tokens test). Any hex outside that
-    // set is an ad-hoc colour and fails here. Code lines only: comments
-    // may cite other values as examples.
+    // The Workspace Design contract defines the palette once as --que-*
+    // tokens in src/styles.css :root (brand.ts v2.1.0; see the tokens
+    // test). Any hex outside that set is an ad-hoc colour and fails here.
+    // Code lines only: comments may cite other values as examples.
     const css = codeOnly(read("src/styles/dashboard-fixes.css"));
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
     const approved = new Set([
-      // Light tokens (the dashboard is light-only by design — see the
-      // tokens test; dark values stay out until the base layers are
-      // reworked for dark).
-      "#f8f8f6", "#ffffff", "#f1f1ef", "#f3f3f1", "#17171a", "#48484d", "#66666d",
-      "#3e63dd", "#0f7f57", "#d23f45", "#c98a00", "#1f2530", "#12a150",
+      // Canonical --que-* values (brand.ts v2.1.0), lowercase as written.
+      "#f7f9fc", "#ffffff", "#eef3f9", "#07111f", "#5c6b82", "#dce5f1", "#c2d0e2",
+      "#2f6bff", "#1e53e5", "#1646c8", "#eaf0ff", "#7c4dff", "#6b3de8", "#5b2fd4",
+      "#f0ebff", "#ff4f78", "#e84168", "#d43a5e", "#fff0f4", "#00bfc6", "#00a9b0",
+      "#00949a", "#e8fbfb", "#f5a524", "#dd941b", "#c78415", "#fff7e5", "#16a36a",
+      "#139060", "#0f7c52", "#ebfaf2", "#e5484d", "#cf3d42", "#b8343a", "#fff0f0",
       // Sanctioned text-on-action (pre-existing rules) and the color-mix
       // target for the -strong text variants.
       "#fff", "#000000",
@@ -382,5 +386,25 @@ describe("dashboard UI fixes", () => {
       (h) => !approved.has(h),
     );
     expect(unknown).toEqual([]);
+  });
+
+  it("the staff queue rows keep their time in-flow below 1023px: no negative-margin bleed past the route-content clip (step 2)", () => {
+    // Root cause, pinned so a re-layering cannot silently reintroduce it:
+    // the base layer bleeds every run-sheet row margin-inline -0.4rem,
+    // and below 1023px .workspace-route-content has overflow-x: clip.
+    // The staff queue sits flush against that clip, so the bleed cut the
+    // first ~6px of the time ("3:00 PM" painted as ":00 PM") while
+    // scrollWidth stayed equal to innerWidth. Owner rows are inset by
+    // their schedule panel and keep the bleed; only the staff queue rows
+    // are neutralised, at the clip's own breakpoint, so desktop is
+    // untouched.
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(
+      "@media (max-width: 1023px) {\n" +
+        "  .que-workspace .flow-view-root .workspace-flow-queue-row {\n" +
+        "    margin-inline: 0;\n" +
+        "  }\n" +
+        "}",
+    );
   });
 });

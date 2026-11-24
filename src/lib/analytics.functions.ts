@@ -21,9 +21,9 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
     if (!tenantId) return null;
     const since = new Date(Date.now() - data.days * 86400_000).toISOString();
 
-    const { data: rows, error } = await context.supabase
+    const { data: rows, count: eventCount, error } = await context.supabase
       .from("analytics_events")
-      .select("event_type, path, referrer, utm_source, country, session_id, created_at, props")
+      .select("event_type, path, referrer, utm_source, country, session_id, created_at, props", { count: "exact" })
       .eq("tenant_id", tenantId)
       .gte("created_at", since)
       .order("created_at", { ascending: false })
@@ -99,6 +99,7 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
     return {
       tenantId,
       days: data.days,
+      eventsComplete: eventCount !== null && eventCount === events.length,
       totals,
       uniqueSessions: sessions.size,
       pageViews: totals["page_view"] ?? 0,

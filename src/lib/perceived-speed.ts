@@ -183,7 +183,7 @@ export const PERCEIVED_ICON_STATIC_MARKER = "@hugeicons/core-free-icons";
 export const INTENT_PREFETCH_ALLOWED_ROUTES = [
   "/dashboard/bookings",
   "/dashboard/calendar",
-  "/dashboard/inbox",
+  "/dashboard/customers",
   "/dashboard/services",
   "/dashboard/staff",
   "/account/bookings",

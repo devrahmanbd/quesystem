@@ -12,6 +12,10 @@ import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getMyCompany } from "@/lib/companies.functions";
 import {
+  type CommunicationChannelStatus,
+  getCommunicationChannelStatus,
+} from "@/lib/communication-channels.functions";
+import {
   type GovernedCommunicationIntent,
   communicationIntentLabel,
   communicationIntentStateCopy,
@@ -63,6 +67,7 @@ function GovernedCommunicationsPage() {
 function GovernedCommunicationsDataPage() {
   const getMine = useServerFn(getMyCompany);
   const listIntents = useServerFn(listGovernedCommunicationIntents);
+  const getChannels = useServerFn(getCommunicationChannelStatus);
   const { has } = usePermissions();
   const canManage = has("communications.manage");
   const companyQuery = useQuery({
@@ -73,6 +78,11 @@ function GovernedCommunicationsDataPage() {
   const intentsQuery = useQuery({
     queryKey: ["governed-communication-intents", company?.id],
     queryFn: () => listIntents({ data: { companyId: company!.id } }),
+    enabled: Boolean(company?.id && canManage),
+  });
+  const channelsQuery = useQuery({
+    queryKey: ["communication-channel-status", company?.id],
+    queryFn: () => getChannels({ data: { companyId: company!.id } }),
     enabled: Boolean(company?.id && canManage),
   });
 
@@ -132,6 +142,13 @@ function GovernedCommunicationsDataPage() {
         </p>
       </aside>
 
+      <ChannelStatusSection
+        status={channelsQuery.data ?? null}
+        isLoading={channelsQuery.isPending}
+        isError={channelsQuery.isError}
+        onRetry={() => void channelsQuery.refetch()}
+      />
+
       <section aria-labelledby="communication-intents-heading" className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex items-baseline justify-between gap-3">
           <div>
@@ -163,6 +180,178 @@ function GovernedCommunicationsDataPage() {
         )}
       </section>
     </div>
+  );
+}
+
+/**
+ * Channel connection state, presence-only. A channel is "Connected" only
+ * when a sender credential is present for this workspace; everything else
+ * is "Not connected" with what it would need. No channel is shown as live
+ * on the strength of code existing — SMS has an adapter and zero configured
+ * credentials, WhatsApp has only the rejected UltraMsg path, Telegram is an
+ * icon, Discord and voice have no runtime at all.
+ */
+function ChannelStatusSection({
+  status,
+  isLoading,
+  isError,
+  onRetry,
+}: {
+  status: CommunicationChannelStatus | null;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <section
+      aria-labelledby="communication-channels-heading"
+      className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+    >
+      <h2 id="communication-channels-heading" className="font-display text-2xl">
+        Channels — staged, not live
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Connection state for this workspace, checked from credential presence only. Nothing here
+        sends a message or places a call.
+      </p>
+
+      {isLoading ? (
+        <p className="mt-5 text-sm text-muted-foreground" role="status">
+          Checking channel state…
+        </p>
+      ) : isError || !status ? (
+        <div className="mt-5 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          <p className="font-medium">Channel state could not be verified.</p>
+          <p className="mt-1 text-muted-foreground">
+            No channel is assumed connected.{" "}
+            <button type="button" className="underline" onClick={onRetry}>
+              Retry
+            </button>
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <ChannelCard
+              name="SMS"
+              connected={status.sms.configured}
+              stateLine={
+                status.sms.configured
+                  ? "Connected — Twilio sender credentials are present for this workspace."
+                  : "Not connected — no Twilio sender credentials for this workspace."
+              }
+              needs="What it needs: a Twilio account SID, auth token, and sending number, stored per workspace. The SMS adapter and reminder orchestration exist; the sender does not."
+            />
+            <ChannelCard
+              name="WhatsApp"
+              connected={false}
+              stateLine="Not connected — the Meta WhatsApp Business Platform Cloud API adapter is not built."
+              needs="What it needs: Meta's official WhatsApp Business Platform Cloud API, directly — not Twilio, not UltraMsg (owner decision, 2026-11-20). The existing code is the rejected UltraMsg path."
+              warning={
+                status.whatsapp.legacyUltraMsgPresent
+                  ? "Legacy UltraMsg credentials are present for this workspace. They are not used."
+                  : undefined
+              }
+            />
+            <ChannelCard
+              name="Telegram"
+              connected={false}
+              stateLine="Not connected — no Telegram adapter exists."
+              needs="What it needs: an official Telegram Bot API integration, with its bot token stored securely at implementation time."
+            />
+            <ChannelCard
+              name="Discord"
+              connected={false}
+              stateLine="Not connected — no Discord integration exists."
+              needs="What it needs: an official Discord bot integration, with its bot token stored securely at implementation time."
+            />
+            <ChannelCard
+              name="Voice / calls"
+              connected={false}
+              stateLine="Not connected — no telephony runtime exists in the QUE fleet today, and no code dispatches calls."
+              needs="What it needs: the QBX re-wire (sequenced later by owner decision) or another telephony runtime. The voice contract names a QBX adapter slot; scheduling a call only persists a row."
+            />
+            <ChannelCard
+              name="Email"
+              connected={status.email.configured}
+              stateLine={
+                status.email.configured
+                  ? "Configured — a Resend API key is present for this workspace."
+                  : "Not connected — no email sender is configured for this workspace."
+              }
+              needs="What it needs: a Resend (or SMTP) sender, configured by the owner. Until then, password recovery and email reminders cannot send."
+            />
+          </div>
+
+          <div className="mt-5 rounded-xl border border-border p-4">
+            <h3 className="font-display text-lg">Reminder attempts on record</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Scheduler records for this workspace, by the only statuses the backend
+              distinguishes. There is no delivered state anywhere in the product.
+            </p>
+            <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {(
+                [
+                  ["Pending", status.reminderAttempts.pending],
+                  ["Sent", status.reminderAttempts.sent],
+                  ["Failed", status.reminderAttempts.failed],
+                  ["Suppressed", status.reminderAttempts.suppressed],
+                  ["Cancelled", status.reminderAttempts.cancelled],
+                ] as const
+              ).map(([label, count]) => (
+                <div key={label}>
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-xl font-semibold tabular-nums">{count}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-sm text-muted-foreground">
+              “Sent” means the scheduler recorded a handoff to the provider path — never proven
+              carrier delivery. “Suppressed” means no sender was configured for that attempt.
+              A sent reminder must never be read as a delivered message.
+            </p>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function ChannelCard({
+  name,
+  connected,
+  stateLine,
+  needs,
+  warning,
+}: {
+  name: string;
+  connected: boolean;
+  stateLine: string;
+  needs: string;
+  warning?: string;
+}) {
+  return (
+    <article className="rounded-xl border border-border p-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-display text-lg">{name}</h3>
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+            connected
+              ? "bg-green-500/15 text-green-700 dark:text-green-300"
+              : "bg-muted px-2 py-0.5 text-muted-foreground"
+          }`}
+        >
+          {connected ? "Connected" : "Not connected"}
+        </span>
+      </div>
+      <p className="mt-2 text-sm">{stateLine}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{needs}</p>
+      {warning ? (
+        <p className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-sm">
+          {warning}
+        </p>
+      ) : null}
+    </article>
   );
 }
 
