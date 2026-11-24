@@ -13,7 +13,9 @@
 
 /** Default: confirm 24h before the appointment. */
 export const DEFAULT_CONFIRM_DEADLINE_HOURS = 24;
-/** Default: a waitlist offer holds the slot for 15 minutes. */
+/** Default: a waitlist offer is valid for 15 minutes. The offer does NOT
+ *  reserve the slot (F6): a direct booking can take it while the offer
+ *  is outstanding, and acceptance re-validates capacity at admission. */
 export const DEFAULT_WAITLIST_HOLD_MINUTES = 15;
 /** A booking made inside the deadline window still gets this long to confirm. */
 export const CONFIRM_GRACE_MINUTES = 60;

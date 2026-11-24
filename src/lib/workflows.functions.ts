@@ -78,6 +78,77 @@ export const listWaitlist = createServerFn({ method: "POST" })
     return rows ?? [];
   });
 
+/**
+ * Server-side validation for a waitlist join (F12). The join is a public
+ * server function and the anon INSERT policy on `waitlist` is
+ * WITH CHECK (true), so nothing below this handler validates the
+ * client-supplied ids. Mirrors admission's gates — company published
+ * and not suspended, service active for the company, staff a member of
+ * the company, single-mode team membership — so a join can never target
+ * a company/service/staff that could not take the booking. Throws with
+ * the same messages admission and booking creation use.
+ */
+export interface WaitlistJoinTarget {
+  company: { id: string; is_published: boolean; is_suspended: boolean | null } | null;
+  service: {
+    id: string;
+    company_id: string;
+    is_active: boolean;
+    assignment_mode: string | null;
+    assigned_staff_ids: string[] | null;
+  } | null;
+  staff: { id: string; company_id: string } | null;
+}
+
+export function validateWaitlistJoinTarget(
+  input: {
+    companyId: string;
+    serviceId: string;
+    staffId?: string | null;
+    name: string;
+    email: string;
+    preferredFrom?: string | null;
+    preferredTo?: string | null;
+  },
+  target: WaitlistJoinTarget,
+): void {
+  if (!input.name?.trim() || !input.email?.trim()) {
+    throw new Error("Name and email are required.");
+  }
+  if (!target.company || !target.company.is_published || target.company.is_suspended) {
+    throw new Error("Company not available for booking.");
+  }
+  if (
+    !target.service ||
+    target.service.company_id !== input.companyId ||
+    !target.service.is_active
+  ) {
+    throw new Error("Service not available.");
+  }
+  if (input.staffId) {
+    if (!target.staff || target.staff.company_id !== input.companyId) {
+      throw new Error("Staff member not available.");
+    }
+    const team = Array.isArray(target.service.assigned_staff_ids)
+      ? target.service.assigned_staff_ids
+      : [];
+    if (
+      target.service.assignment_mode === "single" &&
+      team.length > 0 &&
+      !team.includes(input.staffId)
+    ) {
+      throw new Error("This staff member is not assigned to the selected service.");
+    }
+  }
+  if (
+    input.preferredFrom &&
+    input.preferredTo &&
+    new Date(input.preferredFrom).getTime() > new Date(input.preferredTo).getTime()
+  ) {
+    throw new Error("Preferred window is invalid.");
+  }
+}
+
 export const joinWaitlist = createServerFn({ method: "POST" })
   .inputValidator(
     (d: {
@@ -93,6 +164,33 @@ export const joinWaitlist = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: company, error: companyError } = await supabaseAdmin
+      .from("companies")
+      .select("id, is_published, is_suspended")
+      .eq("id", data.companyId)
+      .maybeSingle();
+    if (companyError) throw companyError;
+    const { data: service, error: serviceError } = await supabaseAdmin
+      .from("services")
+      .select("id, company_id, is_active, assignment_mode, assigned_staff_ids")
+      .eq("id", data.serviceId)
+      .maybeSingle();
+    if (serviceError) throw serviceError;
+    let staff: WaitlistJoinTarget["staff"] = null;
+    if (data.staffId) {
+      const { data: staffRow, error: staffError } = await supabaseAdmin
+        .from("staff_members")
+        .select("id, company_id")
+        .eq("id", data.staffId)
+        .maybeSingle();
+      if (staffError) throw staffError;
+      staff = (staffRow ?? null) as WaitlistJoinTarget["staff"];
+    }
+    validateWaitlistJoinTarget(data, {
+      company: (company ?? null) as WaitlistJoinTarget["company"],
+      service: (service ?? null) as WaitlistJoinTarget["service"],
+      staff,
+    });
     const token = crypto.randomUUID().replace(/-/g, "");
     const { data: row, error } = await supabaseAdmin
       .from("waitlist")
