@@ -1,6 +1,8 @@
 -- Coworker bookings are available through the redacted workspace projection.
--- Keep raw rows available to owners, super admins, assigned staff, and the
--- separate customer self-service policy.
+-- Raw rows stay available only to owners and super admins. Assigned staff
+-- get booking data through that projection (service-role reads scoped to
+-- the viewer and masked to their own appointments), not through raw row
+-- access. Customer self-service is a separate policy, untouched here.
 DROP POLICY IF EXISTS "bookings operator read with permission" ON public.bookings;
 CREATE POLICY "bookings owner raw read"
   ON public.bookings FOR SELECT TO authenticated
