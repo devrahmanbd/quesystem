@@ -94,13 +94,13 @@ export function BusinessHome() {
       <div className="home-overview">
         <div className="home-main-flow">
           <div className="home-day-strip">
-            <span>Booking activity</span>
+            <span className="home-day-label">Booking activity</span>
             {(deck || selectedDay) && (
               <DateNav viewedDay={deck?.viewedDay ?? selectedDay ?? ""} isToday={deck?.isToday ?? selectedDay === null}
                 onSelect={(date) => { setSelectedBooking(null); setSelectedDay(date); }} />
             )}
           </div>
-        <section className="home-panel home-panel--decisions" aria-labelledby="home-decisions">
+        <section className="home-panel home-panel--decisions" data-attention={available && attention.length > 0 ? "needed" : undefined} aria-labelledby="home-decisions">
           <header className="home-section-heading">
             <h2 id="home-decisions">Needs your attention</h2>
           </header>
@@ -137,7 +137,7 @@ export function BusinessHome() {
           </footer>
         </section>
 
-        <section className="home-panel home-panel--activity" aria-labelledby="home-activity">
+        <section className="home-panel home-panel--activity" aria-busy={day.isPending} aria-labelledby="home-activity">
           <header className="home-panel-header">
             <div>
               <h2 id="home-activity">Agenda</h2>
