@@ -5895,6 +5895,90 @@ export type Database = {
           },
         ];
       };
+      released_slots: {
+        Row: {
+          id: string;
+          company_id: string;
+          booking_id: string;
+          service_id: string;
+          staff_id: string;
+          scheduled_at: string;
+          released_at: string;
+          status: string;
+          offered_waitlist_entry_id: string | null;
+          offered_at: string | null;
+          resolution: string | null;
+          cancel_reason: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          booking_id: string;
+          service_id: string;
+          staff_id: string;
+          scheduled_at: string;
+          released_at?: string;
+          status?: string;
+          offered_waitlist_entry_id?: string | null;
+          offered_at?: string | null;
+          resolution?: string | null;
+          cancel_reason?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          booking_id?: string;
+          service_id?: string;
+          staff_id?: string;
+          scheduled_at?: string;
+          released_at?: string;
+          status?: string;
+          offered_waitlist_entry_id?: string | null;
+          offered_at?: string | null;
+          resolution?: string | null;
+          cancel_reason?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "released_slots_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: true;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "released_slots_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "released_slots_offered_waitlist_entry_id_fkey";
+            columns: ["offered_waitlist_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "waitlist";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "released_slots_service_id_fkey";
+            columns: ["service_id"];
+            isOneToOne: false;
+            referencedRelation: "services";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "released_slots_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       routing_forms: {
         Row: {
           id: string;

@@ -31,19 +31,28 @@ import {
   acceptWaitlistOffer,
   declineWaitlistOffer,
   getWaitlistOfferByToken,
+  isMissingRelationError,
   matchesWaiter,
   pickChannel,
+  reminderProviderForChannel,
+  RELEASE_CANCEL_REASON,
+  RELEASE_NOTICE_RECONCILE_HOURS,
   runConfirmReleaseSweep,
   type ConfirmReleaseStore,
+  type ReleasedSlotRow,
+  type ReminderRowSummary,
   type SweepBookingRow,
   type SweepCompanyRow,
   type WaitlistEntryRow,
 } from "../../src/lib/confirm-release.server";
 import {
+  buildReminderIdempotencyKey,
+  isWaitlistOfferReminderStale,
   PLANNED_WAVES,
   REMINDER_ORCHESTRATION_CONTRACT_VERSION,
   REMINDER_WAVES,
 } from "../../src/lib/reminder-orchestration";
+import { validateWaitlistJoinTarget } from "../../src/lib/workflows.functions";
 
 const root = resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
@@ -171,6 +180,71 @@ describe("2.2 source contracts", () => {
     expect(migration).toContain("NO booking_status enum change");
     expect(migration).not.toContain("ALTER TYPE");
     expect(migration).not.toContain("CREATE TYPE");
+  });
+
+  it("recovery migration adds released_slots, the atomic offer RPC, and drops dead 'expired'", () => {
+    const recovery = read(
+      "supabase/migrations/20261125050000_waitlist_recovery.sql",
+    );
+    // F1: persistent released-slot record + capture trigger + backfill.
+    expect(recovery).toContain("CREATE TABLE IF NOT EXISTS public.released_slots");
+    expect(recovery).toContain("capture_released_slot");
+    expect(recovery).toContain("bookings_capture_released_slot");
+    expect(recovery).toContain("ON CONFLICT (booking_id) DO NOTHING");
+    // F2/F5/F8: atomic claim — per-slot advisory lock, waiting-only claim,
+    // per-slot live-offer check, flip + reminder insert in one transaction.
+    expect(recovery).toContain("offer_waitlist_slot");
+    expect(recovery).toContain("pg_advisory_xact_lock");
+    expect(recovery).toContain("que:waitlist-slot:");
+    expect(recovery).toContain("FOR UPDATE");
+    expect(recovery).toContain("slot_already_offered");
+    expect(recovery).toContain("slot_taken");
+    // The RPC is service-role-only, like the release RPC.
+    expect(recovery).toContain(
+      "REVOKE ALL ON FUNCTION public.offer_waitlist_slot(uuid, uuid, uuid, text, text, text, text, text, jsonb, timestamptz) FROM PUBLIC, anon, authenticated",
+    );
+    expect(recovery).toContain(
+      "GRANT EXECUTE ON FUNCTION public.offer_waitlist_slot(uuid, uuid, uuid, text, text, text, text, text, jsonb, timestamptz) TO service_role",
+    );
+    // F11: the dead 'expired' value leaves the waitlist CHECK.
+    expect(recovery).toContain("waitlist_status_check");
+    const checkLine = recovery
+      .split("\n")
+      .find((l) => l.includes("status IN ('waiting'"));
+    expect(checkLine).toContain(
+      "status IN ('waiting', 'notified', 'booked', 'cancelled')",
+    );
+    expect(checkLine).not.toContain("expired");
+    // F9: the release marker the reconciliation scan matches on is the
+    // release RPC's default reason.
+    expect(recovery).toContain(RELEASE_CANCEL_REASON);
+    expect(migration).toContain(
+      "_reason text DEFAULT 'Confirmation deadline passed'",
+    );
+  });
+
+  it("workflows cron no longer auto-promotes waitlist entries (F4 retired)", () => {
+    const workflows = read("src/routes/api/public/cron.workflows.ts");
+    // No waitlist table access, no dead /book?wl= link, no auto-promote.
+    expect(workflows).not.toContain('from("waitlist")');
+    expect(workflows).not.toContain("Book now: /book?wl=");
+    expect(workflows).not.toContain("Auto-promote waitlist");
+    expect(workflows).toContain("is RETIRED");
+    // Steps 1–2 (workflow run scheduling/dispatch) are untouched.
+    expect(workflows).toContain("workflow_runs");
+    // The sweep is the single offer path and recovers stranded entries.
+    expect(sweep).toContain("listStrandedOffers");
+    expect(sweep).toContain("strandedRecovered");
+  });
+
+  it("the offer does not reserve the slot (F6, documented known behaviour)", () => {
+    // The hold is advisory: the config states it, admission stays the
+    // single atomic boundary, and the accept path re-validates capacity.
+    const config = read("src/lib/confirm-release-config.ts");
+    expect(config).toContain("does NOT");
+    expect(config).toContain("reserve the slot");
+    expect(sweep).toContain("does NOT reserve the slot");
+    expect(sweep).toContain("first accept");
   });
 
   it("migration adds the idempotent admission, confirm, release, and lookup RPCs", () => {
@@ -319,23 +393,52 @@ describe("2.2 source contracts", () => {
 /* - admission: same idempotency key replays the same booking (the    */
 /*   RPC replay check); a taken slot throws (capacity re-check under  */
 /*   the advisory lock).                                              */
+/* - reminders: the UNIQUE idempotency key is modelled — a queue with */
+/*   a colliding key inserts nothing (ignoreDuplicates) but still     */
+/*   returns true, exactly like queueReminderRow.                     */
+/* - offer: `offerWaitlistSlot` is atomic — the entry flip, the       */
+/*   reminder row, and the released-slot update commit together or    */
+/*   not at all (a failure hook throws before any mutation).          */
+/* - released_slots: the persistent freed-slot record the sweep       */
+/*   offers from; the trigger/backfill are simulated by seeding.      */
 /* ------------------------------------------------------------------ */
 
-type FakeBooking = SweepBookingRow & { updated_at: string };
+type FakeBooking = SweepBookingRow & {
+  updated_at: string;
+  idempotency_key: string | null;
+};
+
+interface FakeReminder {
+  wave: string;
+  channel: string;
+  bookingId: string;
+  payload: Record<string, unknown>;
+  key: string;
+  status: string;
+  recipientPhone: string | null;
+  recipientEmail: string | null;
+}
 
 interface FakeState {
   bookings: FakeBooking[];
   entries: WaitlistEntryRow[];
   companies: SweepCompanyRow[];
-  reminders: Array<{
-    wave: string;
-    channel: string;
-    bookingId: string;
-    payload: Record<string, unknown>;
-  }>;
+  releasedSlots: ReleasedSlotRow[];
+  reminders: FakeReminder[];
   planned: string[];
   confirmed: string[];
   admittedKeys: Map<string, { id: string; scheduled_at: string }>;
+  /** Fail the next N updateWaitlistEntry calls (F7: flip failure). */
+  failEntryUpdateCount: number;
+  /** Fail the next offerWaitlistSlot call before any mutation (F2). */
+  failNextOfferInsert: boolean;
+  /** Fail the next N confirmBooking calls (F7: confirm failure). */
+  failConfirmCount: number;
+  /** Last nowIso seen by a time-taking store call — the fake's stand-in
+   *  for the database clock inside offerWaitlistSlot (the real RPC uses
+   *  now()). The sweep always calls listLiveOffersForSlot for the slot
+   *  immediately before offering it, so this is fresh at offer time. */
+  lastNowIso: string;
 }
 
 const COMPANY: SweepCompanyRow = {
@@ -364,6 +467,8 @@ function booking(
     management_token: `tok-${overrides.id}`,
     confirm_deadline: null,
     status: "pending",
+    cancel_reason: null,
+    idempotency_key: null,
     updated_at: NOW.toISOString(),
     ...overrides,
   };
@@ -389,22 +494,74 @@ function entry(overrides: Partial<WaitlistEntryRow> & { id: string }): WaitlistE
   };
 }
 
+function releasedSlot(
+  overrides: Partial<ReleasedSlotRow> & { booking_id: string },
+): ReleasedSlotRow {
+  return {
+    company_id: "co-1",
+    service_id: "svc-1",
+    staff_id: "st-1",
+    scheduled_at: hoursAhead(48),
+    released_at: NOW.toISOString(),
+    status: "open",
+    offered_waitlist_entry_id: null,
+    offered_at: null,
+    resolution: null,
+    cancel_reason: RELEASE_CANCEL_REASON,
+    ...overrides,
+  };
+}
+
 function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseStore; state: FakeState } {
   const state: FakeState = {
     bookings: seed.bookings ?? [],
     entries: seed.entries ?? [],
     companies: seed.companies ?? [COMPANY],
-    reminders: [],
+    releasedSlots: seed.releasedSlots ?? [],
+    reminders: seed.reminders ?? [],
     planned: [],
     confirmed: [],
     admittedKeys: new Map(),
+    failEntryUpdateCount: seed.failEntryUpdateCount ?? 0,
+    failNextOfferInsert: seed.failNextOfferInsert ?? false,
+    failConfirmCount: seed.failConfirmCount ?? 0,
+    lastNowIso: NOW.toISOString(),
   };
   let nextBooking = 100;
-  const store: ConfirmReleaseStore = {
-    async listOverdueBookings(nowIso) {
-      return state.bookings.filter(
-        (b) => b.status === "pending" && b.confirm_deadline !== null && b.confirm_deadline <= nowIso,
+  const slotLiveOffers = (args: {
+    companyId: string;
+    serviceId: string;
+    staffId: string;
+    scheduledAt: string;
+    nowIso: string;
+  }): WaitlistEntryRow[] => {
+    return state.entries.filter((e) => {
+      if (
+        e.company_id !== args.companyId ||
+        e.service_id !== args.serviceId ||
+        e.status !== "notified" ||
+        !e.offer_expires_at ||
+        e.offer_expires_at <= args.nowIso ||
+        !e.offered_booking_id
+      ) {
+        return false;
+      }
+      const b = state.bookings.find((x) => x.id === e.offered_booking_id);
+      return (
+        b !== undefined &&
+        b.service_id === args.serviceId &&
+        b.staff_id === args.staffId &&
+        b.scheduled_at === args.scheduledAt
       );
+    });
+  };
+  const store: ConfirmReleaseStore = {
+    async listOverdueBookings(nowIso, limit) {
+      return state.bookings
+        .filter(
+          (b) => b.status === "pending" && b.confirm_deadline !== null && b.confirm_deadline <= nowIso,
+        )
+        .slice(0, limit);
     },
     async releaseBooking(bookingId) {
       const b = state.bookings.find((x) => x.id === bookingId);
@@ -415,35 +572,47 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
         throw new Error("Confirmation deadline has not passed.");
       }
       b.status = "cancelled";
+      b.cancel_reason = RELEASE_CANCEL_REASON;
       b.updated_at = NOW.toISOString();
       return { released: true };
     },
-    async listStaleOffers(nowIso) {
-      return state.entries.filter(
-        (e) =>
-          e.status === "notified" &&
-          e.offer_expires_at !== null &&
-          e.offer_expires_at <= nowIso,
-      );
+    async listStaleOffers(nowIso, limit) {
+      return state.entries
+        .filter(
+          (e) =>
+            e.status === "notified" &&
+            e.offer_expires_at !== null &&
+            e.offer_expires_at <= nowIso,
+        )
+        .slice(0, limit);
+    },
+    async listStrandedOffers(limit) {
+      return state.entries
+        .filter(
+          (e) =>
+            e.status === "notified" &&
+            (e.offer_expires_at === null || e.offered_booking_id === null),
+        )
+        .slice(0, limit);
     },
     async updateWaitlistEntry(id, patch) {
+      if (state.failEntryUpdateCount > 0) {
+        state.failEntryUpdateCount -= 1;
+        throw new Error("simulated waitlist update failure");
+      }
       const e = state.entries.find((x) => x.id === id);
       if (!e) throw new Error("Waitlist entry not found.");
       Object.assign(e, patch);
     },
-    async listRecentCancellations(sinceIso) {
+    async listRecentCancellations(sinceIso, limit) {
       return state.bookings
         .filter((b) => b.status === "cancelled" && b.updated_at >= sinceIso)
-        .sort((a, b) => a.updated_at.localeCompare(b.updated_at));
+        .sort((a, b) => a.updated_at.localeCompare(b.updated_at))
+        .slice(0, limit);
     },
-    async listLiveOffersForBooking(bookingId, nowIso) {
-      return state.entries.filter(
-        (e) =>
-          e.offered_booking_id === bookingId &&
-          e.status === "notified" &&
-          e.offer_expires_at !== null &&
-          e.offer_expires_at > nowIso,
-      );
+    async listLiveOffersForSlot(args) {
+      state.lastNowIso = args.nowIso;
+      return slotLiveOffers(args).slice(0, 10);
     },
     async listWaitingEntries(companyId, serviceId) {
       return state.entries
@@ -456,13 +625,16 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       return state.companies.find((c) => c.id === companyId) ?? null;
     },
     async loadSecrets() {
-      return { twilio_account_sid: "ACtest", ultramsg_instance_id: null };
+      return { twilio_account_sid: "ACtest", ultramsg_instance_id: null, resend_api_key: null };
     },
     async loadBooking(bookingId) {
       return state.bookings.find((b) => b.id === bookingId) ?? null;
     },
     async loadWaitlistEntryByToken(token) {
       return state.entries.find((e) => e.notify_token === token) ?? null;
+    },
+    async loadWaitlistEntryById(id) {
+      return state.entries.find((e) => e.id === id) ?? null;
     },
     async admitBooking(args) {
       const seen = state.admittedKeys.get(args.idempotencyKey);
@@ -491,11 +663,36 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
         management_token: `tok-${created.id}`,
         confirm_deadline: args.confirmDeadline,
         status: "pending",
+        cancel_reason: null,
+        idempotency_key: args.idempotencyKey,
         updated_at: NOW.toISOString(),
       });
       return created;
     },
+    async findBookingByIdempotencyKey(companyId, idempotencyKey) {
+      const seen = state.admittedKeys.get(idempotencyKey);
+      if (!seen) return null;
+      const b = state.bookings.find((x) => x.id === seen.id);
+      // The RPC excludes cancelled bookings — a cancelled original does
+      // not replay.
+      if (!b || b.company_id !== companyId || b.status === "cancelled") return null;
+      return { id: b.id, scheduled_at: b.scheduled_at, service_id: b.service_id as string };
+    },
+    async listUnconfirmedWaitlistBookings(limit) {
+      return state.bookings
+        .filter(
+          (b) =>
+            b.status === "pending" &&
+            b.idempotency_key !== null &&
+            b.idempotency_key.startsWith("waitlist:"),
+        )
+        .slice(0, limit) as Array<SweepBookingRow & { idempotency_key: string }>;
+    },
     async confirmBooking(token) {
+      if (state.failConfirmCount > 0) {
+        state.failConfirmCount -= 1;
+        throw new Error("simulated confirm failure");
+      }
       const b = state.bookings.find((x) => x.management_token === token);
       if (!b) throw new Error("Booking not found.");
       if (b.status === "confirmed") return { alreadyConfirmed: true };
@@ -508,16 +705,43 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       state.planned.push(bookingId);
     },
     async queueReminder(opts) {
+      const key = buildReminderIdempotencyKey(
+        opts.bookingId,
+        opts.role,
+        opts.channel,
+        opts.wave,
+        opts.keyScope ?? null,
+      );
+      // UNIQUE key with ignoreDuplicates: a colliding queue inserts
+      // nothing but still returns true — the F3 trap, modelled exactly.
+      if (state.reminders.some((r) => r.key === key)) return true;
       state.reminders.push({
         wave: opts.wave,
         channel: opts.channel,
         bookingId: opts.bookingId,
-        payload: opts.payload ?? {},
+        payload: (opts.payload ?? {}) as Record<string, unknown>,
+        key,
+        status: "pending",
+        recipientPhone: opts.recipientPhone,
+        recipientEmail: opts.recipientEmail,
       });
       return true;
     },
+    async listRemindersForBookings(bookingIds, wave) {
+      return state.reminders
+        .filter((r) => bookingIds.includes(r.bookingId) && r.wave === wave)
+        .map((r) => ({
+          booking_id: r.bookingId,
+          idempotency_key: r.key,
+          status: r.status,
+          channel: r.channel as ReminderRowSummary["channel"],
+          recipient_phone: r.recipientPhone,
+          recipient_email: r.recipientEmail,
+          payload: r.payload,
+        }));
+    },
     async dispatchDue() {
-      return { dispatched: state.reminders.length, failed: 0 };
+      return { dispatched: state.reminders.length, failed: 0, truncated: false };
     },
     async slotIsFree(args) {
       return !state.bookings.some(
@@ -529,6 +753,128 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
           b.status !== "cancelled" &&
           b.status !== "no_show",
       );
+    },
+    async offerWaitlistSlot(args) {
+      // Atomic claim (F2/F5/F8), modelled as one commit point: every
+      // check runs first, then the flip + reminder + slot update land
+      // together. A failure before the commit point mutates nothing.
+      const e = state.entries.find((x) => x.id === args.entryId);
+      if (!e) return { offered: false, reason: "entry_not_found" };
+      if (e.company_id !== args.companyId) return { offered: false, reason: "company_mismatch" };
+      if (e.status !== "waiting") return { offered: false, reason: "not_waiting" };
+      const b = state.bookings.find((x) => x.id === args.bookingId);
+      if (!b) return { offered: false, reason: "booking_not_found" };
+      if (b.company_id !== args.companyId) return { offered: false, reason: "company_mismatch" };
+      if (b.status !== "cancelled") return { offered: false, reason: "booking_not_cancelled" };
+      if (e.service_id !== b.service_id) return { offered: false, reason: "service_mismatch" };
+      if (e.staff_id && b.staff_id && e.staff_id !== b.staff_id) {
+        return { offered: false, reason: "staff_mismatch" };
+      }
+      const slotTime = new Date(b.scheduled_at).getTime();
+      if (e.preferred_from && slotTime < new Date(e.preferred_from).getTime()) {
+        return { offered: false, reason: "outside_window" };
+      }
+      if (e.preferred_to && slotTime > new Date(e.preferred_to).getTime()) {
+        return { offered: false, reason: "outside_window" };
+      }
+      const live = slotLiveOffers({
+        companyId: args.companyId,
+        serviceId: b.service_id as string,
+        staffId: b.staff_id as string,
+        scheduledAt: b.scheduled_at,
+        nowIso: state.lastNowIso,
+      });
+      if (live.length > 0) return { offered: false, reason: "slot_already_offered" };
+      const taken = state.bookings.some(
+        (x) =>
+          x.company_id === args.companyId &&
+          x.service_id === b.service_id &&
+          x.staff_id === b.staff_id &&
+          x.scheduled_at === b.scheduled_at &&
+          x.status !== "cancelled" &&
+          x.status !== "no_show",
+      );
+      if (taken) return { offered: false, reason: "slot_taken" };
+      if (state.failNextOfferInsert) {
+        state.failNextOfferInsert = false;
+        throw new Error("simulated reminder insert failure");
+      }
+      // Commit point: flip + reminder + released-slot update together.
+      e.status = "notified";
+      e.notified_at = NOW.toISOString();
+      e.offer_expires_at = args.expiresAt;
+      e.offered_booking_id = args.bookingId;
+      state.reminders.push({
+        wave: "waitlist_offer",
+        channel: args.channel,
+        bookingId: args.bookingId,
+        payload: (args.payload ?? {}) as Record<string, unknown>,
+        key: args.idempotencyKey,
+        status: "pending",
+        recipientPhone: args.recipientPhone,
+        recipientEmail: args.recipientEmail,
+      });
+      const slot = state.releasedSlots.find((r) => r.booking_id === args.bookingId);
+      if (slot) {
+        slot.status = "offered";
+        slot.offered_waitlist_entry_id = args.entryId;
+        slot.offered_at = NOW.toISOString();
+      }
+      return { offered: true };
+    },
+    async listOpenReleasedSlots(nowIso, limit) {
+      return state.releasedSlots
+        .filter((r) => r.status === "open" && r.scheduled_at > nowIso)
+        .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
+        .slice(0, limit);
+    },
+    async listOfferedReleasedSlots(limit) {
+      return state.releasedSlots
+        .filter((r) => r.status === "offered")
+        .sort((a, b) => (a.offered_at ?? "").localeCompare(b.offered_at ?? ""))
+        .slice(0, limit);
+    },
+    async listRecentReleasedSlots(sinceIso, limit) {
+      return state.releasedSlots
+        .filter((r) => r.released_at >= sinceIso)
+        .sort((a, b) => a.released_at.localeCompare(b.released_at))
+        .slice(0, limit);
+    },
+    async recordReleasedSlots(rows) {
+      let inserted = 0;
+      for (const r of rows) {
+        if (state.releasedSlots.some((x) => x.booking_id === r.bookingId)) continue;
+        state.releasedSlots.push({
+          booking_id: r.bookingId,
+          company_id: r.companyId,
+          service_id: r.serviceId,
+          staff_id: r.staffId,
+          scheduled_at: r.scheduledAt,
+          released_at: r.releasedAt,
+          status: "open",
+          offered_waitlist_entry_id: null,
+          offered_at: null,
+          resolution: null,
+          cancel_reason: r.cancelReason ?? null,
+        });
+        inserted += 1;
+      }
+      return inserted;
+    },
+    async updateReleasedSlot(bookingId, patch) {
+      const slot = state.releasedSlots.find((r) => r.booking_id === bookingId);
+      if (slot) Object.assign(slot, patch);
+    },
+    async closeStaleReleasedSlots(nowIso) {
+      let closed = 0;
+      for (const r of state.releasedSlots) {
+        if ((r.status === "open" || r.status === "offered") && r.scheduled_at <= nowIso) {
+          r.status = "closed";
+          r.resolution = "stale";
+          closed += 1;
+        }
+      }
+      return closed;
     },
   };
   return { store, state };
@@ -776,5 +1122,848 @@ describe("2.2 waitlist accept / decline (fake store)", () => {
     offered.offer_expires_at = hoursAgo(0.5);
     const expired = await getWaitlistOfferByToken("wl-e-1", store, NOW);
     expect(expired?.live).toBe(false);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* Recovery-round tests (F1–F15). Each finding gets at least one     */
+/* behavioural test against the fake store plus a source-contract    */
+/* pin where the behaviour lives in SQL or in a pure helper.         */
+/* ------------------------------------------------------------------ */
+
+describe("F3 re-offer idempotency (fake store)", () => {
+  it("builds the old 4-part key without a scope and a scoped key with one", () => {
+    expect(buildReminderIdempotencyKey("b-1", "customer", "sms", "confirm_request")).toBe(
+      "b-1|customer|sms|confirm_request",
+    );
+    // Confirm waves are unaffected: no scope is ever passed for them.
+    expect(
+      buildReminderIdempotencyKey("b-1", "customer", "sms", "waitlist_offer"),
+    ).toBe("b-1|customer|sms|waitlist_offer");
+    const scoped = buildReminderIdempotencyKey(
+      "b-1",
+      "customer",
+      "sms",
+      "waitlist_offer",
+      "entry:e-1:2026-11-20T12:15:00.000Z",
+    );
+    expect(scoped).toBe(
+      "b-1|customer|sms|waitlist_offer|entry:e-1:2026-11-20T12:15:00.000Z",
+    );
+    // Same waiter, new expiry (re-offer after expiry) => a new key.
+    expect(
+      buildReminderIdempotencyKey(
+        "b-1",
+        "customer",
+        "sms",
+        "waitlist_offer",
+        "entry:e-1:2026-11-20T12:31:00.000Z",
+      ),
+    ).not.toBe(scoped);
+  });
+
+  it("re-offers to the second waiter after the first declines — and notifies them", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const first = entry({ id: "e-1", created_at: hoursAgo(3) });
+    const second = entry({ id: "e-2", created_at: hoursAgo(1) });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [second, first] });
+
+    const o1 = await runConfirmReleaseSweep(NOW, store);
+    expect(o1.offersMade).toBe(1);
+    expect(first.status).toBe("notified");
+    expect(state.reminders.filter((r) => r.wave === "waitlist_offer")).toHaveLength(1);
+
+    // The first waiter declines; the slot re-opens and the second waiter
+    // is offered it. Before the fix the second waiter's row collided with
+    // the first waiter's key and was silently dropped (F3).
+    await declineWaitlistOffer("wl-e-1", store);
+    expect(first.status).toBe("cancelled");
+    const o2 = await runConfirmReleaseSweep(NOW, store);
+    expect(o2.offersMade).toBe(1);
+    expect(second.status).toBe("notified");
+    const offerRows = state.reminders.filter((r) => r.wave === "waitlist_offer");
+    expect(offerRows).toHaveLength(2);
+    expect(new Set(offerRows.map((r) => r.key)).size).toBe(2);
+  });
+
+  it("re-offers to the same waiter after expiry — with a fresh notification", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-1", created_at: hoursAgo(3) });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+
+    const o1 = await runConfirmReleaseSweep(NOW, store);
+    expect(o1.offersMade).toBe(1);
+    expect(state.reminders.filter((r) => r.wave === "waitlist_offer")).toHaveLength(1);
+
+    // 16 minutes later the 15-minute hold has expired: the offer returns
+    // to waiting and the same (still oldest) waiter is offered again —
+    // this time with a new reminder row, not a silent key collision.
+    const later = new Date(NOW.getTime() + 16 * 60_000);
+    const o2 = await runConfirmReleaseSweep(later, store);
+    expect(o2.offersExpired).toBe(1);
+    expect(o2.offersMade).toBe(1);
+    expect(waiter.status).toBe("notified");
+    const offerRows = state.reminders.filter((r) => r.wave === "waitlist_offer");
+    expect(offerRows).toHaveLength(2);
+    expect(new Set(offerRows.map((r) => r.key)).size).toBe(2);
+  });
+});
+
+describe("F1 persistent released slots (fake store)", () => {
+  it("offers a slot freed long before the sweep's 60-minute lookback", async () => {
+    // The cancellation is 3 hours old (outside FREED_SLOT_LOOKBACK_MINUTES)
+    // but the capture trigger recorded it, so the sweep still offers it.
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: hoursAgo(3),
+    });
+    const waiter = entry({ id: "e-1" });
+    const slot = releasedSlot({ booking_id: "b-freed", released_at: hoursAgo(3) });
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [waiter],
+      releasedSlots: [slot],
+    });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersMade).toBe(1);
+    expect(waiter.status).toBe("notified");
+    expect(slot.status).toBe("offered");
+    expect(slot.offered_waitlist_entry_id).toBe("e-1");
+    expect(state.reminders.some((r) => r.wave === "waitlist_offer")).toBe(true);
+  });
+
+  it("keeps a slot open with no waiter yet, then offers it when one joins", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [] });
+
+    const o1 = await runConfirmReleaseSweep(NOW, store);
+    expect(o1.offersMade).toBe(0);
+    expect(state.releasedSlots).toHaveLength(1);
+    expect(state.releasedSlots[0].status).toBe("open");
+
+    state.entries.push(entry({ id: "e-1" }));
+    const o2 = await runConfirmReleaseSweep(NOW, store);
+    expect(o2.offersMade).toBe(1);
+    expect(state.entries[0].status).toBe("notified");
+  });
+
+  it("closes a slot whose time has passed instead of offering it forever", async () => {
+    const past = booking({
+      id: "b-past",
+      status: "cancelled",
+      scheduled_at: hoursAgo(1),
+      updated_at: hoursAgo(2),
+    });
+    const slot = releasedSlot({
+      booking_id: "b-past",
+      scheduled_at: hoursAgo(1),
+      released_at: hoursAgo(2),
+    });
+    const waiter = entry({ id: "e-1" });
+    const { store, state } = makeFakeStore({
+      bookings: [past],
+      entries: [waiter],
+      releasedSlots: [slot],
+    });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersMade).toBe(0);
+    expect(outcome.releasedSlotsClosed).toBe(1);
+    expect(slot.status).toBe("closed");
+    expect(slot.resolution).toBe("stale");
+  });
+
+  it("marks the slot filled on accept and re-opens it on decline", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-1" });
+    const slot = releasedSlot({ booking_id: "b-freed" });
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [waiter],
+      releasedSlots: [slot],
+    });
+    await runConfirmReleaseSweep(NOW, store);
+    expect(slot.status).toBe("offered");
+
+    const result = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(result.ok).toBe(true);
+    expect(slot.status).toBe("filled");
+
+    // Decline path: a fresh offer at a different time, declined,
+    // re-opens the slot. (A different time: the first slot is filled by
+    // the accept above, so reusing its instant would read as rebooked.)
+    const freed2 = booking({
+      id: "b-freed2",
+      status: "cancelled",
+      scheduled_at: hoursAhead(72),
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter2 = entry({ id: "e-2" });
+    const slot2 = releasedSlot({ booking_id: "b-freed2", scheduled_at: hoursAhead(72) });
+    state.bookings.push(freed2);
+    state.entries.push(waiter2);
+    state.releasedSlots.push(slot2);
+    await runConfirmReleaseSweep(NOW, store);
+    expect(waiter2.status).toBe("notified");
+    await declineWaitlistOffer("wl-e-2", store);
+    expect(slot2.status).toBe("open");
+  });
+});
+
+describe("F2/F5/F8 atomic offer (fake store)", () => {
+  it("a failed offer leaves the entry waiting, the slot open, and no reminder", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-1" });
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [waiter],
+      failNextOfferInsert: true,
+    });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersMade).toBe(0);
+    expect(outcome.errors.length).toBe(1);
+    expect(outcome.errors[0]).toContain("offer b-freed");
+    expect(waiter.status).toBe("waiting");
+    expect(waiter.offered_booking_id).toBeNull();
+    expect(state.reminders.filter((r) => r.wave === "waitlist_offer")).toHaveLength(0);
+    expect(state.releasedSlots[0].status).toBe("open");
+  });
+
+  it("the atomic claim refuses a non-waiting entry and a second live offer for the slot", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-1" });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+    const first = await store.offerWaitlistSlot({
+      entryId: "e-1",
+      bookingId: "b-freed",
+      companyId: "co-1",
+      channel: "sms",
+      recipientPhone: "+12125550135",
+      recipientEmail: "walt@example.com",
+      provider: "twilio",
+      idempotencyKey: "b-freed|customer|sms|waitlist_offer|entry:e-1",
+      payload: {},
+      expiresAt: hoursAhead(0.25),
+    });
+    expect(first.offered).toBe(true);
+    // Same entry again: no longer waiting.
+    const again = await store.offerWaitlistSlot({
+      entryId: "e-1",
+      bookingId: "b-freed",
+      companyId: "co-1",
+      channel: "sms",
+      recipientPhone: "+12125550135",
+      recipientEmail: "walt@example.com",
+      provider: "twilio",
+      idempotencyKey: "b-freed|customer|sms|waitlist_offer|entry:e-1",
+      payload: {},
+      expiresAt: hoursAhead(0.25),
+    });
+    expect(again).toEqual({ offered: false, reason: "not_waiting" });
+    expect(state.reminders.filter((r) => r.wave === "waitlist_offer")).toHaveLength(1);
+  });
+
+  it("two cancelled bookings for one slot yield one live offer, not two (F8)", async () => {
+    const slotTime = hoursAhead(48);
+    const freed1 = booking({
+      id: "b-freed1",
+      status: "cancelled",
+      scheduled_at: slotTime,
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const freed2 = booking({
+      id: "b-freed2",
+      status: "cancelled",
+      scheduled_at: slotTime,
+      updated_at: iso(NOW.getTime() - 4 * 60_000),
+    });
+    const first = entry({ id: "e-1", created_at: hoursAgo(3) });
+    const second = entry({ id: "e-2", created_at: hoursAgo(1) });
+    const { store } = makeFakeStore({
+      bookings: [freed1, freed2],
+      entries: [second, first],
+    });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersMade).toBe(1);
+    expect(first.status).toBe("notified");
+    expect(second.status).toBe("waiting");
+  });
+
+  it("accept at capacity is unavailable and the waiter re-queues", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      scheduled_at: hoursAhead(48),
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const taken = booking({ id: "b-taken", status: "confirmed", scheduled_at: hoursAhead(48) });
+    const offered = entry({
+      id: "e-1",
+      status: "notified",
+      offer_expires_at: hoursAhead(0.2),
+      offered_booking_id: "b-freed",
+    });
+    const { store } = makeFakeStore({ bookings: [freed, taken], entries: [offered] });
+
+    const result = await acceptWaitlistOffer("wl-e-1", store, NOW);
+
+    expect(result).toEqual({ ok: false, unavailable: true });
+    expect(offered.status).toBe("waiting");
+    expect(offered.offer_expires_at).toBeNull();
+  });
+});
+
+describe("F7 accept-path recovery (fake store)", () => {
+  function liveOfferSeed() {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const offered = entry({
+      id: "e-1",
+      status: "notified",
+      notified_at: hoursAgo(0.1),
+      offer_expires_at: hoursAhead(0.2),
+      offered_booking_id: "b-freed",
+    });
+    return { freed, offered };
+  }
+
+  it("a flip failure is retried: the accept still succeeds and the entry ends booked", async () => {
+    const { freed, offered } = liveOfferSeed();
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [offered],
+      failEntryUpdateCount: 1,
+    });
+
+    const result = await acceptWaitlistOffer("wl-e-1", store, NOW);
+
+    expect(result.ok).toBe(true);
+    expect(result.bookingId).toBe("b-100");
+    expect(offered.status).toBe("booked");
+    expect(state.confirmed).toContain("b-100");
+  });
+
+  it("a double flip failure orphans nothing: the retry replays the same booking", async () => {
+    const { freed, offered } = liveOfferSeed();
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [offered],
+      failEntryUpdateCount: 2,
+    });
+
+    // First accept admits the booking but both flip attempts fail — the
+    // entry stays `notified` with its live offer. The accept still
+    // returns the booking: the waiter holds the slot.
+    const first = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(first.ok).toBe(true);
+    expect(first.bookingId).toBe("b-100");
+    expect(offered.status).toBe("notified");
+    expect(state.bookings.filter((b) => b.id === "b-100")).toHaveLength(1);
+
+    // The waiter's retry replays the idempotency key instead of
+    // short-circuiting at the status check — same booking, entry booked.
+    const second = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(second.ok).toBe(true);
+    expect(second.bookingId).toBe("b-100");
+    expect(offered.status).toBe("booked");
+    expect(state.admittedKeys.size).toBe(1);
+  });
+
+  it("a failed confirm is repaired by the sweep, which never releases the booking", async () => {
+    const { freed, offered } = liveOfferSeed();
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [offered],
+      failConfirmCount: 2,
+    });
+
+    // Both confirm attempts inside the accept fail: the booking stays
+    // pending, but the accept still returns it — the waiter holds it.
+    const result = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(result.ok).toBe(true);
+    expect(result.bookingId).toBe("b-100");
+    const admitted = state.bookings.find((b) => b.id === "b-100");
+    expect(admitted?.status).toBe("pending");
+    expect(offered.status).toBe("booked");
+
+    // Force the deadline past so the release step would take it if the
+    // reconciliation had not run first.
+    if (admitted) admitted.confirm_deadline = hoursAgo(1);
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+    expect(outcome.acceptsRecovered).toBe(1);
+    expect(outcome.released).toBe(0);
+    expect(admitted?.status).toBe("confirmed");
+  });
+
+  it("an expired offer with an admitted booking replays on retry", async () => {
+    const { freed, offered } = liveOfferSeed();
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [offered],
+      failEntryUpdateCount: 2,
+    });
+
+    // First accept admits the booking; both flip attempts fail.
+    const first = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(first.ok).toBe(true);
+    expect(first.bookingId).toBe("b-100");
+    expect(offered.status).toBe("notified");
+
+    // The offer then expires and the waiter retries: the expired branch
+    // returns `unavailable` and re-queues the entry — but the booking
+    // still exists, so the NEXT retry replays it via the idempotency key.
+    offered.offer_expires_at = hoursAgo(0.5);
+    const expired = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(expired).toEqual({ ok: false, unavailable: true });
+    expect(offered.status).toBe("waiting");
+
+    const retry = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(retry.ok).toBe(true);
+    expect(retry.bookingId).toBe("b-100");
+    expect(offered.status).toBe("booked");
+    expect(state.admittedKeys.size).toBe(1);
+    expect(state.bookings.filter((b) => b.id === "b-100")).toHaveLength(1);
+  });
+
+  it("a persistently failing confirm keeps the booking out of the release step", async () => {
+    const { freed, offered } = liveOfferSeed();
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [offered],
+      failConfirmCount: 99,
+    });
+
+    const result = await acceptWaitlistOffer("wl-e-1", store, NOW);
+    expect(result.ok).toBe(true);
+    const admitted = state.bookings.find((b) => b.id === "b-100");
+    if (admitted) admitted.confirm_deadline = hoursAgo(1);
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+    expect(outcome.acceptsRecovered).toBe(0);
+    expect(outcome.released).toBe(0);
+    expect(admitted?.status).toBe("pending");
+    expect(outcome.errors.some((e) => e.includes("accept repair b-100"))).toBe(true);
+  });
+});
+
+describe("F9 release-notice reconciliation (fake store)", () => {
+  it("queues a notice for a release that never got one", async () => {
+    const released = booking({
+      id: "b-released",
+      status: "cancelled",
+      cancel_reason: RELEASE_CANCEL_REASON,
+      updated_at: hoursAgo(2),
+    });
+    const slot = releasedSlot({
+      booking_id: "b-released",
+      released_at: hoursAgo(2),
+      cancel_reason: RELEASE_CANCEL_REASON,
+    });
+    const { store, state } = makeFakeStore({
+      bookings: [released],
+      releasedSlots: [slot],
+    });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.releaseNoticesRecovered).toBe(1);
+    expect(state.reminders).toContainEqual(
+      expect.objectContaining({ wave: "release_notice", bookingId: "b-released" }),
+    );
+  });
+
+  it("retries a terminal-failed notice exactly once, and never again", async () => {
+    const released = booking({
+      id: "b-released",
+      status: "cancelled",
+      cancel_reason: RELEASE_CANCEL_REASON,
+      updated_at: hoursAgo(2),
+    });
+    const slot = releasedSlot({
+      booking_id: "b-released",
+      released_at: hoursAgo(2),
+      cancel_reason: RELEASE_CANCEL_REASON,
+    });
+    const { store, state } = makeFakeStore({
+      bookings: [released],
+      releasedSlots: [slot],
+      reminders: [
+        {
+          wave: "release_notice",
+          channel: "sms",
+          bookingId: "b-released",
+          payload: {},
+          key: "b-released|customer|sms|release_notice",
+          status: "failed",
+          recipientPhone: "+12125550134",
+          recipientEmail: "ria@example.com",
+        },
+      ],
+    });
+
+    const o1 = await runConfirmReleaseSweep(NOW, store);
+    expect(o1.releaseNoticeRetries).toBe(1);
+    const notices = state.reminders.filter((r) => r.wave === "release_notice");
+    expect(notices).toHaveLength(2);
+    expect(notices.some((r) => r.key.includes("|retry:1"))).toBe(true);
+
+    const o2 = await runConfirmReleaseSweep(NOW, store);
+    expect(o2.releaseNoticeRetries).toBe(0);
+    expect(state.reminders.filter((r) => r.wave === "release_notice")).toHaveLength(2);
+  });
+
+  it("does not re-notify an operator cancellation", async () => {
+    const cancelled = booking({
+      id: "b-op",
+      status: "cancelled",
+      cancel_reason: "Customer asked to cancel",
+      updated_at: hoursAgo(2),
+    });
+    const slot = releasedSlot({
+      booking_id: "b-op",
+      released_at: hoursAgo(2),
+      cancel_reason: "Customer asked to cancel",
+    });
+    const { store, state } = makeFakeStore({
+      bookings: [cancelled],
+      releasedSlots: [slot],
+    });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.releaseNoticesRecovered).toBe(0);
+    expect(state.reminders.filter((r) => r.wave === "release_notice")).toHaveLength(0);
+  });
+});
+
+describe("F10 truncation flag (fake store)", () => {
+  it("flags truncation when the open-slot list hits its limit", async () => {
+    const slots = Array.from({ length: 201 }, (_, i) =>
+      releasedSlot({ booking_id: `b-slot-${i}`, released_at: hoursAgo(1) }),
+    );
+    const { store } = makeFakeStore({ releasedSlots: slots });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.truncated).toBe(true);
+    expect(outcome.offersMade).toBe(0);
+  });
+
+  it("is false on an ordinary pass", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-1" });
+    const { store } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.truncated).toBe(false);
+    expect(outcome.offersMade).toBe(1);
+  });
+});
+
+describe("F11 stranded offers (fake store)", () => {
+  it("returns a notified-without-offer entry to waiting", async () => {
+    // The state the retired workflows-cron path used to write: notified,
+    // no expiry, no offered booking — never expirable, never acceptable.
+    const stranded = entry({
+      id: "e-stranded",
+      status: "notified",
+      notified_at: hoursAgo(2),
+      offer_expires_at: null,
+      offered_booking_id: null,
+    });
+    const { store } = makeFakeStore({ entries: [stranded] });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.strandedRecovered).toBe(1);
+    expect(stranded.status).toBe("waiting");
+    expect(stranded.notified_at).toBe(hoursAgo(2)); // position kept
+    // And the entry is offerable again on a later pass.
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const { store: store2, state: state2 } = makeFakeStore({
+      bookings: [freed],
+      entries: [stranded],
+    });
+    const o2 = await runConfirmReleaseSweep(NOW, store2);
+    expect(o2.offersMade).toBe(1);
+    expect(stranded.status).toBe("notified");
+    expect(state2.reminders.some((r) => r.wave === "waitlist_offer")).toBe(true);
+  });
+
+  it("never writes the dead 'expired' status", () => {
+    const sweep = read("src/lib/confirm-release.server.ts");
+    expect(sweep).not.toContain('"expired"');
+    expect(sweep).not.toContain("'expired'");
+    expect(sweep).toContain("listStrandedOffers");
+  });
+});
+
+describe("F12 joinWaitlist validation", () => {
+  const input = {
+    companyId: "co-1",
+    serviceId: "svc-1",
+    staffId: null as string | null,
+    name: "Walt",
+    email: "walt@example.com",
+  };
+  const target = {
+    company: { id: "co-1", is_published: true, is_suspended: false },
+    service: {
+      id: "svc-1",
+      company_id: "co-1",
+      is_active: true,
+      assignment_mode: "single",
+      assigned_staff_ids: ["st-1"],
+    },
+    staff: null as { id: string; company_id: string } | null,
+  };
+
+  it("accepts a valid join (any staff, and an assigned staff member)", () => {
+    expect(() => validateWaitlistJoinTarget(input, target)).not.toThrow();
+    expect(() =>
+      validateWaitlistJoinTarget(
+        { ...input, staffId: "st-1" },
+        { ...target, staff: { id: "st-1", company_id: "co-1" } },
+      ),
+    ).not.toThrow();
+  });
+
+  it("rejects an unpublished or suspended company, and a missing one", () => {
+    expect(() =>
+      validateWaitlistJoinTarget(input, {
+        ...target,
+        company: { id: "co-1", is_published: false, is_suspended: false },
+      }),
+    ).toThrow("Company not available for booking.");
+    expect(() =>
+      validateWaitlistJoinTarget(input, {
+        ...target,
+        company: { id: "co-1", is_published: true, is_suspended: true },
+      }),
+    ).toThrow("Company not available for booking.");
+    expect(() => validateWaitlistJoinTarget(input, { ...target, company: null })).toThrow(
+      "Company not available for booking.",
+    );
+  });
+
+  it("rejects a service from another company, an inactive service, and a missing one", () => {
+    expect(() =>
+      validateWaitlistJoinTarget(input, {
+        ...target,
+        service: { ...target.service, company_id: "co-2" },
+      }),
+    ).toThrow("Service not available.");
+    expect(() =>
+      validateWaitlistJoinTarget(input, {
+        ...target,
+        service: { ...target.service, is_active: false },
+      }),
+    ).toThrow("Service not available.");
+    expect(() => validateWaitlistJoinTarget(input, { ...target, service: null })).toThrow(
+      "Service not available.",
+    );
+  });
+
+  it("rejects staff from another company, a missing staff row, and a staff member outside the single-mode team", () => {
+    expect(() =>
+      validateWaitlistJoinTarget(
+        { ...input, staffId: "st-9" },
+        { ...target, staff: { id: "st-9", company_id: "co-2" } },
+      ),
+    ).toThrow("Staff member not available.");
+    expect(() =>
+      validateWaitlistJoinTarget({ ...input, staffId: "st-9" }, { ...target, staff: null }),
+    ).toThrow("Staff member not available.");
+    expect(() =>
+      validateWaitlistJoinTarget(
+        { ...input, staffId: "st-2" },
+        { ...target, staff: { id: "st-2", company_id: "co-1" } },
+      ),
+    ).toThrow("This staff member is not assigned to the selected service.");
+  });
+
+  it("rejects a missing name/email and an inverted preferred window", () => {
+    expect(() => validateWaitlistJoinTarget({ ...input, name: " " }, target)).toThrow(
+      "Name and email are required.",
+    );
+    expect(() => validateWaitlistJoinTarget({ ...input, email: "" }, target)).toThrow(
+      "Name and email are required.",
+    );
+    expect(() =>
+      validateWaitlistJoinTarget(
+        { ...input, preferredFrom: hoursAhead(72), preferredTo: hoursAhead(48) },
+        target,
+      ),
+    ).toThrow("Preferred window is invalid.");
+  });
+
+  it("joinWaitlist loads the three rows and validates before inserting", () => {
+    const fns = read("src/lib/workflows.functions.ts");
+    expect(fns).toContain("validateWaitlistJoinTarget");
+    expect(fns).toContain('from("companies")');
+    expect(fns).toContain('from("services")');
+    expect(fns).toContain('from("staff_members")');
+    expect(fns).toContain("is_published");
+    expect(fns).toContain("is_suspended");
+    expect(fns).toContain("is_active");
+  });
+});
+
+describe("F15 waitlist-offer staleness guard", () => {
+  const row = { booking_id: "b-freed", payload: { waitlist_entry_id: "e-1" } };
+  const live = {
+    status: "notified",
+    offer_expires_at: hoursAhead(0.2),
+    offered_booking_id: "b-freed",
+  };
+
+  it("sends only while the entry still holds a live offer for this booking", () => {
+    expect(isWaitlistOfferReminderStale(row, live, NOW)).toBe(false);
+    expect(isWaitlistOfferReminderStale(row, null, NOW)).toBe(true);
+    expect(isWaitlistOfferReminderStale(row, { ...live, status: "booked" }, NOW)).toBe(true);
+    expect(isWaitlistOfferReminderStale(row, { ...live, status: "waiting" }, NOW)).toBe(true);
+    expect(
+      isWaitlistOfferReminderStale(row, { ...live, offered_booking_id: "b-other" }, NOW),
+    ).toBe(true);
+    expect(
+      isWaitlistOfferReminderStale(row, { ...live, offered_booking_id: null }, NOW),
+    ).toBe(true);
+    expect(
+      isWaitlistOfferReminderStale(row, { ...live, offer_expires_at: hoursAgo(0.5) }, NOW),
+    ).toBe(true);
+    expect(
+      isWaitlistOfferReminderStale(row, { ...live, offer_expires_at: null }, NOW),
+    ).toBe(true);
+  });
+
+  it("dispatch applies the guard to waitlist_offer rows", () => {
+    const orchestrator = read("src/lib/reminder-orchestration.ts");
+    expect(orchestrator).toContain('row.wave_key === "waitlist_offer"');
+    expect(orchestrator).toContain("isWaitlistOfferReminderStale");
+    expect(orchestrator).toContain("waitlist offer no longer live");
+    expect(orchestrator).toContain("waitlist_entry_id");
+    // The guard is scoped to waitlist offers: confirm waves keep theirs.
+    expect(orchestrator).toContain('row.wave_key === "confirm_request"');
+    // The stale "every minute" comment is fixed: dispatch runs on the
+    // 5-minute confirm-release timer.
+    expect(orchestrator).toContain("every 5 minutes on staging");
+    expect(orchestrator).not.toContain("Called by the cron route every minute");
+  });
+
+  it("the offer payload carries the entry id the guard needs", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-1" });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+
+    await runConfirmReleaseSweep(NOW, store);
+
+    const offer = state.reminders.find((r) => r.wave === "waitlist_offer");
+    expect(offer?.payload.waitlist_entry_id).toBe("e-1");
+  });
+});
+
+describe("recovery-round helpers", () => {
+  it("detects a missing relation (pre-migration) versus a transient error", () => {
+    expect(
+      isMissingRelationError({ code: "PGRST205", message: "x" }),
+    ).toBe(true);
+    expect(
+      isMissingRelationError({ code: "PGRST202", message: "x" }),
+    ).toBe(true);
+    expect(
+      isMissingRelationError(
+        new Error("Could not find the table 'public.released_slots' in the schema cache"),
+      ),
+    ).toBe(true);
+    expect(
+      isMissingRelationError(
+        new Error("Could not find the function public.offer_waitlist_slot in the schema cache"),
+      ),
+    ).toBe(true);
+    expect(isMissingRelationError(new Error("connection refused"))).toBe(false);
+    expect(isMissingRelationError(new Error("JWT expired"))).toBe(false);
+  });
+
+  it("picks the sms provider label from the gateway and resend for email", () => {
+    expect(
+      reminderProviderForChannel("sms", {
+        twilio_account_sid: "ACtest",
+        ultramsg_instance_id: null,
+        resend_api_key: null,
+      }),
+    ).toBe("twilio");
+    expect(
+      reminderProviderForChannel("email", {
+        twilio_account_sid: null,
+        ultramsg_instance_id: null,
+        resend_api_key: "re_123",
+      }),
+    ).toBe("resend");
+    expect(
+      reminderProviderForChannel("email", {
+        twilio_account_sid: null,
+        ultramsg_instance_id: null,
+        resend_api_key: null,
+      }),
+    ).toBe("smtp");
+    expect(
+      reminderProviderForChannel("in_app", {
+        twilio_account_sid: null,
+        ultramsg_instance_id: null,
+        resend_api_key: null,
+      }),
+    ).toBe("que");
+  });
+
+  it("the reconciliation window is a day", () => {
+    expect(RELEASE_NOTICE_RECONCILE_HOURS).toBe(24);
   });
 });
