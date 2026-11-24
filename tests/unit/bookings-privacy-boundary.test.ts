@@ -144,6 +144,7 @@ describe("C5: booking_round_robin_staff / booking_team_has_clash are SECURITY DE
   it("no other migration redefines either RPC", () => {
     const dir = resolve(ROOT, "supabase/migrations");
     const definers = readdirSync(dir).filter((name) => {
+      if (!name.endsWith(".sql")) return false;
       if (name === "20260627033500_public_booking_rls_rpc.sql") return false;
       const text = readFileSync(resolve(dir, name), "utf8");
       return (
