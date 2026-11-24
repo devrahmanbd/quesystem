@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireCompanyOwner } from "./company-access";
 
 export type Permission = { key: string; category: string; description: string };
 
@@ -71,7 +73,15 @@ export const listRolePermissions = createServerFn({ method: "GET" })
 
 export const setRolePermission = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { role: "owner" | "staff"; permission_key: string; granted: boolean }) => d)
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        role: z.enum(["owner", "staff"]),
+        permission_key: z.string().min(1).max(120),
+        granted: z.boolean(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -118,10 +128,33 @@ async function assertCustomRolesEnabled(supabase: any, userId: string, companyId
   if (!enabled) throw new Error("Custom roles require a Team or Enterprise plan.");
 }
 
+/**
+ * Audit F13: the custom-role fns previously had no server-side
+ * authorization at all (owner-only RLS was the only gate) and
+ * pass-through input validators. The role's company resolves the
+ * owner check — no manager concept is introduced; securing the
+ * existing apparatus is the whole job.
+ */
+export async function requireCustomRoleOwner(
+  supabase: any,
+  userId: string,
+  customRoleId: string,
+): Promise<string> {
+  const { data: role } = await supabase
+    .from("custom_roles")
+    .select("company_id")
+    .eq("id", customRoleId)
+    .maybeSingle();
+  if (!role) throw new Error("Custom role not found.");
+  await requireCompanyOwner(supabase, userId, role.company_id);
+  return role.company_id as string;
+}
+
 export const listCustomRoles = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { company_id: string }) => d)
+  .inputValidator((d: unknown) => z.object({ company_id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    await requireCompanyOwner(context.supabase, context.userId, data.company_id);
     const { data: rows, error } = await context.supabase
       .from("custom_roles")
       .select("id, name, description, custom_role_permissions(permission_key)")
@@ -157,8 +190,17 @@ export const createCustomRole = createServerFn({ method: "POST" })
 
 export const setCustomRolePermission = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { custom_role_id: string; permission_key: string; granted: boolean }) => d)
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        custom_role_id: z.string().uuid(),
+        permission_key: z.string().min(1).max(120),
+        granted: z.boolean(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
+    await requireCustomRoleOwner(context.supabase, context.userId, data.custom_role_id);
     if (data.granted) {
       const { error } = await context.supabase
         .from("custom_role_permissions")
@@ -177,8 +219,9 @@ export const setCustomRolePermission = createServerFn({ method: "POST" })
 
 export const deleteCustomRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: string }) => d)
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    await requireCustomRoleOwner(context.supabase, context.userId, data.id);
     const { error } = await context.supabase.from("custom_roles").delete().eq("id", data.id);
     if (error) throw error;
     return { ok: true };
@@ -186,8 +229,17 @@ export const deleteCustomRole = createServerFn({ method: "POST" })
 
 export const assignCustomRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { user_id: string; custom_role_id: string; assign: boolean }) => d)
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        user_id: z.string().uuid(),
+        custom_role_id: z.string().uuid(),
+        assign: z.boolean(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
+    await requireCustomRoleOwner(context.supabase, context.userId, data.custom_role_id);
     if (data.assign) {
       const { error } = await context.supabase
         .from("user_custom_roles")
