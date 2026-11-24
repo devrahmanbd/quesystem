@@ -530,45 +530,24 @@ export function StaffFlowView() {
 
   return (
     <section className="flow-view-root today-workspace" aria-busy={false}>
-      <header className="workspace-deck__heading">
-        <p className="workspace-eyebrow">
-          {data.staffLabel ?? "Your shift"}
-          {data.companyLabel ? ` · ${data.companyLabel}` : ""}
-        </p>
-        <h1 className="workspace-display">{schedule && !schedule.isToday ? "Day schedule" : "Today"}</h1>
+      <header className="ws-page-header today-header">
+        <div className="today-header__title">
+          <h1>{schedule && !schedule.isToday ? "Day schedule" : "Today"}</h1>
+          {schedule && (
+            <p className="ws-page-header__date staff-schedule-date">
+              <time dateTime={schedule.viewedDay}>
+                {formatCompanyDay(schedule.companyTimezone, schedule.viewedDay)}
+              </time>
+            </p>
+          )}
+        </div>
         {schedule && (
-          <div className="staff-schedule-date">
-            <time dateTime={schedule.viewedDay}>{formatCompanyDay(schedule.companyTimezone, schedule.viewedDay)}</time>
+          <div className="today-header__actions">
             <DateNav viewedDay={schedule.viewedDay} isToday={schedule.isToday} onSelect={setSelectedDay} />
           </div>
         )}
-        <div className="flow-view-root__context-chips">
-          <AvailabilityChip kind={data.availabilityKind} />
-          {data.handoffDue && (
-            <span
-              className="workspace-flow-availability workspace-workline__segment--amber"
-              aria-label="Handoff window open"
-            >
-              Handoff due
-            </span>
-          )}
-        </div>
       </header>
-
-      <div className="flow-view-root__workline-context">
-        <LiveWorkline companyTimezone={schedule?.companyTimezone ?? null} />
-      </div>
-
       {data.partial && <PartialBanner />}
-
-      <div className="flow-view-root__lead" role="status" aria-live="polite">
-        <FlowLead lead={data.lead} handoffDue={data.handoffDue} />
-        <NextAppointmentCard
-          nextAppointment={data.nextAppointment}
-          companyTimezone={schedule?.companyTimezone ?? null}
-          onSelect={openNextAppointment}
-        />
-      </div>
 
       <div className="today-grid">
         {schedule && !schedule.sheetFailed && (
@@ -594,6 +573,30 @@ export function StaffFlowView() {
           nextConfirmedAt={data.nextAppointment?.scheduledAt ?? null}
         />
       </div>
+
+      <section className="staff-shift-context" aria-label="Your shift">
+        <div className="flow-view-root__context-chips">
+          <AvailabilityChip kind={data.availabilityKind} />
+          {data.handoffDue && (
+            <span className="workspace-flow-availability workspace-workline__segment--amber">
+              Handoff due
+            </span>
+          )}
+        </div>
+        <div className="flow-view-root__workline-context">
+          <LiveWorkline companyTimezone={schedule?.companyTimezone ?? null} />
+        </div>
+
+        <div className="flow-view-root__lead" role="status" aria-live="polite">
+          <FlowLead lead={data.lead} handoffDue={data.handoffDue} />
+          <NextAppointmentCard
+            nextAppointment={data.nextAppointment}
+            companyTimezone={schedule?.companyTimezone ?? null}
+            onSelect={openNextAppointment}
+          />
+        </div>
+
+      </section>
 
       {pathValid && (
         <footer className="flow-view-root__footer">
