@@ -466,6 +466,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     mode: "any",
   },
   {
+    prefix: "/dashboard/customers",
+    kind: "capability",
+    description: "Customers — booking-derived customer list",
+    requirement: "bookings.view",
+    mode: "any",
+  },
+  {
     prefix: "/dashboard/domain",
     kind: "capability",
     description: "Domain configuration",
