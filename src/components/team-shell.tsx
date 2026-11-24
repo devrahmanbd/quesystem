@@ -171,7 +171,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // Company identity is server-authorized metadata from the deferred persona
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
-  const companyIdentityLabel = envelope?.companyName?.trim() || "QUE workspace";
+  const companyIdentityLabel = envelope?.companyName?.trim() ?? "";
   const canNavigateTo = (to: string) => {
     const policy = routePolicyForPath(to);
     if (!policy || policy.kind === "entry") return Boolean(policy);
