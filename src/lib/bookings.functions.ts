@@ -1,7 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
+import { CompanyLocalDateSchema } from "@/lib/availability-contract";
 import { resolveCallerCompanyId } from "./company-access";
+import {
+  addCompanyDays,
+  companyDayBoundsForDate,
+  companyLocalDateString,
+} from "./decision-deck";
 import {
   BOOKING_LIFECYCLE_STATUSES,
   type BookingLifecycleStatus,
@@ -49,6 +56,40 @@ export function maskBookingRowsForViewer<
   });
 }
 
+/**
+ * D7 — resolve the viewer's name scope for a bookings read. Owner or super
+ * admin sees the company unmasked; anyone else must resolve to a staff row
+ * in this company and sees only their own appointments' customers; an
+ * unresolvable identity masks every row (fail closed). Shared by
+ * listMyBookings and listBookingsInRange so the two reads can never drift
+ * on who sees what. Masking is a visibility rule inside the existing
+ * permission model — no grant or RLS access is widened here.
+ */
+export async function resolveBookingNameScope(
+  supabase: any,
+  userId: string,
+  companyId: string,
+): Promise<{ scope: BookingNameScope; viewerStaffId: string | null }> {
+  const [{ data: ownedCompany }, { data: isSuperAdmin }] = await Promise.all([
+    supabase.from("companies").select("id").eq("id", companyId).eq("owner_id", userId).maybeSingle(),
+    (supabase as any).rpc("has_role", { _user_id: userId, _role: "super_admin" }),
+  ]);
+  if (ownedCompany || isSuperAdmin === true) {
+    return { scope: "company", viewerStaffId: null };
+  }
+  const { data: staffRow, error: staffError } = await supabase
+    .from("staff_members")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (staffError) throw staffError;
+  if (staffRow?.id) {
+    return { scope: "own", viewerStaffId: staffRow.id as string };
+  }
+  return { scope: "none", viewerStaffId: null };
+}
+
 export const listMyBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
@@ -64,40 +105,12 @@ export const listMyBookings = createServerFn({ method: "GET" })
     if (!canView) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
 
     // D7 — own-customers-only: resolve the viewer's name scope the same
-    // way the Customers page does (owner or super admin sees the company;
-    // anyone else must resolve to a staff row in this company and sees
-    // only their own appointments' customers; an unresolvable identity
-    // masks every row). Masking is a visibility rule inside the existing
-    // permission model — no grant or RLS access is widened here.
-    const [{ data: ownedCompany }, { data: isSuperAdmin }] = await Promise.all([
-      context.supabase
-        .from("companies")
-        .select("id")
-        .eq("id", companyId)
-        .eq("owner_id", context.userId)
-        .maybeSingle(),
-      (context.supabase as any).rpc("has_role", {
-        _user_id: context.userId,
-        _role: "super_admin",
-      }),
-    ]);
-    let scope: BookingNameScope = "company";
-    let viewerStaffId: string | null = null;
-    if (!ownedCompany && isSuperAdmin !== true) {
-      const { data: staffRow, error: staffError } = await context.supabase
-        .from("staff_members")
-        .select("id")
-        .eq("company_id", companyId)
-        .eq("user_id", context.userId)
-        .maybeSingle();
-      if (staffError) throw staffError;
-      if (staffRow?.id) {
-        scope = "own";
-        viewerStaffId = staffRow.id as string;
-      } else {
-        scope = "none";
-      }
-    }
+    // way the Customers page does (see resolveBookingNameScope above).
+    const { scope, viewerStaffId } = await resolveBookingNameScope(
+      context.supabase,
+      context.userId,
+      companyId,
+    );
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // The permission check above authorizes the operational queue. Only
@@ -110,6 +123,215 @@ export const listMyBookings = createServerFn({ method: "GET" })
       .limit(input.limit);
     if (error) throw error;
     return maskBookingRowsForViewer(rows ?? [], scope, viewerStaffId);
+  });
+
+/**
+ * Calendar Day/Week/Month range read (P1, 2026-11-25). The calendar had no
+ * range query: Month/Week/Day were three renderings of one unfiltered
+ * listMyBookings call capped at the 100 most recent bookings company-wide,
+ * so navigating months never fetched that month and booking 101 silently
+ * left every view. This function is the range-scoped replacement: the
+ * caller asks for company-local dates [from, to] and gets that range,
+ * chronological, with the same D7 masking and the same company resolution
+ * + can_view_booking_queue gate as listMyBookings. listMyBookings is
+ * unchanged (the Bookings page consumes it).
+ *
+ * Cap: BOOKING_RANGE_MAX_ROWS rows per range (not per company), with an
+ * explicit truncation indicator — never a silent drop. When the guard is
+ * hit, `truncated` is true, `total` is the exact count in the range, and
+ * `truncatedDays` names the company-local days whose data may be
+ * incomplete (from the last returned row's day through `to` — the ASC
+ * order means the dropped rows are the latest in the range). The UI
+ * renders "Showing N of M" from these fields; it never has to guess.
+ */
+export const BOOKING_RANGE_MAX_ROWS = 500;
+/** A range may span at most 62 company-local days (two months: a month
+ * view plus its lead/trail cells is at most 42 days). Wider asks are
+ * rejected rather than silently truncated. */
+export const BOOKING_RANGE_MAX_DAYS = 62;
+
+export interface BookingRangeBounds {
+  startIso: string;
+  endIso: string;
+  timezone: string;
+}
+
+/**
+ * Absolute [start, end) bounds of a company-local date range: the start
+ * of `from` through the end of `to` (the next local midnight after `to`),
+ * in the company timezone (invalid/missing zone falls back to UTC, the
+ * companyDayBounds rule). Pure, so the timezone-boundary behaviour is
+ * unit-testable without a database.
+ */
+export function bookingRangeBounds(
+  timezone: string | null,
+  from: string,
+  to: string,
+): BookingRangeBounds {
+  const start = companyDayBoundsForDate(timezone, from);
+  const end = companyDayBoundsForDate(timezone, to);
+  return { startIso: start.startIso, endIso: end.endIso, timezone: start.timezone };
+}
+
+/** Ordering + span rule for a range input. Throws on from > to or on a
+ * span wider than BOOKING_RANGE_MAX_DAYS days. Pure and unit-tested. */
+export function assertBookingRange(from: string, to: string): void {
+  if (from > to) throw new Error("BOOKING_RANGE_INVALID");
+  const fromMs = Date.parse(`${from}T12:00:00.000Z`);
+  const toMs = Date.parse(`${to}T12:00:00.000Z`);
+  if (!Number.isFinite(fromMs) || !Number.isFinite(toMs)) {
+    throw new Error("BOOKING_RANGE_INVALID");
+  }
+  const spanDays = Math.round((toMs - fromMs) / 86_400_000) + 1;
+  if (spanDays > BOOKING_RANGE_MAX_DAYS) throw new Error("BOOKING_RANGE_TOO_WIDE");
+}
+
+/**
+ * Truncation derivation for a range read. `rows` are the returned rows in
+ * ASC order, `total` the exact count in the range. Truncated exactly when
+ * the exact total exceeds the rows returned; the incomplete days run from
+ * the last returned row's company day through `to`. Pure and unit-tested.
+ */
+export function deriveRangeTruncation(params: {
+  rows: { scheduled_at?: string | null }[];
+  total: number;
+  from: string;
+  to: string;
+  timezone: string;
+}): { truncated: boolean; truncatedDays: string[] } {
+  const { rows, total, from, to, timezone } = params;
+  if (total <= rows.length) return { truncated: false, truncatedDays: [] };
+  const last = rows.length > 0 ? rows[rows.length - 1] : null;
+  const lastIso =
+    last && typeof last.scheduled_at === "string" ? last.scheduled_at : null;
+  const firstIncomplete =
+    lastIso !== null
+      ? companyLocalDateString(timezone, new Date(lastIso))
+      : from;
+  const days: string[] = [];
+  let day = firstIncomplete;
+  for (let guard = 0; guard <= BOOKING_RANGE_MAX_DAYS && day <= to; guard += 1) {
+    days.push(day);
+    day = addCompanyDays(day, 1);
+  }
+  return { truncated: true, truncatedDays: days };
+}
+
+/** One row of a range read — the same projection listMyBookings returns
+ * (customer fields D7-masked by the caller), typed JSON-safe for the wire
+ * (question_answers is the generated Json type, which the server-function
+ * serializer accepts). */
+export interface BookingRangeRow {
+  id: string;
+  staff_id: string | null;
+  customer_name: string | null;
+  customer_email: string | null;
+  customer_phone: string | null;
+  question_answers: Json;
+  scheduled_at: string;
+  created_at: string;
+  status: string;
+  operation_version: number;
+  service: { name: string | null; duration_minutes: number | null } | null;
+  staff: { display_name: string | null } | null;
+}
+
+export interface BookingRangeResult {
+  /** Requested company-local start date (YYYY-MM-DD). */
+  from: string;
+  /** Requested company-local end date (YYYY-MM-DD). */
+  to: string;
+  /** Company timezone the bounds were computed in (UTC fallback). */
+  timezone: string;
+  /** Bookings in [from, to], chronological, D7-masked like listMyBookings. */
+  rows: BookingRangeRow[];
+  /** Exact count of bookings in the range (all statuses). */
+  total: number;
+  /** Rows actually returned (rows.length). */
+  returned: number;
+  /** True when the per-range guard cut rows off (total > returned). */
+  truncated: boolean;
+  /** Company-local days whose data may be incomplete when truncated. */
+  truncatedDays: string[];
+}
+
+const bookingRangeInput = z.object({
+  from: CompanyLocalDateSchema,
+  to: CompanyLocalDateSchema,
+});
+
+export const listBookingsInRange = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => bookingRangeInput.parse(data))
+  .handler(async ({ data: input, context }): Promise<BookingRangeResult> => {
+    assertBookingRange(input.from, input.to);
+    const companyId = await myCompanyId(context.supabase, context.userId);
+    const { data: canView, error: authorizationError } = await (context.supabase as any).rpc(
+      "can_view_booking_queue",
+      { _company_id: companyId },
+    );
+    if (authorizationError) throw new Error("BOOKING_OPERATIONS_UNAVAILABLE");
+    if (!canView) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+
+    const { scope, viewerStaffId } = await resolveBookingNameScope(
+      context.supabase,
+      context.userId,
+      companyId,
+    );
+    const { data: company, error: companyError } = await context.supabase
+      .from("companies")
+      .select("timezone")
+      .eq("id", companyId)
+      .maybeSingle();
+    if (companyError) throw companyError;
+    const timezone =
+      typeof (company as { timezone?: unknown } | null)?.timezone === "string"
+        ? ((company as { timezone: string }).timezone as string)
+        : null;
+    const bounds = bookingRangeBounds(timezone, input.from, input.to);
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // The permission check above authorizes the operational queue. Only
+    // the projected, viewer-masked rows leave this server function.
+    // The exact count rides along so a capped range can say "N of M"
+    // instead of silently dropping the latest bookings in the range.
+    const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
+      supabaseAdmin
+        .from("bookings")
+        .select("id, staff_id, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
+        .eq("company_id", companyId)
+        .gte("scheduled_at", bounds.startIso)
+        .lt("scheduled_at", bounds.endIso)
+        .order("scheduled_at", { ascending: true })
+        .limit(BOOKING_RANGE_MAX_ROWS),
+      supabaseAdmin
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", companyId)
+        .gte("scheduled_at", bounds.startIso)
+        .lt("scheduled_at", bounds.endIso),
+    ]);
+    if (error) throw error;
+    if (countError) throw countError;
+    const returnedRows = Array.isArray(rows) ? rows : [];
+    const exactTotal = typeof total === "number" ? total : returnedRows.length;
+    const { truncated, truncatedDays } = deriveRangeTruncation({
+      rows: returnedRows as { scheduled_at?: string | null }[],
+      total: exactTotal,
+      from: input.from,
+      to: input.to,
+      timezone: bounds.timezone,
+    });
+    return {
+      from: input.from,
+      to: input.to,
+      timezone: bounds.timezone,
+      rows: maskBookingRowsForViewer(returnedRows, scope, viewerStaffId),
+      total: exactTotal,
+      returned: returnedRows.length,
+      truncated,
+      truncatedDays,
+    };
   });
 
 /**

@@ -158,9 +158,11 @@ export interface DeriveFlowLeadInput {
   isEmpty: boolean;
   /**
    * Pending rows already sitting in the staff member's own queue
-   * (bounded, chronological). The recency-windowed pendingCount reads 0
-   * for pending work created days ago — the queue rows themselves are
-   * the proof the work is still waiting, so they count here too.
+   * (bounded, chronological). P6 (2026-11-25): pendingCount is now
+   * day-scoped like the Decision Deck, so it already counts today's
+   * pending work; the queue rows remain a second signal — a pending row
+   * in the queue is proof the work is still waiting even when a count
+   * read degraded, so they count here too.
    */
   pendingQueueCount?: number;
 }
@@ -265,29 +267,83 @@ function parseDayTime(spec: string): number | null {
 }
 
 /**
+ * Company-local weekday (0 = Sunday) and minutes since local midnight for
+ * one instant in `timezone` — the Intl-parts twin of minutesInTimezone, so
+ * the staff availability kind is computed on the company's clock, not the
+ * server's. Returns null for an invalid/missing zone (the caller then
+ * falls back to server-local time, the pre-P7 behaviour) or an invalid
+ * instant. Pure and unit-tested (America/Toronto around midnight).
+ */
+export function companyWeekdayAndMinutes(
+  nowMs: number,
+  timezone: string | null | undefined,
+): { weekday: number; minutes: number } | null {
+  if (!Number.isFinite(nowMs)) return null;
+  const tz =
+    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : null;
+  if (!tz) return null;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(nowMs));
+    const get = (type: Intl.DateTimeFormatPartTypes): string | null => {
+      const part = parts.find((p) => p.type === type);
+      return part ? part.value : null;
+    };
+    const weekdayShort = get("weekday");
+    const hour = Number(get("hour") ?? "NaN");
+    const minute = Number(get("minute") ?? "NaN");
+    const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(
+      weekdayShort ?? "",
+    );
+    if (weekday < 0 || !Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+    return { weekday, minutes: hour * 60 + minute };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Resolve today's availability kind strictly from governed rows. A row
  * counts as on-duty only when today's minute-of-day sits inside an
  * intersection of its start and end times — partial rows, malformed rows,
  * and days without rows all resolve to closed kinds, never to invented
  * availability.
+ *
+ * P7 (2026-11-25): the weekday and minute-of-day are computed in the
+ * COMPANY timezone when one is passed (resolved by getStaffFlowView the
+ * way getStaffTodaySchedule already does). Without a timezone the
+ * server-local clock applies, as before — a Toronto company read in UTC
+ * was up to 5 hours wrong, and the wrong weekday near midnight.
  */
 export function availabilityKindForToday(
   rows: AvailabilityRow[],
   nowMs?: number,
+  timezone?: string | null,
 ): FlowAvailabilityKind {
   if (!Array.isArray(rows) || rows.length === 0) return "not-scheduled";
+  const instant =
+    typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+  const companyParts = companyWeekdayAndMinutes(instant, timezone);
   const weekdayRow =
-    JS_WEEKDAY_TO_ROW[
-      new Date(typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now()).getDay()
-    ];
+    companyParts !== null
+      ? JS_WEEKDAY_TO_ROW[companyParts.weekday]
+      : JS_WEEKDAY_TO_ROW[new Date(instant).getDay()];
   const todayRows = rows.filter(
     (row) => typeof row.weekday === "number" && row.weekday === weekdayRow,
   );
   if (todayRows.length === 0) return "not-scheduled";
-  const nowMinutes = (() => {
-    const d = new Date(typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now());
-    return d.getHours() * 60 + d.getMinutes();
-  })();
+  const nowMinutes =
+    companyParts !== null
+      ? companyParts.minutes
+      : (() => {
+          const d = new Date(instant);
+          return d.getHours() * 60 + d.getMinutes();
+        })();
   const onDuty = todayRows.some((row) => {
     const start = parseDayTime(row.start_time);
     const end = parseDayTime(row.end_time);
@@ -296,6 +352,33 @@ export function availabilityKindForToday(
     return nowMinutes >= start && nowMinutes < end;
   });
   return onDuty ? "on-duty" : "off-duty";
+}
+
+/**
+ * The governed "next" over the personal queue (P6, 2026-11-25): the
+ * earliest ACTIVE (pending or confirmed) queue row at or after now — the
+ * same definition as selectNextUpcoming on the Decision Deck and the
+ * Today composer's next-upcoming query. The queue is chronological and
+ * active-only, so the first row at or after now wins; its status is
+ * already labelled (statusLabel) on the envelope. Pure and unit-tested
+ * (seed case: Nov 28, Mara Haddad 14:00 pending is "next").
+ */
+export function selectNextQueueRow(
+  queue: FlowQueueRow[],
+  nowMs: number,
+): FlowQueueRow | null {
+  if (!Array.isArray(queue)) return null;
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  for (const row of queue) {
+    // Active only: the queue is active-only by query construction, but a
+    // cancelled/completed/no-show row handed to this selector (e.g. a
+    // released block carried for the drawer) is never "next".
+    if (row.status !== "pending" && row.status !== "confirmed") continue;
+    const at = Date.parse(row.scheduledAt);
+    if (!Number.isFinite(at)) continue;
+    if (at >= now) return row;
+  }
+  return null;
 }
 
 /* ---------------------------------------------------------------------------

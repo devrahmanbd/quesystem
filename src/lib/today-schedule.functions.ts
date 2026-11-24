@@ -67,6 +67,7 @@ function emptyScheduleFeed(
     workline: [],
     partial: true,
     capacityPartial: false,
+    secondaryTruncated: false,
     sheetFailed: false,
     fetchedAt: new Date().toISOString(),
   };

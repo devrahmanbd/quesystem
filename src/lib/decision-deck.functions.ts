@@ -63,6 +63,7 @@ import {
   type DecisionRunSheetRow,
   type OverlapCandidate,
   type WaitlistWaitingRow,
+  selectNextUpcoming,
   sortRunSheetChronologically,
 } from "@/lib/decision-deck";
 
@@ -101,20 +102,36 @@ export interface OwnerDecisionDeck {
   releasedCount: number;
   /** The cancelled bookings on the viewed day, chronological and bounded, in the run-sheet row shape — the attention item names these. */
   cancelledRows: DecisionRunSheetRow[];
+  /** True when the 10-row cancelled cap cut rows off (cancelledTotal > cancelledRows.length) — the attention item must say so, never silently show fewer cancellations than the count. (P3, 2026-11-25.) */
+  cancelledTruncated: boolean;
+  /** Exact count of cancelled bookings on the viewed day (the cancelledRows cap is 10; this is the true total). */
+  cancelledTotal: number;
   /** Count of waiting waitlist entries whose preferred window touches the viewed day. */
   waitingCount: number;
+  /** Exact count of ALL waiting waitlist entries for the company (any day) — the touching count above is read through a 20-row window, so this is the honest total behind it. (P9, 2026-11-25.) */
+  waitingTotal: number;
+  /** True when the 20-row waitlist window may have missed touching entries (waitingTotal > rows read) — waitingCount is then a lower bound, not the total. */
+  waitlistTruncated: boolean;
   /** The waiting waitlist entries, oldest first, bounded — name + preferred window only. */
   waitingRows: WaitlistWaitingRow[];
   /** True when the company has at least one booking (any status, any day) — distinguishes a new business (guided setup) from an empty day. */
   hasAnyBookings: boolean;
-  /** Next confirmed booking's scheduled_at from now onward, or null. No customer content. Drives the empty-day "next upcoming booking" line. */
+  /** Next confirmed booking's scheduled_at from now onward, or null. No customer content. Drives the empty-day "next upcoming booking" line. Kept confirmed-only for the existing component; the governed "next" is nextUpcomingAt below. */
   nextConfirmedAt: string | null;
+  /** The governed "next" (P6, 2026-11-25): earliest ACTIVE (pending or confirmed) booking at or after now, or null — the same definition the Today schedule and the staff Flow View use. */
+  nextUpcomingAt: string | null;
+  /** The status of nextUpcomingAt — a pending "next" is visibly pending, never silently promoted to confirmed. Null when there is no next booking. */
+  nextUpcomingStatus: "pending" | "confirmed" | null;
   /** True when there is nothing on the viewed day and nothing awaiting — the genuinely empty surface. */
   isEmpty: boolean;
   /** Chronological run sheet rows for the viewed day in the company timezone, bounded.
    * Each row carries the booking's real customer name (null when absent) and
    * the booking id the short reference derives from. */
   runSheet: DecisionRunSheetRow[];
+  /** True when the 10-row run-sheet cap cut rows off (runSheetTotal > runSheet.length) — the summary line says N appointments while only 10 rows render, so the UI must say "Showing 10 of N". (P3, 2026-11-25.) */
+  runSheetTruncated: boolean;
+  /** Exact count of active bookings on the viewed day — the run sheet's true total (same set appointmentsCount counts). */
+  runSheetTotal: number;
   /** True when a secondary query only partially recovered after retries. */
   partial: boolean;
   /** True when the primary counts query failed — counts must not render as fact. */
@@ -235,12 +252,20 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         appointmentsCount: 0,
         releasedCount: 0,
         cancelledRows: [],
+        cancelledTruncated: false,
+        cancelledTotal: 0,
         waitingCount: 0,
+        waitingTotal: 0,
+        waitlistTruncated: false,
         waitingRows: [],
         hasAnyBookings: false,
         nextConfirmedAt: null,
+        nextUpcomingAt: null,
+        nextUpcomingStatus: null,
         isEmpty: true,
         runSheet: [],
+        runSheetTruncated: false,
+        runSheetTotal: 0,
         partial: true,
         primaryFailed: false,
         sheetFailed: false,
@@ -263,12 +288,20 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         appointmentsCount: 0,
         releasedCount: 0,
         cancelledRows: [],
+        cancelledTruncated: false,
+        cancelledTotal: 0,
         waitingCount: 0,
+        waitingTotal: 0,
+        waitlistTruncated: false,
         waitingRows: [],
         hasAnyBookings: false,
         nextConfirmedAt: null,
+        nextUpcomingAt: null,
+        nextUpcomingStatus: null,
         isEmpty: true,
         runSheet: [],
+        runSheetTruncated: false,
+        runSheetTotal: 0,
         partial: true,
         primaryFailed: false,
         sheetFailed: false,
@@ -309,6 +342,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     let oldestPendingAt: string | null = null;
     let appointmentsCount = 0;
     let releasedCount = 0;
+    let cancelledTotal = 0;
     let hasAnyBookings = false;
     let primaryFailed = false;
     try {
@@ -319,6 +353,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             pendingResult,
             oldestPendingResult,
             appointmentsResult,
+            cancelledCountResult,
             releasedRowsResult,
             liveRowsResult,
             anyBookingsResult,
@@ -347,6 +382,15 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               .gte("scheduled_at", day.startIso)
               .lt("scheduled_at", day.endIso)
               .in("status", DECISION_ACTIVE_STATUSES),
+            // P3: exact cancelled total for the day — the cancelled-rows
+            // cap is 10, so the count behind "Showing 10 of N" is exact.
+            context.supabase
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("company_id", companyId as string)
+              .eq("status", "cancelled")
+              .gte("scheduled_at", day.startIso)
+              .lt("scheduled_at", day.endIso),
             context.supabase
               .from("bookings")
               .select("scheduled_at, staff_id, service:services(duration_minutes)")
@@ -372,6 +416,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           if (pendingResult.error) throw pendingResult.error;
           if (oldestPendingResult.error) throw oldestPendingResult.error;
           if (appointmentsResult.error) throw appointmentsResult.error;
+          if (cancelledCountResult.error) throw cancelledCountResult.error;
           if (releasedRowsResult.error) throw releasedRowsResult.error;
           if (liveRowsResult.error) throw liveRowsResult.error;
           if (anyBookingsResult.error) throw anyBookingsResult.error;
@@ -381,6 +426,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               ? oldestPendingResult.data.updated_at
               : null;
           appointmentsCount = appointmentsResult.count ?? 0;
+          cancelledTotal = cancelledCountResult.count ?? 0;
           const shapeSlotRow = (row: Record<string, unknown>) => {
             const service = row.service as { duration_minutes?: number | null } | null;
             return {
@@ -412,6 +458,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             awaitingCount,
             oldestPendingAt,
             appointmentsCount,
+            cancelledTotal,
             releasedCount,
             hasAnyBookings,
           };
@@ -462,7 +509,10 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             .gte("scheduled_at", day.startIso)
             .lt("scheduled_at", day.endIso)
             .order("scheduled_at", { ascending: true })
-            .limit(50);
+            // P9: raised 50 → 200 (2026-11-25) — the probe now covers the
+            // same day the schedule covers, so a genuine overlap among
+            // the 51st–200th confirmed bookings is no longer invisible.
+            .limit(200);
           if (error) throw error;
           const shaped = (Array.isArray(rows) ? rows : []).map(
             (row: Record<string, unknown>) => {
@@ -695,19 +745,34 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     //    query marks waitlistPartial (never an empty-rows lie).
     let waitingRows: WaitlistWaitingRow[] = [];
     let waitingCount = 0;
+    let waitingTotal = 0;
+    let waitlistTruncated = false;
     let waitlistPartial = false;
     try {
       await resilientWorkspaceCall(
         DECISION_DECK_ENDPOINT,
         async () => {
-          const { data, error } = await context.supabase
-            .from("waitlist")
-            .select("id, customer_name, preferred_from, preferred_to, created_at")
-            .eq("company_id", companyId as string)
-            .eq("status", "waiting")
-            .order("created_at", { ascending: true })
-            .limit(20);
+          // P9: the exact total rides along — the touching count below is
+          // read through a 20-row window, so without the total the deck
+          // could not say whether a 21st waiter exists.
+          const [{ data, error }, { count: totalWaiting, error: totalError }] =
+            await Promise.all([
+              context.supabase
+                .from("waitlist")
+                .select("id, customer_name, preferred_from, preferred_to, created_at")
+                .eq("company_id", companyId as string)
+                .eq("status", "waiting")
+                .order("created_at", { ascending: true })
+                .limit(20),
+              context.supabase
+                .from("waitlist")
+                .select("id", { count: "exact", head: true })
+                .eq("company_id", companyId as string)
+                .eq("status", "waiting"),
+            ]);
           if (error) throw error;
+          if (totalError) throw totalError;
+          waitingTotal = totalWaiting ?? 0;
           const shaped: WaitlistWaitingRow[] = (Array.isArray(data) ? data : [])
             .map((row: Record<string, unknown>) => ({
               id: String(row.id ?? ""),
@@ -724,6 +789,9 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           );
           waitingRows = touching.slice(0, 5);
           waitingCount = touching.length;
+          // More waiting entries exist than the window read: the touching
+          // count is a lower bound, not the total.
+          waitlistTruncated = waitingTotal > shaped.length;
           return waitingRows;
         },
         { maxAttempts: 2 },
@@ -745,43 +813,95 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       });
     }
 
-    // 6. Next confirmed timestamp for the empty-day line — no identity.
-    //    Only the viewed-today sheet can shortcut: its future confirmed
-    //    row is the next upcoming booking. For any other viewed day the
-    //    lookup runs from now onward, so a past day's sheet can never
-    //    answer "what is next". A failed lookup degrades to null (and
-    //    partial) rather than inventing a time. (Parsed comparison, not
-    //    string comparison: the wire carries "+00:00" suffixes while nowIso
-    //    carries ".000Z", and the two do not order lexicographically.)
+    // 6. Next booking timestamps for the empty-day line — no identity.
+    //    Two values ride the wire. nextConfirmedAt is the confirmed-only
+    //    "next" the existing component renders (unchanged behaviour).
+    //    nextUpcomingAt/nextUpcomingStatus are the governed "next" (P6,
+    //    2026-11-25): the earliest ACTIVE (pending or confirmed) booking
+    //    at or after now — the same definition the Today schedule and the
+    //    staff Flow View use — with its status labelled, so a pending
+    //    "next" is visibly pending. Only the viewed-today sheet can
+    //    shortcut: its future rows are the next upcoming bookings. For
+    //    any other viewed day the lookups run from now onward, so a past
+    //    day's sheet can never answer "what is next". A failed lookup
+    //    degrades to null (and partial) rather than inventing a time.
+    //    (Parsed comparison, not string comparison: the wire carries
+    //    "+00:00" suffixes while nowIso carries ".000Z", and the two do
+    //    not order lexicographically.) Either shortcut can miss when 10+
+    //    earlier active rows fill the sheet — the DB lookups are the
+    //    backstop for whichever value the sheet did not answer.
     let nextConfirmedAt: string | null = null;
+    let nextUpcomingAt: string | null = null;
+    let nextUpcomingStatus: "pending" | "confirmed" | null = null;
     let nextPartial = false;
     const nowMs = Date.parse(nowIso);
-    const nextTodayRow = isToday
+    const nextTodayRow = isToday ? selectNextUpcoming(rows, nowMs) : undefined;
+    const nextConfirmedTodayRow = isToday
       ? rows.find(
           (row) => row.status === "confirmed" && Date.parse(row.scheduledAt) >= nowMs,
         )
       : undefined;
     if (nextTodayRow) {
-      nextConfirmedAt = nextTodayRow.scheduledAt;
-    } else {
+      nextUpcomingAt = nextTodayRow.scheduledAt;
+      nextUpcomingStatus = nextTodayRow.status;
+    }
+    if (nextConfirmedTodayRow) {
+      nextConfirmedAt = nextConfirmedTodayRow.scheduledAt;
+    }
+    if (!nextUpcomingAt || !nextConfirmedAt) {
       try {
         await resilientWorkspaceCall(
           DECISION_DECK_ENDPOINT,
           async () => {
-            const { data, error } = await context.supabase
-              .from("bookings")
-              .select("scheduled_at")
-              .eq("company_id", companyId as string)
-              .eq("status", "confirmed")
-              .gte("scheduled_at", nowIso)
-              .order("scheduled_at", { ascending: true })
-              .limit(1)
-              .maybeSingle();
-            if (error) throw error;
-            if (data && typeof data.scheduled_at === "string") {
-              nextConfirmedAt = data.scheduled_at;
+            const [upcomingResult, confirmedResult] = await Promise.all([
+              nextUpcomingAt
+                ? Promise.resolve({
+                    data: null as { scheduled_at?: unknown; status?: unknown } | null,
+                    error: null,
+                  })
+                : context.supabase
+                    .from("bookings")
+                    .select("scheduled_at, status")
+                    .eq("company_id", companyId as string)
+                    .in("status", DECISION_ACTIVE_STATUSES)
+                    .gte("scheduled_at", nowIso)
+                    .order("scheduled_at", { ascending: true })
+                    .limit(1)
+                    .maybeSingle(),
+              nextConfirmedAt
+                ? Promise.resolve({
+                    data: null as { scheduled_at?: unknown } | null,
+                    error: null,
+                  })
+                : context.supabase
+                    .from("bookings")
+                    .select("scheduled_at")
+                    .eq("company_id", companyId as string)
+                    .eq("status", "confirmed")
+                    .gte("scheduled_at", nowIso)
+                    .order("scheduled_at", { ascending: true })
+                    .limit(1)
+                    .maybeSingle(),
+            ]);
+            if (upcomingResult.error) throw upcomingResult.error;
+            if (confirmedResult.error) throw confirmedResult.error;
+            if (!nextUpcomingAt && upcomingResult.data) {
+              const at = upcomingResult.data.scheduled_at;
+              const status = upcomingResult.data.status;
+              if (typeof at === "string") {
+                nextUpcomingAt = at;
+                nextUpcomingStatus =
+                  status === "pending" || status === "confirmed" ? status : null;
+              }
             }
-            return nextConfirmedAt;
+            if (
+              !nextConfirmedAt &&
+              confirmedResult.data &&
+              typeof confirmedResult.data.scheduled_at === "string"
+            ) {
+              nextConfirmedAt = confirmedResult.data.scheduled_at;
+            }
+            return { nextUpcomingAt, nextConfirmedAt };
           },
           { maxAttempts: 2 },
         );
@@ -831,12 +951,20 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       appointmentsCount,
       releasedCount,
       cancelledRows,
+      cancelledTruncated: cancelledTotal > cancelledRows.length,
+      cancelledTotal,
       waitingCount,
+      waitingTotal,
+      waitlistTruncated,
       waitingRows,
       hasAnyBookings,
       nextConfirmedAt,
+      nextUpcomingAt,
+      nextUpcomingStatus,
       isEmpty,
       runSheet: rows,
+      runSheetTruncated: appointmentsCount > rows.length,
+      runSheetTotal: appointmentsCount,
       partial:
         primaryFailed ||
         conflictPartial ||
