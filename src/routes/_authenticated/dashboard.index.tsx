@@ -2,16 +2,19 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { useRoles } from "@/hooks/use-roles";
 import { CircleAlert, RefreshCw } from "@/components/icons";
+import { BusinessHome } from "@/components/business-home";
 import { DecisionDeck } from "@/components/decision-deck";
 import { OwnerWorkspaceRunway } from "@/components/owner-workspace-runway";
 import { StaffFlowView } from "@/components/staff-flow-view";
 import { WorkspaceAccessEmpty } from "@/components/workspace-operational-home";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
+  validateSearch: (search: Record<string, unknown>): { view?: "schedule" } =>
+    search.view === "schedule" ? { view: "schedule" } : {},
   component: Dashboard,
   head: () => ({
     meta: [
-      { title: "Today — Que Workspace" },
+      { title: "Home — Que Workspace" },
       {
         name: "description",
         content: "View your next appointments and the work that needs attention in Que Workspace.",
@@ -81,7 +84,8 @@ function WorkspaceAccessResolutionError({ onRetry }: { onRetry: () => void }) {
  * secondary query must not hide the primary owner surface.
  */
 function OwnerDashboard() {
-  return <DecisionDeck companyName={null} />;
+  const { view } = Route.useSearch();
+  return view === "schedule" ? <DecisionDeck companyName={null} /> : <BusinessHome />;
 }
 
 function FirstWorkspace({ onCreated }: { onCreated: () => void }) {
