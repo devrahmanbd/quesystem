@@ -1,3 +1,23 @@
+# QUE remaining work and verification debt
+
+[PRODUCT-PHASES.md](PRODUCT-PHASES.md) controls prioritization. The ledger below is preserved as recorded, with historical counts and identifiers. Checked entries remain evidence claims to verify where the ledger says so.
+
+| Active classification | How to carry the existing obligations forward |
+|---|---|
+| PHASE 01 — CORE | Booking authority, calendar and availability, services, customers, team, lifecycle, cancellation, recovery and waitlist admission |
+| PHASE 02 — STANDARD | CMS, builder, content, media, SEO, forms, domains and embed authoring and release |
+| PHASE 03 — EXPANSION | SMS delivery and confirmation channel, communications, calls, workflows, external integrations, Agent and MCP |
+| Cross-phase engineering | Step 0, deployment, security, tenant isolation, credentials, migrations, CI, accessibility, testing, observability and stabilization |
+
+Use the [product phase crosswalk](docs/product-phase-crosswalk.md) to resolve mixed workstreams. Historical SMS delivery work is never a prerequisite for the Core release merely because it was listed under the earlier MVP. Keep any Core obligation in a mixed entry, including confirmation-state correctness.
+
+## Historical record
+
+> Superseded product scope and sequencing. The retained text records prior decisions, evidence and open obligations. Its phase labels are historical identifiers.
+
+<details>
+<summary>Original planning record</summary>
+
 # TODO-REMAINING.md — What is left, verified against the code
 
 **Date:** 2026-11-16 (Asia/Dhaka). **HEAD:** `4ca2f46e`, clean, checkout in sync
@@ -937,3 +957,5 @@ Honest boundaries, so this file is not over-read:
 "done" claims in §6 were re-verified against the codebase immediately
 before this commit. Counts and verdicts describe that HEAD; re-run the
 census before reusing numbers after later commits.*
+
+</details>

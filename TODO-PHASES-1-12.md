@@ -1,5 +1,7 @@
 # QUE — 12-Phase Product, Marketing, Security, and Production Roadmap
 
+> **Historical engineering program.** Original IDs, checks and evidence are preserved below. For current product scope see [PRODUCT-PHASES.md](PRODUCT-PHASES.md) and the [product phase crosswalk](docs/product-phase-crosswalk.md).
+
 **Document status:** Rebuilt 2026-08-17
 **Owner:** QUE product, engineering, design, content, security, and operations
 **Repository:** `devrahmanbd/quesystem2`

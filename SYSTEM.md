@@ -16,13 +16,7 @@ This constitution was last fully reconciled 2026-09-08. The amendments
 below, dated 2026-11-15, override it where they conflict. The contract
 sections (§1–§12) stand except as amended here.
 
-1. **Priority.** The booking core is built and proven first: Step 0
-   stabilisation, then booking-core proof, then the SMS-first loop,
-   then channels, then agent booking and MCP. Voice, Telegram,
-   Discord, and MCP are not core of the booking system and sit behind
-   booking-core correctness (owner decision 2026-11-15). See
-   `ROADMAP.md` for the priority order and `TODO.md` Part A for the
-   current execution plan.
+1. **Product architecture.** [PRODUCT-PHASES.md](PRODUCT-PHASES.md) controls product scope across the existing QUE application and tenant model. See the [product phase crosswalk](docs/product-phase-crosswalk.md) for implementation status and historical identifiers. Security, deployment, hardening and quality gates apply across all three phases. Historical engineering phase references in the contracts retain their original meaning.
 2. **Production truth.** §6.1 fleet topology is corrected below to the
    live HAProxy → OpenResty/Caddy edge and the systemd Node service.
    The canary/blue-green deployment architecture in §11 is a target,

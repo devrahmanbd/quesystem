@@ -1,3 +1,24 @@
+# QUE future product scope
+
+[PRODUCT-PHASES.md](PRODUCT-PHASES.md) defines the product sequence beyond Core.
+
+## PHASE 02 — STANDARD
+
+Progress the governed website and content workflows already in source. Validate publishing authority, draft privacy, form submission and media access, site delivery, domains and booking embeds. Keep advanced marketing automation deferred. See [the preserved content program](TODO-EXPANDED-MVP.md).
+
+## PHASE 03 — EXPANSION
+
+Verify real provider delivery for SMS confirmation and communications. Treat Twilio and Telnyx as selected SMS integrations, with local providers later. Calling selection includes QBX, Twilio and Telnyx. Selection is independent of a working runtime. Verify connected workflows and owner-authorized Agent and MCP execution before promoting features. QBX remains a separate provider product.
+
+See the [product phase crosswalk](docs/product-phase-crosswalk.md) for existing readiness. Platform and engineering obligations remain shared. Historical business assumptions, possible markets and revisit triggers are retained below and do not imply commitments.
+
+## Historical record
+
+> Superseded product scope and sequencing. The retained text records prior decisions, evidence and open obligations. Its phase labels are historical identifiers.
+
+<details>
+<summary>Original planning record</summary>
+
 # QUE — Future: beyond the MVP
 
 **Status:** Merged 2026-11-16. Everything in this file is OUT of MVP
@@ -167,3 +188,5 @@ deployments. Unproven without live deployments.
 The governing rule, from the repo's own ledgers: a claim graduates
 only when the evidence is satisfied AND the ledger is updated first
 — never the page alone.
+
+</details>
