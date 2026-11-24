@@ -12,23 +12,23 @@ import { Link } from "@tanstack/react-router";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  Activity,
-  AlertTriangle,
-  Bell,
   Calendar,
   CalendarClock,
   List,
-  ListTodo,
   RefreshCw,
   Search,
-  Users,
   X,
 } from "@/components/icons";
+import { summarizeBookingQueue } from "@/lib/booking-queue";
+import { businessTimezoneSentence } from "@/lib/decision-deck";
+import { useRoles } from "@/hooks/use-roles";
 import {
   getBookingOperationsSnapshot,
   type BookingOperationsSnapshot,
 } from "@/lib/booking-operations.functions";
-import { listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
+import { getMyCompanyTimezone, listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
+import { AppointmentDetailDrawer } from "@/components/decision-deck";
+import type { DecisionRunSheetRow } from "@/lib/decision-deck";
 import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
 import {
   canAuthorizedOperatorCancelBooking,
@@ -87,14 +87,17 @@ function bookingReference(id: string): string {
   return `#${String(id ?? "").slice(0, 6)}`;
 }
 
-/** When the booking was created, without seconds ("Nov 20, 8:07 PM"). */
-function formatBookedAt(iso: string | null | undefined): string {
+/** When the booking was created, without seconds ("Nov 20, 20:07") — 24-hour,
+ * like Today, in the company timezone when known. */
+function formatBookedAt(iso: string | null | undefined, timezone?: string | null): string {
   if (!iso) return "";
   return new Date(iso).toLocaleString(undefined, {
     month: "short",
     day: "numeric",
-    hour: "numeric",
+    hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: timezone ?? undefined,
   });
 }
 
@@ -216,12 +219,15 @@ function BookingOperationsSummary({
   isLoading,
   isRefreshing,
   onRefresh,
+  companyTimezone,
 }: {
   snapshot: BookingOperationsSnapshot | undefined;
   error: Error | null;
   isLoading: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
+  /** Company timezone for lifecycle times (D2); null while unknown. */
+  companyTimezone?: string | null;
 }) {
   const message = error?.message ?? "";
   // The server remains authoritative: a staff member who reaches this route
@@ -273,6 +279,7 @@ function BookingOperationsSummary({
   const lifecycle = snapshot.lifecycle;
   const reminders = snapshot.reminders;
   const followUps = snapshot.followUps;
+  const timezoneSentence = businessTimezoneSentence(companyTimezone);
   const hasUnavailableSource =
     lifecycle.status === "unavailable" ||
     reminders.status === "unavailable" ||
@@ -287,7 +294,6 @@ function BookingOperationsSummary({
       <header className="workspace-booking-operations__header">
         <div>
           <h2 id="booking-operations-title">Booking operations</h2>
-          <p>Read-only</p>
         </div>
         <button
           type="button"
@@ -310,13 +316,13 @@ function BookingOperationsSummary({
       <div className="workspace-booking-operations__grid">
         <article className="workspace-booking-operations__card">
           <header>
-            <span className="workspace-booking-operations__glyph" aria-hidden="true">
-              <Activity className="h-4 w-4" />
-            </span>
             <div>
               <h3>Recent lifecycle activity</h3>
             </div>
           </header>
+          {timezoneSentence ? (
+            <p className="workspace-booking-operations__scope">{timezoneSentence}</p>
+          ) : null}
           {lifecycle.status === "unavailable" ? (
             <OperationsUnavailable
               title="Lifecycle activity unavailable"
@@ -339,8 +345,10 @@ function BookingOperationsSummary({
                     {new Date(event.occurredAt).toLocaleString(undefined, {
                       month: "short",
                       day: "numeric",
-                      hour: "numeric",
+                      hour: "2-digit",
                       minute: "2-digit",
+                      hourCycle: "h23",
+                      timeZone: companyTimezone ?? undefined,
                     })}
                   </time>
                 </li>
@@ -355,9 +363,6 @@ function BookingOperationsSummary({
 
         <article className="workspace-booking-operations__card">
           <header>
-            <span className="workspace-booking-operations__glyph" aria-hidden="true">
-              <Bell className="h-4 w-4" />
-            </span>
             <div>
               <h3>Reminder delivery overview</h3>
             </div>
@@ -398,26 +403,24 @@ function BookingOperationsSummary({
               </div>
             </dl>
             {/*
-             * Due soon is a DIFFERENT measure from the five status tiles
-             * above: a time-window count (scheduled in the next N hours),
-             * not a delivery status. Those five tiles sum to the total in
-             * the scope line; this count overlaps them (a due-soon
+             * Due soon is a DIFFERENT measure from the five reminder-status
+             * totals above: a time-window count (scheduled in the next N
+             * hours), not a delivery status. Those five totals sum to the
+             * total in the scope line; this count overlaps them (a due-soon
              * reminder is also pending, sent, etc.), so it must never sit
-             * in the same grid — adding all six tiles gave 59 against a
+             * in the same grid — adding all six figures gave 59 against a
              * total of 47. It lives in its own separated group below the
              * grid, labelled as a different axis, and is not added to the
              * total.
              */}
             <div className="workspace-booking-operations__soon">
-              <p className="workspace-booking-operations__soon-label">
-                Due soon — a different count
-              </p>
+              <p className="workspace-booking-operations__soon-label">Due soon</p>
               <p className="workspace-booking-operations__soon-value">
                 <strong>{reminders.scheduledSoon}</strong> scheduled in the
                 next {reminders.windowHours}h
               </p>
               <p className="workspace-booking-operations__soon-note">
-                These reminders are also counted in the status tiles above,
+                These reminders are also counted in the reminder totals above,
                 so this number is not added to the total.
               </p>
             </div>
@@ -427,9 +430,6 @@ function BookingOperationsSummary({
 
         <article className="workspace-booking-operations__card">
           <header>
-            <span className="workspace-booking-operations__glyph" aria-hidden="true">
-              <ListTodo className="h-4 w-4" />
-            </span>
             <div>
               <h3>Follow-up queue</h3>
             </div>
@@ -475,11 +475,54 @@ function Bookings() {
   const transition = useServerFn(transitionBookingForOperator);
   const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
   const getOperations = useServerFn(getBookingOperationsSnapshot);
+  const getTimezone = useServerFn(getMyCompanyTimezone);
   const qc = useQueryClient();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { has: hasPermission, loading: permissionsLoading } = usePermissions({
     enabled: !isLocalVisualFixture,
   });
+  const { isOwner, isSuperAdmin } = useRoles();
+  // The recovery queue resolves its company only for an owner (or a super
+  // admin); a staff member who follows the link lands on an "unavailable"
+  // surface. The link is a usable destination only for a manager, so it
+  // renders only then — the shell's "only usable authorized destinations"
+  // rule (verifier D4, related finding).
+  const isManager = isOwner || isSuperAdmin;
+  // D15: the drawer path for a pending future booking. Staff Today is
+  // today-only and the NEXT card is confirmed-only, so a staff member
+  // could not open the drawer for a pending future booking at all; the
+  // Bookings rows are the role-safe doorway (the drawer enforces the
+  // same actions the role holds). D7: the drawer takes the name from
+  // the server-masked row — the real name for the viewer's own
+  // appointments, null ("Customer booking") for everyone else. D2:
+  // booking times render in the company timezone, labelled.
+  const timezoneQuery = useQuery({
+    queryKey: ["my-company-timezone"],
+    queryFn: () => getTimezone(),
+    enabled: !isLocalVisualFixture,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const companyTimezone = timezoneQuery.data?.timezone ?? null;
+  const timezoneSentence = businessTimezoneSentence(companyTimezone);
+  const [drawerRow, setDrawerRow] = useState<DecisionRunSheetRow | null>(null);
+  const canCancelDrawerBooking = !permissionsLoading && hasPermission("bookings.cancel");
+  const openBookingDrawer = (booking: BookingRow) => {
+    setDrawerRow({
+      id: booking.id,
+      customerName: booking.customer_name ?? null,
+      scheduledAt: booking.scheduled_at,
+      status: booking.status as Status,
+      operationVersion:
+        typeof booking.operation_version === "number" ? booking.operation_version : null,
+      serviceName: booking.service?.name ?? null,
+      durationMinutes:
+        typeof booking.service?.duration_minutes === "number"
+          ? booking.service.duration_minutes
+          : null,
+      staffDisplayName: booking.staff?.display_name ?? null,
+    });
+  };
   const {
     data: rows = [],
     error,
@@ -712,18 +755,12 @@ function Bookings() {
 
   const todayKey = new Date().toISOString().slice(0, 10);
   const visibleDayGroups = showPastDays ? byDay : byDay.filter(([day]) => day >= todayKey);
-  const queueSummary = useMemo(() => {
-    const factualRows = visibleRows as BookingRow[];
-    const pending = factualRows.filter((booking) => booking.status === "pending").length;
-    const noShow = factualRows.filter((booking) => booking.status === "no_show").length;
-    const confirmedToday = factualRows.filter(
-      (booking) =>
-        booking.status === "confirmed" &&
-        new Date(booking.scheduled_at).toISOString().slice(0, 10) === todayKey,
-    ).length;
-
-    return { pending, noShow, confirmedToday };
-  }, [visibleRows, todayKey]);
+  // The summary counts derive from the same visibleRows the list renders,
+  // so they cannot disagree with the list in one render (see booking-queue.ts).
+  const queueSummary = useMemo(
+    () => summarizeBookingQueue(visibleRows as BookingRow[], todayKey),
+    [visibleRows, todayKey],
+  );
 
   if (!isLocalVisualFixture && error) throw error;
   if (!isLocalVisualFixture && isLoading) return <BookingsSkeleton />;
@@ -732,7 +769,7 @@ function Bookings() {
     <div className="workspace-booking-workbench space-y-6">
       <header className="ws-page-header">
         <div>
-          <h1 className="workspace-display text-3xl font-semibold text-[var(--ws-ink)]">
+          <h1 className="workspace-display text-3xl font-bold text-[var(--que-ink)]">
             Bookings{" "}
             <span
               className="workspace-count-badge"
@@ -746,12 +783,13 @@ function Bookings() {
           {listUpdatedAt > 0 && (
             <span
               className="ws-updated-pill"
-              title={`Data refreshed at ${new Date(listUpdatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
+              title={`Data refreshed at ${new Date(listUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`}
             >
               Updated{" "}
               {new Date(listUpdatedAt).toLocaleTimeString([], {
-                hour: "numeric",
+                hour: "2-digit",
                 minute: "2-digit",
+                hourCycle: "h23",
               })}
             </span>
           )}
@@ -778,8 +816,24 @@ function Bookings() {
               <Calendar className="h-4 w-4" aria-hidden="true" /> By day
             </button>
           </div>
+          {/* Recovery left the primary rail with the 5.0.0 restraint, but the
+              queue is still the home of released slots and waitlist backfill
+              — this contextual link keeps it reachable from the work it
+              belongs to instead of orphaning it behind a direct URL. */}
+          {isManager ? (
+            <Link
+              to="/dashboard/recovery"
+              className="workspace-view-switcher__button"
+            >
+              Recovery queue
+            </Link>
+          ) : null}
         </div>
       </header>
+
+      {timezoneSentence && (
+        <p className="text-xs text-muted-foreground">{timezoneSentence}</p>
+      )}
 
       <p className="sr-only" role="status" aria-live="polite">
         {lastUpdate ? `Appointment status saved as ${lastUpdate.status.replace("_", " ")}` : ""}
@@ -832,56 +886,44 @@ function Bookings() {
         />
       </div>
 
-      <section className="ws-kpi-strip" aria-label="Booking attention summary">
+      <p className="workspace-booking-summary-line" aria-label="Booking summary">
+        <span className="workspace-booking-summary-line__segment">
+          <span className="workspace-booking-summary-line__count">{filteredRows.length}</span>{" "}
+          bookings
+        </span>
         <button
           type="button"
-          className="ws-kpi-tile"
+          className="workspace-booking-summary-line__segment workspace-booking-summary-line__link"
           onClick={() => setStatusFilter("pending")}
           aria-pressed={statusFilter === "pending"}
         >
-          <span className="ws-kpi-tile__head">
-            <span className="ws-kpi-tile__label">Awaiting confirmation</span>
-            <span className="ws-kpi-tile__icon" aria-hidden="true">
-              <AlertTriangle className="h-4 w-4" />
-            </span>
-          </span>
-          <span className="ws-kpi-tile__value">{queueSummary.pending}</span>
+          <span className="workspace-booking-summary-line__count">{queueSummary.pending}</span>{" "}
+          awaiting confirmation
         </button>
         <button
           type="button"
-          className="ws-kpi-tile"
+          className="workspace-booking-summary-line__segment workspace-booking-summary-line__link"
           onClick={() => {
             setStatusFilter("confirmed");
             setView("calendar");
           }}
           aria-pressed={statusFilter === "confirmed" && view === "calendar"}
         >
-          <span className="ws-kpi-tile__head">
-            <span className="ws-kpi-tile__label">Confirmed today</span>
-            <span className="ws-kpi-tile__icon" aria-hidden="true">
-              <CalendarClock className="h-4 w-4" />
-            </span>
-          </span>
-          <span className="ws-kpi-tile__value">{queueSummary.confirmedToday}</span>
+          <span className="workspace-booking-summary-line__count">{queueSummary.confirmedToday}</span>{" "}
+          confirmed today
         </button>
         <button
           type="button"
-          className="ws-kpi-tile"
+          className="workspace-booking-summary-line__segment workspace-booking-summary-line__link"
           onClick={() => setStatusFilter("no_show")}
           aria-pressed={statusFilter === "no_show"}
         >
-          <span className="ws-kpi-tile__head">
-            <span className="ws-kpi-tile__label">No-shows to review</span>
-            <span className="ws-kpi-tile__icon" aria-hidden="true">
-              <Users className="h-4 w-4" />
-            </span>
-          </span>
-          <span className="ws-kpi-tile__value">{queueSummary.noShow}</span>
+          <span className="workspace-booking-summary-line__count">{queueSummary.noShow}</span>{" "}
+          no-shows to review
         </button>
-      </section>
+      </p>
 
       <nav className="workspace-booking-attention__routes" aria-label="Booking workflow context">
-        <span>Schedule context</span>
         <Link
           to="/dashboard/calendar"
           search={{ connected: undefined, tab: "calendar" }}
@@ -900,6 +942,7 @@ function Bookings() {
         isLoading={!isLocalVisualFixture && isOperationsLoading}
         isRefreshing={!isLocalVisualFixture && isOperationsFetching}
         onRefresh={() => void refetchOperations()}
+        companyTimezone={companyTimezone}
       />
 
       <section
@@ -951,7 +994,7 @@ function Bookings() {
 
       {visibleRows.length === 0 && (
         <section className="workspace-bookings-empty" aria-labelledby="booking-empty-title">
-          <Calendar className="h-5 w-5" aria-hidden="true" />
+          <Calendar className="h-[18px] w-[18px]" aria-hidden="true" />
           <div>
             <h2 id="booking-empty-title">No bookings yet</h2>
             <p>Your bookings will appear here as customers schedule with your business.</p>
@@ -969,7 +1012,7 @@ function Bookings() {
 
       {visibleRows.length > 0 && filteredRows.length === 0 && (
         <section className="workspace-bookings-empty" aria-labelledby="booking-filter-empty-title">
-          <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          <Search className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
           <div>
             <h2 id="booking-filter-empty-title">No bookings match these filters</h2>
             <p>Adjust the search or status filter to see other appointments.</p>
@@ -997,7 +1040,7 @@ function Bookings() {
               >
                 <div className="workspace-booking-mobile-card__time">
                   <span>When</span>
-                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? undefined })}</time>
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
                   <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
@@ -1007,7 +1050,7 @@ function Bookings() {
                     {r.staff ? ` · ${r.staff.display_name}` : ""}
                   </span>
                   <span className="workspace-booking-ref">
-                    {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                    {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
                   </span>
                 </div>
                 <BookingStatusControl
@@ -1025,6 +1068,14 @@ function Bookings() {
                   }
                   className="workspace-booking-mobile-card__status workspace-status-change"
                 />
+                <button
+                  type="button"
+                  className="workspace-button workspace-button--secondary"
+                  onClick={() => openBookingDrawer(r)}
+                  aria-label={`View details for ${r.customer_name || "booking"}`}
+                >
+                  Details
+                </button>
               </article>
             ))}
           </div>
@@ -1040,6 +1091,7 @@ function Bookings() {
                   <th className="px-4 py-3 text-left">Service</th>
                   <th className="px-4 py-3 text-left">Staff</th>
                   <th className="px-4 py-3 text-left">Status</th>
+                  <th className="px-4 py-3 text-left">Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -1049,9 +1101,9 @@ function Bookings() {
                     className={r.status === "cancelled" ? "workspace-booking-row--cancelled" : undefined}
                   >
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? undefined })}
                       <div className="workspace-booking-ref">
-                        {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                        {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -1078,6 +1130,16 @@ function Bookings() {
                         }
                         className="workspace-status-change"
                       />
+                    </td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        className="workspace-button workspace-button--secondary"
+                        onClick={() => openBookingDrawer(r)}
+                        aria-label={`View details for ${r.customer_name || "booking"}`}
+                      >
+                        Details
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -1153,6 +1215,8 @@ function Bookings() {
                             {new Date(r.scheduled_at).toLocaleTimeString([], {
                               hour: "2-digit",
                               minute: "2-digit",
+                              hourCycle: "h23",
+                              timeZone: companyTimezone ?? undefined,
                             })}
                           </time>
                           <div className="min-w-0 flex-1">
@@ -1162,7 +1226,7 @@ function Bookings() {
                               {r.staff ? ` · ${r.staff.display_name}` : ""}
                             </span>
                             <span className="workspace-booking-ref">
-                              {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at)}
+                              {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
                             </span>
                           </div>
                           <BookingStatusControl
@@ -1184,6 +1248,14 @@ function Bookings() {
                             }
                             className="workspace-day-booking__status workspace-status-change"
                           />
+                          <button
+                            type="button"
+                            className="workspace-button workspace-button--secondary"
+                            onClick={() => openBookingDrawer(r)}
+                            aria-label={`View details for ${r.customer_name || "booking"}`}
+                          >
+                            Details
+                          </button>
                         </li>
                       ))}
                     </ul>
@@ -1193,7 +1265,7 @@ function Bookings() {
             </div>
           ) : (
             <div className="workspace-bookings-empty">
-              <CalendarClock size={20} strokeWidth={1.8} aria-hidden="true" />
+              <CalendarClock size={18} strokeWidth={1.8} aria-hidden="true" />
               <div>
                 <h3>No upcoming appointments</h3>
                 <p>Show past days to review earlier booking activity.</p>
@@ -1209,6 +1281,21 @@ function Bookings() {
           )}
         </section>
       )}
+
+      <AppointmentDetailDrawer
+        row={drawerRow}
+        canCancel={canCancelDrawerBooking}
+        permissionsLoaded={!permissionsLoading}
+        isLocalVisualFixture={isLocalVisualFixture}
+        companyTimezone={companyTimezone}
+        onClose={() => setDrawerRow(null)}
+        onMutated={() => {
+          void Promise.all([
+            qc.invalidateQueries({ queryKey: ["my-bookings"] }),
+            qc.invalidateQueries({ queryKey: ["booking-operations"] }),
+          ]);
+        }}
+      />
     </div>
   );
 }

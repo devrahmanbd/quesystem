@@ -134,7 +134,18 @@ describe("workspace calendar helpers", () => {
   it("titles read as plain dates", () => {
     expect(monthTitle(2026, 10)).toBe("November 2026");
     expect(dayTitle("2026-11-20")).toContain("November 20, 2026");
-    expect(formatBookingTime("2026-11-20T14:00:00Z")).toMatch(/\d{1,2}:\d{2}/);
+    expect(formatBookingTime("2026-11-20T14:00:00Z", "UTC")).toBe("14:00");
+  });
+
+  it("chip times read 24-hour in the company timezone, never viewer-local 12-hour", () => {
+    // Regression (2026-11-23 fix-up): the 20:37 UTC booking read "9:37 PM"
+    // from a Berlin viewer — 12-hour viewer-local. The chip must read the
+    // business clock, 24-hour.
+    expect(formatBookingTime("2026-11-18T20:37:00Z", "UTC")).toBe("20:37");
+    expect(formatBookingTime("2026-11-18T20:37:00Z", "Europe/Berlin")).toBe("21:37");
+    expect(formatBookingTime("2026-11-18T20:37:00Z")).toBe("20:37");
+    expect(formatBookingTime("2026-11-18T20:37:00Z", "Europe/Berlin")).not.toMatch(/AM|PM/i);
+    expect(formatBookingTime("not-a-date", "UTC")).toBe("");
   });
 });
 

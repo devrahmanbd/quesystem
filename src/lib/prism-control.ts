@@ -115,7 +115,7 @@ export type PrismTypeSpec = {
 export const PRISM_TYPE_RHYTHM: Readonly<Record<PrismTypeRole, PrismTypeSpec>> = {
   display: {
     className: "prism-type-display",
-    fontVar: "--ws-font-display",
+    fontVar: "--que-font-display",
     minSizePx: 40,
     maxSizePx: 72,
     lineHeight: 1.05,
@@ -125,7 +125,7 @@ export const PRISM_TYPE_RHYTHM: Readonly<Record<PrismTypeRole, PrismTypeSpec>> =
   },
   heading: {
     className: "prism-type-heading",
-    fontVar: "--ws-font-display",
+    fontVar: "--que-font-display",
     minSizePx: 24,
     maxSizePx: 40,
     lineHeight: 1.15,
@@ -135,7 +135,7 @@ export const PRISM_TYPE_RHYTHM: Readonly<Record<PrismTypeRole, PrismTypeSpec>> =
   },
   body: {
     className: "prism-type-body",
-    fontVar: "--ws-font-body",
+    fontVar: "--que-font-body",
     minSizePx: 14,
     maxSizePx: 18,
     lineHeight: 1.55,
@@ -145,7 +145,7 @@ export const PRISM_TYPE_RHYTHM: Readonly<Record<PrismTypeRole, PrismTypeSpec>> =
   },
   label: {
     className: "prism-type-label",
-    fontVar: "--ws-font-mono",
+    fontVar: "--que-font-mono",
     minSizePx: 10,
     maxSizePx: 12,
     lineHeight: 1.35,
@@ -155,7 +155,7 @@ export const PRISM_TYPE_RHYTHM: Readonly<Record<PrismTypeRole, PrismTypeSpec>> =
   },
   data: {
     className: "prism-type-data",
-    fontVar: "--ws-font-mono",
+    fontVar: "--que-font-mono",
     minSizePx: 13,
     maxSizePx: 16,
     lineHeight: 1.25,
@@ -260,12 +260,12 @@ export function validatePrismSignalUsage(usage: PrismSignalUsage): PrismFinding[
 export function renderPrismControlTokenBlock(): string {
   return [
     `/* QUE Prism Control foundation ${PRISM_CONTROL_CONTRACT_VERSION} — §1.1. */`,
-    `  --prism-canvas: var(--ws-canvas, ${PRISM_SURFACES.canvas.fallback});`,
-    `  --prism-surface: var(--ws-surface, ${PRISM_SURFACES.surface.fallback});`,
-    `  --prism-surface-muted: var(--ws-surface-muted, ${PRISM_SURFACES["surface-muted"].fallback});`,
-    `  --prism-surface-raised: var(--ws-surface-raised, ${PRISM_SURFACES["surface-raised"].fallback});`,
-    `  --prism-navigation: var(--ws-surface, ${PRISM_SURFACES.navigation.fallback});`,
-    `  --prism-divider: var(--ws-border, ${PRISM_SURFACES.divider.fallback});`,
+    `  --prism-canvas: var(--que-canvas, ${PRISM_SURFACES.canvas.fallback});`,
+    `  --prism-surface: var(--que-surface-opaque, ${PRISM_SURFACES.surface.fallback});`,
+    `  --prism-surface-muted: var(--que-surface-muted, ${PRISM_SURFACES["surface-muted"].fallback});`,
+    `  --prism-surface-raised: var(--que-surface-opaque, ${PRISM_SURFACES["surface-raised"].fallback});`,
+    `  --prism-navigation: var(--que-surface-opaque, ${PRISM_SURFACES.navigation.fallback});`,
+    `  --prism-divider: var(--que-hairline, ${PRISM_SURFACES.divider.fallback});`,
     `  --prism-space-unit: ${PRISM_SPACING.unitPx}px;`,
     `  --prism-gutter-mobile: ${PRISM_SPACING.mobileGutterPx}px;`,
     `  --prism-gutter-desktop: ${PRISM_SPACING.desktopGutterPx}px;`,

@@ -53,8 +53,8 @@ describe("Prism Control §1.1 contract", () => {
   it("closes the typography and data-rhythm register", () => {
     expect(PRISM_TYPE_ROLES).toEqual(["display", "heading", "body", "label", "data"]);
     expect(prismTypeClass("data")).toBe("prism-type-data");
-    expect(PRISM_TYPE_RHYTHM.display.fontVar).toBe("--ws-font-display");
-    expect(PRISM_TYPE_RHYTHM.body.fontVar).toBe("--ws-font-body");
+    expect(PRISM_TYPE_RHYTHM.display.fontVar).toBe("--que-font-display");
+    expect(PRISM_TYPE_RHYTHM.body.fontVar).toBe("--que-font-body");
     expect(PRISM_TYPE_RHYTHM.data.tabularNumerals).toBe(true);
     expect(PRISM_TYPE_RHYTHM.display.letterSpacingEm.max).toBeLessThanOrEqual(-0.02);
     for (const role of PRISM_TYPE_ROLES) {

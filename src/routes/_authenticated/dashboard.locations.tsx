@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { DashboardShell } from "@/components/dashboard-shell";
+import { WorkspaceModuleHeader } from "@/components/workspace-module-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,9 +95,12 @@ function Manager({ companyId }: { companyId: string }) {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="font-display text-3xl">Locations</h1>
-      </header>
+      <WorkspaceModuleHeader
+        eyebrow="Locations"
+        title="Locations"
+        description="Where your business operates. Bookings, staff, and availability can be scoped per location — multi-location operation is unproven end to end until locations exist and bookings carry them, so this page starts honest: no locations yet."
+        countLabel={`${rows.length} ${rows.length === 1 ? "location" : "locations"}`}
+      />
 
       <div className="grid gap-4 md:grid-cols-4 rounded-lg border p-4">
         <div>

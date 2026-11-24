@@ -1,8 +1,18 @@
 # QUE Prism Control Shell — Source of Truth
 
-**Contract:** `PRISM_SHELL_CONTRACT_VERSION 4.1.0`  
+**Contract:** `PRISM_SHELL_CONTRACT_VERSION 5.0.0`  
 **Scope:** Subscriber operating shell (`TeamShell`) only  
 **Recovery-plan phase:** 4.1 — Build the Prism Control shell
+
+> Contract 5.0.0 (2026-11-22 workspace redesign) supersedes the 4.1.0 daily
+> order below. The rail is restrained to the Nov 21 dashboard plan's MVP
+> list — Today, Calendar, Bookings, Customers, Services, Team, Settings —
+> and staged capabilities (Communications, QUE Agent, MCP) live in a
+> separate, owner-only "Staged" sidebar section, labelled as not yet live.
+> Inbox, Meetings, Recovery, Locations, Leads, Content/Pages/Forms/
+> Newsletter, Booking embed, Billing, and Integrations remain live,
+> guard-registered routes, reachable by direct URL and from the surfaces
+> that own them — they are no longer primary navigation.
 
 ## Authority boundary
 
@@ -31,7 +41,7 @@ The company label cannot be invented from a persisted persona preference. Custom
 
 ## Navigation and preload policy
 
-Daily work leads in the fixed order **Today, Calendar, Bookings, Inbox, Meetings**. Business, Growth, and System groups follow. `DAILY_NAV_ORDER`, `orderNavLinks()`, and `validateNavOrder()` are the shared contract used by the component and static tests. Role filtering is applied after the canonical ordering, and owner-only routes remain absent from staff navigation.
+Daily work leads in the fixed order **Today, Calendar, Bookings, Customers, Services**. Business groups follow. `DAILY_NAV_ORDER`, `orderNavLinks()`, and `validateNavOrder()` are the shared contract used by the component and static tests. Role filtering is applied after the canonical ordering, and owner-only routes remain absent from staff navigation.
 
 Workspace links use `preload="intent"` so route preparation occurs on deliberate intent without turning the shell into a background request storm. The customer appointment entry in the account menu follows the same policy.
 

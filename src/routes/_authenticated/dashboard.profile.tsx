@@ -1,5 +1,6 @@
 // @ts-nocheck
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -69,6 +70,7 @@ function Profile() {
     onSuccess: () => {
       toast.success("Profile saved");
       qc.invalidateQueries({ queryKey: ["my-company"] });
+      qc.invalidateQueries({ queryKey: [PERSONA_AUTHORITY_QUERY_KEY] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -95,6 +97,7 @@ function Profile() {
   }
 
   return (
+    <>
     <form
       className="grid gap-6 lg:grid-cols-3"
       onSubmit={(e) => {
@@ -201,6 +204,47 @@ function Profile() {
         </button>
       </aside>
     </form>
+
+    {/* Workspace setup: the live destinations the restrained rail no longer
+        lists. The rail stays the MVP six; these pages are reachable from the
+        settings surface that owns them, so none of them is orphaned behind
+        a direct URL. */}
+    <section
+      aria-labelledby="workspace-setup-heading"
+      className="mt-6 rounded-xl border border-border bg-card p-8"
+    >
+      <h2 id="workspace-setup-heading" className="font-display text-2xl">
+        Workspace setup
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        The rest of the workspace, outside the daily rail: services and team, locations,
+        content, payments, integrations, and insights. Content sub-routes (posts, pages,
+        forms, newsletter, booking embed) live behind the Content hub, which states
+        each one&apos;s release posture; the gated ones are not linked directly from here.
+      </p>
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+        {[
+          { to: "/dashboard/services", label: "Services", note: "What you sell, and how long it takes" },
+          { to: "/dashboard/staff", label: "Team", note: "Staff, availability, and assignments" },
+          { to: "/dashboard/locations", label: "Locations", note: "Where the business operates" },
+          { to: "/dashboard/content", label: "Content", note: "Posts, pages, forms, and embeds in one place" },
+          { to: "/dashboard/payments", label: "Payments", note: "Paused while Stripe is parked" },
+          { to: "/dashboard/integrations", label: "Integrations", note: "Calendars, feeds, and credentials" },
+          { to: "/dashboard/analytics", label: "Insights", note: "Traffic and checkout funnel, from real data" },
+        ].map((entry) => (
+          <li key={entry.to}>
+            <Link
+              to={entry.to as "/dashboard"}
+              className="block rounded-lg border border-border p-4 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
+            >
+              <span className="block text-sm font-semibold">{entry.label}</span>
+              <span className="mt-0.5 block text-sm text-muted-foreground">{entry.note}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+    </>
   );
 }
 
