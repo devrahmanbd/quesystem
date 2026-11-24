@@ -272,6 +272,14 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
 
     if (!staffId) return unlinkedEnvelope();
 
+    // Privacy boundary (migration 20261124000000): raw bookings SELECT is
+    // granted only to super admins and company owners, so a staff caller
+    // reads nothing through the user client. The bookings reads below go
+    // through the service-role client instead, each still scoped to the
+    // verified viewer staff_id — the same pattern as listMyBookings.
+    // Only the projected, sanitized rows leave this server function.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
     // 3. Primary counts: upcoming confirmed and pending within the governed
     //    window. These are the flow view's authority — if they fail, the
     //    lead degrades conservatively.
@@ -285,19 +293,19 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
         FLOW_VIEW_ENDPOINT,
         async () => {
           const [upcomingResult, pendingResult, queueResult] = await Promise.all([
-            context.supabase
+            supabaseAdmin
               .from("bookings")
               .select("id", { count: "exact", head: true })
               .eq("staff_id", staffId as string)
               .eq("status", "confirmed")
               .gte("scheduled_at", nowIso),
-            context.supabase
+            supabaseAdmin
               .from("bookings")
               .select("id", { count: "exact", head: true })
               .eq("staff_id", staffId as string)
               .eq("status", "pending")
               .gte("updated_at", new Date(Date.now() - FLOW_PENDING_AT_RISK_MS).toISOString()),
-            context.supabase
+            supabaseAdmin
               .from("bookings")
               .select(
                 "id, customer_name, scheduled_at, status, service:services(name, duration_minutes)",
@@ -389,7 +397,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
       await resilientWorkspaceCall(
         FLOW_VIEW_ENDPOINT,
         async () => {
-          const { data, error } = await context.supabase
+          const { data, error } = await supabaseAdmin
             .from("bookings")
             .select("id, scheduled_at, status, service:services(duration_minutes)")
             .eq("staff_id", staffId as string)

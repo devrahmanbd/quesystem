@@ -413,6 +413,16 @@ describe("personal queue", () => {
     expect(server).not.toContain("question_answers");
   });
 
+  it("privacy: the staff flow bookings reads go through the service-role client, not the user client", () => {
+    const server = read("src/lib/flow-view.functions.ts");
+    // Migration 20261124000000 grants raw bookings SELECT only to super
+    // admins and owners; a staff caller reads nothing through the user
+    // client. Every bookings read here must use the service-role client,
+    // still scoped to the verified viewer staff_id.
+    expect(server).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
+    expect(server).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)/);
+  });
+
   it("D7: the contract pins the own-customers-only customer label", () => {
     const contract = codeOnly(read("src/lib/flow-view.ts"));
     // codeOnly lowercases the source, so the probe runs in lowercase too.
