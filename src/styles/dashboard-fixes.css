@@ -4573,11 +4573,37 @@ button.today-workline__event:focus-visible {
   .que-workspace .today-workspace .today-summary-line { margin-block-end: .35rem; }
   .today-workspace .today-grid { gap: .3rem; }
   .today-workspace .today-schedule__lane-heads .today-schedule__lane-head { padding-block: .65rem; }
-  .today-date-nav__picker { max-inline-size: 1.7rem; cursor: pointer; }
+  .today-date-nav__picker {
+    inline-size: 2.5rem;
+    max-inline-size: none;
+    min-block-size: 2.5rem;
+    position: relative;
+    color: transparent;
+    cursor: pointer;
+  }
+  .today-date-nav__picker::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    cursor: pointer;
+  }
 }
 
 .staff-shift-context {
   margin-block-start: 1.5rem;
   border-block-start: 1px solid var(--que-hairline);
   padding-block-start: 1rem;
+}
+
+.workspace-appointment-drawer__event {
+  display: grid;
+  gap: .15rem;
+  padding-block: .25rem;
+}
+.workspace-appointment-drawer__event-context {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .65rem;
+  color: var(--que-ink-muted);
+  font-size: .8rem;
 }

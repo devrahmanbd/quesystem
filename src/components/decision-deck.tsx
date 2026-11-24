@@ -628,17 +628,13 @@ function ReleasedSlotDrawer({
           </SheetTitle>
           <SheetDescription className="workspace-appointment-drawer__ref">
             {when.day} · {timeRange}
-            {block.serviceName ? ` · ${block.serviceName}` : ""}
-            {block.staffDisplayName ? ` with ${block.staffDisplayName}` : ""}
           </SheetDescription>
         </SheetHeader>
 
         <dl className="workspace-appointment-drawer__details">
           <div>
-            <dt>Time</dt>
-            <dd>
-              {when.day} at {timeRange}
-            </dd>
+            <dt>Duration</dt>
+            <dd>{block.durationMinutes ? `${block.durationMinutes} min` : "Not recorded"}</dd>
           </div>
           <div>
             <dt>Service</dt>
@@ -1167,11 +1163,13 @@ function DrawerHistory({
               ] ?? event.nextStatus;
             return (
               <li key={event.id}>
-                <span className="workspace-appointment-drawer__history-time">
-                  {when.day} {when.time}
-                </span>{" "}
-                {from ? `${from} → ${to}` : to} ·{" "}
-                {event.actorLabel}
+                <div className="workspace-appointment-drawer__event">
+                  <span>{from ? `${from} → ${to}` : to}</span>
+                  <div className="workspace-appointment-drawer__event-context">
+                    <time dateTime={event.createdAt}>{when.day} at {when.time}</time>
+                    <span>{event.actorLabel}</span>
+                  </div>
+                </div>
               </li>
             );
           })}
