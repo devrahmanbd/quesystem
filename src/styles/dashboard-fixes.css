@@ -4817,3 +4817,28 @@ button.today-workline__event:focus-visible {
   .que-workspace--mineral .workspace-sidebar-v2 :is(.workspace-sidebar-v2__workspace-name,.workspace-sidebar-v2__route > span:not(.workspace-sidebar-v2__route-icon),.workspace-sidebar-v2__utility > span) { display: block; }
   .que-workspace--mineral .workspace-sidebar-v2 :is(.workspace-sidebar-v2__identity,.workspace-sidebar-v2__route,.workspace-sidebar-v2__utility) { justify-content: flex-start; }
 }
+
+.workspace-sidebar-v2__collapse {
+  display: grid;
+  place-items: center;
+  min-block-size: 2.75rem;
+  inline-size: 100%;
+  color: var(--shell-muted);
+  border-radius: .4rem;
+}
+.workspace-sidebar-v2__collapse:hover { background: var(--shell-hover); }
+.workspace-sidebar-v2__collapse:focus-visible { outline: 2px solid var(--que-action); outline-offset: -2px; }
+
+@media (min-width: 1024px) {
+  .que-workspace--mineral .workspace-sidebar-v2 { transition: inline-size 180ms ease; }
+  .que-workspace--mineral :is(.workspace-topbar--sidebar, .workspace-main-grid--sidebar) { transition: padding-inline-start 180ms ease; }
+  .que-workspace.que-workspace--mineral[data-sidebar-collapsed="true"] .workspace-sidebar-v2 { inline-size: 4.5rem; padding-inline: .5rem; }
+  .que-workspace.que-workspace--mineral[data-sidebar-collapsed="true"] :is(.workspace-topbar--sidebar,.workspace-main-grid--sidebar) { padding-inline-start: 5.25rem; }
+  .que-workspace--mineral[data-sidebar-collapsed="true"] .workspace-sidebar-v2 :is(.workspace-sidebar-v2__workspace-name,.workspace-sidebar-v2__group-label,.workspace-sidebar-v2__route > span:not(.workspace-sidebar-v2__route-icon),.workspace-sidebar-v2__utility > span) { display: none; }
+  .que-workspace--mineral[data-sidebar-collapsed="true"] .workspace-sidebar-v2 :is(.workspace-sidebar-v2__identity,.workspace-sidebar-v2__route,.workspace-sidebar-v2__utility) { justify-content: center; padding-inline: 0; gap: 0; }
+  .que-workspace--mineral[data-sidebar-collapsed="true"] .workspace-sidebar-v2__nav--desktop,
+  .que-workspace--mineral[data-sidebar-collapsed="true"] .workspace-sidebar-v2__footer { padding-inline: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .que-workspace--mineral :is(.workspace-sidebar-v2, .workspace-topbar--sidebar, .workspace-main-grid--sidebar) { transition: none; }
+}

@@ -12,7 +12,10 @@ describe("owner Home acceptance", () => {
   it("defines a persistent desktop rail with independently scrollable navigation", () => {
     expect(shellCss).toMatch(/\.que-workspace--mineral \.workspace-sidebar-v2\s*\{[^}]*block-size:\s*100dvh[^}]*display:\s*flex[^}]*flex-direction:\s*column/s);
     expect(shellCss).toMatch(/\.workspace-sidebar-v2__nav--desktop\s*\{[^}]*overflow-y:\s*auto/s);
-    expect(shell).not.toMatch(/collapse sidebar|expand sidebar|toggle sidebar/i);
+    const sidebar = source("src/components/workspace-sidebar-v2.tsx");
+    expect(sidebar).toContain("aria-expanded={!collapsed}");
+    expect(shell).toContain('localStorage.setItem("que.sidebar.collapsed"');
+    expect(shellCss).toContain('[data-sidebar-collapsed="true"]');
   });
 
   it("shows workspace identity once on desktop and retains a mobile label", () => {

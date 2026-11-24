@@ -6,7 +6,7 @@
  */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type RefObject } from "react";
-import { CalendarDays, Settings2 } from "./icons";
+import { CalendarDays, PanelLeftClose, PanelLeftOpen, Settings2 } from "./icons";
 import { QueLogo } from "./que-logo";
 import {
   Sheet,
@@ -19,6 +19,8 @@ import type { TeamLink } from "@/components/team-shell";
 import type { NavGroupId } from "@/lib/prism-shell";
 
 type WorkspaceSidebarV2Props = {
+  collapsed: boolean;
+  onToggleCollapse: () => void;
   companyIdentityLabel: string;
   dialogRef: RefObject<HTMLDivElement | null>;
   groups: readonly NavGroupId[];
@@ -45,6 +47,7 @@ function groupDetails(group: NavGroupId) {
 type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathname"> & {
   onRouteChange?: () => void;
   variant: "desktop" | "mobile";
+  compact?: boolean;
 };
 
 /**
@@ -54,7 +57,7 @@ type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathna
  * marker) and through the surfaces that own them. The rail
  * shows the working destinations and nothing else.
  */
-function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteListProps) {
+function RouteList({ groups, links, pathname, onRouteChange, variant, compact = false }: RouteListProps) {
   return (
     <nav
       className={`workspace-sidebar-v2__nav workspace-sidebar-v2__nav--${variant}`}
@@ -81,6 +84,8 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                 return (
                   <Link
                     key={link.to}
+                    aria-label={compact ? link.label : undefined}
+                    title={compact ? link.label : undefined}
                     to={link.to as "/dashboard"}
                     preload="intent"
                     activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
@@ -104,6 +109,8 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
 }
 
 export function WorkspaceSidebarV2({
+  collapsed,
+  onToggleCollapse,
   companyIdentityLabel,
   dialogRef,
   groups,
@@ -128,6 +135,8 @@ export function WorkspaceSidebarV2({
   const utility = (
     <a
       href={utilityRoute}
+      aria-label={utilityLabel}
+      title={utilityLabel}
       className="workspace-sidebar-v2__utility"
       onClick={(event) => {
         if (
@@ -152,6 +161,7 @@ export function WorkspaceSidebarV2({
   return (
     <>
       <aside
+        id="workspace-desktop-sidebar"
         className="workspace-sidebar-v2"
         aria-label="Workspace sidebar"
         data-prism-zone="navigation"
@@ -194,9 +204,21 @@ export function WorkspaceSidebarV2({
           links={links}
           pathname={pathname}
           variant="desktop"
+          compact={collapsed}
         />
         <div className="workspace-sidebar-v2__footer">
           {utility}
+          <button
+            type="button"
+            className="workspace-sidebar-v2__collapse"
+            aria-controls="workspace-desktop-sidebar"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={onToggleCollapse}
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
         </div>
       </aside>
 

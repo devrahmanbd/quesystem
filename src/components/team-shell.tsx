@@ -136,6 +136,25 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // payload — the shell no longer resolves a primary company or renders a
   // Book action, so the topbar cluster is three members.
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem("que.sidebar.collapsed") === "true");
+    } catch {
+      // Storage may be disabled.
+    }
+  }, []);
+
+  function toggleSidebar() {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try {
+      localStorage.setItem("que.sidebar.collapsed", String(next));
+    } catch {
+      // The sidebar can still be toggled for this session.
+    }
+  }
+
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [workspaceDensity, setWorkspaceDensity] = useState<WorkspaceDensity>("comfortable");
@@ -322,6 +341,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     <>
       <div
         ref={workspaceRootRef}
+        data-sidebar-collapsed={sidebarCollapsed}
         className="que-workspace workspace-shell que-workspace--mineral min-h-screen w-full min-w-0 overflow-x-clip"
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
@@ -337,6 +357,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <div className="workspace-aurora" aria-hidden="true" />
           {hasVerifiedWorkspaceAccess && (
             <WorkspaceSidebarV2
+              collapsed={sidebarCollapsed}
+              onToggleCollapse={toggleSidebar}
               companyIdentityLabel={companyIdentityLabel}
               dialogRef={mobileDialogRef}
               groups={groups}
