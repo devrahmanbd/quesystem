@@ -1,5 +1,7 @@
+import { useState } from "react";
+import { AppointmentDetailDrawer, DateNav } from "@/components/decision-deck";
 import { ArrowRight, CalendarDays, Check, Sparkles } from "@/components/icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -10,7 +12,7 @@ import {
 } from "@/lib/capability-registry";
 import { getTenantAnalytics } from "@/lib/analytics.functions";
 import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
-import { formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS } from "@/lib/decision-deck";
+import { formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
 import "./business-home.css";
 
 const destinations = {
@@ -28,6 +30,9 @@ const destinations = {
 
 export function BusinessHome() {
   const access = usePermissions();
+  const queryClient = useQueryClient();
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<DecisionRunSheetRow | null>(null);
   const getDay = useServerFn(getOwnerDecisionDeck);
   const getAnalytics = useServerFn(getTenantAnalytics);
   const canOpen = (path: string) => {
@@ -38,8 +43,8 @@ export function BusinessHome() {
       (access.isSuperAdmin || hasCapabilityRequirement(access.permissions, policy.requirement, policy.mode));
   };
   const day = useQuery({
-    queryKey: ["business-home", "owner-day"],
-    queryFn: () => getDay({ data: {} }),
+    queryKey: ["business-home", "owner-day", selectedDay],
+    queryFn: () => getDay({ data: { day: selectedDay ?? undefined } }),
     staleTime: 60_000,
     retry: false,
   });
@@ -67,7 +72,7 @@ export function BusinessHome() {
     { show: Boolean(deck?.hasConflict), title: "Overlapping bookings", detail: "Review confirmed appointments assigned to the same staff member.", path: destinations.bookings },
     { show: pending > 0, title: `${pending} awaiting confirmation`, detail: "Review pending appointments before their scheduled time.", path: destinations.bookings },
     { show: released > 0, title: `${released} released ${released === 1 ? "slot" : "slots"}`, detail: "Check availability before offering a released time.", path: destinations.recovery },
-    { show: Boolean(deck?.waitingCount), title: `${deck?.waitingCount} on the waitlist`, detail: "Review recovery opportunities for today.", path: destinations.recovery },
+    { show: Boolean(deck?.waitingCount), title: `${deck?.waitingCount} on the waitlist`, detail: "Review recovery opportunities for this day.", path: destinations.recovery },
   ].filter(item => item.show);
 
   return (
@@ -113,7 +118,7 @@ export function BusinessHome() {
               ) : !deck.partial && (
                 <div className="home-clear">
                   <span className="home-clear-mark" aria-hidden="true"><Check size={18} /></span>
-                  <p>No booking decisions need attention today.</p>
+                  <p>No booking decisions need attention for this day.</p>
                 </div>
               )}
             </>
@@ -127,34 +132,47 @@ export function BusinessHome() {
         <section className="home-panel home-panel--activity" aria-labelledby="home-activity">
           <header className="home-panel-header">
             <div>
-              <h2 id="home-activity">Today’s agenda</h2>
+              <h2 id="home-activity">Agenda</h2>
               {available && !deck.partial && deck.appointmentsCount > 0 && (
                 <p className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</p>
               )}
             </div>
-            {link(destinations.calendar, "Calendar")}
+            {(deck || selectedDay) && (
+              <DateNav viewedDay={deck?.viewedDay ?? selectedDay ?? ""} isToday={deck?.isToday ?? selectedDay === null}
+                onSelect={(date) => { setSelectedBooking(null); setSelectedDay(date); }} />
+            )}
           </header>
           <div className="home-panel-body home-activity-body">
             {day.isPending && <p role="status">Loading appointments…</p>}
-            {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Today’s appointments are unavailable.</p>}
+            {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
             {deck && !deck.sheetFailed && !day.isError && (
               rows.length ? (
                 <ol className="home-agenda">
                   {rows.map(row => (
                     <li key={row.id}>
-                      <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
-                      <div><strong>{row.serviceName ?? "Appointment"}</strong>
-                        <small>{[row.staffDisplayName, RUN_SHEET_STATUS_LABELS[row.status]].filter(Boolean).join(" · ")}</small>
-                      </div>
+                      {canOpen(destinations.bookings) ? (
+                        <button type="button" className="home-agenda-row" onClick={() => setSelectedBooking(row)}>
+                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
+                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
+                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
+                          <ArrowRight size={16} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <div className="home-agenda-row">
+                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
+                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
+                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ol>
               ) : (
                 <div className="home-empty">
-                  <h3>No appointments today</h3>
+                  <h3>{deck.isToday ? "No appointments today" : "No appointments on this day"}</h3>
                   <p>{deck.nextConfirmedAt
                     ? `Next confirmed appointment: ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}.`
-                    : "Open Calendar to see the days ahead."}</p>
+                    : "Choose another date to see the days ahead."}</p>
                 </div>
               )
             )}
@@ -162,7 +180,7 @@ export function BusinessHome() {
 
         </section>
         </div>
-        <section className="home-workspace-panel" aria-label="Business tools">
+        <aside className="home-workspace-panel" aria-label="Business tools">
           <header className="home-panel-header">
             <h2>Business tools</h2>
           </header>
@@ -177,7 +195,7 @@ export function BusinessHome() {
               <div><h3>Website &amp; business settings</h3><div>{link(destinations.content, "Content")}{link(destinations.integrations, "Integrations")}{link(destinations.payments, "Payments")}</div></div>
             )}
           </div>
-        </section>
+        </aside>
       </div>
         {canOpen(destinations.analytics) && (
           <section className="home-traffic-panel">
@@ -207,6 +225,20 @@ export function BusinessHome() {
         <div><h2>QUE Agent</h2><p>Business recommendations and actions are awaiting release.</p></div>
         <Link className="home-action" to="/dashboard/agent">Review Agent readiness</Link>
       </section>
+      {selectedBooking && canOpen(destinations.bookings) && (
+        <AppointmentDetailDrawer
+          row={selectedBooking}
+          canCancel={access.has("bookings.cancel")}
+          permissionsLoaded={!access.loading && !access.error}
+          isLocalVisualFixture={false}
+          companyTimezone={deck?.companyTimezone}
+          onClose={() => setSelectedBooking(null)}
+          onMutated={() => {
+            setSelectedBooking(null);
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
     </div>
   );
 }
