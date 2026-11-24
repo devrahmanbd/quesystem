@@ -4575,3 +4575,9 @@ button.today-workline__event:focus-visible {
   .today-workspace .today-schedule__lane-heads .today-schedule__lane-head { padding-block: .65rem; }
   .today-date-nav__picker { max-inline-size: 1.7rem; cursor: pointer; }
 }
+
+.staff-shift-context {
+  margin-block-start: 1.5rem;
+  border-block-start: 1px solid var(--que-hairline);
+  padding-block-start: 1rem;
+}
