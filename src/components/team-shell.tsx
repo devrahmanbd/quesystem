@@ -12,6 +12,7 @@ import {
   CalendarDays,
   ChevronDown,
   ClipboardList,
+  CircleHelp,
   FileText,
   Home,
   LayoutPanelTop,
@@ -387,19 +388,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
-              <div className="workspace-topbar__context min-w-0">
-                <p className="workspace-topbar__meta truncate">
-                  <span data-cluster-member="company-identity">{companyIdentityLabel}</span>
-                  <span className="workspace-topbar__role" data-cluster-member="active-role">
-                    {modeLabel}
-                  </span>
-                </p>
-              </div>
+              <span className="workspace-topbar__mobile-identity truncate">{companyIdentityLabel}</span>
             </div>
             <div className="workspace-topbar__search">
               <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
+              <Link to="/docs" aria-label="Help" className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center">
+                <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" />
+              </Link>
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
                   rendering a second Book control here would compete with it. */}
@@ -411,7 +408,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     mount point is empty. Suppressing hydration here prevents
                     the legitimate mount transition from being treated as an
                     error. */}
-                <PersonaSwitcher envelope={envelope} activePersona={persona} />
+                <PersonaSwitcher envelope={envelope} activePersona={persona} compact />
               </span>
               <div className="relative">
                 <button

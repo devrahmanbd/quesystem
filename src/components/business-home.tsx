@@ -1,7 +1,7 @@
 import { TODAY_SCHEDULE_QUERY_KEY } from "@/lib/today-schedule.functions";
 import { useState } from "react";
 import { AppointmentDetailDrawer, DateNav } from "@/components/decision-deck";
-import { ArrowRight, CalendarDays, Check, Sparkles } from "@/components/icons";
+import { ArrowRight, CalendarDays, Check } from "@/components/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,7 +11,7 @@ import {
   isCapabilityRequirementDiscoverable,
   routePolicyForPath,
 } from "@/lib/capability-registry";
-import { getTenantAnalytics } from "@/lib/analytics.functions";
+import { OwnerPerformance } from "@/components/owner-performance";
 import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
 import { DECISION_QUERY_KEY, formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
 import "./business-home.css";
@@ -35,7 +35,6 @@ export function BusinessHome() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedBooking, setSelectedBooking] = useState<DecisionRunSheetRow | null>(null);
   const getDay = useServerFn(getOwnerDecisionDeck);
-  const getAnalytics = useServerFn(getTenantAnalytics);
   const canOpen = (path: string) => {
     if (access.loading || access.error) return false;
     const policy = routePolicyForPath(path);
@@ -49,23 +48,11 @@ export function BusinessHome() {
     staleTime: 60_000,
     retry: false,
   });
-  const analytics = useQuery({
-    queryKey: ["business-home", "site-activity", 7],
-    queryFn: () => getAnalytics({ data: { days: 7 } }),
-    enabled: canOpen(destinations.analytics),
-    staleTime: 60_000,
-    retry: false,
-  });
   const deck = day.data;
   const available = deck && !day.isError && !deck.primaryFailed;
   const rows = deck && !deck.sheetFailed ? deck.runSheet.slice(0, 5) : [];
   const pending = available ? deck.awaitingCount : 0;
   const released = available ? deck.releasedCount : 0;
-  const siteActivity = analytics.isError ? null : analytics.data;
-  const capped = siteActivity && !siteActivity.eventsComplete;
-  const views = siteActivity && !capped ? siteActivity.pageViews : null;
-  const dailyViews = views && siteActivity ? siteActivity.series.filter(point => point.views > 0) : [];
-  const tallest = Math.max(1, ...dailyViews.map(point => point.views));
   const teams = [...new Set(rows.map(row => row.staffDisplayName).filter(Boolean))];
   const link = (path: (typeof destinations)[keyof typeof destinations], label: string) =>
     canOpen(path) && <Link to={path} className="home-action">{label}<ArrowRight size={14} aria-hidden="true" /></Link>;
@@ -100,6 +87,54 @@ export function BusinessHome() {
                 onSelect={(date) => { setSelectedBooking(null); setSelectedDay(date); }} />
             )}
           </div>
+        <OwnerPerformance canReadWebsite={canOpen(destinations.analytics)} canOpenBookings={canOpen(destinations.bookings)}
+          bookingCount={available && !deck.partial ? deck.appointmentsCount : null} />
+        <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
+          <summary id="home-activity">Agenda
+            {available && !deck.partial && deck.appointmentsCount > 0 && (
+              <span className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</span>
+            )}
+          </summary>
+          <div className="home-panel-body home-activity-body">
+            {day.isPending && <p role="status">Loading appointments…</p>}
+            {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
+            {deck && !deck.sheetFailed && !day.isError && (
+              rows.length ? (
+                <ol className="home-agenda">
+                  {rows.map(row => (
+                    <li key={row.id}>
+                      {canOpen(destinations.bookings) ? (
+                        <button type="button" className="home-agenda-row" onClick={() => setSelectedBooking(row)}>
+                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
+                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
+                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
+                          <ArrowRight size={16} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <div className="home-agenda-row">
+                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
+                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
+                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="home-empty">
+                  <h3>{deck.isToday ? "No appointments today" : "No appointments on this day"}</h3>
+                  <p>{deck.nextConfirmedAt
+                    ? `Next confirmed appointment: ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}.`
+                    : "Choose another date to see the days ahead."}</p>
+                </div>
+              )
+            )}
+          </div>
+
+        </details>
+        </div>
+        <aside className="home-context-rail" aria-label="Your day at a glance">
+          <h2 className="home-context-title">Your day at a glance</h2>
         <section className="home-panel home-panel--decisions" data-attention={available && attention.length > 0 ? "needed" : undefined} aria-labelledby="home-decisions">
           <header className="home-section-heading">
             <h2 id="home-decisions">Needs your attention</h2>
@@ -137,55 +172,7 @@ export function BusinessHome() {
           </footer>
         </section>
 
-        <section className="home-panel home-panel--activity" aria-busy={day.isPending} aria-labelledby="home-activity">
-          <header className="home-panel-header">
-            <div>
-              <h2 id="home-activity">Agenda</h2>
-              {available && !deck.partial && deck.appointmentsCount > 0 && (
-                <p className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</p>
-              )}
-            </div>
-
-          </header>
-          <div className="home-panel-body home-activity-body">
-            {day.isPending && <p role="status">Loading appointments…</p>}
-            {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
-            {deck && !deck.sheetFailed && !day.isError && (
-              rows.length ? (
-                <ol className="home-agenda">
-                  {rows.map(row => (
-                    <li key={row.id}>
-                      {canOpen(destinations.bookings) ? (
-                        <button type="button" className="home-agenda-row" onClick={() => setSelectedBooking(row)}>
-                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
-                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
-                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
-                          <ArrowRight size={16} aria-hidden="true" />
-                        </button>
-                      ) : (
-                        <div className="home-agenda-row">
-                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
-                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
-                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <div className="home-empty">
-                  <h3>{deck.isToday ? "No appointments today" : "No appointments on this day"}</h3>
-                  <p>{deck.nextConfirmedAt
-                    ? `Next confirmed appointment: ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}.`
-                    : "Choose another date to see the days ahead."}</p>
-                </div>
-              )
-            )}
-          </div>
-
-        </section>
-        </div>
-        <aside className="home-workspace-panel" aria-label="Business tools">
+        <section className="home-workspace-panel" aria-label="Business tools">
           <header className="home-panel-header">
             <h2>Business tools</h2>
           </header>
@@ -200,36 +187,9 @@ export function BusinessHome() {
               <div><h3>Website &amp; business settings</h3><div>{link(destinations.content, "Content")}{link(destinations.integrations, "Integrations")}{link(destinations.payments, "Payments")}</div></div>
             )}
           </div>
+        </section>
         </aside>
       </div>
-        {canOpen(destinations.analytics) && (
-          <section className="home-traffic-panel">
-            <header className="home-panel-header">
-              <div><h2>Website activity</h2><p>Last 7 days</p></div>
-            </header>
-            <div className="home-panel-body">
-              {views != null ? <p className="home-traffic-total"><strong>{views.toLocaleString()}</strong> recorded page {views === 1 ? "view" : "views"}</p> :
-                <p>{analytics.isPending ? "Checking recorded site activity…" : capped ? "This summary covers only part of the recorded activity." : "Site activity couldn’t be verified."}</p>}
-              {dailyViews.length > 0 && (
-                <ul className="business-home__traffic" aria-label="Recorded page views by UTC date">
-                  {dailyViews.map(point => (
-                    <li key={point.day}>
-                      <time dateTime={point.day}>{point.day.slice(5)}</time>
-                      <span><i aria-hidden="true" style={{ inlineSize: `${point.views / tallest * 100}%` }} /></span>
-                      <strong>{point.views.toLocaleString()}</strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <footer className="home-panel-footer">{link(destinations.analytics, "View analytics")}</footer>
-          </section>
-        )}
-      <section className="home-agent">
-        <Sparkles size={19} aria-hidden="true" />
-        <div><h2>QUE Agent</h2><p>Business recommendations and actions are awaiting release.</p></div>
-        <Link className="home-action" to="/dashboard/agent">Review Agent readiness</Link>
-      </section>
       {selectedBooking && canOpen(destinations.bookings) && (
         <AppointmentDetailDrawer
           row={selectedBooking}
