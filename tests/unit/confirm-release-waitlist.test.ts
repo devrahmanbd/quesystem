@@ -13,7 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_CONFIRM_DEADLINE_HOURS,
   DEFAULT_WAITLIST_HOLD_MINUTES,
@@ -28,6 +28,7 @@ import {
   waitlistOfferUrl,
 } from "../../src/lib/confirm-release-config";
 import {
+  NO_SHOW_GRACE_MINUTES,
   acceptWaitlistOffer,
   declineWaitlistOffer,
   getWaitlistOfferByToken,
@@ -321,7 +322,10 @@ describe("2.2 source contracts", () => {
 /*   the advisory lock).                                              */
 /* ------------------------------------------------------------------ */
 
-type FakeBooking = SweepBookingRow & { updated_at: string };
+type FakeBooking = SweepBookingRow & {
+  updated_at: string;
+  service_duration_minutes: number | null;
+};
 
 interface FakeState {
   bookings: FakeBooking[];
@@ -365,6 +369,7 @@ function booking(
     confirm_deadline: null,
     status: "pending",
     updated_at: NOW.toISOString(),
+    service_duration_minutes: 30,
     ...overrides,
   };
 }
@@ -417,6 +422,29 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       b.status = "cancelled";
       b.updated_at = NOW.toISOString();
       return { released: true };
+    },
+    async listNoShowCandidates(nowIso) {
+      const nowMs = new Date(nowIso).getTime();
+      return state.bookings
+        .filter((b) => {
+          if (b.status !== "confirmed") return false;
+          const endMs =
+            new Date(b.scheduled_at).getTime() +
+            (b.service_duration_minutes ?? 30) * 60_000;
+          return nowMs >= endMs + NO_SHOW_GRACE_MINUTES * 60_000;
+        })
+        .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at));
+    },
+    async markNoShow(bookingId) {
+      const b = state.bookings.find((x) => x.id === bookingId);
+      if (!b) throw new Error("Booking not found.");
+      if (b.status === "no_show") return { marked: false };
+      if (b.status !== "confirmed") {
+        throw new Error("Only confirmed bookings can be marked no-show.");
+      }
+      b.status = "no_show";
+      b.updated_at = NOW.toISOString();
+      return { marked: true };
     },
     async listStaleOffers(nowIso) {
       return state.entries.filter(
@@ -492,6 +520,7 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
         confirm_deadline: args.confirmDeadline,
         status: "pending",
         updated_at: NOW.toISOString(),
+        service_duration_minutes: 30,
       });
       return created;
     },
@@ -553,6 +582,66 @@ describe("2.2 sweep (fake store)", () => {
       expect.objectContaining({ wave: "release_notice", bookingId: "b-overdue", channel: "sms" }),
     );
     expect(outcome.dispatched).toBe(1);
+  });
+
+  it("marks confirmed bookings past end + grace as no-show, and leaves the rest alone", async () => {
+    // Rule (Finding 5): still confirmed, scheduled end more than the
+    // 60-minute grace ago -> no_show. A booking inside the grace, a
+    // future booking, and a pending booking are all untouched.
+    const overdue = booking({
+      id: "b-past",
+      status: "confirmed",
+      scheduled_at: hoursAgo(3),
+      service_duration_minutes: 30,
+    });
+    const inGrace = booking({
+      id: "b-grace",
+      status: "confirmed",
+      scheduled_at: hoursAgo(1),
+      service_duration_minutes: 30,
+    });
+    const future = booking({ id: "b-future", status: "confirmed" });
+    const pending = booking({
+      id: "b-pending",
+      status: "pending",
+      scheduled_at: hoursAgo(3),
+    });
+    const { store } = makeFakeStore({ bookings: [overdue, inGrace, future, pending] });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.noShow).toBe(1);
+    expect(outcome.errors).toEqual([]);
+    expect(overdue.status).toBe("no_show");
+    expect(inGrace.status).toBe("confirmed");
+    expect(future.status).toBe("confirmed");
+    expect(pending.status).toBe("pending");
+  });
+
+  it("records a no-show failure without blocking the sweep", async () => {
+    const past = booking({
+      id: "b-past",
+      status: "confirmed",
+      scheduled_at: hoursAgo(3),
+    });
+    const already = booking({
+      id: "b-already",
+      status: "no_show",
+      scheduled_at: hoursAgo(5),
+    });
+    const overdue = booking({ id: "b-overdue", confirm_deadline: hoursAgo(1) });
+    const { store } = makeFakeStore({ bookings: [past, already, overdue] });
+    store.markNoShow = async () => {
+      throw new Error("boom");
+    };
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.noShow).toBe(0);
+    expect(outcome.released).toBe(1);
+    expect(outcome.errors).toEqual(["no-show b-past: boom"]);
+    expect(past.status).toBe("confirmed");
+    expect(already.status).toBe("no_show");
   });
 
   it("returns expired offers to waiting, keeping queue position", async () => {
@@ -700,6 +789,32 @@ describe("2.2 waitlist accept / decline (fake store)", () => {
     expect(state.planned).toContain("b-100");
     // The admission carried the waitlist idempotency key.
     expect(state.admittedKeys.has("waitlist:e-1")).toBe(true);
+  });
+
+  it("accept still succeeds when the post-admission confirm fails, and logs the failure", async () => {
+    // Finding 16: the fallback is preserved (the booking exists and stays
+    // pending under its normal confirm wave); the failure is now
+    // observable instead of silently swallowed.
+    const { freed, offered } = liveOfferSeed();
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [offered] });
+    store.confirmBooking = async () => {
+      throw new Error("confirm down");
+    };
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const result = await acceptWaitlistOffer("wl-e-1", store, NOW);
+
+      expect(result.ok).toBe(true);
+      expect(offered.status).toBe("booked");
+      const created = state.bookings.find((b) => b.id === result.bookingId);
+      expect(created?.status).toBe("pending");
+      expect(errorSpy).toHaveBeenCalledWith(
+        "[2.2] waitlist accept post-admission confirm failed",
+        expect.objectContaining({ entryId: "e-1", bookingId: result.bookingId }),
+      );
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("accept of an expired offer is unavailable and returns the waiter to the line", async () => {
