@@ -179,6 +179,23 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!st) throw new Error("Staff member not available.");
 
+    // Audit F8: in `single` mode the assigned-staff list means "only
+    // these staff". When the service names staff, any other staff member
+    // of the company cannot be booked for it. An empty list means "any
+    // staff of the company". Round-robin / collective handle the team
+    // list further below; the evaluator enforces the same rule in
+    // 20261125010000 so slot discovery and admission cannot drift.
+    const assignedTeam: string[] = Array.isArray(svc.assigned_staff_ids)
+      ? svc.assigned_staff_ids
+      : [];
+    if (
+      svc.assignment_mode === "single" &&
+      assignedTeam.length > 0 &&
+      !assignedTeam.includes(data.staffId)
+    ) {
+      throw new Error("This staff member is not assigned to the selected service.");
+    }
+
     // Phase 2.2 idempotency: a retry carrying the same key replays the
     // original booking instead of erroring on overlap with itself (the
     // overlap pre-check below is what made retries fail — 1.2 proved it).
