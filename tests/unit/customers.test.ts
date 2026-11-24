@@ -155,10 +155,19 @@ describe("customers contract + registry", () => {
     expect(CUSTOMERS_CONTRACT_VERSION).toBe("1.0.0");
   });
 
-  it("governs the route by bookings.view — the permission the list is built on", () => {
-    expect(capabilityRequirementForPath("/dashboard/customers")).toBe("bookings.view");
-    expect(isKnownDashboardRoute("/dashboard/customers")).toBe(true);
-    expect(routePolicyForPath("/dashboard/customers")?.kind).toBe("capability");
+  it("the route is NOT registered yet — registration moves with the route file", () => {
+    // The design branch registered /dashboard/customers (bookings.view)
+    // alongside its route file. The route was not ported (blocked on the
+    // design-only WorkspaceModuleHeader component), and the
+    // route-capability-parity contract requires every capability policy
+    // to have a live route file, so no registry entry exists on this
+    // branch yet. The server function itself is still gated by the
+    // can_view_booking_queue RPC (bookings.view) — see the fn-source
+    // tests above. When the frontend owner ports the route, restore the
+    // registry entry (bookings.view) and this test's original assertions.
+    expect(capabilityRequirementForPath("/dashboard/customers")).toBeNull();
+    expect(isKnownDashboardRoute("/dashboard/customers")).toBe(false);
+    expect(routePolicyForPath("/dashboard/customers")).toBeNull();
   });
 
   it("never reads customer_accounts — the table is customer-private", () => {
