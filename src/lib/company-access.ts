@@ -70,6 +70,43 @@ export async function requireCompanyAccess(
 }
 
 /**
+ * Resolves the company the caller OWNS. Workspace configuration
+ * (services, staff, locations) is owner-only; this is the resolver
+ * those fns use instead of trusting a client-supplied companyId.
+ */
+export async function resolveOwnedCompanyId(supabase: any, userId: string): Promise<string> {
+  const { data, error } = await supabase
+    .from("companies")
+    .select("id")
+    .eq("owner_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("No company found for this account.");
+  return data.id as string;
+}
+
+/** Throws `ForbiddenError` unless the caller owns `companyId` (or is super admin). */
+export async function requireCompanyOwner(
+  supabase: any,
+  userId: string,
+  companyId: string,
+): Promise<void> {
+  const { data: owned } = await supabase
+    .from("companies")
+    .select("id")
+    .eq("id", companyId)
+    .eq("owner_id", userId)
+    .maybeSingle();
+  if (owned?.id) return;
+  const { data: isAdmin } = await supabase.rpc("has_role", {
+    _user_id: userId,
+    _role: "super_admin",
+  });
+  if (isAdmin === true) return;
+  throw new ForbiddenError("Only the workspace owner can do this.");
+}
+
+/**
  * Resolves the caller's company for dashboard fns that don't take a companyId.
  * Owner OR member — matching the `is_company_member` convention used by RLS.
  */
