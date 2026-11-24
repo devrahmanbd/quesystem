@@ -29,6 +29,7 @@ const BACKEND_FILES = [
   "src/lib/staff-overrides.functions.ts",
   "src/lib/staff-availability.functions.ts",
   "src/lib/staff-time-off.functions.ts",
+  "src/lib/staff-portal.functions.ts",
   "src/lib/permissions.functions.ts",
   "src/lib/services.functions.ts",
   "src/lib/staff.functions.ts",
@@ -39,6 +40,7 @@ const BACKEND_FILES = [
   "supabase/migrations/20261125000000_locations_owner_only_policies.sql",
   "supabase/migrations/20261125010000_single_mode_team_enforcement.sql",
   "supabase/migrations/20261125020000_staff_members_unique_link.sql",
+  "supabase/migrations/20261125030000_plans_max_services.sql",
 ];
 
 describe("backend workflows — no manager concept introduced", () => {
@@ -368,7 +370,7 @@ describe("F14/F15 — services quota, validation, and server-generated ids", () 
     ).toBe(true);
   });
 
-  it("client-supplied ids are honoured only for updates; inserts generate server-side", () => {
+  it("D3 correction — inserted rows never carry the client-supplied id (updates require the row to exist; see D3 pins below)", () => {
     for (const file of ["src/lib/services.functions.ts", "src/lib/staff.functions.ts"]) {
       const source = read(file);
       expect(source).toContain("const { id, ...fields } = data;");
@@ -455,5 +457,121 @@ describe("F17 — onboarding duplicates, timezone, readiness, bootstrap repair",
       expect(slice).toContain(field);
     }
     expect(slice).toContain('.from("staff_availability")');
+  });
+});
+
+describe("D1/D2 — availability + time-off fns are registered via the staff-portal re-export", () => {
+  const PORTAL = "src/lib/staff-portal.functions.ts";
+
+  it("staff-portal re-exports all three owner availability fns", () => {
+    const source = read(PORTAL);
+    for (const name of [
+      "listStaffAvailabilityForOwner",
+      "upsertStaffAvailabilityForOwner",
+      "deleteStaffAvailabilityForOwner",
+    ]) {
+      expect(source).toContain(name);
+    }
+    expect(source).toContain('} from "./staff-availability.functions";');
+  });
+
+  it("staff-portal re-exports all six time-off fns", () => {
+    const source = read(PORTAL);
+    for (const name of [
+      "listStaffTimeOff",
+      "upsertStaffTimeOff",
+      "deleteStaffTimeOff",
+      "listMyTimeOff",
+      "upsertMyTimeOff",
+      "deleteMyTimeOff",
+    ]) {
+      expect(source).toContain(name);
+    }
+    expect(source).toContain('} from "./staff-time-off.functions";');
+  });
+
+  it("the re-export is the registration path: the two modules have no route/component importer of their own", () => {
+    // TanStack Start only registers a createServerFn imported by
+    // client-reachable code. staff-portal is imported by the staff route;
+    // removing this re-export unregisters all nine fns again (the built
+    // registry grep in the evidence file is the live proof).
+    expect(read(PORTAL)).toContain("D1/D2 — server-function registration re-export.");
+    expect(read("src/lib/staff-availability.functions.ts")).not.toContain(
+      "export {",
+    );
+  });
+});
+
+describe("D3 — a supplied id inserts when the row does not exist", () => {
+  const UPSERTS: Array<{ file: string; start: string; end: string; table: string }> = [
+    { file: "src/lib/services.functions.ts", start: "export const upsertMyService", end: "export const deleteMyService", table: '"services"' },
+    { file: "src/lib/staff.functions.ts", start: "export const upsertMyStaff", end: "export const deleteMyStaff", table: '"staff_members"' },
+    { file: "src/lib/locations.functions.ts", start: "export const upsertLocation", end: "export const deleteLocation", table: '"locations"' },
+    { file: "src/lib/staff-availability.functions.ts", start: "export const upsertStaffAvailabilityForOwner", end: "export const deleteStaffAvailabilityForOwner", table: '"staff_availability"' },
+    { file: "src/lib/staff-time-off.functions.ts", start: "export const upsertStaffTimeOff", end: "export const deleteStaffTimeOff", table: '"staff_time_off"' },
+    { file: "src/lib/staff-time-off.functions.ts", start: "export const upsertMyTimeOff", end: "export const deleteMyTimeOff", table: '"staff_time_off"' },
+    { file: "src/lib/staff-portal.functions.ts", start: "export const upsertMyAvailability", end: "export const deleteMyAvailability", table: '"staff_availability"' },
+    { file: "src/lib/staff-overrides.functions.ts", start: "export const upsertStaffOverride", end: "export const deleteStaffOverride", table: '"staff_hour_overrides"' },
+  ];
+
+  it("every id-taking upsert looks the row up first and branches on existence, not on id presence", () => {
+    for (const u of UPSERTS) {
+      const source = read(u.file);
+      const slice = source.slice(source.indexOf(u.start), source.indexOf(u.end));
+      expect(slice).toContain("let existingId: string | null = null;");
+      expect(slice).toContain(".maybeSingle()");
+      expect(slice).toContain(`.from(${u.table})`);
+      expect(slice).toContain('.eq("id", existingId)');
+      expect(slice).not.toContain("const { data: result, error } = data.id");
+      expect(slice).not.toContain("const { data: result, error } = id");
+    }
+  });
+
+  it("the quota gate keys on insert, not on id absence", () => {
+    for (const file of [
+      "src/lib/services.functions.ts",
+      "src/lib/staff.functions.ts",
+      "src/lib/locations.functions.ts",
+    ]) {
+      const source = read(file);
+      expect(source).toContain("if (!existingId) {");
+      expect(source).not.toContain("if (!data.id) {");
+    }
+  });
+});
+
+describe("D4 — services quota column migration", () => {
+  it("a new migration adds plans.max_services with the exact declared definition", () => {
+    const sql = read("supabase/migrations/20261125030000_plans_max_services.sql");
+    expect(sql).toContain("ADD COLUMN IF NOT EXISTS max_services integer NOT NULL DEFAULT 3");
+    expect(sql).toContain("20260728092319");
+    expect(sql).not.toMatch(/DROP COLUMN/);
+  });
+
+  it("the old migration declaring max_services is untouched", () => {
+    const sql = read(
+      "supabase/migrations/20260728092319_9c79296e-dace-4807-8efa-5ae79a221e5e.sql",
+    );
+    expect(sql).toContain("max_services integer NOT NULL DEFAULT 3,");
+  });
+
+  it("enforceQuota is a documented no-op without a subscription — no fake enforcement", () => {
+    // enforceQuota returns silently when the company has no subscriptions
+    // row or the plan sets no limit. Acme has no subscription, so the
+    // services quota cannot bite for Acme until one exists — the
+    // migration adds the column, it does not invent a limit.
+    const source = read("src/lib/quota-enforce.ts");
+    expect(source).toContain('.from("subscriptions")');
+    expect(source).toContain("if (limit == null) return;");
+  });
+
+  it("upsertMyService still calls enforceQuota on the insert path", () => {
+    const source = read("src/lib/services.functions.ts");
+    const slice = source.slice(
+      source.indexOf("export const upsertMyService"),
+      source.indexOf("export const deleteMyService"),
+    );
+    expect(slice).toContain('enforceQuota(context.supabase, companyId, "services")');
+    expect(slice).toContain("if (!existingId) {");
   });
 });
