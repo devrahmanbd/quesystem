@@ -188,7 +188,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // guard resolves, then show only destinations this session can actually open.
   const visibleLinks =
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
-      ? teamLinksOrdered.filter((link) => canNavigateTo(link.to))
+      ? teamLinksOrdered
+          .filter((link) => canNavigateTo(link.to))
+          .map((link) => isManager && link.to === "/dashboard" ? { ...link, label: "Home" } : link)
       : [];
   // Staged capabilities surface only for a manager (owner / super admin),
   // and only where the same permission check passes — the section is

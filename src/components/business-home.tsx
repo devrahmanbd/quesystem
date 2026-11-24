@@ -55,8 +55,10 @@ export function BusinessHome() {
   const pending = available ? deck.awaitingCount : 0;
   const released = available ? deck.releasedCount : 0;
   const siteActivity = analytics.isError ? null : analytics.data;
-  const capped = siteActivity && Object.values(siteActivity.totals).reduce((total, count) => total + count, 0) >= 5000;
+  const capped = siteActivity && !siteActivity.eventsComplete;
   const views = siteActivity && !capped ? siteActivity.pageViews : null;
+  const dailyViews = views && siteActivity ? siteActivity.series.filter(point => point.views > 0) : [];
+  const tallest = Math.max(1, ...dailyViews.map(point => point.views));
   const teams = [...new Set(rows.map(row => row.staffDisplayName).filter(Boolean))];
   const link = (path: (typeof destinations)[keyof typeof destinations], label: string) =>
     canOpen(path) && <Link to={path}>{label}</Link>;
@@ -131,7 +133,16 @@ export function BusinessHome() {
                   </li>
                 ))}
               </ol>
-            ) : <p>No appointments scheduled for today.</p>
+            ) : (
+              <>
+                <p>No appointments scheduled for today.</p>
+                {deck.nextConfirmedAt && (
+                  <p>Next confirmed appointment {formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at{" "}
+                    {formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}.
+                  </p>
+                )}
+              </>
+            )
           )}
           {link(destinations.calendar, "Open calendar")}
         </section>
@@ -144,6 +155,17 @@ export function BusinessHome() {
               <p><strong>{views.toLocaleString()}</strong> recorded page {views === 1 ? "view" : "views"} in the last 7 days</p>
             ) : analytics.isPending ? <p>Checking recorded site activity…</p> : (
               <p>{capped ? "More activity was recorded than this summary can show." : "Site activity couldn’t be verified."}</p>
+            )}
+            {dailyViews.length > 0 && (
+              <ul className="business-home__traffic" aria-label="Recorded page views by UTC date">
+                {dailyViews.map(point => (
+                  <li key={point.day}>
+                    <time dateTime={point.day}>{point.day.slice(5)}</time>
+                    <span><i aria-hidden="true" style={{ inlineSize: `${point.views / tallest * 100}%` }} /></span>
+                    <strong>{point.views.toLocaleString()}</strong>
+                  </li>
+                ))}
+              </ul>
             )}
             {link(destinations.analytics, "Open analytics")}
           </section>
@@ -172,6 +194,11 @@ export function BusinessHome() {
           </section>
         )}
       </div>
+      <section className="business-home__agent">
+        <h2>QUE Agent</h2>
+        <p>Business recommendations and actions are awaiting release.</p>
+        <Link to="/dashboard/agent">Review Agent readiness</Link>
+      </section>
     </div>
   );
 }
