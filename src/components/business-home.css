@@ -178,3 +178,19 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--que-action); out
   .home-agenda-row .home-appointment-state { grid-column: 2; grid-row: 2; }
   .home-agenda-row > svg { grid-column: 3; grid-row: 1; }
 }
+
+.home-day-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .55rem;
+  min-block-size: 3.5rem;
+  padding: .45rem clamp(1.05rem, 2.3vw, 1.65rem);
+  border-block-end: 1px solid var(--home-line);
+}
+.home-day-strip > span { font-weight: 650; }
+.home-panel--decisions { border-radius: 0; }
+@media(max-width: 460px) {
+  .home-decision-list li { align-items: flex-start; flex-direction: column; gap: .1rem; }
+}

@@ -1,3 +1,4 @@
+import { TODAY_SCHEDULE_QUERY_KEY } from "@/lib/today-schedule.functions";
 import { useState } from "react";
 import { AppointmentDetailDrawer, DateNav } from "@/components/decision-deck";
 import { ArrowRight, CalendarDays, Check, Sparkles } from "@/components/icons";
@@ -12,7 +13,7 @@ import {
 } from "@/lib/capability-registry";
 import { getTenantAnalytics } from "@/lib/analytics.functions";
 import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
-import { formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
+import { DECISION_QUERY_KEY, formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
 import "./business-home.css";
 
 const destinations = {
@@ -69,10 +70,10 @@ export function BusinessHome() {
   const link = (path: (typeof destinations)[keyof typeof destinations], label: string) =>
     canOpen(path) && <Link to={path} className="home-action">{label}<ArrowRight size={14} aria-hidden="true" /></Link>;
   const attention = [
-    { show: Boolean(deck?.hasConflict), title: "Overlapping bookings", detail: "Review confirmed appointments assigned to the same staff member.", path: destinations.bookings },
-    { show: pending > 0, title: `${pending} awaiting confirmation`, detail: "Review pending appointments before their scheduled time.", path: destinations.bookings },
-    { show: released > 0, title: `${released} released ${released === 1 ? "slot" : "slots"}`, detail: "Check availability before offering a released time.", path: destinations.recovery },
-    { show: Boolean(deck?.waitingCount), title: `${deck?.waitingCount} on the waitlist`, detail: "Review recovery opportunities for this day.", path: destinations.recovery },
+    { show: Boolean(deck?.hasConflict), title: "Overlapping bookings", detail: "Review confirmed appointments assigned to the same staff member.", path: destinations.bookings, action: "Review bookings" },
+    { show: pending > 0, title: `${pending} awaiting confirmation`, detail: "Review pending appointments before their scheduled time.", path: destinations.bookings, action: "Review bookings" },
+    { show: released > 0, title: `${released} released ${released === 1 ? "slot" : "slots"}`, detail: "Check availability before offering a released time.", path: destinations.recovery, action: "Open recovery" },
+    { show: Boolean(deck?.waitingCount), title: `${deck?.waitingCount} on the waitlist`, detail: "Review recovery opportunities for this day.", path: destinations.recovery, action: "Open recovery" },
   ].filter(item => item.show);
 
   return (
@@ -92,6 +93,13 @@ export function BusinessHome() {
 
       <div className="home-overview">
         <div className="home-main-flow">
+          <div className="home-day-strip">
+            <span>Booking activity</span>
+            {(deck || selectedDay) && (
+              <DateNav viewedDay={deck?.viewedDay ?? selectedDay ?? ""} isToday={deck?.isToday ?? selectedDay === null}
+                onSelect={(date) => { setSelectedBooking(null); setSelectedDay(date); }} />
+            )}
+          </div>
         <section className="home-panel home-panel--decisions" aria-labelledby="home-decisions">
           <header className="home-section-heading">
             <h2 id="home-decisions">Needs your attention</h2>
@@ -111,7 +119,7 @@ export function BusinessHome() {
                   {attention.map(item => (
                     <li key={item.title}>
                       <div><h3>{item.title}</h3><p>{item.detail}</p></div>
-                      {link(item.path, "Review")}
+                      {link(item.path, item.action)}
                     </li>
                   ))}
                 </ul>
@@ -124,7 +132,7 @@ export function BusinessHome() {
             </>
           )}
           <footer className="home-panel-footer">
-            <Link className="home-action" to="/dashboard" search={{ view: "schedule" }}>View schedule &amp; Workline</Link>
+            <Link className="home-action" to="/dashboard" search={{ view: "schedule", day: selectedDay ?? undefined }}>View schedule &amp; Workline</Link>
             {link(destinations.bookings, "All bookings")}
           </footer>
         </section>
@@ -137,10 +145,7 @@ export function BusinessHome() {
                 <p className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</p>
               )}
             </div>
-            {(deck || selectedDay) && (
-              <DateNav viewedDay={deck?.viewedDay ?? selectedDay ?? ""} isToday={deck?.isToday ?? selectedDay === null}
-                onSelect={(date) => { setSelectedBooking(null); setSelectedDay(date); }} />
-            )}
+
           </header>
           <div className="home-panel-body home-activity-body">
             {day.isPending && <p role="status">Loading appointments…</p>}
@@ -235,7 +240,11 @@ export function BusinessHome() {
           onClose={() => setSelectedBooking(null)}
           onMutated={() => {
             setSelectedBooking(null);
-            void queryClient.invalidateQueries();
+            void Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["business-home", "owner-day"] }),
+              queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] }),
+              queryClient.invalidateQueries({ queryKey: [TODAY_SCHEDULE_QUERY_KEY] }),
+            ]);
           }}
         />
       )}
