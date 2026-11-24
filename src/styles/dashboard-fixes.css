@@ -4730,3 +4730,26 @@ button.today-workline__event:focus-visible {
   .workspace-search-trigger { min-inline-size: 2.75rem; justify-content: center; padding: .5rem; }
   .workspace-search-trigger :is(span, kbd) { display: none; }
 }
+
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__utility {
+  white-space: nowrap;
+  font-size: .8125rem;
+  gap: .45rem;
+}
+.que-workspace.que-workspace--mineral .workspace-mobile-dock {
+  background: var(--shell-bg);
+  border-color: var(--shell-divider);
+  box-shadow: none;
+}
+.que-workspace.que-workspace--mineral .workspace-mobile-dock .workspace-mobile-dock__link {
+  background: transparent;
+  color: var(--shell-text);
+  box-shadow: none;
+  border: 0;
+}
+.que-workspace.que-workspace--mineral .workspace-mobile-dock .workspace-mobile-dock__link.is-active {
+  background: var(--shell-selected);
+}
+.que-workspace.que-workspace--mineral .workspace-mobile-dock .workspace-mobile-dock__link::before {
+  display: none;
+}

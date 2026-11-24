@@ -42,6 +42,7 @@ export function WorkspaceCommandPalette({
   // (is-selected) and aria-selected; the input owns aria-activedescendant.
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const entries: CommandPaletteEntry[] = useMemo(
     () => [
@@ -78,6 +79,7 @@ export function WorkspaceCommandPalette({
       if (event.key === "Escape" && open) {
         event.preventDefault();
         setOpen(false);
+        triggerRef.current?.focus();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -111,77 +113,78 @@ export function WorkspaceCommandPalette({
     <>
       <button
         type="button"
+        ref={triggerRef}
         className="workspace-search-trigger"
         aria-label="Search workspace pages"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => { setQuery(""); setOpen(true); }}
       >
         <Search size={18} strokeWidth={1.8} aria-hidden="true" />
         <span>Search workspace</span>
         <kbd>⌘ / Ctrl K</kbd>
       </button>
       {open && (
-    <div
-      className="workspace-command-palette__overlay"
-      role="presentation"
-      onClick={() => setOpen(false)}
-    >
-      <div
-        className="workspace-command-palette"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Jump to a workspace page"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={onInputKeyDown}
-          placeholder="Jump to a workspace page…"
-          aria-label="Jump to a workspace page"
-          aria-expanded={matches.length > 0}
-          aria-activedescendant={
-            matches[selectedIndex] ? `palette-option-${matches[selectedIndex].to}` : undefined
-          }
-          role="combobox"
-          aria-controls="workspace-command-palette-list"
-          aria-autocomplete="list"
-          className="workspace-command-palette__input"
-        />
-        {matches.length === 0 ? (
-          <p className="workspace-command-palette__empty">
-            No workspace page matches “{query.trim()}”.
-          </p>
-        ) : (
-          <ul
-            id="workspace-command-palette-list"
-            className="workspace-command-palette__list"
-            role="listbox"
-            aria-label="Workspace pages"
+        <div
+          className="workspace-command-palette__overlay"
+          role="presentation"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="workspace-command-palette"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Jump to a workspace page"
+            onClick={(event) => event.stopPropagation()}
           >
-            {matches.map((entry, index) => (
-              <li key={entry.to} role="option" aria-selected={index === selectedIndex}>
-                <button
-                  type="button"
-                  id={`palette-option-${entry.to}`}
-                  className={`workspace-command-palette__item${index === selectedIndex ? " is-selected" : ""}`}
-                  onMouseEnter={() => setSelectedIndex(index)}
-                  onClick={() => selectEntry(entry)}
-                >
-                  <span>{entry.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="workspace-command-palette__hint">
-          ↑↓ to choose · Enter to open · Esc to close · ⌘K / Ctrl+K to reopen
-        </p>
-      </div>
-    </div>
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={onInputKeyDown}
+              placeholder="Jump to a workspace page…"
+              aria-label="Jump to a workspace page"
+              aria-expanded={matches.length > 0}
+              aria-activedescendant={
+                matches[selectedIndex] ? `palette-option-${matches[selectedIndex].to}` : undefined
+              }
+              role="combobox"
+              aria-controls="workspace-command-palette-list"
+              aria-autocomplete="list"
+              className="workspace-command-palette__input"
+            />
+            {matches.length === 0 ? (
+              <p className="workspace-command-palette__empty">
+                No workspace page matches “{query.trim()}”.
+              </p>
+            ) : (
+              <ul
+                id="workspace-command-palette-list"
+                className="workspace-command-palette__list"
+                role="listbox"
+                aria-label="Workspace pages"
+              >
+                {matches.map((entry, index) => (
+                  <li key={entry.to} role="option" aria-selected={index === selectedIndex}>
+                    <button
+                      type="button"
+                      id={`palette-option-${entry.to}`}
+                      className={`workspace-command-palette__item${index === selectedIndex ? " is-selected" : ""}`}
+                      onMouseEnter={() => setSelectedIndex(index)}
+                      onClick={() => selectEntry(entry)}
+                    >
+                      <span>{entry.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="workspace-command-palette__hint">
+              ↑↓ to choose · Enter to open · Esc to close · ⌘K / Ctrl+K to reopen
+            </p>
+          </div>
+        </div>
       )}
     </>
   );

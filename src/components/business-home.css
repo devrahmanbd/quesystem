@@ -73,18 +73,6 @@
 .que-workspace:has(.business-home) {
   background: var(--que-surface-opaque);
 }
-.que-workspace:has(.business-home) .workspace-sidebar-v2 {
-  background: var(--que-canvas);
-  border-inline-end: 1px solid var(--que-hairline);
-}
-.que-workspace:has(.business-home) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active {
-  background: transparent !important;
-  color: var(--que-ink) !important;
-  font-weight: 750;
-}
-.que-workspace:has(.business-home) .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before {
-  display: none;
-}
 .business-home__traffic { list-style: none; margin: .7rem 0; padding: 0; }
 .business-home__traffic li {
   display: grid;
