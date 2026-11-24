@@ -1,4 +1,4 @@
-import { CalendarDays, Check, ClipboardList, FileText, Sparkles, UsersRound } from "@/components/icons";
+import { ArrowRight, CalendarDays, Check, Sparkles } from "@/components/icons";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -62,7 +62,7 @@ export function BusinessHome() {
   const tallest = Math.max(1, ...dailyViews.map(point => point.views));
   const teams = [...new Set(rows.map(row => row.staffDisplayName).filter(Boolean))];
   const link = (path: (typeof destinations)[keyof typeof destinations], label: string) =>
-    canOpen(path) && <Link to={path} className="home-action">{label}</Link>;
+    canOpen(path) && <Link to={path} className="home-action">{label}<ArrowRight size={14} aria-hidden="true" /></Link>;
   const attention = [
     { show: Boolean(deck?.hasConflict), title: "Overlapping bookings", detail: "Review confirmed appointments assigned to the same staff member.", path: destinations.bookings },
     { show: pending > 0, title: `${pending} awaiting confirmation`, detail: "Review pending appointments before their scheduled time.", path: destinations.bookings },
@@ -75,7 +75,7 @@ export function BusinessHome() {
       <header className="home-heading">
         <div>
           <h1>Business overview</h1>
-          {deck && <p><time dateTime={deck.viewedDay}>{formatCompanyDay(deck.companyTimezone, deck.viewedDay)}</time></p>}
+
         </div>
         {canOpen(destinations.calendar) && (
           <Link to={destinations.calendar} className="workspace-button workspace-button--primary">
@@ -86,10 +86,18 @@ export function BusinessHome() {
 
       <div className="home-overview">
         <section className="home-panel home-panel--decisions" aria-labelledby="home-decisions">
-          <header className="home-panel-header">
-            <span className="home-section-icon"><ClipboardList size={20} aria-hidden="true" /></span>
-            <div><h2 id="home-decisions">Needs your attention</h2><p>Booking decisions and recovery</p></div>
+          <header className="home-lead">
+            <div className="home-lead-date"><CalendarDays size={16} aria-hidden="true" />{deck ? formatCompanyDay(deck.companyTimezone, deck.viewedDay) : "Today"}</div>
+            <h2 id="home-decisions">The day ahead</h2>
+            {available && deck.isToday && !deck.partial && (
+              <dl className="home-counts">
+                <div><dt>Appointments</dt><dd>{deck.appointmentsCount}</dd></div>
+                <div><dt>Awaiting confirmation</dt><dd>{pending}</dd></div>
+                <div><dt>Released slots</dt><dd>{released}</dd></div>
+              </dl>
+            )}
           </header>
+          <div className="home-decision-heading"><h3>Needs your attention</h3></div>
           {day.isPending && <p className="home-panel-body" role="status">Checking today’s bookings…</p>}
           {!day.isPending && !available && (
             <div className="home-panel-body" role="status">
@@ -115,13 +123,6 @@ export function BusinessHome() {
                   <div><h3>Booking decisions are clear</h3><p>No booking decisions need attention today.</p></div>
                 </div>
               )}
-              {deck.isToday && !deck.partial && (
-                <dl className="home-counts">
-                  <div><dt>Appointments today</dt><dd>{deck.appointmentsCount}</dd></div>
-                  <div><dt>Awaiting confirmation</dt><dd>{pending}</dd></div>
-                  <div><dt>Released slots</dt><dd>{released}</dd></div>
-                </dl>
-              )}
             </>
           )}
           <footer className="home-panel-footer">
@@ -132,8 +133,8 @@ export function BusinessHome() {
 
         <section className="home-panel home-panel--activity" aria-labelledby="home-activity">
           <header className="home-panel-header">
-            <span className="home-section-icon"><CalendarDays size={20} aria-hidden="true" /></span>
-            <div><h2 id="home-activity">Today’s activity</h2><p>Appointment preview</p></div>
+            <h2 id="home-activity">Today’s agenda</h2>
+            {link(destinations.calendar, "Calendar")}
           </header>
           <div className="home-panel-body home-activity-body">
             {day.isPending && <p role="status">Loading appointments…</p>}
@@ -152,7 +153,6 @@ export function BusinessHome() {
                 </ol>
               ) : (
                 <div className="home-empty">
-                  <CalendarDays size={27} strokeWidth={1.5} aria-hidden="true" />
                   <h3>No appointments today</h3>
                   <p>{deck.nextConfirmedAt
                     ? `Next confirmed appointment: ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}.`
@@ -161,16 +161,15 @@ export function BusinessHome() {
               )
             )}
           </div>
-          <footer className="home-panel-footer">{link(destinations.calendar, "See calendar")}</footer>
+
         </section>
       </div>
 
       <div className="home-resources">
         {canOpen(destinations.analytics) && (
-          <section className="home-panel home-traffic-panel">
+          <section className="home-traffic-panel">
             <header className="home-panel-header">
-              <span className="home-section-icon"><FileText size={20} aria-hidden="true" /></span>
-              <div><h2>Website performance</h2><p>Recorded activity over the last 7 days</p></div>
+              <div><h2>Website activity</h2><p>Last 7 days</p></div>
             </header>
             <div className="home-panel-body">
               {views != null ? <p className="home-traffic-total"><strong>{views.toLocaleString()}</strong> recorded page {views === 1 ? "view" : "views"}</p> :
@@ -190,10 +189,9 @@ export function BusinessHome() {
             <footer className="home-panel-footer">{link(destinations.analytics, "View analytics")}</footer>
           </section>
         )}
-        <section className="home-panel home-workspace-panel">
+        <section className="home-workspace-panel">
           <header className="home-panel-header">
-            <span className="home-section-icon"><UsersRound size={20} aria-hidden="true" /></span>
-            <div><h2>Run your business</h2><p>Customers, team and online presence</p></div>
+            <h2>Business tools</h2>
           </header>
           <div className="home-workspace-list">
             {(canOpen(destinations.customers) || canOpen(destinations.inbox)) && (
