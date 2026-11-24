@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { classifyBookingCancellationFailure } from "./booking-cancellation";
+import { assertNoAvailabilityOverlap } from "./staff-availability.functions";
+import { assertTimeRange } from "./time-window";
 
 // Get the staff_members row tied to the signed-in user (any company they're staff at)
 export const getMyStaffProfile = createServerFn({ method: "GET" })
@@ -185,6 +187,18 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (!staff) throw new Error("Not linked to any staff profile.");
+    // Audit F15: end > start with a clear message (the DB CHECK used to
+    // surface this as a raw DB error), and no window overlapping an
+    // existing row for the same weekday.
+    assertTimeRange(data.start_time, data.end_time, "Availability");
+    await assertNoAvailabilityOverlap(
+      context.supabase,
+      staff.id,
+      data.weekday,
+      data.start_time,
+      data.end_time,
+      data.id ?? null,
+    );
     const row = { ...data, staff_id: staff.id };
     const { data: result, error } = data.id
       ? await context.supabase
