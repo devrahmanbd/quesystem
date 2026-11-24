@@ -52,11 +52,13 @@ import {
   companyDayBoundsForDate,
   conflictSummary,
   countDistinctReleasedSlots,
+  countDistinctSlotGroups,
   deriveTopDecision,
   drawerActionsFor,
   formatCompanyDay,
   formatCompanyWhen,
   groupReleasedRows,
+  isDeckDayEmpty,
   isMetricNameForbidden,
   isTodayInCompanyTimezone,
   isValidAttentionActionPath,
@@ -210,10 +212,11 @@ describe("attention model", () => {
     waitingRows: [],
   };
 
-  it("declares exactly the four attention kinds in urgency order", () => {
+  it("declares exactly the five attention kinds in urgency order", () => {
     expect([...ATTENTION_ITEM_KINDS]).toEqual([
       "capacity-conflict",
       "awaiting-confirmation",
+      "reminder-failed",
       "released-slots",
       "waitlist-recovery",
     ]);
@@ -223,7 +226,7 @@ describe("attention model", () => {
     expect(buildAttentionItems(emptyInput, Date.now())).toEqual([]);
   });
 
-  it("orders conflict before awaiting before released before waitlist", () => {
+  it("orders conflict before awaiting before reminder-failed before released before waitlist", () => {
     const conflictRow = {
       id: "c1",
       customerName: "Priya Nair",
@@ -247,6 +250,16 @@ describe("attention model", () => {
         conflictRows: [conflictRow, { ...conflictRow, id: "c2" }],
         awaitingCount: 2,
         oldestPendingAt: "2026-11-20T10:00:00.000Z",
+        reminderFailedCount: 1,
+        reminderFailedRows: [
+          {
+            bookingId: "b1",
+            scheduledAt: "2026-11-21T10:00:00.000Z",
+            customerName: "Jordan Ellis",
+            channel: "sms",
+            error: null,
+          },
+        ],
         releasedCount: 1,
         releasedRows: [releasedRow],
         waitingCount: 1,
@@ -264,6 +277,7 @@ describe("attention model", () => {
     expect(items.map((item) => item.kind)).toEqual([
       "capacity-conflict",
       "awaiting-confirmation",
+      "reminder-failed",
       "released-slots",
       "waitlist-recovery",
     ]);
@@ -785,12 +799,15 @@ describe("appointment detail drawer (6.1.0)", () => {
 
   it("the server selects the operation version for every run-sheet row shape", () => {
     const server = read("src/lib/decision-deck.functions.ts");
-    // Run sheet + cancelled rows share one select form; the conflict probe
-    // carries staff_id instead of status.
+    // Run sheet + cancelled rows share one select form (staff_id rides
+    // along for the released-slot group key); the conflict probe carries
+    // staff_id before status instead of after it.
     expect(
-      (server.match(/status, operation_version, service:services/g) ?? []).length,
+      (server.match(/status, staff_id, operation_version, service:services/g) ?? []).length,
     ).toBe(2);
-    expect(server).toContain("staff_id, operation_version, service:services");
+    expect(
+      (server.match(/staff_id, operation_version, service:services/g) ?? []).length,
+    ).toBe(3);
     // Each of the three shaping sites maps it onto the row.
     expect((server.match(/operationVersion:/g) ?? []).length).toBe(3);
   });
@@ -1687,5 +1704,247 @@ describe("step 2 contract tokens and mono", () => {
     ).toBe(true);
     // A missing preferred start means the waiter waits for any slot.
     expect(waitlistWindowTouchesDay(null, null, nov21)).toBe(true);
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Caps, truncation, and the reminder-failed kind (decision-deck round).
+ * The handler is not unit runnable, so the pure helpers carry the math
+ * and source pins carry the wiring; live verification on staging proves
+ * the wired behaviour (11 appointments → count 11, sheet 10, truncated).
+ * --------------------------------------------------------------------------- */
+
+describe("isDeckDayEmpty — the server's empty-day rule", () => {
+  it("is empty only when nothing is on the day", () => {
+    expect(
+      isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 0, rowCount: 0 }),
+    ).toBe(true);
+  });
+
+  it("a day with awaiting work is never empty — the deriveTopDecision guard cannot fire from server inputs", () => {
+    expect(
+      isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 1, rowCount: 0 }),
+    ).toBe(false);
+    expect(
+      isDeckDayEmpty({ appointmentsCount: 1, awaitingCount: 0, rowCount: 1 }),
+    ).toBe(false);
+    expect(
+      isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 0, rowCount: 1 }),
+    ).toBe(false);
+  });
+
+  it("deriveTopDecision still suppresses awaiting for an inconsistent empty input (defence in depth)", () => {
+    expect(deriveTopDecision({ awaitingCount: 3, hasConflict: false, isEmpty: true })).toBe(
+      "calm",
+    );
+  });
+});
+
+describe("released-slot group key is the staff id", () => {
+  it("countDistinctSlotGroups counts distinct (staff, start, duration) slots", () => {
+    const slot = (overrides: {
+      scheduledAt: string;
+      staffKey: string | null;
+      durationMinutes?: number | null;
+    }) => ({ durationMinutes: 30, ...overrides });
+    expect(
+      countDistinctSlotGroups([
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z", staffKey: "s1" }),
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z", staffKey: "s1" }),
+      ]),
+    ).toBe(1);
+    expect(
+      countDistinctSlotGroups([
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z", staffKey: "s1" }),
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z", staffKey: "s2" }),
+      ]),
+    ).toBe(2);
+    expect(
+      countDistinctSlotGroups([
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z", staffKey: "s1" }),
+        slot({ scheduledAt: "2026-11-28T09:30:00.000Z", staffKey: "s1" }),
+      ]),
+    ).toBe(2);
+  });
+
+  it("groupReleasedRows splits two staff sharing a display name", () => {
+    const row = (id: string, staffId: string | null) => ({
+      id,
+      customerName: "Customer",
+      scheduledAt: "2026-11-28T09:00:00.000Z",
+      status: "cancelled" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Rachel Kim",
+      staffId,
+    });
+    expect(groupReleasedRows([row("r1", "s1"), row("r2", "s2")])).toHaveLength(2);
+    expect(groupReleasedRows([row("r1", "s1"), row("r2", "s1")])).toHaveLength(1);
+    // Rows without an id still group by display name (older callers).
+    expect(groupReleasedRows([row("r1", null), row("r2", null)])).toHaveLength(1);
+  });
+});
+
+describe("released detail remainder uses the uncapped group count", () => {
+  const emptyInput = {
+    hasConflict: false,
+    conflictRows: [],
+    awaitingCount: 0,
+    oldestPendingAt: null,
+    releasedCount: 0,
+    releasedRows: [],
+    waitingCount: 0,
+    waitingRows: [],
+  };
+  const releasedRow = (n: number, hour: number) => ({
+    id: `r${n}`,
+    customerName: `Customer ${n}`,
+    scheduledAt: `2026-11-28T${String(hour).padStart(2, "0")}:00:00.000Z`,
+    status: "cancelled" as const,
+    serviceName: "Consultation",
+    durationMinutes: 30,
+    staffDisplayName: "Staff A",
+    staffId: "s1",
+  });
+
+  it("12 free slots with 10 capped display rows still say 9 more, not 2", () => {
+    // Old math: count - capped groups = 12 - 10 = 2, while the detail
+    // lists 3 groups — implying 5 slots of 12. The remainder is the
+    // free slots beyond the ones listed.
+    const rows = Array.from({ length: 10 }, (_, i) => releasedRow(i + 1, 9 + i));
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        releasedCount: 12,
+        releasedRows: rows,
+        releasedGroupCount: 12,
+      },
+      Date.now(),
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.detail).toContain("and 9 more slots");
+  });
+
+  it("refilled slots are groups but not free slots — the remainder counts free slots only", () => {
+    // 12 distinct cancelled groups, 2 refilled: 10 free slots, 3 listed.
+    const rows = Array.from({ length: 10 }, (_, i) => releasedRow(i + 1, 9 + i));
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        releasedCount: 10,
+        releasedRows: rows,
+        releasedGroupCount: 12,
+      },
+      Date.now(),
+    );
+    expect(items[0]?.detail).toContain("and 7 more slots");
+  });
+
+  it("without the uncapped group count the detail falls back to the count", () => {
+    const rows = [releasedRow(1, 9), releasedRow(2, 10), releasedRow(3, 11)];
+    const items = buildAttentionItems(
+      { ...emptyInput, releasedCount: 4, releasedRows: rows },
+      Date.now(),
+    );
+    expect(items[0]?.detail).toContain("and 1 more slot");
+  });
+});
+
+describe("reminder-failed attention kind", () => {
+  const emptyInput = {
+    hasConflict: false,
+    conflictRows: [],
+    awaitingCount: 0,
+    oldestPendingAt: null,
+    releasedCount: 0,
+    releasedRows: [],
+    waitingCount: 0,
+    waitingRows: [],
+  };
+
+  it("a failed reminder builds one item naming the booking, channel, and error", () => {
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        reminderFailedCount: 1,
+        reminderFailedRows: [
+          {
+            bookingId: "b1",
+            scheduledAt: "2026-11-21T10:00:00.000Z",
+            customerName: "Jordan Ellis",
+            channel: "sms",
+            error: "provider timeout",
+          },
+        ],
+      },
+      Date.now(),
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.kind).toBe("reminder-failed");
+    expect(items[0]?.title).toBe("1 reminder failed to send");
+    expect(items[0]?.detail).toContain("Jordan Ellis");
+    expect(items[0]?.detail).toContain("sms reminder");
+    expect(items[0]?.detail).toContain("provider timeout");
+  });
+
+  it("counts failures beyond the rows shown, and never invents a booking", () => {
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        reminderFailedCount: 3,
+        reminderFailedRows: [
+          {
+            bookingId: "b1",
+            scheduledAt: "2026-11-21T10:00:00.000Z",
+            customerName: "Jordan Ellis",
+            channel: "sms",
+            error: null,
+          },
+        ],
+      },
+      Date.now(),
+    );
+    expect(items[0]?.title).toBe("3 reminders failed to send");
+    expect(items[0]?.detail).toContain("and 2 more failed");
+    const noRows = buildAttentionItems(
+      { ...emptyInput, reminderFailedCount: 2, reminderFailedRows: [] },
+      Date.now(),
+    );
+    expect(noRows).toHaveLength(1);
+    expect(noRows[0]?.kind).toBe("reminder-failed");
+  });
+
+  it("no failed reminders builds no item", () => {
+    expect(buildAttentionItems(emptyInput, Date.now())).toEqual([]);
+  });
+});
+
+describe("deck caps and wire (source pins)", () => {
+  const server = () => read("src/lib/decision-deck.functions.ts");
+
+  it("surfaces truncated on the wire and folds it into partial", () => {
+    const source = server();
+    expect(source).toContain("truncated: boolean;");
+    expect(source).toContain("truncated,");
+    expect(source).toContain("truncated: false,");
+    // The deck object's partial OR-chain ends on the truncated flag.
+    expect(source).toMatch(/partial:\s*[\s\S]{0,500}?truncated,/);
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("truncated");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("reminderFailedCount");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("reminderFailedRows");
+  });
+
+  it("compares the sheet against the exact day count, not the cap", () => {
+    const source = server();
+    expect(source).toContain("appointmentsCount > rows.length");
+    expect(source).toContain("cancelledCount > cancelledRows.length");
+    expect(source).not.toContain("same set the run sheet shows");
+    expect(source).toContain("exact day count; the sheet shows the first 10");
+  });
+
+  it("counts nameless waitlist entries with the Customer booking fallback", () => {
+    const source = server();
+    expect(source).not.toContain("row.customerName.length > 0");
+    expect(source).toContain('"Customer booking"');
   });
 });
