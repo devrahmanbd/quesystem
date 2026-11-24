@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -69,6 +70,7 @@ function Profile() {
     onSuccess: () => {
       toast.success("Profile saved");
       qc.invalidateQueries({ queryKey: ["my-company"] });
+      qc.invalidateQueries({ queryKey: [PERSONA_AUTHORITY_QUERY_KEY] });
     },
     onError: (e: Error) => toast.error(e.message),
   });

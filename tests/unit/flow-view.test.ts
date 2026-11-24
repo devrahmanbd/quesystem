@@ -135,7 +135,7 @@ describe("flow leads", () => {
   it("deriveFlowLead: pending rows in the queue wait even when the recency-windowed count reads 0", () => {
     // Regression (2026-11-23 fix-up): pendingCount only counts pending
     // bookings updated in the last 4h, so Mara/Felix (updated days ago)
-    // read pendingCount 0 while still sitting in the team
+    // read pendingCount 0 while still sitting in the staff member's own
     // queue — the old fall-through called that "calm" and the staff Today
     // claimed the schedule was clear. The queue rows are the proof the
     // work is still waiting.
@@ -804,8 +804,7 @@ describe("staff appointment detail drawer (5.4.0)", () => {
     const component = read("src/components/staff-flow-view.tsx");
     expect(component).toContain("AppointmentDetailDrawer");
     expect(component).toContain('from "@/components/decision-deck"');
-    // Step 3: the staff queue is superseded by the team
-    // schedule lane; selecting a block opens the same shared drawer.
+    // The team calendar opens each selected booking in the shared drawer.
     expect(component).toContain("<TodaySchedule");
     expect(component).toContain("onSelectBlock={openScheduleBlock}");
     expect(component).toContain(

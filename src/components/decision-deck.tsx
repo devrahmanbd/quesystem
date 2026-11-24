@@ -176,7 +176,7 @@ export function DateNav({
         aria-label="Jump to date"
         className="today-date-nav__picker"
         value={viewedDay}
-        onChange={(event) => {
+        onInput={(event) => {
           if (event.currentTarget.value) onSelect(event.currentTarget.value);
         }}
       />
