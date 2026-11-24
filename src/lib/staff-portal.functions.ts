@@ -5,6 +5,36 @@ import { classifyBookingCancellationFailure } from "./booking-cancellation";
 import { assertNoAvailabilityOverlap } from "./staff-availability.functions";
 import { assertTimeRange } from "./time-window";
 
+/**
+ * D1/D2 — server-function registration re-export.
+ *
+ * TanStack Start only registers a createServerFn in the built server
+ * registry when the fn is imported by client-reachable code (a route or
+ * a component). The owner availability fns (staff-availability.functions.ts)
+ * and the time-off fns (staff-time-off.functions.ts) had no such importer:
+ * the availability ids existed only as SSR stubs and the time-off module
+ * was absent from the built output entirely, so live calls returned the
+ * SPA fallback HTML. Until the owner schedule UI (Codex) imports them
+ * directly, they are re-exported here: this module is imported by the
+ * staff route, which pulls both modules into the client graph and
+ * registers all nine fns. Registration is proven by grepping the built
+ * server registry for the fn ids (see backend-workflows-evidence.md) —
+ * do not remove this re-export without re-running that check.
+ */
+export {
+  listStaffAvailabilityForOwner,
+  upsertStaffAvailabilityForOwner,
+  deleteStaffAvailabilityForOwner,
+} from "./staff-availability.functions";
+export {
+  listStaffTimeOff,
+  upsertStaffTimeOff,
+  deleteStaffTimeOff,
+  listMyTimeOff,
+  upsertMyTimeOff,
+  deleteMyTimeOff,
+} from "./staff-time-off.functions";
+
 // Get the staff_members row tied to the signed-in user (any company they're staff at)
 export const getMyStaffProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
