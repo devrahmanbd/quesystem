@@ -131,6 +131,29 @@ export function BusinessHome() {
           </footer>
         </section>
 
+        {canOpen(destinations.analytics) && (
+          <section className="home-traffic-panel">
+            <header className="home-panel-header">
+              <div><h2>Website activity</h2><p>Last 7 days</p></div>
+            </header>
+            <div className="home-panel-body">
+              {views != null ? <p className="home-traffic-total"><strong>{views.toLocaleString()}</strong> recorded page {views === 1 ? "view" : "views"}</p> :
+                <p>{analytics.isPending ? "Checking recorded site activity…" : capped ? "This summary covers only part of the recorded activity." : "Site activity couldn’t be verified."}</p>}
+              {dailyViews.length > 0 && (
+                <ul className="business-home__traffic" aria-label="Recorded page views by UTC date">
+                  {dailyViews.map(point => (
+                    <li key={point.day}>
+                      <time dateTime={point.day}>{point.day.slice(5)}</time>
+                      <span><i aria-hidden="true" style={{ inlineSize: `${point.views / tallest * 100}%` }} /></span>
+                      <strong>{point.views.toLocaleString()}</strong>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <footer className="home-panel-footer">{link(destinations.analytics, "View analytics")}</footer>
+          </section>
+        )}
         <section className="home-panel home-panel--activity" aria-labelledby="home-activity">
           <header className="home-panel-header">
             <h2 id="home-activity">Today’s agenda</h2>
@@ -163,32 +186,6 @@ export function BusinessHome() {
           </div>
 
         </section>
-      </div>
-
-      <div className="home-resources">
-        {canOpen(destinations.analytics) && (
-          <section className="home-traffic-panel">
-            <header className="home-panel-header">
-              <div><h2>Website activity</h2><p>Last 7 days</p></div>
-            </header>
-            <div className="home-panel-body">
-              {views != null ? <p className="home-traffic-total"><strong>{views.toLocaleString()}</strong> recorded page {views === 1 ? "view" : "views"}</p> :
-                <p>{analytics.isPending ? "Checking recorded site activity…" : capped ? "This summary covers only part of the recorded activity." : "Site activity couldn’t be verified."}</p>}
-              {dailyViews.length > 0 && (
-                <ul className="business-home__traffic" aria-label="Recorded page views by UTC date">
-                  {dailyViews.map(point => (
-                    <li key={point.day}>
-                      <time dateTime={point.day}>{point.day.slice(5)}</time>
-                      <span><i aria-hidden="true" style={{ inlineSize: `${point.views / tallest * 100}%` }} /></span>
-                      <strong>{point.views.toLocaleString()}</strong>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-            <footer className="home-panel-footer">{link(destinations.analytics, "View analytics")}</footer>
-          </section>
-        )}
         <section className="home-workspace-panel">
           <header className="home-panel-header">
             <h2>Business tools</h2>
