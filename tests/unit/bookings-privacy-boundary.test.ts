@@ -169,11 +169,16 @@ describe("which client each bookings read uses", () => {
     expect(source).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
   });
 
-  it("listWorkspaceCustomers uses the user client, gated by the queue RPC and staff scoping", () => {
+  it("listWorkspaceCustomers reads bookings through the service-role D7 projection (Phase 01)", () => {
     const source = read("src/lib/customers.functions.ts");
     expect(source).toContain("can_view_booking_queue");
     expect(source).toContain('.eq("staff_id", staffId)');
-    expect(source).not.toContain("supabaseAdmin");
+    // Phase 01 (2026-11-24): the bookings read mirrors listMyBookings —
+    // service-role client, then the D7 mask, never the user client.
+    expect(source).toContain("supabaseAdmin");
+    expect(source).toContain("maskBookingRowsForViewer");
+    expect(source).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)/);
+    expect(source).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
     expect(source).not.toContain("management_token");
   });
 });

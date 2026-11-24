@@ -166,9 +166,9 @@ function unlinkedEnvelope(): StaffFlowEnvelope {
  * exactly what may arrive. D7: the queue is own-only by construction
  * (the query filters staff_id to the viewer), so the customer's name
  * travels with the row; email, phone, notes, and question answers
- * never do.
+ * never do. Exported for unit tests (Phase 01).
  */
-function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | null {
+export function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | null {
   const service = row.service as {
     name?: string | null;
     duration_minutes?: number | null;
