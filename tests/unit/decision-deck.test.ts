@@ -1,5 +1,5 @@
 /**
- * Phase 5.1 static audit — the Decision Deck contract.
+ * Phase 5.1 static audit — the Decision Deck contract (6.1.0, Step 2).
  *
  * Mirrors the Phase 4.1/4.2/4.3 audit pattern: these tests are **build-failing
  * regressions**, not behaviour tests. They read the actual source files and
@@ -7,6 +7,19 @@
  * functions, the deck component, the stylesheet, and TODO.md §5.1 fails the
  * build here. Positive and negative probes are both used — every rule is
  * tested in both directions so a silently relaxed invariant cannot pass.
+ *
+ * Step 2 (6.1.0): the owner Today screen is a run sheet beside a Needs
+ * attention queue — the decision-lead, KPI strip, Tomorrow preview, and
+ * content-operations footer are gone, replaced by day navigation, one
+ * compact day-summary line, and the attention model. The contract keeps
+ * its priorities, momentum helper, refresh band, and wire discipline;
+ * the removed copy/kinds/paths surface is audited as ABSENT.
+ *
+ * 6.1.0 fix-up (F1): selecting a run sheet row opens an appointment detail
+ * drawer over the schedule (plan section 4); the row carries its operation
+ * version so the drawer can offer only version-checked actions. NIT 1: the
+ * day-summary separator moved to ::after on the preceding segment, so a
+ * wrapped line never starts with a dangling separator.
  *
  * The suite intentionally never imports the component tree: React 19 /
  * TanStack Start components are audited by source text and by the pure
@@ -17,33 +30,45 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  DECISION_COPY,
-  DECISION_DECK_ACTION_PATHS,
+  ATTENTION_ACTION_PATHS,
+  ATTENTION_ITEM_KINDS,
   DECISION_DECK_CONTRACT_VERSION,
-  DECISION_KINDS,
   DECISION_PRIORITIES,
   DECISION_PRIORITY_ORDER,
   DECISION_QUERY_KEY,
   DECISION_REFRESH_MAX_INTERVAL_MS,
   DECISION_REFRESH_MIN_INTERVAL_MS,
-  DECISION_TONES,
   DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS,
   DECISION_WIRE_PAYLOAD_FORBIDDEN_FIELDS,
+  DRAWER_TRANSITION_LABELS,
   FORBIDDEN_DECISION_METRICS,
   MOMENTUM_SIGNAL_KINDS,
   RUN_SHEET_MAX_ROWS,
   RUN_SHEET_STATUS_LABELS,
-  WORKLINE_TONES,
-  decisionKindFor,
+  addCompanyDays,
+  buildAttentionItems,
+  buildDaySummary,
+  businessTimezoneSentence,
+  companyDayBoundsForDate,
+  conflictSummary,
+  countDistinctReleasedSlots,
   deriveTopDecision,
+  drawerActionsFor,
+  formatCompanyDay,
+  formatCompanyWhen,
+  groupReleasedRows,
   isMetricNameForbidden,
-  isValidDecisionActionPath,
+  isTodayInCompanyTimezone,
+  isValidAttentionActionPath,
+  isValidDayString,
   momentumFrom,
   nextSafeActionFor,
   sortRunSheetChronologically,
   shortBookingReference,
   validateDecisionInput,
   validateDecisionRefreshConfig,
+  waitlistWindowTouchesDay,
+  waitingDurationLabel,
 } from "@/lib/decision-deck";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -69,13 +94,13 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("DECISION_DECK_CONTRACT_VERSION", () => {
-  it("declares the 5.5.0 version", () => {
-    expect(DECISION_DECK_CONTRACT_VERSION).toBe("5.5.0");
+  it("declares the 6.1.0 version", () => {
+    expect(DECISION_DECK_CONTRACT_VERSION).toBe("6.1.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/decision-deck.ts");
-    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"5\.5\.0"/);
+    expect(source).toMatch(/DECISION_DECK_CONTRACT_VERSION\s*=\s*"6\.1\.0"/);
   });
 
   it("matches the release-readiness registry entry for decisionDeck", () => {
@@ -167,94 +192,383 @@ describe("decision priorities", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 3. Decision kinds — closed set with pinned copy and Workline-governed tones.
+ * 3. Attention model (Step 2) — closed kinds, ordered by urgency, built
+ *    from verified counts and rows only. Replaces the 5.x decision kinds:
+ *    the Today screen no longer picks one lead decision; it queues the
+ *    operational work in urgency order.
  * --------------------------------------------------------------------------- */
 
-describe("decision kinds and copy", () => {
-  it("declares the four kinds (one kind per priority + the empty surface)", () => {
-    expect([...DECISION_KINDS]).toEqual([
-      "confirm-bookings",
-      "resolve-conflict",
-      "calm-with-work",
-      "calm-empty",
+describe("attention model", () => {
+  const emptyInput = {
+    hasConflict: false,
+    conflictRows: [],
+    awaitingCount: 0,
+    oldestPendingAt: null,
+    releasedCount: 0,
+    releasedRows: [],
+    waitingCount: 0,
+    waitingRows: [],
+  };
+
+  it("declares exactly the four attention kinds in urgency order", () => {
+    expect([...ATTENTION_ITEM_KINDS]).toEqual([
+      "capacity-conflict",
+      "awaiting-confirmation",
+      "released-slots",
+      "waitlist-recovery",
     ]);
   });
 
-  it("decisionKindFor maps priorities to governed kinds", () => {
-    expect(decisionKindFor("awaiting-confirmation", { isEmpty: false, hasUpcoming: false })).toBe(
-      "confirm-bookings",
-    );
-    expect(decisionKindFor("capacity-conflict", { isEmpty: false, hasUpcoming: false })).toBe(
-      "resolve-conflict",
-    );
-    expect(decisionKindFor("calm", { isEmpty: false, hasUpcoming: true })).toBe("calm-with-work");
-    expect(decisionKindFor("calm", { isEmpty: true, hasUpcoming: false })).toBe("calm-empty");
+  it("an empty day builds no items", () => {
+    expect(buildAttentionItems(emptyInput, Date.now())).toEqual([]);
   });
 
-  it("every kind carries exactly one sanctioned next action", () => {
-    for (const kind of DECISION_KINDS) {
-      const entry = DECISION_COPY[kind];
-      expect(entry.title.trim().length).toBeGreaterThan(0);
-      expect(entry.why.trim().length).toBeGreaterThan(0);
-      expect(entry.nextActionLabel.trim().length).toBeGreaterThan(0);
-      expect(isValidDecisionActionPath(entry.nextActionPath)).toBe(true);
-    }
-  });
-
-  it("tones are the closed Workline palette — never a raw hex", () => {
-    // Decision tones carry the same four tones as the Workline signature;
-    // each set is ordered for its own use, so only the members are pinned.
-    expect([...DECISION_TONES].sort()).toEqual([...WORKLINE_TONES].sort());
-    const css = read("src/styles.css");
-    // Scope the probe to the decision block only — everything up to the
-    // momentum line. Later blocks (counters, pulse metrics) legitimately
-    // carry legacy hex and must not leak into this phase's audit.
-    const cssSnippet = css.slice(
-      css.indexOf(".workspace-decision {"),
-      css.indexOf(".workspace-deck__momentum {"),
+  it("orders conflict before awaiting before released before waitlist", () => {
+    const conflictRow = {
+      id: "c1",
+      customerName: "Priya Nair",
+      scheduledAt: "2026-11-21T12:00:00.000Z",
+      status: "confirmed" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Staff A",
+    };
+    const releasedRow = {
+      ...conflictRow,
+      id: "r1",
+      customerName: "Jordan Ellis",
+      scheduledAt: "2026-11-21T10:00:00.000Z",
+      status: "cancelled" as const,
+    };
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        hasConflict: true,
+        conflictRows: [conflictRow, { ...conflictRow, id: "c2" }],
+        awaitingCount: 2,
+        oldestPendingAt: "2026-11-20T10:00:00.000Z",
+        releasedCount: 1,
+        releasedRows: [releasedRow],
+        waitingCount: 1,
+        waitingRows: [
+          {
+            id: "w1",
+            customerName: "E2E Waiter Five",
+            preferredFrom: "2026-11-20T13:30:00.000Z",
+            preferredTo: "2026-11-20T14:30:00.000Z",
+          },
+        ],
+      },
+      Date.parse("2026-11-21T09:00:00.000Z"),
     );
-    expect(cssSnippet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    expect(cssSnippet).toMatch(/var\(--ws-/);
+    expect(items.map((item) => item.kind)).toEqual([
+      "capacity-conflict",
+      "awaiting-confirmation",
+      "released-slots",
+      "waitlist-recovery",
+    ]);
   });
 
-  it("negative probe: the conflict tone must never render as the calm tone", () => {
-    expect(DECISION_COPY["resolve-conflict"].tone).not.toBe(DECISION_COPY["calm-with-work"].tone);
+  it("every item explains what happened and offers one useful next action", () => {
+    const items = buildAttentionItems(
+      { ...emptyInput, awaitingCount: 2, oldestPendingAt: "2026-11-20T10:00:00.000Z" },
+      Date.parse("2026-11-21T09:00:00.000Z"),
+    );
+    expect(items).toHaveLength(1);
+    const [item] = items;
+    expect(item.title.trim().length).toBeGreaterThan(0);
+    expect(item.detail.trim().length).toBeGreaterThan(0);
+    expect(item.actionLabel.trim().length).toBeGreaterThan(0);
+    expect(isValidAttentionActionPath(item.actionPath)).toBe(true);
+  });
+
+  it("a conflict item names the overlap through the governed summary", () => {
+    const row = {
+      id: "c1",
+      customerName: "Priya Nair",
+      scheduledAt: "2026-11-21T12:00:00.000Z",
+      status: "confirmed" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Staff A",
+    };
+    // The summary names staff + service + time ("Staff A — Consultation
+    // 1:00 PM overlaps Consultation 1:00 PM" in the test zone), never a
+    // customer name — the overlap is a scheduling fact, not a contact list.
+    // Times render in the viewer's zone, so the test pins structure only.
+    const summary = conflictSummary([row, { ...row, id: "c2", customerName: "Sam Okafor" }]);
+    expect(summary).toContain("Staff A");
+    expect(summary).toContain("Consultation");
+    expect(summary).toContain("overlaps");
+    expect(conflictSummary([])).toBeNull();
+    expect(conflictSummary([row])).toBeNull();
+  });
+
+  it("a company timezone renders attention times company-local 24-hour (D2)", () => {
+    const row = {
+      id: "c1",
+      customerName: "Priya Nair",
+      scheduledAt: "2026-11-21T12:00:00.000Z",
+      status: "confirmed" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Staff A",
+    };
+    // UTC: the same instant the legacy form would render viewer-local 12-hour
+    // ("12:00 PM" in a UTC runner, "7:00 AM" in Toronto) is "12:00" for every
+    // viewer. America/Toronto proves the zone itself is honoured, not just
+    // the 24-hour clock: 12:00Z is 07:00 EST in November.
+    expect(conflictSummary([row, { ...row, id: "c2" }], "UTC")).toContain("12:00");
+    expect(conflictSummary([row, { ...row, id: "c2" }], "America/Toronto")).toContain("07:00");
+    expect(conflictSummary([row, { ...row, id: "c2" }])).not.toContain("12:00 overlaps");
+  });
+
+  it("released + waitlist details use the company clock when given", () => {
+    const releasedRow = {
+      id: "r1",
+      customerName: "Jordan Ellis",
+      scheduledAt: "2026-11-21T10:00:00.000Z",
+      status: "cancelled" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Staff A",
+    };
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        releasedCount: 1,
+        releasedRows: [releasedRow],
+        waitingCount: 1,
+        waitingRows: [
+          {
+            id: "w1",
+            customerName: "E2E Waiter Five",
+            preferredFrom: "2026-11-20T13:30:00.000Z",
+            preferredTo: "2026-11-20T14:30:00.000Z",
+          },
+        ],
+        companyTimezone: "UTC",
+      },
+      Date.parse("2026-11-21T09:00:00.000Z"),
+    );
+    const released = items.find((item) => item.kind === "released-slots");
+    expect(released?.detail).toContain("10:00");
+    const waitlist = items.find((item) => item.kind === "waitlist-recovery");
+    expect(waitlist?.detail).toContain("Nov 20, 13:30 – 14:30");
+  });
+
+  it("businessTimezoneSentence names the zone once, plainly", () => {
+    expect(businessTimezoneSentence("UTC")).toBe(
+      "All times are shown in the business's local time (UTC).",
+    );
+    expect(businessTimezoneSentence("America/Toronto")).toBe(
+      "All times are shown in the business's local time (America/Toronto).",
+    );
+    expect(businessTimezoneSentence(null)).toBeNull();
+    expect(businessTimezoneSentence("")).toBeNull();
+    expect(businessTimezoneSentence("Not/AZone")).toBeNull();
+  });
+
+  it("waitingDurationLabel measures the wait in hours, then days", () => {
+    expect(
+      waitingDurationLabel("2026-11-20T10:00:00.000Z", Date.parse("2026-11-20T11:30:00.000Z")),
+    ).toBe("1 hour");
+    expect(
+      waitingDurationLabel("2026-11-18T10:00:00.000Z", Date.parse("2026-11-21T09:00:00.000Z")),
+    ).toBe("2 days");
+    expect(waitingDurationLabel("2026-11-20T10:00:00.000Z", Date.parse("2026-11-20T10:30:00.000Z"))).toBe(
+      "less than an hour",
+    );
+    expect(waitingDurationLabel(null, Date.now())).toBeNull();
+  });
+
+describe("released slot counting — distinct slots, not cancelled rows", () => {
+  const slot = (overrides: {
+    scheduledAt: string;
+    durationMinutes?: number | null;
+    staffKey?: string | null;
+  }) => ({
+    scheduledAt: overrides.scheduledAt,
+    durationMinutes: overrides.durationMinutes ?? 30,
+    staffKey: overrides.staffKey ?? "staff-a",
+  });
+
+  it("counts one slot for four cancellations of the same slot", () => {
+    const cancelled = [
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+    ];
+    expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
+  });
+
+  it("counts two slots for the Nov 27 shape (09:00 x3, 09:30 x1)", () => {
+    const cancelled = [
+      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+      slot({ scheduledAt: "2026-11-27T09:30:00.000Z" }),
+    ];
+    expect(countDistinctReleasedSlots(cancelled, [])).toBe(2);
+  });
+
+  it("does not count a slot a live booking already refilled", () => {
+    const cancelled = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
+    const live = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
+    expect(countDistinctReleasedSlots(cancelled, live)).toBe(0);
+    expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
+  });
+
+  it("groups cancelled rows by staff, start, and duration", () => {
+    const rows = [
+      {
+        id: "r1",
+        customerName: "Olivia Martin",
+        scheduledAt: "2026-11-28T09:00:00.000Z",
+        status: "cancelled" as const,
+        serviceName: "Consultation",
+        durationMinutes: 30,
+        staffDisplayName: "Rachel Kim",
+      },
+      {
+        id: "r2",
+        customerName: "Sophia Turner",
+        scheduledAt: "2026-11-28T09:00:00.000Z",
+        status: "cancelled" as const,
+        serviceName: "Consultation",
+        durationMinutes: 30,
+        staffDisplayName: "Rachel Kim",
+      },
+      {
+        id: "r3",
+        customerName: "Ethan Wright",
+        scheduledAt: "2026-11-28T09:30:00.000Z",
+        status: "cancelled" as const,
+        serviceName: "Consultation",
+        durationMinutes: 30,
+        staffDisplayName: "Rachel Kim",
+      },
+    ];
+    const groups = groupReleasedRows(rows);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]?.rows).toHaveLength(2);
+    expect(groups[1]?.rows).toHaveLength(1);
+  });
+
+  it("states a grouped release as one slot with its cancellation count", () => {
+    const rows = [1, 2, 3, 4].map((n) => ({
+      id: `r${n}`,
+      customerName: `Customer ${n}`,
+      scheduledAt: "2026-11-28T09:00:00.000Z",
+      status: "cancelled" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Rachel Kim",
+    }));
+    const items = buildAttentionItems(
+      { ...emptyInput, releasedCount: 1, releasedRows: rows },
+      Date.now(),
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.kind).toBe("released-slots");
+    expect(items[0]?.title).toBe("1 slot released");
+    expect(items[0]?.detail).toContain("4 cancellations");
+    expect(items[0]?.detail).toContain("open again");
+  });
+});
+
+  it("a released slot never invents a waitlist offer — the offer is automatic", () => {
+    // The released item names what happened (who cancelled, slot open
+    // again). The automatic offer is stated on the WAITLIST item: freed
+    // slots are offered automatically and held 15 minutes, so the owner is
+    // never left wondering whether an offer went out — and there is no
+    // owner "Offer to waitlist" button because no such action exists.
+    const releasedRow = {
+      id: "r1",
+      customerName: "Jordan Ellis",
+      scheduledAt: "2026-11-21T10:00:00.000Z",
+      status: "cancelled" as const,
+      serviceName: "Consultation",
+      durationMinutes: 30,
+      staffDisplayName: "Staff A",
+    };
+    const items = buildAttentionItems(
+      {
+        ...emptyInput,
+        releasedCount: 1,
+        releasedRows: [releasedRow],
+        waitingCount: 1,
+        waitingRows: [
+          {
+            id: "w1",
+            customerName: "E2E Waiter Five",
+            preferredFrom: "2026-11-20T13:30:00.000Z",
+            preferredTo: "2026-11-20T14:30:00.000Z",
+          },
+        ],
+      },
+      Date.now(),
+    );
+    expect(items).toHaveLength(2);
+    const [released, waitlist] = items;
+    expect(released.kind).toBe("released-slots");
+    expect(released.detail).toContain("cancelled");
+    expect(released.detail).toContain("open again");
+    expect(waitlist.kind).toBe("waitlist-recovery");
+    expect(waitlist.detail).toContain("automatically");
+    expect(waitlist.detail).toContain("15 minutes");
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain("Offer to waitlist");
+  });
+
+  it("no payment-exception item exists — bookings carries no payment status", () => {
+    // codeOnly: the component docstring documents the absence in prose;
+    // the rendered code paths must carry no such item.
+    const component = codeOnly(read("src/components/decision-deck.tsx"));
+    expect(component).not.toContain("payment-exception");
+    expect(component).not.toContain("payment exception");
+    expect([...ATTENTION_ITEM_KINDS]).not.toContain("payment-exception");
+  });
+
+  it("negative probe: the audit must not pass with a fifth invented kind", () => {
+    expect(() => {
+      expect([...ATTENTION_ITEM_KINDS]).toContain("revenue-anomaly");
+    }).toThrow();
   });
 });
 
 /* ---------------------------------------------------------------------------
- * 4. Sanctioned routes — closed set, no invented destinations.
+ * 4. Sanctioned routes (Step 2) — the attention queue links only to the
+ *    bookings page and the calendar. No invented destinations.
  * --------------------------------------------------------------------------- */
 
 describe("sanctioned routes", () => {
-  it("declares exactly the three governed destinations", () => {
-    expect([...DECISION_DECK_ACTION_PATHS]).toEqual([
-      "/dashboard/bookings",
-      "/dashboard/calendar",
-      "/dashboard/services",
-    ]);
+  it("declares exactly the two governed destinations", () => {
+    expect([...ATTENTION_ACTION_PATHS]).toEqual(["/dashboard/bookings", "/dashboard/calendar"]);
   });
 
   it("rejects anything outside the closed set", () => {
-    expect(isValidDecisionActionPath("/dashboard/bookings")).toBe(true);
-    expect(isValidDecisionActionPath("/admin/ledger")).toBe(false);
-    expect(isValidDecisionActionPath("https://phishing.example")).toBe(false);
+    expect(isValidAttentionActionPath("/dashboard/bookings")).toBe(true);
+    expect(isValidAttentionActionPath("/dashboard/calendar")).toBe(true);
+    expect(isValidAttentionActionPath("/dashboard/services")).toBe(false);
+    expect(isValidAttentionActionPath("/dashboard/content")).toBe(false);
+    expect(isValidAttentionActionPath("/admin/ledger")).toBe(false);
+    expect(isValidAttentionActionPath("https://phishing.example")).toBe(false);
   });
 
-  it("the deck component renders its actions through the contract map", () => {
+  it("the deck component renders its attention actions through the contract model", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("DECISION_COPY");
-    expect(component).toContain("nextActionPath");
+    expect(component).toContain("buildAttentionItems");
+    expect(component).toContain("actionPath");
   });
 
   it("every rendered action link lands on a route file", () => {
     const routeFor = (path: string): string =>
       path === "/dashboard/bookings"
         ? "src/routes/_authenticated/dashboard.bookings.tsx"
-        : path === "/dashboard/calendar"
-          ? "src/routes/_authenticated/dashboard.calendar.tsx"
-          : "src/routes/_authenticated/dashboard.services.tsx";
-    for (const path of DECISION_DECK_ACTION_PATHS) {
+        : "src/routes/_authenticated/dashboard.calendar.tsx";
+    for (const path of ATTENTION_ACTION_PATHS) {
       expect(() => read(routeFor(path))).not.toThrow();
     }
   });
@@ -336,13 +650,15 @@ describe("run sheet", () => {
     expect(RUN_SHEET_STATUS_LABELS.completed).toBe("Completed");
   });
 
-  it("the server run-sheet query is day-scoped to the company day, not from now−1h", () => {
+  it("the server run-sheet query is day-scoped to the viewed company day, not from now−1h", () => {
     // Regression: the run sheet selected from now−1h onward, so this
     // morning's bookings vanished once the hour passed while tomorrow's
     // bookings showed under today's heading. Today is one calendar day in
-    // the company timezone (companyDayBounds); past rows render as done.
+    // the company timezone (companyDayBoundsForDate); past rows render as
+    // done. Step 2: the viewed day comes from the day parameter, so the
+    // server resolves the bounds for that date, never a rolling window.
     const server = read("src/lib/decision-deck.functions.ts");
-    expect(server).toContain("companyDayBounds");
+    expect(server).toContain("companyDayBoundsForDate");
     expect(server).toContain("day.startIso");
     expect(server).toContain("day.endIso");
     expect(server).not.toContain("Date.now() - 60 * 60 * 1000");
@@ -392,6 +708,156 @@ describe("run sheet", () => {
     expect(wire.slice(wire.indexOf("runSheet"))).toContain("customer_name");
   });
 });
+
+/* ---------------------------------------------------------------------------
+ * 6a. Fix-up 6.1.0 — appointment detail drawer (F1) + summary separator (NIT 1).
+ * --------------------------------------------------------------------------- */
+
+describe("appointment detail drawer (6.1.0)", () => {
+  const baseDrawerRow = {
+    id: "b1",
+    customerName: "Priya Nair",
+    scheduledAt: "2026-11-28T09:00:00.000Z",
+    status: "pending" as const,
+    serviceName: "Consultation",
+    durationMinutes: 30,
+    staffDisplayName: "Staff A",
+    operationVersion: 1,
+  };
+
+  it("a pending row offers confirm plus the reason-required cancel when permitted", () => {
+    expect(drawerActionsFor(baseDrawerRow, true)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+      { kind: "cancel", label: "Cancel booking" },
+    ]);
+  });
+
+  it("a pending row offers confirm only when the operator may not cancel", () => {
+    expect(drawerActionsFor(baseDrawerRow, false)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+    ]);
+  });
+
+  it("a confirmed row offers complete and no-show plus cancel when permitted", () => {
+    expect(
+      drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, true),
+    ).toEqual([
+      { kind: "transition", to: "completed", label: "Mark completed" },
+      { kind: "transition", to: "no_show", label: "Mark no show" },
+      { kind: "cancel", label: "Cancel booking" },
+    ]);
+  });
+
+  it("a confirmed row offers complete and no-show only when the operator may not cancel", () => {
+    expect(
+      drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, false),
+    ).toEqual([
+      { kind: "transition", to: "completed", label: "Mark completed" },
+      { kind: "transition", to: "no_show", label: "Mark no show" },
+    ]);
+  });
+
+  it("settled rows offer nothing \u2014 there is no governed transition out of them", () => {
+    for (const status of ["completed", "cancelled", "no_show"] as const) {
+      expect(drawerActionsFor({ ...baseDrawerRow, status }, true)).toEqual([]);
+    }
+  });
+
+  it("a row without an operation version offers nothing \u2014 fail closed, never a guessed version", () => {
+    expect(
+      drawerActionsFor({ ...baseDrawerRow, operationVersion: null }, true),
+    ).toEqual([]);
+    expect(
+      drawerActionsFor(
+        { ...baseDrawerRow, status: "confirmed", operationVersion: null },
+        true,
+      ),
+    ).toEqual([]);
+  });
+
+  it("pins the drawer transition labels", () => {
+    expect(DRAWER_TRANSITION_LABELS.confirmed).toBe("Confirm booking");
+    expect(DRAWER_TRANSITION_LABELS.completed).toBe("Mark completed");
+    expect(DRAWER_TRANSITION_LABELS.no_show).toBe("Mark no show");
+    expect(DRAWER_TRANSITION_LABELS.pending).toBeNull();
+    expect(DRAWER_TRANSITION_LABELS.cancelled).toBeNull();
+  });
+
+  it("the server selects the operation version for every run-sheet row shape", () => {
+    const server = read("src/lib/decision-deck.functions.ts");
+    // Run sheet + cancelled rows share one select form; the conflict probe
+    // carries staff_id instead of status.
+    expect(
+      (server.match(/status, operation_version, service:services/g) ?? []).length,
+    ).toBe(2);
+    expect(server).toContain("staff_id, operation_version, service:services");
+    // Each of the three shaping sites maps it onto the row.
+    expect((server.match(/operationVersion:/g) ?? []).length).toBe(3);
+  });
+
+  it("the local visual fixture rows carry an operation version", () => {
+    const fixture = read("src/lib/local-visual-dashboard-fixture.ts");
+    expect((fixture.match(/operationVersion: 1/g) ?? []).length).toBe(3);
+  });
+
+  it("selecting a schedule block opens the detail drawer over the schedule", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("AppointmentDetailDrawer");
+    // Step 3: the run-sheet list is superseded by the time-based schedule;
+    // selecting a block (or a Workline event) opens the same drawer.
+    expect(component).toContain("<TodaySchedule");
+    expect(component).toContain("onSelectBlock={openScheduleBlock}");
+    expect(component).toContain("row={selectedRow}");
+    // The drawer is a Radix Sheet over the schedule, not a navigation.
+    expect(component).toContain('from "@/components/ui/sheet"');
+    expect(component).toContain("<SheetContent");
+    expect(component).toContain("SheetClose");
+  });
+
+  it("Review booking is a real button opening the same drawer, not decorative text", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain(
+      '<span className="workspace-run-sheet-row__action">',
+    );
+    expect(component).toContain('className="workspace-run-sheet-row__action"');
+    expect(component).toContain("{!isDone && safeAction !== null && (");
+    // The button stops propagation so the row handler does not fire twice.
+    expect(component).toContain("event.stopPropagation();");
+  });
+
+  it("the drawer wires the real operator commands and refreshes the deck after one", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("transitionBookingForOperator");
+    expect(component).toContain("cancelBookingForAuthorizedOperator");
+    expect(component).toContain("drawerActionsFor(row, canCancel)");
+    expect(component).toContain(
+      "invalidateQueries({ queryKey: [DECISION_QUERY_KEY] })",
+    );
+  });
+
+  it("cancelling from the drawer requires a reason, as on the bookings page", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("Cancel this appointment?");
+    expect(component).toContain('id="drawer-cancellation-reason"');
+    expect(component).toContain("!cancelReason.trim()");
+    expect(component).toContain(
+      "It does not notify the customer, change a calendar, or trigger a",
+    );
+  });
+
+  it("the day-summary separator trails the preceding segment, never leading a wrapped line", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    expect(css).toContain(
+      ".today-summary-line__segment:not(:last-child)::after",
+    );
+    expect(css).not.toContain("+ .today-summary-line__segment::before");
+    // The old comment claimed the ::before separator could never dangle;
+    // the fix-up corrects that claim where it was written.
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain("so it can never dangle at a line break");
+  });
+});
+
 
 /* ---------------------------------------------------------------------------
  * 6b. Follow-up-2 — name-carrying rows, done as a state, no freshness pill.
@@ -510,9 +976,23 @@ describe("content-free wire", () => {
     // conflict banner names the bookings it flags, so both ride the wire.
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("companyTimezone");
     expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("conflictRows");
-    // Follow-up-3: the Tomorrow KPI counts tomorrow's company day, so
-    // the count rides the wire beside the upcoming count.
-    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowCount");
+    // Step 2: the viewed day, the day-scoped summary counts, the released
+    // rows, and the waiting waitlist rows ride the wire; the Tomorrow KPI
+    // and its rows are gone with the KPI strip.
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("companySlug");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("viewedDay");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("isToday");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("appointmentsCount");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("releasedCount");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("cancelledRows");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("waitingCount");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("waitingRows");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("oldestPendingAt");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("hasAnyBookings");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).not.toContain("tomorrowCount");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).not.toContain("tomorrowRows");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).not.toContain("tomorrowFailed");
+    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).not.toContain("upcomingCount");
     // Follow-up-2: the customer NAME rides the run-sheet rows (owner
     // surface), so it is no longer forbidden; email, phone, notes, and
     // question answers stay forbidden.
@@ -626,8 +1106,9 @@ describe("cross-file wiring", () => {
     expect(route).toContain("DecisionDeck");
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain("DECISION_QUERY_KEY");
-    // The deck owns one query, registered under the governed key.
-    expect(component).toContain("queryKey: [DECISION_QUERY_KEY]");
+    // The deck owns one query, registered under the governed key and the
+    // selected day — navigating days refetches under a distinct key.
+    expect(component).toContain("queryKey: [DECISION_QUERY_KEY, selectedDay");
   });
 
   it("the deck component observes its own failures through the health contract", () => {
@@ -687,14 +1168,14 @@ describe("source-of-truth release evidence", () => {
     const document = read("docs/decision-deck-source-of-truth.md");
     expect(document).toContain("Recovery Plan Phase 5.1");
     expect(document).toContain(`DECISION_DECK_CONTRACT_VERSION = \"${DECISION_DECK_CONTRACT_VERSION}\"`);
-    expect(document).toContain("one operational decision");
+    expect(document).toContain("run sheet + attention queue");
     expect(document).toContain("name-carrying run sheet");
   });
 
   it("documents every closed priority and sanctioned destination", () => {
     const document = read("docs/decision-deck-source-of-truth.md");
     for (const priority of DECISION_PRIORITIES) expect(document).toContain(`\`${priority}\``);
-    for (const path of DECISION_DECK_ACTION_PATHS) expect(document).toContain(`\`${path}\``);
+    for (const path of ATTENTION_ACTION_PATHS) expect(document).toContain(`\`${path}\``);
     expect(document).toContain("unanswered customer inquiries");
     expect(document).toContain("payment exceptions");
   });
@@ -712,27 +1193,135 @@ describe("source-of-truth release evidence", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 13. Tomorrow KPI — the company day after today, counted like Upcoming.
+ * 13. Step 2 — day navigation. The Tomorrow KPI is gone; the viewed day is
+ *    a parameter, resolved server-side in the company timezone.
  * --------------------------------------------------------------------------- */
 
-describe("tomorrow KPI (follow-up-3)", () => {
-  it("rides the wire as a governed count", () => {
-    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowCount");
+describe("day navigation (step 2)", () => {
+  it("validates day strings strictly — YYYY-MM-DD, real calendar dates only", () => {
+    expect(isValidDayString("2026-11-21")).toBe(true);
+    expect(isValidDayString("2026-02-29")).toBe(false);
+    expect(isValidDayString("2024-02-29")).toBe(true);
+    expect(isValidDayString("2026-13-01")).toBe(false);
+    expect(isValidDayString("2026-11-32")).toBe(false);
+    expect(isValidDayString("2026-11-2")).toBe(false);
+    expect(isValidDayString("2026/11/21")).toBe(false);
+    expect(isValidDayString("")).toBe(false);
+    expect(isValidDayString("2026-11-21T00:00:00Z")).toBe(false);
   });
 
-  it("is computed server-side from the next company day, not a rolling window", () => {
-    const server = codeOnly(read("src/lib/decision-deck.functions.ts"));
-    expect(server).toContain("companytomorrowbounds");
-    expect(server).toContain("tomorrowcount");
-    expect(server).toContain("tomorrow.startiso");
-    expect(server).toContain("tomorrow.endiso");
+  it("companyDayBoundsForDate resolves the viewed day in the company timezone", () => {
+    // UTC company: the day is the UTC calendar day.
+    const utc = companyDayBoundsForDate("UTC", "2026-11-21");
+    expect(utc.startIso).toBe("2026-11-21T00:00:00.000Z");
+    expect(utc.endIso).toBe("2026-11-22T00:00:00.000Z");
+    // America/Toronto in November is UTC-5: the company day starts at 05:00Z.
+    const toronto = companyDayBoundsForDate("America/Toronto", "2026-11-21");
+    expect(toronto.startIso).toBe("2026-11-21T05:00:00.000Z");
+    expect(toronto.endIso).toBe("2026-11-22T05:00:00.000Z");
+    // Invalid inputs fall back to the current company day, never throw.
+    const fallback = companyDayBoundsForDate("UTC", "not-a-day");
+    expect(fallback.timezone).toBe("UTC");
+    expect(Date.parse(fallback.startIso)).toBeLessThan(Date.parse(fallback.endIso));
   });
 
-  it("renders as a Tomorrow tile in the Today KPI strip", () => {
-    const component = codeOnly(read("src/components/decision-deck.tsx"));
-    expect(component).toContain("tomorrowcount");
-    expect(component).toContain('ws-kpi-tile__label">tomorrow');
-    expect(component).toContain("ws-kpi-strip--four");
+  it("addCompanyDays steps whole calendar days across month boundaries", () => {
+    expect(addCompanyDays("2026-11-21", 1)).toBe("2026-11-22");
+    expect(addCompanyDays("2026-11-21", -1)).toBe("2026-11-20");
+    expect(addCompanyDays("2026-10-31", 1)).toBe("2026-11-01");
+    expect(addCompanyDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addCompanyDays("2024-02-28", 1)).toBe("2024-02-29");
+  });
+
+  it("isTodayInCompanyTimezone compares in the company timezone, not the viewer's", () => {
+    // 2026-11-21T02:00Z is still Nov 20 in Toronto (UTC-5). The third
+    // argument is a Date — the helper falls back to "now" for anything else.
+    expect(
+      isTodayInCompanyTimezone(
+        "America/Toronto",
+        "2026-11-20",
+        new Date("2026-11-21T02:00:00.000Z"),
+      ),
+    ).toBe(true);
+    expect(
+      isTodayInCompanyTimezone(
+        "America/Toronto",
+        "2026-11-21",
+        new Date("2026-11-21T02:00:00.000Z"),
+      ),
+    ).toBe(false);
+    expect(
+      isTodayInCompanyTimezone("UTC", "2026-11-21", new Date("2026-11-21T12:00:00.000Z")),
+    ).toBe(true);
+  });
+
+  it("formatCompanyDay renders the viewed day for the header", () => {
+    expect(formatCompanyDay("UTC", "2026-11-21")).toBe("Saturday, November 21, 2026");
+    expect(formatCompanyDay("UTC", "2026-11-22")).toBe("Sunday, November 22, 2026");
+  });
+
+  it("formatCompanyWhen renders the appointment in the company clock (D2)", () => {
+    // Mara Haddad, Nov 28 14:00 UTC: the schedule axis reads 14:00, so
+    // the drawer must read the same 24-hour wall time — not a viewer-local 3:00 PM.
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "UTC")).toEqual({
+      day: "Saturday, November 28",
+      time: "14:00",
+      timezone: "UTC",
+    });
+    // A named zone shifts the wall time; the returned zone names itself.
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").time).toBe("20:00");
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").timezone).toBe(
+      "Asia/Dhaka",
+    );
+    // Unknown zone falls back to UTC, never to the viewer's zone.
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Not/AZone").timezone).toBe("UTC");
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", null).timezone).toBe("UTC");
+    // Unparseable input renders as dashes, never throws mid-drawer.
+    expect(formatCompanyWhen("not-a-date", "UTC")).toEqual({
+      day: "—",
+      time: "—",
+      timezone: "UTC",
+    });
+  });
+
+  it("the drawer renders company-local times without a technical zone label (D2 revised)", () => {
+    // D2 still holds for the clock itself: drawer times are company-local
+    // (formatCompanyWhen, companyTimezone). The zone code is no longer
+    // printed — times are the business's local time, stated in natural
+    // language, never as a "Times in UTC" annotation.
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("formatCompanyWhen");
+    expect(component).toContain("companyTimezone");
+    expect(component).not.toContain("Times in");
+    expect(component).not.toContain("whenTimezone");
+  });
+
+  it("the server accepts the day parameter and resolves the viewed day", () => {
+    const server = read("src/lib/decision-deck.functions.ts");
+    expect(server).toContain("CompanyLocalDateSchema");
+    expect(server).toContain("companyDayBoundsForDate");
+    expect(server).toContain("viewedDay");
+    expect(server).toContain("isToday");
+    // The next-confirmed shortcut applies to today only; other days query
+    // from now so the empty-day line can name the next booking. The ternary
+    // spans two lines in source, so the pin is the assignment head.
+    expect(server).toContain("const nextTodayRow = isToday");
+  });
+
+  it("the deck component renders date navigation and the single primary action", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain('aria-label="Previous day"');
+    expect(component).toContain('aria-label="Next day"');
+    expect(component).toContain("addCompanyDays(viewedDay, -1)");
+    expect(component).toContain("addCompanyDays(viewedDay, 1)");
+    expect(component).toContain("formatCompanyDay");
+    // The "Today" button returns from another day; it never renders while
+    // already viewing today.
+    expect(component).toContain("!isToday && (");
+    expect(component).toContain('<h1>{deck && !deck.isToday ? "Day schedule" : "Today"}</h1>');
+    expect(component).toContain("New booking");
+    expect(component).toContain('to="/u/$slug/book"');
+    expect(component).toContain('data-cluster-member="primary-action"');
   });
 
   it("groups the calendar by the company day, never the viewer's local day", () => {
@@ -746,48 +1335,133 @@ describe("tomorrow KPI (follow-up-3)", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 14. Follow-up-5 — Today hierarchy: one primary surface (the schedule).
+ * 14. Step 2 — Today composition: one header, one summary line, schedule
+ *    beside the attention queue. The KPI strip, decision lead, breakdowns,
+ *    daily actions, Tomorrow preview, and content-operations footer are
+ *    gone — audited as absent, not merely unrendered.
  * --------------------------------------------------------------------------- */
 
-describe("follow-up-5 today hierarchy", () => {
-  it("the KPI strip is an unboxed at-a-glance line that still renders all four numbers", () => {
+describe("step 2 today composition", () => {
+  it("renders no KPI strip, decision lead, breakdowns, daily actions, or Tomorrow preview", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("ws-kpi-strip--plain");
-    expect(component).toContain("ws-kpi-strip--four");
-    for (const label of ["Upcoming", "Tomorrow", "Awaiting confirmation", "Next confirmed"]) {
-      expect(component).toContain(`ws-kpi-tile__label">${label}`);
+    expect(component).not.toContain("TodayKpiStrip");
+    expect(component).not.toContain("ws-kpi-strip");
+    expect(component).not.toContain("DecisionLead");
+    expect(component).not.toContain("workspace-decision--calm");
+    expect(component).not.toContain("workspace-decision--alert");
+    expect(component).not.toContain("TodayBreakdowns");
+    expect(component).not.toContain("panel.entries.length > 1");
+    expect(component).not.toContain("DailyActions");
+    expect(component).not.toContain("TomorrowPreview");
+    expect(component).not.toContain("workspace-tomorrow-preview");
+    expect(component).not.toContain("DECISION_COPY");
+    expect(component).not.toContain("decisionKindFor");
+    expect(component).not.toContain("leadCopy");
+  });
+
+  it("renders no content-operations footer — Today exposes no CMS surface", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).not.toContain("ContentOperationsEntry");
+    expect(component).not.toContain("workspace-content-entry");
+    expect(component).not.toContain("Open content");
+    expect(component).not.toContain("/dashboard/content");
+    // The wire carries no content field to render, so nothing can be invented.
+    for (const field of DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS) {
+      expect(field).not.toMatch(/content|post|page|form/i);
     }
+  });
+
+  it("the summary line is one compact line of real day-scoped counts", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("today-summary-line");
+    expect(component).toContain("buildDaySummary");
+    expect(component).toContain("today-summary-line__count");
+    // Every segment links to the bookings page, where all three sets are
+    // visible through the status filter — no dead counts.
+    const segments = buildDaySummary({ appointmentsCount: 6, awaitingCount: 2, releasedCount: 4 });
+    expect(segments).toHaveLength(3);
+    expect(segments.map((segment) => segment.count)).toEqual([6, 2, 4]);
+    expect(segments.map((segment) => segment.label)).toEqual([
+      "appointments",
+      "awaiting confirmation",
+      "open opportunities",
+    ]);
+    for (const segment of segments) {
+      expect(segment.actionPath).toBe("/dashboard/bookings");
+    }
+    // Zero counts render as 0, never hidden and never approximated.
+    expect(
+      buildDaySummary({ appointmentsCount: 0, awaitingCount: 0, releasedCount: 0 }).map(
+        (segment) => segment.count,
+      ),
+    ).toEqual([0, 0, 0]);
+  });
+
+  it("the summary line lays out as flex items with a pseudo-element separator", () => {
     const css = read("src/styles/dashboard-fixes.css");
-    const start = css.indexOf(".ws-kpi-strip--plain {");
+    const start = css.indexOf(".que-workspace .today-summary-line {");
     expect(start).toBeGreaterThan(-1);
     const rule = css.slice(start, css.indexOf("}", start));
-    expect(rule).toContain("background: transparent");
-    expect(rule).toContain("border: 0");
+    expect(rule).toContain("display: flex");
+    expect(rule).toContain("flex-wrap: wrap");
+    expect(rule).toContain("column-gap: 0.75rem");
+    // 6.1.0 (NIT 1): the separator is ::after on the preceding segment,
+    // so it travels with the segment it follows and can never open a
+    // wrapped line. The old ::before on the following segment dangled.
+    const sepStart = css.indexOf(
+      ".que-workspace .today-summary-line__segment:not(:last-child)::after {",
+    );
+    expect(sepStart).toBeGreaterThan(-1);
+    const sepRule = css.slice(sepStart, css.indexOf("}", sepStart));
+    expect(sepRule).toContain('content: "·"');
+    expect(sepRule).toContain("margin-left: 0.75rem");
+    expect(sepRule).not.toContain("margin-right");
+    // No literal separator in the component: the separator lives in CSS only.
+    const component = read("src/components/decision-deck.tsx");
+    const summaryStart = component.indexOf("today-summary-line");
+    const summaryBlock = component.slice(summaryStart, summaryStart + 1200);
+    expect(summaryBlock).not.toContain('" · "');
   });
 
-  it("the calm lead is a slim inline row with no button; its action moves to the schedule header", () => {
+  it("keeps Workline available inside a disclosure beside the schedule controls", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("workspace-decision--calm");
-    expect(component).toContain("workspace-decision__title");
-    expect(component).toContain("headerAction={");
-    expect(component).toContain("leadCopy.nextActionLabel");
-    // The sanctioned destination still comes from the contract map, never
-    // an invented route.
-    expect(component).toContain("isValidDecisionActionPath(leadCopy.nextActionPath)");
+    expect(component).toContain('<details className="daybook-workline">');
+    expect(component).toContain("<TodaySchedule");
+    expect(component).toContain("<Workline");
   });
 
-  it("attention leads keep an alert row with a quiet secondary action", () => {
-    const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("workspace-decision--alert");
-    expect(component).toContain("workspace-button--secondary");
+  it("the empty-day next booking and the grouped status line read as complete, fitting copy (D3/D5)", () => {
+    const schedule = read("src/components/today-schedule.tsx");
+    // D3: the pending status is a second sentence, never a dangling fragment.
+    expect(schedule).toContain("It still needs confirmation.");
+    expect(schedule).not.toContain("· needs confirmation");
+    // D5: the grouped status line leads with the count and the service —
+    // "Released" is already the block name — so the service name fits the
+    // 177px lane at 1024px instead of truncating.
+    expect(schedule).toContain("`${groupCount} cancellations · ${block.serviceName");
+    expect(schedule).not.toContain("Released · ${groupCount} cancellations");
   });
 
-  it("breakdown panels render only with more than one distinct entry", () => {
-    // A single category at 100% communicates nothing: with seed data both
-    // panels disappear, and they return when real data has variety.
+  it("the attention queue renders with a quiet empty state, never a banner", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("panel.entries.length > 1");
-    expect(component).toContain("if (panels.length === 0) return null;");
+    expect(component).toContain("NeedsAttention");
+    expect(component).toContain("Needs attention");
+    expect(component).toContain("Nothing needs attention right now.");
+    expect(component).toContain("buildAttentionItems");
+    // The queue is a section with its own heading, beside the schedule.
+    expect(component).toContain('aria-labelledby="needs-attention-title"');
+  });
+
+  it("the empty day distinguishes a new business from an empty Tuesday", () => {
+    const component = read("src/components/decision-deck.tsx");
+    expect(component).toContain("No bookings yet");
+    expect(component).toContain("Set up services");
+    expect(component).toContain("No work scheduled yet");
+    expect(component).toContain("The day is open.");
+    // The new-business state links to services setup; the empty day names
+    // the next confirmed booking instead of a blank schedule.
+    expect(component).toContain('to="/dashboard/services"');
+    expect(component).toContain("Next confirmed:");
   });
 
   it("run-sheet rows lead with time and name in ink, meta in ink-2", () => {
@@ -800,8 +1474,9 @@ describe("follow-up-5 today hierarchy", () => {
     const timeStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__time {");
     expect(timeStart).toBeGreaterThan(-1);
     const timeRule = css.slice(timeStart, css.indexOf("}", timeStart));
-    expect(timeRule).toContain("font-size: 1.125rem");
-    expect(timeRule).toContain("color: var(--ds-ink)");
+    expect(timeRule).toContain("font-size: 0.875rem");
+    expect(timeRule).toContain("font-weight: 500");
+    expect(timeRule).toContain("color: var(--que-ink)");
     // The schedule title never breaks mid-word on narrow screens: the
     // header-actions span wraps internally instead.
     expect(css).toContain(
@@ -814,103 +1489,26 @@ describe("follow-up-5 today hierarchy", () => {
     expect(headRule).toContain("white-space: nowrap");
   });
 
-  it("content operations are one footer sentence with no section and no invented counts", () => {
-    const component = read("src/components/decision-deck.tsx");
-    // Follow-up-6: the two-column flex row read as a mini-section, so the
-    // sentence and the link now flow as one footer sentence. No heading,
-    // no section wrapper, no eyebrow.
-    expect(component).toContain("workspace-content-entry__text");
-    expect(component).not.toContain("workspace-content-entry__eyebrow");
-    expect(component).not.toContain("content-operations-title");
-    expect(component).not.toContain('aria-label="Content operations"');
-    expect(component).not.toContain('<section className="workspace-content-entry"');
-    expect(component).toContain('<p className="workspace-content-entry">');
-    // The link is inline in the same sentence, not a separate column.
-    expect(component).toContain('{" — "}');
-    expect(component).toContain("Open content");
-    // The deck payload carries no content data to render: no post/page/form
-    // counts, no latest item — adding one would be a new data contract, so
-    // the entry stays navigation-only and nothing is invented.
-    for (const field of DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS) {
-      expect(field).not.toMatch(/content|post|page|form/i);
-    }
-    // The footer sentence is anchored by a hairline, not a flex row.
-    const css = read("src/styles/dashboard-fixes.css");
-    const entryStart = css.lastIndexOf(".que-workspace .workspace-content-entry {");
-    expect(entryStart).toBeGreaterThan(-1);
-    const entryRule = css.slice(entryStart, css.indexOf("}", entryStart));
-    expect(entryRule).toContain("border-top: 1px solid var(--ds-line)");
-    expect(entryRule).not.toContain("display: flex");
-  });
 });
 
 /* ---------------------------------------------------------------------------
- * 15. Follow-up-5 iteration 2 — meta order, Tomorrow preview, header wrap,
- *     KPI presence, calm relabel.
+ * 15. Follow-up-5 iteration 2 — meta order and header wrap (kept). The
+ *    calm action, Tomorrow rows/preview, and KPI values are gone with the
+ *    decision lead, Tomorrow preview, and KPI strip (see §14).
  * --------------------------------------------------------------------------- */
 
 describe("follow-up-5 iteration 2", () => {
-  it("the calm action reads 'Open the calendar' on the same calendar route", () => {
-    expect(DECISION_COPY["calm-with-work"].nextActionLabel).toBe("Open the calendar");
-    expect(DECISION_COPY["calm-with-work"].nextActionPath).toBe("/dashboard/calendar");
-    // The label changed; the destination did not — the governed copy path
-    // still lands on the calendar route.
-    expect(DECISION_DECK_ACTION_PATHS).toContain("/dashboard/calendar");
-  });
-
-  it("tomorrow rows ride the wire in the run-sheet shape, governed like the count", () => {
-    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowRows");
-    expect(DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("tomorrowFailed");
-    const server = read("src/lib/decision-deck.functions.ts");
-    expect(server).toContain("tomorrowRows: DecisionRunSheetRow[]");
-    const block = server.slice(server.indexOf("5b. Tomorrow sheet"));
-    expect(block).toContain("tomorrow.startIso");
-    expect(block).toContain("tomorrow.endIso");
-    // Same active statuses as the run sheet and the Tomorrow count —
-    // cancelled bookings can never appear in the preview.
-    expect(block).toContain("DECISION_ACTIVE_STATUSES");
-    expect(block).toContain("customer_name");
-    expect(block).toContain("service:services(name, duration_minutes)");
-    expect(block).toContain("staff:staff_members(display_name)");
-    expect(block).toContain("sortRunSheetChronologically");
-  });
-
-  it("the Tomorrow preview renders below the schedule, only after resolution", () => {
-    const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("TomorrowPreview");
-    expect(component).toContain("workspace-tomorrow-preview");
-    expect(component).toContain("rows={deck.tomorrowRows");
-    expect(component).toContain("Nothing booked tomorrow");
-    expect(component).toContain("Tomorrow couldn&apos;t load");
-    // Unboxed: no white-card class on the preview section, and the section
-    // is gated on resolution like the run sheet — never during loading.
-    expect(component).not.toContain("workspace-tomorrow-preview workspace-panel");
-    const renderIdx = component.indexOf("<TomorrowPreview");
-    expect(renderIdx).toBeGreaterThan(-1);
-    expect(component.slice(0, renderIdx)).toContain("!isLoading");
-  });
-
-  it("KPI values are 24px (1.5rem) in the unboxed strip, desktop and mobile", () => {
-    const css = read("src/styles/dashboard-fixes.css");
-    const start = css.indexOf(".ws-kpi-strip--plain .ws-kpi-tile__value {");
-    expect(start).toBeGreaterThan(-1);
-    const rule = css.slice(start, css.indexOf("}", start));
-    expect(rule).toContain("font-size: 1.5rem");
-    const mobile = css.slice(css.indexOf("@media (max-width: 640px)", start));
-    expect(mobile).toContain("font-size: 1.5rem");
-  });
-
   it("the meta is 14px ink-2 with the ref in its own muted span, and past rows stay legible", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const metaStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__meta {");
     expect(metaStart).toBeGreaterThan(-1);
     const metaRule = css.slice(metaStart, css.indexOf("}", metaStart));
     expect(metaRule).toContain("font-size: 0.875rem");
-    expect(metaRule).toContain("color: var(--ds-ink-2)");
+    expect(metaRule).toContain("color: var(--que-ink-muted)");
     const refStart = css.indexOf(".que-workspace .workspace-run-sheet-row__ref {");
     expect(refStart).toBeGreaterThan(-1);
     const refRule = css.slice(refStart, css.indexOf("}", refStart));
-    expect(refRule).toContain("color: var(--ds-muted)");
+    expect(refRule).toContain("color: var(--que-ink-muted)");
     // The v1 faintness was the base layer's past-row opacity (0.62), not
     // the meta colour: the fixes layer lifts it to 0.8.
     const pastStart = css.lastIndexOf(
@@ -980,13 +1578,13 @@ describe("follow-up-6 schedule rows", () => {
     expect(bookings).toContain("booking.id.slice(0, 8)");
   });
 
-  it("the run-sheet hover is the neutral --ds-soft wash, not a live tint", () => {
+  it("the run-sheet hover is the neutral --que-surface-muted wash, not a live tint", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const start = css.indexOf(".que-workspace .workspace-run-sheet-row:hover {");
     expect(start).toBeGreaterThan(-1);
     const rule = css.slice(start, css.indexOf("}", start));
-    expect(rule).toContain("background: var(--ds-soft)");
-    expect(rule).not.toContain("--ws-live-soft");
+    expect(rule).toContain("background: var(--que-surface-muted)");
+    expect(rule).not.toContain("--que-live-soft");
   });
 
   it("the meta is flex items with a gap and no literal separator between items", () => {
@@ -1009,5 +1607,85 @@ describe("follow-up-6 schedule rows", () => {
     expect(rule).toContain("display: flex");
     expect(rule).toContain("flex-wrap: wrap");
     expect(rule).toContain("column-gap: 0.5rem");
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * 17. Workspace Design contract — canonical tokens + mono data type.
+ *    The --ds-/--ws- token layers are retired: Today renders on the
+ *    --que-* contract tokens directly (no remap under the Today roots).
+ *    Times, refs, counters, and summary counts render in JetBrains Mono.
+ * --------------------------------------------------------------------------- */
+
+describe("step 2 contract tokens and mono", () => {
+  it("retires the --ds-/--ws- token layers: no such references remain in fixes.css", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).not.toMatch(/--ds-[a-z0-9-]+/);
+    expect(code).not.toMatch(/--ws-[a-z0-9-]+/);
+    expect(code).not.toMatch(/--sig-[a-z0-9-]+/);
+    // No Today-scoped remap block remains.
+    expect(css).not.toContain(".que-workspace .workspace-deck-root,");
+    expect(css).not.toContain("Step 2 — Today scope");
+  });
+
+  it("renders times, refs, counters, and summary counts in JetBrains Mono", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const timeSel = css.indexOf(
+      ".que-workspace .workspace-deck-root .workspace-run-sheet-row__time,",
+    );
+    expect(timeSel).toBeGreaterThan(-1);
+    const rule = css.slice(timeSel, css.indexOf("}", timeSel));
+    expect(rule).toContain("font-family: var(--que-font-mono)");
+    expect(rule).toContain(".workspace-run-sheet-row__ref");
+    expect(rule).toContain(".workspace-counter");
+    expect(rule).toContain(".today-summary-line__count");
+    // The mono rule must not disturb the probed base rules: the
+    // last time rule keeps its pinned size and colour (mono 14/500 ink).
+    const timeStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row__time {");
+    const timeRule = css.slice(timeStart, css.indexOf("}", timeStart));
+    expect(timeRule).toContain("font-size: 0.875rem");
+    expect(timeRule).toContain("font-weight: 500");
+    expect(timeRule).toContain("color: var(--que-ink)");
+  });
+
+  it("the Today mono rule introduces no new hex colour", () => {
+    // The hex-approved-colours audit allows the legacy set only; the mono
+    // rule must be pure var() references, never a new literal.
+    const css = read("src/styles/dashboard-fixes.css");
+    const timeSel = css.indexOf(
+      ".que-workspace .workspace-deck-root .workspace-run-sheet-row__time,",
+    );
+    expect(timeSel).toBeGreaterThan(-1);
+    const rule = css.slice(timeSel, css.indexOf("}", timeSel));
+    expect(rule).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+
+  it("the Today scope never references the old dashboard palette literals", () => {
+    const css = read("src/styles/dashboard-fixes.css");
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(code).not.toContain("#f8f8f6");
+    expect(code).not.toContain("#3e63dd");
+    expect(code).not.toContain("#17171a");
+  });
+
+  it("waitlistWindowTouchesDay keeps the recovery item day-scoped", () => {
+    // The third argument is the viewed day's bounds object, not a date
+    // string — the server passes the same `day` bounds every other
+    // day-scoped read uses.
+    const nov20 = companyDayBoundsForDate("UTC", "2026-11-20");
+    const nov21 = companyDayBoundsForDate("UTC", "2026-11-21");
+    expect(
+      waitlistWindowTouchesDay("2026-11-20T13:30:00.000Z", "2026-11-20T14:30:00.000Z", nov20),
+    ).toBe(true);
+    expect(
+      waitlistWindowTouchesDay("2026-11-20T13:30:00.000Z", "2026-11-20T14:30:00.000Z", nov21),
+    ).toBe(false);
+    // A window spanning midnight touches both days.
+    expect(
+      waitlistWindowTouchesDay("2026-11-20T23:00:00.000Z", "2026-11-21T01:00:00.000Z", nov21),
+    ).toBe(true);
+    // A missing preferred start means the waiter waits for any slot.
+    expect(waitlistWindowTouchesDay(null, null, nov21)).toBe(true);
   });
 });

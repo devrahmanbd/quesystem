@@ -130,6 +130,21 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     sensitive: false,
   },
   /**
+   * Step 3 Today schedule doorway: the owner and staff schedule feeds. A
+   * composite read that fans out into bookings, staff, services,
+   * availability, overrides, time off, waitlist, and reminder failures,
+   * plus one authority call per (eligible service, staff) pair — more
+   * expensive than the decision read, so it gets its own bucket rather
+   * than borrowing the deck allowance. Not sensitive — the payload
+   * carries no contact data.
+   */
+  "workspace.schedule": {
+    bucket: "workspace.schedule",
+    limit: 10,
+    windowSec: 60,
+    sensitive: false,
+  },
+  /**
    * Booking operations visibility is an aggregate-only, read-only surface.
    * It fans out across three bounded sources, so it has an isolated allowance
    * rather than borrowing the booking queue or owner-home buckets.

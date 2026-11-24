@@ -63,6 +63,20 @@
  *      only on routes declared in `FLOW_VIEW_ACTION_PATHS`; anything else
  *      fails the audit.
  *
+ *   9. Selecting a queue row — or the next-appointment card — opens the
+ *      appointment detail in the shared drawer over the schedule (plan
+ *      section 4), never by navigating away. The drawer is the same
+ *      `AppointmentDetailDrawer` the owner run sheet uses, and it offers
+ *      only the actions `drawerActionsFor` derives: the operator
+ *      transitions the backend permits for the staff role
+ *      (`bookings.edit`: pending -> confirmed; confirmed -> completed /
+ *      no_show) plus the reason-required operator cancel, gated on
+ *      `bookings.cancel` — which the staff role does not hold by default,
+ *      so staff see no cancel action unless a company-scoped custom-role
+ *      grant gives it to them. Every queue row carries its operation
+ *      version, so actions are version-checked; a row without a version
+ *      opens detail with no actions, never a guessed one.
+ *
  * @module src/lib/flow-view
  */
 
@@ -142,6 +156,13 @@ export interface DeriveFlowLeadInput {
    * work at all. An empty schedule cannot "wait" for anything.
    */
   isEmpty: boolean;
+  /**
+   * Pending rows already sitting in the staff member's own queue
+   * (bounded, chronological). The recency-windowed pendingCount reads 0
+   * for pending work created days ago — the queue rows themselves are
+   * the proof the work is still waiting, so they count here too.
+   */
+  pendingQueueCount?: number;
 }
 
 /**
@@ -158,11 +179,14 @@ export function deriveFlowLead(input: DeriveFlowLeadInput): FlowLead {
   const pending = Number.isFinite(safe.pendingCount)
     ? Math.max(0, Math.floor(safe.pendingCount as number))
     : 0;
+  const pendingQueue = Number.isFinite(safe.pendingQueueCount)
+    ? Math.max(0, Math.floor(safe.pendingQueueCount as number))
+    : 0;
   const isEmpty = safe.isEmpty === true;
 
   if (upcoming > 0) return "next-appointment";
   if (isEmpty) return "calm";
-  if (pending > 0) return "queue-wait";
+  if (pending > 0 || pendingQueue > 0) return "queue-wait";
   return "calm";
 }
 
@@ -319,7 +343,7 @@ export const FLOW_LEAD_COPY: Record<FlowLead, FlowLeadEntry> = {
   calm: {
     lead: "calm",
     title: "Your schedule is clear",
-    why: "No upcoming work and no pending items — the day is genuinely open.",
+    why: "Nothing scheduled today — the day is genuinely open.",
     nextActionLabel: "Browse services",
     nextActionPath: "/dashboard/services",
     tone: "blue",
@@ -344,7 +368,19 @@ export interface FlowQueueRow {
    */
   customerLabel: string;
   scheduledAt: string;
-  status: "pending" | "confirmed";
+  // The queue derivation only ever produces pending / confirmed rows, but
+  // the wider union carries schedule blocks (finished, released, no-show)
+  // to the shared detail drawer with their real status — a released block
+  // must never be re-labelled confirmed to fit the queue type.
+  status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
+  /**
+   * The booking's optimistic-concurrency version (bookings.operation_version)
+   * — the value the operator transition and cancellation commands must send
+   * back. Null only when the server could not read it; a row without a
+   * version renders no action in the detail drawer (fail closed), never a
+   * guessed one.
+   */
+  operationVersion: number | null;
   serviceName: string | null;
   /** Duration in minutes; null when the service row is absent. */
   durationMinutes: number | null;
@@ -353,6 +389,9 @@ export interface FlowQueueRow {
 export const FLOW_QUEUE_STATUS_LABELS: Record<FlowQueueRow["status"], string> = {
   pending: "Pending",
   confirmed: "Confirmed",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  no_show: "No show",
 } as const;
 
 /**
@@ -382,6 +421,39 @@ export function nextSafeActionFor(row: FlowQueueRow): string {
  * component must never slice a wire it was already handed unbounded data
  * for.
  */
+/**
+ * The clock for a staff queue/NEXT time: company-local 24-hour when the
+ * zone is known, viewer-local 24-hour otherwise — never 12-hour, never a
+ * different clock from the schedule axis beside it (D2). An invalid zone
+ * falls back to the viewer-local 24-hour form; an unparseable instant
+ * renders as "" rather than throwing mid-row.
+ */
+export function formatAppointmentTime(iso: string, companyTimezone?: string | null): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const tz =
+    typeof companyTimezone === "string" && companyTimezone.trim().length > 0
+      ? companyTimezone.trim()
+      : null;
+  if (tz) {
+    try {
+      return date.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: tz,
+      });
+    } catch {
+      // Invalid zone falls back to the viewer-local 24-hour form below.
+    }
+  }
+  return date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+}
+
 export function boundedFlowQueue(rows: FlowQueueRow[]): FlowQueueRow[] {
   return sortFlowQueueChronologically(rows).slice(0, FLOW_QUEUE_MAX_ROWS);
 }

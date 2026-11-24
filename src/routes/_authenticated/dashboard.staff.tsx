@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Save, Trash2 } from "@/components/icons";
+import { QueIconTrigger } from "@/components/icon";
 import { ChevronDown, Search, X } from "../../components/icons";
 import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
@@ -155,23 +156,27 @@ function Staff() {
       <header className="workspace-staff__header">
         <div>
           <p className="workspace-eyebrow">Team directory</p>
-          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--ws-ink)]">
+          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--que-ink)]">
             Staff{" "}
-            <span className="font-mono text-base font-semibold text-[var(--ws-muted)]">
+            <span className="font-mono text-base font-semibold text-[var(--que-ink-muted)]">
               {filteredRows.length}
             </span>
           </h1>
           <p>Manage the people customers can book with and their workspace access.</p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsCreating((current) => !current)}
-          aria-expanded={isCreating}
-          className="workspace-button workspace-button--primary"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />{" "}
-          {isCreating ? "Close editor" : "Add staff"}
-        </button>
+        {/* Icon + colour refresh (2026-11-23): hovering or pressing the
+            button animates its plus. */}
+        <QueIconTrigger animateOnHover animateOnTap>
+          <button
+            type="button"
+            onClick={() => setIsCreating((current) => !current)}
+            aria-expanded={isCreating}
+            className="workspace-button workspace-button--primary"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />{" "}
+            {isCreating ? "Close editor" : "Add staff"}
+          </button>
+        </QueIconTrigger>
       </header>
       <section className="workspace-staff-controls" aria-label="Find staff">
         <label className="workspace-booking-search">

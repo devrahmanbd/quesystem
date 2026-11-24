@@ -48,6 +48,13 @@ type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathna
   variant: "desktop" | "mobile";
 };
 
+/**
+ * Daily-work navigation only. Staged capabilities (Communications, QUE
+ * Agent, MCP) are NOT daily navigation and never render here — they are
+ * discoverable through the command palette (by name only, no internal
+ * marker) and through the surfaces that own them. The rail
+ * shows the working destinations and nothing else.
+ */
 function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteListProps) {
   return (
     <nav
@@ -65,6 +72,7 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
             aria-label={details.label}
             data-group={group.toLowerCase()}
           >
+            <p className="workspace-sidebar-v2__group-label" aria-hidden="true">{details.label}</p>
             <div className="workspace-sidebar-v2__routes">
               {groupLinks.map((link) => {
                 const Icon = link.icon;
@@ -82,7 +90,7 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                     onClick={onRouteChange}
                   >
                     <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
-                      <Icon className="h-4 w-4" strokeWidth={1.9} />
+                      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                     </span>
                     <span>{link.label}</span>
                   </Link>
@@ -183,8 +191,15 @@ export function WorkspaceSidebarV2({
             <p className="workspace-sidebar-v2__workspace-mode">{modeLabel}</p>
           </div>
         </a>
-        <RouteList groups={groups} links={links} pathname={pathname} variant="desktop" />
-        <div className="workspace-sidebar-v2__footer">{utility}</div>
+        <RouteList
+          groups={groups}
+          links={links}
+          pathname={pathname}
+          variant="desktop"
+        />
+        <div className="workspace-sidebar-v2__footer">
+          {utility}
+        </div>
       </aside>
 
       <Sheet open={navigationOpen} onOpenChange={onNavigationOpenChange}>
