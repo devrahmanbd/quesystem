@@ -48,6 +48,11 @@ import {
   type WorkspaceWorklineSignature,
   deriveWorklineSignature,
 } from "@/lib/workline-signature";
+import {
+  companyDayBoundsForDate,
+  companyLocalDateString,
+  findOverlappingCandidates,
+} from "@/lib/decision-deck";
 
 /** Exact booking-status union — duplicated on purpose so the wire types and
  * the view types can never silently drift apart in either direction. */
@@ -75,9 +80,13 @@ export const NEXT_NOW_WINDOW_MS = NEXT_NOW_WINDOW_MS_SERVER;
 
 /**
  * Phase 4.2 — sliding window around now within which overlapping confirmed
- * slots count as a capacity conflict. Two confirmed bookings inside this
- * window are a schedule collision the operator should not have to notice
- * themselves.
+ * slots counted as a capacity conflict. RETIRED as a definition: two
+ * 30-minute slots an hour apart are not a conflict, and the workline now
+ * derives conflict from genuine same-staff window intersection
+ * (findOverlappingCandidates over the day-bounded confirmed set, the same
+ * helper as the owner deck). The export is kept only because the
+ * workline-signature audit pins its presence in this module; nothing
+ * reads it for a decision anymore.
  */
 export const OVERLAP_WINDOW_MS = 2 * 60 * 60 * 1000;
 
@@ -234,7 +243,7 @@ export const getOwnerWorkspacePulse = createServerFn({ method: "GET" })
     const company = await resilientQuery(meta, startedAt, async () => {
       const { data, error } = await context.supabase
         .from("companies")
-        .select("id, name, slug, tagline")
+        .select("id, name, slug, tagline, timezone")
         .eq("owner_id", context.userId)
         .maybeSingle();
       if (error) throw error;
@@ -242,7 +251,17 @@ export const getOwnerWorkspacePulse = createServerFn({ method: "GET" })
     });
     if (!company) return null;
 
-    const now = new Date().toISOString();
+    // Day-scoped to the company's today (the same day the owner deck
+    // renders): a company-wide pending count would contradict the deck's
+    // day-scoped awaiting count if the two were ever rendered together.
+    const companyTimezone =
+      typeof (company as { timezone?: unknown }).timezone === "string"
+        ? ((company as { timezone: string }).timezone as string)
+        : null;
+    const day = companyDayBoundsForDate(
+      companyTimezone,
+      companyLocalDateString(companyTimezone, new Date()),
+    );
     const fetchAll = () =>
       Promise.all([
         context.supabase
@@ -251,7 +270,8 @@ export const getOwnerWorkspacePulse = createServerFn({ method: "GET" })
             "id, customer_name, scheduled_at, status, service:services(name, duration_minutes), staff:staff_members(display_name)",
           )
           .eq("company_id", company.id)
-          .gte("scheduled_at", now)
+          .gte("scheduled_at", day.startIso)
+          .lt("scheduled_at", day.endIso)
           .in("status", ACTIVE_BOOKING_STATUSES)
           .order("scheduled_at", { ascending: true })
           .limit(6),
@@ -260,19 +280,24 @@ export const getOwnerWorkspacePulse = createServerFn({ method: "GET" })
           .select("id, customer_name, scheduled_at, status")
           .eq("company_id", company.id)
           .eq("status", "pending")
+          .gte("scheduled_at", day.startIso)
+          .lt("scheduled_at", day.endIso)
           .order("scheduled_at", { ascending: true })
           .limit(3),
         context.supabase
           .from("bookings")
           .select("id", { count: "exact", head: true })
           .eq("company_id", company.id)
-          .gte("scheduled_at", now)
+          .gte("scheduled_at", day.startIso)
+          .lt("scheduled_at", day.endIso)
           .in("status", ACTIVE_BOOKING_STATUSES),
         context.supabase
           .from("bookings")
           .select("id", { count: "exact", head: true })
           .eq("company_id", company.id)
-          .eq("status", "pending"),
+          .eq("status", "pending")
+          .gte("scheduled_at", day.startIso)
+          .lt("scheduled_at", day.endIso),
       ]);
 
     type OwnerResults = [
@@ -399,7 +424,7 @@ export const getStaffWorkspacePulse = createServerFn({ method: "GET" })
     const staff = await resilientQuery(meta, startedAt, async () => {
       const { data, error } = await context.supabase
         .from("staff_members")
-        .select("id, display_name, title, company:companies(id, name, slug)")
+        .select("id, display_name, title, company:companies(id, name, slug, timezone)")
         .eq("user_id", context.userId)
         .maybeSingle();
       if (error) throw error;
@@ -407,29 +432,48 @@ export const getStaffWorkspacePulse = createServerFn({ method: "GET" })
     });
     if (!staff) return null;
 
-    const from = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    // Privacy boundary (migration 20261124000000): raw bookings SELECT is
+    // granted only to super admins and company owners, so a staff caller
+    // reads nothing through the user client. The bookings reads below go
+    // through the service-role client instead, each still scoped to the
+    // verified viewer staff_id — the same pattern as the flow view.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Day-scoped to the company's today (the same day the staff flow view
+    // renders), not a rolling hour window: the queue count is the viewed
+    // day's own active bookings. The head-count query carries no
+    // `.single()` — a head query returns zero rows, so `.single()` raised
+    // on every call and forced partial + queueCount 0.
+    const staffCompany = staff.company as { timezone?: string | null } | null;
+    const companyTimezone =
+      typeof staffCompany?.timezone === "string" ? staffCompany.timezone : null;
+    const day = companyDayBoundsForDate(
+      companyTimezone,
+      companyLocalDateString(companyTimezone, new Date()),
+    );
     let results: Array<unknown>;
     let partial = false;
     try {
       results = await resilientQuery(meta, startedAt, () =>
         Promise.all([
-          context.supabase
+          supabaseAdmin
             .from("bookings")
             .select(
               "id, customer_name, scheduled_at, status, service:services(name, duration_minutes)",
             )
             .eq("staff_id", staff.id)
-            .gte("scheduled_at", from)
+            .gte("scheduled_at", day.startIso)
+            .lt("scheduled_at", day.endIso)
             .in("status", ACTIVE_BOOKING_STATUSES)
             .order("scheduled_at", { ascending: true })
             .limit(8),
-          context.supabase
+          supabaseAdmin
             .from("bookings")
             .select("id", { count: "exact", head: true })
             .eq("staff_id", staff.id)
-            .gte("scheduled_at", from)
-            .in("status", ACTIVE_BOOKING_STATUSES)
-            .single<{ count: number }>(),
+            .gte("scheduled_at", day.startIso)
+            .lt("scheduled_at", day.endIso)
+            .in("status", ACTIVE_BOOKING_STATUSES),
         ]),
       );
     } catch (raw) {
@@ -497,7 +541,7 @@ export const getStaffWorkspacePulse = createServerFn({ method: "GET" })
 /* ------------------------------------------------------------------ */
 
 export interface WorkspaceWorkline {
-  role: "manager" | "staff";
+  role: "owner" | "staff";
   next: {
     id: string;
     scheduled_at: string;
@@ -534,12 +578,12 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
 
     const now = new Date().toISOString();
 
-    let ownedCompany: { id: string } | null | undefined;
+    let ownedCompany: { id: string; timezone?: string | null } | null | undefined;
     try {
       ownedCompany = await resilientQuery(meta, startedAt, async () => {
         const { data, error } = await context.supabase
           .from("companies")
-          .select("id")
+          .select("id, timezone")
           .eq("owner_id", context.userId)
           .maybeSingle();
         if (error) throw error;
@@ -549,16 +593,19 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
       ownedCompany = undefined;
     }
 
-    // Manager path.
+    // Owner path.
     if (ownedCompany) {
       let next: WorkspaceWorkline["next"] = null;
       let queueCount = 0;
       let partial = false;
       // Phase 4.2: at-risk signals. `pendingOverdue` counts pending bookings
       // that crossed the human-review window (coral — a person missed their
-      // window); `capacityConflict` detects overlapping confirmed slots
-      // (amber/attention — the schedule itself is in conflict). Both are head
-      // counts scoped to the owner's company, no contact detail anywhere.
+      // window); `capacityConflict` detects genuinely overlapping confirmed
+      // slots on the viewed company day (amber/attention — the schedule
+      // itself is in conflict), derived with the same helper as the owner
+      // deck. Both are head counts scoped to the owner's company, no
+      // contact detail anywhere. All day-scoped counts use the company's
+      // today so the strip and the deck agree about which day is on screen.
       let pendingOverdue = 0;
       let capacityConflict = false;
       const pendingOverdueBoundary = new Date(Date.now() - PENDING_AT_RISK_MS).toISOString();
@@ -567,6 +614,12 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
       // duration_minutes projection, still a single-row query, still no
       // customer content.
       const pendingOverdueWindowMs = PENDING_AT_RISK_MS;
+      const ownerTimezone =
+        typeof ownedCompany.timezone === "string" ? ownedCompany.timezone : null;
+      const day = companyDayBoundsForDate(
+        ownerTimezone,
+        companyLocalDateString(ownerTimezone, new Date()),
+      );
       try {
         const [nextResult, pendingResult, overdueResult, conflictResult] = await resilientQuery(
           meta,
@@ -586,20 +639,26 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
                 .eq("company_id", ownedCompany.id)
-                .eq("status", "pending"),
+                .eq("status", "pending")
+                .gte("scheduled_at", day.startIso)
+                .lt("scheduled_at", day.endIso),
               context.supabase
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
                 .eq("company_id", ownedCompany.id)
                 .eq("status", "pending")
+                .gte("scheduled_at", day.startIso)
+                .lt("scheduled_at", day.endIso)
                 .lte("updated_at", pendingOverdueBoundary),
               context.supabase
                 .from("bookings")
-                .select("id", { count: "exact", head: true })
+                .select("id, scheduled_at, staff_id, service:services(duration_minutes)")
                 .eq("company_id", ownedCompany.id)
                 .eq("status", "confirmed")
-                .gte("scheduled_at", new Date(Date.now() - OVERLAP_WINDOW_MS).toISOString())
-                .limit(2),
+                .gte("scheduled_at", day.startIso)
+                .lt("scheduled_at", day.endIso)
+                .order("scheduled_at", { ascending: true })
+                .limit(50),
             ]),
         );
         if (!nextResult.error) next = nextResult.data ?? null;
@@ -608,8 +667,27 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
         else partial = true;
         if (!overdueResult.error) pendingOverdue = overdueResult.count ?? 0;
         else partial = true;
-        if (!conflictResult.error && (conflictResult.count ?? 0) > 1) capacityConflict = true;
-        else if (conflictResult.error) partial = true;
+        if (!conflictResult.error) {
+          // Genuine overlap only: same staff, intersecting windows — the
+          // rolling-window count this replaces flagged two 30-minute slots
+          // an hour apart as a conflict. A single row can never overlap
+          // itself, so the conflict test is involved.length > 1.
+          const candidates = (Array.isArray(conflictResult.data) ? conflictResult.data : []).map(
+            (row: Record<string, unknown>) => {
+              const service = row.service as { duration_minutes?: number | null } | null;
+              return {
+                id: String(row.id ?? ""),
+                scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
+                durationMinutes:
+                  typeof service?.duration_minutes === "number"
+                    ? (service.duration_minutes as number)
+                    : null,
+                staffKey: typeof row.staff_id === "string" ? row.staff_id : null,
+              };
+            },
+          );
+          capacityConflict = findOverlappingCandidates(candidates).length > 1;
+        } else if (conflictResult.error) partial = true;
       } catch {
         // All sub-queries failed after retries: declare the workline
         // unavailable explicitly so the shell shows the degraded state
@@ -666,7 +744,7 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
       });
 
       return {
-        role: "manager" as const,
+        role: "owner" as const,
         next,
         queueCount,
         queueLabel: "pending confirmation",
@@ -674,7 +752,7 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
         partial,
         fetchedAt: new Date().toISOString(),
         workline: {
-          role: "manager" as const,
+          role: "owner" as const,
           now: signature.now,
           next: signature.next,
           atRisk: signature.atRisk,
@@ -686,12 +764,12 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
     }
 
     // Staff path.
-    let staff: { id: string } | null | undefined;
+    let staff: { id: string; company?: { timezone?: string | null } | null } | null | undefined;
     try {
       staff = await resilientQuery(meta, startedAt, async () => {
         const { data, error } = await context.supabase
           .from("staff_members")
-          .select("id")
+          .select("id, company:companies(id, timezone)")
           .eq("user_id", context.userId)
           .maybeSingle();
         if (error) throw error;
@@ -702,33 +780,90 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
     }
     if (!staff) return null;
 
+    // Privacy boundary (migration 20261124000000): the staff path reads
+    // bookings through the service-role client, scoped to the verified
+    // viewer staff_id — the same pattern as the flow view.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const staffTimezone =
+      typeof staff.company?.timezone === "string" ? staff.company.timezone : null;
+    const staffDay = companyDayBoundsForDate(
+      staffTimezone,
+      companyLocalDateString(staffTimezone, new Date()),
+    );
+    const staffOverdueBoundary = new Date(Date.now() - PENDING_AT_RISK_MS).toISOString();
+
     let next: WorkspaceWorkline["next"] = null;
     let queueCount = 0;
     let partial = false;
+    let staffPendingOverdue = 0;
+    let staffCapacityConflict = false;
     try {
-      const [nextResult, queueResult] = await resilientQuery(meta, startedAt, () =>
-        Promise.all([
-          context.supabase
-            .from("bookings")
-            .select("id, scheduled_at, status, service:services(name)")
-            .eq("staff_id", staff.id)
-            .gte("scheduled_at", now)
-            .in("status", ACTIVE_BOOKING_STATUSES)
-            .order("scheduled_at", { ascending: true })
-            .limit(1)
-            .maybeSingle(),
-          context.supabase
-            .from("bookings")
-            .select("id", { count: "exact", head: true })
-            .eq("staff_id", staff.id)
-            .gte("scheduled_at", now)
-            .in("status", ACTIVE_BOOKING_STATUSES),
-        ]),
+      const [nextResult, queueResult, overdueResult, conflictResult] = await resilientQuery(
+        meta,
+        startedAt,
+        () =>
+          Promise.all([
+            supabaseAdmin
+              .from("bookings")
+              .select("id, scheduled_at, status, service:services(name, duration_minutes)")
+              .eq("staff_id", staff.id)
+              .gte("scheduled_at", now)
+              .in("status", ACTIVE_BOOKING_STATUSES)
+              .order("scheduled_at", { ascending: true })
+              .limit(1)
+              .maybeSingle(),
+            supabaseAdmin
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("staff_id", staff.id)
+              .gte("scheduled_at", staffDay.startIso)
+              .lt("scheduled_at", staffDay.endIso)
+              .in("status", ACTIVE_BOOKING_STATUSES),
+            supabaseAdmin
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("staff_id", staff.id)
+              .eq("status", "pending")
+              .gte("scheduled_at", staffDay.startIso)
+              .lt("scheduled_at", staffDay.endIso)
+              .lte("updated_at", staffOverdueBoundary),
+            supabaseAdmin
+              .from("bookings")
+              .select("id, scheduled_at, staff_id, service:services(duration_minutes)")
+              .eq("staff_id", staff.id)
+              .eq("status", "confirmed")
+              .gte("scheduled_at", staffDay.startIso)
+              .lt("scheduled_at", staffDay.endIso)
+              .order("scheduled_at", { ascending: true })
+              .limit(50),
+          ]),
       );
       if (!nextResult.error) next = nextResult.data ?? null;
       else partial = true;
       if (!queueResult.error) queueCount = queueResult.count ?? 0;
       else partial = true;
+      if (!overdueResult.error) staffPendingOverdue = overdueResult.count ?? 0;
+      else partial = true;
+      if (!conflictResult.error) {
+        // Genuine overlap only — the same helper as the owner deck and
+        // the owner workline path. A staff member's own colliding slots
+        // are a real conflict; a busy day is not.
+        const candidates = (Array.isArray(conflictResult.data) ? conflictResult.data : []).map(
+          (row: Record<string, unknown>) => {
+            const service = row.service as { duration_minutes?: number | null } | null;
+            return {
+              id: String(row.id ?? ""),
+              scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
+              durationMinutes:
+                typeof service?.duration_minutes === "number"
+                  ? (service.duration_minutes as number)
+                  : null,
+              staffKey: typeof row.staff_id === "string" ? row.staff_id : null,
+            };
+          },
+        );
+        staffCapacityConflict = findOverlappingCandidates(candidates).length > 1;
+      } else if (conflictResult.error) partial = true;
     } catch {
       const latencyMs = Date.now() - startedAt;
       recordWorkspaceDiagnostic({
@@ -752,11 +887,13 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
       source: meta.endpoint,
     });
 
-    // Phase 4.2 signature, same derivation rules as the manager path:
+    // Phase 4.2 signature, same derivation rules as the owner path:
     // now/next from the nearest active booking against the live window, and
-    // the at-risk segment from the queue count — for staff, an unexpectedly
-    // large upcoming queue (capacity pressure on their own day) is the
-    // signal a person should see.
+    // the at-risk segment from real overdue work — the staff member's own
+    // pending bookings that crossed the human-review window — plus a
+    // genuine same-staff overlap. The old "queue minus one" pseudo-count
+    // is gone: arithmetic is not overdue work, and an at-risk segment
+    // with nothing real behind it is omitted by the derivation itself.
     const staffSignature = deriveWorklineSignature({
       now: Date.now(),
       nowItem: next
@@ -772,12 +909,8 @@ export const getWorkspaceWorkline = createServerFn({ method: "GET" })
           }
         : null,
       nextItem: next ? { scheduledAtMs: new Date(next.scheduled_at).getTime() } : null,
-      // Staff at-risk: a queue larger than one upcoming item means the day
-      // is already overcommitted relative to the single-item strip's framing
-      // — one item is a schedule, two or more is pressure a person should
-      // notice. The count reported is the excess itself, never identities.
-      pendingOverdueCount: queueCount > 1 ? queueCount - 1 : 0,
-      capacityConflict: false,
+      pendingOverdueCount: staffPendingOverdue,
+      capacityConflict: staffCapacityConflict,
       pendingOverdueMs: PENDING_AT_RISK_MS,
       nextNowWindowMs: NEXT_NOW_WINDOW_MS,
     });
