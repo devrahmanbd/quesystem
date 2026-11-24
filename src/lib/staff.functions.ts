@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveCallerCompanyId } from "./company-access";
 
 async function myCompanyId(supabase: any, userId: string): Promise<string> {
   const { data, error } = await supabase
@@ -26,6 +27,25 @@ export const listMyStaff = createServerFn({ method: "GET" })
     return data ?? [];
   });
 
+/**
+ * Audit F16: the `staff.view` seed grants staff a team list, but the
+ * only list fn was owner-gated. This fn resolves the caller's company
+ * server-side and returns the public-safe projection — no `user_id`
+ * (auth UUIDs) or other sensitive columns.
+ */
+export const listStaffForStaff = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const companyId = await resolveCallerCompanyId(context.supabase, context.userId);
+    const { data, error } = await context.supabase
+      .from("staff_members")
+      .select("id, display_name, title, bio, avatar_url, sort_order")
+      .eq("company_id", companyId)
+      .order("sort_order");
+    if (error) throw error;
+    return data ?? [];
+  });
+
 const staffInput = z.object({
   id: z.string().uuid().optional(),
   display_name: z.string().min(1).max(120),
@@ -44,12 +64,15 @@ export const upsertMyStaff = createServerFn({ method: "POST" })
       const { enforceQuota } = await import("./quota-enforce");
       await enforceQuota(context.supabase, companyId, "staff");
     }
-    const row = { ...data, company_id: companyId };
-    const { data: result, error } = data.id
+    // A client-supplied id is honoured only for updates; on insert the
+    // id is generated server-side.
+    const { id, ...fields } = data;
+    const row = { ...fields, company_id: companyId };
+    const { data: result, error } = id
       ? await context.supabase
           .from("staff_members")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", id)
           .eq("company_id", companyId)
           .select()
           .single()
@@ -63,12 +86,60 @@ export const deleteMyStaff = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
+    // Audit F9: bookings.staff_id is ON DELETE SET NULL, so deleting a
+    // staff member with live bookings silently orphaned them. Block the
+    // delete while future non-cancelled bookings reference the row.
+    const { count, error: countError } = await context.supabase
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("staff_id", data.id)
+      .eq("company_id", companyId)
+      .neq("status", "cancelled")
+      .gte("scheduled_at", new Date().toISOString());
+    if (countError) throw countError;
+    if ((count ?? 0) > 0) {
+      throw new Error(
+        `This staff member has ${count} upcoming booking(s). Cancel or reassign them before deleting the staff member.`,
+      );
+    }
+    // Capture the linked login before the row is gone, so membership can
+    // be cleaned up below.
+    const { data: row } = await context.supabase
+      .from("staff_members")
+      .select("user_id")
+      .eq("id", data.id)
+      .eq("company_id", companyId)
+      .maybeSingle();
+    const linkedUserId = (row as { user_id?: string | null } | null)?.user_id ?? null;
     const { error } = await context.supabase
       .from("staff_members")
       .delete()
       .eq("id", data.id)
       .eq("company_id", companyId);
     if (error) throw error;
+    if (linkedUserId) {
+      // Mirror the linkStaffByEmail unlink cleanup: drop this company's
+      // membership when no other staff row still links the same login.
+      // The global 'staff' user_roles grant is left alone — it may
+      // serve another company.
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: stillLinked } = await (supabaseAdmin as any)
+        .from("staff_members")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("user_id", linkedUserId)
+        .limit(1);
+      if (!stillLinked || stillLinked.length === 0) {
+        const { error: removeError } = await (supabaseAdmin as any)
+          .from("company_members")
+          .delete()
+          .eq("company_id", companyId)
+          .eq("user_id", linkedUserId);
+        if (removeError) {
+          console.error("[staff] delete membership cleanup failed", removeError.message);
+        }
+      }
+    }
     return { ok: true };
   });
 
@@ -90,17 +161,46 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
     let userId: string | null = null;
     if (data.email) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      // Look up the auth user by email using the Admin API
-      const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({
-        page: 1,
-        perPage: 200,
-      });
-      if (error) throw error;
-      const match = list.users.find(
-        (u) => (u.email ?? "").toLowerCase() === data.email!.toLowerCase(),
-      );
+      // Look up the auth user by email using the Admin API. There is no
+      // getUserByEmail in the installed @supabase/auth-js (2.116.0), so
+      // page through listUsers until a match or exhaustion (audit F11) —
+      // the old single page of 200 could never link a later user.
+      const wanted = data.email.toLowerCase();
+      let match: { id: string } | null = null;
+      let page = 1;
+      for (;;) {
+        const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({
+          page,
+          perPage: 200,
+        });
+        if (error) throw error;
+        const found = list.users.find(
+          (u) => (u.email ?? "").toLowerCase() === wanted,
+        );
+        if (found) {
+          match = found;
+          break;
+        }
+        if (list.users.length < 200) break;
+        page += 1;
+        if (page > 100) break;
+      }
       if (!match) throw new Error("No user found with that email. They must sign up first.");
       userId = match.id;
+      // Audit F10: refuse to link the same login to a second staff row
+      // in this company — a double link breaks every `.maybeSingle()`
+      // staff lookup in the portal. The partial unique index in
+      // 20261125020000 is the DB backstop for the same rule.
+      const { data: alreadyLinked } = await context.supabase
+        .from("staff_members")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("user_id", userId)
+        .neq("id", data.id)
+        .maybeSingle();
+      if (alreadyLinked) {
+        throw new Error("This person is already linked to another staff member in this workspace.");
+      }
     }
     const { data: updated, error } = await context.supabase
       .from("staff_members")
