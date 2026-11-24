@@ -302,6 +302,22 @@ export async function composeTodaySchedule(
     fail("schedule secondary reads degraded", raw);
   }
 
+  // P8: a capped secondary read returning exactly its limit may have
+  // silently dropped rows — flag the feed the way capacityPartial
+  // already flags the 16-combo cap. Exactly-at-limit may genuinely hold
+  // exactly that many rows; the flag means "may be truncated". Staff
+  // past 50 fall into the "Unassigned" lane and services past 100 get
+  // no capacity, so a set flag means lanes or capacity may be
+  // misattributed, not merely short. (The waitlist 20-row window is
+  // not flagged here — the deck's P9 count covers the waitlist total.)
+  const secondaryTruncated =
+    bookingRows.length === 200 ||
+    staffRows.length === 50 ||
+    serviceRows.length === 100 ||
+    overrideRows.length === 100 ||
+    availabilityRows.length === 200 ||
+    timeOffRows.length === 100;
+
   // 3. Failed reminders for the viewed day's bookings — the AT RISK source
   //    for message failure. Needs the booking ids first.
   let reminderFailures: { id: string; bookingId: string; channel: string; waveKey: string; error: string | null }[] = [];
@@ -802,8 +818,9 @@ export async function composeTodaySchedule(
     hasAnyBookings,
     nowIso,
     workline,
-    partial: secondaryPartial || capacityPartial || sheetFailed,
+    partial: secondaryPartial || capacityPartial || secondaryTruncated || sheetFailed,
     capacityPartial,
+    secondaryTruncated,
     sheetFailed,
     fetchedAt: new Date().toISOString(),
   };

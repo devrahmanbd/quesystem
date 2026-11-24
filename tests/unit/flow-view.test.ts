@@ -132,13 +132,16 @@ describe("flow leads", () => {
     ).toBe("calm");
   });
 
-  it("deriveFlowLead: pending rows in the queue wait even when the recency-windowed count reads 0", () => {
-    // Regression (2026-11-23 fix-up): pendingCount only counts pending
-    // bookings updated in the last 4h, so Mara/Felix (updated days ago)
-    // read pendingCount 0 while still sitting in the staff member's own
-    // queue — the old fall-through called that "calm" and the staff Today
-    // claimed the schedule was clear. The queue rows are the proof the
-    // work is still waiting.
+  it("deriveFlowLead: pending rows in the queue wait even when the pending count reads 0", () => {
+    // Regression (2026-11-23 fix-up, kept under P6): Mara/Felix can read
+    // pendingCount 0 while still sitting in the staff member's own queue
+    // — e.g. a degraded count read — and the old fall-through called that
+    // "calm" while the staff Today claimed the schedule was clear. The
+    // queue rows are the proof the work is still waiting. (P6, 2026-11-25:
+    // pendingCount itself is now day-scoped like the deck, so the
+    // recency-windowed 0 in the original regression no longer arises
+    // from the count definition; the queue fallback stays as
+    // defence-in-depth for a failed count.)
     expect(
       deriveFlowLead({
         upcomingConfirmedCount: 0,
@@ -649,9 +652,18 @@ describe("server functions", () => {
     expect(source).toContain("maxAttempts");
   });
 
-  it("the flow view shares the pending-at-risk window with the decision deck", () => {
+  it("the flow view shares the day-scoped pending definition with the decision deck (P6)", () => {
+    // Deliberate definition change (2026-11-25, audit §6 P6): pending is
+    // day-scoped everywhere, as the deck. The old 4-hour updated_at
+    // recency window made the owner see "2 awaiting" while the staff
+    // member saw "0 pending" for the same two untouched bookings — so
+    // the window is gone from the pending count, and this test pins its
+    // absence rather than its presence.
     const source = serverSource();
-    expect(source).toContain("PENDING_AT_RISK_MS");
+    expect(source).toContain('.gte("scheduled_at", todayBounds.startIso)');
+    expect(source).toContain('.lt("scheduled_at", todayBounds.endIso)');
+    expect(source).not.toContain("PENDING_AT_RISK_MS");
+    expect(source).not.toContain("FLOW_PENDING_AT_RISK_MS");
   });
 
   it("the upcoming proof joins against confirmed bookings only", () => {

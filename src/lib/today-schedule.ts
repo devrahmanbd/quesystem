@@ -276,6 +276,16 @@ export interface ScheduleFeed {
   partial: boolean;
   /** True when the capacity (slot) queries partially failed. */
   capacityPartial: boolean;
+  /** True when a capped secondary read returned exactly its limit, so
+   * the feed may be incomplete even though nothing failed (P8,
+   * 2026-11-25): the 200/day booking cap, staff > 50, services > 100,
+   * overrides > 100, availability > 200, or time-off > 100. A read
+   * returning exactly its limit may genuinely hold exactly that many
+   * rows — the flag means "may be truncated", the same honesty rule as
+   * capacityPartial. Staff past 50 fall into the "Unassigned" lane and
+   * services past 100 get no capacity, so a set flag means lanes or
+   * capacity may be misattributed, not merely short. */
+  secondaryTruncated: boolean;
   /** True when the booking read failed — the schedule must show an error,
    *  not "empty". */
   sheetFailed: boolean;
@@ -1176,6 +1186,7 @@ export function scheduleFeedFromDeckRows(
     }),
     partial: false,
     capacityPartial: false,
+    secondaryTruncated: false,
     sheetFailed: false,
     fetchedAt: deck.fetchedAt,
   };

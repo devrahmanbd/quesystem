@@ -782,6 +782,35 @@ export function sortRunSheetChronologically(rows: DecisionRunSheetRow[]): Decisi
   });
 }
 
+/**
+ * The governed "next" (P6, 2026-11-25): the earliest ACTIVE booking —
+ * pending or confirmed — at or after now, with its status. One definition
+ * for every surface: the Decision Deck, the staff Flow View
+ * (selectNextQueueRow, same rule over the queue rows), and the Today
+ * composer (whose next-upcoming query is already earliest pending-or-
+ * confirmed ≥ now). A pending "next" is visibly pending — the caller
+ * labels the status, never silently promotes pending to confirmed.
+ * Rows must already be chronological; the first row at or after now wins.
+ * Pure and unit-tested (seed case: Nov 28, Mara Haddad 14:00 pending is
+ * "next" everywhere).
+ */
+export function selectNextUpcoming(
+  rows: { scheduledAt: string; status: string }[],
+  nowMs: number,
+): { scheduledAt: string; status: "pending" | "confirmed" } | null {
+  if (!Array.isArray(rows)) return null;
+  const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+  for (const row of rows) {
+    // Active only: a cancelled/completed/no-show row is never "next",
+    // even if it is the earliest row at or after now.
+    if (row.status !== "pending" && row.status !== "confirmed") continue;
+    const at = Date.parse(row.scheduledAt);
+    if (!Number.isFinite(at)) continue;
+    if (at >= now) return { scheduledAt: row.scheduledAt, status: row.status };
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // 5b. The company day — Today is one calendar day in the company timezone.
 // ---------------------------------------------------------------------------
@@ -1323,6 +1352,14 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "waitingRows",
   "hasAnyBookings",
   "nextConfirmedAt",
+  "nextUpcomingAt",
+  "nextUpcomingStatus",
+  "runSheetTruncated",
+  "runSheetTotal",
+  "cancelledTruncated",
+  "cancelledTotal",
+  "waitingTotal",
+  "waitlistTruncated",
   "isEmpty",
   "runSheet",
   "partial",

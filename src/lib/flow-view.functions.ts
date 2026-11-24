@@ -53,7 +53,6 @@ import {
 } from "@/lib/workspace-error.server";
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { recordWorkspaceDiagnostic } from "@/lib/workspace-diagnostics.server";
-import { PENDING_AT_RISK_MS } from "@/lib/workspace-pulse.functions";
 import {
   availabilityKindForToday,
   boundedFlowQueue,
@@ -66,6 +65,7 @@ import {
   type FlowPrepKind,
   type FlowQueueRow,
   prepKindFor,
+  selectNextQueueRow,
 } from "@/lib/flow-view";
 import { z } from "zod";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
@@ -78,13 +78,6 @@ import type { ScheduleFeed } from "@/lib/today-schedule";
 
 export const FLOW_VIEW_ENDPOINT = "getStaffFlowView" as const;
 export const FLOW_VIEW_BUCKET = "workspace.flow" as const;
-
-/** The governed constants live in the pulse module so both operational
- *  surfaces read the SAME window definition — the deck and the flow view
- *  must never disagree about what "pending at risk" means. */
-export const { PENDING_AT_RISK_MS: FLOW_PENDING_AT_RISK_MS } = {
-  PENDING_AT_RISK_MS,
-};
 
 /** Sanctioned active statuses — closed set, matching the pulse module's
  *  ACTIVE_BOOKING_STATUSES exactly so both surfaces agree on what
@@ -115,9 +108,10 @@ export interface StaffFlowEnvelope {
   staffLabel: string | null;
   companyLabel: string | null;
   /**
-   * The next confirmed appointment with preparation posture — the lead
-   * surface's subject. Absent when there is nothing upcoming; never carries
-   * customer contact fields.
+   * The next active appointment (pending or confirmed — P6) with
+   * preparation posture — the lead surface's subject. Absent when there
+   * is nothing upcoming; never carries customer contact fields. Its
+   * statusLabel says whether it is pending or confirmed.
    */
   nextAppointment: {
     id: string;
@@ -127,7 +121,9 @@ export interface StaffFlowEnvelope {
     serviceName: string | null;
     durationMinutes: number | null;
   } | null;
-  /** Exact count of pending bookings in the governed at-risk window. */
+  /** Exact count of the staff member's own pending bookings scheduled on
+   * the company's today (P6, 2026-11-25 — day-scoped, the deck's
+   * definition; the old 4-hour updated_at recency window is gone). */
   pendingCount: number;
   /** Chronological, own-customers-only (D7) personal queue rows, bounded. */
   queue: FlowQueueRow[];
@@ -236,21 +232,31 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     let staffId: string | null = null;
     let staffLabel: string | null = null;
     let companyLabel: string | null = null;
+    // P7: the company timezone anchors both the day-scoped pending count
+    // (P6) and the availability kind — resolved here the way
+    // getStaffTodaySchedule already does. Null (unknown zone) falls back
+    // to the UTC/server-local rules, never to an invented zone.
+    let companyTimezone: string | null = null;
     try {
       await resilientWorkspaceCall(
         FLOW_VIEW_ENDPOINT,
         async () => {
           const { data, error } = await context.supabase
             .from("staff_members")
-            .select("id, display_name, company:companies(id, name)")
+            .select("id, display_name, company:companies(id, name, timezone)")
             .eq("user_id", userId)
             .maybeSingle();
           if (error) throw error;
           if (!data) return null;
           staffId = String(data.id ?? "");
           staffLabel = typeof data.display_name === "string" ? data.display_name : null;
-          const company = data.company as { name?: string | null } | null;
+          const company = data.company as {
+            name?: string | null;
+            timezone?: string | null;
+          } | null;
           companyLabel = company?.name ?? null;
+          companyTimezone =
+            typeof company?.timezone === "string" ? company.timezone : null;
           return data.id;
         },
         { maxAttempts: 2 },
@@ -293,44 +299,70 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     // Only the projected, sanitized rows leave this server function.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // 3. Primary counts: upcoming confirmed and pending within the governed
-    //    window. These are the flow view's authority — if they fail, the
-    //    lead degrades conservatively.
+    // 3. Primary counts: upcoming confirmed, day-scoped pending (P6),
+    //    and the personal queue. These are the flow view's authority —
+    //    if they fail, the lead degrades conservatively.
+    //
+    //    P6 (2026-11-25): pending is day-scoped — the viewer's own
+    //    pending bookings scheduled on the company's today, exactly the
+    //    Decision Deck's definition. The old 4-hour updated_at recency
+    //    window is gone: a pending booking untouched for 5 hours counted
+    //    in the deck and not in the flow lead for the same appointment.
+    //    The queue window (now − 1h) is unchanged — it bounds which rows
+    //    render, not what counts.
+    //
+    //    P5 (2026-11-25): queueRowCount is the EXACT pre-cap count — a
+    //    separate count query over the same queue filter. The old code
+    //    measured queueRaw.length after the limit-10 query, so the
+    //    "showing N of M" line could never report M above 10.
     let upcomingConfirmedCount = 0;
     let pendingCount = 0;
+    let queueRowCount = 0;
     let queueRaw: FlowQueueRow[] = [];
     let primaryFailed = false;
     const nowIso = new Date().toISOString();
+    const todayString = companyLocalDateString(companyTimezone, new Date());
+    const todayBounds = companyDayBoundsForDate(companyTimezone, todayString);
+    const queueWindowStartIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     try {
       await resilientWorkspaceCall(
         FLOW_VIEW_ENDPOINT,
         async () => {
-          const [upcomingResult, pendingResult, queueResult] = await Promise.all([
-            supabaseAdmin
-              .from("bookings")
-              .select("id", { count: "exact", head: true })
-              .eq("staff_id", staffId as string)
-              .eq("status", "confirmed")
-              .gte("scheduled_at", nowIso),
-            supabaseAdmin
-              .from("bookings")
-              .select("id", { count: "exact", head: true })
-              .eq("staff_id", staffId as string)
-              .eq("status", "pending")
-              .gte("updated_at", new Date(Date.now() - FLOW_PENDING_AT_RISK_MS).toISOString()),
-            supabaseAdmin
-              .from("bookings")
-              .select(
-                "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
-              )
-              .eq("staff_id", staffId as string)
-              .gte("scheduled_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
-              .in("status", FLOW_ACTIVE_STATUSES)
-              .order("scheduled_at", { ascending: true })
-              .limit(10),
-          ]);
+          const [upcomingResult, pendingResult, queueCountResult, queueResult] =
+            await Promise.all([
+              supabaseAdmin
+                .from("bookings")
+                .select("id", { count: "exact", head: true })
+                .eq("staff_id", staffId as string)
+                .eq("status", "confirmed")
+                .gte("scheduled_at", nowIso),
+              supabaseAdmin
+                .from("bookings")
+                .select("id", { count: "exact", head: true })
+                .eq("staff_id", staffId as string)
+                .eq("status", "pending")
+                .gte("scheduled_at", todayBounds.startIso)
+                .lt("scheduled_at", todayBounds.endIso),
+              supabaseAdmin
+                .from("bookings")
+                .select("id", { count: "exact", head: true })
+                .eq("staff_id", staffId as string)
+                .gte("scheduled_at", queueWindowStartIso)
+                .in("status", FLOW_ACTIVE_STATUSES),
+              supabaseAdmin
+                .from("bookings")
+                .select(
+                  "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
+                )
+                .eq("staff_id", staffId as string)
+                .gte("scheduled_at", queueWindowStartIso)
+                .in("status", FLOW_ACTIVE_STATUSES)
+                .order("scheduled_at", { ascending: true })
+                .limit(10),
+            ]);
           if (upcomingResult.error) throw upcomingResult.error;
           if (pendingResult.error) throw pendingResult.error;
+          if (queueCountResult.error) throw queueCountResult.error;
           if (queueResult.error) throw queueResult.error;
           upcomingConfirmedCount = upcomingResult.count ?? 0;
           pendingCount = pendingResult.count ?? 0;
@@ -339,7 +371,8 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
                 .map(sanitizeQueueRow)
                 .filter((row): row is FlowQueueRow => row !== null)
             : [];
-          return { upcomingConfirmedCount, pendingCount, queueRowCount: queueRaw.length };
+          queueRowCount = queueCountResult.count ?? queueRaw.length;
+          return { upcomingConfirmedCount, pendingCount, queueRowCount };
         },
         { maxAttempts: 3 },
       );
@@ -372,12 +405,16 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
             .select("staff_id, weekday, start_time, end_time")
             .eq("staff_id", staffId as string);
           if (error) throw error;
+          // P7: the company timezone drives the weekday/minute math —
+          // without it a Toronto company read on-duty/off-duty in UTC.
           availabilityKind = availabilityKindForToday(
             (Array.isArray(data) ? data : []) as {
               weekday: number;
               start_time: string;
               end_time: string;
             }[],
+            Date.now(),
+            companyTimezone,
           );
           return availabilityKind;
         },
@@ -458,7 +495,8 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     //    the primary counts could not be recovered we cannot honestly claim
     //    calm — pending work stays provable, otherwise the staff member
     //    checks the queue rather than assuming the day is clear.
-    const queueRowCount = queueRaw.length;
+    // queueRowCount is the exact pre-cap count from section 3 (P5) — not
+    // the post-cap queue length.
     const queue = boundedFlowQueue(queueRaw);
     const isEmpty = upcomingConfirmedCount === 0 && pendingCount === 0 && queue.length === 0;
     let lead: FlowLead = "calm";
@@ -474,7 +512,11 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     }
 
     // 7. Next appointment detail — time-math posture, identity-free.
-    const nextRow = queue.find((row) => row.status === "confirmed");
+    //    P6: the governed "next" — the earliest ACTIVE (pending or
+    //    confirmed) queue row at or after now, with its status labelled
+    //    (statusLabel). A pending next is visibly pending; the lead above
+    //    still derives from the confirmed-upcoming counts.
+    const nextRow = selectNextQueueRow(queue, Date.now());
     const nextAppointment = nextRow
       ? {
           id: nextRow.id,
@@ -564,6 +606,7 @@ function emptyStaffScheduleFeed(
     workline: [],
     partial: true,
     capacityPartial: false,
+    secondaryTruncated: false,
     sheetFailed: false,
     fetchedAt: new Date().toISOString(),
   };
