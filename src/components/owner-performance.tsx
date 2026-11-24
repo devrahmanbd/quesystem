@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,10 +8,12 @@ export function OwnerPerformance({
   canReadWebsite,
   canOpenBookings,
   bookingCount,
+  children,
 }: {
   canReadWebsite: boolean;
   canOpenBookings: boolean;
   bookingCount: number | null;
+  children: ReactNode;
 }) {
   const [days, setDays] = useState(7);
   const getAnalytics = useServerFn(getTenantAnalytics);
@@ -43,7 +45,8 @@ export function OwnerPerformance({
           </div>
         ))}
       </dl>
-      <details className="home-disclosure" open>
+      {children}
+      <details className="home-disclosure">
         <summary>Booking performance</summary>
         <div className="home-performance-detail">
           <p>Booking trends and period comparisons are unavailable.</p>

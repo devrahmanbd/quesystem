@@ -87,51 +87,52 @@ export function BusinessHome() {
                 onSelect={(date) => { setSelectedBooking(null); setSelectedDay(date); }} />
             )}
           </div>
-        <OwnerPerformance canReadWebsite={canOpen(destinations.analytics)} canOpenBookings={canOpen(destinations.bookings)}
-          bookingCount={available && !deck.partial ? deck.appointmentsCount : null} />
-        <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
-          <summary id="home-activity">Agenda
-            {available && !deck.partial && deck.appointmentsCount > 0 && (
-              <span className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</span>
-            )}
-          </summary>
-          <div className="home-panel-body home-activity-body">
-            {day.isPending && <p role="status">Loading appointments…</p>}
-            {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
-            {deck && !deck.sheetFailed && !day.isError && (
-              rows.length ? (
-                <ol className="home-agenda">
-                  {rows.map(row => (
-                    <li key={row.id}>
-                      {canOpen(destinations.bookings) ? (
-                        <button type="button" className="home-agenda-row" onClick={() => setSelectedBooking(row)}>
-                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
-                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
-                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
-                          <ArrowRight size={16} aria-hidden="true" />
-                        </button>
-                      ) : (
-                        <div className="home-agenda-row">
-                          <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
-                          <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
-                          <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <div className="home-empty">
-                  <h3>{deck.isToday ? "No appointments today" : "No appointments on this day"}</h3>
-                  <p>{deck.nextConfirmedAt
-                    ? `Next confirmed appointment: ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}.`
-                    : "Choose another date to see the days ahead."}</p>
-                </div>
-              )
-            )}
-          </div>
+          <OwnerPerformance canReadWebsite={canOpen(destinations.analytics)} canOpenBookings={canOpen(destinations.bookings)}
+            bookingCount={available && !deck.partial ? deck.appointmentsCount : null}>
+            <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
+              <summary id="home-activity">Agenda
+                {available && !deck.partial && deck.appointmentsCount > 0 && (
+                  <span className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</span>
+                )}
+              </summary>
+              <div className="home-panel-body home-activity-body">
+                {day.isPending && <p role="status">Loading appointments…</p>}
+                {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
+                {deck && !deck.sheetFailed && !day.isError && (
+                  rows.length ? (
+                    <ol className="home-agenda">
+                      {rows.map(row => (
+                        <li key={row.id}>
+                          {canOpen(destinations.bookings) ? (
+                            <button type="button" className="home-agenda-row" onClick={() => setSelectedBooking(row)}>
+                              <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
+                              <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
+                              <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
+                              <ArrowRight size={16} aria-hidden="true" />
+                            </button>
+                          ) : (
+                            <div className="home-agenda-row">
+                              <time dateTime={row.scheduledAt}>{formatCompanyWhen(row.scheduledAt, deck.companyTimezone).time}</time>
+                              <span><strong>{row.serviceName ?? "Appointment"}</strong><small>{row.staffDisplayName}</small></span>
+                              <span className="home-appointment-state" data-state={row.status}>{RUN_SHEET_STATUS_LABELS[row.status]}</span>
+                            </div>
+                          )}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <div className="home-empty">
+                      <h3>{deck.isToday ? "No appointments today" : "No appointments on this day"}</h3>
+                      <p>{deck.nextConfirmedAt
+                        ? `Next confirmed appointment: ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at ${formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}.`
+                        : "Choose another date to see the days ahead."}</p>
+                    </div>
+                  )
+                )}
+              </div>
 
-        </details>
+            </details>
+          </OwnerPerformance>
         </div>
         <aside className="home-context-rail" aria-label="Your day at a glance">
           <h2 className="home-context-title">Your day at a glance</h2>
