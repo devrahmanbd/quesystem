@@ -13,6 +13,9 @@
  *    including a 25-hour DST fall-back day and a 23-hour spring-forward day;
  *  - a booking within an hour of local midnight lands in the correct local
  *    day; window edges are [start, end) — start inclusive, end exclusive;
+ *  - bucketing compares instants numerically, so PostgREST offset-format
+ *    timestamps (e.g. `+00:00`) bucket identically to `.000Z` — including a
+ *    booking exactly on a window start (D-R1 regression pin);
  *  - the 5-status breakdown keeps terminal statuses in the cohort; each
  *    recurring occurrence counts as an appointment;
  *  - revenue aggregation filters to kind IN ('earning','refund') AND
@@ -152,6 +155,64 @@ describe("booking buckets count distinct appointments in the window", () => {
       row("confirmed", "2026-11-26T00:00:00.000Z"), // exactly the end: out
       row("confirmed", "2026-11-18T23:59:59.999Z"), // just before the start: out
     ];
+    expect(bucketBookings(rows, w.current7).total).toBe(2);
+  });
+
+  it("buckets PostgREST offset-format timestamps by instant, not string order (D-R1)", () => {
+    const w = buildReportingWindows("UTC", "2026-11-25");
+    // Live rows arrive from PostgREST in offset format
+    // ("2026-11-20T10:00:00+00:00"); window bounds are .000Z. The same
+    // [start, end) edges as the test above, in the live format.
+    const rows = [
+      row("confirmed", "2026-11-19T00:00:00+00:00"), // exactly the start: in
+      row("confirmed", "2026-11-25T23:59:59+00:00"), // last minute of the end day: in
+      row("confirmed", "2026-11-26T00:00:00+00:00"), // exactly the end: out
+      row("confirmed", "2026-11-18T23:59:59+00:00"), // just before the start: out
+      row("confirmed", "not-a-date"), // unparseable: skipped, never coerced in
+    ];
+    expect(bucketBookings(rows, w.current7).total).toBe(2);
+    // The previous window takes only the Nov 18 row, in offset format.
+    expect(bucketBookings(rows, w.previous7).total).toBe(1);
+  });
+
+  it("proves the old string comparison would have mis-bucketed the boundary row (D-R1)", () => {
+    // The defect, stated as a fact about string order: '+' (0x2B) sorts
+    // before '.' (0x2E), so the offset-format instant compares LESS than
+    // the identical .000Z bound — a string comparison excluded the
+    // boundary booking from its own window. The numeric comparison sees
+    // the same instant.
+    expect("2026-11-19T00:00:00+00:00" < "2026-11-19T00:00:00.000Z").toBe(true);
+    expect(Date.parse("2026-11-19T00:00:00+00:00")).toBe(
+      Date.parse("2026-11-19T00:00:00.000Z"),
+    );
+    // And the bucket itself: the boundary row lands in its own window.
+    const w = buildReportingWindows("UTC", "2026-11-25");
+    expect(
+      bucketBookings([row("confirmed", "2026-11-19T00:00:00+00:00")], w.current7).total,
+    ).toBe(1);
+    expect(
+      bucketBookings([row("confirmed", "2026-11-19T00:00:00+00:00")], w.previous7).total,
+    ).toBe(0);
+  });
+
+  it("a midnight-exact booking in offset format lands in its own Toronto day (D-R1)", () => {
+    const w = buildReportingWindows("America/Toronto", "2027-03-14");
+    // 2027-03-14T05:00:00+00:00 is 00:00 EDT Mar 14 — exactly the Mar 14
+    // window start. In string order it sorts before the identical .000Z
+    // bound, so the old comparison put it in Mar 13; by instant it is
+    // Mar 14. The 04:59 row is 23:59 EST Mar 13.
+    const mar13 = {
+      label: "2027-03-13",
+      startDate: "2027-03-13",
+      endDate: "2027-03-13",
+      startIso: "2027-03-13T05:00:00.000Z",
+      endIso: "2027-03-14T05:00:00.000Z",
+    };
+    const rows = [
+      row("cancelled", "2027-03-14T05:00:00+00:00"),
+      row("cancelled", "2027-03-14T04:59:00+00:00"),
+    ];
+    expect(bucketBookings(rows, mar13).total).toBe(1);
     expect(bucketBookings(rows, w.current7).total).toBe(2);
   });
 
@@ -483,6 +544,17 @@ describe("home reporting contract (source-level pins)", () => {
     expect(source).not.toContain("'reporting.financial.view'");
     expect(source).not.toContain('rpc("has_permission"');
     expect(source).not.toContain("rpc('has_permission'");
+  });
+
+  it("the handler authorizes through authorizeReportingCaller (O-R1)", () => {
+    const source = read("src/lib/reporting.functions.ts");
+    const handler = source.slice(source.indexOf("export const getHomeReporting"));
+    expect(handler).toContain("authorizeReportingCaller({");
+    expect(handler).toContain("isOwner: companyId !== null");
+    expect(handler).toContain("authorization.denialReason");
+    // The decision function is the gate: the denial message comes from
+    // it, not from a hardcoded string in the handler.
+    expect(handler).toContain("authorization.denialReason ?? REPORTING_DENIAL_MESSAGE");
   });
 
   it("registers its own rate-limit bucket", () => {
