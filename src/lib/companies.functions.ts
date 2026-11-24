@@ -10,6 +10,57 @@ const slugSchema = z
   .max(32)
   .regex(/^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$/, "Use 3–32 lowercase letters, numbers or hyphens.");
 
+/** True when the value is a real IANA timezone (validated by Intl, not a hand list). */
+export function isValidTimezone(tz: string): boolean {
+  try {
+    Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Maps a PostgREST unique-violation on company insert to the friendly
+ * message the onboarding flow should show. Returns null when the error
+ * is not a recognised duplicate. Constraint names carry the column:
+ * `companies_owner_id_key` / `companies_slug_key` (23505).
+ */
+export function classifyCompanyInsertError(error: {
+  code?: string | null;
+  message?: string | null;
+}): string | null {
+  if (error?.code !== "23505") return null;
+  const msg = error.message ?? "";
+  if (msg.includes("owner_id")) return "You already have a workspace.";
+  if (msg.includes("slug")) return "That URL is taken.";
+  return "A workspace with these details already exists.";
+}
+
+/**
+ * Owner bootstrap: the `owner` role grant + the owner `company_members`
+ * row. Idempotent upserts, so a retry after a partial failure is safe.
+ * Extracted so createMyCompany, getMyCompany self-heal, and the
+ * retryable repair fn all run the same writes (audit F17).
+ */
+async function bootstrapOwnerAccess(userId: string, companyId: string): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [roleGrant, membershipGrant] = await Promise.all([
+    (supabaseAdmin as any)
+      .from("user_roles")
+      .upsert({ user_id: userId, role: "owner" }, { onConflict: "user_id,role" }),
+    (supabaseAdmin as any)
+      .from("company_members")
+      .upsert(
+        { company_id: companyId, user_id: userId, role: "owner" },
+        { onConflict: "company_id,user_id" },
+      ),
+  ]);
+  if (roleGrant.error || membershipGrant.error) {
+    throw roleGrant.error ?? membershipGrant.error;
+  }
+}
+
 function publicClient() {
   return createPublicClient();
 }
@@ -103,7 +154,89 @@ export const getMyCompany = createServerFn({ method: "GET" })
       .eq("owner_id", context.userId)
       .maybeSingle();
     if (error) throw error;
+    if (data) {
+      // Self-heal (audit F17): if the caller owns the company but the
+      // owner bootstrap never landed, member-gated fns fail with a
+      // silent "No company found". Repair the membership in place;
+      // a failed repair is logged, never fatal to the read.
+      const { data: member } = await context.supabase
+        .from("company_members")
+        .select("user_id")
+        .eq("company_id", data.id)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+      if (!member) {
+        try {
+          await bootstrapOwnerAccess(context.userId, data.id);
+        } catch (healError) {
+          console.error("[companies] owner access self-heal failed", (healError as Error).message);
+        }
+      }
+    }
     return data;
+  });
+
+/** Retryable owner-bootstrap repair (audit F17) — the explicit repair path behind getMyCompany's self-heal. */
+export const repairMyCompanyAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("companies")
+      .select("id")
+      .eq("owner_id", context.userId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error("No company found for this account.");
+    await bootstrapOwnerAccess(context.userId, data.id);
+    return { ok: true };
+  });
+
+/**
+ * Read-only first-booking readiness (audit F17): the wizard and the
+ * dashboard gate "ready" claims on this instead of asserting them.
+ * hasAvailability means at least one staff_availability row exists for
+ * any staff member of the caller's company.
+ */
+export const getOnboardingReadiness = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: company } = await context.supabase
+      .from("companies")
+      .select("id, is_published")
+      .eq("owner_id", context.userId)
+      .maybeSingle();
+    if (!company) {
+      return {
+        hasCompany: false,
+        hasService: false,
+        hasStaff: false,
+        hasAvailability: false,
+        isPublished: false,
+      };
+    }
+    const companyId = company.id as string;
+    const [{ count: serviceCount }, { data: staffRows }] = await Promise.all([
+      context.supabase
+        .from("services")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", companyId),
+      context.supabase.from("staff_members").select("id").eq("company_id", companyId),
+    ]);
+    const staffIds = (staffRows ?? []).map((s: any) => s.id);
+    const { count: availCount } =
+      staffIds.length > 0
+        ? await context.supabase
+            .from("staff_availability")
+            .select("id", { count: "exact", head: true })
+            .in("staff_id", staffIds)
+        : { count: 0 };
+    return {
+      hasCompany: true,
+      hasService: (serviceCount ?? 0) > 0,
+      hasStaff: staffIds.length > 0,
+      hasAvailability: (availCount ?? 0) > 0,
+      isPublished: Boolean(company.is_published),
+    };
   });
 
 export const createMyCompany = createServerFn({ method: "POST" })
@@ -114,6 +247,13 @@ export const createMyCompany = createServerFn({ method: "POST" })
         slug: slugSchema,
         name: z.string().min(1).max(120),
         tagline: z.string().max(200).optional().nullable(),
+        timezone: z
+          .string()
+          .max(80)
+          .optional()
+          .refine((tz) => tz === undefined || isValidTimezone(tz), {
+            message: "Unknown timezone.",
+          }),
       })
       .parse(data),
   )
@@ -126,10 +266,16 @@ export const createMyCompany = createServerFn({ method: "POST" })
         slug: data.slug,
         name: data.name,
         tagline: data.tagline ?? null,
+        ...(data.timezone ? { timezone: data.timezone } : {}),
       })
       .select()
       .single();
-    if (error) throw error;
+    if (error) {
+      // Audit F17: a second company (owner_id UNIQUE) or a slug race
+      // used to surface as a raw DB error. Say what happened instead.
+      const friendly = classifyCompanyInsertError(error as any);
+      throw new Error(friendly ?? error.message);
+    }
 
     // 2. Bootstrap the caller's authority and company relationship. A personal
     //    owner is both the company owner and a durable owner member: the
@@ -137,21 +283,7 @@ export const createMyCompany = createServerFn({ method: "POST" })
     //    These writes are strictly scoped to the authenticated owner of the
     //    company just created above.
     try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const [roleGrant, membershipGrant] = await Promise.all([
-        (supabaseAdmin as any)
-          .from("user_roles")
-          .upsert({ user_id: context.userId, role: "owner" }, { onConflict: "user_id,role" }),
-        (supabaseAdmin as any)
-          .from("company_members")
-          .upsert(
-            { company_id: created.id, user_id: context.userId, role: "owner" },
-            { onConflict: "company_id,user_id" },
-          ),
-      ]);
-      if (roleGrant.error || membershipGrant.error) {
-        throw roleGrant.error ?? membershipGrant.error;
-      }
+      await bootstrapOwnerAccess(context.userId, created.id);
     } catch (roleError) {
       // Non-fatal: ownership of the created company remains authoritative for
       // dashboard access. Log the repairable secondary write for operations.
