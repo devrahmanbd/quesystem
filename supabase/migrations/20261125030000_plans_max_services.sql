@@ -1,0 +1,20 @@
+-- D4 (verifier defect): plans.max_services was declared in
+-- 20260728092319:623 (`max_services integer NOT NULL DEFAULT 3`) but is
+-- absent from the live staging AND production databases (the later
+-- consolidated plans definition in 20260728092633:189-202 omits the
+-- column). Without the column, enforceQuota(..., "services") can never
+-- find a limit and the services quota is a no-op on every live DB.
+--
+-- This migration adds the column with the exact declared definition.
+-- It is idempotent (IF NOT EXISTS) and changes no existing data: rows
+-- already present get the declared default of 3.
+--
+-- Honest scope note: this migration alone does NOT make the quota
+-- enforce for a company with no subscription. enforceQuota
+-- (src/lib/quota-enforce.ts) returns silently when the company has no
+-- subscriptions row (or the plan sets no limit) — Acme has no
+-- subscription, so the quota stays a no-op for Acme until a
+-- subscription pointing at a plan row exists. No fallback default is
+-- invented here: silently capping unsubscribed companies at 3 would be
+-- fake enforcement of a policy nobody decided.
+ALTER TABLE public.plans ADD COLUMN IF NOT EXISTS max_services integer NOT NULL DEFAULT 3;
