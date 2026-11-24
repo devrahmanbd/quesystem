@@ -79,6 +79,14 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
+    // Previous link holder, for the unlink cleanup below.
+    const { data: previous } = await context.supabase
+      .from("staff_members")
+      .select("user_id")
+      .eq("id", data.id)
+      .eq("company_id", companyId)
+      .maybeSingle();
+    const previousUserId = (previous as { user_id?: string | null } | null)?.user_id ?? null;
     let userId: string | null = null;
     if (data.email) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -102,5 +110,53 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw error;
+    // Provision the workspace access the staff RPC gate requires.
+    // resolveCallerCompanyId, can_view_booking_queue, and the
+    // transition/cancel RPCs all require a company_members row (via
+    // is_company_member) plus the 'staff' role grant (bookings.view /
+    // bookings.edit / bookings.cancel via role_permissions). Linking a
+    // staff record without these left the staff member able to list their
+    // own bookings but forbidden from every status update and from the
+    // bookings/customers pages ("No company found"). Mirror the SCIM
+    // provisioning shape (scim-admin.server.ts) and the owner bootstrap
+    // (companies.functions.ts): idempotent upserts, so a retry after a
+    // partial failure is safe.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (userId) {
+      const [roleGrant, membershipGrant] = await Promise.all([
+        (supabaseAdmin as any)
+          .from("user_roles")
+          .upsert({ user_id: userId, role: "staff" }, { onConflict: "user_id,role" }),
+        (supabaseAdmin as any)
+          .from("company_members")
+          .upsert(
+            { company_id: companyId, user_id: userId, role: "staff" },
+            { onConflict: "company_id,user_id" },
+          ),
+      ]);
+      if (roleGrant.error || membershipGrant.error) {
+        throw new Error("Staff linked but workspace access provisioning failed - retry the link.");
+      }
+    } else if (previousUserId) {
+      // Unlink: drop this company's membership when no other staff row
+      // in the company still links the same login. The global 'staff'
+      // user_roles grant is left alone - it may serve another company.
+      const { data: stillLinked } = await (supabaseAdmin as any)
+        .from("staff_members")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("user_id", previousUserId)
+        .limit(1);
+      if (!stillLinked || stillLinked.length === 0) {
+        const { error: removeError } = await (supabaseAdmin as any)
+          .from("company_members")
+          .delete()
+          .eq("company_id", companyId)
+          .eq("user_id", previousUserId);
+        if (removeError) {
+          console.error("[staff] unlink membership cleanup failed", removeError.message);
+        }
+      }
+    }
     return updated;
   });
