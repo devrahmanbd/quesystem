@@ -415,12 +415,16 @@ describe("personal queue", () => {
 
   it("privacy: the staff flow bookings reads go through the service-role client, not the user client", () => {
     const server = read("src/lib/flow-view.functions.ts");
-    // Migration 20261124000000 grants raw bookings SELECT only to super
-    // admins and owners; a staff caller reads nothing through the user
-    // client. Every bookings read here must use the service-role client,
-    // still scoped to the verified viewer staff_id.
+    // Decision A (2026-11-24): raw bookings SELECT survives for owners,
+    // super admins, AND assigned staff for their own appointments via
+    // the "bookings staff read" policy — but the flow view still reads
+    // nothing through the user client. Every bookings read here must use
+    // the service-role client, still scoped to the verified viewer
+    // staff_id.
     expect(server).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
     expect(server).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)/);
+    // The flow view never needs the bearer token for a booking.
+    expect(server).not.toContain("management_token");
   });
 
   it("D7: the contract pins the own-customers-only customer label", () => {

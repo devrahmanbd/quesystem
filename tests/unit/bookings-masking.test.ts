@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { maskBookingRowsForViewer } from "@/lib/bookings.functions";
+import { STAFF_ASSIGNED_BOOKING_SELECT } from "@/lib/staff-portal.functions";
 
 const ownRow = {
   id: "b-own",
@@ -62,5 +63,18 @@ describe("maskBookingRowsForViewer — D7 own-customers-only", () => {
   it("own scope with no staff id masks every row", () => {
     const masked = maskBookingRowsForViewer([ownRow], "own", null);
     expect(masked[0].customer_name).toBeNull();
+  });
+});
+
+describe("staff-portal list projection — D7 what staff can see", () => {
+  it("the explicit select never carries the management token", () => {
+    // The token is a bearer credential for the booking; the staff list
+    // must not return it even though the rows are the viewer's own.
+    expect(STAFF_ASSIGNED_BOOKING_SELECT).not.toContain("management_token");
+    expect(STAFF_ASSIGNED_BOOKING_SELECT).not.toContain("*");
+  });
+
+  it("the projection carries the version the RPC status update needs", () => {
+    expect(STAFF_ASSIGNED_BOOKING_SELECT).toContain("operation_version");
   });
 });
