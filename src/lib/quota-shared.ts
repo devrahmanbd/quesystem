@@ -1,5 +1,6 @@
 export type QuotaKey =
   | "staff"
+  | "services"
   | "branches"
   | "locations"
   | "pages"
@@ -13,6 +14,7 @@ export type QuotaKey =
 
 export const COUNT_QUERY: Record<QuotaKey, { table: string; scope: "company" | "monthly" }> = {
   staff: { table: "staff_members", scope: "company" },
+  services: { table: "services", scope: "company" },
   branches: { table: "locations", scope: "company" },
   locations: { table: "locations", scope: "company" },
   pages: { table: "pages", scope: "company" },
@@ -27,6 +29,7 @@ export const COUNT_QUERY: Record<QuotaKey, { table: string; scope: "company" | "
 
 export const LIMIT_COLUMN: Record<QuotaKey, string> = {
   staff: "max_staff",
+  services: "max_services",
   branches: "max_branches",
   locations: "max_locations",
   pages: "max_pages",
