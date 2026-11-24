@@ -1,0 +1,57 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const source = (file: string) => readFileSync(file, "utf8");
+const home = source("src/components/business-home.tsx");
+const homeCss = source("src/components/business-home.css");
+const shell = source("src/components/team-shell.tsx");
+const shellCss = source("src/styles/dashboard-fixes.css");
+const route = source("src/routes/_authenticated/dashboard.index.tsx");
+
+describe("owner Home acceptance", () => {
+  it("defines a persistent desktop rail with independently scrollable navigation", () => {
+    expect(shellCss).toMatch(/\.que-workspace--mineral \.workspace-sidebar-v2\s*\{[^}]*block-size:\s*100dvh[^}]*display:\s*flex[^}]*flex-direction:\s*column/s);
+    expect(shellCss).toMatch(/\.workspace-sidebar-v2__nav--desktop\s*\{[^}]*overflow-y:\s*auto/s);
+    expect(shell).not.toMatch(/collapse sidebar|expand sidebar|toggle sidebar/i);
+  });
+
+  it("shows workspace identity once on desktop and retains a mobile label", () => {
+    expect(shell).toMatch(/workspace-topbar__mobile-identity/);
+    expect(shell).not.toContain('data-cluster-member="active-role"');
+    expect(shell).toContain("compact");
+  });
+
+  it("uses the agreed typography levels", () => {
+    expect(homeCss).toContain("--home-display-size: 46px");
+    expect(homeCss).toContain("--home-heading-size: 23px");
+    expect(homeCss).toContain("--home-subheading-size: 16px");
+    expect(homeCss).toContain("--home-body-size: 14px");
+    expect(homeCss).toContain("--home-support-size: 12px");
+    expect(homeCss).toContain("--home-kpi-size: 32px");
+  });
+
+  it("keeps agenda and contextual actions in an open workspace", () => {
+    expect(home).toContain("Your day at a glance");
+    expect(home).toContain('aria-labelledby="home-decisions"');
+    expect(home).not.toContain("Review Agent readiness");
+    expect(homeCss).toMatch(/\.home-main-flow\s*\{[^}]*background:\s*transparent[^}]*border:\s*0/s);
+  });
+
+  it("preserves day scope, role separation and the shared booking drawer", () => {
+    expect(home).toContain("getOwnerDecisionDeck");
+    expect(home).toContain('day: selectedDay ?? undefined');
+    expect(home).toContain("<AppointmentDetailDrawer");
+    expect(home).toContain('canOpen(destinations.bookings)');
+    expect(route).toMatch(/if \(isStaff\) return <StaffDashboard/);
+  });
+
+  it("uses explicit unavailable KPI states and separates period reporting from the agenda date", () => {
+    expect(home).toContain("<OwnerPerformance");
+    const performance = source("src/components/owner-performance.tsx");
+    expect(performance).toContain("Not available");
+    expect(performance).toContain('aria-label="Performance period"');
+    expect(performance).toContain("getTenantAnalytics");
+    expect(performance).not.toMatch(/runSheet|selectedDay/);
+    expect(performance).toContain("<details");
+  });
+});
