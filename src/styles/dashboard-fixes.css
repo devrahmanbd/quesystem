@@ -4624,12 +4624,12 @@ button.today-workline__event:focus-visible {
 /* Workspace chrome uses the QUE mineral ink as an opaque navigation surface. */
 .que-workspace.que-workspace--mineral,
 .workspace-sidebar-v2__sheet {
-  --shell-bg: #07111f;
+  --shell-bg: #202832;
   --shell-text: #f7f9fc;
   --shell-muted: #aebbd0;
-  --shell-divider: #28364a;
-  --shell-hover: #17263a;
-  --shell-selected: #203553;
+  --shell-divider: #404b58;
+  --shell-hover: #2e3945;
+  --shell-selected: #364353;
 }
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2,
 .que-workspace.que-workspace--mineral .workspace-topbar,
