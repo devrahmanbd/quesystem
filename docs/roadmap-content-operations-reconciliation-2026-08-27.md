@@ -1,5 +1,7 @@
 # Content Operations Reconciliation — What Exists, What Is Blocked, and What Ships Next
 
+> **Historical reconciliation.** This records the original engineering program. Current product scope and sequence are defined in [PRODUCT-PHASES.md](../PRODUCT-PHASES.md).
+
 **Date:** 2026-08-27
 **Repository examined:** `devrahmanbd/quesystem2` at local `main` checkout `/home/ubuntu/quesystem2-delivery`
 **Purpose:** Reconcile the binding product promises in `ROADMAP.md` with the actual source-visible dashboard and server surfaces for booking operations, CMS posts, pages, page builder, SEO, forms, newsletter, and booking embeds. This report is deliberately not a deployment or customer-release claim.
