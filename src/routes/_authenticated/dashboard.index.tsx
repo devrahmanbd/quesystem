@@ -1,3 +1,4 @@
+import { CompanyLocalDateSchema } from "@/lib/availability-contract";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 
 import { useRoles } from "@/hooks/use-roles";
@@ -9,8 +10,11 @@ import { StaffFlowView } from "@/components/staff-flow-view";
 import { WorkspaceAccessEmpty } from "@/components/workspace-operational-home";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
-  validateSearch: (search: Record<string, unknown>): { view?: "schedule" } =>
-    search.view === "schedule" ? { view: "schedule" } : {},
+  validateSearch: (search: Record<string, unknown>): { view?: "schedule"; day?: string } => {
+    if (search.view !== "schedule") return {};
+    const day = CompanyLocalDateSchema.safeParse(search.day);
+    return day.success ? { view: "schedule", day: day.data } : { view: "schedule" };
+  },
   component: Dashboard,
   head: () => ({
     meta: [
@@ -84,8 +88,8 @@ function WorkspaceAccessResolutionError({ onRetry }: { onRetry: () => void }) {
  * secondary query must not hide the primary owner surface.
  */
 function OwnerDashboard() {
-  const { view } = Route.useSearch();
-  return view === "schedule" ? <DecisionDeck companyName={null} /> : <BusinessHome />;
+  const { view, day } = Route.useSearch();
+  return view === "schedule" ? <DecisionDeck key={day ?? "today"} companyName={null} initialDay={day} /> : <BusinessHome />;
 }
 
 function FirstWorkspace({ onCreated }: { onCreated: () => void }) {

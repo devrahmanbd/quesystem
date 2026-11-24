@@ -1239,7 +1239,7 @@ function DeckSkeleton() {
   );
 }
 
-export function DecisionDeck({ companyName }: { companyName: string | null }) {
+export function DecisionDeck({ companyName, initialDay }: { companyName: string | null; initialDay?: string }) {
   void companyName;
   const getDeck = useServerFn(getOwnerDecisionDeck);
   const getSchedule = useServerFn(getTodaySchedule);
@@ -1250,7 +1250,7 @@ export function DecisionDeck({ companyName }: { companyName: string | null }) {
     refreshing,
   } = useWorkspaceHealth();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(initialDay ?? null);
   const [selectedRow, setSelectedRow] = useState<DecisionRunSheetRow | null>(null);
   const [selectedReleasedGroup, setSelectedReleasedGroup] = useState<ScheduleBlock | null>(null);
   const queryClient = useQueryClient();
