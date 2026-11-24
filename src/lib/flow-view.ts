@@ -270,32 +270,96 @@ function parseDayTime(spec: string): number | null {
  * intersection of its start and end times — partial rows, malformed rows,
  * and days without rows all resolve to closed kinds, never to invented
  * availability.
+ *
+ * The weekday and minute-of-day are evaluated in the company timezone
+ * when `timezone` is given (the company day, not the server clock — a
+ * Toronto company at 23:30 UTC is still on the previous local weekday at
+ * 18:30). Without a zone the server-local clock applies (the historical
+ * behaviour); an invalid zone falls back to UTC. DST is handled by the
+ * zone-aware wall-clock read — a spring-forward or fall-back day still
+ * yields exactly one local weekday and minute.
  */
 export function availabilityKindForToday(
   rows: AvailabilityRow[],
   nowMs?: number,
+  timezone?: string | null,
 ): FlowAvailabilityKind {
   if (!Array.isArray(rows) || rows.length === 0) return "not-scheduled";
-  const weekdayRow =
-    JS_WEEKDAY_TO_ROW[
-      new Date(typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now()).getDay()
-    ];
+  const now = new Date(typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now());
+  const { weekday, minutes } = weekdayAndMinutesInZone(now, timezone ?? null);
+  const weekdayRow = JS_WEEKDAY_TO_ROW[weekday];
   const todayRows = rows.filter(
     (row) => typeof row.weekday === "number" && row.weekday === weekdayRow,
   );
   if (todayRows.length === 0) return "not-scheduled";
-  const nowMinutes = (() => {
-    const d = new Date(typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now());
-    return d.getHours() * 60 + d.getMinutes();
-  })();
   const onDuty = todayRows.some((row) => {
     const start = parseDayTime(row.start_time);
     const end = parseDayTime(row.end_time);
     if (start === null || end === null) return false;
     if (end <= start) return false;
-    return nowMinutes >= start && nowMinutes < end;
+    return minutes >= start && minutes < end;
   });
   return onDuty ? "on-duty" : "off-duty";
+}
+
+/**
+ * The local weekday (Sun=0 … Sat=6) and minute-of-day of `now` in
+ * `timezone`. Pure wall-clock read via Intl — no new date code, same
+ * fallback rule as the company-day helpers (an invalid or missing zone
+ * falls back to UTC). Without a zone the server-local clock applies.
+ */
+export function weekdayAndMinutesInZone(
+  now: Date,
+  timezone: string | null,
+): { weekday: number; minutes: number } {
+  const instant = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const tz =
+    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : null;
+  if (tz) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: tz,
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      }).formatToParts(instant);
+      const get = (type: Intl.DateTimeFormatPartTypes): string => {
+        const part = parts.find((p) => p.type === type);
+        return part ? part.value : "";
+      };
+      const weekdayName = get("weekday");
+      const weekdayMap: Record<string, number> = {
+        Sun: 0,
+        Mon: 1,
+        Tue: 2,
+        Wed: 3,
+        Thu: 4,
+        Fri: 5,
+        Sat: 6,
+      };
+      const weekday = weekdayMap[weekdayName];
+      const hour = Number(get("hour"));
+      const minute = Number(get("minute"));
+      if (
+        typeof weekday === "number" &&
+        Number.isFinite(hour) &&
+        Number.isFinite(minute)
+      ) {
+        return { weekday, minutes: (hour % 24) * 60 + minute };
+      }
+    } catch {
+      // Invalid zone — fall through to the UTC fallback below.
+    }
+    return {
+      weekday: instant.getUTCDay(),
+      minutes: instant.getUTCHours() * 60 + instant.getUTCMinutes(),
+    };
+  }
+  return {
+    weekday: instant.getDay(),
+    minutes: instant.getHours() * 60 + instant.getMinutes(),
+  };
 }
 
 /* ---------------------------------------------------------------------------
@@ -552,10 +616,17 @@ export const FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "lead",
   "staffLabel",
   "companyLabel",
+  "companyTimezone",
+  "viewedDay",
+  "isToday",
   "nextAppointment",
   "pendingCount",
+  "oldestPendingAt",
   "queue",
   "queueRowCount",
+  "releasedRows",
+  "reminderFailedCount",
+  "reminderFailedRows",
   "availabilityKind",
   "handoffDue",
   "partial",
