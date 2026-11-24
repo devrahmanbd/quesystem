@@ -77,7 +77,7 @@
 .home-day-label { color: var(--home-muted); font-weight: 500; }
 .business-home .today-date-nav__picker { color-scheme: light; }
 @media (min-width: 768px) {
-  .business-home .today-date-nav__date-control > svg { display: none; }
+  .business-home .today-date-nav__date-control > [data-que-icon] { display: none; }
 }
 .home-agenda-count { margin-inline-start: 8px; color: var(--home-muted); font-size: var(--home-support-size); font-weight: 400; }
 .home-panel-body { padding-block-end: 12px; }
