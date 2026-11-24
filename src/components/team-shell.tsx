@@ -13,7 +13,9 @@ import {
   ChevronDown,
   ClipboardList,
   FileText,
+  Home,
   LayoutPanelTop,
+  Menu,
   Lock,
   MessageSquareText,
   Network,
@@ -190,7 +192,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
       ? teamLinksOrdered
           .filter((link) => canNavigateTo(link.to))
-          .map((link) => isManager && link.to === "/dashboard" ? { ...link, label: "Home" } : link)
+          .map((link) => isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link)
       : [];
   // Staged capabilities surface only for a manager (owner / super admin),
   // and only where the same permission check passes — the section is
@@ -331,7 +333,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     <>
       <div
         ref={workspaceRootRef}
-        className="que-workspace workspace-shell min-h-screen w-full min-w-0 overflow-x-clip"
+        className="que-workspace workspace-shell que-workspace--mineral min-h-screen w-full min-w-0 overflow-x-clip"
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
         suppressHydrationWarning
@@ -365,7 +367,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
               notifications bell: the product has no notification source
               (the notifications table is empty and the route is a shell),
               so the Workline on Today is the notification surface. */}
-          <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
 
           <header
             className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between px-4 lg:h-16 lg:px-8"
@@ -383,7 +384,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   aria-controls="workspace-sidebar-v2-mobile"
                   aria-expanded={mobileNavigationOpen}
                 >
-                  <LayoutPanelTop className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                  <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
               <div className="workspace-topbar__context min-w-0">
@@ -396,6 +397,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
               </div>
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
+              <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
                   rendering a second Book control here would compete with it. */}

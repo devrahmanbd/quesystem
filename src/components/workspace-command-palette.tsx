@@ -1,3 +1,4 @@
+import { Search } from "@/components/icons";
 /**
  * Workspace command palette — keyboard-only jump (Cmd/Ctrl+K).
  *
@@ -90,7 +91,7 @@ export function WorkspaceCommandPalette({
     }
   }, [open ]);
 
-  if (!open) return null;
+
 
   const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
@@ -107,6 +108,20 @@ export function WorkspaceCommandPalette({
   };
 
   return (
+    <>
+      <button
+        type="button"
+        className="workspace-search-trigger"
+        aria-label="Search workspace pages"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+      >
+        <Search size={18} strokeWidth={1.8} aria-hidden="true" />
+        <span>Search workspace</span>
+        <kbd>⌘ / Ctrl K</kbd>
+      </button>
+      {open && (
     <div
       className="workspace-command-palette__overlay"
       role="presentation"
@@ -167,5 +182,7 @@ export function WorkspaceCommandPalette({
         </p>
       </div>
     </div>
+      )}
+    </>
   );
 }

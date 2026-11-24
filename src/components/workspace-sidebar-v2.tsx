@@ -73,19 +73,16 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
             aria-label={details.label}
             data-group={group.toLowerCase()}
           >
+            <p className="workspace-sidebar-v2__group-label" aria-hidden="true">{details.label}</p>
             <div className="workspace-sidebar-v2__routes">
               {groupLinks.map((link) => {
                 const Icon = link.icon;
                 const active =
                   pathname === link.to ||
                   (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
-                // Icon + colour refresh (2026-11-23): hovering or pressing
-                // the whole row animates the icons that have an animated
-                // variant (Bookings, Customers); the rest stay static and
-                // shift to Energy on hover via CSS. Active stays blue.
                 return (
-                  <QueIconTrigger key={link.to} animateOnHover animateOnTap>
                     <Link
+                      key={link.to}
                       to={link.to as "/dashboard"}
                       preload="intent"
                       activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
@@ -94,11 +91,10 @@ function RouteList({ groups, links, pathname, onRouteChange, variant }: RouteLis
                       onClick={onRouteChange}
                     >
                       <span className="workspace-sidebar-v2__route-icon" aria-hidden="true">
-                        <Icon className="h-4 w-4" strokeWidth={1.9} />
+                        <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                       </span>
                       <span>{link.label}</span>
                     </Link>
-                  </QueIconTrigger>
                 );
               })}
             </div>
@@ -204,9 +200,6 @@ export function WorkspaceSidebarV2({
         />
         <div className="workspace-sidebar-v2__footer">
           {utility}
-          <p className="workspace-sidebar-v2__palette-hint">
-            Press ⌘K or Ctrl+K to jump to a workspace page
-          </p>
         </div>
       </aside>
 
