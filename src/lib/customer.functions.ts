@@ -101,13 +101,21 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
 
     // Backfill bookings only with a verified email — otherwise an attacker
     // could claim someone else's history by signing up with their address.
+    // The backfill runs through the service-role client: the direct
+    // user-client UPDATE was dead on any DB carrying the pre-existing
+    // UPDATE revoke (20260827093000:60 / 20260827110000:122) and failed
+    // silently (no error check). The verified-email guard and the
+    // company/email/unlinked scoping are unchanged, and a backfill
+    // failure now throws instead of leaving the account half-linked.
     if (claims?.email_verified) {
-      await context.supabase
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error: backfillError } = await supabaseAdmin
         .from("bookings")
         .update({ customer_account_id: acct.id })
         .eq("company_id", company.id)
         .eq("customer_email", email)
         .is("customer_account_id", null);
+      if (backfillError) throw backfillError;
     }
 
     return { bound: true as const, accountId: acct.id };
