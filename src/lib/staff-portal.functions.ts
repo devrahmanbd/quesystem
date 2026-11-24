@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { classifyBookingCancellationFailure } from "./booking-cancellation";
 
 // Get the staff_members row tied to the signed-in user (any company they're staff at)
 export const getMyStaffProfile = createServerFn({ method: "GET" })
@@ -38,6 +39,16 @@ export const updateMyStaffProfile = createServerFn({ method: "POST" })
     return updated;
   });
 
+/**
+ * Display-only projection for a staff member's own assigned bookings.
+ * Explicit column list: `management_token`, payment/Stripe fields,
+ * meeting/google fields, `idempotency_key`, `question_answers` and the
+ * `customer_account_id` FK are never selected here. `operation_version`
+ * is included so status updates can pass the RPC its version check.
+ */
+export const STAFF_ASSIGNED_BOOKING_SELECT =
+  "id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version, service:services(name, duration_minutes)";
+
 export const listMyAssignedBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -49,13 +60,21 @@ export const listMyAssignedBookings = createServerFn({ method: "GET" })
     if (!staff) return [];
     const { data, error } = await context.supabase
       .from("bookings")
-      .select("*, service:services(name, duration_minutes)")
+      .select(STAFF_ASSIGNED_BOOKING_SELECT)
       .eq("staff_id", staff.id)
       .order("scheduled_at", { ascending: false })
       .limit(500);
     if (error) throw error;
     return data ?? [];
   });
+
+// Default cancel reason for the staff portal's status select, which has
+// no reason prompt. It states the channel, not a customer-facing message;
+// the actor is recorded separately in the lifecycle audit event. A typed
+// reason prompt is a follow-up, not a reason to keep the dead direct
+// update. Callers may pass an explicit reason instead.
+export const STAFF_PORTAL_DEFAULT_CANCEL_REASON =
+  "Cancelled by assigned staff from the staff portal.";
 
 export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -64,6 +83,9 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
       .object({
         id: z.string().uuid(),
         status: z.enum(["pending", "confirmed", "completed", "cancelled", "no_show"]),
+        expectedVersion: z.number().int().min(1),
+        operationId: z.string().uuid().optional(),
+        reason: z.string().trim().min(1).max(500).optional(),
       })
       .parse(data),
   )
@@ -74,15 +96,56 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (!staff) throw new Error("Not linked to any staff profile.");
-    const { data: updated, error } = await context.supabase
+    // D7 assignment check: this user-client read returns a row only for
+    // the caller's own assigned appointments (surviving "bookings staff
+    // read" policy). Anything else fails closed before any RPC is called.
+    const { data: owned } = await context.supabase
       .from("bookings")
-      .update({ status: data.status })
+      .select("id")
       .eq("id", data.id)
       .eq("staff_id", staff.id)
-      .select()
-      .single();
-    if (error) throw error;
-    return updated;
+      .maybeSingle();
+    if (!owned) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+    const operationId = data.operationId ?? crypto.randomUUID();
+    if (data.status === "cancelled") {
+      const { data: updated, error } = await (context.supabase as any).rpc(
+        "cancel_booking_for_authorized_operator",
+        {
+          _booking_id: data.id,
+          _expected_version: data.expectedVersion,
+          _operation_id: operationId,
+          _reason: data.reason ?? STAFF_PORTAL_DEFAULT_CANCEL_REASON,
+        },
+      );
+      if (error) {
+        const kind = classifyBookingCancellationFailure(error.message);
+        if (kind === "conflict") throw new Error("BOOKING_CANCELLATION_CONFLICT");
+        if (kind === "forbidden") throw new Error("BOOKING_CANCELLATION_FORBIDDEN");
+        if (kind === "invalid") throw new Error("BOOKING_CANCELLATION_INVALID");
+        throw new Error("BOOKING_CANCELLATION_UNAVAILABLE");
+      }
+      const row = Array.isArray(updated) ? updated[0] : updated;
+      if (!row?.id) throw new Error("BOOKING_CANCELLATION_UNAVAILABLE");
+      return row;
+    }
+    const { data: updated, error } = await (context.supabase as any).rpc(
+      "transition_booking_for_operator",
+      {
+        _booking_id: data.id,
+        _expected_version: data.expectedVersion,
+        _next_status: data.status,
+        _operation_id: operationId,
+      },
+    );
+    if (error) {
+      if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+      if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
+      throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
+    }
+    const row = Array.isArray(updated) ? updated[0] : updated;
+    if (!row?.id) throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
+    return row;
   });
 
 // Availability

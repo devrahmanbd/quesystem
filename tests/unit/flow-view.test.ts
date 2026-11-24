@@ -70,13 +70,23 @@ const codeOnly = (source: string): string =>
  * --------------------------------------------------------------------------- */
 
 describe("FLOW_VIEW_CONTRACT_VERSION", () => {
-  it("declares the 5.2.0 version", () => {
-    expect(FLOW_VIEW_CONTRACT_VERSION).toBe("5.2.0");
+  it("declares the 5.4.0 version", () => {
+    expect(FLOW_VIEW_CONTRACT_VERSION).toBe("5.4.0");
   });
 
   it("is pinned inside the contract source header", () => {
     const source = read("src/lib/flow-view.ts");
-    expect(source).toMatch(/FLOW_VIEW_CONTRACT_VERSION\s*=\s*"5\.2\.0"/);
+    expect(source).toMatch(/FLOW_VIEW_CONTRACT_VERSION\s*=\s*"5\.4\.0"/);
+  });
+
+  it("matches the release-readiness registry entry for flowView", () => {
+    // The 5.1.0 -> 5.2.0 bump was missed in the registry on the first
+    // pass for the owner deck; the registry must track the contract
+    // constant here too.
+    const registry = read("src/lib/release-readiness.ts");
+    expect(registry).toContain(
+      `{ id: "flowView", version: "${FLOW_VIEW_CONTRACT_VERSION}", section: "5.2" }`,
+    );
   });
 
   it("keeps the Flow View under current RG-5 governance without backfilling a historical delivery claim", () => {
@@ -322,7 +332,7 @@ describe("owner-residue and vanity-metric exclusion", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 7. Personal queue — chronological, identity-free, bounded.
+ * 7. Personal queue — chronological, own-customers-only (D7), bounded.
  * --------------------------------------------------------------------------- */
 
 describe("personal queue", () => {
@@ -392,29 +402,46 @@ describe("personal queue", () => {
     ).toBe("/dashboard/calendar");
   });
 
-  it("negative probe: the server queue query must select no customer contact field", () => {
+  it("D7: the server queue query selects the own customer's name, and no other customer contact field", () => {
     const server = read("src/lib/flow-view.functions.ts");
-    expect(() => {
-      expect(server).toContain("customer_name");
-    }).toThrow();
+    // The queue is own-only by construction (staff_id = the viewer), so
+    // the customer's name travels with the row; email, phone, and form
+    // answers never do.
+    expect(server).toContain("customer_name");
     expect(server).not.toContain("customer_email");
     expect(server).not.toContain("customer_phone");
     expect(server).not.toContain("question_answers");
   });
 
-  it("the contract pins the identity-free customer label", () => {
+  it("privacy: the staff flow bookings reads go through the service-role client, not the user client", () => {
+    const server = read("src/lib/flow-view.functions.ts");
+    // Decision A (2026-11-24): raw bookings SELECT survives for owners,
+    // super admins, AND assigned staff for their own appointments via
+    // the "bookings staff read" policy — but the flow view still reads
+    // nothing through the user client. Every bookings read here must use
+    // the service-role client, still scoped to the verified viewer
+    // staff_id.
+    expect(server).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
+    expect(server).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)/);
+    // The flow view never needs the bearer token for a booking.
+    expect(server).not.toContain("management_token");
+  });
+
+  it("D7: the contract pins the own-customers-only customer label", () => {
     const contract = codeOnly(read("src/lib/flow-view.ts"));
     // codeOnly lowercases the source, so the probe runs in lowercase too.
-    expect(contract).toContain('customerlabel: "customer booking"');
+    // The label is the customer's real name for the viewer's own
+    // appointments, falling back to "Customer booking" when absent.
+    expect(contract).toContain("customerlabel: string");
     // The contract legitimately declares the forbidden vocabulary list once
     // (FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) — the audit target is the
     // wire shape itself: nothing before that declaration may name a
-    // forbidden field.
+    // forbidden field. customer_name is no longer forbidden: the queue is
+    // own-only, so the name is the label.
     const forbiddenDeclaration = contract.indexOf(
       "const flow_view_wire_payload_forbidden_fields =",
     );
     const wireShape = contract.slice(0, forbiddenDeclaration);
-    expect(wireShape).not.toContain("customer_name");
     expect(wireShape).not.toContain("customer_email");
     expect(wireShape).not.toContain("customer_phone");
   });
@@ -500,7 +527,8 @@ describe("refresh policy", () => {
 });
 
 /* ---------------------------------------------------------------------------
- * 10. Content-free wire — counts, labels, stamps. Never customer content.
+ * 10. Content-free wire — counts, labels, stamps. Only the viewer's
+ *     own customer's name (D7), never other customer content.
  * --------------------------------------------------------------------------- */
 
 describe("content-free wire", () => {
@@ -509,7 +537,10 @@ describe("content-free wire", () => {
     expect(FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("queue");
     expect(FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("availabilityKind");
     expect(FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS).toContain("handoffDue");
-    expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_name");
+    // D7: customer_name is no longer forbidden — the queue is own-only,
+    // so the name is the viewer's own customer's label. Email, phone,
+    // notes, and form answers stay forbidden.
+    expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).not.toContain("customer_name");
     expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_email");
     expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("customer_phone");
     expect(FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS).toContain("notes");
@@ -672,11 +703,11 @@ describe("Phase 5.2 release evidence", () => {
   it("keeps the Staff Flow View source of truth aligned with the shipped contract", () => {
     const document = read("docs/staff-flow-view-source-of-truth.md");
     expect(document).toContain("Recovery Plan Phase 5.2");
-    expect(document).toContain("FLOW_VIEW_CONTRACT_VERSION = 5.2.0");
+    expect(document).toContain("FLOW_VIEW_CONTRACT_VERSION = 5.4.0");
     expect(document).toContain("What do I do next?");
     expect(document).toContain("FLOW_QUEUE_MAX_ROWS");
     expect(document).toContain("FLOW_VIEW_ACTION_PATHS");
-    expect(document).toContain("customer names, email addresses, phone numbers, notes, or question answers");
+    expect(document).toContain("never contain email addresses, phone numbers, notes, or question answers");
     expect(document).toContain("TODO.md`, section `5.2 Staff home: Flow View");
   });
 });
