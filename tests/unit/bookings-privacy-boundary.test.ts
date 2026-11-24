@@ -177,3 +177,40 @@ describe("which client each bookings read uses", () => {
     expect(source).not.toContain("management_token");
   });
 });
+
+describe("linkStaffByEmail provisions workspace access (staff RPC gate)", () => {
+  const linkSlice = () => {
+    const source = read("src/lib/staff.functions.ts");
+    const start = source.indexOf("export const linkStaffByEmail");
+    return source.slice(start);
+  };
+
+  it("grants the global staff role via the service-role client", () => {
+    const slice = linkSlice();
+    expect(slice).toContain("supabaseAdmin");
+    expect(slice).toContain('.from("user_roles")');
+    expect(slice).toContain('{ user_id: userId, role: "staff" }');
+    expect(slice).toContain('onConflict: "user_id,role"');
+  });
+
+  it("creates the company membership the RPC gate checks", () => {
+    const slice = linkSlice();
+    expect(slice).toContain('.from("company_members")');
+    expect(slice).toContain('{ company_id: companyId, user_id: userId, role: "staff" }');
+    expect(slice).toContain('onConflict: "company_id,user_id"');
+  });
+
+  it("fails loudly when provisioning fails, instead of leaving a half-linked staff member", () => {
+    const slice = linkSlice();
+    expect(slice).toContain("roleGrant.error || membershipGrant.error");
+    expect(slice).toContain("workspace access provisioning failed");
+  });
+
+  it("removes the company membership on unlink when nothing else links that login", () => {
+    const slice = linkSlice();
+    expect(slice).toContain("stillLinked");
+    expect(slice).toContain('.from("company_members")');
+    // The unlink path is the only delete() on company_members in this file.
+    expect(slice).toMatch(/\.from\("company_members"\)\s*\n\s*\.delete\(\)/);
+  });
+});
