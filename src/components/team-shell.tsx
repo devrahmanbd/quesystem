@@ -369,7 +369,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
               so the Workline on Today is the notification surface. */}
 
           <header
-            className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between px-4 lg:h-16 lg:px-8"
+            className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between px-4 lg:h-14 lg:px-6"
             data-prism-zone="navigation"
           >
             <div className="workspace-topbar__leading flex min-w-0 items-center gap-3">
@@ -396,8 +396,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 </p>
               </div>
             </div>
-            <div className="workspace-topbar__controls flex items-center gap-2">
+            <div className="workspace-topbar__search">
               <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
+            </div>
+            <div className="workspace-topbar__controls flex items-center gap-2">
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
                   rendering a second Book control here would compete with it. */}
