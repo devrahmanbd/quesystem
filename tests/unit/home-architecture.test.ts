@@ -45,6 +45,24 @@ describe("owner Home acceptance", () => {
     expect(route).toMatch(/if \(isStaff\) return <StaffDashboard/);
   });
 
+  it("opens with an authorized booking-status chart and places agenda after the overview", () => {
+    const performance = source("src/components/owner-performance.tsx");
+    expect(home).toContain("awaitingCount={");
+    expect(home.indexOf("<OwnerPerformance")).toBeLessThan(home.indexOf('aria-labelledby="home-activity"'));
+    expect(performance).toContain('aria-label="Booking status breakdown"');
+    expect(performance).toContain("confirmedCount");
+    expect(performance).toMatch(/bookingCount - awaitingCount/);
+    expect(performance).not.toMatch(/runSheet/);
+  });
+
+  it("exposes distinct expandable business insights with governed destinations", () => {
+    for (const label of ["Team", "Services", "Customer trends", "Payments"]) {
+      expect(home).toContain('label: "' + label + '"');
+    }
+    expect(home).toContain("canOpen(insight.path)");
+    expect(home).toContain("<summary>");
+  });
+
   it("uses explicit unavailable KPI states and separates period reporting from the agenda date", () => {
     expect(home).toContain("<OwnerPerformance");
     const performance = source("src/components/owner-performance.tsx");
