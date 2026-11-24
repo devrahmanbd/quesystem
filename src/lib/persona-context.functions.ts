@@ -102,7 +102,7 @@ export const getPersonaContextCheck = createServerFn({ method: "GET" })
       await resilientWorkspaceCall(
         PERSONA_CHECK_ENDPOINT,
         async () => {
-          const [{ data: owned }, { data: member }] = await Promise.all([
+          const [{ data: owned }, { data: member }, { data: staff }] = await Promise.all([
             context.supabase
               .from("companies")
               .select("id, name")
@@ -113,11 +113,16 @@ export const getPersonaContextCheck = createServerFn({ method: "GET" })
               .select("company_id")
               .eq("user_id", userId)
               .maybeSingle(),
+            context.supabase
+              .from("staff_members")
+              .select("company_id")
+              .eq("user_id", userId)
+              .maybeSingle(),
           ]);
-          let candidateId: string | null = owned?.id ?? null;
-          if (!candidateId && member?.company_id) candidateId = member.company_id;
+          const candidateId = owned?.id ?? member?.company_id ?? staff?.company_id;
           if (!candidateId) return null;
-          const { data: company, error } = await context.supabase
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: company, error } = await supabaseAdmin
             .from("companies")
             .select("id, name")
             .eq("id", candidateId)

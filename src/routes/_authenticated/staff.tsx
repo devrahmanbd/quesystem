@@ -142,7 +142,8 @@ function BookingsPanel() {
   });
 
   const mut = useMutation({
-    mutationFn: (v: { id: string; status: Status }) => update({ data: v }),
+    mutationFn: (v: { id: string; status: Status; expectedVersion: number }) =>
+      update({ data: { ...v, operationId: crypto.randomUUID() } }),
     onSuccess: () => {
       toast.success("Appointment status updated");
       void Promise.all([
@@ -189,7 +190,9 @@ function BookingsPanel() {
                 key={b.id}
                 b={b}
                 isUpdating={mut.isPending && mut.variables?.id === b.id}
-                onStatus={(s) => mut.mutate({ id: b.id, status: s })}
+                onStatus={(s) =>
+                  mut.mutate({ id: b.id, status: s, expectedVersion: b.operation_version })
+                }
               />
             ))}
           </ul>
@@ -207,7 +210,9 @@ function BookingsPanel() {
                 key={b.id}
                 b={b}
                 isUpdating={mut.isPending && mut.variables?.id === b.id}
-                onStatus={(s) => mut.mutate({ id: b.id, status: s })}
+                onStatus={(s) =>
+                  mut.mutate({ id: b.id, status: s, expectedVersion: b.operation_version })
+                }
               />
             ))}
           </ul>
