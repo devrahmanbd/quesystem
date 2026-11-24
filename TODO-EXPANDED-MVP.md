@@ -1,3 +1,16 @@
+# QUE Standard authoring and publishing program
+
+This program maps to **PHASE 02 — STANDARD** in [PRODUCT-PHASES.md](PRODUCT-PHASES.md). The historical filename and A–L engineering identifiers remain for traceability. The previous “Expanded MVP” product designation is superseded.
+
+Verify governed pages, posts, builder, versions, media, forms, SEO and public delivery by feature. Check effective editor/publisher authority and release gates independently of route presence. The 200 checked entries below remain historical implementation records, not proof of acceptance. See the [product phase crosswalk](docs/product-phase-crosswalk.md) and [verification debt](TODO-REMAINING.md).
+
+## Historical record
+
+> Superseded product scope and sequencing. The retained text records prior decisions, evidence and open obligations. Its phase labels are historical identifiers.
+
+<details>
+<summary>Original planning record</summary>
+
 # QUE — Expanded MVP Program: WordPress-Class Content Platform on the Booking Core
 
 **Document status:** Rebuilt 2026-09-04 (owner decision: "In this AI era MVP is broad now"). This file replaces the archived phases 1–12 program, now at [`TODO-PHASES-1-12.md`](./TODO-PHASES-1-12.md).
@@ -325,3 +338,5 @@
 2. **Builder before SEO (E–I before J):** the SEO metabox and analyzer attach to existing editors; shipping SEO first would mean analyzing content systems that cannot yet be edited safely.
 3. **WordPress management breadth (G, I) before polish (L):** menus, themes, and media complete the "WordPress-class" promise; hardening is the gate, not an afterthought.
 4. **Evidence inheritance:** every phase exit updates the ROADMAP §4 ledger; no capability is claimed deployed until the PLAN.md seven-proofs table is satisfied in a published commit.
+
+</details>

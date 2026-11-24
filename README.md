@@ -1,14 +1,6 @@
-# QUE — Booking + CMS + Page Builder SaaS
+# QUE — Booking-led business operating system
 
-QUE is a multi-tenant booking, CMS, and visual page-builder platform. It ships
-with white-labeling, embeddable widgets, payments, calendar sync, RBAC,
-SCIM/SAML, plan-based feature gating, and a full observability stack.
-
-QUE is a **booking-led** product: the booking core (availability, booking,
-confirmation, reminders, deposits, recovery) comes first. Voice, Telegram,
-Discord, and MCP are sequenced after booking-core correctness. See
-[`ROADMAP.md`](./ROADMAP.md) for the priority order and
-[`TODO.md`](./TODO.md) for the current execution plan.
+QUE serves appointment businesses in one multi-tenant application. [PRODUCT-PHASES.md](PRODUCT-PHASES.md) defines the product strategy. [MVP.md](MVP.md) covers the Core booking loop, while [Future.md](Future.md) covers Standard and Expansion readiness. [ROADMAP.md](ROADMAP.md) and [TODO.md](TODO.md) track execution.
 
 - **Stack:** TanStack Start (React 19, Vite), Tailwind v4, self-hosted
   Supabase (Postgres + Auth + Storage + Realtime), Redis.
@@ -17,8 +9,7 @@ Discord, and MCP are sequenced after booking-core correctness. See
   (`127.0.0.1:4443`, primary) / Caddy (`127.0.0.1:4444`, fallback).
   Single instance: a QUE restart is downtime for QUE.
 - **Status:** pre-beta rewrite (from PHP). Not production-ready for
-  real businesses yet. Health check and staging status: see `TODO.md`
-  Step 0.
+  real businesses yet. Health check and staging status: see the [verification ledger](TODO-REMAINING.md).
 
 > **Caddy is production-only.** Developer/developing agents must not
 > touch Caddy. OpenResty is the path for development work, with zero
@@ -172,10 +163,9 @@ hardening gate → security → smoke).
 In-app docs live at **`/docs`** (command palette `⌘K`, scrollspy TOC,
 persona guides for Beginner / Advanced / Developer).
 
-- [`ROADMAP.md`](./ROADMAP.md) — canonical planning document, priority
-  order, current state, phases and exit criteria.
-- [`TODO.md`](./TODO.md) — current execution plan (Part A) + preserved
-  2026-09-10 program (Part B).
+- [`PRODUCT-PHASES.md`](./PRODUCT-PHASES.md) — canonical product-phase definition.
+- [`ROADMAP.md`](./ROADMAP.md) — execution and release sequencing.
+- [`TODO.md`](./TODO.md) — active tasks and historical program.
 - [`SYSTEM.md`](./SYSTEM.md) — system constitution: design system,
   architecture, hardening, contracts.
 - [`SECURITY.md`](./SECURITY.md) — vulnerability disclosure policy.

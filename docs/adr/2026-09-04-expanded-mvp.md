@@ -1,5 +1,7 @@
 # ADR 2026-09-04 — Expanded MVP: WordPress-Class Content Platform on the Booking Core
 
+> **Historical ADR.** The earlier MVP scope is superseded by [PRODUCT-PHASES.md](../../PRODUCT-PHASES.md). Its content architecture and execution evidence belong to Standard and remain subject to verification.
+
 **Status:** Accepted (owner decision, 2026-09-04) · **Supersedes:** ROADMAP.md §3 "content operations are post-MVP" boundary · **Evidence base:** `docs/mvp-module-inventory.md`, `docs/mvp-route-inventory.md`, `docs/mvp-content-schema.md` (Phase A steps 1–3)
 
 ## Context

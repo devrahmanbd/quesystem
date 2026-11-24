@@ -1,3 +1,30 @@
+# QUE execution roadmap
+
+[PRODUCT-PHASES.md](PRODUCT-PHASES.md) defines the phase names, boundaries and approval criteria. This roadmap orders implementation within each phase.
+
+## PHASE 01 — CORE
+
+1. Establish a trustworthy baseline for health, credentials, staging, CI and recovery. See [outstanding obligations](TODO-REMAINING.md).
+2. Prove serialized admission, authoritative availability, versioned lifecycle, cancellation and waitlist recovery in isolated staging. Keep provider messaging optional to the core loop.
+3. Complete the owner and staff workflows, then prove customer and role scopes, range-complete Calendar and responsive behavior. See [MVP](MVP.md).
+
+## PHASE 02 — STANDARD
+
+Reconcile the governed and legacy authoring paths. Verify drafts, previews, publishing, version rollback, forms and media before opening their respective workflows. Prove public routes, domains and embeds separately. See [Standard execution](TODO-EXPANDED-MVP.md).
+
+## PHASE 03 — EXPANSION
+
+Prove channel and provider prerequisites before enabling SMS confirmation, calls or automated delivery. Validate external integrations and workflows independently. Keep owner Agent and MCP in readiness until scoped actions and audit are proven. See [Future](Future.md).
+
+Cross-phase engineering and the original execution IDs are mapped in the [product phase crosswalk](docs/product-phase-crosswalk.md). The release owner approves each phase based on evidence.
+
+## Historical record
+
+> Superseded product scope and sequencing. The retained text records prior decisions, evidence and open obligations. Its phase labels are historical identifiers.
+
+<details>
+<summary>Original planning record</summary>
+
 # QUE — Roadmap: what needs to be done
 
 **Status:** Rebuilt 2026-11-16. This file supersedes the 2026-11-15
@@ -245,3 +272,5 @@ decisions, not product phases: PR #5 (refactor-public-ui branch,
 removing the `skills/` plugin trees (4,836 files) from the repo;
 adding a `docs/` index for the 224 files. Rebuild + restart to serve
 the October code (downtime decision) is the owner's call.
+
+</details>
