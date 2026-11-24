@@ -1,10 +1,14 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const root = resolve(__dirname, "../..");
+const migrationDir = resolve(root, "supabase/migrations");
+const migrationFiles = readdirSync(migrationDir)
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
 const migration = readFileSync(
-  resolve(root, "supabase/migrations/20260825190000_p3_authoritative_availability.sql"),
+  resolve(migrationDir, "20260825190000_p3_authoritative_availability.sql"),
   "utf8",
 );
 const bookingFunctions = readFileSync(resolve(root, "src/lib/booking.functions.ts"), "utf8");
@@ -14,6 +18,34 @@ const types = readFileSync(resolve(root, "src/integrations/supabase/types.ts"), 
 const authorityModule = readFileSync(resolve(root, "src/lib/availability-authority.server.ts"), "utf8");
 const actionTools = readFileSync(resolve(root, "src/lib/ai/action-tools.server.ts"), "utf8");
 
+/**
+ * Migration-order-aware definition lookup: the LIVE definition of a function
+ * is the body in the LAST migration file (in filename order) that
+ * (re)creates it — not any one old file. String-matching the P3 file alone
+ * is what let Phase 22 silently drop the evaluator call from admission:
+ * the P3 file still contained the call while the live function did not.
+ */
+function lastFunctionDefinition(fnName: string): { file: string; body: string } {
+  const defining = migrationFiles.filter((f) =>
+    readFileSync(resolve(migrationDir, f), "utf8").includes(
+      `CREATE OR REPLACE FUNCTION public.${fnName}(`,
+    ),
+  );
+  expect(defining.length).toBeGreaterThan(0);
+  const file = defining[defining.length - 1];
+  return { file, body: readFileSync(resolve(migrationDir, file), "utf8") };
+}
+
+function lastMigrationCreating(table: string): string {
+  const defining = migrationFiles.filter((f) =>
+    readFileSync(resolve(migrationDir, f), "utf8").includes(
+      `CREATE TABLE IF NOT EXISTS public.${table}`,
+    ),
+  );
+  expect(defining.length).toBeGreaterThan(0);
+  return defining[defining.length - 1];
+}
+
 describe("P3 authoritative availability contracts", () => {
   it("retains one bounded evaluator for the booking product while public API-v1 availability is retired", () => {
     expect(migration).toContain(
@@ -22,7 +54,6 @@ describe("P3 authoritative availability contracts", () => {
     expect(migration).toContain(
       "CREATE OR REPLACE FUNCTION public.availability_slots_authoritative",
     );
-    expect(migration).toContain("IF NOT public.is_booking_slot_available_authoritative(");
     expect(migration).toContain("pg_advisory_xact_lock");
     expect(authorityModule).toContain('rpc("availability_slots_authoritative"');
     expect(bookingFunctions).toContain("queryAuthoritativeSlots");
@@ -30,6 +61,33 @@ describe("P3 authoritative availability contracts", () => {
     expect(actionTools).toContain("queryAuthoritativeSlots");
     expect(actionTools).not.toContain("10:00 AM");
     expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
+  });
+
+  it("keeps the evaluator as the admission boundary in the LIVE admission definition (G1)", () => {
+    const admission = lastFunctionDefinition("create_public_booking_serialized");
+    // The live definition must come after the Phase 22 migration that
+    // dropped the call — a definition from 20261120010000 or earlier fails.
+    expect(admission.file > "20261120010000").toBe(true);
+    expect(admission.body).toContain("IF NOT public.is_booking_slot_available_authoritative(");
+    const reschedule = lastFunctionDefinition("reschedule_booking_by_management_token");
+    expect(reschedule.body).toContain("IF NOT public.is_booking_slot_available_authoritative(");
+    expect(reschedule.body).toContain("_exclude_booking_id");
+  });
+
+  it("enforces single-mode, business hours, and provider busy blocks in the LIVE evaluator (G5/G2/G4)", () => {
+    const evaluator = lastFunctionDefinition("is_booking_slot_available_authoritative");
+    expect(evaluator.body).toContain("assigned_staff_ids");
+    expect(evaluator.body).toContain("target_staff <@ s.assigned_staff_ids");
+    expect(evaluator.body).toContain("company_business_hours");
+    expect(evaluator.body).toContain("staff_calendar_busy_overlap");
+    expect(evaluator.body).toContain("_exclude_booking_id");
+    const slots = lastFunctionDefinition("availability_slots_authoritative");
+    expect(slots.body).toContain("assigned_staff_ids");
+    expect(slots.body).toContain("NOT (_staff_id = ANY(s.assigned_staff_ids))");
+    // Overlapping base-hours rows must not emit duplicate start_at values.
+    expect(slots.body).toContain("emitted");
+    expect(lastMigrationCreating("company_business_hours")).toContain("20261125");
+    expect(lastMigrationCreating("staff_calendar_busy_blocks")).toContain("20261125");
   });
 
   it("evaluates governed schedule inputs without leaking calendar content", () => {
@@ -66,6 +124,9 @@ describe("P3 authoritative availability contracts", () => {
     expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
     expect(types).toContain("availability_slots_authoritative");
     expect(types).toContain("is_booking_slot_available_authoritative");
+    expect(types).toContain("company_business_hours");
+    expect(types).toContain("staff_calendar_busy_blocks");
+    expect(types).toContain("_exclude_booking_id");
   });
 
   it("clears a stale customer slot and offers recovery after schedule or admission changes", () => {

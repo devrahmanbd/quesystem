@@ -25,6 +25,7 @@ import {
   isTodayInCompanyTimezone,
   type OverlapCandidate,
 } from "@/lib/decision-deck";
+import { minutesInTimezone } from "@/lib/today-schedule";
 
 function candidate(
   id: string,
@@ -287,5 +288,44 @@ describe("isTodayInCompanyTimezone", () => {
     expect(
       isTodayInCompanyTimezone("UTC", "2026-11-20", new Date("2026-11-21T00:00:00.000Z")),
     ).toBe(false);
+  });
+});
+
+describe("companyDayBoundsForDate on DST days (America/Toronto)", () => {
+  it("bounds the 25-hour fall-back day 2026-11-01", () => {
+    // Clocks go back 02:00 EDT → 01:00 EST. Local midnight was 04:00 UTC
+    // (EDT); the next local midnight is 05:00 UTC (EST).
+    expect(companyDayBoundsForDate("America/Toronto", "2026-11-01")).toEqual({
+      startIso: "2026-11-01T04:00:00.000Z",
+      endIso: "2026-11-02T05:00:00.000Z",
+      timezone: "America/Toronto",
+    });
+  });
+
+  it("bounds the 23-hour spring-forward day 2026-03-08", () => {
+    // Clocks jump 02:00 EST → 03:00 EDT. Local midnight was 05:00 UTC
+    // (EST); the next local midnight is 04:00 UTC (EDT).
+    expect(companyDayBoundsForDate("America/Toronto", "2026-03-08")).toEqual({
+      startIso: "2026-03-08T05:00:00.000Z",
+      endIso: "2026-03-09T04:00:00.000Z",
+      timezone: "America/Toronto",
+    });
+  });
+});
+
+describe("minutesInTimezone on DST days (America/Toronto)", () => {
+  it("reads the first occurrence of the repeated hour on fall-back day", () => {
+    // 05:30 UTC is 01:30 EDT (first 01:30); 06:30 UTC is 01:30 EST
+    // (second 01:30). Both occurrences read 01:30 — a display collision,
+    // not an admission error: the evaluator offers the first occurrence
+    // only (see the .local.sql fall-back case).
+    expect(minutesInTimezone("2026-11-01T05:30:00.000Z", "America/Toronto")).toBe(90);
+    expect(minutesInTimezone("2026-11-01T06:30:00.000Z", "America/Toronto")).toBe(90);
+  });
+
+  it("reads the post-gap hour on spring-forward day", () => {
+    // 06:30 UTC is 01:30 EST; 07:30 UTC is 03:30 EDT (02:30 never exists).
+    expect(minutesInTimezone("2026-03-08T06:30:00.000Z", "America/Toronto")).toBe(90);
+    expect(minutesInTimezone("2026-03-08T07:30:00.000Z", "America/Toronto")).toBe(210);
   });
 });

@@ -7,6 +7,7 @@ import { checkBookingQuota } from "@/lib/tenant-quotas.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 import { CompanyLocalDateSchema } from "./availability-contract";
 import { queryAuthoritativeSlots } from "./availability-authority.server";
+import { bookingPrecheckWindows } from "./booking-precheck-windows";
 import { computeConfirmDeadline, getConfirmReleaseConfig } from "./confirm-release-config";
 
 /** Public booking config: services + staff + availability for a slug. */
@@ -157,7 +158,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
 
     const { data: company } = await sb
       .from("companies")
-      .select("id, is_published, confirm_deadline_hours")
+      .select("id, is_published, confirm_deadline_hours, timezone")
       .eq("id", data.companyId)
       .maybeSingle();
     if (!company || !company.is_published) throw new Error("Company not available for booking.");
@@ -184,7 +185,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // of the company cannot be booked for it. An empty list means "any
     // staff of the company". Round-robin / collective handle the team
     // list further below; the evaluator enforces the same rule in
-    // 20261125010000 so slot discovery and admission cannot drift.
+    // 20261125040000 so slot discovery and admission cannot drift.
     const assignedTeam: string[] = Array.isArray(svc.assigned_staff_ids)
       ? svc.assigned_staff_ids
       : [];
@@ -268,30 +269,42 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         : svc.duration_minutes;
     const slotEnd = slotStart + duration * 60_000;
 
+    // Pre-check windows in the COMPANY timezone (G7/G9): the holiday date,
+    // the daily-cap day, and the weekly-cap week are the evaluator's
+    // company-local date and Monday week — never UTC. The time-off check
+    // uses the buffered (occupied) window, exactly as the evaluator does.
+    // These checks only give a specific message; admission re-decides.
+    const precheck = bookingPrecheckWindows(
+      (company as any)?.timezone ?? "UTC",
+      slotStart,
+      duration,
+      svc.buffer_before_min ?? 0,
+      svc.buffer_after_min ?? 0,
+    );
+
     // Holiday + time-off checks only apply to non-event services (events are fixed).
     if (!svc.is_event) {
-      const dateStr = new Date(slotStart).toISOString().slice(0, 10);
       const { data: hol } = await sb
         .from("company_holidays")
         .select("id")
         .eq("company_id", data.companyId)
-        .eq("holiday_date", dateStr)
+        .eq("holiday_date", precheck.localDate)
         .maybeSingle();
       if (hol) throw new Error("That date is closed.");
       const { data: off } = await sb
         .from("staff_time_off")
         .select("id")
         .eq("staff_id", data.staffId)
-        .lt("starts_at", new Date(slotEnd).toISOString())
-        .gt("ends_at", new Date(slotStart).toISOString())
+        .lt("starts_at", precheck.bufferedEndIso)
+        .gt("ends_at", precheck.bufferedStartIso)
         .maybeSingle();
       if (off) throw new Error("Staff unavailable at that time.");
     }
 
     // Capacity overlap on the same staff / event. Uses an RLS-safe RPC that
     // returns only aggregate party size, never another tenant/customer row.
-    const newStart = slotStart - (svc.buffer_before_min ?? 0) * 60_000;
-    const newEnd = slotEnd + (svc.buffer_after_min ?? 0) * 60_000;
+    const newStart = Date.parse(precheck.bufferedStartIso);
+    const newEnd = Date.parse(precheck.bufferedEndIso);
     const { data: overlapPartyRaw, error: overlapErr } = await (sb as any).rpc(
       "booking_overlap_party",
       {
@@ -312,30 +325,23 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       throw new Error(svc.is_event ? "This event is sold out." : "That slot is already full.");
     }
 
-    // Daily / weekly caps per service
+    // Daily / weekly caps per service, counted on the company-local day and
+    // Monday week (the evaluator's windows — see bookingPrecheckWindows).
     if (svc.daily_booking_cap || svc.weekly_booking_cap) {
-      const d = new Date(slotStart);
       if (svc.daily_booking_cap) {
-        const ds = new Date(d);
-        ds.setUTCHours(0, 0, 0, 0);
-        const de = new Date(ds.getTime() + 86_400_000);
         const { data: cnt } = await sb.rpc("count_service_bookings", {
           _service_id: data.serviceId,
-          _from: ds.toISOString(),
-          _to: de.toISOString(),
+          _from: precheck.dayFromIso,
+          _to: precheck.dayToIso,
         });
         if ((cnt ?? 0) >= svc.daily_booking_cap)
           throw new Error("Daily booking limit reached for this service.");
       }
       if (svc.weekly_booking_cap) {
-        const ws = new Date(d);
-        ws.setUTCHours(0, 0, 0, 0);
-        ws.setUTCDate(ws.getUTCDate() - ws.getUTCDay());
-        const we = new Date(ws.getTime() + 7 * 86_400_000);
         const { data: cnt } = await sb.rpc("count_service_bookings", {
           _service_id: data.serviceId,
-          _from: ws.toISOString(),
-          _to: we.toISOString(),
+          _from: precheck.weekFromIso,
+          _to: precheck.weekToIso,
         });
         if ((cnt ?? 0) >= svc.weekly_booking_cap)
           throw new Error("Weekly booking limit reached for this service.");

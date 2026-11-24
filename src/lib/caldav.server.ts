@@ -9,8 +9,10 @@ import {
   assertNoRedirect,
   createTimeoutSignal,
   publicOutboundError,
+  readResponseTextBounded,
   validateOutboundUrl,
 } from "./server-url-policy";
+import type { IcalEvent } from "./ical-parser.server";
 
 function basicAuth(username: string, password: string) {
   // btoa is available on the workerd runtime
@@ -168,5 +170,97 @@ export async function pushBookingToCalDAVFeeds(bookingId: string) {
     }
   } catch (err) {
     console.error("pushBookingToCalDAVFeeds failed", err);
+  }
+}
+
+/**
+ * CalDAV busy import (read path — previously missing: syncExternalFeed ran
+ * kind='caldav' feeds through the plain iCal GET, which CalDAV collections
+ * do not serve, so CalDAV busy time never arrived).
+ *
+ * Issues a calendar-query REPORT with a time-range filter against the feed's
+ * collection URL and parses the returned VEVENTs with the shared iCal
+ * parser. Servers differ in namespace prefixes, so calendar-data elements
+ * are matched by local name and their XML-escaped bodies are decoded before
+ * parsing. A non-2xx response (e.g. the URL is a plain .ics file, not a
+ * CalDAV collection) throws, so the sync surfaces as an error instead of
+ * silently yielding no busy blocks.
+ */
+
+function toCalDavTime(date: Date): string {
+  // RFC 5545 UTC basic format: 20261124T000000Z.
+  return date
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
+}
+
+function decodeXmlEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_m, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, code: string) =>
+      String.fromCodePoint(Number.parseInt(code, 16)),
+    )
+    .replace(/&amp;/g, "&");
+}
+
+/** Extract every <*:calendar-data> body from a multistatus REPORT response. */
+export function extractCalDavCalendarData(xml: string): string[] {
+  const out: string[] = [];
+  const re =
+    /(?:<[^:>\s]+:)?calendar-data[^>]*>([\s\S]*?)<\/(?:[^:>\s]+:)?calendar-data>/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(xml)) !== null) {
+    const body = decodeXmlEntities(m[1]).trim();
+    if (body) out.push(body);
+  }
+  return out;
+}
+
+export async function caldavFetchEvents(opts: {
+  collectionUrl: string;
+  username: string;
+  password: string;
+  timeMin: Date;
+  timeMax: Date;
+}): Promise<IcalEvent[]> {
+  const collection = await validateOutboundUrl(opts.collectionUrl, "calendar");
+  const body =
+    `<?xml version="1.0" encoding="utf-8" ?>` +
+    `<C:calendar-query xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">` +
+    `<D:prop><D:getetag/><C:calendar-data/></D:prop>` +
+    `<C:filter><C:comp-filter name="VCALENDAR"><C:comp-filter name="VEVENT">` +
+    `<C:time-range start="${toCalDavTime(opts.timeMin)}" end="${toCalDavTime(opts.timeMax)}"/>` +
+    `</C:comp-filter></C:comp-filter></C:filter>` +
+    `</C:calendar-query>`;
+  try {
+    const r = await fetch(collection, {
+      method: "REPORT",
+      redirect: "manual",
+      signal: createTimeoutSignal(),
+      headers: {
+        "Content-Type": "application/xml; charset=utf-8",
+        Depth: "1",
+        Authorization: basicAuth(opts.username, opts.password),
+      },
+      body,
+    });
+    assertNoRedirect(r, "CalDAV REPORT");
+    if (!r.ok) {
+      throw new Error(`CalDAV REPORT returned HTTP ${r.status}`);
+    }
+    const { parseIcal } = await import("./ical-parser.server");
+    const xml = await readResponseTextBounded(r, "CalDAV REPORT");
+    const events: IcalEvent[] = [];
+    for (const data of extractCalDavCalendarData(xml)) {
+      events.push(...parseIcal(data));
+    }
+    return events;
+  } catch (error) {
+    throw publicOutboundError(error);
   }
 }

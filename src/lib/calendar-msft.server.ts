@@ -116,16 +116,46 @@ export async function msftDeleteEvent(accessToken: string, eventId: string) {
   if (!res.ok && res.status !== 404) throw new Error(`graph delete failed: ${await res.text()}`);
 }
 
+/**
+ * List events in [from, to) via the calendar view, following paging links.
+ * The Prefer header pins the returned dateTime values to UTC, so callers can
+ * read them as UTC instants (Graph returns naive wall times in the requested
+ * zone otherwise, with no zone attached to the value). All-day events come
+ * back as midnight-to-midnight UTC, the same approximation the iCal path
+ * uses for all-day VEVENTs.
+ */
 export async function msftListEvents(accessToken: string, from: string, to: string) {
-  const url = `${GRAPH}/me/calendarView?startDateTime=${encodeURIComponent(from)}&endDateTime=${encodeURIComponent(to)}&$top=200`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
-  if (!res.ok) throw new Error(`graph list failed: ${await res.text()}`);
-  return res.json() as Promise<{
-    value: Array<{
-      id: string;
-      subject?: string;
-      start: { dateTime: string };
-      end: { dateTime: string };
-    }>;
-  }>;
+  const all: Array<{
+    id: string;
+    subject?: string;
+    isCancelled?: boolean;
+    isAllDay?: boolean;
+    start: { dateTime: string };
+    end: { dateTime: string };
+  }> = [];
+  let url: string | null =
+    `${GRAPH}/me/calendarView?startDateTime=${encodeURIComponent(from)}&endDateTime=${encodeURIComponent(to)}&$top=200`;
+  for (let page = 0; page < 5 && url; page++) {
+    const res = await fetch(url, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Prefer: 'outlook.timezone="UTC"',
+      },
+    });
+    if (!res.ok) throw new Error(`graph list failed: ${await res.text()}`);
+    const body = (await res.json()) as {
+      value: Array<{
+        id: string;
+        subject?: string;
+        isCancelled?: boolean;
+        isAllDay?: boolean;
+        start: { dateTime: string };
+        end: { dateTime: string };
+      }>;
+      "@odata.nextLink"?: string;
+    };
+    all.push(...(body.value ?? []));
+    url = body["@odata.nextLink"] ?? null;
+  }
+  return { value: all };
 }

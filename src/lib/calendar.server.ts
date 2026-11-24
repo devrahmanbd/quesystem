@@ -156,11 +156,17 @@ export async function gcalDeleteEvent(accessToken: string, calendarId: string, e
 export async function gcalListEvents(
   accessToken: string,
   calendarId: string,
-  opts: { syncToken?: string; timeMin?: string },
+  opts: { syncToken?: string; timeMin?: string; timeMax?: string; pageToken?: string },
 ) {
-  const params = new URLSearchParams({ singleEvents: "true", showDeleted: "true" });
+  const params = new URLSearchParams({
+    singleEvents: "true",
+    showDeleted: "true",
+    maxResults: "2500",
+  });
   if (opts.syncToken) params.set("syncToken", opts.syncToken);
   else if (opts.timeMin) params.set("timeMin", opts.timeMin);
+  if (opts.timeMax) params.set("timeMax", opts.timeMax);
+  if (opts.pageToken) params.set("pageToken", opts.pageToken);
   const res = await fetch(
     `${API_BASE}/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
     { headers: { Authorization: `Bearer ${accessToken}` } },
@@ -168,7 +174,14 @@ export async function gcalListEvents(
   if (res.status === 410) return { invalidSync: true as const };
   if (!res.ok) throw new Error(`gcal list failed: ${await res.text()}`);
   return res.json() as Promise<{
-    items: Array<{ id: string; status: string; start?: any; end?: any; summary?: string }>;
+    items: Array<{
+      id: string;
+      status: string;
+      transparency?: string;
+      start?: any;
+      end?: any;
+      summary?: string;
+    }>;
     nextSyncToken?: string;
     nextPageToken?: string;
   }>;
