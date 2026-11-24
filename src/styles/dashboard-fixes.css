@@ -4620,3 +4620,113 @@ button.today-workline__event:focus-visible {
 }
 
 .workspace-appointment-drawer__reminders { margin-block-start: .85rem; }
+
+/* Workspace chrome uses the QUE mineral ink as an opaque navigation surface. */
+.que-workspace.que-workspace--mineral,
+.workspace-sidebar-v2__sheet {
+  --shell-bg: #07111f;
+  --shell-text: #f7f9fc;
+  --shell-muted: #aebbd0;
+  --shell-divider: #28364a;
+  --shell-hover: #17263a;
+  --shell-selected: #203553;
+}
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2,
+.que-workspace.que-workspace--mineral .workspace-topbar,
+.workspace-sidebar-v2__sheet {
+  background: var(--shell-bg);
+  color: var(--shell-text);
+  box-shadow: none;
+  border-color: var(--shell-divider);
+}
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2 { padding-inline: .875rem; }
+.que-workspace--mineral .workspace-sidebar-v2__identity,
+.que-workspace--mineral .workspace-sidebar-v2__footer,
+.workspace-sidebar-v2__sheet-header,
+.workspace-sidebar-v2__sheet-footer { border-color: var(--shell-divider); }
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__workspace-name,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__sheet-title,
+.que-workspace.que-workspace--mineral .workspace-topbar__meta { color: var(--shell-text); }
+.que-workspace.que-workspace--mineral :is(.workspace-sidebar-v2__workspace-mode, .workspace-topbar__role),
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__sheet-description { color: var(--shell-muted); }
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__group-label,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__group-label {
+  display: block;
+  margin: .8rem .7rem .4rem;
+  color: var(--shell-muted);
+  font: 600 .75rem/1.4 var(--que-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__nav .workspace-sidebar-v2__route {
+  min-block-size: 2.75rem;
+  gap: .65rem;
+  padding: .55rem .7rem;
+  border: 0;
+  border-radius: .4rem;
+  box-shadow: none;
+  color: var(--shell-text);
+  background: transparent;
+  font: 600 .875rem/1.4 var(--que-font-body);
+}
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:is([aria-current="page"], .is-active),
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:is([aria-current="page"], .is-active) {
+  color: var(--shell-text) !important;
+  background: var(--shell-selected) !important;
+}
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__route::before,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__route::before { display: none; }
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route .workspace-sidebar-v2__route-icon,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__route .workspace-sidebar-v2__route-icon {
+  color: inherit !important;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:hover,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:hover,
+.que-workspace.que-workspace--mineral .workspace-topbar :is(.workspace-menu-button, .workspace-persona__trigger, .workspace-search-trigger, .workspace-sidebar-v2__mobile-trigger):hover {
+  background: var(--shell-hover);
+  color: var(--shell-text);
+}
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2__utility,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__utility {
+  color: var(--shell-text);
+  background: transparent;
+  border-color: var(--shell-divider);
+  box-shadow: none;
+}
+.que-workspace.que-workspace--mineral .workspace-topbar :is(.workspace-persona__trigger, .workspace-menu-button, .workspace-sidebar-v2__mobile-trigger, .workspace-menu-button__avatar) {
+  color: var(--shell-text);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.que-workspace.que-workspace--mineral .workspace-topbar button:focus-visible,
+.que-workspace.que-workspace--mineral .workspace-sidebar-v2 a:focus-visible,
+.workspace-sidebar-v2__sheet :is(a, button):focus-visible {
+  outline: 2px solid #94b6ff;
+  outline-offset: 2px;
+}
+.workspace-search-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  min-block-size: 2.75rem;
+  padding-inline: .75rem;
+  color: var(--shell-text);
+  border: 1px solid var(--shell-divider);
+  border-radius: .45rem;
+  font: 600 .8125rem/1.25 var(--que-font-body);
+  white-space: nowrap;
+}
+.workspace-search-trigger kbd {
+  color: var(--shell-muted);
+  font: .68rem var(--que-font-mono);
+}
+.workspace-sidebar-v2__sheet > button { color: var(--shell-text); }
+@media (max-width: 1023px) {
+  .workspace-search-trigger { min-inline-size: 2.75rem; justify-content: center; padding: .5rem; }
+  .workspace-search-trigger :is(span, kbd) { display: none; }
+}
