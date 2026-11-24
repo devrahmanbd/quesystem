@@ -188,7 +188,7 @@ export function WorkspaceSidebarV2({
           </span>
           <div className="min-w-0">
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
-            <p className="workspace-sidebar-v2__workspace-mode">{modeLabel}</p>
+
           </div>
         </a>
         <RouteList

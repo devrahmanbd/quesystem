@@ -58,6 +58,7 @@ import { useEffect, useRef, useState } from "react";
 export const PERSONA_SWITCHER_QUERY_KEY = "persona-switcher";
 
 interface PersonaSwitcherProps {
+  compact?: boolean;
   /** The deferred authority envelope. `null`/undefined means the check has
    *  not resolved yet — the switcher renders nothing until it does. */
   envelope: PersonaContextEnvelope | null | undefined;
@@ -72,7 +73,7 @@ interface PersonaSwitcherProps {
  * surface; then it renders a two-choice menu with interpolated company
  * name and the caller's own email as the customer identity line.
  */
-export function PersonaSwitcher({ envelope, activePersona }: PersonaSwitcherProps) {
+export function PersonaSwitcher({ envelope, activePersona, compact = false }: PersonaSwitcherProps) {
   const [open, setOpen] = useState(false);
   const reportHealth = useServerFn(reportWorkspaceHealth);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -193,7 +194,7 @@ export function PersonaSwitcher({ envelope, activePersona }: PersonaSwitcherProp
         ) : (
           <Mail className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
         )}
-        <span className="max-w-44 truncate">{personaDisplayName(activePersona, envelope)}</span>
+        <span className="max-w-44 truncate">{compact ? "Switch view" : personaDisplayName(activePersona, envelope)}</span>
         <ChevronDown
           className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
           strokeWidth={1.9}
