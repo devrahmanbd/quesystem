@@ -1,6 +1,57 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { companyDayBoundsForDate } from "./decision-deck";
+
+/**
+ * Provider busy import (G4): how far ahead a connected Google/Microsoft
+ * calendar blocks QUE slots. Manual syncs replace the whole window, so the
+ * horizon bounds both the API query and the stored rows; rows older than
+ * 7 days stop blocking (evaluator staleness rule, 20261125040000).
+ */
+const PROVIDER_BUSY_HORIZON_DAYS = 180;
+
+type ProviderBusyBlock = {
+  source_event_id: string;
+  starts_at: string;
+  ends_at: string;
+  title: string | null;
+};
+
+/** Replace one staff member's rows for one provider with a fresh sync. */
+async function replaceProviderBusyBlocks(
+  supabaseAdmin: any,
+  opts: {
+    companyId: string;
+    staffId: string;
+    provider: "google" | "microsoft";
+    blocks: ProviderBusyBlock[];
+  },
+): Promise<number> {
+  const { error: delError } = await supabaseAdmin
+    .from("staff_calendar_busy_blocks")
+    .delete()
+    .eq("company_id", opts.companyId)
+    .eq("staff_id", opts.staffId)
+    .eq("provider", opts.provider);
+  if (delError) throw delError;
+  let written = 0;
+  for (let i = 0; i < opts.blocks.length; i += 500) {
+    const rows = opts.blocks.slice(i, i + 500).map((b) => ({
+      company_id: opts.companyId,
+      staff_id: opts.staffId,
+      provider: opts.provider,
+      source_event_id: b.source_event_id,
+      starts_at: b.starts_at,
+      ends_at: b.ends_at,
+      title: b.title,
+    }));
+    const { error } = await supabaseAdmin.from("staff_calendar_busy_blocks").insert(rows);
+    if (error) throw error;
+    written += rows.length;
+  }
+  return written;
+}
 
 function redirectUri() {
   const base = process.env.PUBLIC_APP_URL || process.env.SITE_URL || "";
@@ -154,12 +205,34 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
       .update({ sync_status: "syncing", last_sync_error: null })
       .eq("id", feed.id);
     try {
-      const { fetchIcalFeed, parseIcal } = await import("./ical-parser.server");
-      const { body } = await fetchIcalFeed(feed.url, {
-        username: feed.username ?? undefined,
-        password: feed.password ?? undefined,
-      });
-      const events = parseIcal(body);
+      // CalDAV feeds are read through a calendar-query REPORT (G20): a plain
+      // GET on a CalDAV collection does not serve events, so the iCal path
+      // silently yielded nothing for kind='caldav'. iCal feeds keep the GET.
+      let events: Array<{
+        startUtc: string;
+        endUtc: string;
+        summary?: string;
+      }>;
+      if (feed.kind === "caldav") {
+        if (!feed.username || !feed.password) {
+          throw new Error("CalDAV feed needs a username and password.");
+        }
+        const { caldavFetchEvents } = await import("./caldav.server");
+        events = await caldavFetchEvents({
+          collectionUrl: feed.caldav_home || feed.url,
+          username: feed.username,
+          password: feed.password,
+          timeMin: new Date(Date.now() - 86_400_000),
+          timeMax: new Date(Date.now() + 180 * 86_400_000),
+        });
+      } else {
+        const { fetchIcalFeed, parseIcal } = await import("./ical-parser.server");
+        const { body } = await fetchIcalFeed(feed.url, {
+          username: feed.username ?? undefined,
+          password: feed.password ?? undefined,
+        });
+        events = parseIcal(body);
+      }
       const busy = events.map((e) => ({
         start: e.startUtc,
         end: e.endUtc,
@@ -189,6 +262,53 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
     }
   });
 
+/**
+ * Map one Google Calendar event to a busy block, or null when it must not
+ * block a slot: cancelled, transparent ("free"), or without a usable time.
+ * Timed events carry RFC 3339 offsets, so they map directly. All-day events
+ * carry calendar dates only; they block the whole company-local day(s)
+ * (end.date is exclusive in Google, so its midnight is the block end).
+ */
+function googleEventToBusyBlock(
+  item: {
+    id: string;
+    status: string;
+    transparency?: string;
+    start?: any;
+    end?: any;
+    summary?: string;
+  },
+  timezone: string,
+): ProviderBusyBlock | null {
+  if (!item || item.status === "cancelled" || item.transparency === "transparent") return null;
+  const start = item.start;
+  const end = item.end;
+  if (!start || !end) return null;
+  if (typeof start.date === "string") {
+    const startBounds = companyDayBoundsForDate(timezone, start.date);
+    const endBounds =
+      typeof end.date === "string" ? companyDayBoundsForDate(timezone, end.date) : null;
+    return {
+      source_event_id: item.id,
+      starts_at: startBounds.startIso,
+      ends_at: endBounds ? endBounds.startIso : startBounds.endIso,
+      title: item.summary ?? null,
+    };
+  }
+  if (typeof start.dateTime === "string" && typeof end.dateTime === "string") {
+    const s = new Date(start.dateTime);
+    const e = new Date(end.dateTime);
+    if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime()) || e <= s) return null;
+    return {
+      source_event_id: item.id,
+      starts_at: s.toISOString(),
+      ends_at: e.toISOString(),
+      title: item.summary ?? null,
+    };
+  }
+  return null;
+}
+
 export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
@@ -200,6 +320,7 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
       .select("*")
       .eq("staff_id", data.staffId)
       .eq("company_id", companyId)
+      .eq("provider", "google")
       .maybeSingle();
     if (!conn) throw new Error("Not connected");
     await supabaseAdmin
@@ -207,31 +328,146 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
       .update({ sync_status: "syncing", last_sync_error: null })
       .eq("id", conn.id);
     try {
+      const { data: companyRow } = await supabaseAdmin
+        .from("companies")
+        .select("timezone")
+        .eq("id", companyId)
+        .maybeSingle();
+      const timezone = (companyRow as any)?.timezone ?? "UTC";
       const { refreshAccessToken, gcalListEvents } = await import("./calendar.server");
       const { access_token, expires_in } = await refreshAccessToken(conn.refresh_token);
-      let result = await gcalListEvents(access_token, conn.calendar_id, {
-        syncToken: conn.sync_token ?? undefined,
-        timeMin: conn.sync_token ? undefined : new Date().toISOString(),
-      });
-      if ((result as any).invalidSync) {
-        result = await gcalListEvents(access_token, conn.calendar_id, {
-          timeMin: new Date().toISOString(),
+      // G4: a connected calendar must actually block slots. The listed events
+      // used to update only tokens/counts on the connection row; they now
+      // replace the staff member's Google busy blocks, which the evaluator
+      // reads. This is a FULL-WINDOW list, not the incremental syncToken:
+      // an incremental delta cannot rebuild the table after deletions, and
+      // this sync is a manual owner action. The stored sync_token is left
+      // untouched (nothing reads it anymore).
+      const timeMin = new Date().toISOString();
+      const timeMax = new Date(
+        Date.now() + PROVIDER_BUSY_HORIZON_DAYS * 86_400_000,
+      ).toISOString();
+      const items: Array<{
+        id: string;
+        status: string;
+        transparency?: string;
+        start?: any;
+        end?: any;
+        summary?: string;
+      }> = [];
+      let pageToken: string | undefined;
+      for (let page = 0; page < 5; page++) {
+        const result = await gcalListEvents(access_token, conn.calendar_id, {
+          timeMin,
+          timeMax,
+          pageToken,
         });
+        if ((result as any).invalidSync) break;
+        items.push(...(((result as any).items ?? []) as typeof items));
+        pageToken = (result as any).nextPageToken ?? undefined;
+        if (!pageToken) break;
       }
-      const r = result as any;
+      const blocks = items
+        .map((item) => googleEventToBusyBlock(item, timezone))
+        .filter((b): b is ProviderBusyBlock => b !== null);
+      const written = await replaceProviderBusyBlocks(supabaseAdmin, {
+        companyId,
+        staffId: data.staffId,
+        provider: "google",
+        blocks,
+      });
       await supabaseAdmin
         .from("staff_calendar_connections")
         .update({
           access_token,
           token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
-          sync_token: r.nextSyncToken ?? conn.sync_token,
           sync_status: "ok",
           last_sync_at: new Date().toISOString(),
-          last_sync_event_count: (r.items ?? []).length,
+          last_sync_event_count: written,
           last_sync_error: null,
         })
         .eq("id", conn.id);
-      return { ok: true, count: (r.items ?? []).length };
+      return { ok: true, count: written };
+    } catch (err: any) {
+      await supabaseAdmin
+        .from("staff_calendar_connections")
+        .update({
+          sync_status: "error",
+          last_sync_at: new Date().toISOString(),
+          last_sync_error: String(err?.message ?? err).slice(0, 500),
+        })
+        .eq("id", conn.id);
+      throw err;
+    }
+  });
+
+/**
+ * Microsoft equivalent of syncGoogleCalendarNow (G4): refresh the Graph
+ * token, list the calendar view for the busy horizon, and replace the staff
+ * member's Microsoft busy blocks. Graph dateTime values are read as UTC
+ * (msftListEvents pins them with Prefer: outlook.timezone="UTC"); all-day
+ * events arrive as midnight-to-midnight UTC, the same approximation the
+ * iCal path uses. There is no scheduled re-sync: like Google, this is a
+ * manual owner action until an owner-approved timer/worker exists.
+ */
+export const syncMicrosoftCalendarNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const companyId = await ownerCompanyId(context.supabase, context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: conn } = await supabaseAdmin
+      .from("staff_calendar_connections")
+      .select("*")
+      .eq("staff_id", data.staffId)
+      .eq("company_id", companyId)
+      .eq("provider", "microsoft")
+      .maybeSingle();
+    if (!conn) throw new Error("Not connected");
+    await supabaseAdmin
+      .from("staff_calendar_connections")
+      .update({ sync_status: "syncing", last_sync_error: null })
+      .eq("id", conn.id);
+    try {
+      const { msftRefresh, msftListEvents } = await import("./calendar-msft.server");
+      const { access_token, expires_in, refresh_token } = await msftRefresh(conn.refresh_token);
+      const from = new Date().toISOString();
+      const to = new Date(Date.now() + PROVIDER_BUSY_HORIZON_DAYS * 86_400_000).toISOString();
+      const { value } = await msftListEvents(access_token, from, to);
+      const asUtc = (v: string): string =>
+        /([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`;
+      const blocks: ProviderBusyBlock[] = [];
+      for (const ev of value ?? []) {
+        if (!ev || ev.isCancelled) continue;
+        const s = new Date(asUtc(ev.start.dateTime));
+        const e = new Date(asUtc(ev.end.dateTime));
+        if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime()) || e <= s) continue;
+        blocks.push({
+          source_event_id: ev.id,
+          starts_at: s.toISOString(),
+          ends_at: e.toISOString(),
+          title: ev.subject ?? null,
+        });
+      }
+      const written = await replaceProviderBusyBlocks(supabaseAdmin, {
+        companyId,
+        staffId: data.staffId,
+        provider: "microsoft",
+        blocks,
+      });
+      await supabaseAdmin
+        .from("staff_calendar_connections")
+        .update({
+          access_token,
+          ...(refresh_token ? { refresh_token } : {}),
+          token_expires_at: new Date(Date.now() + expires_in * 1000).toISOString(),
+          sync_status: "ok",
+          last_sync_at: new Date().toISOString(),
+          last_sync_event_count: written,
+          last_sync_error: null,
+        })
+        .eq("id", conn.id);
+      return { ok: true, count: written };
     } catch (err: any) {
       await supabaseAdmin
         .from("staff_calendar_connections")

@@ -1760,6 +1760,44 @@ export type Database = {
           },
         ];
       };
+      company_business_hours: {
+        Row: {
+          id: string;
+          company_id: string;
+          weekday: number;
+          start_time: string;
+          end_time: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          weekday: number;
+          start_time: string;
+          end_time: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          weekday?: number;
+          start_time?: string;
+          end_time?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "company_business_hours_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       company_holidays: {
         Row: {
           id: string;
@@ -6574,6 +6612,57 @@ export type Database = {
           },
         ];
       };
+      staff_calendar_busy_blocks: {
+        Row: {
+          id: string;
+          company_id: string;
+          staff_id: string;
+          provider: string;
+          source_event_id: string;
+          starts_at: string;
+          ends_at: string;
+          title: string | null;
+          synced_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          staff_id: string;
+          provider: string;
+          source_event_id: string;
+          starts_at: string;
+          ends_at: string;
+          title?: string | null;
+          synced_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          staff_id?: string;
+          provider?: string;
+          source_event_id?: string;
+          starts_at?: string;
+          ends_at?: string;
+          title?: string | null;
+          synced_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_calendar_busy_blocks_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_calendar_busy_blocks_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       staff_hour_overrides: {
         Row: {
           id: string;
@@ -8608,6 +8697,7 @@ export type Database = {
           _staff_ids: string[];
           _slot_start: string;
           _party_size: number;
+          _exclude_booking_id?: string;
         };
         Returns: boolean;
       };
@@ -9036,6 +9126,15 @@ export type Database = {
           arg2: string;
         };
         Returns: number;
+      };
+      staff_calendar_busy_overlap: {
+        Args: {
+          _company_id: string;
+          _staff_ids: string[];
+          _window_start: string;
+          _window_end: string;
+        };
+        Returns: boolean;
       };
       subvector: {
         Args: {
