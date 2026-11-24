@@ -72,7 +72,7 @@ export function BusinessHome() {
 
         </div>
         {canOpen(destinations.calendar) && (
-          <Link to={destinations.calendar} className="workspace-button workspace-button--primary">
+          <Link to={destinations.calendar} search={{ tab: "calendar", connected: undefined }} className="workspace-button workspace-button--primary">
             <CalendarDays size={17} aria-hidden="true" /> Open calendar
           </Link>
         )}

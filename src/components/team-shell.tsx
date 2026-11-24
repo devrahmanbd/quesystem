@@ -179,11 +179,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
     const policy = routePolicyForPath(to);
     if (!policy || policy.kind === "entry") return Boolean(policy);
     if (localVisualFixture) return true;
-    const granted = Array.isArray(policy.requirement)
-      ? policy.requirement.filter((capability) => hasPermission(capability))
-      : hasPermission(policy.requirement)
-        ? [policy.requirement]
-        : [];
+    const required = typeof policy.requirement === "string" ? [policy.requirement] : policy.requirement;
+    const granted = required.filter((capability) => hasPermission(capability));
     return canDiscoverCapabilityRequirement(granted, policy.requirement, policy.mode, isSuperAdmin);
   };
   // The rail is an access promise, not a role-shaped approximation. Hold it
