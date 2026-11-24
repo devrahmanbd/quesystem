@@ -460,7 +460,7 @@ describe("F17 — onboarding duplicates, timezone, readiness, bootstrap repair",
   });
 });
 
-describe("D1/D2 — availability + time-off fns are registered via the staff-portal re-export", () => {
+describe("D1/D2/D-AV1 — availability + time-off + business-hours/holiday fns are registered via the staff-portal re-export", () => {
   const PORTAL = "src/lib/staff-portal.functions.ts";
 
   it("staff-portal re-exports all three owner availability fns", () => {
@@ -490,12 +490,28 @@ describe("D1/D2 — availability + time-off fns are registered via the staff-por
     expect(source).toContain('} from "./staff-time-off.functions";');
   });
 
-  it("the re-export is the registration path: the two modules have no route/component importer of their own", () => {
+  it("staff-portal re-exports all six business-hours/holiday fns (D-AV1)", () => {
+    const source = read(PORTAL);
+    for (const name of [
+      "listBusinessHours",
+      "upsertBusinessHours",
+      "deleteBusinessHours",
+      "listCompanyHolidays",
+      "createCompanyHoliday",
+      "deleteCompanyHoliday",
+    ]) {
+      expect(source).toContain(name);
+    }
+    expect(source).toContain('} from "./business-hours.functions";');
+    expect(source).toContain('} from "./company-holidays.functions";');
+  });
+
+  it("the re-export is the registration path: the four modules have no route/component importer of their own", () => {
     // TanStack Start only registers a createServerFn imported by
     // client-reachable code. staff-portal is imported by the staff route;
-    // removing this re-export unregisters all nine fns again (the built
+    // removing this re-export unregisters all fifteen fns again (the built
     // registry grep in the evidence file is the live proof).
-    expect(read(PORTAL)).toContain("D1/D2 — server-function registration re-export.");
+    expect(read(PORTAL)).toContain("D1/D2/D-AV1 — server-function registration re-export.");
     expect(read("src/lib/staff-availability.functions.ts")).not.toContain(
       "export {",
     );

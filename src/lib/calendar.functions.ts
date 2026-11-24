@@ -269,7 +269,7 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
  * carry calendar dates only; they block the whole company-local day(s)
  * (end.date is exclusive in Google, so its midnight is the block end).
  */
-function googleEventToBusyBlock(
+export function googleEventToBusyBlock(
   item: {
     id: string;
     status: string;
@@ -402,6 +402,43 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
   });
 
 /**
+ * Map one Microsoft Graph calendar event to a busy block, or null when it
+ * must not block a slot: cancelled, or without a usable time. Graph
+ * dateTime values are read as UTC (msftListEvents pins them with
+ * Prefer: outlook.timezone="UTC"); a value without an offset is treated
+ * as UTC. All-day events arrive as midnight-to-midnight UTC, the same
+ * approximation the iCal path uses, so isAllDay needs no separate branch.
+ * Extracted from syncMicrosoftCalendarNow so the mapping is unit-testable
+ * (D-AV2); the handler behaviour is unchanged.
+ */
+export function microsoftEventToBusyBlock(
+  ev: {
+    id: string;
+    subject?: string;
+    isCancelled?: boolean;
+    isAllDay?: boolean;
+    start: { dateTime: string };
+    end: { dateTime: string };
+  } | null | undefined,
+): ProviderBusyBlock | null {
+  if (!ev || ev.isCancelled) return null;
+  const startRaw = ev.start?.dateTime;
+  const endRaw = ev.end?.dateTime;
+  if (typeof startRaw !== "string" || typeof endRaw !== "string") return null;
+  const asUtc = (v: string): string =>
+    /([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`;
+  const s = new Date(asUtc(startRaw));
+  const e = new Date(asUtc(endRaw));
+  if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime()) || e <= s) return null;
+  return {
+    source_event_id: ev.id,
+    starts_at: s.toISOString(),
+    ends_at: e.toISOString(),
+    title: ev.subject ?? null,
+  };
+}
+
+/**
  * Microsoft equivalent of syncGoogleCalendarNow (G4): refresh the Graph
  * token, list the calendar view for the busy horizon, and replace the staff
  * member's Microsoft busy blocks. Graph dateTime values are read as UTC
@@ -434,20 +471,10 @@ export const syncMicrosoftCalendarNow = createServerFn({ method: "POST" })
       const from = new Date().toISOString();
       const to = new Date(Date.now() + PROVIDER_BUSY_HORIZON_DAYS * 86_400_000).toISOString();
       const { value } = await msftListEvents(access_token, from, to);
-      const asUtc = (v: string): string =>
-        /([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`;
       const blocks: ProviderBusyBlock[] = [];
       for (const ev of value ?? []) {
-        if (!ev || ev.isCancelled) continue;
-        const s = new Date(asUtc(ev.start.dateTime));
-        const e = new Date(asUtc(ev.end.dateTime));
-        if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime()) || e <= s) continue;
-        blocks.push({
-          source_event_id: ev.id,
-          starts_at: s.toISOString(),
-          ends_at: e.toISOString(),
-          title: ev.subject ?? null,
-        });
+        const block = microsoftEventToBusyBlock(ev);
+        if (block) blocks.push(block);
       }
       const written = await replaceProviderBusyBlocks(supabaseAdmin, {
         companyId,
