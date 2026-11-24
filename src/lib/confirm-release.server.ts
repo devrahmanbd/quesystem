@@ -6,10 +6,13 @@
  * cron.workflows) and, in order:
  *
  *   1. Releases pending bookings whose confirm deadline has passed
- *      (service-role-only RPC; no actor exists for a system release, so
- *      no lifecycle event is written — the capture trigger still records
- *      the booking_cancelled intent).
- *   2. Queues a `release_notice` for each released booking.
+ *      (service-role-only RPC; the release writes a system lifecycle
+ *      event — the capture trigger still records the booking_cancelled
+ *      intent) and queues a `release_notice` for each released booking.
+ *   2. Marks confirmed bookings whose appointment ended more than the
+ *      no-show grace ago as `no_show` (system RPC + system lifecycle
+ *      event). No automatic completion: attendance cannot be inferred
+ *      from time passing, so `completed` stays operator-only.
  *   3. Returns expired waitlist offers to `waiting` (keeping queue
  *      position) and offers freed slots — from ANY recent cancellation,
  *      not just 2.2 releases — to the oldest matching waiter, after
@@ -57,6 +60,17 @@ import {
 /** How far back the sweep looks for freed slots (cancellations). */
 export const FREED_SLOT_LOOKBACK_MINUTES = 60;
 
+/**
+ * Automatic no-show grace (Finding 5). A confirmed booking whose
+ * appointment ended more than this long ago is a no-show. 60 minutes is
+ * the existing grace convention (the confirm-deadline floor and the
+ * freed-slot lookback are both 60 minutes): it absorbs late arrivals
+ * and clock skew without letting a stale confirmed booking sit forever.
+ * The sweep only lists candidates; the system RPC re-validates the rule
+ * under the shared per-booking lock.
+ */
+export const NO_SHOW_GRACE_MINUTES = 60;
+
 export interface SweepBookingRow {
   id: string;
   company_id: string;
@@ -83,6 +97,11 @@ export interface SweepCompanyRow {
   notify_email_enabled: boolean | null;
   confirm_deadline_hours: number | null;
   waitlist_hold_minutes: number | null;
+}
+
+/** A confirmed booking past its scheduled end; the sweep may no-show it. */
+export interface NoShowCandidateRow extends SweepBookingRow {
+  service_duration_minutes: number | null;
 }
 
 export interface WaitlistEntryRow {
@@ -129,6 +148,8 @@ export interface QueueReminderOpts {
 export interface ConfirmReleaseStore {
   listOverdueBookings(nowIso: string, limit: number): Promise<SweepBookingRow[]>;
   releaseBooking(bookingId: string): Promise<{ released: boolean }>;
+  listNoShowCandidates(nowIso: string, limit: number): Promise<NoShowCandidateRow[]>;
+  markNoShow(bookingId: string): Promise<{ marked: boolean }>;
   listStaleOffers(nowIso: string, limit: number): Promise<WaitlistEntryRow[]>;
   updateWaitlistEntry(id: string, patch: Partial<WaitlistEntryRow>): Promise<void>;
   listRecentCancellations(sinceIso: string, limit: number): Promise<SweepBookingRow[]>;
@@ -157,6 +178,7 @@ export interface ConfirmReleaseStore {
 export interface SweepOutcome {
   released: number;
   releaseNotices: number;
+  noShow: number;
   offersExpired: number;
   offersMade: number;
   dispatched: number;
@@ -197,6 +219,38 @@ export function serviceStore(): ConfirmReleaseStore {
       });
       if (error) throw error;
       return { released: Boolean((data as any)?.released) };
+    },
+    async listNoShowCandidates(nowIso, limit) {
+      const { data, error } = await s
+        .from("bookings")
+        .select(`${BOOKING_SELECT}, service:services(duration_minutes)`)
+        .eq("status", "confirmed")
+        .order("scheduled_at", { ascending: true })
+        .limit(limit);
+      if (error) throw error;
+      const nowMs = new Date(nowIso).getTime();
+      return (
+        (data ?? []) as unknown as Array<
+          SweepBookingRow & { service?: { duration_minutes?: number | null } | null }
+        >
+      )
+        .map((row) => ({
+          ...row,
+          service_duration_minutes: row.service?.duration_minutes ?? null,
+        }))
+        .filter((row) => {
+          const endMs =
+            new Date(row.scheduled_at).getTime() +
+            (row.service_duration_minutes ?? 30) * 60_000;
+          return nowMs >= endMs + NO_SHOW_GRACE_MINUTES * 60_000;
+        });
+    },
+    async markNoShow(bookingId) {
+      const { data, error } = await (s as any).rpc("mark_booking_no_show_system", {
+        _booking_id: bookingId,
+      });
+      if (error) throw error;
+      return { marked: Boolean((data as any)?.marked) };
     },
     async listStaleOffers(nowIso, limit) {
       const { data, error } = await s
@@ -439,6 +493,7 @@ export async function runConfirmReleaseSweep(
   const outcome: SweepOutcome = {
     released: 0,
     releaseNotices: 0,
+    noShow: 0,
     offersExpired: 0,
     offersMade: 0,
     dispatched: 0,
@@ -488,7 +543,18 @@ export async function runConfirmReleaseSweep(
     }
   }
 
-  // 2. Expire stale offers — back to `waiting`, keeping queue position.
+  // 2. Mark confirmed bookings whose time has passed (plus grace) as no-show.
+  const noShowCandidates = await store.listNoShowCandidates(nowIso, 500);
+  for (const b of noShowCandidates) {
+    try {
+      const result = await store.markNoShow(b.id);
+      if (result.marked) outcome.noShow += 1;
+    } catch (e) {
+      outcome.errors.push(`no-show ${b.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  // 3. Expire stale offers — back to `waiting`, keeping queue position.
   const stale = await store.listStaleOffers(nowIso, 500);
   for (const entry of stale) {
     try {
@@ -503,7 +569,7 @@ export async function runConfirmReleaseSweep(
     }
   }
 
-  // 3. Offer freed slots (any recent cancellation) to the oldest matcher.
+  // 4. Offer freed slots (any recent cancellation) to the oldest matcher.
   const sinceIso = new Date(now.getTime() - FREED_SLOT_LOOKBACK_MINUTES * 60_000).toISOString();
   const cancelled = await store.listRecentCancellations(sinceIso, 200);
   const offeredSlots = new Set<string>();
@@ -563,7 +629,7 @@ export async function runConfirmReleaseSweep(
     }
   }
 
-  // 4. Dispatch everything due (confirm requests/nudges + rows above).
+  // 5. Dispatch everything due (confirm requests/nudges + rows above).
   try {
     const dispatched = await store.dispatchDue();
     outcome.dispatched = dispatched.dispatched;
@@ -649,8 +715,15 @@ export async function acceptWaitlistOffer(
         await store.confirmBooking(admitted.management_token);
       }
       await store.planWaves(created.id);
-    } catch {
-      /* non-fatal: the booking exists; the confirm wave still applies */
+    } catch (e) {
+      // Observability only (Finding 16): the fallback is unchanged — the
+      // booking stays pending under its normal confirm wave. Log the
+      // failure so a broken accept-confirm is visible instead of silent.
+      console.error("[2.2] waitlist accept post-admission confirm failed", {
+        entryId: entry.id,
+        bookingId: created.id,
+        error: e instanceof Error ? e.message : String(e),
+      });
     }
     return { ok: true, bookingId: created.id };
   } catch {
