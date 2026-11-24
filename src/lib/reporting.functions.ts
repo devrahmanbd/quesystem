@@ -253,6 +253,14 @@ export interface BookingBucketRow {
  * rows and each counts. Rows with a status outside the closed 5-status
  * set (impossible via the DB enum, but guarded anyway) are excluded from
  * both `total` and `byStatus` so the two can never disagree.
+ *
+ * Membership is compared as instants (Date.parse), never as strings:
+ * window bounds are `.000Z` (Date.toISOString) but live rows arrive from
+ * PostgREST in offset format (e.g. `2027-03-14T05:00:00+00:00`), and
+ * string order disagrees with instant order across formats ('+' < '.'),
+ * so a string comparison excluded a booking exactly on a window start
+ * from its own window. Rows with an unparseable timestamp are skipped,
+ * never coerced into a window.
  */
 export function bucketBookings(
   rows: readonly BookingBucketRow[],
@@ -260,9 +268,12 @@ export function bucketBookings(
 ): BookingWindowBucket {
   const byStatus = emptyStatusBreakdown();
   let total = 0;
+  const startMs = Date.parse(window.startIso);
+  const endMs = Date.parse(window.endIso);
   for (const row of rows) {
     if (typeof row.scheduled_at !== "string") continue;
-    if (row.scheduled_at < window.startIso || row.scheduled_at >= window.endIso) continue;
+    const atMs = Date.parse(row.scheduled_at);
+    if (!Number.isFinite(atMs) || atMs < startMs || atMs >= endMs) continue;
     if (!isReportingLifecycleStatus(row.status)) continue;
     byStatus[row.status] += 1;
     total += 1;
@@ -475,10 +486,15 @@ export const getHomeReporting = createServerFn({ method: "GET" })
     const supabase = context.supabase as any;
 
     // Authorization first, before any aggregation: owner-only in this
-    // round. resolveReportingCompanyId returns null for every non-owner
-    // identity (staff, custom-role holder, stranger); the null is the
-    // denial — it must surface as an explicit 403, not as empty data or
-    // a zero. A DB error throws and surfaces as a transient failure.
+    // round. resolveReportingCompanyId is the owner determination — it
+    // returns a company id for an owner and null for every other identity
+    // (staff, custom-role holder, stranger). That determination is fed
+    // through authorizeReportingCaller, the single decision function, so
+    // the tested decision and the live enforcement cannot drift: a denial
+    // must surface as an explicit 403, not as empty data or a zero. Only
+    // isOwner is fed in — custom roles and existing financial keys grant
+    // nothing for reporting in this round, so they cannot change the
+    // decision. A DB error throws and surfaces as a transient failure.
     let companyId: string | null;
     try {
       companyId = await resolveReportingCompanyId(supabase, context.userId);
@@ -490,12 +506,21 @@ export const getHomeReporting = createServerFn({ method: "GET" })
         message: "Home reporting is temporarily unavailable.",
       });
     }
-    if (!companyId) {
+    const authorization = authorizeReportingCaller({
+      isOwner: companyId !== null,
+      holdsCustomRole: false,
+      reportingKeys: [],
+    });
+    // The `!companyId` disjunct is the same condition as
+    // `!authorization.allowed` (the decision allows exactly when the
+    // resolver found an owned company); it is written out so TypeScript
+    // narrows `companyId` to `string` below.
+    if (!authorization.allowed || !companyId) {
       throw new WorkspaceError({
         klass: "permission",
         endpoint: HOME_REPORTING_ENDPOINT,
         retryable: false,
-        message: REPORTING_DENIAL_MESSAGE,
+        message: authorization.denialReason ?? REPORTING_DENIAL_MESSAGE,
         internal: { httpStatus: 403 },
       });
     }
