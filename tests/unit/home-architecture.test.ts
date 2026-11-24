@@ -48,12 +48,14 @@ describe("owner Home acceptance", () => {
     expect(route).toMatch(/if \(isStaff\) return <StaffDashboard/);
   });
 
-  it("opens with an authorized booking-status chart and places agenda after the overview", () => {
+  it("keeps booking-status and distribution charts inside the selected-day agenda", () => {
     const performance = source("src/components/owner-performance.tsx");
     expect(home).toContain("awaitingCount={");
     expect(home.indexOf("<OwnerPerformance")).toBeLessThan(home.indexOf('aria-labelledby="home-activity"'));
     expect(performance).toContain('aria-label="Booking status breakdown"');
     expect(performance).toContain("confirmedCount");
+    expect(performance).toContain('aria-label="Booking distribution across the day"');
+    expect(home).toContain("deck.runSheet.length === deck.appointmentsCount");
     expect(performance).toMatch(/bookingCount - awaitingCount/);
     expect(performance).not.toMatch(/runSheet/);
   });
@@ -73,6 +75,9 @@ describe("owner Home acceptance", () => {
     expect(home).toContain("Collected revenue totals are unavailable.");
     expect(performance).toContain('aria-label="Performance period"');
     expect(performance).toContain("getTenantAnalytics");
+    expect(performance).toContain('aria-label="Business reporting period"');
+    expect(home).toContain("canReadRevenue={canOpen(destinations.payments)}");
+    expect(home).toContain("lane.freeIntervals");
     expect(performance).not.toMatch(/runSheet|selectedDay/);
     expect(performance).toContain("<details");
   });

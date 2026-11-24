@@ -126,3 +126,10 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 .home-next-appointment { padding-block-end: 12px; }
 .home-next-appointment time { font-variant-numeric: tabular-nums; }
 .home-workspace-panel .home-panel-header { margin-block-end: 4px; }
+
+.home-content-insights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.home-content-insights figcaption { margin-block-end: 8px; font-weight: 500; }
+.home-agenda-status .home-booking-chart { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 12px; }
+@media (max-width: 620px) {
+  .home-content-insights { grid-template-columns: minmax(0, 1fr); }
+}
