@@ -55,13 +55,16 @@ import {
   companyDayBoundsForDate,
   companyLocalDateString,
   countDistinctReleasedSlots,
+  countDistinctSlotGroups,
   deriveTopDecision,
   findOverlappingCandidates,
+  isDeckDayEmpty,
   waitlistWindowTouchesDay,
   DECISION_QUERY_KEY,
   type DecisionPriority,
   type DecisionRunSheetRow,
   type OverlapCandidate,
+  type ReminderFailedRow,
   type WaitlistWaitingRow,
   sortRunSheetChronologically,
 } from "@/lib/decision-deck";
@@ -95,7 +98,7 @@ export interface OwnerDecisionDeck {
   hasConflict: boolean;
   /** The confirmed bookings involved in a genuine overlap, chronological — the attention item names these. Empty when there is no conflict. */
   conflictRows: DecisionRunSheetRow[];
-  /** Count of active bookings scheduled on the viewed day in the company timezone — the same set the run sheet shows, so the summary line and the schedule agree. */
+  /** Count of active bookings scheduled on the viewed day in the company timezone — the exact day count; the sheet shows the first 10. */
   appointmentsCount: number;
   /** Count of DISTINCT free slots released by cancellations on the viewed day — the summary line's open opportunities. Several cancelled bookings of one slot count once; a slot a live booking already refilled does not count. */
   releasedCount: number;
@@ -105,6 +108,10 @@ export interface OwnerDecisionDeck {
   waitingCount: number;
   /** The waiting waitlist entries, oldest first, bounded — name + preferred window only. */
   waitingRows: WaitlistWaitingRow[];
+  /** Count of reminders that failed to send for the viewed day's bookings. */
+  reminderFailedCount: number;
+  /** The failed reminders, oldest first, bounded — booking, channel, and recorded error only. */
+  reminderFailedRows: ReminderFailedRow[];
   /** True when the company has at least one booking (any status, any day) — distinguishes a new business (guided setup) from an empty day. */
   hasAnyBookings: boolean;
   /** Next confirmed booking's scheduled_at from now onward, or null. No customer content. Drives the empty-day "next upcoming booking" line. */
@@ -115,6 +122,8 @@ export interface OwnerDecisionDeck {
    * Each row carries the booking's real customer name (null when absent) and
    * the booking id the short reference derives from. */
   runSheet: DecisionRunSheetRow[];
+  /** True when any bounded read truncated a set a returned count depends on (run sheet 10, cancelled 10, waitlist 20, slot inputs 200, conflict probe 50, reminder failures 20) — the counts are exact only within their caps. */
+  truncated: boolean;
   /** True when a secondary query only partially recovered after retries. */
   partial: boolean;
   /** True when the primary counts query failed — counts must not render as fact. */
@@ -237,10 +246,13 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         cancelledRows: [],
         waitingCount: 0,
         waitingRows: [],
+        reminderFailedCount: 0,
+        reminderFailedRows: [],
         hasAnyBookings: false,
         nextConfirmedAt: null,
         isEmpty: true,
         runSheet: [],
+        truncated: false,
         partial: true,
         primaryFailed: false,
         sheetFailed: false,
@@ -265,10 +277,13 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         cancelledRows: [],
         waitingCount: 0,
         waitingRows: [],
+        reminderFailedCount: 0,
+        reminderFailedRows: [],
         hasAnyBookings: false,
         nextConfirmedAt: null,
         isEmpty: true,
         runSheet: [],
+        truncated: false,
         partial: true,
         primaryFailed: false,
         sheetFailed: false,
@@ -297,20 +312,25 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     //    company has any booking at all. These are the deck's authority —
     //    if they fail, the whole deck degrades. The appointments count is
     //    day-scoped, not "from now onward": it counts the same active
-    //    bookings the run sheet shows, including bookings earlier in the
-    //    day (they render as past/done, they do not vanish), so the
-    //    summary line and the schedule are the same number. The released
-    //    count is distinct slots, not cancelled rows: several cancelled
-    //    bookings of one slot count once, and a slot a live booking
-    //    already refilled does not count — so the summary line agrees
-    //    with the schedule's aggregated released blocks. hasAnyBookings
-    //    distinguishes a new business (guided setup) from an empty day.
+    //    bookings the run sheet draws from, including bookings earlier in
+    //    the day (they render as past/done, they do not vanish) — but it
+    //    is the exact day count, while the sheet shows only the first 10,
+    //    so the two agree only up to the cap and `truncated` says so.
+    //    The released count is distinct slots, not cancelled rows: several
+    //    cancelled bookings of one slot count once, and a slot a live
+    //    booking already refilled does not count — so the summary line
+    //    agrees with the schedule's aggregated released blocks.
+    //    hasAnyBookings distinguishes a new business (guided setup) from
+    //    an empty day.
     let awaitingCount = 0;
     let oldestPendingAt: string | null = null;
     let appointmentsCount = 0;
     let releasedCount = 0;
+    let releasedGroupCount = 0;
+    let cancelledCount = 0;
     let hasAnyBookings = false;
     let primaryFailed = false;
+    let releasedInputsTruncated = false;
     try {
       await resilientWorkspaceCall(
         DECISION_DECK_ENDPOINT,
@@ -322,6 +342,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             releasedRowsResult,
             liveRowsResult,
             anyBookingsResult,
+            cancelledCountResult,
           ] = await Promise.all([
             context.supabase
               .from("bookings")
@@ -368,6 +389,13 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               .select("id", { count: "exact", head: true })
               .eq("company_id", companyId as string)
               .limit(1),
+            context.supabase
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("company_id", companyId as string)
+              .eq("status", "cancelled")
+              .gte("scheduled_at", day.startIso)
+              .lt("scheduled_at", day.endIso),
           ]);
           if (pendingResult.error) throw pendingResult.error;
           if (oldestPendingResult.error) throw oldestPendingResult.error;
@@ -375,6 +403,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           if (releasedRowsResult.error) throw releasedRowsResult.error;
           if (liveRowsResult.error) throw liveRowsResult.error;
           if (anyBookingsResult.error) throw anyBookingsResult.error;
+          if (cancelledCountResult.error) throw cancelledCountResult.error;
           awaitingCount = pendingResult.count ?? 0;
           oldestPendingAt =
             typeof oldestPendingResult.data?.updated_at === "string"
@@ -407,12 +436,23 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             .map((row) => shapeSlotRow(row as Record<string, unknown>))
             .filter((row) => row.scheduledAt.length > 0);
           releasedCount = countDistinctReleasedSlots(cancelledSlots, liveSlots);
+          // The uncapped distinct cancelled-slot group total: the released
+          // detail's remainder math reads this, not the capped display
+          // rows. The 200-row slot inputs bound it — a full fetch means
+          // the released count itself may be truncated.
+          releasedGroupCount = countDistinctSlotGroups(cancelledSlots);
+          releasedInputsTruncated =
+            (Array.isArray(releasedRowsResult.data) ? releasedRowsResult.data.length : 0) >= 200 ||
+            (Array.isArray(liveRowsResult.data) ? liveRowsResult.data.length : 0) >= 200;
+          cancelledCount = cancelledCountResult.count ?? 0;
           hasAnyBookings = (anyBookingsResult.count ?? 0) > 0;
           return {
             awaitingCount,
             oldestPendingAt,
             appointmentsCount,
             releasedCount,
+            releasedGroupCount,
+            cancelledCount,
             hasAnyBookings,
           };
         },
@@ -448,6 +488,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     let hasConflict = false;
     let conflictRows: DecisionRunSheetRow[] = [];
     let conflictPartial = false;
+    let conflictProbeTruncated = false;
     try {
       await resilientWorkspaceCall(
         DECISION_DECK_ENDPOINT,
@@ -489,6 +530,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                       ? (service.duration_minutes as number)
                       : null,
                   staffDisplayName: staff?.display_name ?? null,
+                  staffId: typeof row.staff_id === "string" ? row.staff_id : null,
                 } satisfies DecisionRunSheetRow,
                 candidate: {
                   id: String(row.id ?? ""),
@@ -503,6 +545,9 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               };
             },
           );
+          // A full 50-row probe means a 51st confirmed booking could
+          // overlap one of them — the conflict set may be truncated.
+          conflictProbeTruncated = shaped.length >= 50;
           const involved = findOverlappingCandidates(
             shaped.map((entry) => entry.candidate),
           );
@@ -552,7 +597,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, status, staff_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .gte("scheduled_at", day.startIso)
@@ -586,6 +631,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                         ? (service.duration_minutes as number)
                         : null,
                     staffDisplayName: staff?.display_name ?? null,
+                    staffId: typeof row.staff_id === "string" ? row.staff_id : null,
                   } satisfies DecisionRunSheetRow;
                 })
                 .filter((row) => row.scheduledAt.length > 0 && row.id.length > 0)
@@ -628,7 +674,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, status, staff_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .eq("status", "cancelled")
@@ -661,6 +707,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                         ? (service.duration_minutes as number)
                         : null,
                     staffDisplayName: staff?.display_name ?? null,
+                    staffId: typeof row.staff_id === "string" ? row.staff_id : null,
                   } satisfies DecisionRunSheetRow;
                 })
                 .filter((row) => row.scheduledAt.length > 0 && row.id.length > 0)
@@ -696,6 +743,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     let waitingRows: WaitlistWaitingRow[] = [];
     let waitingCount = 0;
     let waitlistPartial = false;
+    let waitlistTruncated = false;
     try {
       await resilientWorkspaceCall(
         DECISION_DECK_ENDPOINT,
@@ -711,17 +759,26 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const shaped: WaitlistWaitingRow[] = (Array.isArray(data) ? data : [])
             .map((row: Record<string, unknown>) => ({
               id: String(row.id ?? ""),
+              // A nameless waiter still waits: the entry counts toward
+              // waitingCount with the neutral "Customer booking" label
+              // (the same server-side fallback as the staff queue), never
+              // dropped from the count and the rows for lacking a name.
               customerName:
-                typeof row.customer_name === "string" ? row.customer_name : "",
+                typeof row.customer_name === "string" && row.customer_name.length > 0
+                  ? row.customer_name
+                  : "Customer booking",
               preferredFrom:
                 typeof row.preferred_from === "string" ? row.preferred_from : null,
               preferredTo:
                 typeof row.preferred_to === "string" ? row.preferred_to : null,
             }))
-            .filter((row) => row.id.length > 0 && row.customerName.length > 0);
+            .filter((row) => row.id.length > 0);
           const touching = shaped.filter((row) =>
             waitlistWindowTouchesDay(row.preferredFrom, row.preferredTo, day),
           );
+          // A full 20-row fetch means a 21st waiting entry could touch
+          // the day — the waiting count is exact only within the cap.
+          waitlistTruncated = (Array.isArray(data) ? data.length : 0) >= 20;
           waitingRows = touching.slice(0, 5);
           waitingCount = touching.length;
           return waitingRows;
@@ -736,6 +793,88 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
         klass,
         latencyMs: Date.now() - startedAt,
         detail: "waitlist degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: DECISION_DECK_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: DECISION_QUERY_KEY,
+      });
+    }
+
+    // 5d. Failed reminders for the viewed day's bookings — the attention
+    //    item the schedule workline already carries, now on the deck too.
+    //    The day's booking ids come first (every status — a reminder can
+    //    fail for a booking that was later cancelled), then the failures
+    //    among them. Booking time + customer name ride along from the
+    //    day's rows so the item can name the booking; email, phone, and
+    //    question answers stay off the wire. A failed query marks
+    //    reminderPartial (never an empty-rows lie).
+    let reminderFailedRows: ReminderFailedRow[] = [];
+    let reminderFailedCount = 0;
+    let reminderPartial = false;
+    let reminderTruncated = false;
+    try {
+      await resilientWorkspaceCall(
+        DECISION_DECK_ENDPOINT,
+        async () => {
+          const { data: dayBookings, error: dayError } = await context.supabase
+            .from("bookings")
+            .select("id")
+            .eq("company_id", companyId as string)
+            .gte("scheduled_at", day.startIso)
+            .lt("scheduled_at", day.endIso)
+            .limit(200);
+          if (dayError) throw dayError;
+          const bookingIds = (Array.isArray(dayBookings) ? dayBookings : [])
+            .map((row) => String((row as Record<string, unknown>).id ?? ""))
+            .filter((id) => id.length > 0);
+          reminderTruncated = bookingIds.length >= 200;
+          if (bookingIds.length === 0) {
+            reminderFailedRows = [];
+            reminderFailedCount = 0;
+            return reminderFailedRows;
+          }
+          const { data, error } = await context.supabase
+            .from("reminders")
+            .select("id, booking_id, channel, error")
+            .in("booking_id", bookingIds)
+            .eq("status", "failed")
+            .order("scheduled_at", { ascending: true })
+            .limit(20);
+          if (error) throw error;
+          const byId = new Map<string, DecisionRunSheetRow>();
+          for (const row of [...rows, ...cancelledRows]) byId.set(row.id, row);
+          reminderFailedRows = (Array.isArray(data) ? data : [])
+            .map((row: Record<string, unknown>) => {
+              const bookingId =
+                typeof row.booking_id === "string" ? row.booking_id : "";
+              if (bookingId.length === 0) return null;
+              const booking = byId.get(bookingId);
+              return {
+                bookingId,
+                scheduledAt: booking?.scheduledAt ?? null,
+                customerName: booking?.customerName ?? null,
+                channel: typeof row.channel === "string" ? row.channel : "",
+                error: typeof row.error === "string" ? row.error : null,
+              } satisfies ReminderFailedRow;
+            })
+            .filter((row): row is ReminderFailedRow => row !== null);
+          reminderTruncated =
+            reminderTruncated || (Array.isArray(data) ? data.length : 0) >= 20;
+          reminderFailedCount = reminderFailedRows.length;
+          return reminderFailedRows;
+        },
+        { maxAttempts: 2 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      reminderPartial = true;
+      logWorkspaceFailure({
+        endpoint: DECISION_DECK_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "reminder failures degraded",
       });
       recordWorkspaceDiagnostic({
         endpoint: DECISION_DECK_ENDPOINT,
@@ -804,7 +943,14 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     }
 
     // 7. Resolve the lead decision PURELY from the governed priority model.
-    const isEmpty = appointmentsCount === 0 && awaitingCount === 0 && rows.length === 0;
+    //    isEmpty comes from the one shared rule (isDeckDayEmpty): a day
+    //    with awaiting work is never empty, so the guard in
+    //    deriveTopDecision cannot fire from a server-produced input.
+    const isEmpty = isDeckDayEmpty({
+      appointmentsCount,
+      awaitingCount,
+      rowCount: rows.length,
+    });
     let priority: DecisionPriority = "calm";
     if (!primaryFailed) {
       priority = deriveTopDecision({ awaitingCount, hasConflict, isEmpty });
@@ -816,6 +962,18 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     if (primaryFailed && !hasConflict) {
       priority = "awaiting-confirmation";
     }
+
+    // Caps: a returned count is exact only within its bounded read. The
+    // run sheet and the cancelled rows compare against exact counts; the
+    // waitlist, conflict probe, reminder failures, and slot inputs report
+    // "at bound" — a full fetch means a further row could exist.
+    const truncated =
+      appointmentsCount > rows.length ||
+      cancelledCount > cancelledRows.length ||
+      waitlistTruncated ||
+      conflictProbeTruncated ||
+      reminderTruncated ||
+      releasedInputsTruncated;
 
     const deck = {
       companyName,
@@ -833,17 +991,22 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       cancelledRows,
       waitingCount,
       waitingRows,
+      reminderFailedCount,
+      reminderFailedRows,
       hasAnyBookings,
       nextConfirmedAt,
       isEmpty,
       runSheet: rows,
+      truncated,
       partial:
         primaryFailed ||
         conflictPartial ||
         sheetPartial ||
         cancelledPartial ||
         waitlistPartial ||
-        nextPartial,
+        reminderPartial ||
+        nextPartial ||
+        truncated,
       primaryFailed,
       sheetFailed: sheetPartial,
       fetchedAt: new Date().toISOString(),
