@@ -99,9 +99,12 @@ export const listMyBookings = createServerFn({ method: "GET" })
       }
     }
 
-    const { data: rows, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // The permission check above authorizes the operational queue. Only
+    // the projected, viewer-masked rows leave this server function.
+    const { data: rows, error } = await supabaseAdmin
       .from("bookings")
-      .select("*, service:services(name, duration_minutes), staff:staff_members(display_name)")
+      .select("id, staff_id, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
       .eq("company_id", companyId)
       .order("scheduled_at", { ascending: false })
       .limit(input.limit);
