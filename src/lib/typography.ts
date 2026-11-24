@@ -1,19 +1,27 @@
 /**
- * QUE Typography Source of Truth — version 2.2.0
+ * QUE Typography Source of Truth — version 2.3.0
  *
  * One closed system for what every character on a QUE surface looks like.
  * Together with `src/lib/brand.ts` (color), this completes the §2 foundation
  * of the Prism Control plan: a color means one thing, and a type role means
  * one thing, on every product surface.
  *
- * §2.2 decisions (TODO.md §2.2):
+ * §2.2 decisions (TODO.md §2.2), extended by the QUE Workspace Design
+ * contract (docs/WORKSPACE-DESIGN.md) in 2.3.0:
  *
- *   Display hierarchy | Sora   — page titles, object titles, section headings
- *   Interface reading | Manrope — body copy, labels, buttons, forms
+ *   Display hierarchy | Sora   — page titles, section headings
+ *   Interface reading | Manrope — body copy, labels, buttons, forms,
+ *                       navigation, and object/item headings
  *   Data rhythm       | JetBrains Mono — time, IDs, counters, timestamps,
  *                       currency, percentages, compact status metadata ONLY.
  *                       A figure must never render in a proportional face,
  *                       because proportional digits jitter while scanning.
+ *
+ * 2.3.0 adds the roles the Workspace Design contract requires and v2.2.0
+ * could not express: a 30px workspace page title, 14/500 navigation,
+ * 14/600 CTA, 14/500 mono operational data, and 12/500 tertiary metadata;
+ * object-title is Manrope 16/600 (it was Sora 18/700, the wrong family
+ * and size for an object heading).
  *
  * Rules enforced mechanically by `tests/unit/typography.test.ts`:
  *   1. Every role maps to exactly one approved family + approved fallback stack.
@@ -36,7 +44,7 @@
  * scale step, or forbidden-phrase rule changes; the audit pins to it so
  * type-system drift is caught before merge.
  */
-export const TYPOGRAPHY_CONTRACT_VERSION = "2.2.0";
+export const TYPOGRAPHY_CONTRACT_VERSION = "2.3.0";
 
 /* =========================================================================
  * Font roles — family + fallback stack per role.
@@ -98,11 +106,16 @@ export type TypeScaleStep =
   | "meta"
   | "label"
   | "data-label"
+  | "tertiary"
   | "body-sm"
   | "body"
+  | "nav"
+  | "cta"
+  | "data"
   | "body-lg"
   | "object-title"
   | "page-title-md"
+  | "page-title"
   | "page-title-lg";
 
 export interface TypeScaleEntry {
@@ -145,6 +158,20 @@ export const TYPE_SCALE: Readonly<Record<TypeScaleStep, TypeScaleEntry>> = {
     tabular: false,
     surfaces: ["workspace", "landing"],
   },
+  /**
+   * Workspace Design contract — tertiary metadata. Manrope 12/500 for
+   * non-critical metadata only. Never for customer names, appointment
+   * state, navigation, or any decision-critical information.
+   */
+  tertiary: {
+    sizeRem: 0.75,
+    lineHeight: 1.4,
+    role: "body",
+    weight: 500,
+    letterSpacingEm: 0,
+    tabular: false,
+    surfaces: ["workspace"],
+  },
   "body-sm": {
     sizeRem: 0.8125,
     lineHeight: 1.4,
@@ -163,6 +190,47 @@ export const TYPE_SCALE: Readonly<Record<TypeScaleStep, TypeScaleEntry>> = {
     tabular: false,
     surfaces: ["workspace", "landing"],
   },
+  /**
+   * Workspace Design contract — navigation. Manrope 14/500 (active 600,
+   * applied by the active state, not a second step).
+   */
+  nav: {
+    sizeRem: 0.875,
+    lineHeight: 1.4,
+    role: "body",
+    weight: 500,
+    letterSpacingEm: 0,
+    tabular: false,
+    surfaces: ["workspace"],
+  },
+  /**
+   * Workspace Design contract — primary / secondary CTA labels.
+   * Manrope 14/600, sentence case.
+   */
+  cta: {
+    sizeRem: 0.875,
+    lineHeight: 1.25,
+    role: "body",
+    weight: 600,
+    letterSpacingEm: 0,
+    tabular: false,
+    surfaces: ["workspace"],
+  },
+  /**
+   * Workspace Design contract — operational data. JetBrains Mono 14/500,
+   * tabular: times, counts, references, currency, measured values.
+   * The only 14px mono step; `meta` stays the 11px compact-status step
+   * and must never carry decision-critical figures.
+   */
+  data: {
+    sizeRem: 0.875,
+    lineHeight: 1.4,
+    role: "mono",
+    weight: 500,
+    letterSpacingEm: 0,
+    tabular: true,
+    surfaces: ["workspace"],
+  },
   "body-lg": {
     sizeRem: 1,
     lineHeight: 1.5,
@@ -172,12 +240,17 @@ export const TYPE_SCALE: Readonly<Record<TypeScaleStep, TypeScaleEntry>> = {
     tabular: false,
     surfaces: ["workspace", "landing"],
   },
+  /**
+   * Workspace Design contract — object / item heading. Manrope 16/600
+   * for customer, service, and task titles. (v2.2.0 had Sora 18/700
+   * here — the wrong family and size for an object heading.)
+   */
   "object-title": {
-    sizeRem: 1.125,
+    sizeRem: 1,
     lineHeight: 1.3,
-    role: "display",
-    weight: 700,
-    letterSpacingEm: -0.02,
+    role: "body",
+    weight: 600,
+    letterSpacingEm: 0,
     tabular: false,
     surfaces: ["workspace", "landing"],
   },
@@ -189,6 +262,20 @@ export const TYPE_SCALE: Readonly<Record<TypeScaleStep, TypeScaleEntry>> = {
     letterSpacingEm: -0.02,
     tabular: false,
     surfaces: ["landing"],
+  },
+  /**
+   * Workspace Design contract — workspace page title. Sora 30/700, the
+   * one page-level H1. (v2.2.0 had no 30px step; the nearest was the
+   * landing-only 28px page-title-md.)
+   */
+  "page-title": {
+    sizeRem: 1.875,
+    lineHeight: 1.2,
+    role: "display",
+    weight: 700,
+    letterSpacingEm: -0.02,
+    tabular: false,
+    surfaces: ["workspace"],
   },
   "page-title-lg": {
     sizeRem: 2.75,
@@ -232,11 +319,16 @@ export const TYPE_SCALE_STEPS: readonly TypeScaleStep[] = [
   "meta",
   "data-label",
   "label",
+  "tertiary",
   "body-sm",
   "body",
+  "nav",
+  "cta",
+  "data",
   "body-lg",
   "object-title",
   "page-title-md",
+  "page-title",
   "page-title-lg",
 ] as const;
 

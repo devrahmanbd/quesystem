@@ -349,7 +349,7 @@ export function brandAxisForSignal(
     case "live":
       return "live";
     case "fault":
-      // Fault is watch-only muted coral — rendered via --sig-fault-soft,
+      // Fault is watch-only muted coral — rendered via --que-attention-soft,
       // never the attention rest hue, so it cannot be mistaken for a
       // pending human decision.
       return "attention";

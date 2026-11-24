@@ -12,8 +12,11 @@ import {
 } from "../../src/lib/typography.v2";
 
 describe("typography.v2 compatibility facade", () => {
-  it("aliases the canonical Phase 2.2 version", () => {
-    expect(MARKETING_FONT_CONTRACT_VERSION).toBe("2.2.0");
+  it("aliases the canonical version", () => {
+    // The facade re-exports TYPOGRAPHY_CONTRACT_VERSION by design
+    // (src/lib/typography.v2.ts:20), so the canonical 2.3.0 scale change
+    // moves the facade with it.
+    expect(MARKETING_FONT_CONTRACT_VERSION).toBe("2.3.0");
   });
 
   it("closes the role set", () => {

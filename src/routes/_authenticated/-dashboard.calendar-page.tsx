@@ -31,7 +31,6 @@ export function CalendarPage() {
   return (
     <div className="workspace-settings-page space-y-8">
       <header className="workspace-page-intro">
-        <p className="workspace-eyebrow">Operations</p>
         <h1 className="workspace-page-title">Calendar</h1>
         <p className="workspace-page-subtitle">
           Bookings by staff, on a month, week, or day grid.

@@ -88,6 +88,7 @@ import { Route as AuthenticatedDashboardNotificationsRouteImport } from './route
 import { Route as AuthenticatedDashboardNewsletterRouteImport } from './routes/_authenticated/dashboard.newsletter'
 import { Route as AuthenticatedDashboardMeetingsRouteImport } from './routes/_authenticated/dashboard.meetings'
 import { Route as AuthenticatedDashboardMediaRouteImport } from './routes/_authenticated/dashboard.media'
+import { Route as AuthenticatedDashboardMcpRouteImport } from './routes/_authenticated/dashboard.mcp'
 import { Route as AuthenticatedDashboardLocationsRouteImport } from './routes/_authenticated/dashboard.locations'
 import { Route as AuthenticatedDashboardLeadsRouteImport } from './routes/_authenticated/dashboard.leads'
 import { Route as AuthenticatedDashboardIntegrationsRouteImport } from './routes/_authenticated/dashboard.integrations'
@@ -98,6 +99,7 @@ import { Route as AuthenticatedDashboardEmbedRouteImport } from './routes/_authe
 import { Route as AuthenticatedDashboardDomainsRouteImport } from './routes/_authenticated/dashboard.domains'
 import { Route as AuthenticatedDashboardDomainRouteImport } from './routes/_authenticated/dashboard.domain'
 import { Route as AuthenticatedDashboardDevelopersRouteImport } from './routes/_authenticated/dashboard.developers'
+import { Route as AuthenticatedDashboardCustomersRouteImport } from './routes/_authenticated/dashboard.customers'
 import { Route as AuthenticatedDashboardCouponsRouteImport } from './routes/_authenticated/dashboard.coupons'
 import { Route as AuthenticatedDashboardContentRouteImport } from './routes/_authenticated/dashboard.content'
 import { Route as AuthenticatedDashboardCommunicationsRouteImport } from './routes/_authenticated/dashboard.communications'
@@ -107,6 +109,7 @@ import { Route as AuthenticatedDashboardBrandingRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
 import { Route as AuthenticatedDashboardBillingRouteImport } from './routes/_authenticated/dashboard.billing'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
+import { Route as AuthenticatedDashboardAgentRouteImport } from './routes/_authenticated/dashboard.agent'
 import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authenticated/admin.webhooks'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedAdminSsoRouteImport } from './routes/_authenticated/admin.sso'
@@ -580,6 +583,12 @@ const AuthenticatedDashboardMediaRoute =
     path: '/media',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardMcpRoute =
+  AuthenticatedDashboardMcpRouteImport.update({
+    id: '/mcp',
+    path: '/mcp',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardLocationsRoute =
   AuthenticatedDashboardLocationsRouteImport.update({
     id: '/locations',
@@ -640,6 +649,12 @@ const AuthenticatedDashboardDevelopersRoute =
     path: '/developers',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardCustomersRoute =
+  AuthenticatedDashboardCustomersRouteImport.update({
+    id: '/customers',
+    path: '/customers',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardCouponsRoute =
   AuthenticatedDashboardCouponsRouteImport.update({
     id: '/coupons',
@@ -692,6 +707,12 @@ const AuthenticatedDashboardAnalyticsRoute =
   AuthenticatedDashboardAnalyticsRouteImport.update({
     id: '/analytics',
     path: '/analytics',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAgentRoute =
+  AuthenticatedDashboardAgentRouteImport.update({
+    id: '/agent',
+    path: '/agent',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedAdminWebhooksRoute =
@@ -1083,6 +1104,7 @@ export interface FileRoutesByFullPath {
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
@@ -1092,6 +1114,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/communications': typeof AuthenticatedDashboardCommunicationsRoute
   '/dashboard/content': typeof AuthenticatedDashboardContentRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
+  '/dashboard/customers': typeof AuthenticatedDashboardCustomersRoute
   '/dashboard/developers': typeof AuthenticatedDashboardDevelopersRoute
   '/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
   '/dashboard/domains': typeof AuthenticatedDashboardDomainsRoute
@@ -1102,6 +1125,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/dashboard/mcp': typeof AuthenticatedDashboardMcpRoute
   '/dashboard/media': typeof AuthenticatedDashboardMediaRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
@@ -1238,6 +1262,7 @@ export interface FileRoutesByTo {
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
@@ -1247,6 +1272,7 @@ export interface FileRoutesByTo {
   '/dashboard/communications': typeof AuthenticatedDashboardCommunicationsRoute
   '/dashboard/content': typeof AuthenticatedDashboardContentRoute
   '/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
+  '/dashboard/customers': typeof AuthenticatedDashboardCustomersRoute
   '/dashboard/developers': typeof AuthenticatedDashboardDevelopersRoute
   '/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
   '/dashboard/domains': typeof AuthenticatedDashboardDomainsRoute
@@ -1257,6 +1283,7 @@ export interface FileRoutesByTo {
   '/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/dashboard/mcp': typeof AuthenticatedDashboardMcpRoute
   '/dashboard/media': typeof AuthenticatedDashboardMediaRoute
   '/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
   '/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
@@ -1397,6 +1424,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/_authenticated/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
@@ -1406,6 +1434,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/communications': typeof AuthenticatedDashboardCommunicationsRoute
   '/_authenticated/dashboard/content': typeof AuthenticatedDashboardContentRoute
   '/_authenticated/dashboard/coupons': typeof AuthenticatedDashboardCouponsRoute
+  '/_authenticated/dashboard/customers': typeof AuthenticatedDashboardCustomersRoute
   '/_authenticated/dashboard/developers': typeof AuthenticatedDashboardDevelopersRoute
   '/_authenticated/dashboard/domain': typeof AuthenticatedDashboardDomainRoute
   '/_authenticated/dashboard/domains': typeof AuthenticatedDashboardDomainsRoute
@@ -1416,6 +1445,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/integrations': typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   '/_authenticated/dashboard/leads': typeof AuthenticatedDashboardLeadsRoute
   '/_authenticated/dashboard/locations': typeof AuthenticatedDashboardLocationsRoute
+  '/_authenticated/dashboard/mcp': typeof AuthenticatedDashboardMcpRoute
   '/_authenticated/dashboard/media': typeof AuthenticatedDashboardMediaRoute
   '/_authenticated/dashboard/meetings': typeof AuthenticatedDashboardMeetingsRoute
   '/_authenticated/dashboard/newsletter': typeof AuthenticatedDashboardNewsletterRoute
@@ -1556,6 +1586,7 @@ export interface FileRouteTypes {
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
+    | '/dashboard/agent'
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/bookings'
@@ -1565,6 +1596,7 @@ export interface FileRouteTypes {
     | '/dashboard/communications'
     | '/dashboard/content'
     | '/dashboard/coupons'
+    | '/dashboard/customers'
     | '/dashboard/developers'
     | '/dashboard/domain'
     | '/dashboard/domains'
@@ -1575,6 +1607,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/leads'
     | '/dashboard/locations'
+    | '/dashboard/mcp'
     | '/dashboard/media'
     | '/dashboard/meetings'
     | '/dashboard/newsletter'
@@ -1711,6 +1744,7 @@ export interface FileRouteTypes {
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
+    | '/dashboard/agent'
     | '/dashboard/analytics'
     | '/dashboard/billing'
     | '/dashboard/bookings'
@@ -1720,6 +1754,7 @@ export interface FileRouteTypes {
     | '/dashboard/communications'
     | '/dashboard/content'
     | '/dashboard/coupons'
+    | '/dashboard/customers'
     | '/dashboard/developers'
     | '/dashboard/domain'
     | '/dashboard/domains'
@@ -1730,6 +1765,7 @@ export interface FileRouteTypes {
     | '/dashboard/integrations'
     | '/dashboard/leads'
     | '/dashboard/locations'
+    | '/dashboard/mcp'
     | '/dashboard/media'
     | '/dashboard/meetings'
     | '/dashboard/newsletter'
@@ -1869,6 +1905,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/sso'
     | '/_authenticated/admin/system'
     | '/_authenticated/admin/webhooks'
+    | '/_authenticated/dashboard/agent'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/billing'
     | '/_authenticated/dashboard/bookings'
@@ -1878,6 +1915,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/communications'
     | '/_authenticated/dashboard/content'
     | '/_authenticated/dashboard/coupons'
+    | '/_authenticated/dashboard/customers'
     | '/_authenticated/dashboard/developers'
     | '/_authenticated/dashboard/domain'
     | '/_authenticated/dashboard/domains'
@@ -1888,6 +1926,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/integrations'
     | '/_authenticated/dashboard/leads'
     | '/_authenticated/dashboard/locations'
+    | '/_authenticated/dashboard/mcp'
     | '/_authenticated/dashboard/media'
     | '/_authenticated/dashboard/meetings'
     | '/_authenticated/dashboard/newsletter'
@@ -2597,6 +2636,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardMediaRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/mcp': {
+      id: '/_authenticated/dashboard/mcp'
+      path: '/mcp'
+      fullPath: '/dashboard/mcp'
+      preLoaderRoute: typeof AuthenticatedDashboardMcpRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/locations': {
       id: '/_authenticated/dashboard/locations'
       path: '/locations'
@@ -2667,6 +2713,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardDevelopersRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/customers': {
+      id: '/_authenticated/dashboard/customers'
+      path: '/customers'
+      fullPath: '/dashboard/customers'
+      preLoaderRoute: typeof AuthenticatedDashboardCustomersRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/coupons': {
       id: '/_authenticated/dashboard/coupons'
       path: '/coupons'
@@ -2728,6 +2781,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/dashboard/analytics'
       preLoaderRoute: typeof AuthenticatedDashboardAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/agent': {
+      id: '/_authenticated/dashboard/agent'
+      path: '/agent'
+      fullPath: '/dashboard/agent'
+      preLoaderRoute: typeof AuthenticatedDashboardAgentRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/admin/webhooks': {
@@ -3233,6 +3293,7 @@ const AuthenticatedDashboardPagesRouteWithChildren =
   )
 
 interface AuthenticatedDashboardRouteChildren {
+  AuthenticatedDashboardAgentRoute: typeof AuthenticatedDashboardAgentRoute
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
   AuthenticatedDashboardBillingRoute: typeof AuthenticatedDashboardBillingRoute
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
@@ -3242,6 +3303,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardCommunicationsRoute: typeof AuthenticatedDashboardCommunicationsRoute
   AuthenticatedDashboardContentRoute: typeof AuthenticatedDashboardContentRoute
   AuthenticatedDashboardCouponsRoute: typeof AuthenticatedDashboardCouponsRoute
+  AuthenticatedDashboardCustomersRoute: typeof AuthenticatedDashboardCustomersRoute
   AuthenticatedDashboardDevelopersRoute: typeof AuthenticatedDashboardDevelopersRoute
   AuthenticatedDashboardDomainRoute: typeof AuthenticatedDashboardDomainRoute
   AuthenticatedDashboardDomainsRoute: typeof AuthenticatedDashboardDomainsRoute
@@ -3252,6 +3314,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardIntegrationsRoute: typeof AuthenticatedDashboardIntegrationsRouteWithChildren
   AuthenticatedDashboardLeadsRoute: typeof AuthenticatedDashboardLeadsRoute
   AuthenticatedDashboardLocationsRoute: typeof AuthenticatedDashboardLocationsRoute
+  AuthenticatedDashboardMcpRoute: typeof AuthenticatedDashboardMcpRoute
   AuthenticatedDashboardMediaRoute: typeof AuthenticatedDashboardMediaRoute
   AuthenticatedDashboardMeetingsRoute: typeof AuthenticatedDashboardMeetingsRoute
   AuthenticatedDashboardNewsletterRoute: typeof AuthenticatedDashboardNewsletterRoute
@@ -3278,6 +3341,7 @@ interface AuthenticatedDashboardRouteChildren {
 
 const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
+    AuthenticatedDashboardAgentRoute: AuthenticatedDashboardAgentRoute,
     AuthenticatedDashboardAnalyticsRoute: AuthenticatedDashboardAnalyticsRoute,
     AuthenticatedDashboardBillingRoute: AuthenticatedDashboardBillingRoute,
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
@@ -3288,6 +3352,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardCommunicationsRoute,
     AuthenticatedDashboardContentRoute: AuthenticatedDashboardContentRoute,
     AuthenticatedDashboardCouponsRoute: AuthenticatedDashboardCouponsRoute,
+    AuthenticatedDashboardCustomersRoute: AuthenticatedDashboardCustomersRoute,
     AuthenticatedDashboardDevelopersRoute:
       AuthenticatedDashboardDevelopersRoute,
     AuthenticatedDashboardDomainRoute: AuthenticatedDashboardDomainRoute,
@@ -3300,6 +3365,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
       AuthenticatedDashboardIntegrationsRouteWithChildren,
     AuthenticatedDashboardLeadsRoute: AuthenticatedDashboardLeadsRoute,
     AuthenticatedDashboardLocationsRoute: AuthenticatedDashboardLocationsRoute,
+    AuthenticatedDashboardMcpRoute: AuthenticatedDashboardMcpRoute,
     AuthenticatedDashboardMediaRoute: AuthenticatedDashboardMediaRoute,
     AuthenticatedDashboardMeetingsRoute: AuthenticatedDashboardMeetingsRoute,
     AuthenticatedDashboardNewsletterRoute:

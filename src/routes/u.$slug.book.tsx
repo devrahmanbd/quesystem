@@ -235,6 +235,10 @@ function BookingPage() {
   // ---------------------------------------------------------------------------
   // URL-driven config: ?embed=1, ?lang=es, prefill (?name, ?email, ?phone,
   // ?service, ?staff, ?notes), and UTM passthrough (?utm_source=…).
+  // Step 3: the workspace schedule links here with ?staff, ?date (the
+  // company-local day), and ?slot (an ISO start). The date and slot are
+  // validated — an invalid date falls back to today, and a slot that the
+  // authority no longer offers is cleared once slots load.
   // ---------------------------------------------------------------------------
   const urlParams = useMemo(() => {
     if (typeof window === "undefined") return new URLSearchParams();
@@ -285,8 +289,27 @@ function BookingPage() {
   const [step, setStepState] = useState<Step>("service");
   const [serviceId, setServiceId] = useState<string>(() => urlParams.get("service") ?? "");
   const [staffId, setStaffId] = useState<string>(() => urlParams.get("staff") ?? "");
-  const [date, setDate] = useState<string>(todayISO());
-  const [slot, setSlot] = useState<string>("");
+  const [date, setDate] = useState<string>(() => {
+    const param = urlParams.get("date");
+    if (
+      param &&
+      /^\d{4}-\d{2}-\d{2}$/.test(param) &&
+      !Number.isNaN(Date.parse(`${param}T12:00:00.000Z`))
+    ) {
+      return param;
+    }
+    return todayISO();
+  });
+  const [slot, setSlot] = useState<string>(() => {
+    const param = urlParams.get("slot");
+    return param && !Number.isNaN(Date.parse(param)) ? param : "";
+  });
+  // The slot the workspace schedule carried in (?slot) — pickService must
+  // not clear it before the authority has had a chance to validate it
+  // (D14). A slot the user picked in-session is still cleared on a
+  // service change; the carried one survives until the slot step, where
+  // the authority effect below is the single gate.
+  const carriedSlotRef = useRef(slot);
   const [customerName, setName] = useState(() => urlParams.get("name") ?? "");
   const [customerEmail, setEmail] = useState(() => urlParams.get("email") ?? "");
   const [customerPhone, setPhone] = useState(() => urlParams.get("phone") ?? "");
@@ -390,6 +413,31 @@ function BookingPage() {
     priorScheduleVersionRef.current = scheduleVersion;
   }, [scheduleVersion, slot]);
 
+  // A carried ?slot is only honoured while the authority still offers it:
+  // once slots load for the chosen service, staff, and day, a stale slot
+  // is cleared instead of being shown as bookable. Instants compare by
+  // value, not by string: the schedule links a slot as
+  // "...T09:00:00.000Z" while the authority returns the same instant as
+  // "...T09:00:00+00:00", so a string includes() cleared every carried
+  // slot (D14). When the carried slot matches an offered one, adopt the
+  // authority's own string so the selected highlight holds.
+  useEffect(() => {
+    if (!slot || availableSlots.length === 0) return;
+    const slotMs = Date.parse(slot);
+    if (!Number.isFinite(slotMs)) {
+      setSlot("");
+      return;
+    }
+    const offered = availableSlots.find(
+      (candidate) => Date.parse(candidate) === slotMs,
+    );
+    if (!offered) {
+      setSlot("");
+    } else if (offered !== slot) {
+      setSlot(offered);
+    }
+  }, [availableSlots, slot]);
+
   function pickService(s: any) {
     setServiceId(s.id);
     setPartySize(1);
@@ -397,7 +445,10 @@ function BookingPage() {
     if (s.is_event && s.event_start_at) {
       setSlot(s.event_start_at);
       setDate(s.event_start_at.slice(0, 10));
-    } else {
+    } else if (slot !== carriedSlotRef.current) {
+      // A session-picked slot belongs to the previous service; the
+      // URL-carried slot survives — the authority effect validates it
+      // once slots load for this service (D14).
       setSlot("");
     }
     setStep("staff");
@@ -625,8 +676,12 @@ function BookingPage() {
                   <BookDayPicker
                     selectedDate={date}
                     onSelect={(key) => {
-                      setDate(key);
-                      setSlot("");
+                      // Re-picking the already-selected day must not drop
+                      // a carried slot (D14); a different day invalidates it.
+                      if (key !== date) {
+                        setDate(key);
+                        setSlot("");
+                      }
                     }}
                   />
                   <div className="mt-4">
@@ -692,7 +747,11 @@ function BookingPage() {
                     >
                       {availableSlots.map((iso) => {
                         const label = fmtTime(iso);
-                        const selected = slot === iso;
+                        // Instant comparison, not string equality (D14):
+                        // the carried slot and the offered slot spell the
+                        // same instant in different ISO forms.
+                        const selected =
+                          slot !== "" && Date.parse(slot) === Date.parse(iso);
                         return (
                           <button
                             key={iso}

@@ -44,10 +44,16 @@ describe("E1 governed Recovery workspace contract", () => {
   it("keeps the dashboard destination capability-aware without role-derived navigation", () => {
     const registry = read("src/lib/capability-registry.ts");
     const shell = read("src/components/team-shell.tsx");
+    const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
 
     expect(registry).toContain('prefix: "/dashboard/recovery"');
     expect(registry).toContain('requirement: "bookings.view"');
-    expect(shell).toContain('to: "/dashboard/recovery"');
+    // Contract 5.0.0 (2026-11-22 workspace redesign): Recovery left the
+    // daily rail — the rail is the MVP six — but the queue stays reachable
+    // from the surface that owns it (Bookings), and the shell still gates it
+    // through the capability registry.
+    expect(bookings).toContain('to="/dashboard/recovery"');
+    expect(shell).not.toContain('to: "/dashboard/recovery"');
     expect(shell).toContain("canDiscoverCapabilityRequirement");
     expect(shell).not.toContain("ownerOnly");
   });

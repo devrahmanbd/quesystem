@@ -32,6 +32,7 @@ import {
   FLOW_VIEW_QUERY_KEY,
   FLOW_VIEW_REFRESH_MAX_INTERVAL_MS,
   FLOW_VIEW_REFRESH_MIN_INTERVAL_MS,
+  formatAppointmentTime,
   FLOW_VIEW_WIRE_PAYLOAD_ALLOWED_FIELDS,
   FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS,
   FORBIDDEN_STAFF_METRICS,
@@ -46,6 +47,7 @@ import {
   sortFlowQueueChronologically,
   validateFlowViewRefreshConfig,
 } from "@/lib/flow-view";
+import { drawerActionsFor } from "@/lib/decision-deck";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
@@ -118,9 +120,33 @@ describe("flow leads", () => {
   });
 
   it("deriveFlowLead: calm is the residual when nothing waits", () => {
-    expect(deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 0, isEmpty: false })).toBe(
-      "calm",
-    );
+    // The queue holds no pending rows either (pendingQueueCount 0): a
+    // non-empty queue of confirmed in-progress rows alone does not wait.
+    expect(
+      deriveFlowLead({
+        upcomingConfirmedCount: 0,
+        pendingCount: 0,
+        pendingQueueCount: 0,
+        isEmpty: false,
+      }),
+    ).toBe("calm");
+  });
+
+  it("deriveFlowLead: pending rows in the queue wait even when the recency-windowed count reads 0", () => {
+    // Regression (2026-11-23 fix-up): pendingCount only counts pending
+    // bookings updated in the last 4h, so Mara/Felix (updated days ago)
+    // read pendingCount 0 while still sitting in the staff member's own
+    // queue — the old fall-through called that "calm" and the staff Today
+    // claimed the schedule was clear. The queue rows are the proof the
+    // work is still waiting.
+    expect(
+      deriveFlowLead({
+        upcomingConfirmedCount: 0,
+        pendingCount: 0,
+        pendingQueueCount: 2,
+        isEmpty: false,
+      }),
+    ).toBe("queue-wait");
   });
 
   it("deriveFlowLead: an empty schedule cannot wait", () => {
@@ -335,6 +361,30 @@ describe("owner-residue and vanity-metric exclusion", () => {
  * 7. Personal queue — chronological, own-customers-only (D7), bounded.
  * --------------------------------------------------------------------------- */
 
+describe("appointment times — company-local 24-hour (D2)", () => {
+  // The NEXT card and queue rows sit beside a company-local schedule axis,
+  // so their times must be the same clock: 24-hour, in the company zone.
+  // 14:00Z is 14:00 in UTC and 09:00 in Toronto (EST, November).
+  it("renders the company time in 24-hour form", () => {
+    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "UTC")).toBe("14:00");
+    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "America/Toronto")).toBe("09:00");
+  });
+
+  it("never renders 12-hour times, even without a zone", () => {
+    const time = formatAppointmentTime("2026-11-28T14:00:00.000Z", null);
+    expect(time).toMatch(/^\d{2}:\d{2}$/);
+    expect(time).not.toMatch(/AM|PM/i);
+  });
+
+  it("falls back safely for bad input", () => {
+    expect(formatAppointmentTime("not-a-date", "UTC")).toBe("");
+    // Invalid zone falls back to the viewer-local 24-hour form, never a throw.
+    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "Not/AZone")).toMatch(
+      /^\d{2}:\d{2}$/,
+    );
+  });
+});
+
 describe("personal queue", () => {
   it("caps the queue at the governed maximum", () => {
     expect(FLOW_QUEUE_MAX_ROWS).toBe(10);
@@ -346,6 +396,7 @@ describe("personal queue", () => {
       customerLabel: "Customer booking",
       scheduledAt: "2026-08-15T09:00:00Z",
       status: "pending",
+      operationVersion: 1,
       serviceName: null,
       durationMinutes: null,
     } as const;
@@ -354,6 +405,7 @@ describe("personal queue", () => {
       customerLabel: "Customer booking",
       scheduledAt: "2026-08-16T12:00:00Z",
       status: "confirmed",
+      operationVersion: 2,
       serviceName: null,
       durationMinutes: null,
     } as const;
@@ -368,6 +420,7 @@ describe("personal queue", () => {
       customerLabel: "Customer booking",
       scheduledAt: `2026-08-1${i % 9}T09:00:00Z`,
       status: "confirmed",
+      operationVersion: 1,
       serviceName: null,
       durationMinutes: null,
     }));
@@ -386,6 +439,7 @@ describe("personal queue", () => {
         customerLabel: "Customer booking",
         scheduledAt: "2026-08-15T09:00:00Z",
         status: "pending",
+        operationVersion: 1,
         serviceName: null,
         durationMinutes: null,
       }),
@@ -396,6 +450,7 @@ describe("personal queue", () => {
         customerLabel: "Customer booking",
         scheduledAt: "2026-08-15T09:00:00Z",
         status: "confirmed",
+        operationVersion: 1,
         serviceName: null,
         durationMinutes: null,
       }),
@@ -682,7 +737,7 @@ describe("cross-file wiring", () => {
       css.indexOf("/* Phase 4.3 persona switcher"),
     );
     expect(cssSnippet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    expect(cssSnippet).toMatch(/var\(--ws-/);
+    expect(cssSnippet).toMatch(/var\(--que-/);
   });
 
   it("the dashboard no longer carries a staff pulse query for the staff home", () => {
@@ -698,6 +753,118 @@ describe("cross-file wiring", () => {
   });
 });
 
+
+/* ---------------------------------------------------------------------------
+ * 14. Staff appointment detail drawer (5.4.0) — the same drawer as the
+ *     owner run sheet, with only the actions the staff role permits.
+ * --------------------------------------------------------------------------- */
+
+describe("staff appointment detail drawer (5.4.0)", () => {
+  // The staff drawer reuses the owner's governed derivation: the same
+  // drawerActionsFor, fed with a staff-mapped row and the staff cancel
+  // gate. Staff hold bookings.edit (the operator transitions) but not
+  // bookings.cancel by default — the RPC evidence is in
+  // supabase/migrations/20260827110000_authorized_operator_booking_cancellation.sql,
+  // which grants the transition RPC on bookings.edit and deletes
+  // bookings.cancel from the staff role.
+  const staffDrawerRow = {
+    id: "b1",
+    customerName: null,
+    scheduledAt: "2026-11-28T09:00:00.000Z",
+    status: "pending" as const,
+    serviceName: "Consultation",
+    durationMinutes: 30,
+    staffDisplayName: "Staff A",
+    operationVersion: 1,
+  };
+
+  it("a pending staff row offers confirm only — no cancel without the grant", () => {
+    expect(drawerActionsFor(staffDrawerRow, false)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+    ]);
+  });
+
+  it("a confirmed staff row offers complete and no-show only — no cancel without the grant", () => {
+    expect(drawerActionsFor({ ...staffDrawerRow, status: "confirmed" }, false)).toEqual([
+      { kind: "transition", to: "completed", label: "Mark completed" },
+      { kind: "transition", to: "no_show", label: "Mark no show" },
+    ]);
+  });
+
+  it("a company-scoped cancel grant adds the reason-required cancel for staff too", () => {
+    expect(drawerActionsFor(staffDrawerRow, true)).toEqual([
+      { kind: "transition", to: "confirmed", label: "Confirm booking" },
+      { kind: "cancel", label: "Cancel booking" },
+    ]);
+  });
+
+  it("a staff row without an operation version offers nothing — fail closed", () => {
+    expect(drawerActionsFor({ ...staffDrawerRow, operationVersion: null }, false)).toEqual([]);
+    expect(
+      drawerActionsFor(
+        { ...staffDrawerRow, status: "confirmed", operationVersion: null },
+        false,
+      ),
+    ).toEqual([]);
+  });
+
+  it("the server selects the operation version for every queue row", () => {
+    const server = read("src/lib/flow-view.functions.ts");
+    expect(server).toContain("operation_version, service:services");
+    expect(server).toContain("operationVersion:");
+  });
+
+  it("selecting a schedule block opens the shared detail drawer over the schedule", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("AppointmentDetailDrawer");
+    expect(component).toContain('from "@/components/decision-deck"');
+    // The team calendar opens each selected booking in the shared drawer.
+    expect(component).toContain("<TodaySchedule");
+    expect(component).toContain("onSelectBlock={openScheduleBlock}");
+    expect(component).toContain(
+      "row={selectedRow}",
+    );
+    // One drawer, shared with the owner deck — not a second divergent one.
+    expect(component).not.toContain("function StaffAppointmentDrawer");
+    expect(component).not.toContain("function AppointmentDetailDrawer");
+  });
+
+  it("Review / Prepare is a real button opening the same drawer, not decorative text", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).not.toContain('<span className="workspace-run-sheet-row__action">');
+    expect(component).toContain('className="workspace-run-sheet-row__action"');
+    expect(component).toContain("event.stopPropagation();");
+  });
+
+  it("the drawer cancel gate is bookings.cancel, decided once permissions load", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain('hasPermission("bookings.cancel")');
+    expect(component).toContain("canCancel={canCancelDrawerBooking}");
+    expect(component).toContain("permissionsLoaded={!permissionsLoading}");
+    // A drawer action refreshes the flow view AND the staff schedule.
+    expect(component).toContain("onMutated={() => {");
+    expect(component).toContain("void refetch();");
+    expect(component).toContain(
+      "void queryClient.invalidateQueries({ queryKey: [STAFF_SCHEDULE_QUERY_KEY] });",
+    );
+  });
+
+  it("the next-appointment card opens the drawer instead of navigating away", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("onSelect={openNextAppointment}");
+    expect(component).not.toContain('aria-label="Open the calendar for this appointment"');
+  });
+
+  it("D7: the staff row maps onto the shared drawer row with the own customer's name", () => {
+    const component = read("src/components/staff-flow-view.tsx");
+    expect(component).toContain("flowRowToDeckRow");
+    // The drawer receives the queue row's label — the real name for the
+    // viewer's own appointment, null when the label is the neutral
+    // fallback — never a hardcoded null.
+    expect(component).toContain('row.customerLabel === "Customer booking"');
+    expect(component).not.toContain("customerName: null,");
+  });
+});
 
 describe("Phase 5.2 release evidence", () => {
   it("keeps the Staff Flow View source of truth aligned with the shipped contract", () => {

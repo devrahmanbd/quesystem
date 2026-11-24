@@ -26,7 +26,7 @@ import { INTENT_PREFETCH_ALLOWED_ROUTES } from "@/lib/perceived-speed";
 const LABELS: Record<string, string> = {
   "/dashboard/bookings": "Bookings",
   "/dashboard/calendar": "Calendar",
-  "/dashboard/inbox": "Inbox",
+  "/dashboard/customers": "Customers",
   "/dashboard/services": "Services",
   "/dashboard/staff": "Staff",
   "/account/bookings": "My bookings",

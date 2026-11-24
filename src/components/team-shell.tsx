@@ -9,23 +9,17 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BadgeDollarSign,
-  Building2,
   CalendarDays,
-  CalendarRange,
   ChevronDown,
   ClipboardList,
   FileText,
-  Globe,
+  Home,
   LayoutPanelTop,
-  Layers,
-  ListTodo,
+  Menu,
   Lock,
-  Megaphone,
   MessageSquareText,
   Network,
-  ScrollText,
-  Settings2,
+  Sparkles,
   User,
   UsersRound,
 } from "./icons";
@@ -37,10 +31,12 @@ import { usePersonaScope } from "@/hooks/use-persona";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 import { canDiscoverCapabilityRequirement, routePolicyForPath } from "@/lib/capability-registry";
 import { PersonaSwitcher } from "@/components/persona-switcher";
+import { QueIconTrigger } from "@/components/icon";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
 import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
+import { WorkspaceCommandPalette } from "@/components/workspace-command-palette";
 import { WorkspaceHealthProvider } from "@/components/workspace-health";
 // Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
 // preferences onto the workspace root's data attributes.
@@ -52,9 +48,19 @@ import {
   readWorkspaceDensityPreference,
 } from "@/components/workspace-foundation";
 import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
-import { getMyPrimaryCompany } from "@/lib/tickets.functions";
 
-/* The contract governs identity, group taxonomy, and order. Phase 4.1. */
+/* The contract governs identity, group taxonomy, and order. Phase 4.1.
+ * Contract 5.0.0 (2026-11-22 workspace redesign): the rail is restrained to
+ * the Nov 21 dashboard plan's MVP list — Today, Calendar, Bookings,
+ * Customers, Services, Team — plus Settings, which lives separated from daily
+ * operations as the sidebar footer utility (not a nav item). Recovery,
+ * Inbox, Meetings, Locations, Leads, Content/Pages/Forms/Newsletter, Booking
+ * embed, Billing, and Integrations remain live, guard-registered routes;
+ * they are reachable by direct URL and from the surfaces that own them
+ * (e.g. the Recovery queue is linked from Bookings), but they are not
+ * primary navigation — the rail must not look like a collection of database
+ * modules. Customers is new in this contract; its route is governed by
+ * `bookings.view`, the same permission the customer list is built on. */
 export type TeamLink = {
   to: string;
   label: string;
@@ -66,29 +72,29 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
   { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  { to: "/dashboard/recovery", label: "Recovery", icon: ListTodo, group: "Work" },
-  { to: "/dashboard/inbox", label: "Inbox", icon: MessageSquareText, group: "Work" },
-  { to: "/dashboard/meetings", label: "Meetings", icon: CalendarRange, group: "Work" },
+  { to: "/dashboard/customers", label: "Customers", icon: User, group: "Work" },
   { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business" },
   { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
-  { to: "/dashboard/locations", label: "Locations", icon: Building2, group: "Business" },
-  { to: "/dashboard/profile", label: "Workspace profile", icon: Settings2, group: "Business" },
-  { to: "/dashboard/leads", label: "Leads", icon: User, group: "Growth" },
-  { to: "/dashboard/content", label: "Content", icon: ScrollText, group: "Growth" },
-  { to: "/dashboard/cms", label: "Posts", icon: FileText, group: "Growth" },
-  { to: "/dashboard/pages", label: "Pages", icon: Layers, group: "Growth" },
-  { to: "/dashboard/forms", label: "Forms", icon: ScrollText, group: "Growth" },
-  { to: "/dashboard/newsletter", label: "Newsletter", icon: Megaphone, group: "Growth" },
-  { to: "/dashboard/embed", label: "Booking embed", icon: Globe, group: "Growth" },
-  { to: "/dashboard/billing", label: "Billing", icon: BadgeDollarSign, group: "System" },
-  { to: "/dashboard/integrations", label: "Integrations", icon: Network, group: "System" },
+];
+
+/* Staged capabilities are NOT daily navigation and never enter teamLinks
+ * or the rail. They stay discoverable through the command palette (listed
+ * by name only, with no internal marker — the contract forbids "STAGED"
+ * labels) and through the surfaces that own them. Communications is
+ * governed by `communications.manage`; QUE Agent
+ * and MCP are entry-kind routes whose pages carry their own honest state
+ * and role notice. */
+const stagedLinks: TeamLink[] = [
+  { to: "/dashboard/communications", label: "Communications", icon: MessageSquareText, group: "System" },
+  { to: "/dashboard/agent", label: "QUE Agent", icon: Sparkles, group: "System" },
+  { to: "/dashboard/mcp", label: "MCP", icon: Network, group: "System" },
 ];
 
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
  * pinned by the static audit — editing this list without re-running the
  * audit fails the build. */
 const teamLinksOrdered = orderNavLinks(teamLinks);
-const groups = ["Work", "Business", "Growth", "System"] as const;
+const groups = ["Work", "Business"] as const;
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -123,18 +129,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
     error: permissionsError,
   } = usePermissions({ enabled: hasVerifiedWorkspaceAccess });
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
-  // Phase C: the Today header's single primary action links to the
-  // company's public book page. Resolved lazily on /dashboard only; the
-  // action renders only once a slug is known (never a dead link).
-  const getPrimaryCompany = useServerFn(getMyPrimaryCompany);
-  const { data: primaryCompany } = useQuery({
-    queryKey: ["my-primary-company"],
-    queryFn: () => getPrimaryCompany(),
-    enabled: hasVerifiedWorkspaceAccess && isManager && pathname === "/dashboard",
-    staleTime: 5 * 60_000,
-  });
-  const bookSlug =
-    (primaryCompany?.company as { slug?: string | null } | null)?.slug ?? null;
+  // Step 2: the Today header's single primary action (New booking) lives in
+  // the decision deck, which resolves the company slug from its own deck
+  // payload — the shell no longer resolves a primary company or renders a
+  // Book action, so the topbar cluster is three members.
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -175,7 +173,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // Company identity is server-authorized metadata from the deferred persona
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
-  const companyIdentityLabel = envelope?.companyName?.trim() || "QUE workspace";
+  const companyIdentityLabel = envelope?.companyName?.trim() ?? "";
   const canNavigateTo = (to: string) => {
     const policy = routePolicyForPath(to);
     if (!policy || policy.kind === "entry") return Boolean(policy);
@@ -192,12 +190,21 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // guard resolves, then show only destinations this session can actually open.
   const visibleLinks =
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
-      ? teamLinksOrdered.filter((link) => canNavigateTo(link.to))
+      ? teamLinksOrdered
+          .filter((link) => canNavigateTo(link.to))
+          .map((link) => isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link)
       : [];
-  // Recovery remains discoverable in the full navigator, while the fixed
-  // mobile dock intentionally stays on the five audited daily work routes.
-  // This prevents a sixth destination from compressing touch targets or
-  // undermining the canonical daily sequence.
+  // Staged capabilities surface only for a manager (owner / super admin),
+  // and only where the same permission check passes — the section is
+  // discoverability for honest previews, never a second nav. They live in
+  // the command palette only; the rail never carries them.
+  const visibleStagedLinks =
+    hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError && isManager
+      ? stagedLinks.filter((link) => canNavigateTo(link.to))
+      : [];
+  // The fixed mobile dock intentionally stays on the five audited daily work
+  // routes (DAILY_NAV_ORDER). This prevents a sixth destination from
+  // compressing touch targets or undermining the canonical daily sequence.
   const mobileDockLinks = DAILY_NAV_ORDER.flatMap(({ to }) => {
     const link = visibleLinks.find((candidate) => candidate.to === to);
     return link ? [link] : [];
@@ -326,7 +333,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     <>
       <div
         ref={workspaceRootRef}
-        className="que-workspace workspace-shell min-h-screen w-full min-w-0 overflow-x-clip"
+        className="que-workspace workspace-shell que-workspace--mineral min-h-screen w-full min-w-0 overflow-x-clip"
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
         suppressHydrationWarning
@@ -352,9 +359,17 @@ export function TeamShell({ children }: { children: ReactNode }) {
               pathname={pathname}
             />
           )}
+          {/* Command palette: keyboard-only jump (Cmd/Ctrl+K) across the
+              destinations this session can actually open. It carries no
+              header button — the header cluster stays the three governed
+              members (identity, role, account) and the palette never lists
+              a destination the permission envelope withholds. There is no
+              notifications bell: the product has no notification source
+              (the notifications table is empty and the route is a shell),
+              so the Workline on Today is the notification surface. */}
 
           <header
-            className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between px-4 lg:h-16 lg:px-8"
+            className="workspace-topbar workspace-topbar--sidebar sticky top-0 z-20 flex h-14 min-w-0 items-center justify-between px-4 lg:h-14 lg:px-6"
             data-prism-zone="navigation"
           >
             <div className="workspace-topbar__leading flex min-w-0 items-center gap-3">
@@ -369,7 +384,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   aria-controls="workspace-sidebar-v2-mobile"
                   aria-expanded={mobileNavigationOpen}
                 >
-                  <LayoutPanelTop className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                  <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
               <div className="workspace-topbar__context min-w-0">
@@ -381,20 +396,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 </p>
               </div>
             </div>
+            <div className="workspace-topbar__search">
+              <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
+            </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
-              {isManager && pathname === "/dashboard" && bookSlug && (
-                <span data-cluster-member="primary-action">
-                  <Link
-                    to="/u/$slug/book"
-                    params={{ slug: bookSlug }}
-                    search={{ embed: undefined, publication: undefined }}
-                    preload="intent"
-                    className="workspace-button workspace-button--primary whitespace-nowrap"
-                  >
-                    Book
-                  </Link>
-                </span>
-              )}
+              {/* Step 2: the shell topbar carries no primary action. The
+                  Today header owns the single primary action (New booking);
+                  rendering a second Book control here would compete with it. */}
               {/* Phase 4.3 named persona switcher — invisible until the deferred,
                   authorized customer-context envelope resolves. */}
               <span className="workspace-topbar__persona" suppressHydrationWarning>
@@ -412,7 +420,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   onClick={() => {
                     setAccountMenuOpen((open) => !open);
                   }}
-                  className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 text-sm font-bold focus-visible:outline-none"
+                  className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 text-sm font-semibold focus-visible:outline-none"
                   aria-label="Open account menu"
                   aria-expanded={accountMenuOpen}
                   aria-controls="workspace-account-menu"
@@ -434,7 +442,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     ref={accountMenuRef}
                     role="group"
                     aria-label="Account actions"
-                    className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--ws-border)] bg-[var(--ws-surface)] p-1.5 shadow-[var(--ws-shadow-float)]"
+                    className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-1.5 shadow-[var(--que-shadow-float)]"
                   >
                     {/* Phase 4.3: the account menu's customer entry is now
                         governed by the persona authority envelope — the legacy
@@ -443,10 +451,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
                       <Link
                         to="/account/bookings"
                         preload="intent"
-                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--que-ink)] hover:bg-[var(--que-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
                       >
                         <CalendarDays
-                          className="h-4 w-4 text-[var(--ws-action)]"
+                          className="h-4 w-4 text-[var(--que-action)]"
                           strokeWidth={1.9}
                           aria-hidden="true"
                         />
@@ -457,10 +465,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
                       <Link
                         to="/account/developers"
                         preload="intent"
-                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--ws-ink)] hover:bg-[var(--ws-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                        className="workspace-account-menu__item flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[var(--que-ink)] hover:bg-[var(--que-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
                       >
                         <Lock
-                          className="h-4 w-4 text-[var(--ws-action)]"
+                          className="h-4 w-4 text-[var(--que-action)]"
                           strokeWidth={1.9}
                           aria-hidden="true"
                         />
@@ -501,7 +509,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     <button
                       type="button"
                       onClick={() => void signOut()}
-                      className="workspace-account-menu__item workspace-account-menu__item--quiet flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--ws-muted)] hover:bg-[var(--ws-surface-muted)] hover:text-[var(--ws-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ws-action)]"
+                      className="workspace-account-menu__item workspace-account-menu__item--quiet flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm font-semibold text-[var(--que-ink-muted)] hover:bg-[var(--que-surface-muted)] hover:text-[var(--que-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
                     >
                       Sign out
                     </button>
@@ -515,7 +523,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <main
             id="workspace-main"
             data-shell="team"
-            data-cluster="company-identity,active-role,account-profile-control,primary-action"
+            data-cluster="company-identity,active-role,account-profile-control"
             className={`relative min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-full workspace-main-grid workspace-main-grid--sidebar ${
               hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
             }`}
@@ -540,32 +548,36 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   // which would duplicate the sidebar single current item
                   // (harness check (i) counts document-wide). The dock
                   // keeps its visual is-active state only; navigation
-                  // stays client-side via navigate().
+                  // stays client-side via navigate(). Icon + colour
+                  // refresh (2026-11-23): pressing a dock item animates
+                  // the icons that have an animated variant.
                   return (
-                    <a
-                      key={link.to}
-                      href={link.to}
-                      onClick={(event) => {
-                        if (
-                          event.defaultPrevented ||
-                          event.metaKey ||
-                          event.ctrlKey ||
-                          event.shiftKey ||
-                          event.altKey ||
-                          event.button !== 0
-                        ) {
-                          return;
-                        }
-                        event.preventDefault();
-                        navigate({ to: link.to as "/dashboard" });
-                      }}
-                      className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
-                      data-prism-signal={active ? "action" : "neutral"}
-                      data-prism-priority={active ? "selected" : undefined}
-                    >
-                      <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-                      <span>{link.label}</span>
-                    </a>
+                    <QueIconTrigger key={link.to} animateOnHover animateOnTap>
+                      <a
+                        href={link.to}
+                        onClick={(event) => {
+                          if (
+                            event.defaultPrevented ||
+                            event.metaKey ||
+                            event.ctrlKey ||
+                            event.shiftKey ||
+                            event.altKey ||
+                            event.button !== 0
+                          ) {
+                            return;
+                          }
+                          event.preventDefault();
+                          navigate({ to: link.to as "/dashboard" });
+                        }}
+                        className={`workspace-mobile-dock__link ${active ? "is-active" : ""}`}
+                        aria-label={link.label}
+                        data-prism-signal={active ? "action" : "neutral"}
+                        data-prism-priority={active ? "selected" : undefined}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                        <span>{link.label}</span>
+                      </a>
+                    </QueIconTrigger>
                   );
                 })}
               </nav>

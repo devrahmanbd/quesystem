@@ -197,10 +197,10 @@ function HomeRoute() {
                               <CalendarClock size={20} strokeWidth={1.8} />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h2 className="text-lg font-bold text-[var(--ws-ink)]">
+                              <h2 className="text-lg font-bold text-[var(--que-ink)]">
                                 Bookings are waiting for you
                               </h2>
-                              <p className="mt-1 text-sm text-[var(--ws-muted)]">
+                              <p className="mt-1 text-sm text-[var(--que-ink-muted)]">
                                 3 bookings awaiting confirmation.
                               </p>
                             </div>
@@ -243,16 +243,16 @@ function HomeRoute() {
                             <h2>Schedule</h2>
                             <span className="workspace-counter">2</span>
                           </div>
-                          <ul className="divide-y divide-[var(--ws-border)]">
+                          <ul className="divide-y divide-[var(--que-hairline)]">
                             <li className="workspace-run-sheet-row">
                               <div className="workspace-run-sheet-row__time">
                                 <time dateTime="2026-06-09T09:00:00-04:00">9:00 AM</time>
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate font-semibold text-[var(--ws-ink)]">
+                                <p className="truncate font-semibold text-[var(--que-ink)]">
                                   Cut and Colour
                                 </p>
-                                <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
+                                <p className="mt-0.5 truncate text-sm text-[var(--que-ink-muted)]">
                                   Customer booking, 60 min, Amara
                                 </p>
                               </div>
@@ -267,10 +267,10 @@ function HomeRoute() {
                                 <time dateTime="2026-06-09T10:00:00-04:00">10:00 AM</time>
                               </div>
                               <div className="min-w-0 flex-1">
-                                <p className="truncate font-semibold text-[var(--ws-ink)]">
+                                <p className="truncate font-semibold text-[var(--que-ink)]">
                                   Massage
                                 </p>
-                                <p className="mt-0.5 truncate text-sm text-[var(--ws-muted)]">
+                                <p className="mt-0.5 truncate text-sm text-[var(--que-ink-muted)]">
                                   Customer booking, 45 min, Priya
                                 </p>
                               </div>
