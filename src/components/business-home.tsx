@@ -135,9 +135,17 @@ export function BusinessHome() {
         </div>
         <aside className="home-context-rail" aria-label="Your day at a glance">
           <h2 className="home-context-title">Your day at a glance</h2>
+          {deck?.isToday && deck.nextConfirmedAt && (
+            <div className="home-next-appointment">
+              <h3>Next confirmed appointment</h3>
+              <p>{formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at{" "}
+                <time dateTime={deck.nextConfirmedAt}>{formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}</time>
+              </p>
+            </div>
+          )}
         <section className="home-panel home-panel--decisions" data-attention={available && attention.length > 0 ? "needed" : undefined} aria-labelledby="home-decisions">
           <header className="home-section-heading">
-            <h2 id="home-decisions">Needs your attention</h2>
+            <h3 id="home-decisions">Needs your attention</h3>
           </header>
           {day.isPending && <p className="home-panel-body" role="status">Checking today’s bookings…</p>}
           {!day.isPending && !available && (
@@ -174,7 +182,7 @@ export function BusinessHome() {
 
         <section className="home-workspace-panel" aria-label="Business tools">
           <header className="home-panel-header">
-            <h2>Business tools</h2>
+            <h3>Business tools</h3>
           </header>
           <div className="home-workspace-list">
             {(canOpen(destinations.customers) || canOpen(destinations.inbox)) && (

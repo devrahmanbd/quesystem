@@ -104,3 +104,6 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
   .home-appointment-state { grid-column: 2; grid-row: 2; justify-self: start; }
   .home-agenda-row > svg { grid-column: 3; grid-row: 1; }
 }
+.home-next-appointment { padding-block-end: 12px; }
+.home-next-appointment time { font-variant-numeric: tabular-nums; }
+.home-workspace-panel .home-panel-header { margin-block-end: 4px; }
