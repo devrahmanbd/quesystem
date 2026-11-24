@@ -68,13 +68,26 @@ export const upsertStaffTimeOff = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => timeOffInput.parse(data))
   .handler(async ({ data, context }) => {
     await companyForStaff(context.supabase, context.userId, data.staffId);
+    // D3: update only when the row exists for this staff member; a
+    // supplied id for a nonexistent row inserts (server-generated id).
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("staff_time_off")
+        .select("id")
+        .eq("id", data.id)
+        .eq("staff_id", data.staffId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
     assertTimeOffRange(data.starts_at, data.ends_at);
     const row = timeOffRow(data);
-    const { data: result, error } = data.id
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("staff_time_off")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", existingId)
           .eq("staff_id", data.staffId)
           .select()
           .single()
@@ -124,13 +137,26 @@ export const upsertMyTimeOff = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => myTimeOffInput.parse(data))
   .handler(async ({ data, context }) => {
     const staffId = await myStaffId(context.supabase, context.userId);
+    // D3: update only when the row exists for this staff member; a
+    // supplied id for a nonexistent row inserts (server-generated id).
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("staff_time_off")
+        .select("id")
+        .eq("id", data.id)
+        .eq("staff_id", staffId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
     assertTimeOffRange(data.starts_at, data.ends_at);
     const row = timeOffRow({ ...data, staffId });
-    const { data: result, error } = data.id
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("staff_time_off")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", existingId)
           .eq("staff_id", staffId)
           .select()
           .single()

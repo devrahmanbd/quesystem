@@ -47,7 +47,22 @@ export const upsertLocation = createServerFn({ method: "POST" })
     // Owner-only (F4): the company comes from ownership, never from the
     // client-supplied companyId.
     const companyId = await resolveOwnedCompanyId(context.supabase, context.userId);
-    if (!data.id) {
+    // D3: a supplied id selects the update path ONLY when the row exists
+    // for this company. Branching on id presence alone sent an insert
+    // with an arbitrary id down the update path, where .single() on zero
+    // rows surfaced an opaque PostgREST error and created nothing.
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("id", data.id)
+        .eq("company_id", companyId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
+    if (!existingId) {
       const { enforceQuota } = await import("./quota-enforce");
       await enforceQuota(context.supabase, companyId, "locations");
     }
@@ -59,11 +74,13 @@ export const upsertLocation = createServerFn({ method: "POST" })
       timezone: data.timezone ?? null,
       is_active: data.isActive ?? true,
     };
-    const { data: result, error } = data.id
+    // D3: update only when the row was proven to exist above; a
+    // supplied id for a nonexistent row inserts (server-generated id).
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("locations")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", existingId)
           .eq("company_id", companyId)
           .select()
           .single()

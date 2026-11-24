@@ -77,6 +77,21 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const companyId = await companyForStaff(context.supabase, context.userId, data.staffId);
+    // D3: update only when the row exists for this staff member; a
+    // supplied id for a nonexistent row falls through to the
+    // onConflict upsert instead of dying on .single() with an opaque
+    // PostgREST error.
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("staff_hour_overrides")
+        .select("id")
+        .eq("id", data.id)
+        .eq("staff_id", data.staffId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
     validateOverrideTimes(data);
     const row = {
       staff_id: data.staffId,
@@ -87,11 +102,11 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
       end_time: data.is_closed ? null : data.end_time || null,
       note: data.note ?? null,
     };
-    const { data: result, error } = data.id
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("staff_hour_overrides")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", existingId)
           .eq("staff_id", data.staffId)
           .select()
           .single()
