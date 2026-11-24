@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertTimeRange, TIME_RE } from "./time-window";
 
-async function companyForStaff(supabase: any, userId: string, staffId: string) {
+export async function companyForStaff(supabase: any, userId: string, staffId: string) {
   const { data: comp } = await supabase
     .from("companies")
     .select("id")
@@ -17,6 +18,24 @@ async function companyForStaff(supabase: any, userId: string, staffId: string) {
     .maybeSingle();
   if (!s) throw new Error("Staff not found");
   return comp.id as string;
+}
+
+/**
+ * Override time rules (audit F15): a closed override needs no times, but
+ * an open override with null/malformed/inverted times must be rejected
+ * here — not silently treated as a closed day by the evaluator.
+ */
+export function validateOverrideTimes(input: {
+  is_closed: boolean;
+  start_time?: string | null;
+  end_time?: string | null;
+}): void {
+  if (input.is_closed) return;
+  const { start_time, end_time } = input;
+  if (!start_time || !end_time) {
+    throw new Error("An open override needs both a start time and an end time.");
+  }
+  assertTimeRange(start_time, end_time, "Override");
 }
 
 export const listStaffOverrides = createServerFn({ method: "GET" })
@@ -42,14 +61,23 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
         staffId: z.string().uuid(),
         override_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         is_closed: z.boolean().default(false),
-        start_time: z.string().nullable().optional(),
-        end_time: z.string().nullable().optional(),
+        start_time: z
+          .string()
+          .regex(TIME_RE, "Start time must be HH:MM.")
+          .nullable()
+          .optional(),
+        end_time: z
+          .string()
+          .regex(TIME_RE, "End time must be HH:MM.")
+          .nullable()
+          .optional(),
         note: z.string().max(300).nullable().optional(),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
     const companyId = await companyForStaff(context.supabase, context.userId, data.staffId);
+    validateOverrideTimes(data);
     const row = {
       staff_id: data.staffId,
       company_id: companyId,
@@ -64,6 +92,7 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
           .from("staff_hour_overrides")
           .update(row)
           .eq("id", data.id)
+          .eq("staff_id", data.staffId)
           .select()
           .single()
       : await context.supabase
@@ -79,10 +108,20 @@ export const deleteStaffOverride = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    // Audit F2: the override's staff member resolves the owner check —
+    // a bare id must never authorize a delete on its own.
+    const { data: row } = await context.supabase
+      .from("staff_hour_overrides")
+      .select("staff_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!row) throw new Error("Override not found.");
+    await companyForStaff(context.supabase, context.userId, row.staff_id);
     const { error } = await context.supabase
       .from("staff_hour_overrides")
       .delete()
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .eq("staff_id", row.staff_id);
     if (error) throw error;
     return { ok: true };
   });
