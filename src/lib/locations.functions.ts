@@ -1,15 +1,28 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveCallerCompanyId, resolveOwnedCompanyId } from "./company-access";
 
+/**
+ * Locations are workspace configuration: writes are owner-only, like
+ * services and staff (audit F4). Reads resolve the caller's company
+ * server-side (audit F3) — a client-supplied companyId is accepted for
+ * backward compatibility with the locations page but is never trusted
+ * for scoping. Deletes are owner-only and company-scoped (audit F1).
+ */
 export const listLocations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((i: unknown) => z.object({ companyId: z.string().uuid() }).parse(i))
-  .handler(async ({ data, context }) => {
+  .inputValidator((i: unknown) =>
+    z
+      .object({ companyId: z.string().uuid().optional() })
+      .parse(i ?? {}),
+  )
+  .handler(async ({ context }) => {
+    const companyId = await resolveCallerCompanyId(context.supabase, context.userId);
     const { data: rows, error } = await context.supabase
       .from("locations")
       .select("*")
-      .eq("company_id", data.companyId)
+      .eq("company_id", companyId)
       .order("sort_order");
     if (error) throw new Error(error.message);
     return rows ?? [];
@@ -21,7 +34,7 @@ export const upsertLocation = createServerFn({ method: "POST" })
     z
       .object({
         id: z.string().uuid().optional(),
-        companyId: z.string().uuid(),
+        companyId: z.string().uuid().optional(),
         name: z.string().min(1).max(120),
         address: z.string().max(500).nullable().optional(),
         phone: z.string().max(60).nullable().optional(),
@@ -31,39 +44,44 @@ export const upsertLocation = createServerFn({ method: "POST" })
       .parse(i),
   )
   .handler(async ({ data, context }) => {
-    const { requireCompanyAccess } = await import("./company-access");
-    await requireCompanyAccess(context.supabase, context.userId, data.companyId);
+    // Owner-only (F4): the company comes from ownership, never from the
+    // client-supplied companyId.
+    const companyId = await resolveOwnedCompanyId(context.supabase, context.userId);
     if (!data.id) {
       const { enforceQuota } = await import("./quota-enforce");
-      await enforceQuota(context.supabase, data.companyId, "locations");
+      await enforceQuota(context.supabase, companyId, "locations");
     }
     const row = {
-      company_id: data.companyId,
+      company_id: companyId,
       name: data.name,
       address: data.address ?? null,
       phone: data.phone ?? null,
       timezone: data.timezone ?? null,
       is_active: data.isActive ?? true,
     };
-    if (data.id) {
-      const { error } = await context.supabase
-        .from("locations")
-        .update(row)
-        .eq("id", data.id)
-        .eq("company_id", data.companyId);
-      if (error) throw new Error(error.message);
-    } else {
-      const { error } = await context.supabase.from("locations").insert(row);
-      if (error) throw new Error(error.message);
-    }
-    return { ok: true };
+    const { data: result, error } = data.id
+      ? await context.supabase
+          .from("locations")
+          .update(row)
+          .eq("id", data.id)
+          .eq("company_id", companyId)
+          .select()
+          .single()
+      : await context.supabase.from("locations").insert(row).select().single();
+    if (error) throw new Error(error.message);
+    return result;
   });
 
 export const deleteLocation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("locations").delete().eq("id", data.id);
+    const companyId = await resolveOwnedCompanyId(context.supabase, context.userId);
+    const { error } = await context.supabase
+      .from("locations")
+      .delete()
+      .eq("id", data.id)
+      .eq("company_id", companyId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
