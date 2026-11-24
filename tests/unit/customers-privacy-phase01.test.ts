@@ -245,13 +245,17 @@ describe("Phase 01 — flow-view queue sanitizer (already-governed path, now uni
     expect(nameless!.customerLabel).toBe("Customer booking");
   });
 
-  it("drops rows without an id or a time, and defaults an unknown status to confirmed", () => {
+  it("drops rows without an id or a time, keeps a cancelled row cancelled, and defaults an unknown status to confirmed", () => {
     expect(
       sanitizeQueueRow({ scheduled_at: "2026-11-24T10:00:00.000Z", status: "pending" }),
     ).toBeNull();
     expect(
       sanitizeQueueRow({ id: "q-4", status: "pending" }),
     ).toBeNull();
+    // The FlowQueueRow contract is explicit: a released block must never
+    // be re-labelled confirmed to fit the queue type. The staff attention
+    // probe reuses this sanitizer for the viewer's own cancelled rows,
+    // so the status union is preserved here, not coerced.
     const row = sanitizeQueueRow({
       id: "q-5",
       customer_name: "Mara Haddad",
@@ -260,7 +264,16 @@ describe("Phase 01 — flow-view queue sanitizer (already-governed path, now uni
       operation_version: 1,
       service: null,
     });
-    expect(row!.status).toBe("confirmed");
+    expect(row!.status).toBe("cancelled");
+    const unknown = sanitizeQueueRow({
+      id: "q-6",
+      customer_name: "Mara Haddad",
+      scheduled_at: "2026-11-24T10:00:00.000Z",
+      status: "mystery",
+      operation_version: 1,
+      service: null,
+    });
+    expect(unknown!.status).toBe("confirmed");
   });
 });
 
