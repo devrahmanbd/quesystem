@@ -75,6 +75,7 @@ export function BusinessHome() {
       <header className="home-heading">
         <div>
           <h1>Business overview</h1>
+          {deck && <p className="home-date"><time dateTime={deck.viewedDay}>{formatCompanyDay(deck.companyTimezone, deck.viewedDay)}</time></p>}
 
         </div>
         {canOpen(destinations.calendar) && (
@@ -85,19 +86,11 @@ export function BusinessHome() {
       </header>
 
       <div className="home-overview">
+        <div className="home-main-flow">
         <section className="home-panel home-panel--decisions" aria-labelledby="home-decisions">
-          <header className="home-lead">
-            <div className="home-lead-date"><CalendarDays size={16} aria-hidden="true" />{deck ? formatCompanyDay(deck.companyTimezone, deck.viewedDay) : "Today"}</div>
-            <h2 id="home-decisions">The day ahead</h2>
-            {available && deck.isToday && !deck.partial && (
-              <dl className="home-counts">
-                <div><dt>Appointments</dt><dd>{deck.appointmentsCount}</dd></div>
-                <div><dt>Awaiting confirmation</dt><dd>{pending}</dd></div>
-                <div><dt>Released slots</dt><dd>{released}</dd></div>
-              </dl>
-            )}
+          <header className="home-section-heading">
+            <h2 id="home-decisions">Needs your attention</h2>
           </header>
-          <div className="home-decision-heading"><h3>Needs your attention</h3></div>
           {day.isPending && <p className="home-panel-body" role="status">Checking today’s bookings…</p>}
           {!day.isPending && !available && (
             <div className="home-panel-body" role="status">
@@ -133,7 +126,12 @@ export function BusinessHome() {
 
         <section className="home-panel home-panel--activity" aria-labelledby="home-activity">
           <header className="home-panel-header">
-            <h2 id="home-activity">Today’s agenda</h2>
+            <div>
+              <h2 id="home-activity">Today’s agenda</h2>
+              {available && !deck.partial && deck.appointmentsCount > 0 && (
+                <p className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</p>
+              )}
+            </div>
             {link(destinations.calendar, "Calendar")}
           </header>
           <div className="home-panel-body home-activity-body">
@@ -163,6 +161,24 @@ export function BusinessHome() {
           </div>
 
         </section>
+        </div>
+        <section className="home-workspace-panel" aria-label="Business tools">
+          <header className="home-panel-header">
+            <h2>Business tools</h2>
+          </header>
+          <div className="home-workspace-list">
+            {(canOpen(destinations.customers) || canOpen(destinations.inbox)) && (
+              <div><h3>Customers &amp; enquiries</h3><div>{link(destinations.customers, "Customers")}{link(destinations.inbox, "Form submissions")}</div></div>
+            )}
+            {canOpen(destinations.staff) && (
+              <div><div><h3>Team &amp; capacity</h3>{teams.length > 0 && <p>{teams.join(", ")}</p>}</div><div>{link(destinations.staff, "Manage team")}</div></div>
+            )}
+            {(canOpen(destinations.content) || canOpen(destinations.integrations) || canOpen(destinations.payments)) && (
+              <div><h3>Website &amp; business settings</h3><div>{link(destinations.content, "Content")}{link(destinations.integrations, "Integrations")}{link(destinations.payments, "Payments")}</div></div>
+            )}
+          </div>
+        </section>
+      </div>
         {canOpen(destinations.analytics) && (
           <section className="home-traffic-panel">
             <header className="home-panel-header">
@@ -186,23 +202,6 @@ export function BusinessHome() {
             <footer className="home-panel-footer">{link(destinations.analytics, "View analytics")}</footer>
           </section>
         )}
-        <section className="home-workspace-panel">
-          <header className="home-panel-header">
-            <h2>Business tools</h2>
-          </header>
-          <div className="home-workspace-list">
-            {(canOpen(destinations.customers) || canOpen(destinations.inbox)) && (
-              <div><h3>Customers &amp; enquiries</h3><div>{link(destinations.customers, "Customers")}{link(destinations.inbox, "Form submissions")}</div></div>
-            )}
-            {canOpen(destinations.staff) && (
-              <div><div><h3>Team &amp; capacity</h3>{teams.length > 0 && <p>{teams.join(", ")}</p>}</div><div>{link(destinations.staff, "Manage team")}</div></div>
-            )}
-            {(canOpen(destinations.content) || canOpen(destinations.integrations) || canOpen(destinations.payments)) && (
-              <div><h3>Website &amp; business settings</h3><div>{link(destinations.content, "Content")}{link(destinations.integrations, "Integrations")}{link(destinations.payments, "Payments")}</div></div>
-            )}
-          </div>
-        </section>
-      </div>
       <section className="home-agent">
         <Sparkles size={19} aria-hidden="true" />
         <div><h2>QUE Agent</h2><p>Business recommendations and actions are awaiting release.</p></div>
