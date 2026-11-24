@@ -1,14 +1,19 @@
 /**
  * Phase 14 of TODO-HARDENING.md: Per-tenant quota ceilings.
  *
- * Tracks usage against configurable ceilings for:
- *   - Bookings created per tenant per month
- *   - API keys per org (future)
- *   - Embedded widget origins per domain (future)
- *
- * The enforcement is a "soft limit" by default: when a tenant exceeds the
- * ceiling, the operation is still permitted but flagged for admin review.
- * Admin override can hard-block if configured.
+ * CORRECTION (admission hardening, 2026-11-25 — A5): the monthly
+ * BOOKING ceiling is NOT enforced here. The old getTenantQuotaStatus
+ * returned hardcoded zeros and checkBookingQuota always returned true,
+ * so the "Phase 14 check" in createPublicBooking was a no-op that
+ * looked like enforcement. It is deleted. The single monthly booking
+ * enforcement is the plan check inside create_public_booking_serialized
+ * (under the quota advisory lock, counting created-month bookings
+ * excluding cancelled/no_show). DECIDED default: a company with no
+ * subscription row — or a plan with no limit — is UNLIMITED.
+ * enforceQuota(..., "bookings_per_month") is deliberately not wired
+ * into admission either: it counts without a lock (racy) and without a
+ * status filter. What remains in this module is the quota config shape
+ * for the ceilings that ARE enforced elsewhere (services, staff, ...).
  */
 
 export interface TenantQuotaConfig {
@@ -32,30 +37,4 @@ export interface TenantQuotaStatus {
   overBookingLimit: boolean;
   overApiKeyLimit: boolean;
   overOriginLimit: boolean;
-}
-
-export async function getTenantQuotaStatus(tenantId: string): Promise<TenantQuotaStatus> {
-  // Future: query actual counts from DB
-  // For Phase 14, return defaults (placeholder for schema work in Phase 17)
-  return {
-    bookingsUsed: 0,
-    apiKeysUsed: 0,
-    originsUsed: 0,
-    overBookingLimit: false,
-    overApiKeyLimit: false,
-    overOriginLimit: false,
-  };
-}
-
-/**
- * Check if a booking creation would exceed the tenant's monthly ceiling.
- * Returns true if allowed, false if blocked.
- */
-export async function checkBookingQuota(tenantId: string): Promise<boolean> {
-  const status = await getTenantQuotaStatus(tenantId);
-  // Soft limit: always allow but log if over
-  if (status.overBookingLimit) {
-    console.warn("[tenant-quotas] tenant over booking ceiling", { tenantId });
-  }
-  return true;
 }
