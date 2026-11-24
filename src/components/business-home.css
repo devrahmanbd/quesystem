@@ -26,14 +26,14 @@
   font: 450 1rem/1.55 var(--home-interface);
 }
 .que-workspace:has(.business-home) { background: var(--que-canvas); }
-.business-home h1 {
+.que-workspace .business-home h1 {
   font-family: "Instrument Serif", var(--que-font-display);
   font-size: clamp(2.45rem, 4.35vw, 3.75rem);
   font-weight: 400;
   letter-spacing: -.015em;
   line-height: 1;
 }
-.business-home h2 {
+.que-workspace .business-home h2 {
   font-family: var(--home-interface);
   font-size: 1.175rem;
   font-weight: 600;
