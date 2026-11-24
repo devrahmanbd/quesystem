@@ -171,15 +171,18 @@ export function DateNav({
       >
         <ChevronLeft size={18} strokeWidth={1.9} aria-hidden="true" />
       </button>
-      <input
-        type="date"
-        aria-label="Jump to date"
-        className="today-date-nav__picker"
-        value={viewedDay}
-        onInput={(event) => {
-          if (event.currentTarget.value) onSelect(event.currentTarget.value);
-        }}
-      />
+      <label className="today-date-nav__date-control">
+        <CalendarDays size={16} aria-hidden="true" />
+        <input
+          type="date"
+          aria-label="Jump to date"
+          className="today-date-nav__picker"
+          value={viewedDay}
+          onInput={(event) => {
+            if (event.currentTarget.value) onSelect(event.currentTarget.value);
+          }}
+        />
+      </label>
       {!isToday && (
         <button
           type="button"
@@ -1176,22 +1179,23 @@ function DrawerHistory({
         </ul>
       )}
       {!isLoading && !error && data && data.reminders.length > 0 && (
-        <ul className="workspace-appointment-drawer__history-list">
-          {data.reminders.map((reminder) => {
-            const when = historyWhen(reminder.scheduledAt);
-            return (
-              <li key={reminder.id}>
-                <span className="workspace-appointment-drawer__history-time">
-                  {when.day} {when.time}
-                </span>{" "}
-                {reminder.channel} {reminder.waveKey} — {reminder.status}
-                {reminder.status === "failed" && reminder.error
-                  ? ` · ${reminder.error}`
-                  : ""}
-              </li>
-            );
-          })}
-        </ul>
+        <details className="workspace-appointment-drawer__reminders">
+          <summary>Reminder activity ({data.reminders.length})</summary>
+          <ul className="workspace-appointment-drawer__history-list">
+            {data.reminders.map((reminder) => {
+              const when = historyWhen(reminder.scheduledAt);
+              return (
+                <li key={reminder.id} className="workspace-appointment-drawer__event">
+                  <span>{reminder.channel.toUpperCase()} · {reminder.waveKey.replaceAll("_", " ")}</span>
+                  <div className="workspace-appointment-drawer__event-context">
+                    <time dateTime={reminder.scheduledAt}>{when.day} at {when.time}</time>
+                    <span>{reminder.status}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       )}
     </section>
   );

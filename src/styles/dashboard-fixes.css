@@ -4519,6 +4519,7 @@ button.today-workline__event:focus-visible {
   color: inherit !important;
 }
 
+.today-date-nav__date-control > svg { display: none; }
 .today-date-nav__picker {
   min-inline-size: 0;
   max-inline-size: 8.75rem;
@@ -4573,18 +4574,28 @@ button.today-workline__event:focus-visible {
   .que-workspace .today-workspace .today-summary-line { margin-block-end: .35rem; }
   .today-workspace .today-grid { gap: .3rem; }
   .today-workspace .today-schedule__lane-heads .today-schedule__lane-head { padding-block: .65rem; }
-  .today-date-nav__picker {
-    inline-size: 2.5rem;
-    max-inline-size: none;
-    min-block-size: 2.5rem;
+  .today-date-nav__date-control {
+    display: grid;
+    place-items: center;
     position: relative;
-    color: transparent;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+  }
+  .today-date-nav__date-control > svg { display: block; }
+  .today-date-nav__date-control:focus-within { outline: 2px solid var(--que-focus); }
+  .today-date-nav__picker {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
     cursor: pointer;
   }
   .today-date-nav__picker::-webkit-calendar-picker-indicator {
     position: absolute;
     inset: 0;
-    margin: auto;
+    width: auto;
+    height: auto;
     cursor: pointer;
   }
 }
@@ -4607,3 +4618,5 @@ button.today-workline__event:focus-visible {
   color: var(--que-ink-muted);
   font-size: .8rem;
 }
+
+.workspace-appointment-drawer__reminders { margin-block-start: .85rem; }
