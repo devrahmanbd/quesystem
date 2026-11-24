@@ -27,9 +27,16 @@
  * workspace-customers__* / workspace-module-* classes that exist
  * only in the design branch's dashboard-fixes.css additions, so the
  * route is follow-up for the frontend owner. Staff scoping here is
- * D7 by construction: staff queries are filtered to their own
- * appointments' bookings, so they only ever receive their own
- * customers.
+ * D7 by construction AND by masking: staff queries are filtered to
+ * their own appointments' bookings and read through the service-role
+ * projection with `maskBookingRowsForViewer` applied, mirroring
+ * `listMyBookings` (Phase 01, 2026-11-24) — so they only ever receive
+ * their own customers, and a non-own row is identity-less even if the
+ * filter were ever dropped. The mask runs before aggregation: a masked
+ * row carries neither name nor email, and `aggregateWorkspaceCustomers`
+ * skips identity-less rows, so no phantom customer can surface. The
+ * bookings read itself goes through `supabaseAdmin`, never the user
+ * client — the user client is never the source of customer PII here.
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -39,6 +46,7 @@ import {
   type CustomerSourceRow,
   type WorkspaceCustomer,
 } from "./customers";
+import { maskBookingRowsForViewer } from "./bookings.functions";
 
 export const CUSTOMERS_ENDPOINT = "listWorkspaceCustomers" as const;
 
@@ -60,7 +68,7 @@ export type WorkspaceCustomersEnvelope =
     };
 
 const BOOKING_SELECT =
-  "id, customer_name, customer_email, customer_phone, customer_account_id, scheduled_at, status, service:services(name), staff:staff_members(display_name)";
+  "id, staff_id, customer_name, customer_email, customer_phone, customer_account_id, scheduled_at, status, service:services(name), staff:staff_members(display_name)";
 
 function toSourceRow(row: Record<string, unknown>): CustomerSourceRow | null {
   if (typeof row.id !== "string" || typeof row.scheduled_at !== "string") return null;
@@ -121,7 +129,13 @@ export const listWorkspaceCustomers = createServerFn({ method: "GET" })
       staffId = String(staffRow.id);
     }
 
-    let query = context.supabase
+    // Phase 01: the bookings read goes through the service-role client,
+    // mirroring listMyBookings — the user client is never the source of
+    // customer PII here. The staff_id filter is kept so the result set
+    // is identical; the mask below is the fail-closed layer underneath
+    // it. Only the projected, viewer-masked rows leave this function.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let query = supabaseAdmin
       .from("bookings")
       .select(BOOKING_SELECT)
       .eq("company_id", companyId)
@@ -131,7 +145,23 @@ export const listWorkspaceCustomers = createServerFn({ method: "GET" })
     const { data: rows, error } = await query;
     if (error) throw error;
 
-    const sourceRows = (rows ?? [])
+    // Mask BEFORE aggregation: a masked row carries neither name nor
+    // email, and aggregateWorkspaceCustomers skips identity-less rows,
+    // so a non-own customer can never surface as a phantom entry even
+    // if the filter above were ever dropped.
+    type MaskableBookingRow = {
+      staff_id?: string | null;
+      customer_name?: string | null;
+      customer_email?: string | null;
+      customer_phone?: string | null;
+      question_answers?: unknown;
+    };
+    const maskedRows = maskBookingRowsForViewer(
+      (rows ?? []) as MaskableBookingRow[],
+      scope,
+      staffId,
+    );
+    const sourceRows = maskedRows
       .map((row) => toSourceRow(row as Record<string, unknown>))
       .filter((row): row is CustomerSourceRow => row !== null);
     return {
