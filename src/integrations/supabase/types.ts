@@ -7504,6 +7504,7 @@ export type Database = {
           customer_phone: string | null;
           preferred_from: string | null;
           preferred_to: string | null;
+          party_size: number;
           status: string;
           notified_at: string | null;
           notify_token: string | null;
@@ -7522,6 +7523,7 @@ export type Database = {
           customer_phone?: string | null;
           preferred_from?: string | null;
           preferred_to?: string | null;
+          party_size?: number;
           status?: string;
           notified_at?: string | null;
           notify_token?: string | null;
@@ -7540,6 +7542,7 @@ export type Database = {
           customer_phone?: string | null;
           preferred_from?: string | null;
           preferred_to?: string | null;
+          party_size?: number;
           status?: string;
           notified_at?: string | null;
           notify_token?: string | null;
