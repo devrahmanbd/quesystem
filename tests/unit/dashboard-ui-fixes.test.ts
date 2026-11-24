@@ -269,17 +269,14 @@ describe("dashboard UI fixes", () => {
     expect(css).toContain(".que-workspace .workspace-atlas-evidence__next");
   });
 
-  it("the topbar carries no route label and the sidebar no group labels (follow-up-5)", () => {
-    // Follow-up-5: the page H1 is the only route label — the topbar repeats
-    // nothing — and the sidebar groups separate with a hairline, not
-    // uppercase labels. The group taxonomy stays for aria-labels.
+  it("keeps route titles in the page and groups the sidebar with labelled navigation", () => {
     const shell = read("src/components/team-shell.tsx");
     expect(shell).not.toContain("workspace-topbar__route");
     expect(shell).not.toContain("activeRouteLabel");
-    expect(shell).toContain("workspace-topbar__meta");
+    expect(shell).toContain("workspace-topbar__mobile-identity");
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
     expect(sidebar).not.toContain("workspace-sidebar-v2__group-heading");
-    expect(sidebar).not.toContain("workspace-sidebar-v2__group-label");
+    expect(sidebar).toContain('className="workspace-sidebar-v2__group-label" aria-hidden="true"');
     expect(sidebar).toContain("groupDetails");
     expect(sidebar).toContain("aria-label={details.label}");
     // Narrow rail: 14.5rem sidebar, matching content offsets.
@@ -381,6 +378,9 @@ describe("dashboard UI fixes", () => {
       // Sanctioned text-on-action (pre-existing rules) and the color-mix
       // target for the -strong text variants.
       "#fff", "#000000",
+      // Shared shell palette and focus ring, including the lighter workspace surface.
+      "#202832", "#aebbd0", "#404b58", "#2e3945", "#364353", "#94b6ff",
+      "#f0f3f8", "#172033", "#566277", "#dfe6ef", "#e3ebfb", "#e9eef7", "#f6f8fc",
     ]);
     const unknown = [...new Set(hexes.map((h) => h.toLowerCase()))].filter(
       (h) => !approved.has(h),

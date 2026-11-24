@@ -30,22 +30,16 @@ const codeOnly = (source: string): string =>
     .join("\n");
 
 describe("follow-up-6 shell: one canonical workspace identity", () => {
-  it("hides the topbar identity meta at the desktop breakpoint, where the sidebar rail is visible", () => {
-    // The rail appears at lg (1024px): the mobile trigger and dock are
-    // lg:hidden. At and above that width the sidebar identity block is the
-    // canonical identity and the topbar meta is a verbatim duplicate.
+  it("shows the mobile business name only below the full sidebar breakpoint", () => {
     const fixes = codeOnly(read("src/styles/dashboard-fixes.css"));
-    expect(fixes).toMatch(
-      /@media \(min-width: 1024px\) \{\s*\.que-workspace \.workspace-topbar__context \{\s*display: none;\s*\}\s*\}/,
-    );
+    expect(fixes).toMatch(/\.workspace-topbar__mobile-identity\s*\{\s*display: none;/);
+    expect(fixes).toMatch(/@media \(max-width: 1023px\) \{\s*\.que-workspace--mineral \.workspace-topbar__mobile-identity\s*\{\s*display: block;/);
   });
 
-  it("keeps the topbar meta rendered for the no-sidebar layout, and the sidebar identity as the canonical home link", () => {
-    // Below lg the rail is hidden behind the hamburger, so the topbar meta
-    // stays: there it is the only persistent identity, not a duplicate.
+  it("binds the mobile label and sidebar identity to the same company name", () => {
     const shell = read("src/components/team-shell.tsx");
-    expect(shell).toContain("workspace-topbar__meta");
-    expect(shell).toContain('data-cluster-member="company-identity"');
+    expect(shell).toMatch(/workspace-topbar__mobile-identity[^>]*>\{companyIdentityLabel\}/);
+    expect(shell).toContain("companyIdentityLabel={companyIdentityLabel}");
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
     expect(sidebar).toContain('className="workspace-sidebar-v2__identity"');
     expect(sidebar).toContain("{companyIdentityLabel}");

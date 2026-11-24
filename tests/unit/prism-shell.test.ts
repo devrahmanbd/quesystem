@@ -317,10 +317,10 @@ describe("header cluster", () => {
     expect(teamShell).toContain('"My operations"');
   });
 
-  it("binds company identity to the authorized envelope with a truthful fallback", () => {
-    expect(teamShell).toContain('envelope?.companyName?.trim() || "QUE workspace"');
-    expect(teamShell).toContain('data-cluster-member="company-identity"');
-    expect(teamShell).toContain('data-cluster-member="active-role"');
+  it("binds company identity to the authorized envelope without a generic name", () => {
+    expect(teamShell).toContain('envelope?.companyName?.trim() ?? ""');
+    expect(teamShell).toMatch(/workspace-topbar__mobile-identity[^>]*>\{companyIdentityLabel\}/);
+    expect(teamShell).toContain("companyIdentityLabel={companyIdentityLabel}");
   });
 
   it("declares the daily source list in the same order as the Workline contract", () => {
