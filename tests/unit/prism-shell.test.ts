@@ -310,11 +310,11 @@ describe("header cluster", () => {
     expect(deck).toContain('to="/u/$slug/book"');
   });
 
-  it("shows the active role through the mode label (Manage workspace / My operations)", () => {
-    expect(teamShell).toContain("const modeLabel");
-    expect(teamShell).toMatch(/isManager\s*\?\s*"Manage workspace"/);
-    expect(teamShell).toMatch(/isStaff\s*\?\s*"My operations"/);
-    expect(teamShell).toContain('"My operations"');
+  it("keeps the shell free of duplicate management labels", () => {
+    const sidebar = read("src/components/workspace-sidebar-v2.tsx");
+    expect(sidebar).toContain("Workspace menu");
+    expect(sidebar).not.toContain("modeLabel");
+    expect(teamShell).not.toContain("Manage workspace");
   });
 
   it("binds company identity to the authorized envelope without a generic name", () => {

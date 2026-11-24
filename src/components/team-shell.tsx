@@ -13,7 +13,8 @@ import {
   ChevronDown,
   ClipboardList,
   CircleHelp,
-  FileText,
+  Layers,
+  UserCheck,
   Home,
   LayoutPanelTop,
   Menu,
@@ -73,8 +74,8 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
   { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  { to: "/dashboard/customers", label: "Customers", icon: User, group: "Work" },
-  { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business" },
+  { to: "/dashboard/customers", label: "Customers", icon: UserCheck, group: "Work" },
+  { to: "/dashboard/services", label: "Services", icon: Layers, group: "Business" },
   { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
 ];
 
@@ -161,16 +162,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // a legacy guard for the account menu link until the persona envelope is
   // the sole source of authority (Phase 4.3 deprecation).
   const { persona, envelope } = usePersonaScope();
-  const modeLabel =
-    accessStatus === "first_run"
-      ? "Set up workspace"
-      : accessStatus === "unlinked"
-        ? "Workspace access"
-        : isManager
-          ? "Manage workspace"
-          : isStaff
-            ? "My operations"
-            : "Workspace";
   // Company identity is server-authorized metadata from the deferred persona
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
@@ -351,7 +342,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
               groups={groups}
               isManager={isManager}
               links={visibleLinks}
-              modeLabel={modeLabel}
               navigationOpen={mobileNavigationOpen}
               onNavigationOpenChange={setMobileNavigationOpen}
               pathname={pathname}
@@ -385,7 +375,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
-              <span className="workspace-topbar__mobile-identity truncate">{companyIdentityLabel}</span>
+              {!mobileNavigationOpen && (
+                <span className="workspace-topbar__mobile-identity truncate">{companyIdentityLabel}</span>
+              )}
             </div>
             <div className="workspace-topbar__search">
               <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
