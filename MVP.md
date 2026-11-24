@@ -1,3 +1,25 @@
+# QUE Core MVP
+
+The MVP is **PHASE 01 — CORE** under [PRODUCT-PHASES.md](PRODUCT-PHASES.md). Its job is to make the appointment business operational.
+
+The critical loop is service setup → authoritative slots → serialized booking admission → authorized confirmation → completed, cancelled or no-show → release and eligible waitlist recovery. Customer management tokens, staff permissions, and expected versions preserve the same authority. Lifecycle must work with external delivery disabled.
+
+## MVP release checks
+
+- Verify real owner and staff workflows and independently test delegated grants or explicitly report them blocked.
+- Prove company-local scheduling, availability, overlap, cancellation, release, waitlist response and admission under concurrency.
+- Verify customer visibility, cross-tenant denial, role-specific actions and reproducible browser evidence.
+- Apply the cross-phase release gates in the [constitution](SYSTEM.md) and resolve or explicitly accept the [remaining obligations](TODO-REMAINING.md).
+
+Provider messaging, SMS confirmation, voice, Agent and MCP are EXPANSION. CMS, website authoring and embeds are STANDARD. Payments and deposits may support Core only where provider and lifecycle evidence permit them. A payment success claim requires actual verification. See the [product phase crosswalk](docs/product-phase-crosswalk.md) for current scope and evidence.
+
+## Historical record
+
+> Superseded product scope and sequencing. The retained text records prior decisions, evidence and open obligations. Its phase labels are historical identifiers.
+
+<details>
+<summary>Original planning record</summary>
+
 # QUE — MVP: complete definition for launch
 
 **Status:** Merged 2026-11-16 from the roadmap, TODO, development plan,
@@ -314,3 +336,5 @@ telephone code; no blue-green/canary claims until a second instance
 exists; when docs disagree with source code, source code wins and
 the doc is updated in the same commit; copy changes update the claim
 ledger first.
+
+</details>

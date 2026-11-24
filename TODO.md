@@ -1,3 +1,34 @@
+# QUE execution tasks
+
+Use [PRODUCT-PHASES.md](PRODUCT-PHASES.md) for phase scope and [TODO-REMAINING.md](TODO-REMAINING.md) for individual historical obligations and verification debt.
+
+## PHASE 01 — CORE
+
+- [ ] Verify the remaining environment, CI, privacy and evidence prerequisites in the ledger.
+- [ ] Prove public booking, staff availability, role-aware Calendar and owner workflows end to end.
+- [ ] Verify lifecycle, operator/customer authority, cancellation, released capacity and waitlist admission with delivery disabled.
+- [ ] Verify services, customers, team and location workflows before release approval.
+
+## PHASE 02 — STANDARD
+
+- [ ] Reconcile governed and legacy authoring without losing published data.
+- [ ] Verify scoped editing, publishing, preview, rollback, media, forms, SEO, embeds and domains using the [Standard program](TODO-EXPANDED-MVP.md).
+
+## PHASE 03 — EXPANSION
+
+- [ ] Verify approved provider integrations, consent, delivery, callbacks and retry.
+- [ ] Verify external workflow and tool scope, human approval, audit, failure recovery and truthful readiness.
+- [ ] Prove Agent and MCP independently before enabling consequential actions.
+
+Cross-phase stabilization, tenant isolation, QA, release hardening and deployment remain engineering obligations. The [product phase crosswalk](docs/product-phase-crosswalk.md) maps prior execution identifiers.
+
+## Historical record
+
+> Superseded product scope and sequencing. The retained text records prior decisions, evidence and open obligations. Its phase labels are historical identifiers.
+
+<details>
+<summary>Original planning record</summary>
+
 # QUE — Execution Plan: Core Booking System First
 
 **Document status:** Rebuilt 2026-11-15; checkbox states re-judged
@@ -505,3 +536,5 @@ renumber: code comments and `TODO-REMAINING.md` cite these numbers.
 ### Phase 16 — ML Training Data Immortality & PII Pseudonymization Engine
 
 ### Phase 17 — Automated Disaster Recovery Rehearsal & Verification Drill
+
+</details>
