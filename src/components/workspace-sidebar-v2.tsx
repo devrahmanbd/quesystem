@@ -24,7 +24,6 @@ type WorkspaceSidebarV2Props = {
   groups: readonly NavGroupId[];
   isManager: boolean;
   links: TeamLink[];
-  modeLabel: string;
   navigationOpen: boolean;
   onNavigationOpenChange: (open: boolean) => void;
   pathname: string;
@@ -110,7 +109,6 @@ export function WorkspaceSidebarV2({
   groups,
   isManager,
   links,
-  modeLabel,
   navigationOpen,
   onNavigationOpenChange,
   pathname,
@@ -212,11 +210,9 @@ export function WorkspaceSidebarV2({
         >
           <SheetHeader className="workspace-sidebar-v2__sheet-header text-left">
             <SheetTitle className="workspace-sidebar-v2__sheet-title">
-              {companyIdentityLabel}
+              {companyIdentityLabel || "Workspace menu"}
             </SheetTitle>
-            <SheetDescription className="workspace-sidebar-v2__sheet-description">
-              {modeLabel}
-            </SheetDescription>
+            <SheetDescription className="sr-only">Go to a workspace page or open settings.</SheetDescription>
           </SheetHeader>
           <RouteList
             groups={groups}

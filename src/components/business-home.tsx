@@ -24,6 +24,7 @@ const destinations = {
   customers: "/dashboard/customers",
   inbox: "/dashboard/inbox",
   staff: "/dashboard/staff",
+  services: "/dashboard/services",
   content: "/dashboard/content",
   integrations: "/dashboard/integrations/status",
   payments: "/dashboard/payments",
@@ -54,6 +55,18 @@ export function BusinessHome() {
   const pending = available ? deck.awaitingCount : 0;
   const released = available ? deck.releasedCount : 0;
   const teams = [...new Set(rows.map(row => row.staffDisplayName).filter(Boolean))];
+  const services = [...new Set(rows.map(row => row.serviceName).filter(Boolean))];
+  const insights = [
+    { label: "Team", path: destinations.staff, action: "Manage team",
+      detail: teams.length ? `In this agenda: ${teams.join(", ")}.` : "Review staff schedules and working hours.",
+      note: "Occupancy reporting is unavailable." },
+    { label: "Services", path: destinations.services, action: "View services",
+      detail: services.length ? `In this agenda: ${services.join(", ")}.` : "View the services available for booking." },
+    { label: "Customer trends", path: destinations.customers, action: "View customers",
+      detail: "New and returning client totals are unavailable." },
+    { label: "Payments", path: destinations.payments, action: "Open payments",
+      detail: "Collected revenue totals are unavailable." },
+  ].filter(insight => canOpen(insight.path));
   const link = (path: (typeof destinations)[keyof typeof destinations], label: string) =>
     canOpen(path) && <Link to={path} className="home-action">{label}<ArrowRight size={14} aria-hidden="true" /></Link>;
   const attention = [
@@ -81,16 +94,17 @@ export function BusinessHome() {
       <div className="home-overview">
         <div className="home-main-flow">
           <div className="home-day-strip">
-            <span className="home-day-label">Booking activity</span>
+            <span className="home-day-label">Schedule date</span>
             {(deck || selectedDay) && (
               <DateNav viewedDay={deck?.viewedDay ?? selectedDay ?? ""} isToday={deck?.isToday ?? selectedDay === null}
                 onSelect={(date) => { setSelectedBooking(null); setSelectedDay(date); }} />
             )}
           </div>
           <OwnerPerformance canReadWebsite={canOpen(destinations.analytics)} canOpenBookings={canOpen(destinations.bookings)}
-            bookingCount={available && !deck.partial ? deck.appointmentsCount : null}>
+            bookingCount={available && !deck.partial ? deck.appointmentsCount : null}
+            awaitingCount={available && !deck.partial ? deck.awaitingCount : null}>
             <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
-              <summary id="home-activity">Agenda
+              <summary id="home-activity" className="home-agenda-heading">Agenda
                 {available && !deck.partial && deck.appointmentsCount > 0 && (
                   <span className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</span>
                 )}
@@ -133,70 +147,84 @@ export function BusinessHome() {
 
             </details>
           </OwnerPerformance>
+          {insights.length > 0 && (
+            <section className="home-insights" aria-label="Business insights">
+              <h2>Business insights</h2>
+              {insights.map(insight => (
+                <details key={insight.label} className="home-disclosure">
+                  <summary>{insight.label}</summary>
+                  <div className="home-performance-detail">
+                    <p>{insight.detail}</p>
+                    {insight.note && <p>{insight.note}</p>}
+                    {link(insight.path, insight.action)}
+                  </div>
+                </details>
+              ))}
+            </section>
+          )}
         </div>
         <aside className="home-context-rail" aria-label="Your day at a glance">
-          <h2 className="home-context-title">Your day at a glance</h2>
-          {deck?.isToday && deck.nextConfirmedAt && (
-            <div className="home-next-appointment">
-              <h3>Next confirmed appointment</h3>
-              <p>{formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at{" "}
-                <time dateTime={deck.nextConfirmedAt}>{formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}</time>
-              </p>
-            </div>
-          )}
-        <section className="home-panel home-panel--decisions" data-attention={available && attention.length > 0 ? "needed" : undefined} aria-labelledby="home-decisions">
-          <header className="home-section-heading">
-            <h3 id="home-decisions">Needs your attention</h3>
-          </header>
-          {day.isPending && <p className="home-panel-body" role="status">Checking today’s bookings…</p>}
-          {!day.isPending && !available && (
-            <div className="home-panel-body" role="status">
-              <p>Booking decisions are temporarily unavailable.</p>
-              <button className="home-action" type="button" onClick={() => void day.refetch()}>Try again</button>
-            </div>
-          )}
-          {available && (
-            <>
-              {deck.partial && <p className="home-panel-body" role="status">Some booking information is unavailable.</p>}
-              {attention.length ? (
-                <ul className="home-decision-list">
-                  {attention.map(item => (
-                    <li key={item.title}>
-                      <div><h3>{item.title}</h3><p>{item.detail}</p></div>
-                      {link(item.path, item.action)}
-                    </li>
-                  ))}
-                </ul>
-              ) : !deck.partial && (
-                <div className="home-clear">
-                  <span className="home-clear-mark" aria-hidden="true"><Check size={18} /></span>
-                  <p>No booking decisions need attention for this day.</p>
-                </div>
-              )}
-            </>
-          )}
-          <footer className="home-panel-footer">
-            <Link className="home-action" to="/dashboard" search={{ view: "schedule", day: selectedDay ?? undefined }}>View schedule &amp; Workline</Link>
-            {link(destinations.bookings, "All bookings")}
-          </footer>
-        </section>
+          <div className="home-context-inner">
+            <h2 className="home-context-title">Your day at a glance</h2>
+            {deck?.isToday && deck.nextConfirmedAt && (
+              <div className="home-next-appointment">
+                <h3>Next confirmed appointment</h3>
+                <p>{formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).day} at{" "}
+                  <time dateTime={deck.nextConfirmedAt}>{formatCompanyWhen(deck.nextConfirmedAt, deck.companyTimezone).time}</time>
+                </p>
+              </div>
+            )}
+          <section className="home-panel home-panel--decisions" data-attention={available && attention.length > 0 ? "needed" : undefined} aria-labelledby="home-decisions">
+            <header className="home-section-heading">
+              <h3 id="home-decisions">Needs your attention</h3>
+            </header>
+            {day.isPending && <p className="home-panel-body" role="status">Checking today’s bookings…</p>}
+            {!day.isPending && !available && (
+              <div className="home-panel-body" role="status">
+                <p>Booking decisions are temporarily unavailable.</p>
+                <button className="home-action" type="button" onClick={() => void day.refetch()}>Try again</button>
+              </div>
+            )}
+            {available && (
+              <>
+                {deck.partial && <p className="home-panel-body" role="status">Some booking information is unavailable.</p>}
+                {attention.length ? (
+                  <ul className="home-decision-list">
+                    {attention.map(item => (
+                      <li key={item.title}>
+                        <div><h3>{item.title}</h3><p>{item.detail}</p></div>
+                        {link(item.path, item.action)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : !deck.partial && (
+                  <div className="home-clear">
+                    <span className="home-clear-mark" aria-hidden="true"><Check size={18} /></span>
+                    <p>No booking decisions need attention for this day.</p>
+                  </div>
+                )}
+              </>
+            )}
+            <footer className="home-panel-footer">
+              <Link className="home-action" to="/dashboard" search={{ view: "schedule", day: selectedDay ?? undefined }}>View schedule &amp; Workline</Link>
+              {link(destinations.bookings, "All bookings")}
+            </footer>
+          </section>
 
-        <section className="home-workspace-panel" aria-label="Business tools">
-          <header className="home-panel-header">
-            <h3>Business tools</h3>
-          </header>
-          <div className="home-workspace-list">
-            {(canOpen(destinations.customers) || canOpen(destinations.inbox)) && (
-              <div><h3>Customers &amp; enquiries</h3><div>{link(destinations.customers, "Customers")}{link(destinations.inbox, "Form submissions")}</div></div>
-            )}
-            {canOpen(destinations.staff) && (
-              <div><div><h3>Team &amp; capacity</h3>{teams.length > 0 && <p>{teams.join(", ")}</p>}</div><div>{link(destinations.staff, "Manage team")}</div></div>
-            )}
-            {(canOpen(destinations.content) || canOpen(destinations.integrations) || canOpen(destinations.payments)) && (
-              <div><h3>Website &amp; business settings</h3><div>{link(destinations.content, "Content")}{link(destinations.integrations, "Integrations")}{link(destinations.payments, "Payments")}</div></div>
-            )}
+          <section className="home-workspace-panel" aria-label="Business tools">
+            <header className="home-panel-header">
+              <h3>Business tools</h3>
+            </header>
+            <div className="home-workspace-list">
+              {(canOpen(destinations.customers) || canOpen(destinations.inbox)) && (
+                <div><h3>Customers &amp; enquiries</h3><div>{link(destinations.customers, "Customers")}{link(destinations.inbox, "Form submissions")}</div></div>
+              )}
+              {(canOpen(destinations.content) || canOpen(destinations.integrations)) && (
+                <div><h3>Website &amp; business settings</h3><div>{link(destinations.content, "Content")}{link(destinations.integrations, "Integrations")}</div></div>
+              )}
+            </div>
+          </section>
           </div>
-        </section>
         </aside>
       </div>
       {selectedBooking && canOpen(destinations.bookings) && (

@@ -66,7 +66,8 @@ describe("owner Home acceptance", () => {
   it("uses explicit unavailable KPI states and separates period reporting from the agenda date", () => {
     expect(home).toContain("<OwnerPerformance");
     const performance = source("src/components/owner-performance.tsx");
-    expect(performance).toContain("Not available");
+    expect(performance).toContain("Booking totals for this day are unavailable.");
+    expect(home).toContain("Collected revenue totals are unavailable.");
     expect(performance).toContain('aria-label="Performance period"');
     expect(performance).toContain("getTenantAnalytics");
     expect(performance).not.toMatch(/runSheet|selectedDay/);

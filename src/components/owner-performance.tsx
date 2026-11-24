@@ -8,11 +8,13 @@ export function OwnerPerformance({
   canReadWebsite,
   canOpenBookings,
   bookingCount,
+  awaitingCount,
   children,
 }: {
   canReadWebsite: boolean;
   canOpenBookings: boolean;
   bookingCount: number | null;
+  awaitingCount: number | null;
   children: ReactNode;
 }) {
   const [days, setDays] = useState(7);
@@ -27,29 +29,46 @@ export function OwnerPerformance({
   const site = website.isError ? null : website.data;
   const series = site?.eventsComplete ? site.series : [];
   const max = Math.max(1, ...series.map((point) => point.views));
-  const metrics = [
-    { label: "Bookings", value: bookingCount?.toLocaleString(), note: "Appointments on the selected day" },
-    { label: "Booking value", note: "Period totals unavailable" },
-    { label: "Occupancy", note: "Capacity reporting unavailable" },
-    { label: "New clients", note: "Client reporting unavailable" },
+  // The Decision Deck counts exactly two active states: pending and confirmed.
+  const confirmedCount = bookingCount !== null && awaitingCount !== null && awaitingCount <= bookingCount
+    ? bookingCount - awaitingCount
+    : null;
+  const statuses = [
+    { label: "Confirmed", value: confirmedCount, tone: "confirmed" },
+    { label: "Awaiting confirmation", value: awaitingCount, tone: "pending" },
   ];
   return (
-    <section className="home-performance" aria-labelledby="home-performance-title">
-      <h2 id="home-performance-title">Business performance</h2>
-      <dl className="home-kpis">
-        {metrics.map(({label, value, note}) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className={value == null ? "home-kpi-unavailable" : "home-kpi-value"}>{value ?? "Not available"}</dd>
-            <dd className="home-support">{note}</dd>
-          </div>
-        ))}
-      </dl>
+    <>
+      <section className="home-performance" aria-labelledby="home-performance-title">
+        <h2 id="home-performance-title">Business performance</h2>
+        {confirmedCount === null ? (
+          <p className="home-chart-empty" role="status">Booking totals for this day are unavailable.</p>
+        ) : (
+          <figure className="home-booking-chart" aria-label="Booking status breakdown">
+            <figcaption>
+              <span>Scheduled bookings</span>
+              <strong className="home-kpi-value">{bookingCount}</strong>
+              <small>{bookingCount === 0 ? "No confirmed or pending bookings" : "Confirmed and pending appointments"}</small>
+            </figcaption>
+            <ul className="home-chart-bars">
+              {statuses.map(({ label, value, tone }) => (
+                <li key={tone} data-tone={tone}>
+                  <span>{label}</span>
+                  <strong>{value}</strong>
+                  <span className="home-chart-track" aria-hidden="true">
+                    <span style={{ inlineSize: bookingCount ? `${(value ?? 0) / bookingCount * 100}%` : "0%" }} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </figure>
+        )}
+      </section>
       {children}
       <details className="home-disclosure">
-        <summary>Booking performance</summary>
+        <summary className="home-insight-summary">Booking performance</summary>
         <div className="home-performance-detail">
-          <p>Booking trends and period comparisons are unavailable.</p>
+          <p>Historical booking trends and period comparisons are unavailable.</p>
           {canOpenBookings && <Link className="home-action" to="/dashboard/bookings">View booking records</Link>}
         </div>
       </details>
@@ -85,6 +104,6 @@ export function OwnerPerformance({
           </div>
         </details>
       )}
-    </section>
+    </>
   );
 }
