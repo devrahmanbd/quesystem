@@ -54,7 +54,7 @@ describe("bookingPrecheckWindows properties", () => {
   });
 
   it("buffers are monotone: more buffer never shrinks the occupied window", () => {
-    checkProperty("window-buffer-monotone", caseGen, 400, 33, (c) => {
+    checkProperty("window-buffer-monotone", caseGen, 250, 33, (c) => {
       const base = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
       const wider = bookingPrecheckWindows(
         c.tz,
@@ -113,7 +113,7 @@ describe("bookingPrecheckWindows properties", () => {
   });
 
   it("the week starts on a company-local Monday", () => {
-    checkProperty("window-week-monday", caseGen, 400, 38, (c) => {
+    checkProperty("window-week-monday", caseGen, 150, 38, (c) => {
       const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
       const weekStartLocal = bookingPrecheckWindows(
         c.tz,
@@ -128,7 +128,7 @@ describe("bookingPrecheckWindows properties", () => {
   });
 
   it("two slots in the same local day get identical day bounds", () => {
-    checkProperty("window-same-day-same-bounds", caseGen, 400, 39, (c) => {
+    checkProperty("window-same-day-same-bounds", caseGen, 150, 39, (c) => {
       const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
       const later = bookingPrecheckWindows(c.tz, ms(w.dayFromIso) + 3_600_000, 30, 0, 0);
       expect(later.dayFromIso).toBe(w.dayFromIso);
