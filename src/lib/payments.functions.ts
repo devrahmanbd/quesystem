@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getRequestHost } from "@tanstack/react-start/server";
+import { requireCompanyOwner } from "./company-access";
 
 function publicClient() {
   return createPublicClient();
@@ -179,6 +180,13 @@ export const listWalletLedger = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ companyId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
+    // Home reporting (2026-11-25): the ledger used to be readable by ANY
+    // company member — the "members read ledger" RLS policy plus a
+    // client-supplied companyId with no check. Financial reads are
+    // owner-only (or super_admin, per requireCompanyOwner) until a
+    // reporting.financial.view grant exists to check instead. The matching
+    // RLS tightening is migration 20261125050000 (file only, unapplied).
+    await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await (context.supabase as any)
       .from("wallet_ledger")
       .select("*")

@@ -28,6 +28,19 @@ import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { WorkspaceError } from "@/lib/workspace-error.server";
 
 export const BOOKING_OPERATIONS_ENDPOINT = "getBookingOperationsSnapshot";
+
+/**
+ * Home reporting registration re-export (contract 1.0.0).
+ *
+ * TanStack Start only registers a createServerFn in the built server
+ * registry when the fn is imported by client-reachable code. The reporting
+ * feed lives in reporting.functions.ts, which no route imports; until the
+ * Home UI (Codex) imports it directly, it is re-exported here: this module
+ * is imported by the bookings route, which pulls it into the client graph
+ * and registers the fn. Do not remove this re-export without re-running
+ * the registry proof (grep the built server registry for the fn id).
+ */
+export { getHomeReporting } from "./reporting.functions";
 export const BOOKING_OPERATIONS_LIFECYCLE_LIMIT = 12;
 export const BOOKING_OPERATIONS_FOLLOW_UP_LIMIT = 100;
 export const BOOKING_OPERATIONS_REMINDER_LIMIT = 250;
