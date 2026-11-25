@@ -1183,7 +1183,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "The inbound Stripe endpoint verifies the stripe-signature header against the tenant's webhook secret before applying any update, refuses requests without a signature, and reports an unavailable state if the webhook secret is not configured. Unsigned or unverifiable payloads are never applied to booking state.",
+        text: "The inbound Stripe endpoint verifies the stripe-signature header against the platform webhook secret configured in the server environment (`STRIPE_WEBHOOK_SECRET`) before applying any update, refuses requests without a signature, and reports an unavailable state if the webhook secret is not configured. Unsigned or unverifiable payloads are never applied to booking state. There is no per-tenant webhook secret: Stripe reads the single platform secret from the environment, never a value stored per business.",
       },
       {
         kind: "callout",
@@ -1904,7 +1904,7 @@ POST rescheduleByToken   → customer-side reschedule via token`,
       },
       {
         kind: "p",
-        text: "All secrets at rest are encrypted using AES-256-GCM with a random 12-byte nonce per operation. The encryption key is derived from the deployment's `ENCRYPTION_KEY` environment variable (never committed to source). Secrets are decrypted only at the point of use and never stored in plaintext anywhere in the application layer. Scope covers all integration secrets, API key hashes, and webhook signing secrets.",
+        text: "Payment provider credentials stored by QUE are encrypted at rest using AES-256-GCM with a random 12-byte nonce per operation. The encryption key is derived from the deployment's `INTEGRATION_SECRET_KEY` environment variable (never committed to source). Credentials are decrypted only at the point of use and are never returned to the dashboard in plaintext. Scope covers payment provider credentials and integration secrets managed through the encryption helper. Platform provider keys themselves are held in server environment variables, not in the database.",
       },
       {
         kind: "h3",
