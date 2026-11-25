@@ -5,7 +5,7 @@ import { classifyBookingCancellationFailure } from "../../src/lib/booking-cancel
 
 const root = resolve(import.meta.dirname, "../..");
 const migrationSource = readFileSync(
-  resolve(root, "supabase/migrations/20261125050000_booking_lifecycle_transitions.sql"),
+  resolve(root, "supabase/migrations/20261125052000_booking_lifecycle_transitions.sql"),
   "utf8",
 );
 const serverSource = readFileSync(resolve(root, "src/lib/bookings.functions.ts"), "utf8");

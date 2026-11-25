@@ -185,7 +185,7 @@ export const listWalletLedger = createServerFn({ method: "POST" })
     // client-supplied companyId with no check. Financial reads are
     // owner-only (or super_admin, per requireCompanyOwner) until a
     // reporting.financial.view grant exists to check instead. The matching
-    // RLS tightening is migration 20261125050000 (file only, unapplied).
+    // RLS tightening is migration 20261125053000 (file only, unapplied).
     await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await (context.supabase as any)
       .from("wallet_ledger")

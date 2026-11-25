@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Disposable-DB verification for the waitlist-recovery migration
-# (20261125050000). Boots a throwaway supabase/postgres container,
+# (20261125051000). Boots a throwaway supabase/postgres container,
 # applies the FULL migration chain in filename order, and runs
 # tests/security/waitlist-recovery.local.sql. Nothing here touches
 # staging/production. The container is removed at the end (unless

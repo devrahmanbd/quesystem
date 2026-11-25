@@ -1,4 +1,4 @@
--- Waitlist / slot-recovery evidence (migration 20261125050000). The runner
+-- Waitlist / slot-recovery evidence (migration 20261125051000). The runner
 -- executes this against a disposable Docker database and the transaction
 -- rolls back every seed row.
 --
