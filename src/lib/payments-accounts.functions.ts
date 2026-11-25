@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getRequestHost } from "@tanstack/react-start/server";
 import type { ProviderId } from "./payments/providers";
+import { STRIPE_BYO_REJECTED_MESSAGE } from "./payments.server";
 
 const ProviderEnum = z.enum(["stripe", "paypal", "twocheckout", "authorizenet"]);
 
@@ -34,6 +35,22 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    // CORE DEFERRAL (2026-11-25, docs/core-deferrals.md): Stripe is parked,
+    // and the platform-key park alone does not gate deposits — in BYO mode
+    // the Stripe provider uses the tenant-supplied secret_key, so a pasted
+    // key could execute a real checkout. Reject any Stripe BYO account and
+    // any Stripe account carrying a secret key while parked. Other
+    // providers are unaffected by the Stripe park.
+    if (
+      data.provider === "stripe" &&
+      (data.mode === "byo" ||
+        (data.credentials !== undefined &&
+          data.credentials !== null &&
+          typeof data.credentials === "object" &&
+          "secret_key" in (data.credentials as Record<string, unknown>)))
+    ) {
+      throw new Error(STRIPE_BYO_REJECTED_MESSAGE);
+    }
     if (data.is_default) {
       await (context.supabase as any)
         .from("payment_accounts")
