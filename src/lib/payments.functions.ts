@@ -3,7 +3,8 @@ import { z } from "zod";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getRequestHost } from "@tanstack/react-start/server";
-import { requireCompanyOwner } from "./company-access";
+import { requireCompanyAccess, requireCompanyOwner } from "./company-access";
+import { PAYMENTS_DEFERRED_MESSAGE } from "./payments.server";
 
 function publicClient() {
   return createPublicClient();
@@ -36,8 +37,20 @@ export const validateCoupon = createServerFn({ method: "POST" })
     };
   });
 
-/** Create a hosted checkout session for a booking, routed via tenant's payment provider. */
+/** Create a hosted checkout session for a booking, routed via tenant's payment provider.
+ *
+ * CORE DEFERRAL (2026-11-25, docs/core-deferrals.md): fail-closed while
+ * Stripe is parked (owner decision 2026-11-17). The fn requires an
+ * authenticated caller who may act on the booking's company, then throws
+ * PAYMENTS_DEFERRED_MESSAGE before any provider is called, so no checkout
+ * can execute and no booking flips to payment_status='pending'. The code
+ * below the gate is the resume path: it runs only if the gate is removed
+ * when Stripe is un-parked by explicit owner decision. Re-enabling also
+ * needs a customer-facing auth design for this fn (today it has no
+ * customer caller); do not just delete the throw.
+ */
 export const createBookingCheckout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -46,7 +59,7 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getProvider } = await import("./payments/registry");
 
@@ -66,6 +79,12 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
       .eq("id", booking.company_id)
       .maybeSingle();
     if (!company?.payments_enabled) throw new Error("This business hasn't enabled payments yet.");
+
+    // Fail closed while payments are deferred: only an authenticated caller
+    // who may act on this booking's company gets this far, and nobody
+    // reaches the provider call below.
+    await requireCompanyAccess(context.supabase, context.userId, booking.company_id);
+    throw new Error(PAYMENTS_DEFERRED_MESSAGE);
 
     const providerId = data.provider || company.default_payment_provider || "stripe";
     const { data: account } = await (supabaseAdmin as any)
