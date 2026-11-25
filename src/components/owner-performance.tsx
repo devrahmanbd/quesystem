@@ -5,43 +5,55 @@ import { useServerFn } from "@tanstack/react-start";
 import { getTenantAnalytics } from "@/lib/analytics.functions";
 
 import { useRoles } from "@/hooks/use-roles";
-import { getHomeReporting, type BookingWindowBucket, type ReportingLifecycleStatus } from "@/lib/reporting.functions";
-
-const comparisonMetrics = [
-  ["Total bookings", null],
-  ["Awaiting confirmation", "pending"],
-  ["Confirmed", "confirmed"],
-  ["Completed", "completed"],
-  ["Cancelled", "cancelled"],
-  ["No-show", "no_show"],
-] as const satisfies ReadonlyArray<readonly [string, ReportingLifecycleStatus | null]>;
+import { getHomeReporting, type BookingWindowBucket } from "@/lib/reporting.functions";
 
 function BookingComparison({ current, previous }: { current: BookingWindowBucket; previous: BookingWindowBucket }) {
-  const max = Math.max(1, current.total, previous.total);
+  const [active, setActive] = useState<number | null>(null);
+  const days = current.daily;
+  const previousDays = previous.daily;
+  const change = previous.total > 0 ? (current.total - previous.total) / previous.total : null;
+  const highest = Math.max(1, ...days.map(day => day.total), ...previousDays.map(day => day.total));
+  const step = Math.ceil(highest / 4);
+  const top = step * 4;
+  const x = (index: number) => 31 + index * 281 / Math.max(1, days.length - 1);
+  const y = (value: number) => 122 - value * 106 / top;
+  const points = (series: typeof days) => series.map((day, index) => `${x(index)},${y(day.total)}`).join(" ");
+  const shown = active ?? days.length - 1;
   return (
-    <figure className="home-booking-comparison" aria-label="Current versus previous booking totals and statuses">
+    <figure className="home-booking-comparison" aria-label="Daily bookings, current versus previous period">
       <figcaption>
-        <small>Current period · {current.startDate} to {current.endDate}</small>
-        <small>Previous period · {previous.startDate} to {previous.endDate}</small>
+        <span><strong>{current.total}</strong> current · <strong>{previous.total}</strong> previous</span>
+        <small>{change === null ? "Percentage change unavailable · previous period was zero" :
+          `${new Intl.NumberFormat(undefined, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 1 }).format(change)} vs previous period`}</small>
       </figcaption>
-      <ul className="home-chart-bars">
-        {comparisonMetrics.map(([label, status]) => (
-          <li key={label} className="home-comparison-metric">
-            <strong>{label}</strong>
-            {([[current, "Current"], [previous, "Previous"]] as const).map(([window, period]) => {
-              const count = status === null ? window.total : window.byStatus[status];
-              return (
-                <div key={period} className="home-comparison-bar" data-period={period}>
-                  <small>{period}</small>
-                  <span className="home-chart-track" aria-hidden="true"><span style={{ inlineSize: `${count / max * 100}%` }} /></span>
-                  <span>{count}</span>
-                </div>
-              );
-            })}
-          </li>
+      <div className="home-line-legend"><span>Current period</span><span>Previous period</span></div>
+      <svg className="home-data-svg" viewBox="0 0 328 148" aria-hidden="true"
+        onPointerMove={event => {
+          const bounds = event.currentTarget.getBoundingClientRect();
+          const position = ((event.clientX - bounds.left) / bounds.width * 328 - 31) / 281;
+          setActive(Math.max(0, Math.min(days.length - 1, Math.round(position * (days.length - 1)))));
+        }}>
+        {[0, step, step * 2, step * 3, top].map(value => (
+          <g key={value}><line x1="31" x2="312" y1={y(value)} y2={y(value)} /><text x="26" y={y(value) + 3} textAnchor="end">{value}</text></g>
         ))}
-      </ul>
-      <p><small>Status reflects the latest booking state for both periods.</small></p>
+        <polyline className="home-line-previous" points={points(previousDays)} />
+        <polyline className="home-line-current" points={points(days)} />
+        {[0, Math.floor(days.length / 2), days.length - 1].map(index => (
+          <text key={index} x={x(index)} y="142" textAnchor={index === 0 ? "start" : index === days.length - 1 ? "end" : "middle"}>{days[index].date.slice(5)}</text>
+        ))}
+        <line x1={x(shown)} x2={x(shown)} y1="16" y2="122" className="home-line-marker" />
+        <circle cx={x(shown)} cy={y(days[shown].total)} r="3" />
+      </svg>
+      <label className="home-chart-day-control">
+        Inspect daily bookings
+        <input type="range" min="0" max={days.length - 1} value={shown}
+          aria-valuetext={days[shown].date}
+          onChange={event => setActive(Number(event.target.value))} />
+      </label>
+      <div className="home-chart-tooltip" role="status">
+        <small>Current · {days[shown].date} · {days[shown].total} bookings</small>
+        <small>Previous · {previousDays[shown].date} · {previousDays[shown].total} bookings</small>
+      </div>
     </figure>
   );
 }
@@ -99,8 +111,8 @@ export function OwnerPerformance({
           <section className="home-chart-empty">
             <h3>Booking trends</h3>
             {reporting.isPending ? <p role="status">Loading booking reports…</p> :
-              report?.bookings.status === "ok" && !report.bookings.capped && current && previous ? (
-                <BookingComparison current={current} previous={previous} />
+              report?.bookings.status === "ok" && !report.bookings.capped && current?.daily?.length === reportDays && previous?.daily?.length === reportDays ? (
+                <BookingComparison key={reportDays} current={current} previous={previous} />
               ) : (
                 <p>Booking comparisons are unavailable for this period.</p>
               )}
@@ -185,10 +197,10 @@ export function AgendaInsights({ bookingCount, awaitingCount, startHours }: {
     { label: "Confirmed", value: confirmedCount, tone: "confirmed" },
     { label: "Awaiting confirmation", value: awaitingCount, tone: "pending" },
   ];
-  const distribution = ["00:00–05:59", "06:00–11:59", "12:00–17:59", "18:00–23:59"].map((label, index) => ({
-    label,
-    count: startHours?.filter(hour => Math.floor(hour / 6) === index).length ?? 0,
-  }));
+  const distribution = Array.from({ length: 24 }, (_, hour) => startHours?.filter(start => start === hour).length ?? 0);
+  const peak = Math.max(1, ...distribution);
+  const [selectedHour, setSelectedHour] = useState<number | null>(null);
+  const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
   return (
     <div className="home-content-insights">
       <figure className="home-chart-empty" aria-label="Booking distribution across the day">
@@ -196,16 +208,20 @@ export function AgendaInsights({ bookingCount, awaitingCount, startHours }: {
         {!startHours ? <p>A complete list of start times is unavailable.</p> : !startHours.length ? (
           <p>No confirmed or pending bookings on this day.</p>
         ) : (
-          <ul className="home-chart-bars">
-            {distribution.map(({label, count}) => (
-              <li key={label}>
-                <span>{label}</span><strong>{count}</strong>
-                <span className="home-chart-track" aria-hidden="true">
-                  <span style={{ inlineSize: `${count / startHours.length * 100}%` }} />
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="home-hour-columns" aria-label="Bookings by hour">
+              {distribution.map((count, hour) => (
+                <button key={hour} type="button" aria-label={`${hourLabel(hour)}: ${count} bookings`}
+                  title={`${hourLabel(hour)}: ${count} bookings`}
+                  onFocus={() => setSelectedHour(hour)} onMouseEnter={() => setSelectedHour(hour)}
+                  onClick={() => setSelectedHour(hour)}>
+                  <span style={{ blockSize: `${count / peak * 100}%` }} />
+                </button>
+              ))}
+            </div>
+            <div className="home-hour-axis" aria-hidden="true"><small>00:00</small><small>06:00</small><small>12:00</small><small>18:00</small><small>23:00</small></div>
+            {selectedHour !== null && <p role="status"><small>{hourLabel(selectedHour)} · {distribution[selectedHour]} bookings</small></p>}
+          </>
         )}
       </figure>
       <div className="home-agenda-status">
@@ -218,17 +234,18 @@ export function AgendaInsights({ bookingCount, awaitingCount, startHours }: {
               <strong className="home-kpi-value">{bookingCount}</strong>
               <small>{bookingCount === 0 ? "No confirmed or pending bookings" : "Confirmed and pending appointments"}</small>
             </figcaption>
-            <ul className="home-chart-bars">
-              {statuses.map(({ label, value, tone }) => (
-                <li key={tone} data-tone={tone}>
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                  <span className="home-chart-track" aria-hidden="true">
-                    <span style={{ inlineSize: bookingCount ? `${(value ?? 0) / bookingCount * 100}%` : "0%" }} />
-                  </span>
-                </li>
-              ))}
-            </ul>
+            {Boolean(bookingCount) && (
+              <div className="home-status-visual">
+                <svg className="home-status-donut" viewBox="0 0 96 96" aria-hidden="true">
+                  <circle cx="48" cy="48" r="38" pathLength="100" className="home-donut-pending" />
+                  <circle cx="48" cy="48" r="38" pathLength="100" className="home-donut-confirmed"
+                    strokeDasharray={`${confirmedCount / (bookingCount ?? 1) * 100} 100`} />
+                </svg>
+                <ul className="home-status-legend">
+                  {statuses.map(({label, value, tone}) => <li key={tone} data-tone={tone}>{label} <strong>{value}</strong></li>)}
+                </ul>
+              </div>
+            )}
           </figure>
         )}
       </div>
