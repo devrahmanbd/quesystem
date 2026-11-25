@@ -528,6 +528,7 @@ describe("D3 — a supplied id inserts when the row does not exist", () => {
     { file: "src/lib/staff-time-off.functions.ts", start: "export const upsertMyTimeOff", end: "export const deleteMyTimeOff", table: '"staff_time_off"' },
     { file: "src/lib/staff-portal.functions.ts", start: "export const upsertMyAvailability", end: "export const deleteMyAvailability", table: '"staff_availability"' },
     { file: "src/lib/staff-overrides.functions.ts", start: "export const upsertStaffOverride", end: "export const deleteStaffOverride", table: '"staff_hour_overrides"' },
+    { file: "src/lib/gallery.functions.ts", start: "export const upsertMyGalleryItem", end: "export const deleteMyGalleryItem", table: '"gallery_items"' },
   ];
 
   it("every id-taking upsert looks the row up first and branches on existence, not on id presence", () => {
