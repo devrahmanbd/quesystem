@@ -141,6 +141,9 @@ export interface WaitlistEntryRow {
   customer_phone: string | null;
   preferred_from: string | null;
   preferred_to: string | null;
+  // A13: the waiter's party size (waitlist.party_size, default 1). A
+  // refill books this many seats instead of always 1.
+  party_size: number;
   status: string;
   notified_at: string | null;
   notify_token: string | null;
@@ -183,6 +186,8 @@ export interface AdmissionArgs {
   customerName: string;
   customerEmail: string;
   customerPhone: string | null;
+  // A13: the party size to book (was hardcoded to 1).
+  partySize: number;
   idempotencyKey: string;
   confirmDeadline: string;
 }
@@ -261,6 +266,7 @@ export interface ConfirmReleaseStore {
     staffId: string;
     date: string;
     scheduledAt: string;
+    partySize: number;
   }): Promise<boolean>;
   offerWaitlistSlot(args: OfferWaitlistSlotArgs): Promise<{ offered: boolean; reason?: string }>;
   listOpenReleasedSlots(nowIso: string, limit: number): Promise<ReleasedSlotRow[]>;
@@ -529,7 +535,7 @@ export function serviceStore(): ConfirmReleaseStore {
         _customer_email: args.customerEmail,
         _customer_phone: args.customerPhone,
         _notes: null,
-        _party_size: 1,
+        _party_size: args.partySize,
         _question_answers: {},
         _customer_account_id: null,
         _idempotency_key: args.idempotencyKey,
@@ -620,7 +626,7 @@ export function serviceStore(): ConfirmReleaseStore {
         serviceId: args.serviceId,
         staffId: args.staffId,
         date: args.date,
-        partySize: 1,
+        partySize: args.partySize,
       });
       const target = new Date(args.scheduledAt).getTime();
       return result.slots.some((slot) => new Date(slot).getTime() === target);
@@ -1300,11 +1306,12 @@ export async function runConfirmReleaseSweep(
       // Confirm the slot is actually free right now — someone may have
       // rebooked it since the cancellation.
       const free = await store.slotIsFree({
-        companyId: slot.company_id,
-        serviceId: slot.service_id,
-        staffId: slot.staff_id,
-        date: companyLocalDate(slot.scheduled_at, company.timezone),
-        scheduledAt: slot.scheduled_at,
+        companyId: freed.company_id,
+        serviceId: freed.service_id,
+        staffId: freed.staff_id,
+        date: companyLocalDate(freed.scheduled_at, company.timezone),
+        scheduledAt: freed.scheduled_at,
+        partySize: match.party_size ?? 1,
       });
       if (!free) {
         if (slotsAvailable) {
@@ -1483,6 +1490,7 @@ export async function acceptWaitlistOffer(
       customerName: entry.customer_name,
       customerEmail: entry.customer_email,
       customerPhone: entry.customer_phone,
+      partySize: entry.party_size ?? 1,
       idempotencyKey: `waitlist:${entry.id}`,
       confirmDeadline: deadline.toISOString(),
     });
