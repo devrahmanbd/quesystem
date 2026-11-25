@@ -99,7 +99,11 @@ describe("bindCustomerAccount backfill", () => {
 
   it("runs the backfill through the service-role client, with the verified-email guard", () => {
     const slice = bindSlice();
-    expect(slice).toContain("claims?.email_verified");
+    // CORRECTION (gate-3 fix): the backfill guard reads the verification
+    // resolved from the user record, not the JWT claim.
+    expect(slice).toContain("resolveVerifiedEmail");
+    expect(slice).toContain("if (emailVerified)");
+    expect(slice).not.toContain("email_verified");
     expect(slice).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)\s*\n\s*\.update\(\{ customer_account_id/);
   });
 
