@@ -169,6 +169,33 @@ describe("which client each bookings read uses", () => {
     expect(source).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
   });
 
+  it("getStaffTodaySchedule scopes the composer to the viewer's own lane (D7)", () => {
+    // B2: the staff schedule is the staff member's OWN lane, not the
+    // whole-company feed with masked names. The composer call must pass
+    // both the viewer id (per-row name masking) and staffIds (lane,
+    // booking, waitlist, and capacity scoping).
+    const source = read("src/lib/flow-view.functions.ts");
+    expect(source).toContain("viewerStaffId: staffId");
+    expect(source).toContain("staffIds: [staffId");
+  });
+
+  it("getStaffWorkspacePulse reads bookings through supabaseAdmin only", () => {
+    const source = read("src/lib/workspace-pulse.functions.ts");
+    const staffPulse = source.slice(
+      source.indexOf("export const getStaffWorkspacePulse"),
+      source.indexOf("/* Workline"),
+    );
+    expect(staffPulse).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)/);
+    expect(staffPulse).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
+  });
+
+  it("the staff workline path reads bookings through supabaseAdmin only", () => {
+    const source = read("src/lib/workspace-pulse.functions.ts");
+    const staffPath = source.slice(source.indexOf("// Staff path."));
+    expect(staffPath).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)/);
+    expect(staffPath).not.toMatch(/context\.supabase\s*\n\s*\.from\("bookings"\)/);
+  });
+
   it("listWorkspaceCustomers reads bookings through the service-role D7 projection (Phase 01)", () => {
     const source = read("src/lib/customers.functions.ts");
     expect(source).toContain("can_view_booking_queue");

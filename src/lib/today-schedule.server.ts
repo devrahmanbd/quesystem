@@ -581,16 +581,21 @@ export async function composeTodaySchedule(
   const waiting = waitingRows
     .map((row) => {
       const record = asRecord(row);
+      const name = asString(record.customer_name);
       return {
         id: String(record.id ?? ""),
-        customerName: asString(record.customer_name) ?? "",
+        // A nameless waiter still waits: the entry counts toward
+        // eligibility with the neutral "Customer booking" label (the same
+        // server-side fallback as the deck and the staff queue), never
+        // dropped for lacking a name.
+        customerName: name && name.length > 0 ? name : "Customer booking",
         serviceId: asString(record.service_id),
         staffId: asString(record.staff_id),
         preferredFrom: asString(record.preferred_from),
         preferredTo: asString(record.preferred_to),
       };
     })
-    .filter((entry) => entry.id.length > 0 && entry.customerName.length > 0)
+    .filter((entry) => entry.id.length > 0)
     // Staff view: an entry preferring another staff member is not this
     // lane's recovery work; an entry with no staff preference counts.
     .filter(
