@@ -1,5 +1,1 @@
-{
-  "base": "origin/main",
-  "ownerNote": "Phase 8 testing-foundation slice (FS-1..FS-8), backend by ownership. Declared mixed for one visible reason: FS-6 requires two tests/e2e specs (public-booking-smoke, contact-submission) and the runner that executes them. No frontend source, styles, routes, or UI copy is changed anywhere in this branch.",
-  "type": "mixed"
-}
+{"base":"origin/main","ownerNote":"D-1 fix (fault-precedence C-4): one follow-up migration normalizing the idempotency-replay phone comparison, its disposable-DB proof and runner, and the fault-table / regression-ledger updates. Backend surface only. No existing migration is edited — 20261125070000 is a new file; 20261125050000 stays byte-identical.","type":"backend"}
