@@ -136,7 +136,30 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 
 .home-booking-comparison { margin-block: 8px; }
 .home-booking-comparison figcaption > small { display: block; }
-.home-chart-bars .home-comparison-metric { display: grid; grid-template-columns: minmax(0, 1fr); }
-.home-comparison-bar { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.home-comparison-bar .home-chart-track { grid-column: auto; }
-.home-comparison-bar[data-period="Previous"] .home-chart-track > span { background: var(--home-muted); }
+.home-data-svg { display: block; inline-size: 100%; }
+.home-data-svg line { stroke: var(--home-line); }
+.home-data-svg text { fill: var(--home-muted); font-size: 9px; }
+.home-data-svg polyline { fill: none; stroke-width: 2; }
+.home-line-current { stroke: var(--home-accent); }
+.home-line-previous { stroke: var(--home-muted); stroke-dasharray: 4 3; }
+.home-data-svg .home-line-marker { stroke: var(--home-muted); stroke-dasharray: 2 4; }
+.home-data-svg circle { fill: var(--home-accent); }
+.home-line-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--home-support-size); }
+.home-line-legend span::before { content: ""; display: inline-block; width: 12px; border-top: 2px solid var(--home-accent); margin-inline-end: 4px; vertical-align: middle; }
+.home-line-legend span + span::before { border-top: 2px dashed var(--home-muted); }
+.home-chart-day-control { display: grid; font-size: var(--home-support-size); }
+.home-chart-day-control input { inline-size: 100%; accent-color: var(--home-accent); }
+.home-chart-tooltip small { display: block; }
+.home-hour-columns { block-size: 106px; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 2px; border-block-end: 1px solid var(--home-muted); }
+.home-hour-columns button { display: flex; align-items: end; min-inline-size: 0; padding: 0; }
+.home-hour-columns button:focus-visible { outline: 2px solid var(--home-accent); }
+.home-hour-columns button span { display: block; inline-size: 100%; background: var(--home-accent); border-radius: 2px 2px 0 0; }
+.home-hour-axis, .home-status-visual { display: flex; justify-content: space-between; gap: 8px; }
+.home-status-visual { align-items: center; flex-wrap: wrap; justify-content: flex-start; }
+.home-status-donut { inline-size: 96px; transform: rotate(-90deg); }
+.home-status-donut circle { fill: none; stroke-width: 12; }
+.home-donut-pending { stroke: #98703c; }
+.home-donut-confirmed { stroke: var(--home-accent); }
+.home-status-legend { font-size: var(--home-support-size); list-style: none; padding: 0; margin: 0; }
+.home-status-legend li::before { content: ""; display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%; margin-inline-end: 6px; background: var(--home-accent); }
+.home-status-legend li[data-tone="pending"]::before { background: #98703c; }

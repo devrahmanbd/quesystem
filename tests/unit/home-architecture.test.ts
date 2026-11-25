@@ -75,7 +75,8 @@ describe("owner Home acceptance", () => {
     expect(performance).toContain("getReport({ data: {} })");
     expect(performance).toContain("windows?.current7 : windows?.current30");
     expect(performance).toContain("windows?.previous7 : windows?.previous30");
-    expect(performance).toContain("window.byStatus[status]");
+    expect(performance).toContain("points(previousDays)");
+    expect(performance).toContain("current?.daily?.length === reportDays");
     expect(performance).toContain('report?.revenue.status === "ok"');
   });
 

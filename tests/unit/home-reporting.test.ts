@@ -590,3 +590,24 @@ describe("home reporting contract (source-level pins)", () => {
     );
   });
 });
+
+
+describe("daily booking series", () => {
+  it("keeps zero days and assigns starts to the company date across midnight", () => {
+    const tz = "Asia/Dhaka";
+    const { current7, previous7 } = buildReportingWindows(tz, "2026-11-25");
+    const rows = [
+      { status: "confirmed", scheduled_at: "2026-11-18T17:59:00Z" },
+      { status: "pending", scheduled_at: "2026-11-18T18:00:00Z" },
+      { status: "cancelled", scheduled_at: "2026-11-24T18:00:00Z" },
+    ];
+    const current = bucketBookings(rows, current7, tz);
+    const previous = bucketBookings(rows, previous7, tz);
+    expect(current.daily).toHaveLength(7);
+    expect(current.daily[0]).toEqual({ date: "2026-11-19", total: 1 });
+    expect(current.daily[1]).toEqual({ date: "2026-11-20", total: 0 });
+    expect(current.daily[6]).toEqual({ date: "2026-11-25", total: 1 });
+    expect(previous.daily[6]).toEqual({ date: "2026-11-18", total: 1 });
+    expect(current.daily.reduce((sum, day) => sum + day.total, 0)).toBe(current.total);
+  });
+});

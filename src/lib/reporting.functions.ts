@@ -125,6 +125,8 @@ export interface BookingWindowBucket extends ReportingWindow {
   /** Distinct appointments scheduled to start in the window. */
   total: number;
   byStatus: StatusBreakdown;
+  /** Complete company-local daily series when bookings.status is ok. */
+  daily: { date: string; total: number }[];
 }
 
 export interface SettledRevenueDay {
@@ -265,8 +267,15 @@ export interface BookingBucketRow {
 export function bucketBookings(
   rows: readonly BookingBucketRow[],
   window: ReportingWindow,
+  timezone = "UTC",
 ): BookingWindowBucket {
   const byStatus = emptyStatusBreakdown();
+  const daily: BookingWindowBucket["daily"] = [];
+  const dayStarts: number[] = [];
+  for (let date = window.startDate; date <= window.endDate; date = addCompanyDays(date, 1)) {
+    daily.push({ date, total: 0 });
+    dayStarts.push(Date.parse(companyDayBoundsForDate(timezone, date).startIso));
+  }
   let total = 0;
   const startMs = Date.parse(window.startIso);
   const endMs = Date.parse(window.endIso);
@@ -277,8 +286,11 @@ export function bucketBookings(
     if (!isReportingLifecycleStatus(row.status)) continue;
     byStatus[row.status] += 1;
     total += 1;
+    const nextDay = dayStarts.findIndex(start => start > atMs);
+    const dayIndex = (nextDay === -1 ? dayStarts.length : nextDay) - 1;
+    if (dayIndex >= 0) daily[dayIndex].total += 1;
   }
-  return { ...window, total, byStatus };
+  return { ...window, total, byStatus, daily };
 }
 
 export interface LedgerBucketRow {
@@ -569,10 +581,10 @@ export const getHomeReporting = createServerFn({ method: "GET" })
         statusAsOfNote: STATUS_NOW_NOTE,
         capped: false,
         windows: {
-          current7: { ...windows.current7, total: 0, byStatus: emptyStatusBreakdown() },
-          previous7: { ...windows.previous7, total: 0, byStatus: emptyStatusBreakdown() },
-          current30: { ...windows.current30, total: 0, byStatus: emptyStatusBreakdown() },
-          previous30: { ...windows.previous30, total: 0, byStatus: emptyStatusBreakdown() },
+          current7: { ...windows.current7, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
+          previous7: { ...windows.previous7, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
+          current30: { ...windows.current30, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
+          previous30: { ...windows.previous30, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
         },
       },
       revenue: {
@@ -607,10 +619,10 @@ export const getHomeReporting = createServerFn({ method: "GET" })
         snapshot.bookings.capped = true;
         snapshot.partial = true;
       } else {
-        snapshot.bookings.windows.current7 = bucketBookings(list, windows.current7);
-        snapshot.bookings.windows.previous7 = bucketBookings(list, windows.previous7);
-        snapshot.bookings.windows.current30 = bucketBookings(list, windows.current30);
-        snapshot.bookings.windows.previous30 = bucketBookings(list, windows.previous30);
+        snapshot.bookings.windows.current7 = bucketBookings(list, windows.current7, timezone);
+        snapshot.bookings.windows.previous7 = bucketBookings(list, windows.previous7, timezone);
+        snapshot.bookings.windows.current30 = bucketBookings(list, windows.current30, timezone);
+        snapshot.bookings.windows.previous30 = bucketBookings(list, windows.previous30, timezone);
       }
     } catch {
       snapshot.bookings.status = "unavailable";
