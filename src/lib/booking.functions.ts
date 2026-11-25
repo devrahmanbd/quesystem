@@ -424,8 +424,15 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     let customerAccountId: string | null = null;
     if (context.userId && data.customerEmail) {
       try {
-        const userEmail = typeof context.claims?.email === "string" ? context.claims.email : null;
-        if (userEmail && userEmail.toLowerCase() === data.customerEmail.toLowerCase()) {
+        // G3: mint/link ONLY on a verified email — the same guard the
+        // bind backfill uses (customer.functions.ts). The claim IS
+        // available here (this handler already reads context.claims),
+        // so no weaker equivalent is needed: an unverified
+        // claims email must never claim someone else's booking history.
+        const claims = context.claims as { email?: string; email_verified?: boolean } | null;
+        const userEmail = typeof claims?.email === "string" ? claims.email : null;
+        const emailVerified = claims?.email_verified === true;
+        if (userEmail && emailVerified && userEmail.toLowerCase() === data.customerEmail.toLowerCase()) {
           // Refuse to mint a customer row if user is owner/staff of this tenant.
           const [{ data: mem }, { data: own }] = await Promise.all([
             sb
