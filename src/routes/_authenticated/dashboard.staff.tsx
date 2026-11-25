@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Save, Trash2 } from "@/components/icons";
-import { QueIconTrigger } from "@/components/icon";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ChevronDown, Search, X } from "../../components/icons";
 import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
@@ -152,32 +153,15 @@ function Staff() {
   if (isLoading) return <StaffSkeleton />;
 
   return (
-    <div className="workspace-staff space-y-6">
-      <header className="workspace-staff__header">
-        <div>
-          <p className="workspace-eyebrow">Team directory</p>
-          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--que-ink)]">
-            Staff{" "}
-            <span className="font-mono text-base font-semibold text-[var(--que-ink-muted)]">
-              {filteredRows.length}
-            </span>
-          </h1>
-          <p>Manage the people customers can book with and their workspace access.</p>
-        </div>
-        {/* Icon + colour refresh (2026-11-23): hovering or pressing the
-            button animates its plus. */}
-        <QueIconTrigger animateOnHover animateOnTap>
-          <button
-            type="button"
-            onClick={() => setIsCreating((current) => !current)}
-            aria-expanded={isCreating}
-            className="workspace-button workspace-button--primary"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />{" "}
-            {isCreating ? "Close editor" : "Add staff"}
-          </button>
-        </QueIconTrigger>
-      </header>
+    <div className="workspace-staff business-module space-y-6">
+      <BusinessModuleHeader title="Team" description="Manage bookable profiles and workspace access."
+        action={isCreating ? "Close editor" : "Add team member"}
+        onAction={() => setIsCreating(current => !current)} expanded={isCreating}
+        summary={<>
+          <div><dt>Team members</dt><dd>{rows.length}</dd></div>
+          <div><dt>Account linked</dt><dd>{rows.filter(member => member.user_id).length}</dd></div>
+          <div><dt>Unlinked</dt><dd>{rows.filter(member => !member.user_id).length}</dd></div>
+        </>} />
       <section className="workspace-staff-controls" aria-label="Find staff">
         <label className="workspace-booking-search">
           <Search size={17} strokeWidth={1.9} aria-hidden="true" />
@@ -216,13 +200,12 @@ function Staff() {
           ))}
         </div>
       </section>
-      {isCreating && (
-        <section className="workspace-staff-editor" aria-labelledby="new-staff-title">
-          <header>
-            <p className="workspace-eyebrow">New staff profile</p>
-            <h2 id="new-staff-title">Add a bookable team member</h2>
-            <p>Set a public profile first, then optionally link their existing QUE account.</p>
-          </header>
+      <Sheet open={isCreating} onOpenChange={value => { if (!save.isPending) setIsCreating(value); }}>
+        <SheetContent className="business-module-editor">
+          <SheetHeader>
+            <SheetTitle>Add team member</SheetTitle>
+            <SheetDescription>Manage the public profile and the linked QUE account.</SheetDescription>
+          </SheetHeader>
           <StaffForm
             value={draft}
             onChange={setDraft}
@@ -252,8 +235,8 @@ function Staff() {
               Cancel
             </button>
           </div>
-        </section>
-      )}
+        </SheetContent>
+      </Sheet>
       {rows.length === 0 && !isCreating && (
         <section className="workspace-bookings-empty" aria-labelledby="staff-empty-title">
           <Plus className="h-5 w-5" aria-hidden="true" />
@@ -354,7 +337,7 @@ function EditableRow({
     <article className={`workspace-staff-card ${isExpanded ? "is-expanded" : ""}`}>
       <button
         type="button"
-        onClick={() => setIsExpanded((current) => !current)}
+        onClick={() => { setV(row); setIsConfirmingDelete(false); setIsExpanded(true); }}
         aria-expanded={isExpanded}
         aria-controls={editorId}
         className="workspace-staff-card__summary"
@@ -363,8 +346,8 @@ function EditableRow({
           {initials}
         </span>
         <span className="min-w-0 flex-1 text-left">
-          <strong>{v.display_name || "Unnamed staff member"}</strong>
-          <span>{v.title || "No role title added"}</span>
+          <strong>{row.display_name || "Unnamed staff member"}</strong>
+          <span>{row.title || "No role title added"}</span>
         </span>
         <span className={`workspace-staff-card__access ${linked ? "is-linked" : ""}`}>
           {linked ? "Portal linked" : "Not linked"}
@@ -376,8 +359,12 @@ function EditableRow({
           className={`workspace-staff-card__chevron ${isExpanded ? "is-open" : ""}`}
         />
       </button>
-      {isExpanded && (
-        <div id={editorId} className="workspace-staff-card__editor">
+      <Sheet open={isExpanded} onOpenChange={value => { if (!saving && !deleting) setIsExpanded(value); }}>
+        <SheetContent id={editorId} className="business-module-editor">
+          <SheetHeader>
+            <SheetTitle>Edit team member</SheetTitle>
+            <SheetDescription>Manage the public profile and the linked QUE account.</SheetDescription>
+          </SheetHeader>
           <StaffForm
             value={v}
             onChange={setV}
@@ -469,8 +456,8 @@ function EditableRow({
               workspace.
             </p>
           </section>
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </article>
   );
 }

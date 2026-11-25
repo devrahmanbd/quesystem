@@ -1,11 +1,13 @@
 // @ts-nocheck
+import { getMyCompany } from "@/lib/companies.functions";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Plus, Save } from "@/components/icons";
-import { QueIconTrigger } from "@/components/icon";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
@@ -143,6 +145,9 @@ function ServicesSkeleton() {
 
 function Services() {
   const list = useServerFn(listMyServices);
+  const getCompany = useServerFn(getMyCompany);
+  const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getCompany(), staleTime: 60_000 });
+  const currency = company?.default_currency?.toUpperCase();
   const upsert = useServerFn(upsertMyService);
   const del = useServerFn(deleteMyService);
   const qc = useQueryClient();
@@ -204,32 +209,15 @@ function Services() {
   if (isLoading) return <ServicesSkeleton />;
 
   return (
-    <div className="workspace-services space-y-6">
-      <header className="workspace-services__header">
-        <div>
-          <p className="workspace-eyebrow">Booking catalogue</p>
-          <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--que-ink)]">
-            Services{" "}
-            <span className="font-mono text-base font-semibold text-[var(--que-ink-muted)]">
-              {filteredRows.length}
-            </span>
-          </h1>
-          <p>Control what customers can book and how appointments are scheduled.</p>
-        </div>
-        {/* Icon + colour refresh (2026-11-23): hovering or pressing the
-            button animates its plus. */}
-        <QueIconTrigger animateOnHover animateOnTap>
-          <button
-            type="button"
-            onClick={() => setIsCreating((current) => !current)}
-            aria-expanded={isCreating}
-            className="workspace-button workspace-button--primary"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />{" "}
-            {isCreating ? "Close editor" : "New service"}
-          </button>
-        </QueIconTrigger>
-      </header>
+    <div className="workspace-services business-module space-y-6">
+      <BusinessModuleHeader title="Services" description="Manage the appointments customers can book."
+        action={isCreating ? "Close editor" : "New service"}
+        onAction={() => setIsCreating(current => !current)} expanded={isCreating}
+        summary={<>
+          <div><dt>Services</dt><dd>{rows.length}</dd></div>
+          <div><dt>Active</dt><dd>{rows.filter(service => service.is_active).length}</dd></div>
+          <div><dt>Inactive</dt><dd>{rows.filter(service => !service.is_active).length}</dd></div>
+        </>} />
 
       <section className="workspace-service-controls" aria-label="Find services">
         <label className="workspace-booking-search">
@@ -266,16 +254,12 @@ function Services() {
         </div>
       </section>
 
-      {isCreating && (
-        <section className="workspace-service-editor" aria-labelledby="new-service-title">
-          <header>
-            <p className="workspace-eyebrow">New service</p>
-            <h2 id="new-service-title">Create bookable service</h2>
-            <p>
-              Start with the core details. Advanced scheduling settings are available below when
-              needed.
-            </p>
-          </header>
+      <Sheet open={isCreating} onOpenChange={value => { if (!save.isPending) setIsCreating(value); }}>
+        <SheetContent className="business-module-editor">
+          <SheetHeader>
+            <SheetTitle>New service</SheetTitle>
+            <SheetDescription>Configure pricing, scheduling, staff assignments and booking questions.</SheetDescription>
+          </SheetHeader>
           <ServiceForm value={draft} onChange={setDraft} errors={draftErrors} />
           <div className="workspace-service-editor__actions">
             <button
@@ -298,8 +282,8 @@ function Services() {
               Cancel
             </button>
           </div>
-        </section>
-      )}
+        </SheetContent>
+      </Sheet>
 
       {rows.length === 0 && !isCreating && (
         <section className="workspace-bookings-empty" aria-labelledby="service-empty-title">
@@ -341,6 +325,7 @@ function Services() {
           <ServiceRow
             key={service.id}
             row={service}
+            currency={currency}
             onSave={save.mutate}
             onDelete={(id) => remove.mutate(id)}
             saving={save.isPending && save.variables?.id === service.id}
@@ -354,12 +339,14 @@ function Services() {
 
 function ServiceRow({
   row,
+  currency,
   onSave,
   onDelete,
   saving,
   deleting,
 }: {
   row: Row;
+  currency?: string;
   onSave: (r: Row) => void;
   onDelete: (id: string) => void;
   saving: boolean;
@@ -371,33 +358,33 @@ function ServiceRow({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const validationErrors = getServiceValidationErrors(v);
   const editorId = `service-editor-${row.id}`;
-  const price = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(
-    v.price_cents / 100,
-  );
+  const price = currency && /^[A-Z]{3}$/.test(currency)
+    ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(row.price_cents / 100)
+    : `${row.price_cents.toLocaleString()} cents`;
 
   return (
     <article className={`workspace-service-card ${isExpanded ? "is-expanded" : ""}`}>
       <button
         type="button"
-        onClick={() => setIsExpanded((current) => !current)}
+        onClick={() => { setV(row); setIsConfirmingDelete(false); setIsExpanded(true); }}
         aria-expanded={isExpanded}
         aria-controls={editorId}
         className="workspace-service-card__summary"
       >
         <span
-          className={`workspace-service-card__state ${v.is_active ? "is-active" : ""}`}
+          className={`workspace-service-card__state ${row.is_active ? "is-active" : ""}`}
           aria-hidden="true"
         />
         <span className="workspace-service-card__state-label">
-          {v.is_active ? "Active" : "Inactive"}
+          {row.is_active ? "Active" : "Inactive"}
         </span>
         <span className="min-w-0 flex-1 text-left">
-          <strong>{v.name || "Untitled service"}</strong>
-          <span>{v.description || "No description added"}</span>
+          <strong>{row.name || "Untitled service"}</strong>
+          <span>{row.description || `${row.capacity} per slot`}</span>
         </span>
         <span className="workspace-service-card__metric">
           <small>Duration</small>
-          {v.duration_minutes} min
+          {row.duration_minutes} min
         </span>
         <span className="workspace-service-card__metric">
           <small>Price</small>
@@ -411,8 +398,12 @@ function ServiceRow({
         />
       </button>
 
-      {isExpanded && (
-        <div id={editorId} className="workspace-service-card__editor">
+      <Sheet open={isExpanded} onOpenChange={value => { if (!saving && !deleting) setIsExpanded(value); }}>
+        <SheetContent id={editorId} className="business-module-editor">
+          <SheetHeader>
+            <SheetTitle>Edit service</SheetTitle>
+            <SheetDescription>Configure pricing, scheduling, staff assignments and booking questions.</SheetDescription>
+          </SheetHeader>
           <ServiceForm value={v} onChange={setV} errors={validationErrors} />
           <div className="workspace-service-card__actions">
             <button
@@ -476,8 +467,8 @@ function ServiceRow({
               />
             </div>
           )}
-        </div>
-      )}
+        </SheetContent>
+      </Sheet>
     </article>
   );
 }

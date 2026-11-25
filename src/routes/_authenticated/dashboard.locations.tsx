@@ -1,195 +1,143 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { DashboardShell } from "@/components/dashboard-shell";
-import { WorkspaceModuleHeader } from "@/components/workspace-module-header";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { getMyCompany } from "@/lib/companies.functions";
-import { listLocations, upsertLocation, deleteLocation } from "@/lib/locations.functions";
 import { toast } from "sonner";
+import { BusinessModuleHeader } from "@/components/business-module-header";
+import { Input } from "@/components/ui/input";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ChevronRight } from "@/components/icons";
+import { useRoles } from "@/hooks/use-roles";
+import { listLocations, upsertLocation, deleteLocation } from "@/lib/locations.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/locations")({
   component: LocationsPage,
-  errorComponent: ({ error }) => (
-    <DashboardShell>
-      <p className="text-destructive">{error.message}</p>
-    </DashboardShell>
-  ),
-  notFoundComponent: () => (
-    <DashboardShell>
-      <p>Not found.</p>
-    </DashboardShell>
-  ),
 });
 
+const emptyLocation = { name: "", address: "", phone: "", timezone: "", isActive: true };
+type LocationDraft = typeof emptyLocation & { id?: string };
+type Location = Awaited<ReturnType<typeof listLocations>>[number];
+
 function LocationsPage() {
-  const getCompany = useServerFn(getMyCompany);
-  const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getCompany() });
-  if (!company)
-    return (
-      <DashboardShell>
-        <p>Create a business first.</p>
-      </DashboardShell>
-    );
-  return (
-    <DashboardShell>
-      <Manager companyId={company.id} />
-    </DashboardShell>
-  );
-}
-
-const emptyForm = { name: "", address: "", phone: "", timezone: "" };
-
-function Manager({ companyId }: { companyId: string }) {
-  const qc = useQueryClient();
   const list = useServerFn(listLocations);
   const save = useServerFn(upsertLocation);
-  const del = useServerFn(deleteLocation);
-  const [form, setForm] = useState(emptyForm);
-  const [editId, setEditId] = useState<string | null>(null);
-
-  const { data: rows = [] } = useQuery({
-    queryKey: ["locations", companyId],
-    queryFn: () => list({ data: { companyId } }),
-  });
-
-  const saveMut = useMutation({
-    mutationFn: () =>
-      save({
-        data: {
-          id: editId ?? undefined,
-          companyId,
-          name: form.name,
-          address: form.address || null,
-          phone: form.phone || null,
-          timezone: form.timezone || null,
-        },
-      }),
-    onSuccess: () => {
-      toast.success("Saved");
-      setForm(emptyForm);
-      setEditId(null);
-      qc.invalidateQueries({ queryKey: ["locations", companyId] });
+  const remove = useServerFn(deleteLocation);
+  const { isOwner, loading: roleLoading, error: roleError } = useRoles();
+  const canManage = isOwner && !roleLoading && !roleError;
+  const queryClient = useQueryClient();
+  const query = useQuery({ queryKey: ["workspace-locations"], queryFn: () => list({ data: {} }) });
+  const [draft, setDraft] = useState<LocationDraft | null>(null);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["workspace-locations"] });
+  const saved = useMutation({
+    mutationFn: (input: LocationDraft) => save({ data: {
+      id: input.id,
+      name: input.name.trim(),
+      address: input.address.trim() || null,
+      phone: input.phone.trim() || null,
+      timezone: input.timezone.trim() || null,
+      isActive: input.isActive,
+    } }),
+    onSuccess: async (_, value) => {
+      await refresh();
+      setDraft(null);
+      toast.success(value.id ? "Location updated" : "Location added");
     },
-    onError: (e: any) => toast.error(e.message),
   });
-
-  const delMut = useMutation({
-    mutationFn: (id: string) => del({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["locations", companyId] }),
+  const deleted = useMutation({
+    mutationFn: (id: string) => remove({ data: { id } }),
+    onSuccess: async () => {
+      await refresh();
+      setDraft(null);
+      toast.success("Location removed");
+    },
   });
-
-  function edit(r: any) {
-    setEditId(r.id);
-    setForm({
-      name: r.name ?? "",
-      address: r.address ?? "",
-      phone: r.phone ?? "",
-      timezone: r.timezone ?? "",
-    });
-  }
+  const pending = saved.isPending || deleted.isPending;
+  const open = (row?: Location) => {
+    saved.reset();
+    deleted.reset();
+    setConfirmDelete(false);
+    setDraft(row ? {
+      id: row.id, name: row.name, address: row.address ?? "", phone: row.phone ?? "",
+      timezone: row.timezone ?? "", isActive: row.is_active,
+    } : { ...emptyLocation });
+  };
+  const rows = query.data ?? [];
+  const active = rows.filter(row => row.is_active).length;
+  const filtered = rows.filter(row =>
+    (status === "all" || row.is_active === (status === "active")) &&
+    [row.name, row.address, row.phone, row.timezone].some(value => value?.toLowerCase().includes(search.trim().toLowerCase())),
+  );
 
   return (
-    <div className="space-y-8">
-      <WorkspaceModuleHeader
-        eyebrow="Locations"
-        title="Locations"
-        description="Where your business operates. Bookings, staff, and availability can be scoped per location — multi-location operation is unproven end to end until locations exist and bookings carry them, so this page starts honest: no locations yet."
-        countLabel={`${rows.length} ${rows.length === 1 ? "location" : "locations"}`}
-      />
-
-      <div className="grid gap-4 md:grid-cols-4 rounded-lg border p-4">
-        <div>
-          <Label>Name</Label>
-          <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+    <div className="business-module space-y-6">
+      <BusinessModuleHeader title="Locations" description="Manage the places where your business takes appointments."
+        action={canManage ? "Add location" : undefined} onAction={() => open()}
+        summary={query.isSuccess && <>
+          <div><dt>Locations</dt><dd>{rows.length}</dd></div>
+          <div><dt>Active</dt><dd>{active}</dd></div>
+          <div><dt>Inactive</dt><dd>{rows.length - active}</dd></div>
+        </>} />
+      {rows.length > 0 && <div className="business-location-toolbar">
+        <Input aria-label="Search locations" placeholder="Search locations" value={search} onChange={event => setSearch(event.target.value)} />
+        <select aria-label="Location status" value={status} onChange={event => setStatus(event.target.value)}>
+          <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+        </select>
+      </div>}
+      {query.isPending ? <p role="status">Loading locations…</p> : query.isError ? (
+        <section className="business-module-empty" role="alert">
+          <h2>Locations could not be loaded</h2>
+          <button type="button" className="workspace-button workspace-button--secondary" onClick={() => void query.refetch()}>Try again</button>
+        </section>
+      ) : !filtered.length ? (
+        <section className="business-module-empty">
+          <h2>{rows.length ? "No matching locations" : "No locations yet"}</h2>
+          <p>{rows.length ? "Try another search or status." : "Added locations will appear here with their contact details and local time zone."}</p>
+        </section>
+      ) : (
+        <div className="business-location-directory">
+          {filtered.map(row => {
+            const details = <>
+              <span><strong>{row.name}</strong><small>{row.address || "Address not set"}</small></span>
+              <span><small>{row.timezone || "Workspace time zone"}</small>{row.phone && <small>{row.phone}</small>}</span>
+              <span className="business-location-state">{row.is_active ? "Active" : "Inactive"}{canManage && <ChevronRight size={16} />}</span>
+            </>;
+            return canManage ? <button key={row.id} type="button" className="business-location-row" onClick={() => open(row)}>{details}</button> :
+              <div key={row.id} className="business-location-row">{details}</div>;
+          })}
         </div>
-        <div>
-          <Label>Address</Label>
-          <Input
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-          />
-        </div>
-        <div>
-          <Label>Phone</Label>
-          <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-        </div>
-        <div>
-          <Label>Timezone</Label>
-          <Input
-            value={form.timezone}
-            onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-            placeholder="UTC, America/New_York"
-          />
-        </div>
-        <div className="md:col-span-4 flex gap-2">
-          <Button onClick={() => saveMut.mutate()} disabled={!form.name || saveMut.isPending}>
-            {editId ? "Update" : "Add"} location
-          </Button>
-          {editId && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setEditId(null);
-                setForm(emptyForm);
-              }}
-            >
-              Cancel
-            </Button>
-          )}
-        </div>
-      </div>
-
-      <div
-        className="min-w-0 overflow-x-auto rounded-lg border"
-        tabIndex={0}
-        aria-label="Locations table"
-      >
-        <table className="w-full min-w-[46rem] text-sm">
-          <thead className="bg-muted/40 text-left">
-            <tr>
-              <th className="p-3">Name</th>
-              <th className="p-3">Address</th>
-              <th className="p-3">Phone</th>
-              <th className="p-3">Timezone</th>
-              <th className="p-3">Active</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r: any) => (
-              <tr key={r.id} className="border-t">
-                <td className="p-3 font-medium">{r.name}</td>
-                <td className="max-w-72 break-words p-3 text-muted-foreground">
-                  {r.address ?? "—"}
-                </td>
-                <td className="break-words p-3">{r.phone ?? "—"}</td>
-                <td className="break-words p-3">{r.timezone ?? "—"}</td>
-                <td className="p-3">{r.is_active ? "Yes" : "No"}</td>
-                <td className="p-3 text-right space-x-2">
-                  <Button variant="ghost" size="sm" onClick={() => edit(r)}>
-                    Edit
-                  </Button>
-                  <Button variant="ghost" size="sm" onClick={() => delMut.mutate(r.id)}>
-                    Delete
-                  </Button>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={6} className="p-6 text-center text-muted-foreground">
-                  No locations yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      )}
+      <Sheet open={Boolean(draft) && canManage} onOpenChange={value => { if (!value && !pending) setDraft(null); }}>
+        <SheetContent className="business-module-editor">
+          <SheetHeader>
+            <SheetTitle>{draft?.id ? "Edit location" : "Add location"}</SheetTitle>
+            <SheetDescription>Set the location’s contact details and booking status.</SheetDescription>
+          </SheetHeader>
+          {draft && <form className="business-location-form" onSubmit={event => {
+            event.preventDefault();
+            if (!pending && canManage && draft.name.trim()) saved.mutate(draft);
+          }}>
+            <label>Location name<Input required maxLength={120} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
+            <label>Address<Input maxLength={500} value={draft.address} onChange={event => setDraft({ ...draft, address: event.target.value })} /></label>
+            <label>Phone<Input type="tel" maxLength={60} value={draft.phone} onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label>
+            <label>Time zone<Input maxLength={80} placeholder="Use workspace time zone" value={draft.timezone} onChange={event => setDraft({ ...draft, timezone: event.target.value })} /></label>
+            <label className="business-location-active"><input type="checkbox" checked={draft.isActive} onChange={event => setDraft({ ...draft, isActive: event.target.checked })} /> Active location</label>
+            {(saved.error || deleted.error) && <p role="alert">{(saved.error ?? deleted.error)?.message}</p>}
+            <div className="business-location-actions">
+              <button className="workspace-button workspace-button--primary" type="submit" disabled={pending || !draft.name.trim()}>{saved.isPending ? "Saving…" : "Save location"}</button>
+              <button className="workspace-button workspace-button--secondary" type="button" disabled={pending} onClick={() => setDraft(null)}>Cancel</button>
+              {draft.id && !confirmDelete && <button className="workspace-button workspace-button--danger" type="button" disabled={pending} onClick={() => setConfirmDelete(true)}>Remove location</button>}
+            </div>
+            {confirmDelete && draft.id && <div role="group" aria-label="Confirm removal">
+              <p>Remove {draft.name}?</p>
+              <button className="workspace-button workspace-button--danger" type="button" disabled={pending} onClick={() => deleted.mutate(draft.id!)}>Confirm removal</button>
+              <button className="workspace-button workspace-button--secondary" type="button" disabled={pending} onClick={() => setConfirmDelete(false)}>Keep location</button>
+            </div>}
+          </form>}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
