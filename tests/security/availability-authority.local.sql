@@ -189,11 +189,19 @@ BEGIN
   -- G1, migration-order-aware: assert on the LIVE function bodies, not on
   -- any one migration file. (The P3 file still contains the evaluator call
   -- while Phase 22 dropped it from the live function — that is the bug.)
-  admission_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone)'::regprocedure);
+  -- Admission hardening (20261125050000) split admission into a public
+  -- wrapper (abuse checks, then delegates) and an internal function
+  -- (the body): the evaluator call now lives in the internal function,
+  -- and the wrapper must delegate to it.
+  admission_def := pg_get_functiondef('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer)'::regprocedure);
   IF position('is_booking_slot_available_authoritative' IN admission_def) = 0 THEN
     RAISE EXCEPTION 'live admission function does not call the evaluator';
   END IF;
-  reschedule_def := pg_get_functiondef('public.reschedule_booking_by_management_token(uuid,timestamp with time zone)'::regprocedure);
+  admission_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone)'::regprocedure);
+  IF position('create_public_booking_serialized_internal' IN admission_def) = 0 THEN
+    RAISE EXCEPTION 'live admission wrapper does not delegate to the internal function';
+  END IF;
+  reschedule_def := pg_get_functiondef('public.reschedule_booking_by_management_token(uuid,timestamp with time zone,integer)'::regprocedure);
   IF position('is_booking_slot_available_authoritative' IN reschedule_def) = 0 THEN
     RAISE EXCEPTION 'live reschedule function does not call the evaluator';
   END IF;

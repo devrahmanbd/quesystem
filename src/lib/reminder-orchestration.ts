@@ -596,6 +596,35 @@ export async function planReminderWaves(bookingId: string): Promise<{
 }
 
 /**
+ * Re-plan reminder waves for a booking whose time moved (reschedule).
+ * planReminderWaves alone is a no-op on a re-plan — its idempotency keys
+ * (booking|role|channel|wave) carry no time, so the upsert ignores the
+ * new rows. This drops only the rows that have NOT been sent yet
+ * (status pending: their scheduled times were computed from the old
+ * appointment and the old confirm deadline) and then re-plans from the
+ * booking's current time and deadline. Sent / failed / suppressed /
+ * cancelled rows stay as the audit history: a confirm request that
+ * already went out is not sent twice, and a suppression reason is not
+ * erased by the move. A wave that was pending is re-planned with its new
+ * time, including the deadline-relative confirm nudge.
+ */
+export async function replanReminderWaves(bookingId: string): Promise<{
+  planned: number;
+  suppressed: number;
+}> {
+  const s = db();
+  const { error: deleteError } = await s
+    .from("reminders")
+    .delete()
+    .eq("booking_id", bookingId)
+    .eq("status", "pending");
+  if (deleteError) {
+    throw new ReminderOrchestrationError("database_unavailable", deleteError.message);
+  }
+  return planReminderWaves(bookingId);
+}
+
+/**
  * Queue a single event-driven reminder row (Phase 2.2: release_notice,
  * waitlist_offer). These are not known at creation time, so the sweep
  * queues them when the event happens. Idempotent on the same key: a

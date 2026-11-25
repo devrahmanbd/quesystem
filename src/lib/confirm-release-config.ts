@@ -19,6 +19,11 @@ export const DEFAULT_CONFIRM_DEADLINE_HOURS = 24;
 export const DEFAULT_WAITLIST_HOLD_MINUTES = 15;
 /** A booking made inside the deadline window still gets this long to confirm. */
 export const CONFIRM_GRACE_MINUTES = 60;
+/** Admission hardening (A10): an idempotency key replays only within this
+ * long of the original booking's creation. The admission RPC enforces the
+ * same 24h window in SQL; keep the two in sync (see admission-hardening
+ * unit test). An expired key raises 'Idempotency key expired.' */
+export const IDEMPOTENCY_KEY_TTL_HOURS = 24;
 /** The confirm nudge goes out this long before the deadline. */
 export const CONFIRM_NUDGE_LEAD_MINUTES = 120;
 
