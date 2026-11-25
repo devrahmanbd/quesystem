@@ -10,10 +10,10 @@
  *      would otherwise take. Repaired bookings are never released in
  *      this pass.
  *   1. Releases pending bookings whose confirm deadline has passed
- *      (service-role-only RPC; no actor exists for a system release, so
- *      no lifecycle event is written — the capture trigger still records
- *      the booking_cancelled intent) and queues a `release_notice` for
- *      each. Released slots are recorded in `released_slots`.
+ *      (service-role-only RPC; the release writes a system lifecycle
+ *      event — the capture trigger still records the booking_cancelled
+ *      intent) and queues a `release_notice` for each released booking.
+ *      Released slots are recorded in `released_slots`.
  *   2. Reconciles lost release notices (F9): a release with no
  *      `release_notice` row gets one queued; a terminal-`failed` notice
  *      gets exactly one bounded retry.
@@ -37,6 +37,10 @@
  *      slot rather than per freed booking.
  *   7. Dispatches everything due (confirm requests/nudges + the rows
  *      queued above) through the reminder orchestrator.
+ *   8. Marks confirmed bookings whose appointment ended more than the
+ *      no-show grace ago as `no_show` (system RPC + system lifecycle
+ *      event). No automatic completion: attendance cannot be inferred
+ *      from time passing, so `completed` stays operator-only.
  *
  * The workflows cron's waitlist auto-promote (step 3) is RETIRED: it
  * matched on company+service only, set `notified` with no expiry and
@@ -102,6 +106,17 @@ export const RELEASE_NOTICE_RECONCILE_HOURS = 24;
  *  from an operator/customer cancellation. */
 export const RELEASE_CANCEL_REASON = "Confirmation deadline passed";
 
+/**
+ * Automatic no-show grace (Finding 5). A confirmed booking whose
+ * appointment ended more than this long ago is a no-show. 60 minutes is
+ * the existing grace convention (the confirm-deadline floor and the
+ * freed-slot lookback are both 60 minutes): it absorbs late arrivals
+ * and clock skew without letting a stale confirmed booking sit forever.
+ * The sweep only lists candidates; the system RPC re-validates the rule
+ * under the shared per-booking lock.
+ */
+export const NO_SHOW_GRACE_MINUTES = 60;
+
 export interface SweepBookingRow {
   id: string;
   company_id: string;
@@ -129,6 +144,11 @@ export interface SweepCompanyRow {
   notify_email_enabled: boolean | null;
   confirm_deadline_hours: number | null;
   waitlist_hold_minutes: number | null;
+}
+
+/** A confirmed booking past its scheduled end; the sweep may no-show it. */
+export interface NoShowCandidateRow extends SweepBookingRow {
+  service_duration_minutes: number | null;
 }
 
 export interface WaitlistEntryRow {
@@ -224,6 +244,8 @@ export interface QueueReminderOpts {
 export interface ConfirmReleaseStore {
   listOverdueBookings(nowIso: string, limit: number): Promise<SweepBookingRow[]>;
   releaseBooking(bookingId: string): Promise<{ released: boolean }>;
+  listNoShowCandidates(nowIso: string, limit: number): Promise<NoShowCandidateRow[]>;
+  markNoShow(bookingId: string): Promise<{ marked: boolean }>;
   listStaleOffers(nowIso: string, limit: number): Promise<WaitlistEntryRow[]>;
   listStrandedOffers(limit: number): Promise<WaitlistEntryRow[]>;
   updateWaitlistEntry(id: string, patch: Partial<WaitlistEntryRow>): Promise<void>;
@@ -301,6 +323,7 @@ export interface ConfirmReleaseStore {
 export interface SweepOutcome {
   released: number;
   releaseNotices: number;
+  noShow: number;
   offersExpired: number;
   offersMade: number;
   dispatched: number;
@@ -378,6 +401,38 @@ export function serviceStore(): ConfirmReleaseStore {
       });
       if (error) throw error;
       return { released: Boolean((data as any)?.released) };
+    },
+    async listNoShowCandidates(nowIso, limit) {
+      const { data, error } = await s
+        .from("bookings")
+        .select(`${BOOKING_SELECT}, service:services(duration_minutes)`)
+        .eq("status", "confirmed")
+        .order("scheduled_at", { ascending: true })
+        .limit(limit);
+      if (error) throw error;
+      const nowMs = new Date(nowIso).getTime();
+      return (
+        (data ?? []) as unknown as Array<
+          SweepBookingRow & { service?: { duration_minutes?: number | null } | null }
+        >
+      )
+        .map((row) => ({
+          ...row,
+          service_duration_minutes: row.service?.duration_minutes ?? null,
+        }))
+        .filter((row) => {
+          const endMs =
+            new Date(row.scheduled_at).getTime() +
+            (row.service_duration_minutes ?? 30) * 60_000;
+          return nowMs >= endMs + NO_SHOW_GRACE_MINUTES * 60_000;
+        });
+    },
+    async markNoShow(bookingId) {
+      const { data, error } = await (s as any).rpc("mark_booking_no_show_system", {
+        _booking_id: bookingId,
+      });
+      if (error) throw error;
+      return { marked: Boolean((data as any)?.marked) };
     },
     async listStaleOffers(nowIso, limit) {
       const { data, error } = await s
@@ -822,6 +877,7 @@ function localTime(scheduledAt: string, timezone: string | null): string {
  * inside the 60-minute confirm grace floor. Reminder waves are planned
  * best-effort either way, so a pending booking still gets its confirm
  * wave if the confirm did not land.
+ * A confirm failure leaves a pending booking whose confirm wave still applies.
  */
 async function confirmAdmittedBooking(
   store: ConfirmReleaseStore,
@@ -867,6 +923,7 @@ export async function runConfirmReleaseSweep(
   const outcome: SweepOutcome = {
     released: 0,
     releaseNotices: 0,
+    noShow: 0,
     offersExpired: 0,
     offersMade: 0,
     dispatched: 0,
@@ -1383,6 +1440,20 @@ export async function runConfirmReleaseSweep(
     outcome.errors.push(`dispatch: ${e instanceof Error ? e.message : String(e)}`);
   }
 
+  // 8. Mark confirmed bookings whose time has passed (plus grace) as
+  // no-show. Runs last: it only touches confirmed bookings, so it cannot
+  // interact with the release/offer steps above. (Lifecycle Finding 9;
+  // numbered 8 here because the waitlist rewrite owns steps 2–7.)
+  const noShowCandidates = await store.listNoShowCandidates(nowIso, 500);
+  for (const b of noShowCandidates) {
+    try {
+      const result = await store.markNoShow(b.id);
+      if (result.marked) outcome.noShow += 1;
+    } catch (e) {
+      outcome.errors.push(`no-show ${b.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   return outcome;
 }
 
@@ -1523,7 +1594,16 @@ export async function acceptWaitlistOffer(
       /* entry stays notified; the repair paths above cover it */
     }
   }
-  await confirmAdmittedBooking(store, created.id);
+  const acceptConfirmed = await confirmAdmittedBooking(store, created.id);
+  if (!acceptConfirmed) {
+    // Observability only (Finding 16): the fallback is unchanged — the
+    // booking stays pending under its normal confirm wave. Log the
+    // failure so a broken accept-confirm is visible instead of silent.
+    console.error("[2.2] waitlist accept post-admission confirm failed", {
+      entryId: entry.id,
+      bookingId: created.id,
+    });
+  }
   // The slot is filled. Best-effort: the accept already succeeded, so a
   // bookkeeping failure here must not fail it — the sweep reclaim above
   // marks the slot `filled` from the `booked` entry on its next pass.

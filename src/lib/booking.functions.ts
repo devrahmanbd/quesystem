@@ -636,7 +636,13 @@ export const confirmBookingByToken = createServerFn({ method: "POST" })
     return { ok: true, alreadyConfirmed: result?.already_confirmed ?? false };
   });
 
-/** Reschedule a booking using its management token. Re-validates capacity + notice. */
+/**
+ * Reschedule a booking using its management token. The RPC re-validates
+ * capacity + notice + window, staff availability through the authoritative
+ * evaluator, daily/weekly caps, and plan quota (Finding 14), recomputes
+ * the confirm deadline from the new time, demotes a confirmed booking to
+ * pending, and writes a customer_token lifecycle event (Finding 12).
+ */
 export const rescheduleByToken = createServerFn({ method: "POST" })
   .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
@@ -684,5 +690,10 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
         console.error("[2.2] replanReminderWaves failed for booking", result.booking_id, e);
       }
     }
-    return { ok: true, confirm_deadline: result?.confirm_deadline ?? null };
+    return {
+      ok: true,
+      scheduledAt: (result as any)?.scheduled_at ?? new Date(newStart).toISOString(),
+      confirmDeadline: (result as any)?.confirm_deadline ?? null,
+      confirm_deadline: result?.confirm_deadline ?? null,
+    };
   });
