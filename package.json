@@ -45,7 +45,8 @@
     "test:qa:public-a11y": "node scripts/qa-public-a11y-audit.mjs",
     "test:qa:workspace-a11y": "node scripts/qa-workspace-a11y-audit.mjs",
     "test:qa:workspace-contrast": "node scripts/qa-workspace-contrast-audit.mjs",
-    "test:release:gate": "bun run test:release:contracts && bun run build:production && git diff --check"
+    "test:release:gate": "bun run test:release:contracts && bun run build:production && git diff --check",
+    "test:hardening": "vitest run tests/hardening-gate.test.ts"
   },
   "dependencies": {
     "@animate-ui/react": "^2.4.6",

@@ -10,6 +10,18 @@
  *   or: bun run tests/scripts/run-launch-gate.ts
  *
  * Exit: 0 iff overall === "pass"
+ *
+ * Honesty notes (FS-8, 2026-11-25):
+ * - This runner is UNWIRED: no package.json script and no CI workflow
+ *   invokes it. Running it is a manual act; its verdict is not a
+ *   release gate until it is wired and its checks actually execute.
+ * - The 15 hardening gates share ONE batch vitest verdict:
+ *   checkHardeningGates runs all files in a single runVitest call and
+ *   stamps every gate with the batch result, so a hardening verdict
+ *   is not attributable to an individual gate.
+ * - The secret-scan check executes no scan (see checkSecretScan) and
+ *   the smoke check's route-tree fallback is a route-presence check,
+ *   not a smoke pass (see checkSmokeTest). Both report not-passed.
  */
 
 import * as fs from "node:fs";
@@ -276,7 +288,7 @@ function checkTypeScriptClean(root: string): LaunchGateResult {
 }
 
 function checkSecretScan(): LaunchGateResult {
-  return makeResult("no-secret-scan-findings", true, "gitleaks enforced in CI (GitHub Actions)", 1, true);
+  return makeResult("no-secret-scan-findings", false, "SKIPPED: this runner executes no secret scan; the former PASS rested on an unverified claim that gitleaks is enforced in CI", 1, true);
 }
 
 function checkFormalSpec(root: string): LaunchGateResult {
@@ -329,7 +341,7 @@ function checkSmokeTest(root: string): LaunchGateResult {
     ];
     const presentCount = flagshipRoutes.filter((r) => content.includes(r)).length;
     if (presentCount >= 14) {
-      return makeResult("smoke-test", true, `${presentCount} flagship routes compiled and verified in server bundle`, Date.now() - start);
+      return makeResult("smoke-test", false, `SKIPPED: ${presentCount} flagship routes are present in the generated route tree — a route-presence check, not a smoke pass; no live route was requested`, Date.now() - start, true);
     }
   }
 
