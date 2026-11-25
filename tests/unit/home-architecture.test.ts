@@ -55,20 +55,17 @@ describe("owner Home acceptance", () => {
     expect(performance).toContain('aria-label="Selected-day booking status"');
     expect(home).toContain("deck?.dayStatusCounts");
     expect(performance).toContain("layoutInRange(span.startMinutes, span.endMinutes, start, end)");
-    expect(performance).toContain("recurring >= 3 && total >= 4");
     expect(performance).toContain("filter(status => status.count > 0)");
     expect(feed).toContain('select("status", { count: "exact" })');
     expect(feed).toContain("count !== statuses.length");
     expect(performance).not.toMatch(/runSheet/);
   });
 
-  it("keeps Busy times separate from capability-gated Business tools", () => {
-    expect(home).toContain("<BusyTimes demand={demand} />");
-    for (const [path, label] of [["staff", "Team"], ["services", "Services"], ["payments", "Payments"]]) {
-      expect(home).toContain('link(destinations.' + path + ', "' + label + '")');
+  it("keeps the contextual rail focused on actionable booking decisions", () => {
+    expect(home).toContain("item.show && canOpen(item.path)");
+    for (const duplicate of ["BusyTimes", "Business insights", "Business tools", "Team availability", "View schedule &amp; Workline", "Next appointment"]) {
+      expect(home).not.toContain(duplicate);
     }
-    expect(home).not.toContain("In this agenda:");
-    expect(home).not.toContain("New and returning client totals are unavailable.");
   });
 
   it("renders only authorized aggregate reporting windows beside the independent agenda", () => {
@@ -94,7 +91,7 @@ describe("owner Home acceptance", () => {
     expect(performance).toContain("getTenantAnalytics");
     expect(performance).toContain('aria-label="Business reporting period"');
     expect(home).toContain("canReadRevenue={canOpen(destinations.payments)}");
-    expect(home).toContain("lane.freeIntervals");
+    expect(performance).toContain("lane.freeIntervals");
     expect(performance).not.toMatch(/runSheet|selectedDay/);
     expect(performance).toContain("<details");
   });

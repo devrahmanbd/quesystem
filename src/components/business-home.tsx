@@ -1,4 +1,3 @@
-import { minutesToClock } from "@/lib/today-schedule";
 import { getTodaySchedule, TODAY_SCHEDULE_QUERY_KEY } from "@/lib/today-schedule.functions";
 import { useState } from "react";
 import { AppointmentDetailDrawer, DateNav, scheduleBlockToBookingRow } from "@/components/decision-deck";
@@ -12,7 +11,7 @@ import {
   isCapabilityRequirementDiscoverable,
   routePolicyForPath,
 } from "@/lib/capability-registry";
-import { AgendaInsights, BusyTimes, OwnerPerformance } from "@/components/owner-performance";
+import { AgendaInsights, OwnerPerformance } from "@/components/owner-performance";
 import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
 import { DECISION_QUERY_KEY, formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
 import "./business-home.css";
@@ -22,12 +21,6 @@ const destinations = {
   bookings: "/dashboard/bookings",
   recovery: "/dashboard/recovery",
   analytics: "/dashboard/analytics",
-  customers: "/dashboard/customers",
-  inbox: "/dashboard/inbox",
-  staff: "/dashboard/staff",
-  services: "/dashboard/services",
-  content: "/dashboard/content",
-  integrations: "/dashboard/integrations/status",
   payments: "/dashboard/payments",
 } as const;
 
@@ -64,7 +57,6 @@ export function BusinessHome() {
   const feed = canViewSchedule && !schedule.isError && schedule.data && !schedule.data.partial &&
     schedule.data.viewedDay === viewedDay && schedule.data.companyTimezone === deck?.companyTimezone &&
     schedule.data.isToday === deck?.isToday ? schedule.data : null;
-  const upcoming = feed?.nextUpcoming;
   const available = deck && !day.isError && !deck.primaryFailed;
   const rows = deck && !deck.sheetFailed ? deck.runSheet.slice(0, 5) : [];
   const pending = available ? deck.awaitingCount : 0;
@@ -75,8 +67,7 @@ export function BusinessHome() {
     { show: Boolean(deck?.hasConflict), title: "Overlapping bookings", detail: "Review confirmed appointments assigned to the same staff member.", path: destinations.bookings, action: "Review bookings" },
     { show: pending > 0, title: `${pending} awaiting confirmation`, detail: "Review pending appointments before their scheduled time.", path: destinations.bookings, action: "Review bookings" },
     { show: released > 0, title: `${released} released ${released === 1 ? "slot" : "slots"}`, detail: "Check availability before offering a released time.", path: destinations.recovery, action: "Open recovery" },
-    { show: Boolean(deck?.waitingCount), title: `${deck?.waitingCount} on the waitlist`, detail: "Review recovery opportunities for this day.", path: destinations.recovery, action: "Open recovery" },
-  ].filter(item => item.show);
+  ].filter(item => item.show && canOpen(item.path));
 
   return (
     <div className="business-home">
@@ -103,13 +94,7 @@ export function BusinessHome() {
             )}
           </div>
           <OwnerPerformance canReadWebsite={canOpen(destinations.analytics)} canOpenBookings={canOpen(destinations.bookings)}
-            canReadRevenue={canOpen(destinations.payments)}
-            insights={demand => (
-              <section className="home-insights" aria-label="Business insights">
-                <h2>Business insights</h2>
-                <BusyTimes demand={demand} />
-              </section>
-            )}>
+            canReadRevenue={canOpen(destinations.payments)}>
             <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
               <summary id="home-activity" className="home-agenda-heading">Agenda
                 {available && deck.appointmentsCount > 0 && (
@@ -162,28 +147,11 @@ export function BusinessHome() {
         <aside className="home-context-rail" aria-label="Your day at a glance">
           <div className="home-context-inner">
             <h2 className="home-context-title">Your day at a glance</h2>
-            <section className="home-next-appointment home-chart-empty">
-              <h3>Next appointment</h3>
-              {upcoming && feed ? (
-                <>
-                  <p><time dateTime={upcoming.scheduledAt}>
-                    {formatCompanyWhen(upcoming.scheduledAt, feed.companyTimezone).day} · {formatCompanyWhen(upcoming.scheduledAt, feed.companyTimezone).time}
-                  </time></p>
-                  <p>{[upcoming.serviceName, upcoming.staffDisplayName].filter(Boolean).join(" · ")}</p>
-                  <span className="home-appointment-state" data-state={upcoming.status}>
-                    {upcoming.status === "confirmed" ? "Confirmed" : "Needs confirmation"}
-                  </span>
-                </>
-              ) : (
-                <p>{schedule.isPending && canOpen(destinations.calendar) ? "Checking the schedule…" : feed ? "No upcoming appointments." : "Upcoming appointment information is unavailable."}</p>
-              )}
-              {link(destinations.calendar, "Open calendar")}
-            </section>
           <section className="home-panel home-panel--decisions" data-attention={available && attention.length > 0 ? "needed" : undefined} aria-labelledby="home-decisions">
             <header className="home-section-heading">
               <h3 id="home-decisions">Needs your attention</h3>
             </header>
-            {day.isPending && <p className="home-panel-body" role="status">Checking today’s bookings…</p>}
+            {day.isPending && <p className="home-panel-body" role="status">Checking bookings for this day…</p>}
             {!day.isPending && !available && (
               <div className="home-panel-body" role="status">
                 <p>Booking decisions are temporarily unavailable.</p>
@@ -192,7 +160,6 @@ export function BusinessHome() {
             )}
             {available && (
               <>
-                {deck.partial && <p className="home-panel-body" role="status">Some booking information is unavailable.</p>}
                 {attention.length ? (
                   <ul className="home-decision-list">
                     {attention.map(item => (
@@ -202,58 +169,14 @@ export function BusinessHome() {
                       </li>
                     ))}
                   </ul>
-                ) : !deck.partial && (
+                ) : (
                   <div className="home-clear">
                     <span className="home-clear-mark" aria-hidden="true"><Check size={18} /></span>
-                    <p>No booking decisions need attention for this day.</p>
+                    <p>{deck.partial ? "No attention items found in the bookings checked." : "No booking decisions need attention for this day."}</p>
                   </div>
                 )}
               </>
             )}
-            <footer className="home-panel-footer">
-              <Link className="home-action" to="/dashboard" search={{ view: "schedule", day: selectedDay ?? undefined }}>View schedule &amp; Workline</Link>
-              {link(destinations.bookings, "All bookings")}
-            </footer>
-          </section>
-
-          {canOpen(destinations.calendar) && (
-            <section className="home-workspace-panel" aria-label="Team availability">
-              <h3>Team availability</h3>
-              {schedule.isPending ? <p role="status">Checking availability…</p> : !feed || feed.capacityPartial ? (
-                <p>Availability is unavailable for this day.</p>
-              ) : feed.lanes.length === 0 ? <p>No staff lanes for this day.</p> : (
-                <ul className="home-decision-list">
-                  {feed.lanes.slice(0, 4).map(lane => (
-                    <li key={lane.staffId}>
-                      <strong>{lane.staffDisplayName}</strong>
-                      <p>{lane.capacityState === "past-day" ? "Bookable times unavailable for past dates" : lane.capacityState === "partial" ? "Availability unavailable" :
-                        lane.closedByOverride ? "Off duty" : lane.capacityState === "none-configured" ? "Hours not configured" :
-                        lane.freeIntervals.length > 0
-                          ? lane.freeIntervals.map(({ startMinutes, endMinutes }) => [startMinutes, endMinutes].map(minutesToClock).join("–")).join(", ")
-                          : "No open booking time"}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {feed && !feed.capacityPartial && feed.lanes.length > 4 && <p>Showing 4 of {feed.lanes.length} staff lanes.</p>}
-              <Link className="home-action" to="/dashboard" search={{ view: "schedule", day: selectedDay ?? undefined }}>View team schedule</Link>
-            </section>
-          )}
-          <section className="home-workspace-panel" aria-label="Business tools">
-            <header className="home-panel-header">
-              <h3>Business tools</h3>
-            </header>
-            <div className="home-workspace-list">
-              {(canOpen(destinations.staff) || canOpen(destinations.services) || canOpen(destinations.payments)) && (
-                <div><h3>Business operations</h3><div>{link(destinations.staff, "Team")}{link(destinations.services, "Services")}{link(destinations.payments, "Payments")}</div></div>
-              )}
-              {(canOpen(destinations.customers) || canOpen(destinations.inbox)) && (
-                <div><h3>Customers &amp; enquiries</h3><div>{link(destinations.customers, "Customers")}{link(destinations.inbox, "Form submissions")}</div></div>
-              )}
-              {(canOpen(destinations.content) || canOpen(destinations.integrations)) && (
-                <div><h3>Website &amp; business settings</h3><div>{link(destinations.content, "Content")}{link(destinations.integrations, "Integrations")}</div></div>
-              )}
-            </div>
           </section>
           </div>
         </aside>
