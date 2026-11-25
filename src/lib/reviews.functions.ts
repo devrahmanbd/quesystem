@@ -6,6 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCompanyAccess, requireCompanyOwner } from "./company-access";
 import { mergeCustomerBookingRows } from "./customer.functions";
+import { resolveVerifiedEmail } from "./verified-email";
 
 function publicClient() {
   return createPublicClient();
@@ -60,14 +61,17 @@ type ReviewableBookingRow = {
 // --- AUTHENTICATED: list reviewable bookings (confirmed/completed, not yet reviewed) ---
 // G4: mirrors the listMyCustomerBookings identity pattern — the caller's
 // own customer_accounts rows first, and the email branch only when the
-// JWT email is verified. An unverified email matches nothing, so a
-// fresh sign-up cannot see (or review) someone else's bookings.
+// caller's email is verified (resolved from the user record — the JWT
+// never carries a verified-email claim). An unverified email matches
+// nothing, so a fresh sign-up cannot see (or review) someone else's
+// bookings.
 export const listMyReviewableBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const claims = context.claims as { email?: string; email_verified?: boolean } | null;
-    const email = claims?.email;
-    const emailVerified = claims?.email_verified === true;
+    const claims = context.claims as { email?: string } | null;
+    // Verified email comes from the user record, not the JWT (the JWT
+    // never carries a verified-email claim).
+    const { email, emailVerified } = await resolveVerifiedEmail(context.supabase, claims?.email);
     const { data: accts } = await context.supabase
       .from("customer_accounts")
       .select("id")

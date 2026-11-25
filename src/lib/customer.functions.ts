@@ -3,6 +3,7 @@ import { getRequestIP, getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCompanyOwner, resolveCallerCompanyId } from "./company-access";
+import { resolveVerifiedEmail } from "./verified-email";
 
 /**
  * Merge booking rows fetched by two identity lookups (account ids +
@@ -29,16 +30,20 @@ export function mergeCustomerBookingRows<T extends { id: string; scheduled_at?: 
   return typeof opts?.limit === "number" ? merged.slice(0, opts.limit) : merged;
 }
 
-// One row of the listMyCustomerBookings select, as the account page
-// reads it (duration_minutes + notes are rendered there). The cast
-// below is needed because the generated Database types carry no
-// `duration_minutes` on the bookings Row, so the select types as
-// SelectQueryError — the select string itself is pre-existing and
-// unchanged, and the runtime rows are untouched by the cast.
-type MyCustomerBookingRow = {
+// The listMyCustomerBookings select. `duration_minutes` is NOT a
+// bookings column — it lives on the joined service. Selecting it
+// top-level made the whole query fail live (`column
+// bookings.duration_minutes does not exist`). The account page renders
+// `row.duration_minutes`, so the handler flattens the service duration
+// onto each returned row (flattenMyCustomerBookingRow, below) instead
+// of selecting a column that does not exist.
+export const MY_CUSTOMER_BOOKINGS_SELECT =
+  "id, scheduled_at, status, notes, customer_name, customer_email, company:companies(name, slug), service:services(name, duration_minutes), staff:staff_members(display_name)";
+
+// Raw row of the select above, as PostgREST returns it.
+type MyCustomerBookingSelectRow = {
   id: string;
   scheduled_at: string;
-  duration_minutes: number | null;
   status: string;
   notes: string | null;
   customer_name: string | null;
@@ -48,16 +53,27 @@ type MyCustomerBookingRow = {
   staff: { display_name: string | null } | null;
 };
 
+// One row as the account page reads it: the select row plus the service
+// duration flattened to the top level.
+export type MyCustomerBookingRow = MyCustomerBookingSelectRow & {
+  duration_minutes: number | null;
+};
+
+/** Flatten the joined service duration onto a booking row for the account page. */
+export function flattenMyCustomerBookingRow(row: MyCustomerBookingSelectRow): MyCustomerBookingRow {
+  return { ...row, duration_minutes: row.service?.duration_minutes ?? null };
+}
+
 // Customer-facing: list bookings the authenticated user owns via
 // customer_account_id (preferred) with a fallback to verified-email match.
 export const listMyCustomerBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const claims = context.claims as { email?: string; email_verified?: boolean } | null;
-    const email = claims?.email;
-    const emailVerified = claims?.email_verified === true;
-    const select =
-      "id, scheduled_at, duration_minutes, status, notes, customer_name, customer_email, company:companies(name, slug), service:services(name, duration_minutes), staff:staff_members(display_name)";
+    const claims = context.claims as { email?: string } | null;
+    // Verified email comes from the user record, not the JWT (the JWT
+    // never carries a verified-email claim).
+    const { email, emailVerified } = await resolveVerifiedEmail(context.supabase, claims?.email);
+    const select = MY_CUSTOMER_BOOKINGS_SELECT;
 
     // accounts the user owns
     const { data: accts } = await context.supabase
@@ -95,9 +111,9 @@ export const listMyCustomerBookings = createServerFn({ method: "GET" })
       if (result.error) throw result.error;
     }
     return mergeCustomerBookingRows(
-      results.flatMap((result) => result.data ?? []) as unknown as MyCustomerBookingRow[],
+      results.flatMap((result) => result.data ?? []) as unknown as MyCustomerBookingSelectRow[],
       { limit: 200 },
-    );
+    ).map(flattenMyCustomerBookingRow);
   });
 
 // Bind the signed-in user to a tenant as a customer.
@@ -115,8 +131,9 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ slug: z.string().min(1).max(80) }).parse(d))
   .handler(async ({ data, context }) => {
-    const claims = context.claims as { email?: string; email_verified?: boolean } | null;
-    const email = claims?.email;
+    const claims = context.claims as { email?: string } | null;
+    // Verified email comes from the user record, not the JWT.
+    const { email, emailVerified } = await resolveVerifiedEmail(context.supabase, claims?.email);
     if (!email) throw new Error("Email required");
 
     // Rate limit: 10 binds / hour per (user, ip)
@@ -175,7 +192,7 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
     // silently (no error check). The verified-email guard and the
     // company/email/unlinked scoping are unchanged, and a backfill
     // failure now throws instead of leaving the account half-linked.
-    if (claims?.email_verified) {
+    if (emailVerified) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { error: backfillError } = await supabaseAdmin
         .from("bookings")
@@ -339,9 +356,9 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
 export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const claims = context.claims as { email?: string; email_verified?: boolean } | null;
-    const email = claims?.email;
-    const emailVerified = claims?.email_verified === true;
+    const claims = context.claims as { email?: string } | null;
+    // Verified email comes from the user record, not the JWT.
+    const { email, emailVerified } = await resolveVerifiedEmail(context.supabase, claims?.email);
     const { data: accounts, error: accountsError } = await context.supabase
       .from("customer_accounts")
       .select("id")
