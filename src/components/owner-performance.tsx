@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getTenantAnalytics } from "@/lib/analytics.functions";
 
-import { minutesToClock } from "@/lib/today-schedule";
+import { layoutInRange, minutesToClock, type ScheduleFeed, type ScheduleTimeWindow } from "@/lib/today-schedule";
 import { useRoles } from "@/hooks/use-roles";
 import { getHomeReporting, type BookingWindowBucket, type BookingDemand, type StatusBreakdown } from "@/lib/reporting.functions";
 
@@ -64,11 +64,13 @@ export function OwnerPerformance({
   canOpenBookings,
   canReadRevenue,
   children,
+  insights,
 }: {
   canReadWebsite: boolean;
   canOpenBookings: boolean;
   canReadRevenue: boolean;
-  children: (demand: BookingDemand | null) => ReactNode;
+  children: ReactNode;
+  insights: (demand: BookingDemand | null) => ReactNode;
 }) {
   const { isOwner, loading, error } = useRoles();
   const canReadReporting = isOwner && !loading && !error;
@@ -147,7 +149,7 @@ export function OwnerPerformance({
           )}
         </div>
       </section>}
-      {children(report?.bookingDemand ?? null)}
+      {children}
       {canReadWebsite && (
         <details className="home-disclosure">
           <summary>Website activity</summary>
@@ -180,6 +182,7 @@ export function OwnerPerformance({
           </div>
         </details>
       )}
+      {insights(report?.bookingDemand ?? null)}
     </>
   );
 }
@@ -194,73 +197,132 @@ const agendaStatuses = {
   no_show: "No-show",
 } as const;
 
-export function AgendaInsights({ demand, counts }: {
-  demand: BookingDemand | null;
-  counts?: StatusBreakdown | null;
-}) {
-  const [cell, setCell] = useState<string | null>(null);
-  const high = Math.max(0, ...demand?.weekdays.flatMap(row => row.totals.map(total => total / row.sampleDays)) ?? []);
-  const statuses = (Object.keys(agendaStatuses) as (keyof StatusBreakdown)[])
-    .map(key => ({ key, label: agendaStatuses[key], count: counts?.[key] ?? 0 }));
-  const total = statuses.reduce((sum, status) => sum + status.count, 0);
-  let offset = 0;
+export function BusyTimes({ demand }: { demand: BookingDemand | null }) {
+  if (!demand) return null;
+  const patterns = demand.weekdays.flatMap(row => row.totals.flatMap((total, index) => {
+    const recurring = row.bookingDays?.[index] ?? 0;
+    return row.sampleDays >= 4 && recurring >= 3 && total >= 4
+      ? [{ weekday: weekdays[row.weekday], window: demand.windows[index], total, recurring, sample: row.sampleDays }]
+      : [];
+  })).sort((a, b) => b.total - a.total).slice(0, 3);
+  if (!patterns.length) return null;
 
   return (
-    <div className="home-content-insights">
-      <figure className="home-chart-empty" aria-label="Historical booking demand">
-        <figcaption>Historical booking demand</figcaption>
-        {!demand ? <p>Complete demand history and configured operating hours are required.</p> : (
-          <>
-            <p><small>{demand.startDate} to {demand.endDate} · average appointments per matching weekday, including cancellations.</small></p>
-            <table className="home-demand-table">
-              <thead><tr><td /><>{demand.windows.map(window => (
-                <th key={window.start} scope="col">{minutesToClock(window.start)}<br />–{minutesToClock(window.end)}</th>
-              ))}</></tr></thead>
-              <tbody>{demand.weekdays.map(row => (
-                <tr key={row.weekday}>
-                  <th scope="row">{weekdays[row.weekday]}</th>
-                  {row.totals.map((count, index) => {
-                    const window = demand.windows[index];
-                    const avg = count / row.sampleDays;
-                    const label = `${weekdays[row.weekday]} ${minutesToClock(window.start)}–${minutesToClock(window.end)}: ${avg.toFixed(2)} average, ${count} appointments across ${row.sampleDays} days`;
-                    return <td key={window.start}><button type="button" aria-label={label} title={label}
-                      style={{ background: `color-mix(in srgb, var(--home-accent) ${high ? 55 * avg / high : 0}%, transparent)` }}
-                      onFocus={() => setCell(label)} onPointerEnter={() => setCell(label)} onClick={() => setCell(label)}>
-                      {avg.toFixed(2)}
-                    </button></td>;
-                  })}
-                </tr>
-              ))}</tbody>
-            </table>
-            <p role="status"><small>{cell ?? "Select a cell to see the appointment total and sample size."}</small></p>
-            {demand.outsideHours > 0 && <p><small>{demand.outsideHours} appointments outside the displayed operating hours.</small></p>}
-          </>
-        )}
+    <details className="home-disclosure">
+      <summary>Busy times</summary>
+      <div className="home-performance-detail">
+        <p>Recurring demand in the last four complete weeks, including cancellations.</p>
+        <ul className="home-decision-list">
+          {patterns.map(({weekday, window, total, recurring, sample}) => (
+            <li key={`${weekday}-${window.start}`}>
+              <strong>{weekday} · {minutesToClock(window.start)}–{minutesToClock(window.end)}</strong>
+              <p>{total} appointments across {recurring} of {sample} matching days</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
+function ScheduleTimeline({ schedule }: { schedule: ScheduleFeed }) {
+  const lanes = schedule.lanes;
+  const spans = lanes.flatMap(lane => [...lane.workingWindows, ...lane.blocks.map(block => block.durationMinutes === null ? { ...block, endMinutes: block.startMinutes } : block), ...lane.timeOffSpans, ...lane.freeIntervals]);
+  const start = Math.min(schedule.rangeStartMinutes, ...spans.map(span => span.startMinutes));
+  const end = Math.max(schedule.rangeEndMinutes, ...spans.map(span => span.endMinutes));
+  const position = (span: ScheduleTimeWindow) => {
+    const { topPct, heightPct } = layoutInRange(span.startMinutes, span.endMinutes, start, end);
+    return { insetInlineStart: `${topPct}%`, inlineSize: `${heightPct}%` };
+  };
+  const rangeLabel = (span: ScheduleTimeWindow) => `${minutesToClock(span.startMinutes)}–${minutesToClock(span.endMinutes)}`;
+  const types = [
+    ["Working hours", "workingWindows"],
+    ["Available", "freeIntervals"],
+    ["Time off", "timeOffSpans"],
+  ] as const;
+  const hasPending = lanes.some(lane => lane.blocks.some(block => block.status === "pending"));
+  return (
+    <>
+      <div className="home-timeline-axis">
+        <span>Company time</span>
+        <div>{[start, Math.round((start + end) / 2), end].map(minute => <time key={minute}>{minutesToClock(minute)}</time>)}</div>
+      </div>
+      <ul className="home-timeline-lanes">
+        {lanes.map(lane => {
+          const ends: number[] = [];
+          const blocks = [...lane.blocks].filter(block => !block.isReleased).sort((a,b) => a.startMinutes - b.startMinutes)
+            .map(block => {
+              const open = ends.findIndex(endMinute => endMinute <= block.startMinutes);
+              const track = open < 0 ? ends.length : open;
+              ends[track] = block.durationMinutes === null ? block.startMinutes : block.endMinutes;
+              return { block, track };
+            });
+          return (
+            <li key={lane.staffId}>
+              <span>{lane.staffDisplayName}</span>
+              <div className="home-timeline-track" style={{ minBlockSize: `${Math.max(1, ends.length) * 18 + 12}px` }}>
+                {types.flatMap(([label, key]) => lane[key].map((span, index) => (
+                  <span key={`${key}-${index}`} data-kind={key} style={position(span)}
+                    role="img" aria-label={`${label} ${rangeLabel(span)}`} title={`${label} ${rangeLabel(span)}`} />
+                )))}
+                {blocks.map(({block, track}) => {
+                  const label = `${block.serviceName ?? "Appointment"} · ${block.durationMinutes === null
+                    ? `${minutesToClock(block.startMinutes)} · duration unavailable`
+                    : rangeLabel(block)}`;
+                  const span = block.durationMinutes === null ? { ...block, endMinutes: block.startMinutes } : block;
+                  return <span key={block.id} data-kind="appointment" data-status={block.status} role="img"
+                    aria-label={label} title={label}
+                    style={{ ...position(span), insetBlockStart: `${track * 18 + 6}px` }} />;
+                })}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <ul className="home-timeline-legend">
+        {[...types, ["Appointment", "appointment"]].map(([label, key]) => (
+          <li key={key}><i data-kind={key} />{label}</li>
+        ))}
+        {hasPending && <li><i data-kind="appointment" data-status="pending" />Pending</li>}
+      </ul>
+      {schedule.isPastDay && <p><small>Bookable intervals are unavailable for past dates.</small></p>}
+    </>
+  );
+}
+
+export function AgendaInsights({ schedule, loading, counts }: {
+  schedule: ScheduleFeed | null;
+  loading: boolean;
+  counts?: StatusBreakdown | null;
+}) {
+  const statuses = (Object.keys(agendaStatuses) as (keyof StatusBreakdown)[])
+    .map(key => ({ key, label: agendaStatuses[key], count: counts?.[key] ?? 0 }))
+    .filter(status => status.count > 0);
+  const total = statuses.reduce((sum, status) => sum + status.count, 0);
+  const percent = (value: number) => new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(value / total);
+  return (
+    <div className="home-agenda-insights">
+      <figure aria-label="Staff schedule timeline">
+        <figcaption>Staff schedule</figcaption>
+        {loading ? <p role="status">Loading the staff schedule…</p> : !schedule ? (
+          <p>The staff schedule is unavailable for this day.</p>
+        ) : schedule.lanes.length === 0 ? <p>No staff lanes for this day.</p> : <ScheduleTimeline schedule={schedule} />}
       </figure>
-      <figure className="home-chart-empty" aria-label="Selected-day booking status">
-        <figcaption>Selected-day booking status</figcaption>
+      <figure className="home-status-visual" aria-label="Selected-day booking status">
+        <figcaption>Booking status {total > 0 && <small>{total} total</small>}</figcaption>
         {!counts ? <p>Complete status counts are unavailable for this day.</p> : !total ? (
           <p>No appointments on this day.</p>
         ) : (
-          <div className="home-status-visual">
-            <div className="home-status-ring">
-              <svg className="home-status-donut" viewBox="0 0 96 96" aria-hidden="true">
-                {statuses.map(status => {
-                  const share = status.count / total * 100;
-                  const start = offset;
-                  offset += share;
-                  return share ? <circle key={status.key} cx="48" cy="48" r="38" pathLength="100"
-                    data-tone={status.key} strokeDasharray={`${share} 100`} strokeDashoffset={-start} /> : null;
-                })}
-              </svg>
-              <strong>{total}</strong>
+          <>
+            <div className="home-status-stack" aria-hidden="true">
+              {statuses.map(status => <span key={status.key} data-tone={status.key} style={{ flexGrow: status.count }} />)}
             </div>
             <ul className="home-status-legend">
               {statuses.map(status => <li key={status.key} data-tone={status.key}>
-                {status.label} <strong>{status.count}</strong> · {new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(status.count / total)}
+                {status.label} <strong>{status.count}</strong> · {percent(status.count)}
               </li>)}
             </ul>
-          </div>
+          </>
         )}
       </figure>
     </div>

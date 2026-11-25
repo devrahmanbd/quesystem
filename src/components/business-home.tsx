@@ -12,7 +12,7 @@ import {
   isCapabilityRequirementDiscoverable,
   routePolicyForPath,
 } from "@/lib/capability-registry";
-import { AgendaInsights, OwnerPerformance } from "@/components/owner-performance";
+import { AgendaInsights, BusyTimes, OwnerPerformance } from "@/components/owner-performance";
 import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
 import { DECISION_QUERY_KEY, formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
 import "./business-home.css";
@@ -112,15 +112,31 @@ export function BusinessHome() {
             )}
           </div>
           <OwnerPerformance canReadWebsite={canOpen(destinations.analytics)} canOpenBookings={canOpen(destinations.bookings)}
-            canReadRevenue={canOpen(destinations.payments)}>
-            {demand => <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
+            canReadRevenue={canOpen(destinations.payments)}
+            insights={demand => insights.length > 0 && (
+            <section className="home-insights" aria-label="Business insights">
+              <h2>Business insights</h2>
+              <BusyTimes demand={demand} />
+              {insights.map(insight => (
+                <details key={insight.label} className="home-disclosure">
+                  <summary>{insight.label}</summary>
+                  <div className="home-performance-detail">
+                    <p>{insight.detail}</p>
+                    {insight.note && <p>{insight.note}</p>}
+                    {link(insight.path, insight.action)}
+                  </div>
+                </details>
+              ))}
+            </section>
+          )}>
+            <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
               <summary id="home-activity" className="home-agenda-heading">Agenda
                 {available && !deck.partial && deck.appointmentsCount > 0 && (
                   <span className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</span>
                 )}
               </summary>
               <div className="home-panel-body home-activity-body">
-                <AgendaInsights demand={demand} counts={day.isError ? null : deck?.dayStatusCounts} />
+                <AgendaInsights schedule={feed ?? null} loading={schedule.isPending && canOpen(destinations.calendar)} counts={day.isError ? null : deck?.dayStatusCounts} />
                 {day.isPending && <p role="status">Loading appointments…</p>}
                 {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
                 {deck && !deck.sheetFailed && !day.isError && (
@@ -156,23 +172,9 @@ export function BusinessHome() {
                 )}
               </div>
 
-            </details>}
+            </details>
           </OwnerPerformance>
-          {insights.length > 0 && (
-            <section className="home-insights" aria-label="Business insights">
-              <h2>Business insights</h2>
-              {insights.map(insight => (
-                <details key={insight.label} className="home-disclosure">
-                  <summary>{insight.label}</summary>
-                  <div className="home-performance-detail">
-                    <p>{insight.detail}</p>
-                    {insight.note && <p>{insight.note}</p>}
-                    {link(insight.path, insight.action)}
-                  </div>
-                </details>
-              ))}
-            </section>
-          )}
+
         </div>
         <aside className="home-context-rail" aria-label="Your day at a glance">
           <div className="home-context-inner">

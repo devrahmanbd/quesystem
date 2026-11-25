@@ -631,7 +631,7 @@ describe("booking demand from complete company-local days", () => {
       { start: 780, end: 900 }, { start: 900, end: 1020 },
     ]);
     expect(demand?.weekdays.map(row => row.sampleDays)).toEqual([4, 4, 4, 4, 4, 4, 4]);
-    expect(demand?.weekdays[0]).toEqual({ weekday: 1, sampleDays: 4, totals: [2, 1, 0, 0] });
+    expect(demand?.weekdays[0]).toEqual({ weekday: 1, sampleDays: 4, totals: [2, 1, 0, 0], bookingDays: [2, 1, 0, 0] });
     expect(demand?.outsideHours).toBe(1);
     expect(buildBookingDemand([], [], "Asia/Dhaka", "2026-11-25")).toBeNull();
   });

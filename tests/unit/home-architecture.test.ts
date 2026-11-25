@@ -51,9 +51,12 @@ describe("owner Home acceptance", () => {
   it("uses booked demand and all-status exact counts independently of the agenda list", () => {
     const performance = source("src/components/owner-performance.tsx");
     const feed = source("src/lib/decision-deck.functions.ts");
-    expect(performance).toContain('aria-label="Historical booking demand"');
+    expect(performance).toContain('aria-label="Staff schedule timeline"');
     expect(performance).toContain('aria-label="Selected-day booking status"');
     expect(home).toContain("deck?.dayStatusCounts");
+    expect(performance).toContain("layoutInRange(span.startMinutes, span.endMinutes, start, end)");
+    expect(performance).toContain("recurring >= 3 && total >= 4");
+    expect(performance).toContain("filter(status => status.count > 0)");
     expect(feed).toContain('select("status", { count: "exact" })');
     expect(feed).toContain("count !== statuses.length");
     expect(performance).not.toMatch(/runSheet/);

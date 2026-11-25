@@ -152,7 +152,7 @@ export interface BookingDemand {
   startDate: string;
   endDate: string;
   windows: { start: number; end: number }[];
-  weekdays: { weekday: number; sampleDays: number; totals: number[] }[];
+  weekdays: { weekday: number; sampleDays: number; totals: number[]; bookingDays?: number[] }[];
   outsideHours: number;
 }
 
@@ -181,6 +181,7 @@ export function buildBookingDemand(
     const { startIso, endIso } = companyDayBoundsForDate(timezone, date);
     return { date, weekday, start: Date.parse(startIso), end: Date.parse(endIso) };
   });
+  const occupiedDays = new Set<string>();
   let outsideHours = 0;
   for (const booking of bookings) {
     if (typeof booking.scheduled_at !== "string" || !isReportingLifecycleStatus(booking.status)) continue;
@@ -190,9 +191,19 @@ export function buildBookingDemand(
     const minutes = minutesInTimezone(booking.scheduled_at, timezone);
     const index = minutes === null ? -1 : windows.findIndex(window => minutes >= window.start && minutes < window.end);
     if (index < 0) outsideHours += 1;
-    else day.weekday.totals[index] += 1;
+    else {
+      day.weekday.totals[index] += 1;
+      occupiedDays.add(`${day.date}:${index}`);
+    }
   }
-  return { startDate: days[0].date, endDate: days[27].date, windows, weekdays, outsideHours };
+  return { startDate: days[0].date, endDate: days[27].date, windows,
+    weekdays: weekdays.map(row => ({
+      ...row,
+      bookingDays: windows.map((_, index) => days.filter(day =>
+        day.weekday === row && occupiedDays.has(`${day.date}:${index}`)).length),
+    })),
+    outsideHours,
+  };
 }
 
 export interface HomeReportingSnapshot {
