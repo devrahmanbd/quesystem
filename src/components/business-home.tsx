@@ -1,4 +1,4 @@
-import { minutesInTimezone, minutesToClock } from "@/lib/today-schedule";
+import { minutesToClock } from "@/lib/today-schedule";
 import { getTodaySchedule, TODAY_SCHEDULE_QUERY_KEY } from "@/lib/today-schedule.functions";
 import { useState } from "react";
 import { AppointmentDetailDrawer, DateNav } from "@/components/decision-deck";
@@ -62,13 +62,6 @@ export function BusinessHome() {
   const upcoming = feed?.nextUpcoming;
   const deck = day.data;
   const available = deck && !day.isError && !deck.primaryFailed;
-  const complete = available && !deck.partial;
-  const startMinutes = complete && !deck.sheetFailed && deck.runSheet.length === deck.appointmentsCount
-    ? deck.runSheet.map(row => minutesInTimezone(row.scheduledAt, deck.companyTimezone ?? "UTC"))
-    : null;
-  const startHours = startMinutes && startMinutes.every(minutes => minutes !== null)
-    ? startMinutes.map(minutes => Math.floor(minutes / 60))
-    : null;
   const rows = deck && !deck.sheetFailed ? deck.runSheet.slice(0, 5) : [];
   const pending = available ? deck.awaitingCount : 0;
   const released = available ? deck.releasedCount : 0;
@@ -120,15 +113,14 @@ export function BusinessHome() {
           </div>
           <OwnerPerformance canReadWebsite={canOpen(destinations.analytics)} canOpenBookings={canOpen(destinations.bookings)}
             canReadRevenue={canOpen(destinations.payments)}>
-            <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
+            {demand => <details className="home-panel home-panel--activity home-disclosure" aria-labelledby="home-activity" aria-busy={day.isPending} open>
               <summary id="home-activity" className="home-agenda-heading">Agenda
                 {available && !deck.partial && deck.appointmentsCount > 0 && (
                   <span className="home-agenda-count">{deck.appointmentsCount} {deck.appointmentsCount === 1 ? "appointment" : "appointments"}</span>
                 )}
               </summary>
               <div className="home-panel-body home-activity-body">
-                {!day.isPending && <AgendaInsights bookingCount={complete ? deck.appointmentsCount : null}
-                  awaitingCount={complete ? deck.awaitingCount : null} startHours={startHours} />}
+                <AgendaInsights demand={demand} counts={day.isError ? null : deck?.dayStatusCounts} />
                 {day.isPending && <p role="status">Loading appointments…</p>}
                 {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
                 {deck && !deck.sheetFailed && !day.isError && (
@@ -164,7 +156,7 @@ export function BusinessHome() {
                 )}
               </div>
 
-            </details>
+            </details>}
           </OwnerPerformance>
           {insights.length > 0 && (
             <section className="home-insights" aria-label="Business insights">

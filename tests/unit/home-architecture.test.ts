@@ -48,15 +48,14 @@ describe("owner Home acceptance", () => {
     expect(route).toMatch(/if \(isStaff\) return <StaffDashboard/);
   });
 
-  it("keeps booking-status and distribution charts inside the selected-day agenda", () => {
+  it("uses booked demand and all-status exact counts independently of the agenda list", () => {
     const performance = source("src/components/owner-performance.tsx");
-    expect(home).toContain("awaitingCount={");
-    expect(home.indexOf("<OwnerPerformance")).toBeLessThan(home.indexOf('aria-labelledby="home-activity"'));
-    expect(performance).toContain('aria-label="Booking status breakdown"');
-    expect(performance).toContain("confirmedCount");
-    expect(performance).toContain('aria-label="Booking distribution across the day"');
-    expect(home).toContain("deck.runSheet.length === deck.appointmentsCount");
-    expect(performance).toMatch(/bookingCount - awaitingCount/);
+    const feed = source("src/lib/decision-deck.functions.ts");
+    expect(performance).toContain('aria-label="Historical booking demand"');
+    expect(performance).toContain('aria-label="Selected-day booking status"');
+    expect(home).toContain("deck?.dayStatusCounts");
+    expect(feed).toContain('select("status", { count: "exact" })');
+    expect(feed).toContain("count !== statuses.length");
     expect(performance).not.toMatch(/runSheet/);
   });
 
@@ -83,7 +82,7 @@ describe("owner Home acceptance", () => {
   it("uses explicit unavailable KPI states and separates period reporting from the agenda date", () => {
     expect(home).toContain("<OwnerPerformance");
     const performance = source("src/components/owner-performance.tsx");
-    expect(performance).toContain("Booking totals for this day are unavailable.");
+    expect(performance).toContain("Complete status counts are unavailable for this day.");
     expect(home).toContain("Collected revenue totals are unavailable.");
     expect(performance).toContain('aria-label="Performance period"');
     expect(performance).toContain("getTenantAnalytics");
