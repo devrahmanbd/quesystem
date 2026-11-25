@@ -159,6 +159,19 @@ begin
   if r.used_count <> 1 then raise exception 'M-1 FAIL: replay incremented used_count to %', r.used_count; end if;
   if not r.already_redeemed then raise exception 'M-1 FAIL: replay did not flag already_redeemed'; end if;
 
+  -- N2: replay with a DIFFERENT code returns the ORIGINALLY redeemed
+  -- coupon's terms (SAVE10: percent 10), not the new code's terms.
+  -- BIGFIXED (fixed 5000) passes its own validity checks against
+  -- bk-1's total (10000), so it reaches the replay branch.
+  select * into r from public.redeem_coupon(
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'BIGFIXED', 'c0000000-0000-4000-8000-000000000001');
+  if r is null then raise exception 'N2 FAIL: different-code replay returned no rows'; end if;
+  if not r.already_redeemed then raise exception 'N2 FAIL: different-code replay did not flag already_redeemed'; end if;
+  if r.code <> 'SAVE10' or r.discount_type <> 'percent' or r.discount_value <> 10 then
+    raise exception 'N2 FAIL: replay returned % % % (expected SAVE10 percent 10)', r.code, r.discount_type, r.discount_value;
+  end if;
+  if r.used_count <> 1 then raise exception 'N2 FAIL: different-code replay incremented used_count to %', r.used_count; end if;
+
   -- second booking: second (last) use
   select * into r from public.redeem_coupon(
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'SAVE10', 'c0000000-0000-4000-8000-000000000002');
@@ -178,13 +191,40 @@ begin
   -- file, after RESET ROLE: the table is RPC-only by design, so an
   -- authenticated caller cannot count it directly.)
 end $$;
-select 'PASS D: redeem happy path + replay idempotency + max_uses exhaustion' as result;
+select 'PASS D: redeem happy path + replay idempotency + N2 different-code replay terms + max_uses exhaustion' as result;
 
 -- ================= E. redeem_coupon: refusals =================
 do $$
 declare
   r record;
+  n int;
 begin
+  -- N1: cross-company booking — staff-a redeems co-a's SAVE10 against
+  -- co-b's booking bk-5: explicit rejection (42501), no use consumed.
+  -- (SAVE10 is exhausted by this point in the run, so this also proves
+  -- the booking-scope check runs before the coupon lookup.)
+  perform set_config('app.test_uid', '22222222-2222-2222-2222-222222222222', false);
+  begin
+    select * into r from public.redeem_coupon(
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'SAVE10', 'c0000000-0000-4000-8000-000000000005');
+    raise exception 'N1 FAIL: cross-company redemption succeeded';
+  exception when insufficient_privilege then
+    -- expected
+  end;
+
+  -- N1: nonexistent booking UUID: explicit rejection, no use consumed.
+  begin
+    select * into r from public.redeem_coupon(
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'SAVE10', 'c0000000-0000-4000-8000-000000000099');
+    raise exception 'N1 FAIL: nonexistent-booking redemption succeeded';
+  exception when insufficient_privilege then
+    -- expected
+  end;
+
+  -- N1/N2: neither rejected attempt consumed a use (SAVE10 stays at 2).
+  select used_count into n from public.coupons where code = 'SAVE10';
+  if n <> 2 then raise exception 'N1 FAIL: rejected redemptions consumed a use (used_count=%)', n; end if;
+
   -- outsider (not a member): 42501
   perform set_config('app.test_uid', '44444444-4444-4444-4444-444444444444', false);
   begin
@@ -228,7 +268,7 @@ begin
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'BIGFIXED', 'c0000000-0000-4000-8000-000000000004');
   if r is not null then raise exception 'M-1 FAIL: fixed discount above booking total redeemed'; end if;
 end $$;
-select 'PASS E: redeem refusals (non-member, payments disabled, expired, unknown, 500%, over-total)' as result;
+select 'PASS E: redeem refusals (N1 cross-company + nonexistent booking, non-member, payments disabled, expired, unknown, 500%, over-total)' as result;
 
 reset role;
 
