@@ -148,19 +148,29 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 .home-timeline-lanes { list-style: none; margin: 0; padding: 0; }
 .home-timeline-lanes > li { border-block-end: 1px solid var(--home-line); padding-block: 4px; font-size: var(--home-support-size); }
 .home-timeline-lanes > li > span { overflow-wrap: anywhere; }
-.home-timeline-track { position: relative; isolation: isolate; background: var(--que-surface-opaque); }
+.home-timeline-track { position: relative; isolation: isolate; background: #F8FAFC; }
 .home-timeline-track > span { position: absolute; }
 .home-timeline-track [data-kind="workingWindows"] { inset-block: 2px; }
-.home-timeline-track [data-kind="freeIntervals"] { inset-block-end: 2px; block-size: 6px; }
+.home-timeline-track [data-kind="freeIntervals"] { inset-block: 3px; }
 .home-timeline-track [data-kind="timeOffSpans"] { inset-block: 2px; }
 .home-timeline-track [data-kind="appointment"] { block-size: 16px; border-radius: 3px; min-inline-size: 2px; }
 .home-timeline-legend, .home-status-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 0; margin: 8px 0 0; list-style: none; font-size: var(--home-support-size); }
 .home-timeline-legend i { display: inline-block; inline-size: 10px; block-size: 8px; margin-inline-end: 4px; }
-.home-agenda-insights [data-kind="workingWindows"] { background: #d7e2f0; }
-.home-agenda-insights [data-kind="freeIntervals"] { background: #58c99b; }
-.home-agenda-insights [data-kind="timeOffSpans"] { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--home-muted) 58%, transparent) 0 1px, transparent 1px 4px); }
-.home-agenda-insights [data-kind="appointment"] { background: var(--home-accent); }
-.home-agenda-insights [data-kind="appointment"][data-status="pending"] { background: #d89538; }
+.home-agenda-insights [data-kind="workingWindows"] { background: #E8EEF6; }
+.home-agenda-insights [data-kind="freeIntervals"] { background: #E3F3EA; border: 1px solid #66A984; border-radius: 3px; }
+.home-agenda-insights [data-kind="timeOffSpans"] {
+  background: repeating-linear-gradient(135deg, #806795 0 1px, transparent 1px 5px) #F1EDF6;
+}
+.home-agenda-insights [data-kind="appointment"] {
+  background: #DCE7FF;
+  border: 1px solid #315CEB;
+  box-shadow: inset 2px 0 #315CEB;
+}
+.home-agenda-insights [data-kind="appointment"][data-status="pending"] {
+  background: #FFF0D8;
+  border-color: #D89538;
+  box-shadow: inset 2px 0 #D89538;
+}
 .home-status-visual figcaption { display: flex; justify-content: space-between; }
 .home-status-visual [data-tone] { --status-tone: var(--home-accent); }
 .home-status-visual [data-tone="pending"] { --status-tone: #98703c; }
@@ -176,9 +186,9 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 .home-timeline-axis time { position: absolute; transform: translateX(-50%); }
 .home-timeline-axis time:first-child { transform: none; }
 .home-timeline-axis time:last-child { transform: translateX(-100%); }
-.home-timeline-guide { position: absolute; inset-block: 0; border-inline-start: 1px solid color-mix(in srgb, var(--home-muted) 38%, transparent); pointer-events: none; }
-.home-timeline-track > [data-kind="appointment"] { position: absolute; block-size: 21px; padding: 0; }
-.home-timeline-track button[data-kind="appointment"]:is(:hover, :focus-visible) { outline: 2px solid var(--home-ink); outline-offset: 2px; z-index: 1; }
+.home-timeline-guide { position: absolute; inset-block: 0; border-inline-start: 1px solid #C5CFDD; pointer-events: none; }
+.home-timeline-track > [data-kind="appointment"] { position: absolute; block-size: 21px; padding: 0; z-index: 1; }
+.home-timeline-track button[data-kind="appointment"]:is(:hover, :focus-visible) { outline: 2px solid var(--home-ink); outline-offset: 2px; z-index: 2; }
 .home-status-visual figcaption + p { margin-block-end: 8px; }
 @media (max-width: 620px) {
   .home-timeline-axis time:nth-child(even):not(:last-child) { visibility: hidden; }
