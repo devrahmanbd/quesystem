@@ -36,7 +36,7 @@ function groupDetails(group: NavGroupId) {
     case "Work":
       return { label: "Daily work" };
     case "Business":
-      return { label: "Workspace" };
+      return { label: "Business" };
     case "Growth":
       return { label: "Content & growth" };
     default:
