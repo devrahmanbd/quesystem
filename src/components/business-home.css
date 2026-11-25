@@ -133,3 +133,10 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 @media (max-width: 620px) {
   .home-content-insights { grid-template-columns: minmax(0, 1fr); }
 }
+
+.home-booking-comparison { margin-block: 8px; }
+.home-booking-comparison figcaption > small { display: block; }
+.home-chart-bars .home-comparison-metric { display: grid; grid-template-columns: minmax(0, 1fr); }
+.home-comparison-bar { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.home-comparison-bar .home-chart-track { grid-column: auto; }
+.home-comparison-bar[data-period="Previous"] .home-chart-track > span { background: var(--home-muted); }

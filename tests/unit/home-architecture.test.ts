@@ -68,6 +68,17 @@ describe("owner Home acceptance", () => {
     expect(home).toContain("<summary>");
   });
 
+  it("renders only authorized aggregate reporting windows beside the independent agenda", () => {
+    const performance = source("src/components/owner-performance.tsx");
+    expect(performance).toContain("isOwner && !loading && !error");
+    expect(performance).toContain("enabled: canReadReporting");
+    expect(performance).toContain("getReport({ data: {} })");
+    expect(performance).toContain("windows?.current7 : windows?.current30");
+    expect(performance).toContain("windows?.previous7 : windows?.previous30");
+    expect(performance).toContain("window.byStatus[status]");
+    expect(performance).toContain('report?.revenue.status === "ok"');
+  });
+
   it("uses explicit unavailable KPI states and separates period reporting from the agenda date", () => {
     expect(home).toContain("<OwnerPerformance");
     const performance = source("src/components/owner-performance.tsx");
