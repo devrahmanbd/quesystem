@@ -156,6 +156,20 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     sensitive: false,
   },
   /**
+   * Home reporting (contract 1.0.0): booking buckets + daily net settled
+   * revenue. A composite read that fans out into a 60-day booking scan, a
+   * payment-account probe, and a 30-day ledger scan — more expensive than
+   * the decision read, so it gets its own bucket. Sensitive: the payload
+   * carries financial aggregates, so it fails closed when the limiter
+   * cannot make a decision.
+   */
+  "workspace.reporting": {
+    bucket: "workspace.reporting",
+    limit: 10,
+    windowSec: 60,
+    sensitive: true,
+  },
+  /**
    * Recovery queue entries can carry customer-adjacent task context. The read
    * is therefore owner-authorized and fails closed if the limiter cannot make
    * a decision, rather than degrading into an unbounded sensitive read path.
