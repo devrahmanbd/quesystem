@@ -1362,10 +1362,13 @@ export async function runConfirmReleaseSweep(
       if (!match) continue;
       // Confirm the slot is actually free right now — someone may have
       // rebooked it since the cancellation.
+      // Use the narrowed slot.* ids (the guard above proved them non-null);
+      // freed.service_id/staff_id are typed string | null, so passing them
+      // here fails typecheck (TS2322) with no behaviour difference.
       const free = await store.slotIsFree({
         companyId: freed.company_id,
-        serviceId: freed.service_id,
-        staffId: freed.staff_id,
+        serviceId: slot.service_id,
+        staffId: slot.staff_id,
         date: companyLocalDate(freed.scheduled_at, company.timezone),
         scheduledAt: freed.scheduled_at,
         partySize: match.party_size ?? 1,
