@@ -573,7 +573,7 @@ describe("home reporting contract (source-level pins)", () => {
 
   it("tightens the wallet ledger read path (RLS policy file + server guard)", () => {
     const migration = read(
-      "supabase/migrations/20261125050000_wallet_ledger_owner_only_read.sql",
+      "supabase/migrations/20261125053000_wallet_ledger_owner_only_read.sql",
     );
     expect(migration).toContain('DROP POLICY IF EXISTS "members read ledger"');
     expect(migration).toContain('CREATE POLICY "owners read ledger"');

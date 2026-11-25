@@ -186,7 +186,7 @@ describe("2.2 source contracts", () => {
 
   it("recovery migration adds released_slots, the atomic offer RPC, and drops dead 'expired'", () => {
     const recovery = read(
-      "supabase/migrations/20261125050000_waitlist_recovery.sql",
+      "supabase/migrations/20261125051000_waitlist_recovery.sql",
     );
     // F1: persistent released-slot record + capture trigger + backfill.
     expect(recovery).toContain("CREATE TABLE IF NOT EXISTS public.released_slots");

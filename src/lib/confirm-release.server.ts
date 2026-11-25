@@ -60,7 +60,7 @@
  * `waitlist_hold_minutes`, the slot itself is not reserved.
  *
  * Deployment order: this code reads `released_slots` and calls
- * `offer_waitlist_slot`, both created by migration 20261125050000. If
+ * `offer_waitlist_slot`, both created by migration 20261125051000. If
  * the migration has not been applied yet, the sweep degrades instead
  * of dying: released-slot reads fall back to the recent-cancellations
  * derivation (flagged as `releasedSlotsFallback`), and each offer
@@ -960,7 +960,7 @@ export async function runConfirmReleaseSweep(
   };
 
   // Released-slot availability probe (F1): the table exists only once
-  // migration 20261125050000 is applied. When it is missing the sweep
+  // migration 20261125051000 is applied. When it is missing the sweep
   // degrades to the recent-cancellations derivation instead of dying.
   let slotsAvailable = true;
   try {

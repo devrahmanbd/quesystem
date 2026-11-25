@@ -15,8 +15,9 @@
 -- FILE ONLY: this migration is not applied to any live database by this
 -- round. Applying it is a separate, explicitly approved step; until then
 -- the old member-read policy still governs live reads.
--- Merge note: numbered 20261125050000 to avoid colliding with the parallel
--- availability round's 20261125040000 migration on muse-on-backend.
+-- Merge note (muse-on-backend, 2026-11-25): renumbered 20261125053000 at
+-- the merge — admission keeps 20261125050000, waitlist is 051000,
+-- lifecycle 052000, reporting 053000, in dependency order.
 
 DROP POLICY IF EXISTS "members read ledger" ON public.wallet_ledger;
 
