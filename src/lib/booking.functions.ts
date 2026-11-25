@@ -12,6 +12,7 @@ import {
   getConfirmReleaseConfig,
   IDEMPOTENCY_KEY_TTL_HOURS,
 } from "./confirm-release-config";
+import { resolveVerifiedEmail } from "./verified-email";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -92,6 +93,55 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
       partySize: data.partySize ?? 1,
     });
   });
+
+/**
+ * Normalize a phone for the idempotency fingerprint. The DB stores the
+ * phone via NULLIF(_customer_phone, ''), so an empty phone becomes NULL
+ * on write; the replay comparison must treat "" and NULL as the same
+ * value, or a retry sending customerPhone: "" fails the fingerprint
+ * even though it is the same booking.
+ */
+export function normalizeFingerprintPhone(phone: string | null | undefined): string | null {
+  return phone && phone.length > 0 ? phone : null;
+}
+
+/** Row returned by find_booking_by_idempotency_key (fingerprint fields). */
+export type IdempotencyReplayRow = {
+  service_id: string;
+  scheduled_at: string;
+  party_size?: number | null;
+  customer_name?: string | null;
+  customer_email?: string | null;
+  customer_phone?: string | null;
+};
+
+/** The request identity a replay is compared against (A10 fingerprint). */
+export type IdempotencyRequestIdentity = {
+  serviceId: string;
+  scheduledAt: string;
+  partySize?: number | null;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+};
+
+/**
+ * The replay fingerprint is the full request identity (service + time +
+ * party size + customer). Pure, so the ""-vs-NULL phone edge and the
+ * comparison are unit-testable without the request context.
+ */
+export function isSameBookingFingerprint(
+  replay: IdempotencyReplayRow,
+  request: IdempotencyRequestIdentity,
+): boolean {
+  if (replay.service_id !== request.serviceId) return false;
+  if (new Date(replay.scheduled_at).getTime() !== new Date(request.scheduledAt).getTime()) return false;
+  if ((replay.party_size ?? 1) !== (request.partySize ?? 1)) return false;
+  if ((replay.customer_name ?? null) !== (request.customerName ?? null)) return false;
+  if ((replay.customer_email ?? "").toLowerCase() !== (request.customerEmail ?? "").toLowerCase()) return false;
+  if (normalizeFingerprintPhone(replay.customer_phone) !== normalizeFingerprintPhone(request.customerPhone)) return false;
+  return true;
+}
 
 export const createPublicBooking = createServerFn({ method: "POST" })
   .middleware([attachOptionalSupabaseContext])
@@ -246,17 +296,15 @@ export const createPublicBooking = createServerFn({ method: "POST" })
           Number.isFinite(createdAt) &&
           Date.now() - createdAt > IDEMPOTENCY_KEY_TTL_HOURS * 3_600_000;
         if (!isExpired) {
-          const sameParty = (replay.party_size ?? 1) === (data.partySize ?? 1);
-          const sameCustomer =
-            (replay.customer_name ?? null) === (data.customerName ?? null) &&
-            (replay.customer_email ?? "").toLowerCase() ===
-              (data.customerEmail ?? "").toLowerCase() &&
-            (replay.customer_phone ?? null) === (data.customerPhone ?? null);
           if (
-            replay.service_id !== data.serviceId ||
-            new Date(replay.scheduled_at).getTime() !== new Date(requestedAt).getTime() ||
-            !sameParty ||
-            !sameCustomer
+            !isSameBookingFingerprint(replay, {
+              serviceId: data.serviceId,
+              scheduledAt: requestedAt,
+              partySize: data.partySize,
+              customerName: data.customerName,
+              customerEmail: data.customerEmail,
+              customerPhone: data.customerPhone,
+            })
           ) {
             throw new Error("This idempotency key was already used for a different booking.");
           }
@@ -425,13 +473,16 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (context.userId && data.customerEmail) {
       try {
         // G3: mint/link ONLY on a verified email — the same guard the
-        // bind backfill uses (customer.functions.ts). The claim IS
-        // available here (this handler already reads context.claims),
-        // so no weaker equivalent is needed: an unverified
-        // claims email must never claim someone else's booking history.
-        const claims = context.claims as { email?: string; email_verified?: boolean } | null;
-        const userEmail = typeof claims?.email === "string" ? claims.email : null;
-        const emailVerified = claims?.email_verified === true;
+        // bind backfill uses (customer.functions.ts). Verification is
+        // resolved from the user record (resolveVerifiedEmail): the
+        // GoTrue JWT never carries a verified-email claim, so reading
+        // it from the claims was always false and auto-link never
+        // fired. An unverified email must never claim someone else's
+        // booking history.
+        const { email: userEmail, emailVerified } = await resolveVerifiedEmail(
+          sb,
+          (context.claims as { email?: string } | null)?.email,
+        );
         if (userEmail && emailVerified && userEmail.toLowerCase() === data.customerEmail.toLowerCase()) {
           // Refuse to mint a customer row if user is owner/staff of this tenant.
           const [{ data: mem }, { data: own }] = await Promise.all([
