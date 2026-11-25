@@ -6,7 +6,7 @@ import { getTenantAnalytics } from "@/lib/analytics.functions";
 
 import { layoutInRange, minutesToClock, type ScheduleFeed, type ScheduleBlock, type ScheduleTimeWindow } from "@/lib/today-schedule";
 import { useRoles } from "@/hooks/use-roles";
-import { getHomeReporting, type BookingWindowBucket, type BookingDemand, type StatusBreakdown } from "@/lib/reporting.functions";
+import { getHomeReporting, type BookingWindowBucket, type StatusBreakdown } from "@/lib/reporting.functions";
 
 function BookingComparison({ current, previous }: { current: BookingWindowBucket; previous: BookingWindowBucket }) {
   const [active, setActive] = useState<number | null>(null);
@@ -64,13 +64,11 @@ export function OwnerPerformance({
   canOpenBookings,
   canReadRevenue,
   children,
-  insights,
 }: {
   canReadWebsite: boolean;
   canOpenBookings: boolean;
   canReadRevenue: boolean;
   children: ReactNode;
-  insights: (demand: BookingDemand | null) => ReactNode;
 }) {
   const { isOwner, loading, error } = useRoles();
   const canReadReporting = isOwner && !loading && !error;
@@ -182,13 +180,11 @@ export function OwnerPerformance({
           </div>
         </details>
       )}
-      {insights(report?.bookingDemand ?? null)}
     </>
   );
 }
 
 
-const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const agendaStatuses = {
   confirmed: "Confirmed",
   pending: "Pending",
@@ -196,33 +192,6 @@ const agendaStatuses = {
   cancelled: "Cancelled",
   no_show: "No-show",
 } as const;
-
-export function BusyTimes({ demand }: { demand: BookingDemand | null }) {
-  const patterns = demand?.weekdays.flatMap(row => row.totals.flatMap((total, index) => {
-    const recurring = row.bookingDays?.[index] ?? 0;
-    return row.sampleDays >= 4 && recurring >= 3 && total >= 4
-      ? [{ weekday: weekdays[row.weekday], window: demand?.windows[index], total, recurring, sample: row.sampleDays }]
-      : [];
-  })).sort((a, b) => b.total - a.total).slice(0, 3) ?? [];
-
-  return (
-    <details className="home-disclosure">
-      <summary>Busy times</summary>
-      <div className="home-performance-detail">
-        {patterns.length === 0 && <p>More booking history is needed to identify reliably busy times.</p>}
-        {patterns.length > 0 && <p>Recurring demand in the last four complete weeks, including cancellations.</p>}
-        <ul className="home-decision-list">
-          {patterns.map(({weekday, window, total, recurring, sample}) => (
-            window && <li key={`${weekday}-${window.start}`}>
-              <strong>{weekday} · {minutesToClock(window.start)}–{minutesToClock(window.end)}</strong>
-              <p>{total} appointments across {recurring} of {sample} matching days</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </details>
-  );
-}
 
 function ScheduleTimeline({ schedule, onOpenBooking }: { schedule: ScheduleFeed; onOpenBooking?: (block: ScheduleBlock) => void }) {
   const lanes = schedule.lanes;
