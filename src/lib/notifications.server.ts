@@ -92,7 +92,16 @@ export async function sendEmailSmtp(opts: {
 }
 
 /**
- * Send an email using the best available transport. SMTP wins when configured.
+ * Send an email using the best available transport.
+ *
+ * Transports are tried in precedence order — SMTP first (when fully
+ * configured), then Resend (when an apiKey is present) — and a transport
+ * that fails falls back to the next configured one. This matters because
+ * the SMTP transport (worker-mailer) cannot load under the Node runtime:
+ * without the fallback, configuring SMTP would silently break all email.
+ * If no transport is configured, or every configured transport fails, the
+ * dispatcher throws a visible error naming what failed — it never reports
+ * success for an email that was not sent.
  */
 export async function sendEmail(opts: {
   apiKey?: string | null;
@@ -102,21 +111,41 @@ export async function sendEmail(opts: {
   text: string;
 }): Promise<void> {
   const cfg = await smtpConfig();
+  const attempts: Array<{ name: string; send: () => Promise<void> }> = [];
   if (cfg.host && cfg.user && cfg.pass) {
-    await sendEmailSmtp({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text });
-    return;
+    attempts.push({
+      name: "smtp",
+      send: () =>
+        sendEmailSmtp({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text }),
+    });
   }
   if (opts.apiKey) {
-    await sendEmailResend({
-      apiKey: opts.apiKey,
-      from: opts.from,
-      to: opts.to,
-      subject: opts.subject,
-      text: opts.text,
+    const apiKey = opts.apiKey;
+    attempts.push({
+      name: "resend",
+      send: () =>
+        sendEmailResend({
+          apiKey,
+          from: opts.from,
+          to: opts.to,
+          subject: opts.subject,
+          text: opts.text,
+        }),
     });
-    return;
   }
-  throw new Error("No email transport configured (set SMTP_* or provide Resend apiKey).");
+  if (attempts.length === 0) {
+    throw new Error("No email transport configured (set SMTP_* or provide Resend apiKey).");
+  }
+  const failures: string[] = [];
+  for (const attempt of attempts) {
+    try {
+      await attempt.send();
+      return;
+    } catch (e) {
+      failures.push(`${attempt.name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  throw new Error(`All configured email transports failed (${failures.join("; ")}).`);
 }
 
 /**
