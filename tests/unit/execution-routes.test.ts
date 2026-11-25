@@ -272,7 +272,10 @@ describe("P0 homes evidence", () => {
 
   it("owner dashboard rendering depends only on the resilient Decision Deck contract", () => {
     const route = read("src/routes/_authenticated/dashboard.index.tsx");
-    expect(route).toContain("DecisionDeck companyName={null}");
+    const home = read("src/components/business-home.tsx");
+    expect(route).toContain("<BusinessHome />");
+    expect(route).toMatch(/<DecisionDeck[^>]*companyName=\{null\}/);
+    expect(home).toContain("getOwnerDecisionDeck");
     expect(route).not.toContain("getOwnerWorkspacePulse");
     expect(route).not.toContain("OwnerPulseError");
     expect(route).not.toContain("Your workspace overview could not load");

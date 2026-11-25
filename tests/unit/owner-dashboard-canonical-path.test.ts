@@ -8,12 +8,13 @@ const read = (relativePath: string) => readFileSync(resolve(ROOT, relativePath),
 describe("owner dashboard recovery", () => {
   it("uses the resilient Decision Deck rather than gating the owner home on the legacy pulse", () => {
     const dashboard = read("src/routes/_authenticated/dashboard.index.tsx");
-    const deck = read("src/components/decision-deck.tsx");
+    const home = read("src/components/business-home.tsx");
 
     expect(dashboard).not.toContain("getOwnerWorkspacePulse");
     expect(dashboard).not.toContain("OwnerPulseError");
     expect(dashboard).toContain("<DecisionDeck");
-    expect(deck).toContain('deck?.companyName || companyName || "Your workspace"');
+    expect(dashboard).toContain("<BusinessHome />");
+    expect(home).toContain("getOwnerDecisionDeck");
   });
 
   it("keeps head-only pulse counts array-safe when the shared pulse is used elsewhere", () => {
