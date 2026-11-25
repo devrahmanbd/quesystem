@@ -17,9 +17,10 @@
  *      scheduled row, never a hope that a cron fired at the right second.
  *
  *   2. Every dispatch writes exactly one `reminders` row keyed on a unique
- *      idempotency key (`booking|role|channel|wave`). The same booking can
- *      be planned a hundred times and it will only ever send once per
- *      wave. This is the difference between a reminder system and an
+ *      idempotency key (`booking|role|channel|wave`, plus a per-offer scope
+ *      for `waitlist_offer` — see `buildReminderIdempotencyKey`). The same
+ *      booking can be planned a hundred times and it will only ever send
+ *      once per wave. This is the difference between a reminder system and an
  *      accidental spam cannon.
  *
  *   3. Three recipients, equal weight: customer, appointee, employee. The
@@ -225,13 +226,41 @@ function db(): SupabaseDatabaseClient {
   return createServiceClient(config);
 }
 
+/**
+ * Idempotency key for a reminder row (`booking|role|channel|wave`).
+ * The key deliberately contains NO recipient: the same booking is planned
+ * once per wave, and re-planning is a no-op — that is what stops the
+ * reminder system from becoming a spam cannon.
+ *
+ * One exception (F3): a `waitlist_offer` is addressed to a WAITER, not to
+ * the freed booking's customer, and the same freed slot is offered to a
+ * second waiter when the first offer expires (or to the same waiter
+ * again after expiry). Without a per-offer scope the second waiter's
+ * row collides with the first waiter's key and the upsert silently
+ * drops it — the waiter is marked `notified` and never told. Pass
+ * `scope` (e.g. `entry:<waitlist-entry-id>:<offer-expiry>`) for
+ * recipient-scoped waves; confirm/release waves pass no scope, so their
+ * keys — and their dedup behaviour — are unchanged.
+ */
+export function buildReminderIdempotencyKey(
+  bookingId: string,
+  role: ReminderRecipientRole,
+  channel: ReminderChannel,
+  wave: ReminderWave,
+  scope?: string | null,
+): string {
+  const base = `${bookingId}|${role}|${channel}|${wave}`;
+  return scope ? `${base}|${scope}` : base;
+}
+
 function idempotencyKey(
   bookingId: string,
   role: ReminderRecipientRole,
   channel: ReminderChannel,
   wave: ReminderWave,
+  scope?: string | null,
 ): string {
-  return `${bookingId}|${role}|${channel}|${wave}`;
+  return buildReminderIdempotencyKey(bookingId, role, channel, wave, scope);
 }
 
 function localTime(scheduledAt: string, timezone: string): string {
@@ -576,6 +605,13 @@ export async function planReminderWaves(bookingId: string): Promise<{
  * The provider label mirrors `planReminderWaves` (resolved adapter, or
  * the email/in-app fallback); dispatch resolves the adapter again at
  * send time, so a label mismatch can never misroute a message.
+ *
+ * `keyScope` scopes the idempotency key to one recipient/offer (F3):
+ * a waitlist offer passes `entry:<waitlist-entry-id>:<offer-expiry>` so
+ * a re-offer to a second waiter — or to the same waiter after the first
+ * offer expired — gets its own row instead of colliding with the first
+ * waiter's. A release-notice retry passes `retry:1` (F9, bounded to one
+ * reconciled retry). Confirm waves never pass a scope.
  */
 export async function queueReminderRow(opts: {
   companyId: string;
@@ -587,9 +623,10 @@ export async function queueReminderRow(opts: {
   recipientEmail: string | null;
   payload?: Json;
   scheduledAt?: string;
+  keyScope?: string | null;
 }): Promise<boolean> {
   const s = db();
-  const key = idempotencyKey(opts.bookingId, opts.role, opts.channel, opts.wave);
+  const key = idempotencyKey(opts.bookingId, opts.role, opts.channel, opts.wave, opts.keyScope);
 
   let provider = "que";
   if (opts.channel === "sms") {
@@ -641,9 +678,10 @@ export async function queueReminderRow(opts: {
 }
 
 /**
- * Dispatch all due reminders. Called by the cron route every minute.
- * Applies the per-company SMS burst cap before dispatching SMS rows;
- * transient gateway failures mark the row `failed` with the error and are
+ * Dispatch all due reminders. Called by the confirm-release cron route
+ * (every 5 minutes on staging — the only QUE cron timer). Applies the
+ * per-company SMS burst cap before dispatching SMS rows; transient
+ * gateway failures mark the row `failed` with the error and are
  * retried on the next due scan (up to MAX_SMS_RETRY_ATTEMPTS), then give
  * up honestly and stay `failed`.
  */
@@ -654,6 +692,35 @@ export interface DispatchOutcome {
   failed: number;
   suppressed: number;
   rateLimited: number;
+  /** True when the due scan hit its row limit (F10) — some due rows were
+   *  left for the next pass instead of being silently skipped. */
+  truncated: boolean;
+}
+
+/**
+ * F15 staleness guard for a `waitlist_offer` reminder row, mirroring the
+ * confirm-wave guard below. A queued offer SMS must not be sent after
+ * the offer stopped being live: the waiter accepted, declined, let it
+ * expire, or was re-queued and the slot was re-offered to someone else
+ * (the re-offer carries its own reminder row). Pure, so it is unit-
+ * testable; dispatch loads the entry and calls it. Rows queued before
+ * the payload carried `waitlist_entry_id` cannot be checked and are
+ * left to send (they age out with the offer).
+ */
+export function isWaitlistOfferReminderStale(
+  row: { booking_id: string; payload?: Record<string, unknown> | null },
+  entry: {
+    status: string;
+    offer_expires_at: string | null;
+    offered_booking_id: string | null;
+  } | null,
+  now: Date = new Date(),
+): boolean {
+  if (!entry) return true;
+  if (entry.status !== "notified") return true;
+  if (!entry.offered_booking_id || entry.offered_booking_id !== row.booking_id) return true;
+  if (!entry.offer_expires_at) return true;
+  return new Date(entry.offer_expires_at).getTime() <= now.getTime();
 }
 
 export async function dispatchDueReminders(): Promise<DispatchOutcome> {
@@ -667,7 +734,13 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
     .order("scheduled_at", { ascending: true })
     .limit(500);
 
-  const outcome: DispatchOutcome = { dispatched: 0, failed: 0, suppressed: 0, rateLimited: 0 };
+  const outcome: DispatchOutcome = {
+    dispatched: 0,
+    failed: 0,
+    suppressed: 0,
+    rateLimited: 0,
+    truncated: (due?.length ?? 0) >= 500,
+  };
   if (!due || !due.length) return outcome;
 
   // Per-company SMS counters for the burst cap (this minute window).
@@ -712,6 +785,42 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
           .eq("id", row.id);
         outcome.suppressed += 1;
         continue;
+      }
+    }
+
+    // F15: a waitlist offer for an entry that no longer holds a live
+    // offer for this booking is stale — the waiter accepted, declined,
+    // let it expire, or the slot was re-offered. Cancel the row instead
+    // of sending an offer link that resolves to `unavailable`.
+    if (row.wave_key === "waitlist_offer") {
+      const entryId =
+        row.payload && typeof row.payload === "object"
+          ? (row.payload as Record<string, unknown>).waitlist_entry_id
+          : undefined;
+      if (typeof entryId === "string" && entryId.length > 0) {
+        const { data: entry } = await s
+          .from("waitlist")
+          .select("status, offer_expires_at, offered_booking_id")
+          .eq("id", entryId)
+          .maybeSingle();
+        if (
+          isWaitlistOfferReminderStale(
+            row,
+            (entry ?? null) as {
+              status: string;
+              offer_expires_at: string | null;
+              offered_booking_id: string | null;
+            } | null,
+            new Date(now),
+          )
+        ) {
+          await s
+            .from("reminders")
+            .update({ status: "cancelled", error: "waitlist offer no longer live" })
+            .eq("id", row.id);
+          outcome.suppressed += 1;
+          continue;
+        }
       }
     }
 
