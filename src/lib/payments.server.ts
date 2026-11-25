@@ -1,5 +1,19 @@
 import Stripe from "stripe";
 
+/**
+ * Core deferral (2026-11-25, docs/core-deferrals.md): Stripe is parked by
+ * owner decision 2026-11-17 ("Keep stripe out for now") and deposits,
+ * card-on-file, and revenue reporting are formally deferred from the
+ * initial Core release. These messages are the fail-closed errors the
+ * payment server fns throw while parked. Removing them is a resume
+ * decision for the owner, not a cleanup.
+ */
+export const PAYMENTS_DEFERRED_MESSAGE =
+  "Payments are deferred in the initial Core release: Stripe is parked and no checkout can be created. No payment state was changed.";
+
+export const STRIPE_BYO_REJECTED_MESSAGE =
+  "Stripe payments are deferred in the initial Core release (Stripe is parked): a bring-your-own Stripe account or secret key is not accepted while parked.";
+
 export function getStripe(secretKey?: string | null): Stripe | null {
   const key = secretKey || process.env.STRIPE_SECRET_KEY;
   if (!key) return null;

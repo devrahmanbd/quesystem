@@ -301,11 +301,21 @@ describe("Integration Registry (Phase 25)", () => {
     expect(ms!.capabilities).toContain("two_way");
   });
 
-  it("should have stripe as production payments", () => {
+  // CORRECTION (2026-11-25, formal deferrals): Stripe is parked by owner
+  // decision 2026-11-17 ("Keep stripe out for now"), so the old pin
+  // asserting readiness "production" asserted the opposite of reality.
+  // This is a correction to match the parked reality, not a weakening:
+  // the registry entry and this pin must agree that Stripe is deferred
+  // (readiness "future") until the owner explicitly un-parks it.
+  // Precedent: the customers-privacy pin correction in the decision-deck
+  // round, where a pin asserting the wrong behaviour was corrected with
+  // its reason recorded. Capabilities stay listed as the planned set.
+  it("should have stripe as deferred (parked) payments, not production", () => {
     const stripe = getIntegration("stripe");
     expect(stripe).not.toBeNull();
     expect(stripe!.category).toBe("payments");
-    expect(stripe!.readiness).toBe("production");
+    expect(stripe!.readiness).toBe("future");
+    expect(stripe!.readiness).not.toBe("production");
     expect(stripe!.capabilities).toContain("webhooks");
   });
 

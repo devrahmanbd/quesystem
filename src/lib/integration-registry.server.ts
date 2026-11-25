@@ -79,12 +79,13 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   "stripe": {
     id: "stripe",
     name: "Stripe",
-    description: "Accept payments for bookings. Supports one-time payments and deposits.",
+    description:
+      "Stripe payments are deferred in the initial Core release (parked by owner decision 2026-11-17). When un-parked: accept payments for bookings, including one-time payments and deposits.",
     version: "3.0.0",
     category: "payments",
     capabilities: ["push", "webhooks"],
     authMethod: "api_key",
-    readiness: "production",
+    readiness: "future",
     rateLimitPerMinute: 100,
     requiredScopes: [],
     docsUrl: "/docs/integrations/stripe",
