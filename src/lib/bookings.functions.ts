@@ -404,3 +404,54 @@ export const transitionBookingForOperator = createServerFn({ method: "POST" })
       updated_at: string;
     };
   });
+
+const rescheduleInput = z.object({
+  id: z.string().uuid(),
+  expectedVersion: z.number().int().min(1),
+  scheduledAt: z.string().min(10),
+  operationId: z.string().uuid(),
+});
+
+/**
+ * Operator reschedule (Finding 8). Same authority as the operator
+ * transition above: the database RPC locks the booking row, validates
+ * tenant-scoped bookings.edit, checks the expected version, re-validates
+ * the slot through the authoritative evaluator, recomputes the confirm
+ * deadline from the new time, demotes a confirmed booking to pending,
+ * and writes the immutable audit event. No UI path is added here.
+ */
+export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => rescheduleInput.parse(data))
+  .handler(async ({ data, context }) => {
+    await myCompanyId(context.supabase, context.userId);
+    const newStart = new Date(data.scheduledAt).getTime();
+    if (Number.isNaN(newStart)) throw new Error("BOOKING_TRANSITION_INVALID");
+    const { data: updated, error } = await (context.supabase as any).rpc(
+      "reschedule_booking_for_operator",
+      {
+        _booking_id: data.id,
+        _expected_version: data.expectedVersion,
+        _scheduled_at: new Date(newStart).toISOString(),
+        _operation_id: data.operationId,
+      },
+    );
+    if (error) {
+      if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+      if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
+      throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
+    }
+    const row = Array.isArray(updated) ? updated[0] : updated;
+    if (!row?.id) throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
+    return row as {
+      id: string;
+      status: BookingLifecycleStatus;
+      operation_version: number;
+      scheduled_at: string;
+      confirm_deadline: string | null;
+      cancelled_at: string | null;
+      cancel_reason: string | null;
+      updated_at: string;
+    };
+  });
