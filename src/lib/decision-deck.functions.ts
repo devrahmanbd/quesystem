@@ -377,7 +377,6 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             releasedRowsResult,
             liveRowsResult,
             anyBookingsResult,
-            cancelledCountResult,
           ] = await Promise.all([
             context.supabase
               .from("bookings")
@@ -433,13 +432,6 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               .select("id", { count: "exact", head: true })
               .eq("company_id", companyId as string)
               .limit(1),
-            context.supabase
-              .from("bookings")
-              .select("id", { count: "exact", head: true })
-              .eq("company_id", companyId as string)
-              .eq("status", "cancelled")
-              .gte("scheduled_at", day.startIso)
-              .lt("scheduled_at", day.endIso),
           ]);
           if (pendingResult.error) throw pendingResult.error;
           if (oldestPendingResult.error) throw oldestPendingResult.error;
@@ -448,7 +440,6 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           if (releasedRowsResult.error) throw releasedRowsResult.error;
           if (liveRowsResult.error) throw liveRowsResult.error;
           if (anyBookingsResult.error) throw anyBookingsResult.error;
-          if (cancelledCountResult.error) throw cancelledCountResult.error;
           awaitingCount = pendingResult.count ?? 0;
           oldestPendingAt =
             typeof oldestPendingResult.data?.updated_at === "string"
@@ -795,7 +786,6 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     let waitingTotal = 0;
     let waitlistTruncated = false;
     let waitlistPartial = false;
-    let waitlistTruncated = false;
     try {
       await resilientWorkspaceCall(
         DECISION_DECK_ENDPOINT,
@@ -841,9 +831,6 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const touching = shaped.filter((row) =>
             waitlistWindowTouchesDay(row.preferredFrom, row.preferredTo, day),
           );
-          // A full 20-row fetch means a 21st waiting entry could touch
-          // the day — the waiting count is exact only within the cap.
-          waitlistTruncated = (Array.isArray(data) ? data.length : 0) >= 20;
           waitingRows = touching.slice(0, 5);
           waitingCount = touching.length;
           // More waiting entries exist than the window read: the touching
