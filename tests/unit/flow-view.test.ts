@@ -660,8 +660,11 @@ describe("server functions", () => {
     // the window is gone from the pending count, and this test pins its
     // absence rather than its presence.
     const source = serverSource();
-    expect(source).toContain('.gte("scheduled_at", todayBounds.startIso)');
-    expect(source).toContain('.lt("scheduled_at", todayBounds.endIso)');
+    // Merge (muse-on-backend): the decision-deck round added the day input,
+    // so the bounds variable is the viewed day — today when no day is
+    // requested — not a today-only constant. Behaviour pinned unchanged.
+    expect(source).toContain('.gte("scheduled_at", day.startIso)');
+    expect(source).toContain('.lt("scheduled_at", day.endIso)');
     expect(source).not.toContain("PENDING_AT_RISK_MS");
     expect(source).not.toContain("FLOW_PENDING_AT_RISK_MS");
   });

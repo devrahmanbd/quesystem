@@ -411,7 +411,8 @@ export function isWorklineValueAuthorized(
  * --------------------------------------------------------------------------- */
 
 export interface WorkspaceWorklineSignature {
-  role: "manager" | "staff";
+  // No manager concept in the workspace: the owner path carries "owner".
+  role: "owner" | "staff";
   now: {
     /** "12:30 – 13:00" — a time window derived from scheduled bounds and the
      *  service duration, never composed from customer-facing free text. */

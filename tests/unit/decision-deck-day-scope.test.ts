@@ -15,6 +15,8 @@
  * 30-minute slots (and cancelled bookings' neighbours) raised a "Two
  * bookings overlap" banner that named no bookings.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   addCompanyDays,
@@ -26,6 +28,9 @@ import {
   type OverlapCandidate,
 } from "@/lib/decision-deck";
 import { minutesInTimezone } from "@/lib/today-schedule";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
 
 function candidate(
   id: string,
@@ -327,5 +332,126 @@ describe("minutesInTimezone on DST days (America/Toronto)", () => {
     // 06:30 UTC is 01:30 EST; 07:30 UTC is 03:30 EDT (02:30 never exists).
     expect(minutesInTimezone("2026-03-08T06:30:00.000Z", "America/Toronto")).toBe(90);
     expect(minutesInTimezone("2026-03-08T07:30:00.000Z", "America/Toronto")).toBe(210);
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Staff Flow View day scope (decision-deck round) — the staff home reads
+ * the same company day as the owner deck. The handlers are not unit
+ * runnable, so source pins carry the query predicates and the pure
+ * helpers above carry the date math; live verification on staging proves
+ * the wired behaviour.
+ * --------------------------------------------------------------------------- */
+
+describe("staff flow view day scope (source pins)", () => {
+  const flowSource = () => read("src/lib/flow-view.functions.ts");
+
+  it("accepts a day input in the company timezone, like the deck", () => {
+    const source = flowSource();
+    expect(source).toContain("CompanyLocalDateSchema");
+    expect(source).toContain("companyDayBoundsForDate");
+    expect(source).toContain("companyLocalDateString");
+  });
+
+  it("resolves the company timezone in the staff-row select", () => {
+    const source = flowSource();
+    expect(source).toContain("company:companies(id, name, timezone)");
+  });
+
+  it("counts pending on the viewed day with no recency window", () => {
+    // Regression (H1): pending used `updated_at >= now - 4h`, so a pending
+    // booking last touched days ago vanished from the staff home while the
+    // owner deck still showed it all day. The pending read is now
+    // day-bounded, exactly like the deck's awaiting count.
+    const source = flowSource();
+    expect(source).not.toContain("new Date(Date.now() - FLOW_PENDING_AT_RISK_MS)");
+    expect(source).toContain('.eq("status", "pending")');
+    expect(source).toContain('.gte("scheduled_at", day.startIso)');
+    expect(source).toContain('.lt("scheduled_at", day.endIso)');
+  });
+
+  it("bounds the queue above by the day end — yesterday's and tomorrow's rows stay out", () => {
+    const source = flowSource();
+    // The queue query carries both day bounds (the old queue read from
+    // now-1h with no upper bound, so next week's bookings showed up).
+    // The bounds precede the status filter in the query chain, so the
+    // region starts at the queue's select. The 1-hour lookback survives
+    // only in the handoff probe — a recently-ended booking, not the
+    // queue — so the check is scoped to the queue block.
+    const queueStart = source.indexOf(
+      '"id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)"',
+    );
+    const queueRegion = source.slice(queueStart, queueStart + 800);
+    expect(queueRegion).not.toContain("Date.now() - 60 * 60 * 1000");
+    expect(queueRegion).toContain('.gte("scheduled_at", day.startIso)');
+    expect(queueRegion).toContain('.lt("scheduled_at", day.endIso)');
+    expect(queueRegion).toContain(".limit(10)");
+  });
+
+  it("bounds the confirmed count above by the day end — next week is not upcoming", () => {
+    const source = flowSource();
+    const upcomingRegion = source.slice(source.indexOf('.eq("status", "confirmed")'));
+    expect(upcomingRegion).toContain('.gte("scheduled_at", nowIso)');
+    expect(upcomingRegion).toContain('.lt("scheduled_at", day.endIso)');
+  });
+
+  it("the next appointment is the governed next over the day-scoped queue (P6)", () => {
+    // Merge (muse-on-backend): the decision-deck P3 fallback (first
+    // confirmed of the day, even when past) is superseded by the governed
+    // P6 definition — earliest ACTIVE (pending or confirmed) at or after
+    // now, status labelled. The queue holds only the viewed day's rows,
+    // so the P6 next is day-bounded by construction: a clear day still
+    // never presents next week's booking as "next".
+    const source = flowSource();
+    expect(source).toContain("selectNextQueueRow(queue, Date.now())");
+    expect(source).not.toContain('queue.find((row) => row.status === "confirmed")');
+  });
+
+  it("evaluates availability in the company timezone, not the server clock", () => {
+    const source = flowSource();
+    expect(source).toContain("companyTimezone,");
+    expect(source).toContain("availabilityKindForToday(");
+  });
+
+  it("exposes the viewed day on the wire", () => {
+    const source = flowSource();
+    expect(source).toContain("companyTimezone,");
+    expect(source).toContain("viewedDay,");
+    expect(source).toContain("isToday,");
+    expect(source).toContain("oldestPendingAt,");
+  });
+});
+
+describe("companyDayBoundsForDate across DST transitions", () => {
+  it("bounds the 23-hour DST spring-forward day in America/Toronto", () => {
+    // 2026-03-08: clocks jump 02:00 EST → 03:00 EDT. Local midnight was
+    // 05:00 UTC (EST) and the next local midnight is 04:00 UTC (EDT).
+    expect(companyDayBoundsForDate("America/Toronto", "2026-03-08")).toEqual({
+      startIso: "2026-03-08T05:00:00.000Z",
+      endIso: "2026-03-09T04:00:00.000Z",
+      timezone: "America/Toronto",
+    });
+  });
+
+  it("bounds the 25-hour DST fall-back day in America/Toronto", () => {
+    // 2026-11-01: clocks go back 02:00 EDT → 01:00 EST. Local midnight
+    // was 04:00 UTC (EDT) and the next local midnight is 05:00 UTC (EST).
+    expect(companyDayBoundsForDate("America/Toronto", "2026-11-01")).toEqual({
+      startIso: "2026-11-01T04:00:00.000Z",
+      endIso: "2026-11-02T05:00:00.000Z",
+      timezone: "America/Toronto",
+    });
+  });
+
+  it("a Toronto evening instant still belongs to the Toronto day, not the UTC day", () => {
+    // 2026-11-21T23:30:00Z is 18:30 in Toronto on Nov 21 — inside the
+    // Nov 21 Toronto bounds, outside the Nov 21 UTC bounds.
+    const toronto = companyDayBoundsForDate("America/Toronto", "2026-11-21");
+    expect(Date.parse("2026-11-21T23:30:00.000Z")).toBeGreaterThanOrEqual(
+      Date.parse(toronto.startIso),
+    );
+    expect(Date.parse("2026-11-21T23:30:00.000Z")).toBeLessThan(
+      Date.parse(toronto.endIso),
+    );
   });
 });

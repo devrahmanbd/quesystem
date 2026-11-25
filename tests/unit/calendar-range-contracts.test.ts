@@ -382,9 +382,13 @@ describe("P3/P5/P6/P8/P9 — static pins on the server functions", () => {
 
   it("the flow pending count is day-scoped (P6) and the queue count is exact (P5)", () => {
     const server = read("src/lib/flow-view.functions.ts");
-    // Day-scoped pending: the company's today bounds, not an updated_at window.
-    expect(server).toContain('.gte("scheduled_at", todayBounds.startIso)');
-    expect(server).toContain('.lt("scheduled_at", todayBounds.endIso)');
+    // Day-scoped pending: the viewed company day's bounds, not an
+    // updated_at window. (Merge: the decision-deck round added the day
+    // input, so the bounds variable is the viewed day — today when no
+    // day is requested — not a today-only constant. The behaviour this
+    // pin guards is unchanged.)
+    expect(server).toContain('.gte("scheduled_at", day.startIso)');
+    expect(server).toContain('.lt("scheduled_at", day.endIso)');
     // The 4-hour recency window is gone from this file entirely.
     expect(server).not.toContain("PENDING_AT_RISK_MS");
     // Exact pre-cap queue count over the same filter as the queue rows.

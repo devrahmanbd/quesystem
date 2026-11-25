@@ -23,8 +23,9 @@
  *
  *   4. Availability is derived strictly from `staff_availability` rows —
  *      the only verified source — with weekday mapping and minute-of-day
- *      intersection done on exact contract rules. No free-text status
- *      fields exist, and nothing is invented.
+ *      intersection done on exact contract rules, evaluated in the
+ *      company timezone. No free-text status fields exist, and nothing is
+ *      invented.
  *
  *   5. Preparation posture is time-math (`scheduled_at`, duration, the
  *      governed prep/handoff windows), never customer content. Booking
@@ -83,9 +84,6 @@ export const FLOW_VIEW_BUCKET = "workspace.flow" as const;
  *  ACTIVE_BOOKING_STATUSES exactly so both surfaces agree on what
  *  "upcoming" means. */
 const FLOW_ACTIVE_STATUSES = ["pending", "confirmed"] as const;
-function isActiveStatus(status: string): status is (typeof FLOW_ACTIVE_STATUSES)[number] {
-  return (FLOW_ACTIVE_STATUSES as readonly string[]).includes(status);
-}
 
 /**
  * Wire payload — identity-free by construction. Counts, resolved lead, a
@@ -93,6 +91,19 @@ function isActiveStatus(status: string): status is (typeof FLOW_ACTIVE_STATUSES)
  * kind; every customer contact field is excluded at the select level, and
  * the static audit fails the build if one ever appears in the source.
  */
+/**
+ * A failed reminder on one of the staff member's own bookings for the
+ * viewed day — the booking it belongs to (for the drawer), the channel
+ * that failed, and the recorded delivery error, if any. No customer
+ * content: the booking is named by id + scheduled time only.
+ */
+export interface StaffReminderFailure {
+  bookingId: string;
+  scheduledAt: string | null;
+  channel: string;
+  error: string | null;
+}
+
 export interface StaffFlowEnvelope {
   /**
    * False when the caller has no `staff_members` row — the component must
@@ -107,11 +118,19 @@ export interface StaffFlowEnvelope {
    */
   staffLabel: string | null;
   companyLabel: string | null;
+  /** The company timezone the viewed day is computed in (UTC fallback). */
+  companyTimezone: string | null;
+  /** The YYYY-MM-DD company-local day actually rendered (the requested day, or the company's today). */
+  viewedDay: string;
+  /** True when the viewed day is the company's today. */
+  isToday: boolean;
   /**
-   * The next active appointment (pending or confirmed — P6) with
-   * preparation posture — the lead surface's subject. Absent when there
-   * is nothing upcoming; never carries customer contact fields. Its
-   * statusLabel says whether it is pending or confirmed.
+   * The next active appointment (pending or confirmed — P6, the governed
+   * "next") with preparation posture — the lead surface's subject.
+   * Day-bounded: the queue holds only the viewed day's rows, so a clear
+   * day never presents next week's booking as "next". Its statusLabel
+   * says whether it is pending or confirmed. Absent when there is
+   * nothing upcoming; never carries customer contact fields.
    */
   nextAppointment: {
     id: string;
@@ -121,14 +140,22 @@ export interface StaffFlowEnvelope {
     serviceName: string | null;
     durationMinutes: number | null;
   } | null;
-  /** Exact count of the staff member's own pending bookings scheduled on
-   * the company's today (P6, 2026-11-25 — day-scoped, the deck's
-   * definition; the old 4-hour updated_at recency window is gone). */
+  /** Exact count of the staff member's own pending bookings on the viewed
+   * company day (P6, 2026-11-25 — day-scoped, the deck's definition; the
+   * old 4-hour updated_at recency window is gone). */
   pendingCount: number;
+  /** Oldest pending booking's updated_at on the viewed day, or null when none is pending. */
+  oldestPendingAt: string | null;
   /** Chronological, own-customers-only (D7) personal queue rows, bounded. */
   queue: FlowQueueRow[];
   /** Queue row count before the cap — the component may display "N of M". */
   queueRowCount: number;
+  /** The staff member's own cancelled bookings on the viewed day, chronological and bounded — their released work. */
+  releasedRows: FlowQueueRow[];
+  /** Count of failed reminders on the staff member's own viewed-day bookings. */
+  reminderFailedCount: number;
+  /** The failed reminders themselves, oldest first, bounded. */
+  reminderFailedRows: StaffReminderFailure[];
   /** Availability kind derived strictly from `staff_availability` rows. */
   availabilityKind: FlowAvailabilityKind;
   /** True when a confirmed booking ended inside the handoff window. */
@@ -145,10 +172,17 @@ function unlinkedEnvelope(): StaffFlowEnvelope {
     lead: "calm",
     staffLabel: null,
     companyLabel: null,
+    companyTimezone: null,
+    viewedDay: companyLocalDateString(null, new Date()),
+    isToday: true,
     nextAppointment: null,
     pendingCount: 0,
+    oldestPendingAt: null,
     queue: [],
     queueRowCount: 0,
+    releasedRows: [],
+    reminderFailedCount: 0,
+    reminderFailedRows: [],
     availabilityKind: "not-scheduled",
     handoffDue: false,
     partial: false,
@@ -164,6 +198,13 @@ function unlinkedEnvelope(): StaffFlowEnvelope {
  * travels with the row; email, phone, notes, and question answers
  * never do. Exported for unit tests (Phase 01).
  */
+const FLOW_QUEUE_STATUSES = ["pending", "confirmed", "completed", "cancelled", "no_show"] as const;
+function isFlowQueueStatus(
+  status: string,
+): status is (typeof FLOW_QUEUE_STATUSES)[number] {
+  return (FLOW_QUEUE_STATUSES as readonly string[]).includes(status);
+}
+
 export function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | null {
   const service = row.service as {
     name?: string | null;
@@ -183,7 +224,11 @@ export function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | n
         ? row.customer_name
         : "Customer booking",
     scheduledAt,
-    status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
+    // The queue derivation produces pending / confirmed rows, but the
+    // wider union also carries the viewer's own finished, released, and
+    // no-show rows to the shared detail drawer — a released row must
+    // never be re-labelled confirmed to fit the queue type.
+    status: isFlowQueueStatus(rowStatus) ? rowStatus : "confirmed",
     // The operation version is what the detail drawer sends back with an
     // operator transition or cancellation. Null when the server could not
     // read it — the drawer then offers no action (fail closed).
@@ -200,10 +245,26 @@ export function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | n
  * preparation state, the personal queue, availability status, and exactly
  * one next action — all derived on the server from verified sources, with
  * no owner financial, growth, billing, quota, or configuration residue.
+ *
+ * The view is day-navigable: an optional `day` input (YYYY-MM-DD in the
+ * company timezone) selects the viewed day; without it the view renders
+ * the company's today. Every day-scoped read below — the pending count,
+ * the confirmed count, the queue, the released rows, the failed reminders
+ * — uses the same viewed-day bounds, so the staff home and the owner deck
+ * can never disagree about which day is on screen. Pending work is
+ * visible for the whole company day: no recency window drops a pending
+ * booking the owner deck still shows.
  */
 export const getStaffFlowView = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((data: unknown) =>
+    z
+      .object({ day: CompanyLocalDateSchema.optional() })
+      .optional()
+      .default({})
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
     const request = getRequest();
     const userId = context.userId;
     const startedAt = Date.now();
@@ -291,6 +352,17 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
 
     if (!staffId) return unlinkedEnvelope();
 
+    // The viewed day: the requested company-local date, or the company's
+    // today. Every read below uses these same bounds (the owner deck's
+    // helpers — no new date code), so the staff home and the deck agree
+    // about which day is on screen. Yesterday's unresolved pending is
+    // visible by navigating to yesterday, never by leaking into today.
+    const now = new Date();
+    const todayString = companyLocalDateString(companyTimezone, now);
+    const viewedDay = data?.day ?? todayString;
+    const day = companyDayBoundsForDate(companyTimezone, viewedDay);
+    const isToday = viewedDay === todayString;
+
     // Privacy boundary (migration 20261124000000): raw bookings SELECT is
     // granted only to super admins and company owners, so a staff caller
     // reads nothing through the user client. The bookings reads below go
@@ -300,16 +372,18 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 3. Primary counts: upcoming confirmed, day-scoped pending (P6),
-    //    and the personal queue. These are the flow view's authority —
-    //    if they fail, the lead degrades conservatively.
+    //    and the personal queue — all on the VIEWED company day (the staff
+    //    home reads the same company day as the owner deck). These are the
+    //    flow view's authority — if they fail, the lead degrades
+    //    conservatively.
     //
     //    P6 (2026-11-25): pending is day-scoped — the viewer's own
-    //    pending bookings scheduled on the company's today, exactly the
-    //    Decision Deck's definition. The old 4-hour updated_at recency
-    //    window is gone: a pending booking untouched for 5 hours counted
-    //    in the deck and not in the flow lead for the same appointment.
-    //    The queue window (now − 1h) is unchanged — it bounds which rows
-    //    render, not what counts.
+    //    pending bookings on the viewed company day, exactly the Decision
+    //    Deck's definition. The old 4-hour updated_at recency window is
+    //    gone: a pending booking untouched for 5 hours counted in the deck
+    //    and not in the flow lead for the same appointment. The queue is
+    //    the viewed day's rows; the 1-hour lookback survives only in the
+    //    handoff probe (section 5), not in the queue.
     //
     //    P5 (2026-11-25): queueRowCount is the EXACT pre-cap count — a
     //    separate count query over the same queue filter. The old code
@@ -317,37 +391,47 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     //    "showing N of M" line could never report M above 10.
     let upcomingConfirmedCount = 0;
     let pendingCount = 0;
+    let oldestPendingAt: string | null = null;
     let queueRowCount = 0;
     let queueRaw: FlowQueueRow[] = [];
     let primaryFailed = false;
-    const nowIso = new Date().toISOString();
-    const todayString = companyLocalDateString(companyTimezone, new Date());
-    const todayBounds = companyDayBoundsForDate(companyTimezone, todayString);
-    const queueWindowStartIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const nowIso = now.toISOString();
     try {
       await resilientWorkspaceCall(
         FLOW_VIEW_ENDPOINT,
         async () => {
-          const [upcomingResult, pendingResult, queueCountResult, queueResult] =
+          const [upcomingResult, pendingResult, oldestPendingResult, queueCountResult, queueResult] =
             await Promise.all([
               supabaseAdmin
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
                 .eq("staff_id", staffId as string)
                 .eq("status", "confirmed")
-                .gte("scheduled_at", nowIso),
+                .gte("scheduled_at", nowIso)
+                .lt("scheduled_at", day.endIso),
               supabaseAdmin
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
                 .eq("staff_id", staffId as string)
                 .eq("status", "pending")
-                .gte("scheduled_at", todayBounds.startIso)
-                .lt("scheduled_at", todayBounds.endIso),
+                .gte("scheduled_at", day.startIso)
+                .lt("scheduled_at", day.endIso),
+              supabaseAdmin
+                .from("bookings")
+                .select("updated_at")
+                .eq("staff_id", staffId as string)
+                .eq("status", "pending")
+                .gte("scheduled_at", day.startIso)
+                .lt("scheduled_at", day.endIso)
+                .order("updated_at", { ascending: true })
+                .limit(1)
+                .maybeSingle(),
               supabaseAdmin
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
                 .eq("staff_id", staffId as string)
-                .gte("scheduled_at", queueWindowStartIso)
+                .gte("scheduled_at", day.startIso)
+                .lt("scheduled_at", day.endIso)
                 .in("status", FLOW_ACTIVE_STATUSES),
               supabaseAdmin
                 .from("bookings")
@@ -355,7 +439,8 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
                   "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
                 )
                 .eq("staff_id", staffId as string)
-                .gte("scheduled_at", queueWindowStartIso)
+                .gte("scheduled_at", day.startIso)
+                .lt("scheduled_at", day.endIso)
                 .in("status", FLOW_ACTIVE_STATUSES)
                 .order("scheduled_at", { ascending: true })
                 .limit(10),
@@ -363,9 +448,14 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
           if (upcomingResult.error) throw upcomingResult.error;
           if (pendingResult.error) throw pendingResult.error;
           if (queueCountResult.error) throw queueCountResult.error;
+          if (oldestPendingResult.error) throw oldestPendingResult.error;
           if (queueResult.error) throw queueResult.error;
           upcomingConfirmedCount = upcomingResult.count ?? 0;
           pendingCount = pendingResult.count ?? 0;
+          oldestPendingAt =
+            typeof oldestPendingResult.data?.updated_at === "string"
+              ? oldestPendingResult.data.updated_at
+              : null;
           queueRaw = Array.isArray(queueResult.data)
             ? (queueResult.data as Record<string, unknown>[])
                 .map(sanitizeQueueRow)
@@ -491,6 +581,107 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
       });
     }
 
+    // 5b. Staff attention — the staff member's own released work and
+    //     failed reminders for the viewed day. Secondary: a failed probe
+    //     degrades to partial, never to an empty-rows lie. No waitlist
+    //     recovery item is invented here — a waitlist entry with no staff
+    //     preference is not the viewer's work.
+    let releasedRows: FlowQueueRow[] = [];
+    let reminderFailedRows: StaffReminderFailure[] = [];
+    let attentionPartial = false;
+    try {
+      await resilientWorkspaceCall(
+        FLOW_VIEW_ENDPOINT,
+        async () => {
+          const { data: releasedData, error: releasedError } = await supabaseAdmin
+            .from("bookings")
+            .select(
+              "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
+            )
+            .eq("staff_id", staffId as string)
+            .eq("status", "cancelled")
+            .gte("scheduled_at", day.startIso)
+            .lt("scheduled_at", day.endIso)
+            .order("scheduled_at", { ascending: true })
+            .limit(10);
+          if (releasedError) throw releasedError;
+          releasedRows = Array.isArray(releasedData)
+            ? (releasedData as Record<string, unknown>[])
+                .map(sanitizeQueueRow)
+                .filter((row): row is FlowQueueRow => row !== null)
+            : [];
+          // Failed reminders ride on the viewed day's own bookings: fetch
+          // the day's booking ids first (every status — a reminder can
+          // fail for a booking that was later cancelled), then the
+          // failures among them. The schedule time rides along so the
+          // staff member can find the booking; no customer content.
+          const { data: dayIds, error: dayIdsError } = await supabaseAdmin
+            .from("bookings")
+            .select("id, scheduled_at")
+            .eq("staff_id", staffId as string)
+            .gte("scheduled_at", day.startIso)
+            .lt("scheduled_at", day.endIso)
+            .limit(200);
+          if (dayIdsError) throw dayIdsError;
+          const dayBookings = Array.isArray(dayIds) ? dayIds : [];
+          const scheduledById = new Map<string, string>(
+            dayBookings
+              .map((row) => {
+                const record = row as Record<string, unknown>;
+                return [
+                  typeof record.id === "string" ? record.id : "",
+                  typeof record.scheduled_at === "string" ? record.scheduled_at : "",
+                ] as [string, string];
+              })
+              .filter(([id]) => id.length > 0),
+          );
+          const bookingIds = [...scheduledById.keys()];
+          if (bookingIds.length > 0) {
+            const { data: failedData, error: failedError } = await supabaseAdmin
+              .from("reminders")
+              .select("id, booking_id, channel, error")
+              .in("booking_id", bookingIds)
+              .eq("status", "failed")
+              .order("scheduled_at", { ascending: true })
+              .limit(20);
+            if (failedError) throw failedError;
+            reminderFailedRows = Array.isArray(failedData)
+              ? (failedData as Record<string, unknown>[])
+                  .map((row) => {
+                    const bookingId =
+                      typeof row.booking_id === "string" ? row.booking_id : "";
+                    if (bookingId.length === 0) return null;
+                    return {
+                      bookingId,
+                      scheduledAt: scheduledById.get(bookingId) ?? null,
+                      channel: typeof row.channel === "string" ? row.channel : "",
+                      error: typeof row.error === "string" ? row.error : null,
+                    } satisfies StaffReminderFailure;
+                  })
+                  .filter((row): row is StaffReminderFailure => row !== null)
+              : [];
+          }
+          return { releasedRows, reminderFailedRows };
+        },
+        { maxAttempts: 2 },
+      );
+    } catch (raw) {
+      const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+      attentionPartial = true;
+      logWorkspaceFailure({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Date.now() - startedAt,
+        detail: "staff attention probe degraded",
+      });
+      recordWorkspaceDiagnostic({
+        endpoint: FLOW_VIEW_ENDPOINT,
+        klass,
+        latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
+        source: FLOW_VIEW_QUERY_KEY,
+      });
+    }
+
     // 6. Resolve the lead PURELY from the governed priority model. When
     //    the primary counts could not be recovered we cannot honestly claim
     //    calm — pending work stays provable, otherwise the staff member
@@ -532,11 +723,41 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
       : null;
 
     // 8. Wire audit gate — defensive, not decorative. The contract pins
-    //    exactly which fields may ride the wire; a developer mistake that
-    //    adds a forbidden field fails loudly before any customer content
-    //    leaves the server.
+    //    exactly which fields may ride the wire; the envelope is walked
+    //    for the forbidden vocabulary before it leaves the server, so a
+    //    developer mistake that spreads a raw row into the envelope (or
+    //    into a queue row) fails loudly instead of leaking customer
+    //    content. The select strings above are statically audited too;
+    //    this loop is the runtime backstop, not a comment.
+    const envelope: StaffFlowEnvelope = {
+      linked: true,
+      lead,
+      staffLabel,
+      companyLabel,
+      companyTimezone,
+      viewedDay,
+      isToday,
+      nextAppointment,
+      pendingCount,
+      oldestPendingAt,
+      queue,
+      queueRowCount,
+      releasedRows,
+      reminderFailedCount: reminderFailedRows.length,
+      reminderFailedRows,
+      availabilityKind,
+      handoffDue,
+      partial:
+        primaryFailed || availabilityPartial || handoffPartial || attentionPartial,
+      fetchedAt: new Date().toISOString(),
+    };
     for (const forbidden of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
-      if (forbidden in { linked: true }) {
+      const leaks = (value: unknown): boolean => {
+        if (value === null || typeof value !== "object") return false;
+        if (forbidden in value) return true;
+        return Object.values(value as Record<string, unknown>).some(leaks);
+      };
+      if (leaks(envelope)) {
         throw new WorkspaceError({
           klass: "client",
           endpoint: FLOW_VIEW_ENDPOINT,
@@ -544,10 +765,6 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
           message: "Flow view wire misconfigured",
         });
       }
-      // The select strings above are statically audited; this loop exists
-      // so an accidental spread of a raw row into the envelope is caught
-      // at derivation time with the exact forbidden vocabulary.
-      void forbidden;
     }
 
     recordWorkspaceDiagnostic({
@@ -557,20 +774,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
       source: FLOW_VIEW_QUERY_KEY,
     });
 
-    return {
-      linked: true,
-      lead,
-      staffLabel,
-      companyLabel,
-      nextAppointment,
-      pendingCount,
-      queue,
-      queueRowCount,
-      availabilityKind,
-      handoffDue,
-      partial: primaryFailed || availabilityPartial || handoffPartial,
-      fetchedAt: new Date().toISOString(),
-    } satisfies StaffFlowEnvelope;
+    return envelope;
   });
 
 /* ---------------------------------------------------------------------------
@@ -702,7 +906,6 @@ export const getStaffTodaySchedule = createServerFn({ method: "GET" })
     const now = new Date();
     const todayString = companyLocalDateString(companyTimezone, now);
     const viewedDay = data?.day ?? todayString;
-    void companyDayBoundsForDate(companyTimezone, viewedDay);
 
     if (!staffId || !companyId) {
       return emptyStaffScheduleFeed(companyTimezone, viewedDay);
@@ -719,6 +922,11 @@ export const getStaffTodaySchedule = createServerFn({ method: "GET" })
       // carries the viewer's own appointment names and masks the rest.
       includeCustomerNames: false,
       viewerStaffId: staffId as string,
+      // The staff member's own day as one time-based lane: the composer
+      // scopes lanes, bookings, nextUpcoming, waitlist, and capacity to
+      // these staff ids, so no other staff member's day leaks into the
+      // feed behind masked names.
+      staffIds: [staffId as string],
       endpoint: STAFF_SCHEDULE_ENDPOINT,
     });
   });

@@ -156,6 +156,12 @@ export interface DecisionInput {
  * (there is nothing awaiting when there is nothing scheduled) but does not
  * suppress conflict — an empty schedule cannot conflict either, so the
  * result resolves to "calm" with the empty-surface rendering path.
+ *
+ * Defence-in-depth note: the server computes `isEmpty` with
+ * isDeckDayEmpty, which is false whenever `awaitingCount > 0`, so this
+ * guard cannot fire from a server-produced input — it exists for
+ * inconsistent inputs (a caller passing awaiting work on an "empty" day),
+ * where suppressing the wait is the conservative reading. Pinned by test.
  */
 export function deriveTopDecision(input: DecisionInput): DecisionPriority {
   if (!input || typeof input !== "object") return "calm";
@@ -166,6 +172,26 @@ export function deriveTopDecision(input: DecisionInput): DecisionPriority {
   if (conflict) return "capacity-conflict";
   if (awaiting > 0 && !isEmpty) return "awaiting-confirmation";
   return "calm";
+}
+
+/**
+ * The server's empty-day rule: no active bookings on the viewed day, no
+ * pending work on it, and no run-sheet rows. The three terms are one
+ * predicate so the `isEmpty` wire field and the deriveTopDecision guard
+ * can never disagree about what "empty" means — in particular, a day
+ * with awaiting work is never empty, which is what makes the guard in
+ * deriveTopDecision unreachable from server inputs (see above).
+ */
+export function isDeckDayEmpty(input: {
+  appointmentsCount: number;
+  awaitingCount: number;
+  rowCount: number;
+}): boolean {
+  if (!input || typeof input !== "object") return true;
+  const appointments = typeof input.appointmentsCount === "number" ? input.appointmentsCount : 0;
+  const awaiting = typeof input.awaitingCount === "number" ? input.awaitingCount : 0;
+  const rows = typeof input.rowCount === "number" ? input.rowCount : 0;
+  return appointments === 0 && awaiting === 0 && rows === 0;
 }
 
 /**
@@ -190,14 +216,17 @@ export function validateDecisionInput(value: unknown): value is DecisionInput {
 
 /**
  * The attention queue's closed set of kinds, in urgency order: a scheduling
- * failure first, then customers waiting on the owner, then recoverable
- * capacity, then waitlist recovery. Payment exceptions are deliberately
- * absent: bookings carries no payment status, so there is no verified
- * source — see honesty rule 3.
+ * failure first, then customers waiting on the owner, then a delivery
+ * failure on today's work (a reminder that failed to send — the
+ * reminders table is a verified source), then recoverable capacity, then
+ * waitlist recovery. Payment exceptions are deliberately absent:
+ * bookings carries no payment status, so there is no verified source —
+ * see honesty rule 3.
  */
 export const ATTENTION_ITEM_KINDS = [
   "capacity-conflict",
   "awaiting-confirmation",
+  "reminder-failed",
   "released-slots",
   "waitlist-recovery",
 ] as const;
@@ -213,6 +242,18 @@ export interface WaitlistWaitingRow {
   preferredTo: string | null;
 }
 
+/** A reminder that failed to send for one of the viewed day's bookings.
+ * The booking is named by its scheduled time and customer name (both
+ * from the day's rows); the channel and the recorded delivery error say
+ * what failed. No contact detail rides along. */
+export interface ReminderFailedRow {
+  bookingId: string;
+  scheduledAt: string | null;
+  customerName: string | null;
+  channel: string;
+  error: string | null;
+}
+
 /** The verified inputs the attention queue consumes — counts and rows only. */
 export interface AttentionItemInput {
   hasConflict: boolean;
@@ -220,9 +261,20 @@ export interface AttentionItemInput {
   awaitingCount: number;
   /** Oldest pending booking's updated_at on the viewed day, or null when none is pending. */
   oldestPendingAt: string | null;
+  /** Failed reminders on the viewed day's bookings. */
+  reminderFailedCount?: number;
+  reminderFailedRows?: ReminderFailedRow[];
   /** Cancelled bookings on the viewed day — the released slots. */
   releasedCount: number;
   releasedRows: DecisionRunSheetRow[];
+  /**
+   * Distinct cancelled-slot groups among ALL of the viewed day's
+   * cancelled bookings (the uncapped set), used for the released detail's
+   * remainder math — the capped display rows alone understate how many
+   * slots the detail has not listed. Absent for callers that only carry
+   * the capped rows; the detail then falls back to the count.
+   */
+  releasedGroupCount?: number;
   /** Waiting waitlist entries whose preferred window touches the viewed day. */
   waitingCount: number;
   waitingRows: WaitlistWaitingRow[];
@@ -360,6 +412,7 @@ function releasedDetail(
   rows: DecisionRunSheetRow[],
   count: number,
   companyTimezone?: string | null,
+  releasedGroupCount?: number,
 ): string {
   const groups = groupReleasedRows(rows);
   const shown = groups.slice(0, 3).map((group) => {
@@ -370,7 +423,17 @@ function releasedDetail(
     }
     return `${time} · ${group.rows.length} cancellations`;
   });
-  const extraSlots = Math.max(0, count - groups.length);
+  // The remainder is the free slots beyond the ones listed: `count` is
+  // the uncapped free-slot total, and the uncapped group count bounds it
+  // by the distinct cancelled slots (a refilled slot is a group but not
+  // a free slot). The old math subtracted the CAPPED group count, so past
+  // 10 cancellations it overstated the remainder — the capped rows are
+  // not the total.
+  const total =
+    typeof releasedGroupCount === "number" && Number.isFinite(releasedGroupCount)
+      ? Math.min(count, Math.max(0, Math.floor(releasedGroupCount)))
+      : count;
+  const extraSlots = Math.max(0, total - shown.length);
   const parts = [...shown];
   if (extraSlots > 0) {
     parts.push(`and ${extraSlots} more slot${extraSlots === 1 ? "" : "s"}`);
@@ -382,15 +445,19 @@ function releasedDetail(
 /**
  * Groups cancelled rows by the slot they released (staff + start +
  * duration). Several cancellations of one slot form one group; a lone
- * cancellation is a group of one. Pure.
+ * cancellation is a group of one. The key is the staff ID — two staff
+ * sharing a display name, or a renamed staff member, must never merge
+ * or split groups the count disagrees with (the count helper keys on
+ * staff id too). Rows without an id fall back to the display name so
+ * older callers still group deterministically. Pure.
  */
 export function groupReleasedRows(
   rows: DecisionRunSheetRow[],
-): { staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }[] {
-  const groups = new Map<string, { staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }>();
+): { staffId: string | null; staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }[] {
+  const groups = new Map<string, { staffId: string | null; staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }>();
   for (const row of rows) {
     const key = [
-      row.staffDisplayName ?? "",
+      row.staffId ?? row.staffDisplayName ?? "",
       row.scheduledAt,
       typeof row.durationMinutes === "number" ? row.durationMinutes : 30,
     ].join("|");
@@ -399,6 +466,7 @@ export function groupReleasedRows(
       group.rows.push(row);
     } else {
       groups.set(key, {
+        staffId: row.staffId ?? null,
         staffDisplayName: row.staffDisplayName,
         scheduledAt: row.scheduledAt,
         durationMinutes: row.durationMinutes,
@@ -412,6 +480,34 @@ export function groupReleasedRows(
     if (ta !== tb) return ta - tb;
     return (a.staffDisplayName ?? "").localeCompare(b.staffDisplayName ?? "");
   });
+}
+
+/**
+ * Distinct cancelled-slot groups among a set of cancelled bookings —
+ * the uncapped group total the released detail's remainder math needs.
+ * Same key rule as groupReleasedRows (staff id, start, duration with the
+ * 30-minute default), without the refilled-slot exclusion
+ * countDistinctReleasedSlots applies. Pure.
+ */
+export function countDistinctSlotGroups(
+  rows: {
+    scheduledAt: string;
+    durationMinutes: number | null;
+    staffKey: string | null;
+  }[],
+): number {
+  const keys = new Set<string>();
+  for (const row of rows) {
+    if (typeof row.scheduledAt !== "string" || row.scheduledAt.length === 0) continue;
+    keys.add(
+      [
+        typeof row.staffKey === "string" ? row.staffKey : "",
+        row.scheduledAt,
+        typeof row.durationMinutes === "number" ? row.durationMinutes : 30,
+      ].join("|"),
+    );
+  }
+  return keys.size;
 }
 
 /**
@@ -478,6 +574,42 @@ export function countDistinctReleasedSlots(
   return keys.size;
 }
 
+/**
+ * Names the failed reminders: the first failure's booking (customer +
+ * company-local time) and channel, the recorded delivery error when one
+ * exists, and the count beyond the first. A failure with no booking time
+ * on file still counts — it is never dropped from the count for lacking
+ * a displayable row.
+ */
+function reminderFailedDetail(
+  rows: ReminderFailedRow[],
+  count: number,
+  companyTimezone?: string | null,
+): string {
+  const first = rows[0];
+  const others = Math.max(0, count - 1);
+  let head: string;
+  if (first) {
+    const who = first.customerName || "Customer booking";
+    const when = first.scheduledAt ? detailTime(first.scheduledAt, companyTimezone) : null;
+    const channel = first.channel ? ` ${first.channel} reminder` : " reminder";
+    head =
+      others > 0
+        ? `The${channel} for ${who}${when ? ` at ${when}` : ""} failed to send, and ${others} more failed`
+        : `The${channel} for ${who}${when ? ` at ${when}` : ""} failed to send`;
+  } else {
+    head =
+      count === 1
+        ? "1 reminder failed to send"
+        : `${count} reminders failed to send`;
+  }
+  const error = first?.error;
+  const tail = error
+    ? ` The recorded error was: ${error}.`
+    : " The customer was not notified.";
+  return `${head}.${tail} Send it again from the booking.`;
+}
+
 function waitlistDetail(
   rows: WaitlistWaitingRow[],
   count: number,
@@ -541,12 +673,34 @@ export function buildAttentionItems(
     });
   }
 
+  const reminderFailed =
+    typeof input.reminderFailedCount === "number" ? input.reminderFailedCount : 0;
+  if (reminderFailed > 0) {
+    items.push({
+      kind: "reminder-failed",
+      title:
+        reminderFailed === 1 ? "1 reminder failed to send" : `${reminderFailed} reminders failed to send`,
+      detail: reminderFailedDetail(
+        input.reminderFailedRows ?? [],
+        reminderFailed,
+        input.companyTimezone,
+      ),
+      actionLabel: "Review bookings",
+      actionPath: "/dashboard/bookings",
+    });
+  }
+
   const released = typeof input.releasedCount === "number" ? input.releasedCount : 0;
   if (released > 0) {
     items.push({
       kind: "released-slots",
       title: released === 1 ? "1 slot released" : `${released} slots released`,
-      detail: releasedDetail(input.releasedRows ?? [], released, input.companyTimezone),
+      detail: releasedDetail(
+        input.releasedRows ?? [],
+        released,
+        input.companyTimezone,
+        input.releasedGroupCount,
+      ),
       actionLabel: "View cancelled bookings",
       actionPath: "/dashboard/bookings",
     });
@@ -679,6 +833,13 @@ export interface DecisionRunSheetRow {
   serviceName: string | null;
   durationMinutes: number | null;
   staffDisplayName: string | null;
+  /**
+   * The staff member's id — the released-slot group key (two staff sharing
+   * a display name must never merge groups). Optional so rows shaped
+   * before this field existed still typecheck; absent rows group by
+   * display name. Not rendered; the display name stays the label.
+   */
+  staffId?: string | null;
 }
 
 /**
@@ -1350,6 +1511,8 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "cancelledRows",
   "waitingCount",
   "waitingRows",
+  "reminderFailedCount",
+  "reminderFailedRows",
   "hasAnyBookings",
   "nextConfirmedAt",
   "nextUpcomingAt",
@@ -1362,6 +1525,7 @@ export const DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS = [
   "waitlistTruncated",
   "isEmpty",
   "runSheet",
+  "truncated",
   "partial",
   "primaryFailed",
   "sheetFailed",

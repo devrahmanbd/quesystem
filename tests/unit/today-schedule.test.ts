@@ -6,6 +6,8 @@
  * server composer is exercised live on staging (schedule feed + drawer
  * actions with DB proof); these tests pin the rules the composer relies on.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   SCHEDULE_HOUR_PX,
@@ -34,6 +36,8 @@ import {
   type ScheduleBlock,
 } from "@/lib/today-schedule";
 import { eligibleServicesForStaff } from "@/lib/today-schedule";
+
+const ROOT = resolve(import.meta.dirname, "../..");
 
 function block(overrides: Partial<ScheduleBlock> & { id: string }): ScheduleBlock {
   return {
@@ -939,5 +943,32 @@ describe("scheduleCustomerNameForRow — D7 own-customers-only name rule", () =>
         rowStaffId: "staff-a",
       }),
     ).toBeNull();
+  });
+});
+
+/* ---------------------------------------------------------------------------
+ * Staff schedule scope (decision-deck round, B2) — the staff schedule is
+ * the staff member's OWN lane. The composer is exercised live on staging
+ * (this file pins the pure rules it relies on); these source pins carry
+ * the wiring: the staff endpoint passes staffIds, and the composer
+ * filters every feed input by them. Without staffIds the composer builds
+ * the whole-company feed — lanes, bookings, nextUpcoming, waitlist, and
+ * capacity for every staff member — with only names masked.
+ * --------------------------------------------------------------------------- */
+
+describe("staff schedule scope", () => {
+  const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+
+  it("getStaffTodaySchedule passes viewerStaffId and staffIds to the composer", () => {
+    const source = read("src/lib/flow-view.functions.ts");
+    expect(source).toContain("viewerStaffId: staffId");
+    expect(source).toContain("staffIds: [staffId");
+  });
+
+  it("the composer filters bookings, staff, overrides, and waitlist by staffIds", () => {
+    const source = read("src/lib/today-schedule.server.ts");
+    expect(source).toContain('query = query.in("staff_id", options.staffIds)');
+    expect(source).toContain('query = query.in("id", staffIds)');
+    expect(source).toContain('staffIds.includes(entry.staffId)');
   });
 });
