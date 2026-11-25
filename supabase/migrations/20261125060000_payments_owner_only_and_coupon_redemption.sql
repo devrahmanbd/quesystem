@@ -116,12 +116,16 @@ alter table public.coupon_redemptions enable row level security;
 --
 -- Returns one row (the discount terms + the new `used_count`) on success,
 -- one row with `already_redeemed = true` when this booking already
--- redeemed the code (no second increment), and zero rows when the code
--- is invalid, inactive, expired, exhausted, or a fixed discount larger
--- than the booking total.
+-- redeemed a coupon (no second increment) — the row carries the
+-- ORIGINALLY redeemed coupon's terms, even if a different code was
+-- passed in the replay call — and zero rows when the code is invalid,
+-- inactive, expired, exhausted, or a fixed discount larger than the
+-- booking total.
 --
--- Raises 42501 when the caller is not a member of the company, or when
--- the company has not enabled payments. The membership check runs on
+-- Raises 42501 when the caller is not a member of the company, when
+-- the company has not enabled payments, or when the booking does not
+-- exist or belongs to another company (N1: the booking lookup is
+-- scoped to `p_company_id`). The membership check runs on
 -- `auth.uid()`, so this function MUST be called as the authenticated
 -- user (user client) — calling it as service_role sees no caller and
 -- is refused. That is deliberate: redemption is always attributable
@@ -145,6 +149,7 @@ set search_path = public
 as $$
 declare
   v_coupon record;
+  v_original record;
   v_inserted boolean := null;
   v_booking_total integer := 0;
 begin
@@ -160,6 +165,21 @@ begin
     where id = p_company_id and coalesce(payments_enabled, false)
   ) then
     raise exception 'payments not enabled for this business'
+      using errcode = '42501';
+  end if;
+
+  -- N1: the booking must exist AND belong to this company. The
+  -- lookup used to be unscoped (`where id = p_booking_id`), so a
+  -- member could redeem against another company's — or a nonexistent
+  -- — booking, consuming a use and writing a cross-company
+  -- redemption row. Reject explicitly instead; nothing is consumed.
+  -- The total is read here too, for the fixed-discount cap below.
+  select coalesce(bookings.total_cents, 0) into v_booking_total
+    from public.bookings
+    where bookings.id = p_booking_id
+      and bookings.company_id = p_company_id;
+  if not found then
+    raise exception 'booking not found for this business'
       using errcode = '42501';
   end if;
 
@@ -195,8 +215,7 @@ begin
   end if;
 
   -- A fixed discount must not exceed the booking total (when known).
-  select coalesce(total_cents, 0) into v_booking_total
-    from public.bookings where id = p_booking_id;
+  -- v_booking_total was read with the scoped booking lookup above.
   if v_coupon.discount_type = 'fixed'
     and v_booking_total > 0
     and v_coupon.discount_value > v_booking_total then
@@ -210,9 +229,27 @@ begin
     on conflict (booking_id) do nothing
     returning true into v_inserted;
   if v_inserted is null then
+    -- Replay: return the ORIGINALLY redeemed coupon's terms (N2).
+    -- The code passed in this call may differ from the one first
+    -- redeemed; returning the new code's terms would let a caller
+    -- apply the wrong discount.
+    select orig.id, orig.code, orig.discount_type, orig.discount_value, orig.used_count
+      into v_original
+      from public.coupon_redemptions red
+      join public.coupons orig on orig.id = red.coupon_id
+      where red.booking_id = p_booking_id;
+    if v_original.id is null then
+      -- Defensive fallback (unreachable while the FK holds: deleting
+      -- the coupon cascades the redemption row). Return this call's
+      -- coupon terms rather than a row of nulls.
+      return query
+        select v_coupon.id, v_coupon.code, v_coupon.discount_type,
+          v_coupon.discount_value, v_coupon.used_count, true;
+      return;
+    end if;
     return query
-      select v_coupon.id, v_coupon.code, v_coupon.discount_type,
-        v_coupon.discount_value, v_coupon.used_count, true;
+      select v_original.id, v_original.code, v_original.discount_type,
+        v_original.discount_value, v_original.used_count, true;
     return;
   end if;
 

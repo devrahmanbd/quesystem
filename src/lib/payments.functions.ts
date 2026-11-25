@@ -140,8 +140,11 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
  * working in any UI until a checkout flow actually calls this.
  *
  * Idempotency: one redemption row per booking (`coupon_redemptions`,
- * UNIQUE on booking_id). Replaying the same booking returns the same
- * terms with `alreadyRedeemed: true` and does NOT increment again.
+ * UNIQUE on booking_id). Replaying the same booking returns the
+ * ORIGINALLY redeemed coupon's terms with `alreadyRedeemed: true`
+ * and does NOT increment again — even if a different code is passed
+ * in the replay call. The booking must exist and belong to the
+ * company, or the RPC raises instead of consuming a use.
  * Concurrency: the coupon row is locked inside the RPC, so two
  * redemptions racing the last use cannot both increment past
  * `max_uses`. Returns null when the code is invalid, inactive,

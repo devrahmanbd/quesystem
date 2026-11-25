@@ -142,6 +142,21 @@ describe("M-1: coupon redemption primitive", () => {
     expect(migration).toContain("set used_count = coupons.used_count + 1");
     expect(migration).toContain("payments_enabled");
   });
+
+  it("N1: the booking lookup is scoped to the company (no cross-company redemption)", () => {
+    expect(migration).toContain("bookings.company_id = p_company_id");
+    expect(migration).toContain("booking not found for this business");
+    // The old unscoped lookup must be gone.
+    expect(migration).not.toContain("from public.bookings where id = p_booking_id");
+  });
+
+  it("N2: a replay returns the originally redeemed coupon's terms, not the new code's", () => {
+    expect(migration).toContain("join public.coupons orig on orig.id = red.coupon_id");
+    expect(migration).toContain("where red.booking_id = p_booking_id");
+    expect(migration).toContain(
+      "select v_original.id, v_original.code, v_original.discount_type,",
+    );
+  });
 });
 
 describe("M-3: payout ledger row + corrected balance in the wallet fn", () => {
@@ -229,6 +244,20 @@ describe("L-2 + L-3: docs claims match the code", () => {
     expect(docs).not.toContain("All secrets at rest are encrypted");
     expect(docs).toContain(
       "Payment provider credentials stored by QUE are encrypted at rest using AES-256-GCM",
+    );
+  });
+
+  it("N3: the key-derivation sentence is qualified for the unset-key fallback", () => {
+    // The key comes from INTEGRATION_SECRET_KEY only when it is set;
+    // otherwise the helper falls back to a deterministic derivation
+    // that is obfuscation, not protection. The docs must not present
+    // the env-var derivation as unconditional.
+    expect(docs).toContain("when it is set");
+    expect(docs).toContain("falls back to a deterministic derivation");
+    expect(docs).toContain("which is obfuscation, not protection");
+    expect(docs).toContain("set `INTEGRATION_SECRET_KEY` in staging and production");
+    expect(docs).not.toContain(
+      "environment variable (never committed to source). Credentials are decrypted",
     );
   });
 });

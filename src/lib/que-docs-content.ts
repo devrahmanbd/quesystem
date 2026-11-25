@@ -1904,7 +1904,7 @@ POST rescheduleByToken   → customer-side reschedule via token`,
       },
       {
         kind: "p",
-        text: "Payment provider credentials stored by QUE are encrypted at rest using AES-256-GCM with a random 12-byte nonce per operation. The encryption key is derived from the deployment's `INTEGRATION_SECRET_KEY` environment variable (never committed to source). Credentials are decrypted only at the point of use and are never returned to the dashboard in plaintext. Scope covers payment provider credentials and integration secrets managed through the encryption helper. Platform provider keys themselves are held in server environment variables, not in the database.",
+        text: "Payment provider credentials stored by QUE are encrypted at rest using AES-256-GCM with a random 12-byte nonce per operation. The encryption key is derived from the deployment's `INTEGRATION_SECRET_KEY` environment variable when it is set (never committed to source); when it is not set, the key falls back to a deterministic derivation from `SUPABASE_PROJECT_ID` and `SECRET_SALT`, which is obfuscation, not protection — set `INTEGRATION_SECRET_KEY` in staging and production for the encryption to protect credentials at rest. Credentials are decrypted only at the point of use and are never returned to the dashboard in plaintext. Scope covers payment provider credentials and integration secrets managed through the encryption helper. Platform provider keys themselves are held in server environment variables, not in the database.",
       },
       {
         kind: "h3",
