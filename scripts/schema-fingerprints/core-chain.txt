@@ -1,0 +1,24 @@
+# QUE Core migration chain — catalog signatures (FS-5 / proposal O1).
+#
+# One line per migration:  ID | EXPECTED_COUNT_WHEN_APPLIED | DESCRIPTION | SQL
+# The SQL is a single read-only SELECT returning the count of NEW-state
+# catalog objects present. Verdict per migration (probe script):
+#   actual == expected  -> APPLIED
+#   actual == 0         -> NOT-APPLIED
+#   otherwise           -> PARTIAL
+#
+# This stack has no supabase_migrations.schema_migrations table, so applied
+# state can only be proven from catalog facts — the method the
+# migration-apply pack used by hand, productized. Signatures derived from
+# the migration files on main @ d5e3cc71 and the apply pack's probes.
+20261124000000 | 1 | D7 privacy: policy 'bookings owner raw read' exists on bookings (old 'bookings operator read with permission' dropped) | SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'bookings' AND policyname = 'bookings owner raw read'
+20261125000000 | 3 | Locations owner-only policies (insert/update/delete) on locations | SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'locations' AND policyname IN ('Company owners can insert locations', 'Company owners can update locations', 'Company owners can delete locations')
+20261125010000 | 1 | Single-mode team enforcement: availability_slots_authoritative body carries the assignment_mode rule | SELECT count(*) FROM pg_proc WHERE proname = 'availability_slots_authoritative' AND pg_get_functiondef(oid) LIKE '%assignment_mode%'
+20261125020000 | 1 | Staff unique link: partial unique index staff_members_company_user_unique | SELECT count(*) FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'staff_members_company_user_unique'
+20261125030000 | 1 | Plans: column plans.max_services | SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'plans' AND column_name = 'max_services'
+20261125040000 | 1 | Availability authority: table company_business_hours | SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'company_business_hours'
+20261125050000 | 2 | Admission hardening: create_public_booking_serialized_internal + create_public_booking_series exist | SELECT (to_regprocedure('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer)') IS NOT NULL)::int + (to_regprocedure('public.create_public_booking_series(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,integer,integer)') IS NOT NULL)::int
+20261125051000 | 2 | Waitlist recovery: table released_slots + function offer_waitlist_slot | SELECT (to_regclass('public.released_slots') IS NOT NULL)::int + (to_regprocedure('public.offer_waitlist_slot(uuid,uuid,uuid,text,text,text,text,text,jsonb,timestamp with time zone)') IS NOT NULL)::int
+20261125052000 | 2 | Lifecycle: reschedule_booking_for_operator + mark_booking_no_show_system exist | SELECT (to_regprocedure('public.reschedule_booking_for_operator(uuid,integer,timestamp with time zone,uuid)') IS NOT NULL)::int + (to_regprocedure('public.mark_booking_no_show_system(uuid)') IS NOT NULL)::int
+20261125053000 | 1 | Wallet ledger owner-only read: policy 'owners read ledger' on wallet_ledger ('members read ledger' dropped) | SELECT count(*) FROM pg_policies WHERE schemaname = 'public' AND tablename = 'wallet_ledger' AND policyname = 'owners read ledger'
+20261125060000 | 11 | Actor deletion SET NULL: the 11 actor FKs to auth.users carry ON DELETE SET NULL | SELECT count(*) FROM (VALUES ('booking_lifecycle_events','actor_id'),('booking_cancellation_work','requested_by'),('page_lifecycle_events','actor_id'),('booking_embed_publications','created_by'),('booking_embed_publications','revoked_by'),('booking_embed_publication_origins','created_by'),('booking_embed_publication_origins','retired_by'),('booking_embed_lifecycle_events','actor_id'),('system_updates','requested_by'),('platform_observability','updated_by'),('platform_settings','updated_by')) AS t(tbl, col) WHERE to_regclass('public.' || tbl) IS NOT NULL AND EXISTS (SELECT 1 FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = ANY (c.conkey) WHERE c.conrelid = ('public.' || tbl)::regclass AND c.contype = 'f' AND c.confrelid = 'auth.users'::regclass AND a.attname = col AND pg_get_constraintdef(c.oid) LIKE '%ON DELETE SET NULL%')
