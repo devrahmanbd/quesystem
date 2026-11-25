@@ -146,6 +146,19 @@ if (!validateDecisionRefreshConfig({})) {
   throw new Error("Decision Deck refresh defaults violate the 6.1.0 contract.");
 }
 
+export function scheduleBlockToBookingRow(block: ScheduleBlock): DecisionRunSheetRow {
+  return {
+    id: block.id,
+    customerName: block.customerName,
+    scheduledAt: block.startIso,
+    status: block.status,
+    operationVersion: block.operationVersion,
+    serviceName: block.serviceName,
+    durationMinutes: block.durationMinutes,
+    staffDisplayName: block.staffDisplayName,
+  };
+}
+
 /**
  * Date navigation — previous day, back to today (only when viewing another
  * day), next day. Buttons are 44px targets; the viewed day itself comes
@@ -1307,16 +1320,7 @@ export function DecisionDeck({ companyName, initialDay }: { companyName: string 
       return;
     }
     setSelectedReleasedGroup(null);
-    setSelectedRow({
-      id: block.id,
-      customerName: block.customerName,
-      scheduledAt: block.startIso,
-      status: block.status,
-      operationVersion: block.operationVersion,
-      serviceName: block.serviceName,
-      durationMinutes: block.durationMinutes,
-      staffDisplayName: block.staffDisplayName,
-    });
+    setSelectedRow(scheduleBlockToBookingRow(block));
   };
   const openWorklineBooking = (bookingId: string) => {
     const block = schedule?.lanes

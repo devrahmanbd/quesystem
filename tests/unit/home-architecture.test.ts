@@ -62,12 +62,13 @@ describe("owner Home acceptance", () => {
     expect(performance).not.toMatch(/runSheet/);
   });
 
-  it("exposes distinct expandable business insights with governed destinations", () => {
-    for (const label of ["Team", "Services", "Customer trends", "Payments"]) {
-      expect(home).toContain('label: "' + label + '"');
+  it("keeps Busy times separate from capability-gated Business tools", () => {
+    expect(home).toContain("<BusyTimes demand={demand} />");
+    for (const [path, label] of [["staff", "Team"], ["services", "Services"], ["payments", "Payments"]]) {
+      expect(home).toContain('link(destinations.' + path + ', "' + label + '")');
     }
-    expect(home).toContain("canOpen(insight.path)");
-    expect(home).toContain("<summary>");
+    expect(home).not.toContain("In this agenda:");
+    expect(home).not.toContain("New and returning client totals are unavailable.");
   });
 
   it("renders only authorized aggregate reporting windows beside the independent agenda", () => {
@@ -86,7 +87,9 @@ describe("owner Home acceptance", () => {
     expect(home).toContain("<OwnerPerformance");
     const performance = source("src/components/owner-performance.tsx");
     expect(performance).toContain("Complete status counts are unavailable for this day.");
-    expect(home).toContain("Collected revenue totals are unavailable.");
+    expect(home).toContain("schedule.data.viewedDay === viewedDay");
+    expect(home).toContain("schedule.data.isToday === deck?.isToday");
+    expect(home).toContain("scheduleBlockToBookingRow(block)");
     expect(performance).toContain('aria-label="Performance period"');
     expect(performance).toContain("getTenantAnalytics");
     expect(performance).toContain('aria-label="Business reporting period"');

@@ -182,3 +182,15 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 .home-status-stack > span { flex-basis: 0; background: var(--status-tone); }
 .home-status-legend li { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .home-status-legend li::before { content: ""; display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%; margin-inline-end: 5px; background: var(--status-tone); }
+
+.home-timeline-axis > div { position: relative; min-block-size: 18px; }
+.home-timeline-axis time { position: absolute; transform: translateX(-50%); }
+.home-timeline-axis time:first-child { transform: none; }
+.home-timeline-axis time:last-child { transform: translateX(-100%); }
+.home-timeline-guide { position: absolute; inset-block: 0; border-inline-start: 1px solid color-mix(in srgb, var(--home-muted) 38%, transparent); pointer-events: none; }
+.home-timeline-track > [data-kind="appointment"] { position: absolute; block-size: 21px; padding: 0; }
+.home-timeline-track button[data-kind="appointment"]:is(:hover, :focus-visible) { outline: 2px solid var(--home-ink); outline-offset: 2px; z-index: 1; }
+.home-status-visual figcaption + p { margin-block-end: 8px; }
+@media (max-width: 620px) {
+  .home-timeline-axis time:nth-child(even):not(:last-child) { visibility: hidden; }
+}

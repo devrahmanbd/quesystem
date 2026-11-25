@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getTenantAnalytics } from "@/lib/analytics.functions";
 
-import { layoutInRange, minutesToClock, type ScheduleFeed, type ScheduleTimeWindow } from "@/lib/today-schedule";
+import { layoutInRange, minutesToClock, type ScheduleFeed, type ScheduleBlock, type ScheduleTimeWindow } from "@/lib/today-schedule";
 import { useRoles } from "@/hooks/use-roles";
 import { getHomeReporting, type BookingWindowBucket, type BookingDemand, type StatusBreakdown } from "@/lib/reporting.functions";
 
@@ -198,23 +198,22 @@ const agendaStatuses = {
 } as const;
 
 export function BusyTimes({ demand }: { demand: BookingDemand | null }) {
-  if (!demand) return null;
-  const patterns = demand.weekdays.flatMap(row => row.totals.flatMap((total, index) => {
+  const patterns = demand?.weekdays.flatMap(row => row.totals.flatMap((total, index) => {
     const recurring = row.bookingDays?.[index] ?? 0;
     return row.sampleDays >= 4 && recurring >= 3 && total >= 4
-      ? [{ weekday: weekdays[row.weekday], window: demand.windows[index], total, recurring, sample: row.sampleDays }]
+      ? [{ weekday: weekdays[row.weekday], window: demand?.windows[index], total, recurring, sample: row.sampleDays }]
       : [];
-  })).sort((a, b) => b.total - a.total).slice(0, 3);
-  if (!patterns.length) return null;
+  })).sort((a, b) => b.total - a.total).slice(0, 3) ?? [];
 
   return (
     <details className="home-disclosure">
       <summary>Busy times</summary>
       <div className="home-performance-detail">
-        <p>Recurring demand in the last four complete weeks, including cancellations.</p>
+        {patterns.length === 0 && <p>More booking history is needed to identify reliably busy times.</p>}
+        {patterns.length > 0 && <p>Recurring demand in the last four complete weeks, including cancellations.</p>}
         <ul className="home-decision-list">
           {patterns.map(({weekday, window, total, recurring, sample}) => (
-            <li key={`${weekday}-${window.start}`}>
+            window && <li key={`${weekday}-${window.start}`}>
               <strong>{weekday} · {minutesToClock(window.start)}–{minutesToClock(window.end)}</strong>
               <p>{total} appointments across {recurring} of {sample} matching days</p>
             </li>
@@ -225,7 +224,7 @@ export function BusyTimes({ demand }: { demand: BookingDemand | null }) {
   );
 }
 
-function ScheduleTimeline({ schedule }: { schedule: ScheduleFeed }) {
+function ScheduleTimeline({ schedule, onOpenBooking }: { schedule: ScheduleFeed; onOpenBooking?: (block: ScheduleBlock) => void }) {
   const lanes = schedule.lanes;
   const spans = lanes.flatMap(lane => [...lane.workingWindows, ...lane.blocks.map(block => block.durationMinutes === null ? { ...block, endMinutes: block.startMinutes } : block), ...lane.timeOffSpans, ...lane.freeIntervals]);
   const start = Math.min(schedule.rangeStartMinutes, ...spans.map(span => span.startMinutes));
@@ -240,12 +239,16 @@ function ScheduleTimeline({ schedule }: { schedule: ScheduleFeed }) {
     ["Available", "freeIntervals"],
     ["Time off", "timeOffSpans"],
   ] as const;
+  const guides = Array.from({ length: Math.ceil((end - start) / 120) }, (_, i) => start + i * 120);
+  const guidePosition = (minute: number) => ({ insetInlineStart: `${(minute - start) / (end - start) * 100}%` });
   const hasPending = lanes.some(lane => lane.blocks.some(block => block.status === "pending"));
   return (
     <>
       <div className="home-timeline-axis">
         <span>Company time</span>
-        <div>{[start, Math.round((start + end) / 2), end].map(minute => <time key={minute}>{minutesToClock(minute)}</time>)}</div>
+        <div>{[...guides, end].map((minute, index) => (
+          <time key={minute} data-index={index} style={guidePosition(minute)}>{minutesToClock(minute)}</time>
+        ))}</div>
       </div>
       <ul className="home-timeline-lanes">
         {lanes.map(lane => {
@@ -260,19 +263,22 @@ function ScheduleTimeline({ schedule }: { schedule: ScheduleFeed }) {
           return (
             <li key={lane.staffId}>
               <span>{lane.staffDisplayName}</span>
-              <div className="home-timeline-track" style={{ minBlockSize: `${Math.max(1, ends.length) * 18 + 12}px` }}>
+              <div className="home-timeline-track" style={{ minBlockSize: `${Math.max(1, ends.length) * 24 + 14}px` }}>
                 {types.flatMap(([label, key]) => lane[key].map((span, index) => (
                   <span key={`${key}-${index}`} data-kind={key} style={position(span)}
                     role="img" aria-label={`${label} ${rangeLabel(span)}`} title={`${label} ${rangeLabel(span)}`} />
                 )))}
+                {guides.slice(1).map(minute => <i key={minute} aria-hidden="true" className="home-timeline-guide" style={guidePosition(minute)} />)}
                 {blocks.map(({block, track}) => {
                   const label = `${block.serviceName ?? "Appointment"} · ${block.durationMinutes === null
                     ? `${minutesToClock(block.startMinutes)} · duration unavailable`
                     : rangeLabel(block)}`;
                   const span = block.durationMinutes === null ? { ...block, endMinutes: block.startMinutes } : block;
-                  return <span key={block.id} data-kind="appointment" data-status={block.status} role="img"
-                    aria-label={label} title={label}
-                    style={{ ...position(span), insetBlockStart: `${track * 18 + 6}px` }} />;
+                  const props = { "data-kind": "appointment", "data-status": block.status,
+                    "aria-label": label, title: label, style: { ...position(span), insetBlockStart: `${track * 24 + 7}px` } };
+                  return onOpenBooking
+                    ? <button key={block.id} type="button" {...props} onClick={() => onOpenBooking(block)} />
+                    : <span key={block.id} {...props} role="img" />;
                 })}
               </div>
             </li>
@@ -290,10 +296,11 @@ function ScheduleTimeline({ schedule }: { schedule: ScheduleFeed }) {
   );
 }
 
-export function AgendaInsights({ schedule, loading, counts }: {
+export function AgendaInsights({ schedule, loading, counts, onOpenBooking }: {
   schedule: ScheduleFeed | null;
   loading: boolean;
   counts?: StatusBreakdown | null;
+  onOpenBooking?: (block: ScheduleBlock) => void;
 }) {
   const statuses = (Object.keys(agendaStatuses) as (keyof StatusBreakdown)[])
     .map(key => ({ key, label: agendaStatuses[key], count: counts?.[key] ?? 0 }))
@@ -306,10 +313,11 @@ export function AgendaInsights({ schedule, loading, counts }: {
         <figcaption>Staff schedule</figcaption>
         {loading ? <p role="status">Loading the staff schedule…</p> : !schedule ? (
           <p>The staff schedule is unavailable for this day.</p>
-        ) : schedule.lanes.length === 0 ? <p>No staff lanes for this day.</p> : <ScheduleTimeline schedule={schedule} />}
+        ) : schedule.lanes.length === 0 ? <p>No staff lanes for this day.</p> : <ScheduleTimeline schedule={schedule} onOpenBooking={onOpenBooking} />}
       </figure>
       <figure className="home-status-visual" aria-label="Selected-day booking status">
-        <figcaption>Booking status {total > 0 && <small>{total} total</small>}</figcaption>
+        <figcaption>Booking status {total > 0 && <small>{total} booking records</small>}</figcaption>
+        {total > 0 && <p><small>All statuses for this day. The agenda list shows active appointments.</small></p>}
         {!counts ? <p>Complete status counts are unavailable for this day.</p> : !total ? (
           <p>No appointments on this day.</p>
         ) : (
