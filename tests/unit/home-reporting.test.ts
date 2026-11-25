@@ -34,6 +34,7 @@ import {
   assessRevenueSourceAvailability,
   authorizeReportingCaller,
   bucketBookings,
+  buildBookingDemand,
   buildReportingWindows,
   emptyStatusBreakdown,
   type BookingBucketRow,
@@ -524,7 +525,7 @@ describe("home reporting contract (source-level pins)", () => {
 
   it("reads bookings as status + scheduled_at only — no customer fields, no totals", () => {
     const source = read("src/lib/reporting.functions.ts");
-    expect(source).toContain('select("status, scheduled_at")');
+    expect(source).toContain('select("status, scheduled_at", { count: "exact" })');
     expect(source).not.toContain("customer_name");
     expect(source).not.toContain("customer_email");
     expect(source).not.toContain("total_cents,");
@@ -609,5 +610,29 @@ describe("daily booking series", () => {
     expect(current.daily[6]).toEqual({ date: "2026-11-25", total: 1 });
     expect(previous.daily[6]).toEqual({ date: "2026-11-18", total: 1 });
     expect(current.daily.reduce((sum, day) => sum + day.total, 0)).toBe(current.total);
+  });
+});
+
+
+describe("booking demand from complete company-local days", () => {
+  it("normalizes named weekday windows and includes cancellation as original demand", () => {
+    const demand = buildBookingDemand([
+      { status: "confirmed", scheduled_at: "2026-11-16T03:00:00Z" },
+      { status: "cancelled", scheduled_at: "2026-11-23T04:59:00Z" },
+      { status: "no_show", scheduled_at: "2026-11-23T05:00:00Z" },
+      { status: "pending", scheduled_at: "2026-11-23T02:59:00Z" },
+      { status: "completed", scheduled_at: "2026-11-25T03:00:00Z" },
+      { status: "confirmed", scheduled_at: "2026-10-27T03:00:00Z" },
+    ], [{ start_time: "09:00", end_time: "17:00" }], "Asia/Dhaka", "2026-11-25");
+    expect(demand?.startDate).toBe("2026-10-28");
+    expect(demand?.endDate).toBe("2026-11-24");
+    expect(demand?.windows).toEqual([
+      { start: 540, end: 660 }, { start: 660, end: 780 },
+      { start: 780, end: 900 }, { start: 900, end: 1020 },
+    ]);
+    expect(demand?.weekdays.map(row => row.sampleDays)).toEqual([4, 4, 4, 4, 4, 4, 4]);
+    expect(demand?.weekdays[0]).toEqual({ weekday: 1, sampleDays: 4, totals: [2, 1, 0, 0] });
+    expect(demand?.outsideHours).toBe(1);
+    expect(buildBookingDemand([], [], "Asia/Dhaka", "2026-11-25")).toBeNull();
   });
 });

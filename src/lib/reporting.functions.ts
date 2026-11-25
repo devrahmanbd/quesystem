@@ -70,6 +70,7 @@ import {
   companyLocalDateString,
   isValidDayString,
 } from "@/lib/decision-deck";
+import { minutesInTimezone, timeOfDayToMinutes, weekdayOfDayString } from "@/lib/today-schedule";
 import { BOOKING_LIFECYCLE_STATUSES } from "@/lib/booking-lifecycle";
 
 export const REPORTING_CONTRACT_VERSION = "1.0.0";
@@ -147,6 +148,53 @@ export interface SettledRevenueCurrency {
   days: SettledRevenueDay[];
 }
 
+export interface BookingDemand {
+  startDate: string;
+  endDate: string;
+  windows: { start: number; end: number }[];
+  weekdays: { weekday: number; sampleDays: number; totals: number[] }[];
+  outsideHours: number;
+}
+
+export function buildBookingDemand(
+  bookings: readonly BookingBucketRow[],
+  hours: readonly { start_time: string; end_time: string }[],
+  timezone: string,
+  today: string,
+): BookingDemand | null {
+  const shifts = hours.flatMap(row => {
+    const start = timeOfDayToMinutes(row.start_time);
+    const end = timeOfDayToMinutes(row.end_time);
+    return start !== null && end !== null && end > start ? [{ start, end }] : [];
+  });
+  if (!shifts.length) return null;
+  const opening = Math.min(...shifts.map(shift => shift.start));
+  const closing = Math.max(...shifts.map(shift => shift.end));
+  if (closing - opening < 4) return null;
+  const boundaries = Array.from({ length: 5 }, (_, i) => opening + Math.round((closing - opening) * i / 4));
+  const windows = boundaries.slice(0, 4).map((start, i) => ({ start, end: boundaries[i + 1] }));
+  const weekdays = Array.from({ length: 7 }, (_, i) => ({ weekday: (i + 1) % 7, sampleDays: 0, totals: [0, 0, 0, 0] }));
+  const days = Array.from({ length: 28 }, (_, i) => {
+    const date = addCompanyDays(today, i - 28);
+    const weekday = weekdays.find(row => row.weekday === weekdayOfDayString(date))!;
+    weekday.sampleDays += 1;
+    const { startIso, endIso } = companyDayBoundsForDate(timezone, date);
+    return { date, weekday, start: Date.parse(startIso), end: Date.parse(endIso) };
+  });
+  let outsideHours = 0;
+  for (const booking of bookings) {
+    if (typeof booking.scheduled_at !== "string" || !isReportingLifecycleStatus(booking.status)) continue;
+    const instant = Date.parse(booking.scheduled_at);
+    const day = days.find(candidate => instant >= candidate.start && instant < candidate.end);
+    if (!day) continue;
+    const minutes = minutesInTimezone(booking.scheduled_at, timezone);
+    const index = minutes === null ? -1 : windows.findIndex(window => minutes >= window.start && minutes < window.end);
+    if (index < 0) outsideHours += 1;
+    else day.weekday.totals[index] += 1;
+  }
+  return { startDate: days[0].date, endDate: days[27].date, windows, weekdays, outsideHours };
+}
+
 export interface HomeReportingSnapshot {
   contractVersion: string;
   company: { id: string; timezone: string; currency: string };
@@ -167,6 +215,7 @@ export interface HomeReportingSnapshot {
       previous30: BookingWindowBucket;
     };
   };
+  bookingDemand: BookingDemand | null;
   revenue: {
     status: ReportingSectionStatus;
     unavailableReason: string | null;
@@ -587,6 +636,7 @@ export const getHomeReporting = createServerFn({ method: "GET" })
           previous30: { ...windows.previous30, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
         },
       },
+      bookingDemand: null,
       revenue: {
         status: "unavailable",
         unavailableReason: REVENUE_UNAVAILABLE_REASON,
@@ -602,9 +652,9 @@ export const getHomeReporting = createServerFn({ method: "GET" })
     // Booking buckets: one bounded read covering all four windows, bucketed
     // in code so the four windows can never disagree about membership.
     try {
-      const { data: rows, error } = await supabase
+      const { data: rows, error, count } = await supabase
         .from("bookings")
-        .select("status, scheduled_at")
+        .select("status, scheduled_at", { count: "exact" })
         .eq("company_id", companyId)
         .gte("scheduled_at", windows.previous30.startIso)
         .lt("scheduled_at", windows.current30.endIso)
@@ -612,7 +662,7 @@ export const getHomeReporting = createServerFn({ method: "GET" })
         .limit(REPORTING_BOOKING_READ_LIMIT + 1);
       if (error) throw error;
       const list = Array.isArray(rows) ? rows : [];
-      if (list.length > REPORTING_BOOKING_READ_LIMIT) {
+      if (count !== list.length || list.length > REPORTING_BOOKING_READ_LIMIT) {
         snapshot.bookings.status = "unavailable";
         snapshot.bookings.unavailableReason =
           "Too many appointments in the 60-day span to count exactly; narrow the window and retry.";
@@ -623,6 +673,27 @@ export const getHomeReporting = createServerFn({ method: "GET" })
         snapshot.bookings.windows.previous7 = bucketBookings(list, windows.previous7, timezone);
         snapshot.bookings.windows.current30 = bucketBookings(list, windows.current30, timezone);
         snapshot.bookings.windows.previous30 = bucketBookings(list, windows.previous30, timezone);
+        if (referenceDate === companyLocalDateString(timezone, now)) {
+          try {
+            const { data: staff, count: staffCount, error: staffError } = await supabase
+              .from("staff_members")
+              .select("id", { count: "exact" })
+              .eq("company_id", companyId)
+              .limit(200);
+            if (!staffError && staff?.length && staffCount === staff.length) {
+              const { data: hours, count: hoursCount, error: hoursError } = await supabase
+                .from("staff_availability")
+                .select("start_time, end_time", { count: "exact" })
+                .in("staff_id", staff.map((member: { id: string }) => member.id))
+                .limit(500);
+              if (!hoursError && Array.isArray(hours) && hoursCount === hours.length) {
+                snapshot.bookingDemand = buildBookingDemand(list, hours, timezone, referenceDate);
+              }
+            }
+          } catch {
+            // Missing hours leave demand unavailable independently of booking totals.
+          }
+        }
       }
     } catch {
       snapshot.bookings.status = "unavailable";
@@ -630,6 +701,7 @@ export const getHomeReporting = createServerFn({ method: "GET" })
       snapshot.partial = true;
     }
 
+    // Independent availability configuration failure must not hide complete booking comparisons.
     // Daily net settled revenue: gated on source availability FIRST. When
     // the source is unavailable the section reports unavailable with the
     // explicit reason — never a fabricated zero or an empty series.

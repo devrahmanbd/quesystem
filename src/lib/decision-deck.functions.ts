@@ -1,3 +1,4 @@
+import { BOOKING_LIFECYCLE_STATUSES } from "@/lib/booking-lifecycle";
 /**
  * QUE Step 2 — Today run-sheet server functions.
  *
@@ -77,6 +78,8 @@ export const DECISION_DECK_ENDPOINT = "getOwnerDecisionDeck";
 // each other in a rolling window was the false positive this fix removes.
 
 /** The wire payload — counts, resolved priority, name-carrying rows, stamps. */
+type DayStatusCounts = Record<(typeof BOOKING_LIFECYCLE_STATUSES)[number], number>;
+
 export interface OwnerDecisionDeck {
   /** Owner workspace name resolved in the same authorized request. */
   companyName: string | null;
@@ -101,6 +104,7 @@ export interface OwnerDecisionDeck {
   conflictRows: DecisionRunSheetRow[];
   /** Count of active bookings scheduled on the viewed day in the company timezone — the exact day count; the sheet shows the first 10. */
   appointmentsCount: number;
+  dayStatusCounts?: DayStatusCounts | null;
   /** Count of DISTINCT free slots released by cancellations on the viewed day — the summary line's open opportunities. Several cancelled bookings of one slot count once; a slot a live booking already refilled does not count. */
   releasedCount: number;
   /** The cancelled bookings on the viewed day, chronological and bounded, in the run-sheet row shape — the attention item names these. */
@@ -337,6 +341,23 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     const viewedDay = data?.day ?? todayString;
     const day = companyDayBoundsForDate(companyTimezone, viewedDay);
     const isToday = viewedDay === todayString;
+    // The count and rows share one database snapshot. A capped result cannot
+    // establish complete counts for any status.
+    const dayStatusCounts = (async () => {
+      const { data: statuses, error, count } = await context.supabase.from("bookings")
+        .select("status", { count: "exact" })
+        .eq("company_id", companyId as string)
+        .gte("scheduled_at", day.startIso)
+        .lt("scheduled_at", day.endIso)
+        .limit(5000);
+      if (error || !statuses || count !== statuses.length) return null;
+      const totals: DayStatusCounts = { confirmed: 0, pending: 0, completed: 0, cancelled: 0, no_show: 0 };
+      for (const row of statuses) {
+        if (!BOOKING_LIFECYCLE_STATUSES.includes(row.status)) return null;
+        totals[row.status] += 1;
+      }
+      return totals;
+    })().catch(() => null);
     const nowIso = now.toISOString();
 
     // 3. Primary counts: pending on the viewed day (+ oldest pending
@@ -1103,6 +1124,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
       hasConflict,
       conflictRows,
       appointmentsCount,
+      dayStatusCounts: await dayStatusCounts,
       releasedCount,
       cancelledRows,
       cancelledTruncated: cancelledTotal > cancelledRows.length,

@@ -4,8 +4,9 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getTenantAnalytics } from "@/lib/analytics.functions";
 
+import { minutesToClock } from "@/lib/today-schedule";
 import { useRoles } from "@/hooks/use-roles";
-import { getHomeReporting, type BookingWindowBucket } from "@/lib/reporting.functions";
+import { getHomeReporting, type BookingWindowBucket, type BookingDemand, type StatusBreakdown } from "@/lib/reporting.functions";
 
 function BookingComparison({ current, previous }: { current: BookingWindowBucket; previous: BookingWindowBucket }) {
   const [active, setActive] = useState<number | null>(null);
@@ -67,7 +68,7 @@ export function OwnerPerformance({
   canReadWebsite: boolean;
   canOpenBookings: boolean;
   canReadRevenue: boolean;
-  children: ReactNode;
+  children: (demand: BookingDemand | null) => ReactNode;
 }) {
   const { isOwner, loading, error } = useRoles();
   const canReadReporting = isOwner && !loading && !error;
@@ -146,7 +147,7 @@ export function OwnerPerformance({
           )}
         </div>
       </section>}
-      {children}
+      {children(report?.bookingDemand ?? null)}
       {canReadWebsite && (
         <details className="home-disclosure">
           <summary>Website activity</summary>
@@ -184,71 +185,84 @@ export function OwnerPerformance({
 }
 
 
-export function AgendaInsights({ bookingCount, awaitingCount, startHours }: {
-  bookingCount: number | null;
-  awaitingCount: number | null;
-  startHours: number[] | null;
+const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const agendaStatuses = {
+  confirmed: "Confirmed",
+  pending: "Pending",
+  completed: "Completed",
+  cancelled: "Cancelled",
+  no_show: "No-show",
+} as const;
+
+export function AgendaInsights({ demand, counts }: {
+  demand: BookingDemand | null;
+  counts?: StatusBreakdown | null;
 }) {
-  // The Decision Deck counts exactly two active states: pending and confirmed.
-  const confirmedCount = bookingCount !== null && awaitingCount !== null && awaitingCount <= bookingCount
-    ? bookingCount - awaitingCount
-    : null;
-  const statuses = [
-    { label: "Confirmed", value: confirmedCount, tone: "confirmed" },
-    { label: "Awaiting confirmation", value: awaitingCount, tone: "pending" },
-  ];
-  const distribution = Array.from({ length: 24 }, (_, hour) => startHours?.filter(start => start === hour).length ?? 0);
-  const peak = Math.max(1, ...distribution);
-  const [selectedHour, setSelectedHour] = useState<number | null>(null);
-  const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+  const [cell, setCell] = useState<string | null>(null);
+  const high = Math.max(0, ...demand?.weekdays.flatMap(row => row.totals.map(total => total / row.sampleDays)) ?? []);
+  const statuses = (Object.keys(agendaStatuses) as (keyof StatusBreakdown)[])
+    .map(key => ({ key, label: agendaStatuses[key], count: counts?.[key] ?? 0 }));
+  const total = statuses.reduce((sum, status) => sum + status.count, 0);
+  let offset = 0;
+
   return (
     <div className="home-content-insights">
-      <figure className="home-chart-empty" aria-label="Booking distribution across the day">
-        <figcaption>Booking start times</figcaption>
-        {!startHours ? <p>A complete list of start times is unavailable.</p> : !startHours.length ? (
-          <p>No confirmed or pending bookings on this day.</p>
-        ) : (
+      <figure className="home-chart-empty" aria-label="Historical booking demand">
+        <figcaption>Historical booking demand</figcaption>
+        {!demand ? <p>Complete demand history and configured operating hours are required.</p> : (
           <>
-            <div className="home-hour-columns" aria-label="Bookings by hour">
-              {distribution.map((count, hour) => (
-                <button key={hour} type="button" aria-label={`${hourLabel(hour)}: ${count} bookings`}
-                  title={`${hourLabel(hour)}: ${count} bookings`}
-                  onFocus={() => setSelectedHour(hour)} onMouseEnter={() => setSelectedHour(hour)}
-                  onClick={() => setSelectedHour(hour)}>
-                  <span style={{ blockSize: `${count / peak * 100}%` }} />
-                </button>
-              ))}
-            </div>
-            <div className="home-hour-axis" aria-hidden="true"><small>00:00</small><small>06:00</small><small>12:00</small><small>18:00</small><small>23:00</small></div>
-            {selectedHour !== null && <p role="status"><small>{hourLabel(selectedHour)} · {distribution[selectedHour]} bookings</small></p>}
+            <p><small>{demand.startDate} to {demand.endDate} · average appointments per matching weekday, including cancellations.</small></p>
+            <table className="home-demand-table">
+              <thead><tr><td /><>{demand.windows.map(window => (
+                <th key={window.start} scope="col">{minutesToClock(window.start)}<br />–{minutesToClock(window.end)}</th>
+              ))}</></tr></thead>
+              <tbody>{demand.weekdays.map(row => (
+                <tr key={row.weekday}>
+                  <th scope="row">{weekdays[row.weekday]}</th>
+                  {row.totals.map((count, index) => {
+                    const window = demand.windows[index];
+                    const avg = count / row.sampleDays;
+                    const label = `${weekdays[row.weekday]} ${minutesToClock(window.start)}–${minutesToClock(window.end)}: ${avg.toFixed(2)} average, ${count} appointments across ${row.sampleDays} days`;
+                    return <td key={window.start}><button type="button" aria-label={label} title={label}
+                      style={{ background: `color-mix(in srgb, var(--home-accent) ${high ? 55 * avg / high : 0}%, transparent)` }}
+                      onFocus={() => setCell(label)} onPointerEnter={() => setCell(label)} onClick={() => setCell(label)}>
+                      {avg.toFixed(2)}
+                    </button></td>;
+                  })}
+                </tr>
+              ))}</tbody>
+            </table>
+            <p role="status"><small>{cell ?? "Select a cell to see the appointment total and sample size."}</small></p>
+            {demand.outsideHours > 0 && <p><small>{demand.outsideHours} appointments outside the displayed operating hours.</small></p>}
           </>
         )}
       </figure>
-      <div className="home-agenda-status">
-        {confirmedCount === null ? (
-          <p className="home-chart-empty" role="status">Booking totals for this day are unavailable.</p>
+      <figure className="home-chart-empty" aria-label="Selected-day booking status">
+        <figcaption>Selected-day booking status</figcaption>
+        {!counts ? <p>Complete status counts are unavailable for this day.</p> : !total ? (
+          <p>No appointments on this day.</p>
         ) : (
-          <figure className="home-booking-chart" aria-label="Booking status breakdown">
-            <figcaption>
-              <span>Scheduled bookings</span>
-              <strong className="home-kpi-value">{bookingCount}</strong>
-              <small>{bookingCount === 0 ? "No confirmed or pending bookings" : "Confirmed and pending appointments"}</small>
-            </figcaption>
-            {Boolean(bookingCount) && (
-              <div className="home-status-visual">
-                <svg className="home-status-donut" viewBox="0 0 96 96" aria-hidden="true">
-                  <circle cx="48" cy="48" r="38" pathLength="100" className="home-donut-pending" />
-                  <circle cx="48" cy="48" r="38" pathLength="100" className="home-donut-confirmed"
-                    strokeDasharray={`${confirmedCount / (bookingCount ?? 1) * 100} 100`} />
-                </svg>
-                <ul className="home-status-legend">
-                  {statuses.map(({label, value, tone}) => <li key={tone} data-tone={tone}>{label} <strong>{value}</strong></li>)}
-                </ul>
-              </div>
-            )}
-          </figure>
+          <div className="home-status-visual">
+            <div className="home-status-ring">
+              <svg className="home-status-donut" viewBox="0 0 96 96" aria-hidden="true">
+                {statuses.map(status => {
+                  const share = status.count / total * 100;
+                  const start = offset;
+                  offset += share;
+                  return share ? <circle key={status.key} cx="48" cy="48" r="38" pathLength="100"
+                    data-tone={status.key} strokeDasharray={`${share} 100`} strokeDashoffset={-start} /> : null;
+                })}
+              </svg>
+              <strong>{total}</strong>
+            </div>
+            <ul className="home-status-legend">
+              {statuses.map(status => <li key={status.key} data-tone={status.key}>
+                {status.label} <strong>{status.count}</strong> · {new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(status.count / total)}
+              </li>)}
+            </ul>
+          </div>
         )}
-      </div>
+      </figure>
     </div>
   );
 }
