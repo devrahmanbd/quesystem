@@ -48,6 +48,7 @@ import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { recordWorkspaceDiagnostic } from "@/lib/workspace-diagnostics.server";
 import { getWorkspaceWorkline } from "@/lib/workspace-pulse.functions";
 import type { PersonaContextEnvelope } from "@/lib/persona-context";
+import { mergeCustomerBookingRows } from "./customer.functions";
 
 const PERSONA_CHECK_ENDPOINT = "getPersonaContextCheck";
 
@@ -171,21 +172,41 @@ export const getPersonaContextCheck = createServerFn({ method: "GET" })
           if (accountsError) throw accountsError;
           const accountIds = (accounts ?? []).map((a) => a.id);
 
-          let query = context.supabase.from("bookings").select("id").limit(5);
-          if (accountIds.length && customerEmail) {
-            query = query.or(
-              `customer_account_id.in.(${accountIds.join(",")}),customer_email.eq.${customerEmail}`,
-            );
-          } else if (accountIds.length) {
-            query = query.in("customer_account_id", accountIds);
-          } else if (customerEmail) {
-            query = query.eq("customer_email", customerEmail);
-          } else {
+          // G8: no string-interpolated `.or()` — account ids and the
+          // verified email are separate parameterized lookups; the union
+          // is deduped by id and capped at 5. (customerEmail here is
+          // already verified-gated above.)
+          if (!accountIds.length && !customerEmail) {
             return { accountIds: 0, appointments: 0 };
           }
-          const { data: bookings, error } = await query;
-          if (error) throw error;
-          return { accountIds: accountIds.length, appointments: bookings?.length ?? 0 };
+          const lookups = [];
+          if (accountIds.length) {
+            lookups.push(
+              context.supabase
+                .from("bookings")
+                .select("id")
+                .in("customer_account_id", accountIds)
+                .limit(5),
+            );
+          }
+          if (customerEmail) {
+            lookups.push(
+              context.supabase
+                .from("bookings")
+                .select("id")
+                .eq("customer_email", customerEmail)
+                .limit(5),
+            );
+          }
+          const results = await Promise.all(lookups);
+          for (const result of results) {
+            if (result.error) throw result.error;
+          }
+          const seen = new Set<string>();
+          for (const result of results) {
+            for (const row of result.data ?? []) seen.add(row.id);
+          }
+          return { accountIds: accountIds.length, appointments: Math.min(seen.size, 5) };
         },
         { maxAttempts: 2 },
       ).then((proof) => {
@@ -272,26 +293,47 @@ export const getPersonaWorkline = createServerFn({ method: "GET" })
             .eq("user_id", context.userId);
           if (accountsError) throw accountsError;
           const accountIds = (accounts ?? []).map((a) => a.id);
-          let query = context.supabase
-            .from("bookings")
-            .select("id, scheduled_at, status, company:companies(name)")
-            .in("status", ["pending", "confirmed"])
-            .order("scheduled_at", { ascending: true })
-            .limit(3);
-          if (accountIds.length && customerEmail) {
-            query = query.or(
-              `customer_account_id.in.(${accountIds.join(",")}),customer_email.eq.${customerEmail}`,
-            );
-          } else if (accountIds.length) {
-            query = query.in("customer_account_id", accountIds);
-          } else if (customerEmail) {
-            query = query.eq("customer_email", customerEmail);
-          } else {
+          // G8: no string-interpolated `.or()` — account ids and the
+          // verified email are separate parameterized lookups, merged
+          // (deduped, earliest first, capped at 3).
+          if (!accountIds.length && !customerEmail) {
             return [];
           }
-          const { data: rows, error } = await query;
-          if (error) throw error;
-          return rows ?? [];
+          const worklineSelect = "id, scheduled_at, status, company:companies(name)";
+          const lookups = [];
+          if (accountIds.length) {
+            lookups.push(
+              context.supabase
+                .from("bookings")
+                .select(worklineSelect)
+                .in("status", ["pending", "confirmed"])
+                .in("customer_account_id", accountIds)
+                .order("scheduled_at", { ascending: true })
+                .limit(3),
+            );
+          }
+          if (customerEmail) {
+            lookups.push(
+              context.supabase
+                .from("bookings")
+                .select(worklineSelect)
+                .in("status", ["pending", "confirmed"])
+                .eq("customer_email", customerEmail)
+                .order("scheduled_at", { ascending: true })
+                .limit(3),
+            );
+          }
+          const results = await Promise.all(lookups);
+          for (const result of results) {
+            if (result.error) throw result.error;
+          }
+          return mergeCustomerBookingRows(
+            results.flatMap((result) => result.data ?? []) as {
+              id: string;
+              scheduled_at: string;
+            }[],
+            { limit: 3, direction: "asc" },
+          );
         },
         { maxAttempts: 2 },
       );
