@@ -209,21 +209,26 @@ describe("G2 — unbindCustomerAccount contract", () => {
 });
 
 describe("G3 — booking-time auto-link requires a verified email", () => {
-  it("the auto-link block guards on email_verified, same as the bind backfill", () => {
+  it("the auto-link block guards on a verified email resolved from the user record, same as the bind backfill", () => {
+    // CORRECTION (gate-3 fix, 2026-11-25): the previous pin asserted the
+    // guard read a verified-email claim from the JWT. The release gate
+    // proved the GoTrue JWT never carries that claim, so the guard was
+    // always false and auto-link never fired. Verification is now
+    // resolved from the user record (resolveVerifiedEmail).
     const source = read("src/lib/booking.functions.ts");
     const block = source.slice(
       source.indexOf("let customerAccountId: string | null = null;"),
       source.indexOf("create_public_booking_serialized"),
     );
-    expect(block).toContain("email_verified");
-    expect(block).toContain("const emailVerified = claims?.email_verified === true;");
+    expect(block).toContain("resolveVerifiedEmail");
+    expect(block).not.toContain("email_verified");
     expect(block).toContain(
       "if (userEmail && emailVerified && userEmail.toLowerCase() === data.customerEmail.toLowerCase())",
     );
     expect(block).not.toContain(
       "if (userEmail && userEmail.toLowerCase() === data.customerEmail.toLowerCase())",
     );
-    // The claim is available in that context (claims.email was already read).
+    // The claims email is only the fallback input to the resolver.
     expect(block).toContain("context.claims");
   });
 
@@ -233,7 +238,12 @@ describe("G3 — booking-time auto-link requires a verified email", () => {
       source.indexOf("export const bindCustomerAccount"),
       source.indexOf("export function unbindModeForInput"),
     );
-    expect(bind).toContain("if (claims?.email_verified)");
+    // CORRECTION (gate-3 fix): the guard reads the verification
+    // resolved from the user record, not the JWT claim (which the token
+    // never carries).
+    expect(bind).toContain("resolveVerifiedEmail");
+    expect(bind).toContain("if (emailVerified)");
+    expect(bind).not.toContain("email_verified");
     expect(bind).toContain(".update({ customer_account_id: acct.id })");
   });
 });
@@ -246,7 +256,10 @@ describe("G4 — listMyReviewableBookings mirrors the account-first identity pat
       source.indexOf("export const createReview"),
     );
     expect(fn).toContain('.from("customer_accounts")');
-    expect(fn).toContain("const emailVerified = claims?.email_verified === true;");
+    // CORRECTION (gate-3 fix): verification is resolved from the user
+    // record, not the JWT claim.
+    expect(fn).toContain("resolveVerifiedEmail");
+    expect(fn).not.toContain("email_verified");
     expect(fn).toContain("if (!acctIds.length && !(email && emailVerified)) return [];");
     expect(fn).toContain('.in("customer_account_id", acctIds)');
     expect(fn).toContain('.ilike("customer_email", email)');

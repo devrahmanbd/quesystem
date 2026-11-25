@@ -168,8 +168,13 @@ describe("admission hardening TS wiring", () => {
 
   it("A10/A15: idempotency fingerprint + TTL and slug binding in the booking path", () => {
     expect(bookingFns).toContain("IDEMPOTENCY_KEY_TTL_HOURS");
-    expect(bookingFns).toContain("sameParty");
-    expect(bookingFns).toContain("sameCustomer");
+    // CORRECTION (gate-3 fix, 2026-11-25): the fingerprint comparison
+    // moved from inline `sameParty`/`sameCustomer` locals into the pure
+    // `isSameBookingFingerprint` (which also normalizes "" vs NULL
+    // phones); behaviour is pinned by gate3-fix.test.ts, which exercises
+    // the function directly. The handler still calls it on every replay.
+    expect(bookingFns).toContain("isSameBookingFingerprint(replay, {");
+    expect(bookingFns).toContain("normalizeFingerprintPhone");
     expect(bookingFns).toContain("company.slug !== data.slug");
     expect(IDEMPOTENCY_KEY_TTL_HOURS).toBe(24);
     // The SQL TTL and the TS TTL agree.

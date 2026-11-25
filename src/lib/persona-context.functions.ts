@@ -49,6 +49,7 @@ import { recordWorkspaceDiagnostic } from "@/lib/workspace-diagnostics.server";
 import { getWorkspaceWorkline } from "@/lib/workspace-pulse.functions";
 import type { PersonaContextEnvelope } from "@/lib/persona-context";
 import { mergeCustomerBookingRows } from "./customer.functions";
+import { resolveVerifiedEmail } from "./verified-email";
 
 const PERSONA_CHECK_ENDPOINT = "getPersonaContextCheck";
 
@@ -73,7 +74,6 @@ export const getPersonaContextCheck = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const request = getRequest();
     const userId = context.userId;
-    const claims = context.claims as { email?: string; email_verified?: boolean } | null;
     const startedAt = Date.now();
 
     // 1. Rate-limit doorway.
@@ -158,7 +158,13 @@ export const getPersonaContextCheck = createServerFn({ method: "GET" })
     // 3. Customer persona proof (deferred — runs after the manage path).
     let appointmentCount = 0;
     let customerPartial = false;
-    const customerEmail = claims?.email && claims?.email_verified ? claims.email : null;
+    // Verified email comes from the user record, not the JWT (the JWT
+    // never carries a verified-email claim).
+    const verified = await resolveVerifiedEmail(
+      context.supabase,
+      (context.claims as { email?: string } | null)?.email,
+    );
+    const customerEmail = verified.emailVerified ? verified.email : null;
 
     try {
       await resilientWorkspaceCall(
@@ -285,8 +291,12 @@ export const getPersonaWorkline = createServerFn({ method: "GET" })
       const result = await resilientWorkspaceCall(
         "getPersonaWorkline",
         async () => {
-          const claims = context.claims as { email?: string; email_verified?: boolean } | null;
-          const customerEmail = claims?.email && claims?.email_verified ? claims.email : null;
+          // Verified email comes from the user record, not the JWT.
+          const verified = await resolveVerifiedEmail(
+            context.supabase,
+            (context.claims as { email?: string } | null)?.email,
+          );
+          const customerEmail = verified.emailVerified ? verified.email : null;
           const { data: accounts, error: accountsError } = await context.supabase
             .from("customer_accounts")
             .select("id")
