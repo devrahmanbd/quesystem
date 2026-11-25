@@ -12,7 +12,9 @@ import {
   CalendarDays,
   ChevronDown,
   ClipboardList,
-  FileText,
+  CircleHelp,
+  Layers,
+  UserCheck,
   Home,
   LayoutPanelTop,
   Menu,
@@ -72,8 +74,8 @@ const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
   { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  { to: "/dashboard/customers", label: "Customers", icon: User, group: "Work" },
-  { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business" },
+  { to: "/dashboard/customers", label: "Customers", icon: UserCheck, group: "Work" },
+  { to: "/dashboard/services", label: "Services", icon: Layers, group: "Business" },
   { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
 ];
 
@@ -134,6 +136,25 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // payload — the shell no longer resolves a primary company or renders a
   // Book action, so the topbar cluster is three members.
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem("que.sidebar.collapsed") === "true");
+    } catch {
+      // Storage may be disabled.
+    }
+  }, []);
+
+  function toggleSidebar() {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try {
+      localStorage.setItem("que.sidebar.collapsed", String(next));
+    } catch {
+      // The sidebar can still be toggled for this session.
+    }
+  }
+
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [workspaceDensity, setWorkspaceDensity] = useState<WorkspaceDensity>("comfortable");
@@ -160,16 +181,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // a legacy guard for the account menu link until the persona envelope is
   // the sole source of authority (Phase 4.3 deprecation).
   const { persona, envelope } = usePersonaScope();
-  const modeLabel =
-    accessStatus === "first_run"
-      ? "Set up workspace"
-      : accessStatus === "unlinked"
-        ? "Workspace access"
-        : isManager
-          ? "Manage workspace"
-          : isStaff
-            ? "My operations"
-            : "Workspace";
   // Company identity is server-authorized metadata from the deferred persona
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
@@ -178,11 +189,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
     const policy = routePolicyForPath(to);
     if (!policy || policy.kind === "entry") return Boolean(policy);
     if (localVisualFixture) return true;
-    const granted = Array.isArray(policy.requirement)
-      ? policy.requirement.filter((capability) => hasPermission(capability))
-      : hasPermission(policy.requirement)
-        ? [policy.requirement]
-        : [];
+    const required = typeof policy.requirement === "string" ? [policy.requirement] : policy.requirement;
+    const granted = required.filter((capability) => hasPermission(capability));
     return canDiscoverCapabilityRequirement(granted, policy.requirement, policy.mode, isSuperAdmin);
   };
   // The rail is an access promise, not a role-shaped approximation. Hold it
@@ -333,6 +341,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     <>
       <div
         ref={workspaceRootRef}
+        data-sidebar-collapsed={sidebarCollapsed}
         className="que-workspace workspace-shell que-workspace--mineral min-h-screen w-full min-w-0 overflow-x-clip"
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
@@ -348,12 +357,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
           <div className="workspace-aurora" aria-hidden="true" />
           {hasVerifiedWorkspaceAccess && (
             <WorkspaceSidebarV2
+              collapsed={sidebarCollapsed}
+              onToggleCollapse={toggleSidebar}
               companyIdentityLabel={companyIdentityLabel}
               dialogRef={mobileDialogRef}
               groups={groups}
               isManager={isManager}
               links={visibleLinks}
-              modeLabel={modeLabel}
               navigationOpen={mobileNavigationOpen}
               onNavigationOpenChange={setMobileNavigationOpen}
               pathname={pathname}
@@ -387,19 +397,17 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
-              <div className="workspace-topbar__context min-w-0">
-                <p className="workspace-topbar__meta truncate">
-                  <span data-cluster-member="company-identity">{companyIdentityLabel}</span>
-                  <span className="workspace-topbar__role" data-cluster-member="active-role">
-                    {modeLabel}
-                  </span>
-                </p>
-              </div>
+              {!mobileNavigationOpen && (
+                <span className="workspace-topbar__mobile-identity truncate">{companyIdentityLabel}</span>
+              )}
             </div>
             <div className="workspace-topbar__search">
               <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
+              <Link to="/docs" aria-label="Help" className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center">
+                <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" />
+              </Link>
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
                   rendering a second Book control here would compete with it. */}
@@ -411,7 +419,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     mount point is empty. Suppressing hydration here prevents
                     the legitimate mount transition from being treated as an
                     error. */}
-                <PersonaSwitcher envelope={envelope} activePersona={persona} />
+                <PersonaSwitcher envelope={envelope} activePersona={persona} compact />
               </span>
               <div className="relative">
                 <button

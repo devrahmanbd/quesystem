@@ -118,7 +118,7 @@ describe("dashboard + book sources carry no off-brand colour", () => {
 describe("Today page title and decision action", () => {
   it("renders a visible H1, never an sr-only one", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).toContain("<h1>Today</h1>");
+    expect(component).toMatch(/<h1>\{.*"Day schedule".*"Today".*\}<\/h1>/);
     expect(component).not.toContain('<h1 className="sr-only">');
   });
 

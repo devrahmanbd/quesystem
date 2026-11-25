@@ -310,17 +310,17 @@ describe("header cluster", () => {
     expect(deck).toContain('to="/u/$slug/book"');
   });
 
-  it("shows the active role through the mode label (Manage workspace / My operations)", () => {
-    expect(teamShell).toContain("const modeLabel");
-    expect(teamShell).toMatch(/isManager\s*\?\s*"Manage workspace"/);
-    expect(teamShell).toMatch(/isStaff\s*\?\s*"My operations"/);
-    expect(teamShell).toContain('"My operations"');
+  it("keeps the shell free of duplicate management labels", () => {
+    const sidebar = read("src/components/workspace-sidebar-v2.tsx");
+    expect(sidebar).toContain("Workspace menu");
+    expect(sidebar).not.toContain("modeLabel");
+    expect(teamShell).not.toContain("Manage workspace");
   });
 
-  it("binds company identity to the authorized envelope with a truthful fallback", () => {
-    expect(teamShell).toContain('envelope?.companyName?.trim() || "QUE workspace"');
-    expect(teamShell).toContain('data-cluster-member="company-identity"');
-    expect(teamShell).toContain('data-cluster-member="active-role"');
+  it("binds company identity to the authorized envelope without a generic name", () => {
+    expect(teamShell).toContain('envelope?.companyName?.trim() ?? ""');
+    expect(teamShell).toMatch(/workspace-topbar__mobile-identity[^>]*>\{companyIdentityLabel\}/);
+    expect(teamShell).toContain("companyIdentityLabel={companyIdentityLabel}");
   });
 
   it("declares the daily source list in the same order as the Workline contract", () => {
