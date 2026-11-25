@@ -39,12 +39,31 @@ export const upsertMyGalleryItem = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => galleryInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
-    const row = { ...data, company_id: companyId };
-    const { data: result, error } = data.id
+    // D3 pattern: a supplied id is an update only when the row already
+    // exists in this company. Branching on id presence alone sent an
+    // insert with a client-generated id down the update path, where
+    // .single() on zero rows surfaced an opaque PostgREST error and
+    // created nothing.
+    let existingId: string | null = null;
+    if (data.id) {
+      const { data: existing, error: lookupError } = await context.supabase
+        .from("gallery_items")
+        .select("id")
+        .eq("id", data.id)
+        .eq("company_id", companyId)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+      existingId = (existing as any)?.id ?? null;
+    }
+    // The client-supplied id never reaches the row: on insert the id is
+    // generated server-side; on update the row was proven to exist above.
+    const { id, ...fields } = data;
+    const row = { ...fields, company_id: companyId };
+    const { data: result, error } = existingId
       ? await context.supabase
           .from("gallery_items")
           .update(row)
-          .eq("id", data.id)
+          .eq("id", existingId)
           .eq("company_id", companyId)
           .select()
           .single()
