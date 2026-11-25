@@ -102,7 +102,17 @@ docker exec "$CONTAINER" psql -U postgres -d coremergetest -Atqc "
   select 'offer_rpc=' || (to_regprocedure('public.offer_waitlist_slot(uuid,uuid,uuid,text,text,text,text,text,jsonb,timestamp with time zone)') is not null);
   select 'released_slots=' || (to_regclass('public.released_slots') is not null);
   select 'capture_trigger=' || (EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'bookings_capture_released_slot'));
-  select 'set_null_fks=' || count(*) from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey) where c.confdeltype = 'n' and a.attname like '%actor%';
+  select 'set_null_fks=' || count(*) from (values
+    ('booking_lifecycle_events','actor_id'),('booking_cancellation_work','requested_by'),
+    ('page_lifecycle_events','actor_id'),('booking_embed_publications','created_by'),
+    ('booking_embed_publications','revoked_by'),('booking_embed_publication_origins','created_by'),
+    ('booking_embed_publication_origins','retired_by'),('booking_embed_lifecycle_events','actor_id'),
+    ('system_updates','requested_by'),('platform_observability','updated_by'),
+    ('platform_settings','updated_by')) as t(tbl,col)
+  where to_regclass('public.'||tbl) is not null and exists (
+    select 1 from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+    where c.conrelid = ('public.'||tbl)::regclass and c.contype='f' and c.confrelid='auth.users'::regclass
+    and a.attname = col and pg_get_constraintdef(c.oid) like '%ON DELETE SET NULL%');
 " | tee -a "$LOG"
 
 # Run every round's local proof SQL in dependency order. Each file runs in
