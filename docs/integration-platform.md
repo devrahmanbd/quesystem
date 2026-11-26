@@ -121,26 +121,28 @@ DEFAULT_CIRCUIT_CONFIG = {
 
 ## 4. Integration Registry
 
+*Statuses below state the verified state as of 2026-11-26 (configured credentials, live verification, owner decisions), which in several rows corrects the older labels still carried by the code registry in `src/lib/integration-registry.server.ts`.*
+
 ### Calendar
 
 | Integration | Auth | Capabilities | Status |
 |-------------|------|-------------|--------|
-| Google Calendar | OAuth2 | sync, push, pull, two_way | Production |
-| Microsoft Outlook | OAuth2 | sync, push, pull, two_way | Production |
+| Google Calendar | OAuth2 | sync, push, pull, two_way | Beta (busy-block import only; no scheduled sync exists) |
+| Microsoft Outlook | OAuth2 | sync, push, pull, two_way | Beta (busy-block import only; no scheduled sync exists) |
 | CalDAV (Apple, Fastmail) | API Key | sync, pull, push | Beta |
 
 ### Payments
 
 | Integration | Auth | Capabilities | Status |
 |-------------|------|-------------|--------|
-| Stripe | API Key | push, webhooks | Production |
+| Stripe | API Key | push, webhooks | Future (parked; deferred in the initial Core release) |
 
 ### Telephony
 
 | Integration | Auth | Capabilities | Status |
 |-------------|------|-------------|--------|
-| Twilio (SMS) | API Key | push | Production |
-| UltraMsg (WhatsApp) | API Key | push | Beta |
+| Twilio (SMS) | API Key | push | Unverified (adapter code exists; live SMS delivery has never been verified) |
+| UltraMsg (WhatsApp) | API Key | push | Rejected (owner decision 2026-11-20: WhatsApp is the Meta Cloud API directly, not UltraMsg) |
 | QBX Voice (AI Calling) | API Key | push, real_time | Future |
 
 ### CRM
@@ -154,7 +156,7 @@ DEFAULT_CIRCUIT_CONFIG = {
 
 | Integration | Auth | Capabilities | Status |
 |-------------|------|-------------|--------|
-| Resend (Email) | API Key | push | Production |
+| Resend (Email) | API Key | push | Not configured (no API key configured; email delivery unverified) |
 
 ---
 
