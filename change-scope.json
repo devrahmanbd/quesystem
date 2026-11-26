@@ -1,5 +1,5 @@
 {
   "base": "origin/main",
-  "ownerNote": "Phase 8 testing-foundation slice (FS-1..FS-8), backend by ownership. Declared mixed for one visible reason: FS-6 requires two tests/e2e specs (public-booking-smoke, contact-submission) and the runner that executes them. No frontend source, styles, routes, or UI copy is changed anywhere in this branch.",
-  "type": "mixed"
+  "ownerNote": "Docs-honesty corrections only: SYSTEM.md disaster-recovery claims, docs/integration-platform.md registry statuses, docs/testing.md release-gate naming note. No code, no src, no marketing pages.",
+  "type": "docs"
 }

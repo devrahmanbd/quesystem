@@ -163,7 +163,7 @@ All database tables are assigned to strict DR workload tiers (`src/lib/disaster-
 | **`tier_1`** | Critical Booking Data | 900 seconds (15m) | 3,600 seconds (1h) | `bookings`, `customer_accounts`, `payment_accounts`, `payment_attempts`, `payment_disputes`, `domain_configurations`, `companies`, `company_members`, `services`, `staff_members`. |
 | **`tier_2`** | Operational Records | 3,600 seconds (1h) | 14,400 seconds (4h) | `notifications_sent`, `security_events`, `analytics_events`, `abuse_reports`, `audit_log`, `page_lifecycle_events`, `cms_operation_events`, `post_operation_events`, `company_member_role_history`, `not_found_log`. |
 | **`tier_3`** | Public-Facing Content | 86,400 seconds (24h) | 86,400 seconds (24h) | `pages`, `page_versions`, `published_pages`, `builder_documents`, `builder_versions`, `builder_sites`, `posts`, `post_revisions`, `categories`, `tags`, `media_assets`, `seo_meta`, `seo_redirects`. |
-*(Cluster-level Time-Machine snapshots and WAL streaming provide sub-second Point-in-Time Recovery across the entire database plane).*
+*(Backup reality, verified 2026-11-26: backups are periodic `pg_dump` snapshots per `docs/disaster-recovery-runbook.md`. No WAL streaming or point-in-time recovery exists, so the RPO/RTO figures above are design targets, not current guarantees. Adopted recovery objective: RTO 120s (decided 2026-11-19); one restore drill has passed (20s recovery); compliance is provisional pending repeat drills.)*
 
 ---
 
@@ -394,9 +394,9 @@ Rather than blind percentage shifts, enterprise rollouts follow tenant-cohort ca
 ### 12.1 The "Time Machine" Snapshot Engine
 To guarantee that the platform can recover from total hardware failure, disk corruption, or catastrophic operator error:
 1. **Pre-Deployment Atomic Snapshot:** Every deployment trigger automatically executes a full database dump and state snapshot tagged with the Git commit SHA (`snapshot_${COMMIT_SHA}_${TIMESTAMP}.tar.zst`).
-2. **Continuous WAL Streaming:** Write-Ahead Logs (WAL) are streamed continuously to secondary offsite storage (S3-compatible bucket or dedicated Germany backup node).
-3. **Point-in-Time Recovery (PITR):** Enables operators to "roll back the clock" like a Time Machine to any exact second in time, replaying transactions up to the exact moment before corruption occurred.
-4. **Isolated Restore Rehearsal:** Monthly automated drills restore the latest snapshot to an ephemeral disposable PostgreSQL instance and verify row checksums and application health probes before tear-down.
+2. **Continuous WAL Streaming:** NOT IMPLEMENTED. No WAL archiving or streaming exists today; backups are periodic `pg_dump` snapshots (see `docs/disaster-recovery-runbook.md`, which names WAL-G/pgBackRest as a future production step).
+3. **Point-in-Time Recovery (PITR):** NOT AVAILABLE. Without WAL archiving there is no point-in-time recovery and no rollback to an exact second; a restore returns the database to the most recent `pg_dump` snapshot.
+4. **Isolated Restore Rehearsal:** Restore drills are scripted and run manually; they are not monthly-automated. One drill has passed (20s recovery against the adopted 120s RTO, 2026-11-19); compliance is provisional pending repeat drills.
 
 ### 12.2 ML & Telemetry Data Immortality Invariant
 When customers or merchants delete items from operational tables (e.g. deleting a user account, deleting a service, or offboarding a company):
