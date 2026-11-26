@@ -205,9 +205,13 @@ describe("Phase 28 alert rules", () => {
 
 // ── 5. Metrics exposition ───────────────────────────────────────────────────
 
-describe("metrics.ts Phase 28 exposition", () => {
+describe("metrics exposition Phase 28 series", () => {
+  // The exposition moved from the route into src/lib/metrics.server.ts
+  // (Protect round, 2026-11-26) so it is unit-testable; the route only
+  // authenticates and delegates. The probe follows the code's home; the
+  // assertions are unchanged.
   const metricsTs = fs.readFileSync(
-    path.join(__dirname, "../../src/routes/api/public/metrics.ts"),
+    path.join(__dirname, "../../src/lib/metrics.server.ts"),
     "utf-8",
   );
 

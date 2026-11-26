@@ -143,6 +143,11 @@ export const OBSERVABILITY_METRIC_NAMESPACE = "que_" as const;
 // Legacy app_* names were shipped in §9.1 and are pinned for continuity;
 // QUE_* names are the canonical form. Both sets together are the closed
 // sanctioned metric names emitted by /api/public/metrics.
+// Protect round (2026-11-26): que_cache_operations_total,
+// que_supabase_rpc_duration_seconds, que_alertmanager_webhooks_total and
+// que_alertmanager_webhook_rejections_total were removed — the endpoint
+// only ever emitted them as permanent zero stubs with no data source
+// behind them. A sanctioned name must name a real series.
 export const OBSERVABILITY_METRIC_NAMES: ReadonlyArray<string> = Object.freeze([
   // Canonical que_* family
   "que_errors_total",
@@ -151,10 +156,6 @@ export const OBSERVABILITY_METRIC_NAMES: ReadonlyArray<string> = Object.freeze([
   "que_analytics_events_total",
   "que_observability_prune_last_run_timestamp_seconds",
   "que_rate_limit_hits_total",
-  "que_cache_operations_total",
-  "que_supabase_rpc_duration_seconds",
-  "que_alertmanager_webhooks_total",
-  "que_alertmanager_webhook_rejections_total",
   // Phase 28 secops family
   "que_rate_limit_fail_closed_total",
   "que_dispute_rate_ratio",
