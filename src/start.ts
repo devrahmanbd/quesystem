@@ -1,20 +1,24 @@
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
-import { renderErrorPage } from "./lib/error-page";
+import { resolveMiddlewareError } from "@/lib/unhandled-error.server";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
     return await next();
   } catch (error) {
-    if (error != null && typeof error === "object" && "statusCode" in error) {
-      throw error;
+    // Decision + reporting live in resolveMiddlewareError (unit-tested):
+    // statusCode errors rethrow untouched; anything else is reported to the
+    // server error store exactly once and answered with the 500 page.
+    let path: string | undefined;
+    try {
+      path = new URL(request.url).pathname;
+    } catch {
+      path = undefined;
     }
-    console.error(error);
-    return new Response(renderErrorPage(), {
-      status: 500,
-      headers: { "content-type": "text/html; charset=utf-8" },
-    });
+    const outcome = await resolveMiddlewareError(error, path);
+    if (!outcome.handled) throw error;
+    return outcome.response;
   }
 });
 

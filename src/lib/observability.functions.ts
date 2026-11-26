@@ -102,13 +102,36 @@ export const reportClientError = createServerFn({ method: "POST" })
         : s
             .replace(/https?:\/\/(?:localhost|127\.0\.0\.1|0\.0\.0\.0)(?::\d+)?/gi, "[internal]")
             .replace(/\b(?:localhost|127\.0\.0\.1):\d+\b/gi, "[internal]");
+    // Context was NULL on every row until now. The client payload is fixed
+    // (message/stack/url/level — it sends no context and no user agent), so
+    // the server derives what it legitimately knows: a hydration-vs-other
+    // classification of the error, the reported route, and the class of
+    // the request's User-Agent header. Client-supplied context keys are
+    // preserved; the derived fields are authoritative.
+    const { buildClientErrorContext } = await import(
+      "@/lib/client-error-context.server"
+    );
+    let userAgent: string | undefined;
+    try {
+      const { getRequestHeader } = await import("@tanstack/react-start/server");
+      userAgent = getRequestHeader("user-agent") ?? undefined;
+    } catch {
+      userAgent = undefined;
+    }
+    const context = buildClientErrorContext({
+      message: data.message,
+      stack: data.stack ?? null,
+      url: scrub(data.url ?? null),
+      userAgent,
+      clientContext: data.context ?? null,
+    });
     await supabaseAdmin.from("platform_errors").insert({
       message: scrub(data.message) ?? data.message,
       stack: scrub(data.stack ?? null),
       url: scrub(data.url ?? null),
       level: data.level,
       source: "client",
-      context: data.context ?? null,
+      context,
     });
     return { ok: true };
   });
