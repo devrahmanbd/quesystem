@@ -6,7 +6,12 @@
 # lifecycle -> 20261125053000 wallet ledger -> 20261125060000 D5 actor
 # deletion), then runs every round's local proof SQL:
 #   availability-authority, admission-hardening, waitlist-recovery,
-#   booking-lifecycle-authority, actor-deletion-set-null.
+#   booking-lifecycle-authority, actor-deletion-set-null,
+#   dst-admission, rollback-state (Phase 01 assurance additions),
+#   strict-offered-slot (DST-A fix, 20261127120000),
+#   fh1-no-change-reschedule (F-H1 fix, 20261127130000),
+#   reschedule-self-exclusion (owner decision 2026-11-28, 20261128090000),
+#   reschedule-offered-context (WS11 read contracts, 20261128100000).
 # Nothing here touches staging/production. The container is removed at the
 # end (unless KEEP_CONTAINER=1). Run from the repo root on the server.
 # ROOT is derived from this script so a pristine worktree copy works too.
@@ -96,6 +101,10 @@ if [[ -n "$FAILED" ]]; then echo "CHAIN_FAILED" | tee -a "$LOG"; fi
 docker exec "$CONTAINER" psql -U postgres -d coremergetest -Atqc "
   select 'evaluator_defs=' || count(*) from pg_proc where proname = 'is_booking_slot_available_authoritative';
   select 'slots_fn=' || (to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer)') is not null);
+  select 'slots_fn_excl=' || (to_regprocedure('public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)') is not null);
+  select 'resched_context_fn=' || (to_regprocedure('public.get_reschedule_booking_context(uuid)') is not null);
+  select 'resched_parity_fn=' || (to_regprocedure('public.reschedule_offered_slots_authoritative(uuid,uuid,uuid,uuid[],date,integer,uuid)') is not null);
+  select 'resched_token_slots_fn=' || (to_regprocedure('public.reschedule_offered_slots_by_management_token(uuid,date)') is not null);
   select 'reschedule_token=' || (to_regprocedure('public.reschedule_booking_by_management_token(uuid,timestamp with time zone,integer)') is not null);
   select 'confirm_token=' || (to_regprocedure('public.confirm_booking_by_management_token(uuid,integer)') is not null);
   select 'reschedule_operator=' || (to_regprocedure('public.reschedule_booking_for_operator(uuid,integer,timestamp with time zone,uuid)') is not null);
@@ -117,7 +126,7 @@ docker exec "$CONTAINER" psql -U postgres -d coremergetest -Atqc "
 
 # Run every round's local proof SQL in dependency order. Each file runs in
 # its own transaction and rolls its seed rows back.
-for t in availability-authority admission-hardening waitlist-recovery booking-lifecycle-authority actor-deletion-set-null; do
+for t in availability-authority admission-hardening waitlist-recovery booking-lifecycle-authority actor-deletion-set-null dst-admission rollback-state strict-offered-slot reschedule-self-exclusion reschedule-offered-context fh1-no-change-reschedule; do
   echo "== running $t.local.sql ==" | tee -a "$LOG"
   if docker exec -i "$CONTAINER" psql -U postgres -d coremergetest -v ON_ERROR_STOP=1 < "$ROOT/tests/security/$t.local.sql" 2>&1 | tee -a "$LOG"; then
     echo "LOCAL_SQL_OK: $t" | tee -a "$LOG"
