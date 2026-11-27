@@ -17,16 +17,16 @@
 --         rubber stamp).
 --   DA-3  spring-forward: an offered post-gap slot (03:00) and a late
 --         offered slot (23:00, on the 23-hour day) are admittable.
---   DA-4  KNOWN DIVERGENCE (finding DST-A, docs/regressions.md): the
+--   DA-4  DST-A FIXED (migration 20261127120000_strict_offered_slot_
+--         admission.sql, owner decision 2026-11-27 Option A): the
 --         NON-offered first showing of the repeated hour (offered
 --         instant minus one hour; renders 01:30 local; NOT in the
---         offered set) is currently ADMITTED, because the admission
---         evaluator checks arithmetic availability (hours / overlap /
---         caps), not membership in the offered slot set. DA-5 pins the
---         same semantics on an ordinary day (an off-grid 12:07 start
---         is admitted). These two cases assert CURRENT behaviour so
---         the divergence is executable and visible; a future fix that
---         makes admission set-based must flip them deliberately.
+--         offered set) is now REFUSED with the unoffered-slot refusal
+--         ('slot_not_offered', SQLSTATE P0001). DA-5 pins the same
+--         rejection for an off-grid 12:07 start on an ordinary day.
+--         Both cases previously asserted the divergent ADMITTED
+--         behaviour; they were flipped deliberately when the fix
+--         landed, per the regression record (docs/regressions.md).
 BEGIN;
 DO $$
 DECLARE
@@ -37,7 +37,7 @@ DECLARE
   fb_date date; sf_date date; nm_date date;
   offered_0130 timestamptz; other_0130 timestamptz;
   offered_0300 timestamptz; offered_2300 timestamptz;
-  res jsonb; err text; n int; admitted boolean;
+  res jsonb; err text; state text; n int; admitted boolean;
 BEGIN
   -- Next Toronto DST dates (dynamic, same generator as the
   -- availability-authority proof, so this survives the calendar year).
@@ -117,30 +117,36 @@ BEGIN
     RAISE EXCEPTION 'DA-3: admission refused the offered spring-forward 23:00 instant: %', res;
   END IF;
 
-  -- ── DA-4 KNOWN DIVERGENCE (DST-A): the non-offered first showing ─
+  -- ── DA-4 DST-A FIXED: the non-offered first showing is REFUSED ───
   other_0130 := offered_0130 - interval '1 hour';
   IF to_char(other_0130 AT TIME ZONE 'America/Toronto', 'HH24:MI') <> '01:30' THEN
     RAISE EXCEPTION 'DA-4: probe construction wrong — other instant does not render 01:30 local';
   END IF;
   IF EXISTS (SELECT 1 FROM public.availability_slots_authoritative(company_x, svc_x, staff_x, fb_date, 1)
              WHERE start_at = other_0130) THEN
-    RAISE EXCEPTION 'DA-4: the first showing entered the offered set — the divergence premise changed; revisit finding DST-A';
+    RAISE EXCEPTION 'DA-4: the first showing entered the offered set — the DST-A premise changed; revisit the fix';
   END IF;
-  admitted := false;
+  admitted := false; err := NULL; state := NULL;
   BEGIN
     SELECT public.create_public_booking_serialized(company_x, svc_x, staff_x, ARRAY[staff_x], other_0130,
       'Phantom Hour', 'dst-phantom@example.invalid', NULL, NULL, 1, '{}'::jsonb, NULL, 'dst-phantom-1',
       other_0130 - interval '24 hours') INTO res;
     admitted := res->>'id' IS NOT NULL;
   EXCEPTION WHEN OTHERS THEN
-    admitted := false;
+    GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
   END;
-  IF NOT admitted THEN
-    RAISE EXCEPTION 'DA-4: non-offered first-showing instant is now REFUSED — the DST-A divergence appears fixed; flip this case deliberately and update docs/regressions.md';
+  IF admitted THEN
+    RAISE EXCEPTION 'DA-4: non-offered first-showing instant was ADMITTED — DST-A has regressed';
+  END IF;
+  IF state <> 'P0001' OR err <> 'slot_not_offered' THEN
+    RAISE EXCEPTION 'DA-4: expected the unoffered-slot refusal (P0001 / slot_not_offered), got state % / message %', state, err;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.bookings WHERE idempotency_key = 'dst-phantom-1') THEN
+    RAISE EXCEPTION 'DA-4: refused admission left a booking row (or burned its idempotency key)';
   END IF;
 
-  -- ── DA-5 KNOWN DIVERGENCE (DST-A, general form): off-grid start ──
-  admitted := false;
+  -- ── DA-5 DST-A FIXED: an off-grid start on an ordinary day ───────
+  admitted := false; err := NULL; state := NULL;
   BEGIN
     SELECT public.create_public_booking_serialized(company_x, svc_x, staff_x, ARRAY[staff_x],
       ((nm_date::timestamp + time '12:07') AT TIME ZONE 'America/Toronto'),
@@ -148,10 +154,16 @@ BEGIN
       ((nm_date::timestamp + time '12:07') AT TIME ZONE 'America/Toronto') - interval '24 hours') INTO res;
     admitted := res->>'id' IS NOT NULL;
   EXCEPTION WHEN OTHERS THEN
-    admitted := false;
+    GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
   END;
-  IF NOT admitted THEN
-    RAISE EXCEPTION 'DA-5: off-grid start is now REFUSED — the DST-A divergence appears fixed; flip this case deliberately and update docs/regressions.md';
+  IF admitted THEN
+    RAISE EXCEPTION 'DA-5: off-grid start was ADMITTED — DST-A has regressed';
+  END IF;
+  IF state <> 'P0001' OR err <> 'slot_not_offered' THEN
+    RAISE EXCEPTION 'DA-5: expected the unoffered-slot refusal (P0001 / slot_not_offered), got state % / message %', state, err;
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.bookings WHERE idempotency_key = 'dst-offgrid-1') THEN
+    RAISE EXCEPTION 'DA-5: refused admission left a booking row (or burned its idempotency key)';
   END IF;
 
   RAISE NOTICE 'dst-admission.local.sql: all assertions passed';
