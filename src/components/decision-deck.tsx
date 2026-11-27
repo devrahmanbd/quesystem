@@ -751,6 +751,7 @@ export function AppointmentDetailDrawer({
   companyTimezone,
   onClose,
   onMutated,
+  extraActions,
 }: {
   row: DecisionRunSheetRow | null;
   /** An aggregated released slot (several cancellations, one slot). */
@@ -769,6 +770,7 @@ export function AppointmentDetailDrawer({
   onClose: () => void;
   /** Called after a successful action so the caller refreshes the deck. */
   onMutated: () => void;
+  extraActions?: React.ReactNode;
 }) {
   const transition = useServerFn(transitionBookingForOperator);
   const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
@@ -1066,7 +1068,7 @@ export function AppointmentDetailDrawer({
               </div>
             </div>
           )}
-          {actions.length === 0 && (
+          {actions.length === 0 && !extraActions && (
             <p className="workspace-appointment-drawer__note">
               {typeof row.operationVersion !== "number"
                 ? "This booking can’t be changed from here right now."
@@ -1082,6 +1084,8 @@ export function AppointmentDetailDrawer({
               </p>
             )}
         </div>
+
+        {extraActions}
 
         <DrawerHistory
           bookingId={row.id}
