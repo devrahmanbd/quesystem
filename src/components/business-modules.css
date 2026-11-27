@@ -1,0 +1,54 @@
+.business-module { max-inline-size: 76rem; margin-inline: auto; padding: 24px clamp(12px, 2.5vw, 32px) 48px; min-inline-size: 0; }
+.business-module-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px 24px; }
+.que-workspace .business-module-header h1 { font: 400 clamp(2.25rem, 4vw, 2.875rem)/1.1 "Instrument Serif", var(--que-font-display); color: var(--que-ink); margin: 0 0 6px; }
+.business-module-header p, .business-module-empty p { color: var(--que-ink-muted); margin: 0; }
+.business-module-header > button { margin-block-start: 6px; }
+.business-module-summary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px 24px; border-block: 1px solid var(--que-hairline); margin: 0; padding: 14px 0; }
+.business-module-summary > div { display: flex; align-items: baseline; gap: 8px; }
+.business-module-summary dt { color: var(--que-ink-muted); font-size: 13px; }
+.business-module-summary dd { margin: 0; color: var(--que-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.business-module :is(.workspace-service-catalogue,.workspace-staff-directory,.business-location-directory) { display: grid; gap: 0; border-block: 1px solid var(--que-hairline); }
+.business-module :is(.workspace-service-card,.workspace-staff-card) { border: 0; border-radius: 0; box-shadow: none; border-block-end: 1px solid var(--que-hairline); }
+.business-module :is(.workspace-service-card,.workspace-staff-card):last-child { border-block-end: 0; }
+.business-module :is(.workspace-service-card__summary,.workspace-staff-card__summary,.business-location-row) { background: var(--que-surface-opaque); }
+.business-module :is(.workspace-service-card__summary,.workspace-staff-card__summary,.business-location-row):hover { background: var(--que-canvas); }
+.business-location-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; inline-size: 100%; text-align: start; padding: 14px 16px; border-block-end: 1px solid var(--que-hairline); min-block-size: 64px; }
+.business-location-row:last-child { border-block-end: 0; }
+.business-location-row span { min-inline-size: 0; overflow-wrap: anywhere; }
+.business-location-row small { display: block; color: var(--que-ink-muted); }
+.business-location-row:focus-visible { outline: 2px solid var(--que-action); outline-offset: -2px; }
+.business-location-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.business-location-toolbar input { flex: 1; min-inline-size: 12rem; }
+.business-location-toolbar select { min-block-size: 44px; padding-inline: 8px; border: 1px solid var(--que-hairline); border-radius: 6px; background: var(--que-surface-opaque); }
+.business-module-empty { padding: 24px 16px; border-block: 1px solid var(--que-hairline); }
+.business-module-empty h2 { font-size: 1.1rem; margin-block: 0 4px; }
+.business-location-form { display: grid; gap: 16px; padding-block: 16px; }
+.business-location-form > label { display: grid; gap: 5px; }
+.business-location-form .business-location-active { display: flex; align-items: center; gap: 8px; }
+.business-location-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+  .business-module { padding-inline: 4px; padding-block-start: 16px; }
+  .business-module-header { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .business-module-header > button { justify-self: start; margin: 0; }
+  .business-location-row { grid-template-columns: minmax(0,1fr) auto; padding-inline: 12px; }
+  .business-location-row > span:nth-child(2) { grid-row: 2; }
+  .business-location-row > span:last-child { grid-column: 2; grid-row: 1; }
+}
+.business-location-state { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.business-module-editor { width: min(100%, 42rem); max-inline-size: min(100vw, 42rem) !important; overflow-y: auto; display: block; }
+.business-module-editor > [data-slot="sheet-header"] { margin-block-end: 16px; padding-inline-end: 24px; }
+.business-module-editor :is(.workspace-service-editor__actions,.workspace-service-card__actions,.workspace-staff-editor__actions,.workspace-staff-card__actions) {
+  margin-block-start: 16px; padding-block: 12px; position: sticky; inset-block-end: 0; background: var(--que-surface-opaque); z-index: 1;
+}
+
+@media (min-width: 1024px) {
+  .que-workspace.que-workspace--mineral .workspace-main-grid--sidebar:has(.business-module) { padding-inline-start: 15.25rem; }
+  .que-workspace.que-workspace--mineral[data-sidebar-collapsed="true"] .workspace-main-grid--sidebar:has(.business-module) { padding-inline-start: 5.25rem; }
+}
+@media (max-width: 640px) {
+  .business-module :is(.workspace-service-controls,.workspace-staff-controls) > .workspace-booking-search {
+    flex: 0 1 auto; min-block-size: 44px; inline-size: 100%;
+  }
+  .business-module-editor { width: 100%; }
+}
+.business-module-editor .business-location-form input:not([type="checkbox"]) { min-block-size: 44px; }

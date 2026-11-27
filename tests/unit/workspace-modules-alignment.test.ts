@@ -47,9 +47,11 @@ describe("locations honesty", () => {
   const page = read("src/routes/_authenticated/dashboard.locations.tsx");
 
   it("uses the shared module header and keeps the honest empty state", () => {
-    expect(page).toContain("WorkspaceModuleHeader");
-    expect(page).toContain("No locations yet.");
-    expect(page).toContain("multi-location operation is unproven");
+    expect(page).toContain("BusinessModuleHeader");
+    expect(page).toContain("No locations yet");
+    expect(page).toContain("No matching locations");
+    expect(page).toContain("canManage = isOwner");
+    expect(page).toContain("isActive: input.isActive");
   });
 });
 

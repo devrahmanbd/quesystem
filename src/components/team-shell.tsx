@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Building2,
   CalendarDays,
   ChevronDown,
   ClipboardList,
@@ -56,7 +57,7 @@ import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-she
  * the Nov 21 dashboard plan's MVP list — Today, Calendar, Bookings,
  * Customers, Services, Team — plus Settings, which lives separated from daily
  * operations as the sidebar footer utility (not a nav item). Recovery,
- * Inbox, Meetings, Locations, Leads, Content/Pages/Forms/Newsletter, Booking
+ * Inbox, Meetings, Leads, Content/Pages/Forms/Newsletter, Booking
  * embed, Billing, and Integrations remain live, guard-registered routes;
  * they are reachable by direct URL and from the surfaces that own them
  * (e.g. the Recovery queue is linked from Bookings), but they are not
@@ -95,7 +96,8 @@ const stagedLinks: TeamLink[] = [
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
  * pinned by the static audit — editing this list without re-running the
  * audit fails the build. */
-const teamLinksOrdered = orderNavLinks(teamLinks);
+const locationLink: TeamLink = { to: "/dashboard/locations", label: "Locations", icon: Building2, group: "Business" };
+const teamLinksOrdered = [...orderNavLinks(teamLinks), locationLink];
 const groups = ["Work", "Business"] as const;
 
 export function TeamShell({ children }: { children: ReactNode }) {
