@@ -66,13 +66,13 @@ export const Route = createFileRoute("/api/public/track")({
 
         const rl = await rateLimit({
           bucket: "track",
-          key: clientIp(request),
+          key: await clientIp(request),
           limit: 120,
           windowSec: 60,
           tier: "ANONYMOUS",
           tenantId: "system",
         });
-        if (!rl.ok) return tooManyRequests(headers);
+        if (!rl.ok) return tooManyRequests(headers, rl.retryAfterSec);
 
         try {
           const event = trackEventSchema.parse(await readBoundedJson(request));

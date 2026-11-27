@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
-import { rateLimit } from "@/lib/rate-limit.server";
+import { rateLimit, trustedClientIp } from "@/lib/rate-limit.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 import { CompanyLocalDateSchema } from "./availability-contract";
 import { queryAuthoritativeSlots } from "./availability-authority.server";
@@ -181,12 +181,17 @@ export const createPublicBooking = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
 
-    // Phase 14: Rate limit booking creation (ANONYMOUS tier, 10 per hour per IP)
-    const ip =
-      getRequestHeader("cf-connecting-ip") ??
-      getRequestHeader("x-forwarded-for") ??
-      getRequestHeader("x-real-ip") ??
-      "unknown";
+    // Phase 14 + hardening round (2026-11-27): layered rate limits for
+    // booking creation. The client IP comes from trusted-proxy
+    // resolution — the previous code keyed on the raw X-Forwarded-For
+    // header, so a caller could reset its identity at will by changing
+    // a spoofable header.
+    //   1. per IP:      10 / hour (the original Phase 14 layer);
+    //   2. per tenant:  300 / hour across all IPs, so distributed spam
+    //      against one company's calendar stays bounded;
+    //   3. per email+tenant: 10 / hour, mirroring the admission RPC's
+    //      own per-email-per-company cap (20261125050000).
+    const ip = await trustedClientIp();
     const rl = await rateLimit({
       bucket: "booking.create",
       key: ip,
@@ -196,6 +201,28 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       tenantId: data.companyId,
     });
     if (!rl.ok) throw new Error("Too many booking attempts. Please try again later.");
+    const tenantRl = await rateLimit({
+      bucket: "booking.create.tenant",
+      key: data.companyId,
+      limit: 300,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+      tenantId: data.companyId,
+      failureMode: "closed",
+    });
+    if (!tenantRl.ok) throw new Error("Too many booking attempts. Please try again later.");
+    if (data.customerEmail) {
+      const emailRl = await rateLimit({
+        bucket: "booking.create.email",
+        key: `${data.companyId}|${data.customerEmail.toLowerCase()}`,
+        limit: 10,
+        windowSec: 3600,
+        tier: "ANONYMOUS",
+        tenantId: data.companyId,
+        failureMode: "closed",
+      });
+      if (!emailRl.ok) throw new Error("Too many booking attempts. Please try again later.");
+    }
 
     // A5: there is no TS monthly quota check any more. The old
     // checkBookingQuota always returned true (hardcoded zeros) and

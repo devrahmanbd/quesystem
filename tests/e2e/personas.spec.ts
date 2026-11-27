@@ -209,16 +209,30 @@ test.describe("Persona: visitor (anon)", () => {
 });
 
 // ---------- tracker (anonymous instrumentation) ----------
+// Origin note (hardening round, 2026-11-27): the public POST
+// endpoints enforce the CSRF origin gate (src/lib/csrf.server.ts,
+// hardened in fb019935) — a POST with NO Origin header is refused
+// 403 "missing-origin" BY DESIGN. Playwright's `request` fixture
+// sends no Origin by default, so these specs send the served origin
+// explicitly. The 403s they used to hit were the gate working, not
+// an endpoint defect.
+const SERVED_ORIGIN = new URL(
+  process.env.BASE_URL ?? "https://staging.qubickle.com",
+).origin;
+
 test.describe("Persona: tracker (anonymous POST)", () => {
   test("can POST analytics event without auth", async ({ request }) => {
     const r = await request.post("/api/public/track", {
+      headers: { Origin: SERVED_ORIGIN },
       data: {
         session_id: `sess-${Date.now()}-persona`,
         event_type: "pageview",
         path: "/",
       },
     });
-    expect([200, 204]).toContain(r.status());
+    // With the origin gate satisfied, a well-formed event is
+    // accepted: the endpoint answers 204 No Content.
+    expect(r.status()).toBe(204);
   });
 
   test("cannot read analytics_events table from the anon Data API", async ({ request }) => {
@@ -236,8 +250,15 @@ test.describe("Persona: tracker (anonymous POST)", () => {
   });
 
   test("cannot subscribe newsletter with invalid email", async ({ request }) => {
-    const r = await request.post("/api/public/newsletter/subscribe", { data: { email: "x" } });
-    expect(r.status()).toBe(400);
+    const r = await request.post("/api/public/newsletter/subscribe", {
+      headers: { Origin: SERVED_ORIGIN },
+      data: { email: "x" },
+    });
+    // 422, not 400: the endpoint's explicit ZodError branch returns
+    // 422 for validation failures (deliberate contract in the route).
+    // The old 400 expectation predates that contract; the 403 seen
+    // before was the origin gate firing first (see note above).
+    expect(r.status()).toBe(422);
   });
 
   test("healthz remains public", async ({ request }) => {

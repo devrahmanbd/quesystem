@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { rateLimit, trustedClientIp } from "@/lib/rate-limit.server";
 
 export const listWorkflows = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -69,9 +70,19 @@ export const listWaitlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string }) => d)
   .handler(async ({ data, context }) => {
+    // Explicit projection (hardening round, 2026-11-27 — Codex
+    // handoff follow-up, premise verified): the previous wildcard
+    // select returned the waitlist offer-token column — the bearer
+    // credential for the offer accept/decline flow — to every
+    // authenticated company member who called this function. That
+    // column is server-only state and is never part of the payload
+    // again. All other columns are the operational row the
+    // workspace acts on.
     const { data: rows, error } = await context.supabase
       .from("waitlist")
-      .select("*")
+      .select(
+        "id, company_id, service_id, staff_id, customer_name, customer_email, customer_phone, preferred_from, preferred_to, status, notified_at, offer_expires_at, offered_booking_id, party_size, created_at, updated_at",
+      )
       .eq("company_id", data.companyId)
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -163,6 +174,46 @@ export const joinWaitlist = createServerFn({ method: "POST" })
     }) => d,
   )
   .handler(async ({ data }) => {
+    // Hardening round (2026-11-27): joinWaitlist is a public,
+    // unauthenticated write that previously had NO rate limit.
+    // Layered, fail-closed (an open waitlist join is a spam/abuse
+    // vector against a tenant's list and a victim's inbox):
+    //   1. per IP:           10 / hour;
+    //   2. per email+tenant: 5 / hour, so one address cannot be
+    //      list-bombed across rotating IPs;
+    //   3. per tenant:       200 / hour across all IPs.
+    const ip = await trustedClientIp();
+    const ipRl = await rateLimit({
+      bucket: "waitlist.join",
+      key: ip,
+      limit: 10,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+      tenantId: data.companyId,
+      failureMode: "closed",
+    });
+    if (!ipRl.ok) throw new Error("Too many waitlist requests. Please try again later.");
+    const emailRl = await rateLimit({
+      bucket: "waitlist.join.email",
+      key: `${data.companyId}|${data.email.toLowerCase()}`,
+      limit: 5,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+      tenantId: data.companyId,
+      failureMode: "closed",
+    });
+    if (!emailRl.ok) throw new Error("Too many waitlist requests. Please try again later.");
+    const tenantRl = await rateLimit({
+      bucket: "waitlist.join.tenant",
+      key: data.companyId,
+      limit: 200,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+      tenantId: data.companyId,
+      failureMode: "closed",
+    });
+    if (!tenantRl.ok) throw new Error("Too many waitlist requests. Please try again later.");
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: company, error: companyError } = await supabaseAdmin
       .from("companies")
