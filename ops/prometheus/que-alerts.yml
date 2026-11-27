@@ -1,0 +1,248 @@
+# QUE backend alert rules — PREPARED FOR REVIEW, NOT INSTALLED.
+#
+# Prepared: 2026-11-27 (Phase 01 observability stream, branch
+# muse/observability-context). Nothing loads this file: the deploy
+# Prometheus has 0 QUE rules (2026-11-26 snapshot, pvl/snapshots/
+# 2026-11-26-snapshot.md). Installing it is a separate, owner-authorized
+# infrastructure change.
+#
+# Series discipline: every expression references ONLY series the app
+# actually emits from src/lib/metrics.server.ts (the honest set after the
+# Protect round removed the source-less stubs) plus the tenant-domain
+# family from src/lib/tenant-domain-metrics.server.ts — the set verified
+# flowing under job "que-staging" in the 2026-11-26 snapshot (32 series
+# names, 27 app families, up = 1, que_companies_total = 4). No
+# http_requests_total / http_request_duration_seconds (the app has no
+# HTTP instrumentation — rules over them can never fire), no removed
+# stub series (que_cache_operations_total,
+# que_supabase_rpc_duration_seconds, que_alertmanager_webhooks_total,
+# que_alertmanager_webhook_rejections_total).
+#
+# Rules marked "carried" reproduce the intent of the que-secops /
+# que-observability / tls-edge groups in ops/prometheus/alerts.yml,
+# unchanged in threshold, so review compares like with like. Rules
+# marked "new" have no prior counterpart; their thresholds are proposals
+# for the reviewer, not tuned values.
+#
+# Note on the windowed counters: que_*_total series are last-hour counts
+# republished at each scrape (see metrics.server.ts), so increase() over
+# them is an approximation — the same treatment the pre-existing rules
+# already use. Thresholds are therefore volume tripwires, not exact
+# counts.
+groups:
+  - name: que-backend-availability
+    rules:
+      # new — the verified scrape job is "que-staging" (snapshot §1).
+      # The pre-existing QueAppDown rule watches job "que-app", which is
+      # not a job in the verified evidence.
+      - alert: QueScrapeDown
+        expr: up{job="que-staging"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "QUE staging target is down"
+          description: "Prometheus cannot scrape the QUE staging app's /api/public/metrics."
+
+      # new — the job disappearing entirely (config loss) is a different
+      # failure from the target being down and needs its own signal.
+      - alert: QueScrapeAbsent
+        expr: absent(up{job="que-staging"})
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "QUE staging scrape job is absent"
+          description: "No up series for job que-staging — the scrape configuration is missing, not merely failing."
+
+  - name: que-backend-errors
+    rules:
+      # new on the canonical que_* series — the pre-existing spike rules
+      # watch the app_* mirror. Same thresholds as PlatformErrorsCritical
+      # so the two can be compared during review.
+      - alert: QueErrorVolumeCritical
+        expr: sum(increase(que_errors_total{level=~"error|fatal"}[5m])) > 100
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical error volume on QUE"
+          description: ">100 error/fatal events in 5m (platform_errors last-hour counts, windowed)."
+
+      # new — a sustained moderate error rate that never trips the
+      # volume rule still means something is broken.
+      - alert: QueErrorsSustained
+        expr: sum(increase(que_errors_total[10m])) > 30
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sustained error volume on QUE"
+          description: ">30 reported errors in 10m for 10m. Check GlitchTip project que for the correlation ids."
+
+  - name: que-backend-security
+    rules:
+      # carried from que-secops (QueRateLimitFailClosed), unchanged.
+      - alert: QueRateLimitFailClosed
+        expr: increase(que_rate_limit_fail_closed_total[10m]) > 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Rate-limit store failing closed ({{ $value }} events in 10m)"
+          description: "Requests are being rejected because the rate-limit store is unreachable. Check Redis and the fail-closed circuit."
+
+      # new — no rule watched the plain hit counter before.
+      - alert: QueRateLimitHitsBurst
+        expr: increase(que_rate_limit_hits_total[10m]) > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Rate-limit hit burst ({{ $value }} in 10m)"
+          description: "Proposed threshold: >100 HTTP 429 rejections in 10m. Tune against real traffic before relying on it."
+
+      # carried from que-secops (QueCrossTenantAttemptCluster), unchanged.
+      - alert: QueCrossTenantAttemptCluster
+        expr: increase(que_cross_tenant_attempts_total[5m]) > 3
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Cross-tenant attempt cluster ({{ $value }} in 5m)"
+          description: "Tenant-isolation boundary is being probed. Correlate with the audit chain and blocklist pipeline."
+
+      # carried from que-secops (QueInviteATOCluster), unchanged.
+      - alert: QueInviteATOCluster
+        expr: increase(que_invite_ato_attempts_total[30m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Account-takeover pattern cluster ({{ $value }} in 30m)"
+          description: "Sign-in bursts / password-reset probes / lock triggers rising. Check MFA enforcement."
+
+      # carried from que-secops (QueDisputeRateHigh), unchanged.
+      - alert: QueDisputeRateHigh
+        expr: que_dispute_rate_ratio > 0.10
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dispute ratio {{ $value }} exceeds 10%"
+          description: "Check payment attempts for velocity spikes."
+
+      # carried from que-secops (QueAuditChainBroken), unchanged.
+      - alert: QueAuditChainBroken
+        expr: que_chain_hash_broken_total > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} audit chain hash mismatch(es) detected"
+          description: "Potential tampering of security_events. Preserve evidence and run the audit pass."
+
+      # carried from que-secops (QueAuditChainBackfillStale), unchanged.
+      - alert: QueAuditChainBackfillStale
+        expr: que_prechain_events_total > 100
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} security events still pre-chain"
+          description: "Run the chain-backfill pass to close the audit trail."
+
+  - name: que-backend-operations
+    rules:
+      # carried from que-secops (QueBackupAgeVsRPO), unchanged. The
+      # series is omitted when no backup exists, so absence is itself
+      # the no-backup signal — pair with a review of backup_runs.
+      - alert: QueBackupAgeVsRPO
+        expr: que_backup_age_seconds > 86400
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Backup age ({{ $value | humanizeDuration }}) exceeds 24h RPO"
+          description: "Verify the pg_dump schedule and backup_runs."
+
+      # carried from que-secops (QueRestoreDrillOverdue), unchanged.
+      - alert: QueRestoreDrillOverdue
+        expr: que_last_drill_age_seconds > 7776000
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Last restore drill is >90 days old"
+          description: "Schedule the next restore drill; RTO compliance is provisional until drills repeat."
+
+      # carried from que-secops (QueWebhookDeliveryFailureCluster),
+      # unchanged.
+      - alert: QueWebhookDeliveryFailureCluster
+        expr: increase(que_webhook_delivery_failures_total[1h]) > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Webhook delivery failures ({{ $value }} in 1h)"
+          description: "Check dead-letter growth and endpoint health."
+
+      # canonical-series version of ObservabilityPruneStale in
+      # ops/prometheus/alerts.yml (which watches the app_* mirror).
+      - alert: QueObservabilityPruneStale
+        expr: time() - que_observability_prune_last_run_timestamp_seconds > 129600
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Nightly prune_observability has not run in 36h"
+          description: "Check the pg_cron job 'prune-observability'."
+
+      # canonical-series version of AnalyticsEventsCapApproaching.
+      - alert: QueAnalyticsCapApproaching
+        expr: que_analytics_events_total > 9000000
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "analytics_events approaching hard cap (10M)"
+          description: "The hard-cap trigger will start trimming rows. Verify the nightly prune is running."
+
+  - name: que-backend-tls
+    rules:
+      # carried from tls-edge (TlsAllowListDrift), unchanged.
+      - alert: QueTlsAllowListDrift
+        expr: que_tls_allowlist_drift > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Edge allow-list differs from verified tenant_domains by {{ $value }}"
+          description: "The tenant-domain-verify cron reports drift as a warning-level server error as well; correlate by time."
+
+      # carried from tls-edge (TenantCertExpiringSoon), unchanged.
+      - alert: QueTenantCertExpiringSoon
+        expr: que_tls_cert_expiring_soon > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} tenant cert(s) renew in <7 days"
+
+      # carried from tls-edge (AcmeIssuanceFailing), unchanged.
+      - alert: QueAcmeIssuanceFailing
+        expr: que_tenant_domain_certs{cert_status="renew_failed"} > 0
+        for: 30m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} tenant domain(s) failed ACME issuance"
+
+      # carried from tls-edge (TenantDomainsStuckVerifying), unchanged.
+      - alert: QueTenantDomainsStuckVerifying
+        expr: que_tenant_domains{status="verifying"} > 5
+        for: 2h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} tenant domains stuck in verifying"
