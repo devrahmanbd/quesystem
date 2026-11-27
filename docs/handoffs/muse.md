@@ -994,6 +994,20 @@ migration applied anywhere; PRs #26/#27 untouched and unmerged;
 
 ### WS10-B — Operator-scoped offered slots: COMPLETE (code present on this branch; evaluator dependency is the WS10-A migration)
 
+> **WS11 REVISION (2026-11-28 — see WS11 below):** two defects in
+> this section's implementation were found in review and fixed
+> after WS10 landed. (1) The RLS-scoped booking read described
+> below could not serve a delegated, non-assigned operator (the
+> privacy boundary restricts raw reads to owners/super admins and
+> assigned staff) — the context now comes from the SECURITY
+> DEFINER `get_reschedule_booking_context`, and
+> `BOOKING_SLOTS_FORBIDDEN` is retired: not-found and unauthorized
+> both surface as `BOOKING_NOT_FOUND`. (2) The primary-staff-only
+> computation described below produced false offers for
+> multi-staff bookings — slots now come from the parity set
+> `reschedule_offered_slots_authoritative`. Read this section with
+> those two replacements applied.
+
 - **Contract:** `getRescheduleOfferedSlots` in
   `src/lib/bookings.functions.ts` (authenticated server function,
   GET). Input is a **strict** zod object — exactly
@@ -1066,7 +1080,7 @@ migration applied anywhere; PRs #26/#27 untouched and unmerged;
 | 4 | Race rejection leaves zero lifecycle residue | SE-4 | PASS — zero lifecycle events for the raced attempt |
 | 5 | Stale expected version rejected, no writes | SE-5 | PASS — `40001` on both paths; version + event count unchanged |
 | 6 | Duplicate operation id is idempotent (operator path) | SE-6 | PASS — replay returns the original outcome; exactly one lifecycle event |
-| 7 | Multi-staff assignment semantics | SE-7 | PASS — offered layer = primary staff member (identical to mutation); all-assignee arithmetic enforced at mutation |
+| 7 | Multi-staff assignment semantics | SE-7 | PASS as revised in WS11 — parity picker set (primary offered ∩ all-assignee arithmetic) + all-assignee arithmetic enforced at mutation; the WS10 primary-only reading of this case was the false-offer defect |
 | 8 | Company-local dates + DST (Toronto fall-back) | SE-8 | PASS — offered 01:30 EST reachable end-to-end; non-offered 01:30 EDT refused `slot_not_offered`; picker/mutation agree |
 | 9 | Cross-tenant enumeration impossible | SE-9 (+WS-B unit matrix) | PASS — membership/permission false cross-tenant; `anon` cannot execute the excluding evaluator; the helper stays non-executable directly |
 | 10 | No customer PII in the endpoint payload | SE-10 (+WS-B unit assertions) | PASS — SQL payload keys are exactly `{start_at, end_at, schedule_version}`; the server function drops `schedule_version` and returns timestamps only |
@@ -1137,19 +1151,28 @@ checks or this programme's staging runs actually observed it.
   beyond what the flow contract returns.
 
 #### 3. Calendar — Day / Week / Month / three-day / Team Timeline / Agenda
-- Frontend: `dashboard.calendar.tsx`; views implemented: **Month,
-  Week, Day** (Day groups bookings into per-staff lanes client-side).
-  **Three-day: absent. Team Timeline: absent as a view. Agenda: a
-  sub-panel of Month/Week, not a standalone view.**
+- Frontend (refreshed at `45566a5f`, WS11): `workspace-calendar.tsx`;
+  **all six views implemented** — Month, Week, Day, three-day
+  (stable consecutive range), standalone Agenda, and Team Timeline
+  (company-local day view over the same booking rows;
+  keyboard-operable detail; sticky staff headings). Day grouping is
+  **company-local** (`groupBookingsByDayInTimezone` over the
+  company timezone). The WS10-era association of UTC grouping with
+  this surface was imprecise: the remaining UTC grouping is on the
+  **Bookings page** (see §4). Team Timeline shows booked
+  appointments only — it cannot establish bookable capacity or
+  unbooked working windows, and the UI does not claim otherwise.
 - Existing contract: `listBookingsInRange` (any `[from, to)` range;
   resolves the former 100-booking cap — live proof 113/113 in the
   CALENDAR round) + `getMyCompanyTimezone`. Code present; range
   reads already cover three-day and timeline spans.
-- Missing contract: **none** — the three absent views are
-  **deferred by owner decision** (2026-11-25 register item 4:
-  3-day view, Team Timeline and standalone Agenda are out of
-  initial Core), not backend gaps. Do not build them against this
-  matrix.
+- Missing contract: **none.** The three views the WS10 audit found
+  absent were an owner-deferred scope item (2026-11-25 register
+  item 4), not a backend gap; Codex has since built them on his
+  branch against the existing range contract (no new calendar
+  endpoint was introduced). A working-hours/availability feed for
+  timeline lanes would be a NEW contract — none is agreed, and
+  blank lane space must not be presented as availability.
 - Input/output: `{ from, to }` company-local range → bookings in
   range + `truncated` flag (the frontend already surfaces
   truncation honestly).
@@ -1162,7 +1185,9 @@ checks or this programme's staging runs actually observed it.
   **unverified** on the staging deployment itself.
 - Evidence: calendar round evidence (113/113 March 2027 proof).
 - Frontend instruction: must keep surfacing `truncated`; must not
-  reintroduce a 100-row silent cap via client slicing.
+  reintroduce a 100-row silent cap via client slicing; must not
+  render unbooked Team Timeline space as bookable capacity (no
+  availability contract exists for it).
 
 #### 4. Booking list + detail
 - Frontend: `dashboard.bookings.tsx` (list; client-side filtering,
@@ -1172,11 +1197,14 @@ checks or this programme's staging runs actually observed it.
   `getBookingOperationsSnapshot` (drawer aggregates),
   `getWorkspaceWorkline`. Code present.
 - Missing contract: none for list/detail reads. Note (frontend
-  concern, not a contract gap): day-grouping is currently computed
-  on **UTC dates** client-side; the company-local grouping contract
-  data (booking instants + company timezone via
-  `getMyCompanyTimezone`) already exists — grouping must be
-  company-local.
+  concern, not a contract gap), stated precisely (WS11 refresh at
+  `45566a5f`): on the **Bookings page** — not the Calendar, which
+  already groups company-locally (§3) — day grouping and the queue
+  counts' today key are computed on **UTC dates** client-side
+  (`dashboard.bookings.tsx`, `booking-queue.ts`). The company-local
+  grouping inputs (booking instants + company timezone via
+  `getMyCompanyTimezone`) already exist — the Bookings page
+  grouping and its "confirmed today" count must be company-local.
 - Input/output: list rows are the workspace projection; detail
   snapshot aggregates booking + lifecycle + payment-exception state.
 - Authorization: authenticated company members per role visibility.
@@ -1191,10 +1219,11 @@ checks or this programme's staging runs actually observed it.
   browser runs against previews; staging deployment itself
   **unverified** for the drawer aggregates.
 - Evidence: Phase 01 browser verification; WS4 contract review.
-- Frontend instruction: must group days by company-local date; must
-  not read booking rows directly from the browser client where a
-  server contract exists (see §7 — the reschedule drawer's direct
-  read is the known exception to retire).
+- Frontend instruction: must group days by company-local date **on
+  the Bookings page** (the Calendar already does); must not read
+  booking rows directly from the browser client where a server
+  contract exists (see §7 — the reschedule drawer's direct read is
+  the known exception to retire).
 
 #### 5. Booking creation (operator)
 - Frontend: **absent.** The "New booking" actions are links to the
@@ -1254,64 +1283,83 @@ checks or this programme's staging runs actually observed it.
   only; must render server refusals as refusals (no optimistic
   success).
 
-#### 7. Rescheduling (updated this round — WS10-A + WS10-B)
-- Frontend (current, at `ebcc8284`): `operator-reschedule.tsx` in
-  the booking drawer — reads the booking row **directly from the
-  browser Supabase client**, calls the public-shaped
-  `getAvailableSlots` with **client-supplied** company/service/
-  staff/party size, applies **client-side self-exclusion** (filters
-  out the booking's own current instant), and gates multi-staff and
-  event bookings with a client-side `supported` flag; saves via
-  `rescheduleBookingForOperator`.
-- Existing contract (new this round): **`getRescheduleOfferedSlots`
-  `{ bookingId, date }` → `{ supported: true, slots: string[] }`**
-  or `{ supported: false, reason }` — see WS10-B for the exact
-  authorization, derivation and unsupported semantics. Mutation:
-  `rescheduleBookingForOperator` → RPC
-  `reschedule_booking_for_operator` (self-excluded offered set
-  since `20261128090000`). Customer token path:
-  `rescheduleByToken` → `reschedule_booking_by_management_token`
-  (same self-exclusion; F-H1 guard preserved).
-- Missing contract: **a token-scoped offered-slots read for the
-  customer self-service picker.** The customer picker still uses
-  the public `getAvailableSlots` (no exclusion), which now
-  *under-offers* relative to the token mutation (the booking's own
-  overlapping instants are hidden by the picker but admissible by
-  the mutation). Safe direction (never over-promises), recorded
-  here as a known asymmetry; a token-scoped sibling of WS10-B is
-  the clean fix and is **not** built this round.
-- Input/output: picker returns offered UTC timestamps only;
-  mutation takes booking id + new start + expected version +
-  operation id.
-- Authorization: picker = `(super_admin OR member) AND
-  bookings.edit` in the **booking's** company (delegated operators
-  fully supported — this removes the raw-row-read blocker Codex hit
-  for masked staff); mutation = same composition inside the RPC.
-- Privacy: picker payload contains no customer/staff/booking
-  fields (SE-10 + unit assertions); the direct browser row read in
-  the current component must be retired with the switch.
-- Consistency: picker and mutation share the evaluator + offered
-  semantics; mutation locks and revalidates — a concurrently taken
-  slot refuses with **no lifecycle event and no version increment**
-  (SE-3/SE-4); stale version → `40001` (SE-5); duplicate operation
-  id replays the original outcome (SE-6).
+#### 7. Rescheduling (WS10-A/B; defects fixed WS11)
+- Frontend (at `45566a5f`): `operator-reschedule.tsx` in the booking
+  drawer — still on the provisional path: reads the booking row
+  **directly from the browser Supabase client**, calls the
+  public-shaped `getAvailableSlots` with **client-supplied**
+  company/service/staff/party size, applies **client-side
+  self-exclusion**, and gates multi-staff and event bookings with a
+  client-side `supported` flag; saves via
+  `rescheduleBookingForOperator`. The customer manage-page picker
+  likewise still reads the generic public availability. Both
+  switches are frontend work against the contracts below; the WS11
+  integration PR delivers the backend to Codex's branch.
+- Existing contracts:
+  - Operator picker: **`getRescheduleOfferedSlots`
+    `{ bookingId, date }` → `{ supported: true, slots: string[] }`**
+    or `{ supported: false, reason }` — see WS10-B as revised by
+    WS11 (privileged context lookup + parity offered set).
+  - Customer picker (NEW, WS11): **`getRescheduleSlotsByToken`
+    `{ token, date }` → `{ slots: string[] }`** over the definer
+    `reschedule_offered_slots_by_management_token` — the booking is
+    resolved from the token; the set is the same parity set the
+    token mutation validates, so picker and mutation agree
+    (RC-6/RC-7), including the booking's own occupancy.
+  - Mutations: `rescheduleBookingForOperator` → RPC
+    `reschedule_booking_for_operator`; `rescheduleByToken` → RPC
+    `reschedule_booking_by_management_token` (self-excluded offered
+    set since `20261128090000`; F-H1 guard preserved).
+- Missing contract: **none for rescheduling.** (WS10's recorded
+  token-picker asymmetry is resolved by the WS11 token read; and
+  WS10's operator picker must not be cited as parity before this
+  round — it was primary-staff-only and its context read was
+  RLS-bound. Both defects are fixed in `20261128100000` + the WS11
+  endpoint rewire.)
+- Input/output: pickers return offered UTC timestamps only;
+  mutations take booking id + new start + expected version +
+  operation id (operator) / token + new start (customer).
+- Authorization: operator picker = definer-enforced
+  `(super_admin OR member) AND bookings.edit` in the **booking's**
+  company — delegated operators fully supported, INCLUDING members
+  who are not the assigned staff (RC-1/RC-2); not-found and
+  unauthorized are indistinguishable (`BOOKING_NOT_FOUND`).
+  Mutation = the same composition inside the RPC. Customer picker =
+  the management token itself is the credential; invalid or foreign
+  tokens return an empty list.
+- Privacy: picker payloads contain no customer/staff/booking
+  fields (SE-10, RC-2, RC-8 + unit assertions); the direct browser
+  row read in the current component must be retired with the
+  switch.
+- Consistency: pickers and mutations share the parity offered set
+  (primary offered set ∩ all-assignee arithmetic check — the
+  mutations' own two checks, in the mutations' own composition); a
+  multi-staff instant a non-primary assignee cannot serve is NOT
+  offered (SE-7 revised). Mutations lock and revalidate — a
+  concurrently taken slot refuses with **no lifecycle event and no
+  version increment** (SE-3/SE-4); stale version → `40001` (SE-5);
+  duplicate operation id replays the original outcome (SE-6).
 - Migration: `20261125052000` (RPCs) + `20261127120000` (DST-A) +
-  `20261127130000` (F-H1) + `20261128090000` (self-exclusion +
-  excluding evaluator) — all **prepared-not-applied**.
+  `20261127130000` (F-H1) + `20261128090000` (self-exclusion) +
+  `20261128100000` (WS11 read contracts) — all
+  **prepared-not-applied**.
 - Staging: **absent** — Codex verified read-only on 2026-11-28 that
   `public.reschedule_booking_for_operator` is **not in the staging
   catalog**; rescheduling end-to-end is blocked on staging until
   the apply set lands.
-- Evidence: SE-1..SE-10 + SO-6 flip + FH-1..FH-4 (disposable DB);
-  WS10-B unit tests 16/16; Codex's staging catalog query.
-- Frontend instruction: **must** switch the picker to
-  `getRescheduleOfferedSlots(bookingId, companyLocalDate)` and
-  delete the direct row read, the client-supplied parameters, the
-  client-side self-exclusion filter and the client `supported`
-  gate (the server now returns typed unsupported reasons, including
-  for multi-staff shapes the old gate excluded); **must not**
-  reintroduce client-side slot filtering as a substitute for the
-  server contract.
+- Evidence: SE-1..SE-10 (SE-7 revised) + SO-6 flip + FH-1..FH-4 +
+  RC-1..RC-8 (disposable DB); endpoint unit tests (WS11 revision);
+  Codex's staging catalog query.
+- Frontend instruction: **must** switch the operator picker to
+  `getRescheduleOfferedSlots(bookingId, companyLocalDate)` and the
+  customer picker to `getRescheduleSlotsByToken(token,
+  companyLocalDate)`; delete the direct row read, the
+  client-supplied parameters, the client-side self-exclusion
+  filter and the client `supported` gate (the server returns typed
+  unsupported reasons); **must not** present the generic public
+  availability function as either reschedule picker's source, and
+  must not reintroduce client-side slot filtering as a substitute
+  for the server contract.
 
 #### 8. Recovery queue + released capacity
 - Frontend: `dashboard.recovery.tsx` + `recovery-queue.tsx` +
@@ -1380,21 +1428,22 @@ Codex agreement; NOT implemented):**
   without provider evidence.
 
 #### 9. Waitlist
-- Frontend: `booking-waitlist.tsx` exists on Codex's branch but is
-  **unmounted** at `ebcc8284` (Codex withheld it pending the safe
-  projection); it reads exactly `id, customer_name, service_id,
-  status, offer_expires_at, party_size`. His tree's `listWaitlist`
-  still selects `*` — **PR #26** carries the fix onto his chain.
-- Existing contract: `listWaitlist` (this branch: explicit
-  operational projection — `notify_token` excluded since WS8, but
-  customer email/phone **are** included for authenticated members)
-  + `joinWaitlist` (public). **Recorded divergence:** this branch's
-  operational projection is broader than the dashboard contract;
-  the **dashboard contract is the six-field projection in PR #26**
-  (`id, customer_name, service_id, status, offer_expires_at,
-  party_size`). At integration the dashboard surface takes PR #26's
-  shape; whether the operational surface keeps the broader list is
-  an integration-time decision, not silently unified here.
+- Frontend (at `45566a5f`): `booking-waitlist.tsx`, present as a
+  disabled Bookings disclosure pending the projection fix; it reads
+  exactly `id, customer_name, service_id, status,
+  offer_expires_at, party_size`. His tree's `listWaitlist` still
+  selects `*` — **PR #26** carries the fix onto his chain.
+- Existing contract: `listWaitlist` + `joinWaitlist` (public).
+  **Projection — DECIDED (owner, WS11):** the dashboard contract is
+  exactly the six fields `id, customer_name, service_id, status,
+  offer_expires_at, party_size`. PR #26 carries that projection
+  onto the integration branch, and this branch's own `listWaitlist`
+  was narrowed to the identical six fields in WS11 (the dashboard
+  surface is its only consumer on either branch; the broader
+  operational projection from the hardening round — which included
+  customer email/phone — is retired). `notify_token`, email and
+  phone never leave the server through this function; the
+  regression test pins the exact column set.
 - **The four distinct facts (do not conflate):**
   1. **Offer creation** — backend-proven in code: the
      confirm-release sweep calls the atomic `offer_waitlist_slot`
@@ -1681,10 +1730,12 @@ Codex agreement; NOT implemented):**
 3. **Manual waitlist offer from the dashboard** (§8/§9) — offers are
    created only by the confirm-release sweep; the proposed
    `offerReleasedSlotToWaitlist` is unbuilt.
-4. **Token-scoped offered-slots read for the customer reschedule
-   picker** (§7) — the public picker now under-offers relative to
-   the self-excluding token mutation (safe direction; asymmetry
-   recorded).
+4. ~~**Token-scoped offered-slots read for the customer reschedule
+   picker** (§7)~~ — **RESOLVED in WS11**:
+   `reschedule_offered_slots_by_management_token` +
+   `getRescheduleSlotsByToken` are built and proven (RC-6/RC-7);
+   the customer picker now has a token-scoped read with mutation
+   parity. No longer missing.
 5. **Location-scoped booking/calendar model** (§17) — no
    `location_id` in the server layer; needs a scoping decision
    before a contract can exist.
@@ -1692,18 +1743,19 @@ Explicitly **not** missing (verified): workspace permission-editing
 contracts (§12 — backend exists, UI absent by frontend state);
 staff self-service time-off (§15 — backend exists, unused by the
 route); three-day / Team Timeline / standalone Agenda reads (§3 —
-deferred by owner decision; `listBookingsInRange` covers the
-ranges).
+built by Codex at `45566a5f` against `listBookingsInRange`; no
+backend gap).
 
 #### WS10-D(b) — STAGING BLOCKERS (explicit list)
-1. **The 14-migration apply set is unapplied on staging** (list at
+1. **The 15-migration apply set is unapplied on staging** (list at
    WS10-D(e)). Verified symptoms, Codex read-only catalog queries
    2026-11-28: `public.reschedule_booking_for_operator` **absent**
    (rescheduling blocked end-to-end on staging);
    `public.company_business_hours` **absent** (business-hours
    writes blocked; §16). By the same unapplied state: DST-A strict
    admission, the F-H1 fix, self-exclusion + the WS10-B evaluator,
-   waitlist/released-slot machinery, D7 privacy RLS, lifecycle
+   the WS11 read contracts, waitlist/released-slot machinery, D7
+   privacy RLS, lifecycle
    RPCs, admission hardening — none are live on staging.
 2. **Staging runs an older local build** (`staging/workspace-skin`),
    so even migration-independent contracts (WS10-B included) are
@@ -1730,20 +1782,26 @@ PR #27's acceptance run passes against your current declaration
 once the ported config is in your tree. The file is yours — this is
 a request, not an edit.
 
-#### WS10-D(d) — Multi-staff + delegated-operator support status
+#### WS10-D(d) — Multi-staff + delegated-operator support status (revised WS11)
 - **Delegated operators: SUPPORTED** by `getRescheduleOfferedSlots`
-  — membership + `bookings.edit` are judged against the booking's
-  company, never the caller's default company, and no raw booking
-  row read is required (the masked-staff blocker in the old
-  component is removed by design).
-- **Multi-staff bookings: SUPPORTED at the offered layer** —
-  picker and mutation share the primary-staff offered set with
-  self-exclusion; the mutation additionally enforces all assignees
-  arithmetically under lock (SE-7). **Unsupported shapes** return
-  typed reasons instead of failing: `no_primary_staff`,
-  `event_booking`, `booking_not_reschedulable` (WS10-B).
+  — as of WS11 genuinely, including members who are NOT the
+  assigned staff: the booking context comes from the SECURITY
+  DEFINER `get_reschedule_booking_context`, which enforces
+  membership + `bookings.edit` against the booking's company inside
+  SQL (RC-1/RC-2). (WS10's endpoint read through the caller's RLS
+  client and could not serve that operator — a defect found in
+  review and fixed in WS11.) Not-found and unauthorized are
+  indistinguishable (`BOOKING_NOT_FOUND`); no raw booking row read
+  is required at any point.
+- **Multi-staff bookings: SUPPORTED with picker/mutation parity**
+  (WS11) — the picker serves the parity set (primary-staff offered
+  set ∩ all-assignee arithmetic check), so no instant is offered
+  that the mutation would refuse on assignee grounds (SE-7
+  revised). **Unsupported shapes** return typed reasons instead of
+  failing: `no_primary_staff`, `event_booking`,
+  `booking_not_reschedulable` (WS10-B as revised).
 
-#### WS10-D(e) — Migration apply set: now 14 (all prepared-not-applied; proven only in the disposable DB)
+#### WS10-D(e) — Migration apply set: now 15 (all prepared-not-applied; proven only in the disposable DB)
 | # | Migration | Purpose (one line) |
 |---|---|---|
 | 1 | `20261124000000_bookings_staff_customer_privacy` | D7 staff/customer privacy RLS on bookings |
@@ -1759,18 +1817,20 @@ a request, not an edit.
 | 11 | `20261125060000_actor_deletion_set_null` | D5: actor FKs ON DELETE SET NULL (point of no return once an actor deletion occurs) |
 | 12 | `20261127120000_strict_offered_slot_admission` | DST-A strict offered-set admission |
 | 13 | `20261127130000_fh1_no_change_token_reschedule_event` | F-H1 event-write guard |
-| 14 | `20261128090000_reschedule_offered_set_self_exclusion` | WS10-A self-exclusion + excluding evaluator (this round) |
+| 14 | `20261128090000_reschedule_offered_set_self_exclusion` | WS10-A self-exclusion + excluding evaluator |
+| 15 | `20261128100000_reschedule_offered_slots_read_contracts` | WS11 read contracts: privileged booking-context lookup, parity offered set, token-scoped offered slots |
 Plus, held separately and **not** in this set: D-1's
 `20261125070000` (branch `muse/d1-fingerprint-fix`, landing approval
 pending; its number stays reserved).
 
 #### WS10-D(f) — Remaining release blockers
-Release **NOT CLEARED** (unchanged in kind): the 14-migration apply
+Release **NOT CLEARED** (unchanged in kind): the 15-migration apply
 + BE-1 ruling (H-6); gate 7 Resend inputs; gate 8 production timer
 install; OD2 CI sequence (cancel the two stale Deploy runs before
 re-enabling Actions); PRs #26/#27 unmerged on Codex's side;
-`listWaitlist` projection unification at integration (WS10-D §9);
-the WS10-E integration order below; owner picks still open
+PR #26 landing the (now identical) six-field `listWaitlist`
+projection; the integration PR prepared in WS11 (unmerged);
+owner picks still open
 (OP-CREATE, C-1, C-3, OD1, OD4, payments merge, D-1 landing,
 customer-landing question, `getAvailableSlots` rate-limit keying —
 the WS9 finding stands for the public surface; WS10-B removes the
@@ -1778,6 +1838,16 @@ reschedule use from that dual-use problem but the public book-page
 use still has no rate limit).
 
 ### WS10-E — PR judgment: NO new PR (evidence-backed); integration path recorded
+
+> **Superseded in outcome by WS11 (2026-11-28):** the integration
+> PR this section declined to force was prepared in WS11 as a
+> curated port (see WS11-5) carrying the ordered chain
+> `20261127120000` → `20261127130000` → `20261128090000` →
+> `20261128100000` with its proofs, based on Codex's `45566a5f`.
+> The reasoning below stands as the record of why a naive port at
+> WS10 time would have been wrong: the WS11 contracts did not
+> exist yet, and the endpoint itself carried the two defects WS11
+> fixed.
 Codex's chain at `ebcc8284` contains Core migrations only through
 `20261125060000`; `20261127120000` (DST-A) and `20261127130000`
 (F-H1) are **absent**, and `is_offered_slot_authoritative` appears
@@ -1826,6 +1896,220 @@ per §7 and his `.scope/codex.json` per WS10-D(c).
   `docs/regressions.md`, `src/lib/bookings.functions.ts`, one unit
   test file and this handoff — no UI source, no Codex files, no
   root `change-scope.json`, no PR-branch edits.
+
+## WS11 — WS10 fix round (2026-11-28): COMPLETE (both endpoint defects fixed; customer picker parity built; matrix refreshed at `45566a5f`; integration PR #28 prepared, unmerged)
+
+Code commit `bb65642d` on top of WS10's `20aeac3c`. One new
+migration: `20261128100000_reschedule_offered_slots_read_contracts`
+(apply set **15**). Nothing applied to any live database; no
+merge; no deployment.
+
+### WS11-1 — Fix 1: delegated operators (privileged narrow lookup) — FIXED
+
+- **Defect (confirmed in code):** the WS10 endpoint loaded the
+  booking through the caller's RLS-scoped client. Since
+  `20261124000000`, raw booking reads are limited to
+  owners/super admins ("bookings owner raw read") and ASSIGNED
+  staff ("bookings staff read"). A delegated company member with
+  `bookings.edit` who is not the assigned staff therefore got
+  `BOOKING_NOT_FOUND` from the picker while
+  `reschedule_booking_for_operator` (definer, own checks) would
+  have let them perform the reschedule — a read/mutation authority
+  mismatch. RC-1 proves the premise in the disposable DB: the
+  delegate's raw `SELECT` on the booking returns 0 rows.
+- **Fix:** `get_reschedule_booking_context(_booking_id)` —
+  SECURITY DEFINER, `LANGUAGE sql STABLE`. It returns a row ONLY
+  when `(has_role(auth.uid(),'super_admin') OR
+  is_company_member(company, auth.uid())) AND
+  has_permission(auth.uid(),'bookings.edit', company)` — the
+  mutation's own composition, judged against the BOOKING's
+  company, inside SQL. The row carries exactly seven internal
+  fields (`company_id, service_id, staff_id, assigned_staff_ids,
+  party_size, status, service_is_event`) — no customer columns, no
+  tokens, nothing else (RC-2 pins the key set). EXECUTE: revoked
+  from PUBLIC/`anon`, granted to `authenticated` + `service_role`
+  (RC-4). Not-found and unauthorized are the same empty result;
+  the endpoint maps both to `BOOKING_NOT_FOUND`
+  (`BOOKING_SLOTS_FORBIDDEN` is retired — no divergent TS-side
+  permission logic remains; the definer is the authority).
+- **Proof:** RC-1..RC-5 (premise, delegate success with exact
+  fields, member-without-permission → empty, cross-tenant/anon →
+  empty/denied, owner + super admin success) + unit tests
+  (delegated non-assigned member succeeds; context is the only
+  data source — zero table reads).
+
+### WS11-2 — Fix 2: multi-staff parity — SHIPPED (parity, not the fallback)
+
+- **Mutation semantics (read from the governing definitions):**
+  both reschedule RPCs admit an instant iff (a) the arithmetic
+  evaluator `is_booking_slot_available_authoritative` passes for
+  the target staff set `assigned_staff_ids ∪ {staff_id}` with the
+  booking itself excluded, AND (b) the instant is in the PRIMARY
+  staff member's offered set (`is_offered_slot_authoritative`,
+  self-excluding since WS10-A).
+- **Fix:** `reschedule_offered_slots_authoritative(...)` —
+  SECURITY DEFINER, returns the primary's self-excluded offered
+  rows filtered by check (a) over the normalized assignee set. It
+  is the mutations' own two-check composition, not an
+  approximation and not a fallback; the typed
+  `multi_staff_unsupported` fallback was NOT needed.
+- **Proof:** SE-7 revised — the instant blocked only by the
+  non-primary assignee's time off (17:00) is now **absent** from
+  the picker set (it was offered under WS10), the all-assignee-free
+  instant (16:30) is offered AND the operator mutation accepts it
+  end-to-end, and 17:00's mutation refusal leaves no move, version
+  increment or lifecycle event. SE-1..SE-6, SE-8..SE-10 unchanged
+  and passing; single-staff behavior unchanged.
+
+### WS11-3 — Fix 3: customer picker parity — BUILT
+
+- `reschedule_offered_slots_by_management_token(_token,
+  _local_date)` — SECURITY DEFINER. Resolves the booking FROM THE
+  TOKEN (never client-supplied ids), mirrors the token mutation's
+  own gates (status pending/confirmed; event services excluded;
+  `allow_self_reschedule`; the reschedule cutoff — booking start
+  minus `reschedule_cutoff_hours`/`cancellation_window_hours`/24h),
+  and returns the WS11-2 parity set for that booking. Invalid,
+  foreign, cancelled or ineligible tokens → empty result;
+  timestamps only (RC-8 pins the single `start_at` OUT parameter
+  via the catalog). Grants mirror `booking_by_management_token`
+  (anon/authenticated/service_role — the token is the credential).
+- Server surface: **`getRescheduleSlotsByToken`** in
+  `src/lib/booking.functions.ts` (GET, strict `{ token, date }`),
+  registered in the built server registry (verified in
+  `.output/server`). Rate limits on this branch's hardened
+  limiter: per-IP 300/h + per-token 120/h fail-closed (the token
+  bucket's key is SHA-256-hashed in limiter logs).
+- **Proof:** RC-6 (own slot AND own-overlap instant offered; the
+  mutation accepts the move into the overlap; another booking's
+  occupancy still excluded; invalid token → empty; cancelled
+  booking → empty; `allow_self_reschedule = false` → empty) and
+  RC-7 (Toronto fall-back: offered 01:30 EST offered, the EDT
+  showing excluded, mutation agrees end-to-end).
+
+### WS11-4 — Fix 4: matrix refresh (audit base `ebcc8284` → `45566a5f`)
+
+- **His-side changes affecting the matrix:** the Calendar gained
+  the three previously absent views (three-day, standalone Agenda,
+  Team Timeline) + 14 rendered evidence captures;
+  `operator-reschedule.tsx` unchanged (still provisional — the
+  picker switch remains frontend work); `booking-waitlist.tsx`
+  mounted as a disabled disclosure, still reading exactly the six
+  fields; a 16-area Phase 01 completion audit appended to his
+  handoff (acknowledged below). His branch has since advanced to
+  `851fd327` (Playwright verification of the six Calendar views —
+  docs/tests only, no overlap with the WS11 port).
+- **Calendar correction:** the WS10 text associating UTC day
+  grouping with the workspace is **corrected** — the Calendar
+  groups company-locally at both audit bases
+  (`groupBookingsByDayInTimezone`). The UTC grouping is on the
+  **Bookings page** (`dashboard.bookings.tsx` + `booking-queue.ts`
+  "confirmed today"); §4 now states it precisely and the
+  instruction is scoped there. §3 also records the Team Timeline
+  capacity caveat (booked appointments only; no availability
+  contract exists for its lanes).
+- **Waitlist — settled:** the six-field projection is THE
+  integration target (owner decision). `listWaitlist` on THIS
+  branch was narrowed from the WS8 operational projection to the
+  identical six fields in this round — consumer check: no source
+  consumer exists on this branch; the dashboard component is the
+  only consumer on either branch. The regression test now pins the
+  exact column set. PR #26 remains the vehicle onto his branch.
+
+### WS11-5 — Fix 5: integration PR #28 (prepared + reviewed, NOT merged)
+
+- **PR #28** — https://github.com/devrahmanbd/quesystem/pull/28 —
+  head `muse/integration-backend-contracts` @ `054d1881`, base
+  `integration/que-home-reporting` @ `45566a5f`. Curated port (14
+  files), in order: migrations `20261127120000` → `20261127130000`
+  → `20261128090000` → `20261128100000` (collision check: his tail
+  was `20261125060000`, no files ≥ `20261125070000` — clean
+  timestamp slotting), the six proof files, the harness wiring,
+  `getRescheduleOfferedSlots` appended to his
+  `bookings.functions.ts`, `getRescheduleSlotsByToken` appended to
+  his `booking.functions.ts` (rate-limit idiom adapted to his
+  branch's header-chain pattern — same SQL contract), and the
+  endpoint unit test. `workflows.functions.ts` deliberately
+  excluded (PR #26 carries the waitlist projection).
+- **Reviewed on the PR tree before opening:** disposable harness —
+  his baseline (unmodified `45566a5f`) **143 applied / known-11
+  failed / 5 proofs**; PR tree **147 applied (baseline + 4) /
+  failed files byte-identical to baseline / 11/11 proofs OK**
+  (incl. revised SE + new RC); endpoint unit tests **13/13**;
+  `tsc` shows zero errors in the two ported function files (tree
+  total 176, the shared baseline); scope guard with the muse
+  declaration on the PR range: **exit 0, 0 violations**.
+- PRs #26/#27 untouched and still open; #28 is not merged.
+
+### Incoming acknowledgments (Codex, `45566a5f` completion audit)
+
+- **Rescheduling "backend-blocked" note:** the contract demand
+  (booking-scoped discovery + matching admission for assigned
+  staff sets) is answered by WS10-B as revised in WS11 + PR #28.
+  On the "arithmetic fallback is unacceptable" point: the shipped
+  picker set is not a fallback — it is the mutations' own two
+  checks composed in SQL (offered-set membership ∧ all-assignee
+  arithmetic, booking excluded from both).
+- **Waitlist "verify exactly six fields":** confirmed as the
+  settled decision (WS11-4); PR #26 carries them; this branch now
+  matches.
+- **Six-view test pin:** the stale three-value union pin lives in
+  his tree's `tests/unit/dashboard-ui-fixes.test.ts`
+  (frontend-owned; retire it there). Noted: his `851fd327` adds
+  `tests/e2e/calendar-views.spec.ts`, so the six-view behavioral
+  coverage the audit asked for now exists on his branch.
+- **Staff Home `getStaffTodaySchedule`:** noted as a product rule
+  (company operational schedule with D7 masking), not an
+  own-bookings-only gap; no backend action.
+
+### Test commands and results (WS11, landing tree)
+
+- `test:db:core` (disposable harness): **147 applied / identical
+  11 known failures / 11 proofs OK** — availability-authority,
+  admission-hardening, waitlist-recovery,
+  booking-lifecycle-authority, actor-deletion-set-null,
+  dst-admission, rollback-state, strict-offered-slot,
+  reschedule-self-exclusion (SE-1..SE-10, SE-7 revised),
+  reschedule-offered-context (RC-1..RC-8, new),
+  fh1-no-change-reschedule. Catalog: all three WS11 functions
+  present.
+- Targeted unit: `reschedule-offered-slots.test.ts` 13/13 +
+  `waitlist-projection.test.ts` 3/3.
+- Full canonical suite: **3763 passed / 2 failed / 9 skipped
+  (3774)** vs WS10's 3766/1/9 (3776). Delta explained: the two
+  rewritten test files carry 16 tests vs 18 before (−3 endpoint:
+  the FORBIDDEN-outcome cases collapse into the definer's
+  NOT_FOUND semantics; +1 waitlist) = −2 total. Both failures are
+  `window-properties.test.ts` property cases hitting the 5s test
+  timeout under parallel load (the suite ran concurrently with
+  the disposable-DB harness this round; zero assertion failures;
+  the file passes **9/9 standalone**). Known flake family — see
+  `docs/regressions.md` context in the Observe report.
+- `tsc --noEmit`: **176 diagnostics / 44 files — identical** to
+  the WS10 baseline; zero in WS11 files.
+- `bun run build:node`: exit 0; `getRescheduleOfferedSlots` and
+  `getRescheduleSlotsByToken` both present in the built server
+  registry chunks.
+- Scope guard (`SCOPE_DECLARATION=.scope/muse.json`, range
+  `20aeac3c..HEAD`): **exit 0 — 10 changed paths, 10 in scope,
+  0 human review, 0 violations.**
+- Forbidden-path check: the round's diff is the new migration, two
+  proof files (one new, SE revised), the harness, three server
+  function files, two unit tests and this handoff — no UI source,
+  no Codex-owned files, no root `change-scope.json`.
+
+### Remaining release blockers (updated)
+
+Release **NOT CLEARED** (unchanged in kind): the **15-migration**
+apply + BE-1 ruling (H-6); gate 7 Resend inputs; gate 8 production
+timer install; OD2 CI sequence; PRs #26/#27 **and #28** unmerged
+on Codex's side; owner picks still open (OP-CREATE, OP-CUTOFF,
+C-1, C-3, OD1, OD4, payments merge, D-1 landing, customer-landing
+question, `getAvailableSlots` public-surface rate-limit keying).
+Missing backend contracts now stand at four (§WS10-D(a) items 1,
+2, 3, 5): operator creation, recovery mutations, manual waitlist
+offer, location scoping.
+
 
 ## Incoming handoffs
 
