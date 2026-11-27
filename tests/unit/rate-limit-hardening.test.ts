@@ -15,6 +15,12 @@
  * dynamic imports from inside the limiter race this vitest version's
  * module mocker (calls resolve the real modules), so a burst driven
  * through rateLimit() here would measure the loader, not the limiter.
+ *
+ * UPDATE (integration round, 2026-11-28): the through-limiter burst
+ * is now proven against a real Redis in
+ * tests/integration/redis-rate-limit.integration.test.ts (a
+ * 25-request burst admits exactly the limit of 10), retiring the
+ * loader-artifact caveat for the Redis path.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 

@@ -1,0 +1,114 @@
+/**
+ * Locations containment — browser-behavior regression coverage (F-1).
+ *
+ * History: tests/unit/dashboard-shell-containment-contract.test.ts
+ * pinned the Locations table's source text (aria-label="Locations
+ * table", a min-width table inside an overflow-x-auto scroller). The
+ * visual source-of-truth reconciliation (afb7fb82) rewrote the route
+ * as a responsive directory, so the pin failed on wording while
+ * saying nothing about behavior (finding F-1, docs/regressions.md
+ * 2026-11-27). Codex verified the rendered behavior from populated
+ * captures at five viewports (long unbroken address stayed within
+ * the row and the page width; the directory reflows instead of
+ * scrolling horizontally) and asked for the stale assertion to be
+ * replaced with a browser assertion covering long content, with the
+ * viewport, row and keyboard-reachable editor usable at 375px and
+ * 390px as well as desktop.
+ *
+ * This spec is that replacement. It creates a location whose name
+ * and address are long unbroken strings, then asserts at the same
+ * five viewports Codex captured:
+ *   - the row renders with the long content present;
+ *   - the row's box stays inside the viewport width;
+ *   - the page itself never overflows horizontally;
+ *   - the row is keyboard-focusable and Enter opens the editor.
+ * The temporary location is removed at the end (the same
+ * create/remove flow Codex exercised manually on staging).
+ */
+import { test, expect, type Page } from "@playwright/test";
+import { signIn } from "./fixtures/auth";
+import { TENANT_A, PASSWORD } from "./fixtures/tenants";
+
+test.setTimeout(180_000);
+
+const LONG_NAME = `${"A".repeat(108)} Location`;
+const LONG_ADDRESS = "B".repeat(180);
+const NAME_PROBE = LONG_NAME.slice(0, 32);
+
+const VIEWPORTS = [
+  { name: "1440x900", width: 1440, height: 900 },
+  { name: "1280x800", width: 1280, height: 800 },
+  { name: "1024x768", width: 1024, height: 768 },
+  { name: "390x844", width: 390, height: 844 },
+  { name: "375x812", width: 375, height: 812 },
+] as const;
+
+async function expectNoPageOverflow(page: Page) {
+  const m = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(
+    m.scrollWidth,
+    `page scrolls horizontally: scrollWidth=${m.scrollWidth} innerWidth=${m.innerWidth}`,
+  ).toBeLessThanOrEqual(m.innerWidth + 1);
+}
+
+test.describe("locations containment (F-1)", () => {
+  test("long unbroken content stays contained and the editor is keyboard-reachable at five viewports", async ({
+    page,
+  }) => {
+    await signIn(page, TENANT_A.ownerEmail, PASSWORD);
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard/locations");
+    await expect(page.getByRole("heading", { name: /^locations$/i })).toBeVisible();
+    // Directory or empty state — either proves the read settled.
+    await page.waitForSelector(".business-location-directory, .business-module-empty", {
+      timeout: 30_000,
+    });
+
+    // Create the probe location with long unbroken name + address.
+    await page.getByRole("button", { name: "Add location" }).first().click();
+    await page.getByLabel(/location name/i).fill(LONG_NAME);
+    await page.getByLabel(/^address/i).fill(LONG_ADDRESS);
+    await page.getByRole("button", { name: "Save location" }).click();
+
+    const row = page.locator(".business-location-row", { hasText: NAME_PROBE }).first();
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row).toContainText(LONG_ADDRESS.slice(0, 32));
+
+    // Containment at every captured viewport.
+    for (const vp of VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await expect(row, `row visible at ${vp.name}`).toBeVisible();
+      const box = await row.boundingBox();
+      expect(box, `row has a box at ${vp.name}`).not.toBeNull();
+      expect(box!.x, `row left edge at ${vp.name}`).toBeGreaterThanOrEqual(0);
+      expect(
+        box!.x + box!.width,
+        `row right edge within viewport at ${vp.name}`,
+      ).toBeLessThanOrEqual(vp.width + 1);
+      await expectNoPageOverflow(page);
+    }
+
+    // Keyboard reachability at the narrowest viewport: the row is a
+    // real button — focus lands on it and Enter opens the editor.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await row.focus();
+    await expect(row).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("Edit location")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Edit location")).toBeHidden({ timeout: 15_000 });
+
+    // Cleanup: remove the probe location through the same editor.
+    await row.click();
+    await expect(page.getByText("Edit location")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Remove location" }).click();
+    await page.getByRole("button", { name: "Confirm removal" }).click();
+    await expect(
+      page.locator(".business-location-row", { hasText: NAME_PROBE }),
+    ).toHaveCount(0, { timeout: 30_000 });
+  });
+});

@@ -641,6 +641,234 @@ Changes:
   files fail on launch/`supabaseUrl is required` — harness
   invocation facts, not product behavior.
 
+## WS9 — Integration round (2026-11-28): COMPLETE (two PRs open for Codex; F-1 closed; real-Redis verification; F-H1 migration prepared)
+
+Base `e7bcbe6e` (muse-on-backend). Codex's current branch was
+identified by tip: `integration/que-home-reporting` @ `0e062fd7`;
+his `docs/handoffs/codex.md` + `.scope/codex.json` were read at that
+commit (never modified, on any branch). DST-A behavior maintained
+exactly: no reschedule self-exclusion change, no operator slot API,
+no booking-exclusion picker logic (owner decision still pending,
+see Incoming item 5).
+
+### WS9-1 — Waitlist security PR (targets Codex's branch; NOT merged)
+
+**PR #26 — https://github.com/devrahmanbd/quesystem/pull/26**
+(base `integration/que-home-reporting`, head
+`muse/waitlist-projection-for-codex` @ `cc8fbc95`, state: OPEN,
+not merged, no auto-merge).
+
+- His tree's `listWaitlist` still used `select("*")`. All callers
+  verified: the only consumer is `src/components/booking-waitlist.tsx`
+  (`BookingWaitlist`), which reads exactly `id`, `customer_name`,
+  `service_id`, `status`, `offer_expires_at`, `party_size`
+  (tree-wide search of `src/` + `tests/` — no other callers). His UI
+  does NOT read phone/email from this function, so the owner's
+  never-return rule conflicts with nothing.
+- The PR narrows the projection to exactly those six fields —
+  `notify_token`, `customer_phone`, `customer_email` are never
+  returned. Diff: `src/lib/workflows.functions.ts` (+11/−1) + new
+  `tests/unit/waitlist-projection.test.ts` pinning the exact select
+  string and the absence of the credential/PII columns.
+- Tests on the PR branch: new projection test **2/2**; adjacent
+  suites (`confirm-release-waitlist`, `booking-lifecycle-contract`
+  + projection) **82/82 passed**.
+- Recorded divergence: the projection on `muse-on-backend` (WS8)
+  still returns the broader operational column list (incl.
+  customer_email/customer_phone, still no token). The dashboard
+  surface now has the owner-directed narrow set via PR #26; whether
+  the backend branch's operational projection should narrow to
+  match is an owner/Codex integration call — flagged, not made
+  unilaterally.
+
+### WS9-2 — Scope-guard PR (targets Codex's branch; NOT merged)
+
+**PR #27 — https://github.com/devrahmanbd/quesystem/pull/27**
+(base `integration/que-home-reporting`, head
+`muse/scope-guard-for-codex` @ `fd3499d4`, state: OPEN, not merged).
+
+- Ports from muse-on-backend, byte-identical: `check-scope.mjs`,
+  `check-scope.d.mts`, `scope.config.json`, `scope-guard.test.ts`
+  — with ONE config change: the `dashboard-ui` allowlist gains the
+  three workspace components his branch added
+  (`availability-settings.tsx`, `booking-waitlist.tsx`,
+  `operator-reschedule.tsx` — all verified present on his tree) and
+  his browser-evidence directory `docs/evidence/codex-phase1/**`.
+  `.scope/codex.json` and `docs/handoffs/codex.md` are untouched.
+- Verification on the PR tree (ported code):
+  - His acceptance run: `SCOPE_DECLARATION=.scope/codex.json` →
+    `declaration=.scope/codex.json type=ui
+    base=3aeec7e40685c7808fb74c753b22b501de2dd231 — 37 changed
+    path(s): 37 in scope, 0 human review, 0 violation(s)`, exit 0.
+    The command now identifies the selected declaration, type=ui,
+    and the assignment's starting HEAD — his request-1 acceptance
+    criteria met.
+  - Same range under a temporary `dashboard-ui` declaration: all
+    of his paths in scope except `.scope/codex.json` itself, which
+    is default-denied under any non-selected declaration and
+    exempt when it is the selected one (the run above) — the
+    complete selected declaration verifies.
+  - Fail-closed re-verified with the ported code: missing
+    declaration → exit 1; malformed JSON → exit 1; unknown change
+    type → exit 1 (explicit refusal, no fallback).
+  - Guard unit tests on his branch: **38/38 passed**.
+
+### WS9-3 — F-1 closed: browser-behavior coverage replaces the pin
+
+- The stale source-text assertion in
+  `tests/unit/dashboard-shell-containment-contract.test.ts` is
+  retired in place (pointer comment left); the file's other four
+  tests are untouched and pass (4/4). Codex's five-viewport
+  rendered evidence stands as the H-1 verification (H-1 COMPLETE).
+- New `tests/e2e/locations-containment.spec.ts`: signs in as
+  owner-a, creates a location with long unbroken name (108 chars)
+  and address (180 chars), then at 1440×900, 1280×800, 1024×768,
+  390×844 and 375×812 asserts the row renders with the long
+  content, its box stays inside the viewport, and the page never
+  overflows horizontally; at 375px it focuses the row and opens
+  the editor with Enter (keyboard-reachable), then removes the
+  probe location through the same editor. Run against a
+  staging-config build of this branch (preview :3233, healthz
+  gated): **1 passed (11.0s)**. The spec is added to the FS-6
+  runner subset (`scripts/run-e2e-verification.sh`).
+- `docs/regressions.md` carries the 2026-11-28 F-1 resolution row
+  (disposition (c), behavioral regression test).
+
+### WS9-4 — Real-Redis rate-limit verification + public endpoint audit
+
+Disposable stack (created for this run, REMOVED afterwards and
+verified gone): `redis:7-alpine` on 127.0.0.1:6399 + Webdis
+(the adapter's `webdis` REST flavor) on 127.0.0.1:7379 with a
+mounted config pointing at the disposable container. The host's
+own Redis on 127.0.0.1:6379 was not touched. (An Upstash-flavor
+proxy image was tried first and crashed on startup; Webdis is the
+adapter's other supported flavor and exercises the same
+`redisCommand` / EVAL path.)
+
+New gated integration tests (`tests/integration/`, skipped unless
+`REDIS_IT_REST_URL` is set; runner:
+`scripts/run-redis-rate-limit-it.sh`) — **6/6 + 1/1 passed**
+against the real Redis:
+
+- (a) 50 concurrent `cacheIncrWindowEx` increments of one key
+  returned exactly 1..50, each once, all TTLs in (0, 120s] — the
+  atomic EVAL under true concurrency. The hardening round's
+  in-memory caveat is RETIRED (the two unit-test headers now point
+  here).
+- (b) Exact limits at the limiter level: 10 admitted, 11th/12th
+  denied, denial `retryAfterSec` in [1, 60]; a 25-request burst
+  through `rateLimit()` admitted exactly 10.
+- (c) Expiry: the same key counts 1, 2, then — after the 2s TTL —
+  1 again (real TTL, not an epoch artifact); a denied caller is
+  admitted after the window reset.
+- (d) Fallback: with the Redis REST URL pointed at a dead port,
+  the Postgres `check_rate_limit` RPC (staging Supabase) enforced
+  limit 3 (4th denied, exact epoch retry). With BOTH stores dead,
+  the sensitive `booking.create` bucket failed closed
+  (`ok=false`, `retryAfterSec=60`, degradation logged). The
+  fallback test wrote counters only under `it.*` buckets on
+  staging.
+
+**Public endpoint audit** (every file in `src/routes/api/public/**`
++ `src/routes/api/v1/**` + unauthenticated server-function
+surfaces), against the hardening map:
+
+| Surface | State |
+|---|---|
+| booking.create (server fn) | IP 10/3600 + tenant 300/3600 + email 10/3600 ✓ |
+| waitlist.join (server fn) | IP 10/3600 + email 5/3600 + tenant 200/3600 ✓ |
+| auth (checkAuthRateLimit) | email+IP 5/900 + IP 50/900, fail-closed ✓ |
+| SCIM `/api/public/scim/v2/*` | IP 300/60 pre-auth + hashed-token 600/60 ✓ |
+| newsletter.subscribe | IP 8/60 + email 3/3600 ✓ |
+| marketing.lead | rateLimit bucket `marketing.lead` ✓ |
+| track | rateLimit bucket `track` ✓ |
+| cron.* live (confirm-release, domain-recheck, domain-verify, tenant-domain-verify, workflows) | Bearer secret + timing-safe compare, fail-closed when unset — machine-gated, limiter n/a ✓ |
+| metrics | Bearer token gate ✓ · healthz open by design ✓ |
+| webhook.stripe | signature-verified ✓ · webhook.alertmanager | optional shared secret, constant-time compare (accepts unauthenticated only when no secret is configured — internal alerting hook, by design) |
+| ops-briefing | authenticated (`requireSupabaseAuth`), not anonymous ✓ |
+| Retired 410 (no live surface, no limiter needed) | cron.reminders, cron.webhooks, hooks/backup, embed.$, embed.analytics, embed.check-origin, ALL of api/v1 (`retiredDeveloperPlatformResponse`) |
+| og.$slug.svg, tenant-sitemap/rss/robots | No limiter; responses are CDN-cacheable (`public, max-age=86400` / `300`) — accepted cache-fronted pattern, recorded |
+| oauth google/microsoft callbacks | No limiter; state validated against `oauth_state` — recorded as a finding (an IP limit on a sign-in path is a product judgment: shared-NAT lockout risk) |
+| **getAvailableSlots (public availability read)** | **FINDING — no rate limit.** It is dual-use: the public book page AND authenticated operator flows (reschedule picker, calendar) share this one function, so the right keying/limit is a product judgment, not a clean pattern application. Not wired. |
+
+No endpoint was wired this round: the only live unlimited
+surfaces are the dual-use availability read (product judgment)
+and cache-fronted/state-bound surfaces (recorded above).
+`API_V1_ENDPOINT_LIMITS` in rate-limit.server.ts has no live
+consumer (the v1 surface is retired) — registry kept for the
+record, noted here so it is not mistaken for live coverage.
+
+### WS9-5 — F-H1: reproduced, migration prepared, proven (NOT applied)
+
+- **Reproduction** (disposable DB, chain through 20261127120000 —
+  baseline re-confirmed in the same run: 144 applied / identical
+  11 known failed files / 8 proofs OK): a no-change token
+  reschedule as the first lifecycle operation on a version-1
+  booking raised exactly:
+  `new row for relation "booking_lifecycle_events" violates check
+  constraint "booking_lifecycle_events_previous_version_check"`
+  with the failing row showing `previous_version=0, next_version=1`,
+  via `record_booking_lifecycle_event` ←
+  `reschedule_booking_by_management_token`.
+- **Root cause / fix side:** the events table's
+  `CHECK (previous_version >= 1)` (20260827093000) is correct —
+  versions start at 1 and every event is a real (v → v+1)
+  transition. The writer was wrong: the token reschedule
+  unconditionally recorded an event computed as
+  `updated_version − 1`, but the normalize trigger
+  (20260827140000) advances the version only when status or
+  scheduled_at changed, so a no-change reschedule produced 0. At
+  version ≥ 2 the same write was already a conflict no-op (the
+  event's derived operation_id), which is why SO-3a's version-2
+  no-change call passed.
+- **Migration:** `supabase/migrations/20261127130000_fh1_no_change_token_reschedule_event.sql`
+  — the governing 20261127120000 body copied verbatim (diff-verified:
+  the ONLY change is the guard) with the event write wrapped in
+  `IF updated_row.operation_version > b.operation_version`. Number
+  choice recorded in its header: next clean timestamp after
+  20261127120000; 20261125070000 remains reserved by the held D-1
+  fix. DST-A behavior and self-exclusion semantics unchanged.
+- **Proof:** new `tests/security/fh1-no-change-reschedule.local.sql`
+  wired into the harness proof list — FH-1 no-change at v1
+  succeeds, booking untouched, zero events; FH-2 repeat no-op;
+  FH-3 a changed reschedule still records exactly one (1 → 2)
+  event; FH-4 no-change at v2 adds none. Full `test:db:core`:
+  **145 applied / identical 11 known failed files / all 9 proofs
+  LOCAL_SQL_OK** (incl. strict-offered-slot SO-1..SO-6 unchanged).
+  The migration is NOT applied to staging or production; the
+  apply set under H-6 is now **13 migrations**.
+
+### Test commands and results (WS9, muse-on-backend landing tree)
+
+- Canonical suite `bunx vitest run tests/unit` → **3750 passed /
+  1 failed / 9 skipped (3760 tests, 271 files)** vs WS8's
+  3749/3/9 (3761). Delta explained per failure: −1 test = the
+  retired F-1 pin; failures 3 → 1 because F-1 is gone and the
+  remaining failure is the dispositioned `window-properties`
+  5000ms timeout flake (one case this run; zero assertion
+  failures; standalone re-run **9/9 passed**).
+- `bunx tsc --noEmit` → 176 errors / 44 files — baseline-identical
+  counts (the pre-existing red baseline; no new sites).
+- `bun run build:node` → exit 0.
+- `bun run test:db:core` → 145 / identical-11 / 9 proofs OK
+  (above).
+- Integration (real Redis) → 6/6 + 1/1 (above); F-1 e2e → 1
+  passed (above); PR-branch tests → WS9-1/WS9-2 (above).
+- Scope guard on the landing range
+  (`SCOPE_DECLARATION=.scope/muse.json`, base afb7fb82): **exit 0 —
+  53 changed paths, 53 in scope, 0 human review, 0 violations.**
+  Forbidden-path check on this round's diff: no UI source (the
+  only dashboard-adjacent change is the F-1 unit-test retirement),
+  no Codex-owned files, no root change-scope.json edits.
+
+### Remaining release blockers (unchanged in kind)
+
+Release NOT CLEARED: migration apply set now **13** (H-6, incl.
+F-H1 `20261127130000`), BE-1 ruling, gate 7 Resend inputs, timer
+install, deploy — all still owner-gated. PRs #26/#27 await Codex
+review on his branch; nothing was merged this round.
+
+
 ## Test commands and results (this continuation)
 
 | Command | Result |
@@ -755,6 +983,26 @@ in scope** (WS-E in WS8).
    remain in the payload under the existing permission model —
    narrowing those too is an owner call, not made unilaterally.
 
+**WS9 action update (2026-11-28, integration round)** — items 1, 2
+and 6 above are now ACTIONED: item 1 (guard) is **PR #27**
+(`muse/scope-guard-for-codex`, open, unmerged — his acceptance run
+now identifies `.scope/codex.json`, type=ui, base 3aeec7e4, 37/37,
+exit 0; dashboard-ui allowlist extended with his three new
+components + evidence directory); item 2 (F-1) is COMPLETE — the
+pin is retired and replaced by
+`tests/e2e/locations-containment.spec.ts` (five viewports,
+keyboard-reachable editor; 1 passed) — see H-1; item 6
+(listWaitlist) is **PR #26** (`muse/waitlist-projection-for-codex`,
+open, unmerged) carrying the owner-directed NARROW projection —
+exactly the six fields his `BookingWaitlist` reads; the token,
+phone and email columns are all excluded (this supersedes the
+WS8 note that narrowing phone/email was an owner call: the owner
+has now directed it for the dashboard surface; the broader
+operational projection on muse-on-backend is recorded as a
+divergence in WS9-1). Items 3 and 4 stand as answered. Item 5
+(operator-scoped offered slots) remains NOT BUILT — owner decision
+pending; DST-A semantics unchanged this round.
+
 H-2's seed repairs were executed by Muse directly on the staging
 fixture under the continuation brief (evidence in WS3) — H-2 is
 updated below accordingly; Codex's own seed ownership is
@@ -783,7 +1031,7 @@ alert rules, merging, deploying, or resolving owner decisions.
   on his branch. Accepted as the rendered verification: **F-1
   rendered behavior PASS**. Remaining: replace the stale unit
   source-text pin with a browser assertion (Muse follow-up,
-  accepted in WS8); the pin still fails in the suite until then.
+  accepted in WS8); the pin still fails in the suite until then. **COMPLETE (WS9, 2026-11-28):** the pin is retired and replaced by `tests/e2e/locations-containment.spec.ts` (five viewports, long-content containment, keyboard-reachable editor; first run 1 passed, spec added to the FS-6 subset); the canonical suite's F-1 failure is gone.
 
 ### H-2 → Codex — Seed-data gaps blocking browser assertions
 - **Status: COMPLETE (executed by Muse on the staging fixture under
@@ -815,8 +1063,8 @@ alert rules, merging, deploying, or resolving owner decisions.
 - **Status:** PENDING (release still ABSENT, re-verified)
 
 ### H-6 → Owner — Migration apply (OD3) and the BE-1 ruling
-- **Status:** PENDING (**12 migrations** now await the apply — the 11
-  Core migrations plus DST-A `20261127120000`; all still NOT-APPLIED;
+- **Status:** PENDING (**13 migrations** now await the apply — the 11
+  Core migrations plus DST-A `20261127120000` and F-H1 `20261127130000` (prepared + proven in WS9); all still NOT-APPLIED;
   release gates 1, 2, 4, 5 remain conditional on this)
 
 ### H-7 → Owner — CI restoration sequence (OD2)
@@ -834,7 +1082,7 @@ alert rules, merging, deploying, or resolving owner decisions.
 
 ## Outstanding owner decisions (register)
 
-migration apply OD3 (now 12 migrations incl. DST-A `20261127120000`)
+migration apply OD3 (now 13 migrations incl. DST-A `20261127120000` and F-H1 `20261127130000`)
 + BE-1 ruling (H-6) ·
 gate 7: Resend API key + production sender address · CI sequence OD2
 (H-7) · OD1: 17-3 evaluator port ratification · OD4: scope-guard
@@ -845,8 +1093,6 @@ alert rules + dashboard install (H-4) · release stamping (H-5) ·
 customer landing for customer-only accounts (new, above) ·
 ~~public tracker endpoint contracts~~ — RESOLVED in WS8 (origin gate
 by design; specs corrected to 204 / 422) ·
-F-H1 migration (WS8): token-reschedule version/event consistency
-for the v1 no-change case — fix shape proposed, joins the migration
-queue.
+F-H1 migration: PREPARED in WS9 — `20261127130000` (the event write is guarded to real transitions), reproduced first (23514, previous_version=0) and proven in the disposable DB (145 applied / identical 11 / 9 proofs); joins the apply queue under H-6.
 
 **Release status: NOT CLEARED.**
