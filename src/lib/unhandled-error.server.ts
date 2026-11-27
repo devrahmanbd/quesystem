@@ -16,6 +16,15 @@
 //   exceptions into a Response without rethrowing. A handled event never
 //   reaches this middleware, and an uncaught event was never reported by a
 //   call site — the two paths are disjoint, so no error is reported twice.
+//
+// Correlation contract (Phase 01 observability, 2026-11-27):
+// - Each reported error gets one correlation UUID, generated here. It is
+//   written into the journal line below AND carried on the reported event
+//   (ErrorEvent.correlationId), so the Loki journal line and the stored
+//   event (GlitchTip tag / platform_errors context) join on it.
+// - The id is generated here rather than inside the adapter because the
+//   journal line is written before the report is sent. The adapter
+//   honors a supplied id and generates one for callers that supply none.
 
 import { captureServerError } from "@/lib/adapters/errors";
 import { renderErrorPage } from "@/lib/error-page";
@@ -35,13 +44,15 @@ export async function resolveMiddlewareError(
   if (isStatusCodeError(error)) {
     return { handled: false };
   }
-  console.error(error);
+  const correlationId = crypto.randomUUID();
+  console.error(`[request-error] correlation_id=${correlationId}`, error);
   try {
     await captureServerError({
       message: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       path,
       level: "error",
+      correlationId,
       context: { origin: "request-error-middleware" },
     });
   } catch {
