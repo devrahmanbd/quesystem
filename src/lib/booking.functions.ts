@@ -755,3 +755,63 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
       confirm_deadline: result?.confirm_deadline ?? null,
     };
   });
+
+
+// ─── Customer reschedule offered slots (token-scoped) ────────────────
+//
+// Port note (integration PR): identical SQL contract to
+// muse-on-backend's getRescheduleSlotsByToken; the IP derivation and
+// the denial shape follow THIS branch's createPublicBooking pattern
+// (header chain + plain error), because this branch's rate-limit
+// module predates trustedClientIp / retryAfterSec.
+
+const GetRescheduleSlotsByTokenInputSchema = z
+  .object({
+    token: z.string().uuid(),
+    date: CompanyLocalDateSchema,
+  })
+  .strict();
+
+export const getRescheduleSlotsByToken = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
+  .inputValidator((d: unknown) => GetRescheduleSlotsByTokenInputSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+
+    const ip =
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for") ??
+      getRequestHeader("x-real-ip") ??
+      "unknown";
+    const ipGate = await rateLimit({
+      bucket: "booking.reschedule.slots.ip",
+      key: ip,
+      limit: 300,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+    });
+    if (!ipGate.ok) {
+      throw new Error("Too many requests. Please try again later.");
+    }
+    const tokenGate = await rateLimit({
+      bucket: "booking.reschedule.slots.token",
+      key: data.token,
+      limit: 120,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+      failureMode: "closed",
+    });
+    if (!tokenGate.ok) {
+      throw new Error("Too many requests. Please try again later.");
+    }
+
+    const { data: rows, error } = await (sb as any).rpc(
+      "reschedule_offered_slots_by_management_token",
+      { _token: data.token, _local_date: data.date },
+    );
+    if (error) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+    const slots = ((rows ?? []) as Array<{ start_at: string }>).map((r) =>
+      new Date(r.start_at).toISOString(),
+    );
+    return { slots };
+  });
