@@ -29,10 +29,46 @@ export interface ScopeDeclaration {
   ownerNote?: string;
 }
 
+export interface ScopeEvaluateOptions {
+  declarationPath?: string;
+}
+
 export function globToRegExp(glob: string): RegExp;
 export function matchGlob(pattern: string, p: string): boolean;
 export function evaluatePaths(
   config: unknown,
   declaration: ScopeDeclaration,
   entries: ScopeEntry[],
+  options?: ScopeEvaluateOptions,
 ): ScopeEvaluation;
+
+export const DEFAULT_DECLARATION_PATH: string;
+
+export type DeclarationSelection =
+  | { ok: true; explicit: boolean; relPath: string; absPath: string }
+  | { ok: false; explicit: boolean; error: string };
+
+export type DeclarationLoad =
+  | {
+      ok: true;
+      explicit: boolean;
+      relPath: string;
+      absPath: string;
+      declaration: ScopeDeclaration;
+    }
+  | { ok: false; explicit: boolean; relPath?: string; error: string };
+
+export function resolveDeclarationSelection(
+  root: string,
+  envValue: string | undefined,
+): DeclarationSelection;
+export function validateDeclaration(config: unknown, declaration: unknown): string[];
+export function loadDeclaration(
+  root: string,
+  config: unknown,
+  envValue: string | undefined,
+): DeclarationLoad;
+export function resolveBase(
+  env: { SCOPE_BASE?: string },
+  declaration: ScopeDeclaration,
+): string;
