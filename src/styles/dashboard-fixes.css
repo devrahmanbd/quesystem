@@ -4791,7 +4791,7 @@ button.today-workline__event:focus-visible {
 }
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route,
 .workspace-sidebar-v2__sheet .workspace-sidebar-v2__nav .workspace-sidebar-v2__route {
-  font: 500 .875rem/1.4 "DM Sans", var(--que-font-body);
+  font: 500 .875rem/1.4 var(--que-font-body);
 }
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:not(.is-active):not(:hover),
 .workspace-sidebar-v2__sheet .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:not(.is-active):not(:hover) {
@@ -4803,7 +4803,7 @@ button.today-workline__event:focus-visible {
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__utility {
   color: var(--shell-muted);
   border-color: transparent;
-  font-family: "DM Sans", var(--que-font-body);
+  font-family: var(--que-font-body);
   font-weight: 500;
 }
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__utility:hover {
@@ -4841,4 +4841,28 @@ button.today-workline__event:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .que-workspace--mineral :is(.workspace-sidebar-v2, .workspace-topbar--sidebar, .workspace-main-grid--sidebar) { transition: none; }
+}
+
+.ws-cal__partial {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--que-ink);
+}
+
+.ws-cal__toolbar-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .ws-cal__toolbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ws-cal__agenda-time,
+  .ws-cal__lane-time {
+    width: 3rem;
+  }
 }
