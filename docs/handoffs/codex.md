@@ -29,3 +29,20 @@ Starting implementation: `3aeec7e40685c7808fb74c753b22b501de2dd231`. Common base
 Owner Home settled to a quiet agenda at desktop and 390px. A separate populated-date scan timed out at sign-in. The offline check paused the query and did not prove the unavailable state. The owner Calendar agenda was reachable at 1440px and 1280px. Staff sign-in and the complete lifecycle, customer and offer-token workflows remain unverified.
 
 Follow-up on UI build `53556bd1`: aborting the preview server-function request during date navigation rendered one agenda-unavailable message and a retry button at 390×844. The browser also verified the Calendar agenda's final action was above the fixed dock at 390×844. Both screenshots are in `docs/evidence/codex-phase1/`.
+
+## Core booking and availability frontend follow-up
+
+Starting HEAD `7233089e693f3870ad9d7b5787147d13404e18cf`; UI implementation `199db29939024d43072dc5a1a3b01a86c6790a32`. Dashboard-only changes.
+
+| Workflow | Existing backend authority and dashboard gate |
+|---|---|
+| Bookings → Reschedule booking | `bookings.edit`, pending/confirmed. A narrow booking metadata read uses existing Supabase owner/assigned-staff SELECT policies; no contact or customer-name columns are queried. `getAvailableSlots` supplies timestamps for the persisted company, service, staff and party size. `rescheduleBookingForOperator` independently checks permission, optimistic version, availability and operation ID. Events and multi-staff bookings are excluded from this picker. |
+| Bookings → Waitlist | Owner with `bookings.view`. `getMyCompany` supplies the tenant and `listWaitlist` reads under authenticated tenant RLS. Display projection excludes phone, email, and offer token. A recorded offer and expiry do not establish delivery. |
+| Team → Manage staff availability | Route requires `staff.manage`; existing owner/staff-in-company checks in `listStaffAvailabilityForOwner`, `upsertStaffAvailabilityForOwner`, `deleteStaffAvailabilityForOwner`, `listStaffOverrides`, `upsertStaffOverride`, `deleteStaffOverride`, `listStaffTimeOff`, `upsertStaffTimeOff` and `deleteStaffTimeOff` remain authoritative. Existing linked-staff self-service is independent. |
+| Workspace settings → Booking availability | Owner company resolved by the profile and the existing `list/upsert/deleteBusinessHours` and `list/create/deleteCompanyHolidays` functions. |
+
+Staging build and Nitro verification passed. Existing `booking-lifecycle-contract`, `booking-lifecycle-transitions`, `confirm-release-waitlist`, `workspace-modules-alignment` and `calendar-range-contracts` unit suites returned 125 passed. Owner browser preview at 1440×900 and 390×844 returned real offered times, loaded the waitlist, rejected a reversed staff hours interval, and displayed workspace availability. A temporary future company holiday was created and removed in the fixture tenant. See [availability screenshots](../evidence/codex-phase1/availability/). No completed reschedule, staff-role browser journey, or successful weekly hours, override, time-off or business-hours save was verified in this pass.
+
+Scope guard remains blocked for selected `dashboard-ui` checks. The integration script ignored `SCOPE_DECLARATION=.scope/codex.json` and evaluated the inherited root declaration. Its exit 0 is not evidence for a selected declaration.
+
+Muse follow-up: On Bookings, a delegated operator may have `bookings.edit` while the raw-row policy correctly masks inputs for a booking assigned to another staff member. Multi-staff bookings also cannot use the current single-staff offered-slot path reliably. Provide operator-scoped offered slots using only booking ID and company-local date, with tenant and edit checks, all assigned staff, party size, and the booking exclusion used by reschedule admission. Acceptance: a permitted operator sees only supported offered timestamps, no customer PII, and a concurrently taken slot is rejected without a lifecycle write. Consider narrowing `listWaitlist` to its dashboard projection at the server because the existing function currently returns the full RLS-visible row, including the offer token.
