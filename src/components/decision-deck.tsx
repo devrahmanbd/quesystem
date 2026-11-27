@@ -827,7 +827,9 @@ export function AppointmentDetailDrawer({
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Close and reopen it to see the latest state.");
+        onMutated();
+        onClose();
+        toast.error("That booking changed elsewhere. Reopen it to review the refreshed state.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot make that lifecycle change.");
       } else if (kind === "invalid") {
@@ -866,7 +868,9 @@ export function AppointmentDetailDrawer({
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Close and reopen it before retrying.");
+        onMutated();
+        onClose();
+        toast.error("That booking changed elsewhere. Reopen it before deciding whether to cancel.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot cancel this booking.");
       } else if (kind === "invalid") {
