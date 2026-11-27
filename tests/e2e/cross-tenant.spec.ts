@@ -9,8 +9,9 @@
  *                              their A-side account, history, or PII leaking.
  *   3. Public booker        — visitor can reach the booker on every tenant
  *                              without any tenant's brand leaking into another.
- *   4. JS embed integration — /api/public/embed/<slug>.js serves a working
- *                              loader; /u/<slug>/book renders inside the iframe.
+ *   4. JS embed integration — the legacy /api/public/embed/<slug>.js loader
+ *                              is RETIRED (410 governed_publication_required,
+ *                              TM-3); /u/<slug>/book still renders in an iframe.
  *   5. SDK / API persona    — unauthenticated REST hits return only the
  *                              fields a public consumer should ever see.
  *   6. Bot / crawler        — robots.txt + sitemap.xml + per-route canonical
@@ -45,19 +46,22 @@ test.describe("public booker — per-tenant isolation", () => {
 });
 
 // ──────────────────────────────────────────────────────────────────────────
-// 4. JS embed loader works on a foreign origin
+// 4. JS embed loader — RETIRED (TM-3 retirement contract)
 // ──────────────────────────────────────────────────────────────────────────
-test.describe("embed loader", () => {
+test.describe("embed loader (retired)", () => {
   for (const slug of TENANTS) {
-    test(`embed.js for ${slug} is servable and references the booker`, async ({ request }) => {
+    test(`embed.js for ${slug} answers the 410 retirement contract`, async ({ request }) => {
+      // src/routes/api/public/embed.$.ts answers EVERY path with 410 +
+      // governed_publication_required (the legacy slug-addressed loader
+      // cannot satisfy governed frame authority). The previous assertions
+      // ("servable loader that references the booker") described a surface
+      // that no longer exists; this pins the retirement contract instead.
       const res = await request.get(`/api/public/embed/${slug}.js`);
-      if (res.status() === 404) test.skip(true, `${slug} not seeded`);
-      expect(res.status()).toBeLessThan(500);
-      const body = await res.text();
-      expect(body).toMatch(/iframe|postMessage|book/i);
-      // Loader MUST reference the same slug it was requested for — guards
-      // against accidentally returning a generic/leaky stub.
-      expect(body).toContain(slug);
+      expect(res.status()).toBe(410);
+      const body = (await res.json()) as { code?: string };
+      expect(body.code).toBe("governed_publication_required");
+      expect(res.headers()["cache-control"] ?? "").toContain("no-store");
+      expect(res.headers()["x-content-type-options"] ?? "").toBe("nosniff");
     });
   }
 
@@ -110,14 +114,24 @@ test.describe("embed loader", () => {
 // 5. SDK / anonymous API surface — only safe fields exposed
 // ──────────────────────────────────────────────────────────────────────────
 test.describe("anonymous REST consumer", () => {
-  const SUPABASE_URL = "https://nzgmqackjfylqsldfssv.supabase.co";
+  // TM-2: env-based, the exact pattern rbac.spec.ts / rls-regression.spec.ts
+  // use. The previous constants hardcoded a hosted Supabase project that no
+  // longer resolves, plus a baked-in anon JWT. Values come from the run
+  // environment (the repo .env locally; CI secrets in CI).
+  const SUPABASE_URL = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
   const ANON =
-    "REDACTED";
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
+
+  function requireSupabase(): { url: string; anon: string } {
+    test.skip(!SUPABASE_URL || !ANON, "Supabase URL/publishable key not set for this run");
+    return { url: SUPABASE_URL as string, anon: ANON as string };
+  }
 
   test("companies anon SELECT does not leak owner_id or secrets", async () => {
+    const { url, anon } = requireSupabase();
     const ctx = await pwRequest.newContext();
-    const res = await ctx.get(`${SUPABASE_URL}/rest/v1/companies?select=*&limit=5`, {
-      headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
+    const res = await ctx.get(`${url}/rest/v1/companies?select=*&limit=5`, {
+      headers: { apikey: anon, Authorization: `Bearer ${anon}` },
     });
     expect(res.status()).toBeLessThan(500);
     const rows = (await res.json()) as Array<Record<string, unknown>>;
@@ -130,9 +144,10 @@ test.describe("anonymous REST consumer", () => {
   });
 
   test("user_roles is NOT readable by anon (privilege escalation guard)", async () => {
+    const { url, anon } = requireSupabase();
     const ctx = await pwRequest.newContext();
-    const res = await ctx.get(`${SUPABASE_URL}/rest/v1/user_roles?select=*&limit=1`, {
-      headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
+    const res = await ctx.get(`${url}/rest/v1/user_roles?select=*&limit=1`, {
+      headers: { apikey: anon, Authorization: `Bearer ${anon}` },
     });
     // Either 401/403 or empty array. Never a populated list.
     if (res.ok()) {
@@ -144,9 +159,10 @@ test.describe("anonymous REST consumer", () => {
   });
 
   test("company_secrets is NOT readable by anon", async () => {
+    const { url, anon } = requireSupabase();
     const ctx = await pwRequest.newContext();
-    const res = await ctx.get(`${SUPABASE_URL}/rest/v1/company_secrets?select=*&limit=1`, {
-      headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
+    const res = await ctx.get(`${url}/rest/v1/company_secrets?select=*&limit=1`, {
+      headers: { apikey: anon, Authorization: `Bearer ${anon}` },
     });
     if (res.ok()) {
       const rows = (await res.json()) as unknown[];

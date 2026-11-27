@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { PASSWORD, TENANT_A, TENANT_B } from "./fixtures/tenants";
+import { TENANT_A, TENANT_B } from "./fixtures/tenants";
+// TM-1: shared chooser-aware sign-in (tests/e2e/fixtures/auth.ts).
+import { signIn } from "./fixtures/auth";
 
 /**
  * Phase 13 (TODO-HARDENING.md §13): Tenant Isolation Proof.
@@ -7,14 +9,6 @@ import { PASSWORD, TENANT_A, TENANT_B } from "./fixtures/tenants";
  * Verifies that the isolation boundaries (RLS + requireCompanyAccess middleware)
  * hold against authenticated cross-tenant probing.
  */
-
-async function signIn(page: import("@playwright/test").Page, email: string) {
-  await page.goto("/auth");
-  await page.locator('input[type="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
-  await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 15_000 }).catch(() => {});
-}
 
 test.describe("Cross-Tenant Isolation Proof", () => {
   test("Owner A cannot read Owner B's dashboard data via cross-companyId probing", async ({

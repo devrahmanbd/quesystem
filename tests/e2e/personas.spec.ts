@@ -13,9 +13,10 @@
  *   - forbidden routes either redirect to /auth (visitor) or to /dashboard or
  *     /unauthorized (wrong-role authenticated user) — never crash / 500
  */
-import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { test, expect, type BrowserContext } from "@playwright/test";
+// TM-1: shared chooser-aware sign-in (tests/e2e/fixtures/auth.ts).
+import { signIn } from "./fixtures/auth";
 
-const PASSWORD = "Test1234!";
 const PERSONAS = {
   superAdmin: { email: "super@test.lovable.dev", file: "tests/.artifacts/super.json" },
   owner: { email: "owner-a@test.lovable.dev", file: "tests/.artifacts/owner.json" },
@@ -31,27 +32,6 @@ const ROUTES = {
   customerArea: ["/account/bookings", "/account/reviews"],
   publicOnly: ["/", "/pricing", "/about", "/contact", "/blog"],
 } as const;
-
-async function signIn(page: Page, email: string) {
-  // Pre-dismiss cookie banner so it doesn't intercept the submit click.
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem(
-        "que_cookie_consent_v1",
-        JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
-      );
-    } catch {}
-  });
-  await page.goto("/auth");
-  await page.locator('input[type="email"]').first().waitFor({ timeout: 15_000 });
-  await page.locator('input[type="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page
-    .getByRole("button", { name: /^sign in$/i })
-    .first()
-    .click();
-  await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
-}
 
 async function expectRenders(ctx: BrowserContext, route: string) {
   const page = await ctx.newPage();
