@@ -11,7 +11,16 @@
  */
 export const PASSWORD = "Test1234!";
 
-export const SUPER_EMAIL = "super@test.lovable.dev";
+// The super_admin persona is admin@test.local, NOT super@test.lovable.dev:
+// the product's guard_super_admin_assignment() trigger whitelists which
+// emails may hold the super_admin role (admin@qubickle.com,
+// devrahmanbd@gmail.com, admin@test.local), and admin@test.local is the
+// seeded account that actually holds the role row. super@test.lovable.dev
+// exists but can never be granted super_admin under that guard — specs
+// that treated it as the super_admin persona were asserting against an
+// account the product deliberately keeps role-less (Phase 01 continuation,
+// 2026-11-27).
+export const SUPER_EMAIL = "admin@test.local";
 
 export interface SeededTenant {
   slug: string;

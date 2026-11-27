@@ -15,7 +15,10 @@ const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PU
 
 const PASSWORD = "Test1234!";
 const USERS = {
-  superAdmin: "super@test.lovable.dev",
+  // admin@test.local is the seeded super_admin (whitelisted by the
+  // guard_super_admin_assignment trigger and holding the role row);
+  // super@test.lovable.dev can never hold the role — see fixtures/tenants.ts.
+  superAdmin: "admin@test.local",
   ownerA: "owner-a@test.lovable.dev",
   ownerB: "owner-b@test.lovable.dev",
   staffA: "staff-a@test.lovable.dev",

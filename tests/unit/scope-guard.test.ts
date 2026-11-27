@@ -78,7 +78,6 @@ describe("scope guard evaluation — backend type", () => {
         ["M", "src/components/today.tsx"],
         ["M", "src/styles/app.css"],
         ["M", "src/lib/brand.ts"],
-        ["A", "tests/e2e/dashboard.spec.ts"],
         ["M", "src/routes/dashboard/index.tsx"],
       ]),
     );
@@ -86,7 +85,6 @@ describe("scope guard evaluation — backend type", () => {
       "src/components/today.tsx",
       "src/styles/app.css",
       "src/lib/brand.ts",
-      "tests/e2e/dashboard.spec.ts",
       "src/routes/dashboard/index.tsx",
     ]);
     for (const v of r.violations) expect(v.rule).toMatch(/^backend\.forbid\[\d+\]$/);
@@ -332,8 +330,7 @@ describe("scope guard declaration selection (SCOPE_DECLARATION)", () => {
   });
 });
 
-describe("scope guard declaration metadata exemption", () => {
-  it("the selected declaration file is metadata, not a change", () => {
+describe("scope guard declaration metadata exemption", () => {  it("the selected declaration file is metadata, not a change", () => {
     const r = evaluatePaths(config, backend, entries([["A", ".scope/muse.json"]]), {
       declarationPath: ".scope/muse.json",
     });
@@ -341,8 +338,11 @@ describe("scope guard declaration metadata exemption", () => {
     expect(r.inScope).toEqual([".scope/muse.json"]);
   });
 
-  it("without a selection naming it, .scope/muse.json is default-denied like any other path", () => {
-    const r = evaluatePaths(config, backend, entries([["A", ".scope/muse.json"]]));
+  it("without a selection naming it, a peer scope file is default-denied like any other path", () => {
+    // .scope/muse.json itself is allow-listed under backend (Muse's own
+    // coordination metadata — see the backend reconciliation tests), so the
+    // default-deny control uses a peer file, which no allow rule covers.
+    const r = evaluatePaths(config, backend, entries([["A", ".scope/codex.json"]]));
     expect(r.violations).toHaveLength(1);
     expect(r.violations[0].rule).toBe("backend.allow");
   });
@@ -368,5 +368,200 @@ describe("scope guard declaration metadata exemption", () => {
     expect(r.violations).toHaveLength(1);
     expect(r.violations[0].path).toBe(".scope/muse.json");
     expect(r.violations[0].rule).toBe("declaration.type");
+  });
+});
+
+describe("scope guard evaluation — backend reconciliation (Phase 01 continuation)", () => {
+  it("backend allows the full testing stack, including tests/e2e, and ops artifacts", () => {
+    const r = evaluatePaths(
+      config,
+      backend,
+      entries([
+        ["A", "tests/e2e/cross-tenant-booking.spec.ts"],
+        ["A", "tests/e2e/fixtures/auth.ts"],
+        ["A", "ops/prometheus/que-alerts.yml"],
+        ["A", "ops/grafana/que-backend-observability.json"],
+        ["M", "src/lib/adapters/errors.ts"],
+        ["M", "AGENTS.md"],
+        ["M", "bombadil/README.md"],
+        ["A", ".scope/muse.json"],
+      ]),
+      { declarationPath: "change-scope.json" },
+    );
+    expect(r.violations).toEqual([]);
+    expect(r.reviews).toEqual([]);
+    expect(r.inScope).toHaveLength(8);
+  });
+
+  it("backend still denies the authenticated dashboard surface and its stylesheet", () => {
+    const r = evaluatePaths(
+      config,
+      backend,
+      entries([
+        ["M", "src/routes/_authenticated/dashboard.bookings.tsx"],
+        ["M", "src/components/dashboard-shell.tsx"],
+        ["M", "src/styles/dashboard-fixes.css"],
+      ]),
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations.map((v) => v.path)).toEqual([
+      "src/routes/_authenticated/dashboard.bookings.tsx",
+      "src/components/dashboard-shell.tsx",
+      "src/styles/dashboard-fixes.css",
+    ]);
+    for (const v of r.violations) expect(v.rule).toMatch(/^backend\.forbid\[\d+\]$/);
+  });
+});
+
+describe("scope guard evaluation — dashboard-ui type (Codex)", () => {
+  const dashboardUi = { type: "dashboard-ui", base: "origin/main", ownerNote: "" };
+
+  it("allows the real authenticated dashboard surface", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([
+        ["M", "src/routes/_authenticated/dashboard.bookings.tsx"],
+        ["M", "src/routes/_authenticated/dashboard.tsx"],
+        ["A", "src/routes/_authenticated/dashboard/index.tsx"],
+        ["M", "src/components/dashboard-shell.tsx"],
+        ["M", "src/components/workspace-operational-home.tsx"],
+        ["M", "src/components/ui/button.tsx"],
+        ["M", "src/components/builder/builder-shell.tsx"],
+        ["M", "src/styles/dashboard-fixes.css"],
+        ["M", "src/lib/brand.ts"],
+        ["M", "docs/handoffs/codex.md"],
+      ]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.violations).toEqual([]);
+    expect(r.reviews).toEqual([]);
+    expect(r.inScope).toHaveLength(10);
+  });
+
+  it("denies a server function", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([["M", "src/lib/booking.functions.ts"]]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].rule).toMatch(/^dashboard-ui\.forbid\[\d+\]$/);
+  });
+
+  it("denies a *.server.ts module", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([["M", "src/lib/notifications.server.ts"]]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].rule).toMatch(/^dashboard-ui\.forbid\[\d+\]$/);
+  });
+
+  it("denies an API route", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([["A", "src/routes/api/public/healthz.ts"]]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].rule).toMatch(/^dashboard-ui\.forbid\[\d+\]$/);
+  });
+
+  it("denies a migration / any SQL", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([
+        ["A", "supabase/migrations/20261126000000_new.sql"],
+        ["A", "tests/security/proof.local.sql"],
+      ]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations.map((v) => v.path)).toEqual([
+      "supabase/migrations/20261126000000_new.sql",
+      "tests/security/proof.local.sql",
+    ]);
+  });
+
+  it("denies a test file", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([["A", "tests/unit/new.test.ts"]]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].rule).toMatch(/^dashboard-ui\.forbid\[\d+\]$/);
+  });
+
+  it("denies public marketing and public booking surfaces (default deny — not enumerated as allowed)", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([
+        ["M", "src/routes/pricing.tsx"],
+        ["M", "src/routes/u.$slug.book.tsx"],
+        ["M", "src/components/marketing-page.tsx"],
+        ["M", "src/styles.css"],
+      ]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations.map((v) => v.path)).toEqual([
+      "src/routes/pricing.tsx",
+      "src/routes/u.$slug.book.tsx",
+      "src/components/marketing-page.tsx",
+      "src/styles.css",
+    ]);
+    for (const v of r.violations) expect(v.rule).toBe("dashboard-ui.allow");
+  });
+
+  it("denies observability artifacts, CI config, peer handoffs and Muse's policy file", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([
+        ["M", "ops/prometheus/que-alerts.yml"],
+        ["A", ".github/CODEOWNERS"],
+        ["M", "docs/handoffs/muse.md"],
+        ["M", "docs/handoffs/README.md"],
+        ["M", "AGENTS.md"],
+        ["A", ".scope/muse.json"],
+      ]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations).toHaveLength(6);
+    for (const v of r.violations) expect(v.rule).toMatch(/^dashboard-ui\.forbid\[\d+\]$/);
+  });
+
+  it("denies the admin and account route families — not the business dashboard", () => {
+    const r = evaluatePaths(
+      config,
+      dashboardUi,
+      entries([
+        ["M", "src/routes/_authenticated/admin.tsx"],
+        ["M", "src/routes/_authenticated/account.bookings.tsx"],
+        ["M", "src/routes/_authenticated/-dashboard.analytics-page.tsx"],
+      ]),
+      { declarationPath: ".scope/codex.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations).toHaveLength(3);
+  });
+
+  it("a dashboard-ui declaration validates against the contract", () => {
+    expect(validateDeclaration(config, { type: "dashboard-ui" })).toEqual([]);
+    expect(validateDeclaration(config, { type: "dashboard-ui", base: "origin/main" })).toEqual([]);
   });
 });
