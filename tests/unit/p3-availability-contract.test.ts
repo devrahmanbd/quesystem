@@ -71,7 +71,16 @@ describe("P3 authoritative availability contracts", () => {
     expect(admission.body).toContain("IF NOT public.is_booking_slot_available_authoritative(");
     const reschedule = lastFunctionDefinition("reschedule_booking_by_management_token");
     expect(reschedule.body).toContain("IF NOT public.is_booking_slot_available_authoritative(");
-    expect(reschedule.body).toContain("_exclude_booking_id");
+    // Self-exclusion: the reschedule passes its own booking id as the
+    // evaluator's exclusion argument. This is asserted on the call
+    // itself — the previous form (`_exclude_booking_id` anywhere in
+    // the defining file) matched header comments in 20261125052000,
+    // not the reschedule body, and broke when 20261127120000 became
+    // the defining file while passing the exclusion positionally,
+    // unchanged. The behavior is also proven at DB level
+    // (tests/security/booking-lifecycle-authority.local.sql and
+    // strict-offered-slot.local.sql SO-3).
+    expect(reschedule.body).toContain("new_start, b.party_size, b.id");
   });
 
   it("enforces single-mode, business hours, and provider busy blocks in the LIVE evaluator (G5/G2/G4)", () => {
