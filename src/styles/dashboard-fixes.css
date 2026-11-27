@@ -4948,7 +4948,7 @@ button.today-workline__event:focus-visible {
 .ws-cal__timeline { min-inline-size: 55rem; padding: 8px 16px; }
 .ws-cal__timeline-hours { display: grid; grid-template-columns: repeat(12, 1fr); font: 500 .75rem var(--que-font-mono); }
 .ws-cal__timeline-lane { border-block-start: 1px solid var(--que-hairline); margin-block-start: 8px; padding-block: 8px; }
-.ws-cal__timeline-lane h3 { font: 600 .875rem var(--que-font-body); margin-block-end: 8px; }
+.ws-cal__timeline-lane h3 { position: sticky; inset-inline-start: 0; inline-size: max-content; padding-inline-start: 8px; font: 600 .875rem var(--que-font-body); margin-block-end: 8px; }
 .ws-cal__timeline-track { position: relative; min-block-size: 32px; border-block-end: 1px solid var(--que-hairline); }
 .ws-cal__timeline-booking { position: absolute; inset-block-start: 2px; min-inline-size: 44px; min-block-size: 28px; }
 .ws-cal__timeline-booking:focus-visible { outline: 2px solid var(--que-action); outline-offset: -2px; }
