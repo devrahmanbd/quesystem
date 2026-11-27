@@ -1018,6 +1018,19 @@ function tzOffsetMs(timezone: string, date: Date): number {
   return asUtc - date.getTime();
 }
 
+/** Convert company-local input to an instant, refusing gaps and repeated times. */
+export function companyWallTimeInstant(wallTime: string, timezone: string): string {
+  const wall = Date.parse(`${wallTime}:00Z`);
+  if (!Number.isFinite(wall)) throw new Error("Enter a valid date and time.");
+  const day = 24 * 60 * 60 * 1000;
+  const offsets = new Set([-day, 0, day].map(delta => tzOffsetMs(timezone, new Date(wall + delta))));
+  const matches = [...offsets].map(offset => wall - offset).filter(instant =>
+    instant + tzOffsetMs(timezone, new Date(instant)) === wall,
+  );
+  if (matches.length !== 1) throw new Error("Choose a time outside the daylight saving clock change.");
+  return new Date(matches[0]!).toISOString();
+}
+
 /**
  * The UTC instant of a local midnight (year/month/day in `timezone`).
  * Guesses the wall time as UTC, corrects by the zone offset at the guess,

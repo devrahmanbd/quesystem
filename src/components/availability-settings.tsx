@@ -21,7 +21,14 @@ import {
   listStaffTimeOff,
   upsertStaffTimeOff,
   deleteStaffTimeOff,
+  listMyTimeOff,
+  upsertMyTimeOff,
+  deleteMyTimeOff,
 } from "@/lib/staff-time-off.functions";
+
+import { getMyCompanyTimezone } from "@/lib/bookings.functions";
+import { companyLocalDateString, companyWallTimeInstant } from "@/lib/decision-deck";
+import { formatBookingTime } from "@/lib/workspace-calendar";
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const input = "block w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2";
@@ -387,5 +394,83 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
         }}
       />
     </>
+  );
+}
+
+export function MyTimeOffSettings({ staffId }: { staffId: string }) {
+  const getTimezone = useServerFn(getMyCompanyTimezone);
+  const list = useServerFn(listMyTimeOff);
+  const save = useServerFn(upsertMyTimeOff);
+  const remove = useServerFn(deleteMyTimeOff);
+  const zone = useQuery({ queryKey: ["my-company-timezone"], queryFn: () => getTimezone() });
+  if (zone.isPending) return <p role="status">Loading your company time zone…</p>;
+  if (zone.isError)
+    return (
+      <p role="alert">
+        Your company time zone could not be loaded.{" "}
+        <button type="button" className="workspace-panel__link" onClick={() => void zone.refetch()}>
+          Try again
+        </button>
+      </p>
+    );
+  const timezone = zone.data.timezone ?? "UTC";
+  const localInput = (iso?: string) =>
+    iso
+      ? `${companyLocalDateString(timezone, new Date(iso))}T${formatBookingTime(iso, timezone)}`
+      : "";
+  return (
+    <ScheduleRecords<
+      Awaited<ReturnType<typeof list>>[number],
+      { starts_at: string; ends_at: string; reason: string | null }
+    >
+      title="My time off"
+      description={`Enter dates and times in the company time zone (${timezone}).`}
+      scope={staffId}
+      list={() => list()}
+      save={(draft, id) => save({ data: { ...draft, id } })}
+      remove={(id) => remove({ data: { id } })}
+      describe={(row) =>
+        `${localInput(row.starts_at).replace("T", " ")} – ${localInput(row.ends_at).replace("T", " ")}${row.reason ? ` · ${row.reason}` : ""}`
+      }
+      fields={(row) => (
+        <>
+          <label>
+            Starts
+            <input
+              name="start"
+              type="datetime-local"
+              className={input}
+              defaultValue={localInput(row?.starts_at)}
+              required
+            />
+          </label>
+          <label>
+            Ends
+            <input
+              name="end"
+              type="datetime-local"
+              className={input}
+              defaultValue={localInput(row?.ends_at)}
+              required
+            />
+          </label>
+          <label>
+            Reason
+            <input
+              name="reason"
+              className={input}
+              maxLength={500}
+              defaultValue={row?.reason ?? ""}
+            />
+          </label>
+        </>
+      )}
+      parse={(form) => {
+        const starts_at = companyWallTimeInstant(value(form, "start"), timezone);
+        const ends_at = companyWallTimeInstant(value(form, "end"), timezone);
+        if (ends_at <= starts_at) throw new Error("Time off must end after it starts.");
+        return { starts_at, ends_at, reason: value(form, "reason") || null };
+      }}
+    />
   );
 }
