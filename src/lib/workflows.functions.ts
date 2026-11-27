@@ -69,9 +69,20 @@ export const listWaitlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string }) => d)
   .handler(async ({ data, context }) => {
+    // Narrow dashboard projection (Muse security integration,
+    // 2026-11-28): the previous wildcard select returned the full
+    // RLS-visible waitlist row, including the offer-token column —
+    // the bearer credential for the offer accept/decline flow — plus
+    // the customer phone and email columns, to every authenticated
+    // company member who called this function. The projection below
+    // returns exactly the fields the dashboard waitlist UI reads
+    // (BookingWaitlist maps id, customer_name, service_id, status,
+    // offer_expires_at and party_size) and nothing else. The offer
+    // token stays server-only state; phone and email are not part of
+    // this payload.
     const { data: rows, error } = await context.supabase
       .from("waitlist")
-      .select("*")
+      .select("id, customer_name, service_id, status, offer_expires_at, party_size")
       .eq("company_id", data.companyId)
       .order("created_at", { ascending: false });
     if (error) throw error;
