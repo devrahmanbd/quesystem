@@ -34,18 +34,22 @@
 --         on days the staff member is unavailable records per-sibling
 --         rejections with reasons (the preserved series semantics —
 --         no new recurrence policy).
---   SO-6  reschedule self-exclusion edge (hardening round,
---         2026-11-27): a booking rescheduled to an instant that is
---         ON-grid and arithmetically available ONLY because the
---         reschedule evaluator excludes the booking's own occupancy,
---         while the offered set hides that same instant precisely
---         because of the occupancy (the offered-set function takes
---         no exclusion parameter). Documented outcome of the DST-A
---         rule applied literally: refused slot_not_offered with the
---         booking fingerprint unchanged, on BOTH reschedule paths;
---         the no-change exemption is re-asserted. (A different
+--   SO-6  reschedule self-exclusion (REVISED by the owner decision
+--         2026-11-28, "Let the booking ignore itself", migration
+--         20261128090000; originally proven 2026-11-27 with the
+--         opposite outcome under the DST-A literal rule): a booking
+--         rescheduled to an instant that is ON-grid and available
+--         only because its own occupancy is excluded now SUCCEEDS on
+--         BOTH reschedule paths -- the offered set is computed with
+--         the booking itself excluded (exclusion-aware evaluator), so
+--         the picker and the mutation agree. A no-change reschedule
+--         is validated against that same set and succeeds; the F-H1
+--         version-1 no-change case is proven separately in
+--         fh1-no-change-reschedule.local.sql. (A different
 --         service/duration variant is not expressible: neither
 --         reschedule RPC accepts a service or duration parameter.)
+--         The ten-case matrix for the new contract lives in
+--         reschedule-self-exclusion.local.sql (SE-1..SE-10).
 --
 -- Refusal shape asserted throughout: SQLSTATE P0001, message
 -- 'slot_not_offered' — distinguishable from the arithmetic refusal
@@ -281,8 +285,10 @@ BEGIN
     RAISE EXCEPTION 'SO-3a: booking did not move to the offered instant';
   END IF;
 
-  -- No-change reschedule: the booking's own occupancy now hides 13:30
-  -- in the offered set; the move must still succeed.
+  -- No-change reschedule: under the 2026-11-28 self-exclusion rule
+  -- the booking's own instant is offered in the self-excluded set, so
+  -- the move validates and succeeds (before the decision it succeeded
+  -- through the no-change exemption, which the decision removed).
   SELECT public.reschedule_booking_by_management_token(tok, t1330) INTO res;
   IF NOT (res->>'ok')::boolean THEN
     RAISE EXCEPTION 'SO-3a: no-change token reschedule was refused: %', res;
@@ -487,15 +493,14 @@ BEGIN
   END IF;
 END $$;
 
--- ── SO-6a: self-exclusion edge, token reschedule ────────────────────
+-- ── SO-6a: self-exclusion, token reschedule ─────────────────────────
 DO $$
 DECLARE
   d date := current_date + 10;
   t1800 timestamptz := ((current_date + 10)::timestamp + time '18:00') AT TIME ZONE 'UTC';
   t1815 timestamptz := ((current_date + 10)::timestamp + time '18:15') AT TIME ZONE 'UTC';
   t1830 timestamptz := ((current_date + 10)::timestamp + time '18:30') AT TIME ZONE 'UTC';
-  res jsonb; err text; state text; succeeded boolean; bk uuid; tok uuid := '96500000-0000-0000-0000-000000000002';
-  before_fp text;
+  res jsonb; bk uuid; tok uuid := '96500000-0000-0000-0000-000000000002';
 BEGIN
   SELECT public.create_public_booking_serialized(
     '96100000-0000-0000-0000-000000000001', '96300000-0000-0000-0000-000000000001',
@@ -509,67 +514,51 @@ BEGIN
   UPDATE public.bookings SET management_token = tok WHERE id = bk;
 
   -- Premise 1: WITH self-exclusion the arithmetic evaluator ADMITS
-  -- 18:15 — the target is free but for the booking's own occupancy.
+  -- 18:15 -- the target is free but for the booking's own occupancy.
   IF NOT public.is_booking_slot_available_authoritative(
       '96100000-0000-0000-0000-000000000001', '96300000-0000-0000-0000-000000000001',
       ARRAY['96200000-0000-0000-0000-000000000001'::uuid], t1815, 1, bk) THEN
     RAISE EXCEPTION 'SO-6a premise: evaluator with self-exclusion refuses 18:15';
   END IF;
-  -- Premise 2: WITHOUT exclusion the evaluator refuses 18:15 — the
+  -- Premise 2: WITHOUT exclusion the evaluator refuses 18:15 -- the
   -- booking's own occupancy is provably the only blocker.
   IF public.is_booking_slot_available_authoritative(
       '96100000-0000-0000-0000-000000000001', '96300000-0000-0000-0000-000000000001',
       ARRAY['96200000-0000-0000-0000-000000000001'::uuid], t1815, 1, NULL) THEN
     RAISE EXCEPTION 'SO-6a premise: evaluator without exclusion unexpectedly admits 18:15';
   END IF;
-  -- Premise 3: the offered set hides 18:15 (own occupancy, no
-  -- exclusion parameter) while 18:30 — the first slot after the
-  -- booking ends — is offered, so the grid itself is live.
+  -- Premise 3: the five-argument offered set (public discovery and
+  -- admission semantics -- UNCHANGED by the decision) still hides
+  -- 18:15 behind the booking's occupancy.
   IF EXISTS (SELECT 1 FROM public.availability_slots_authoritative(
       '96100000-0000-0000-0000-000000000001', '96300000-0000-0000-0000-000000000001',
       '96200000-0000-0000-0000-000000000001', d, 1) WHERE start_at = t1815) THEN
-    RAISE EXCEPTION 'SO-6a premise: 18:15 unexpectedly in the offered set';
+    RAISE EXCEPTION 'SO-6a premise: 18:15 unexpectedly in the five-argument offered set';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.availability_slots_authoritative(
+  -- Premise 4: the six-argument offered set (reschedule semantics,
+  -- self excluded) OFFERS both 18:15 and the booking's own 18:00.
+  IF NOT EXISTS (SELECT 1 FROM public.availability_slots_authoritative_excluding(
       '96100000-0000-0000-0000-000000000001', '96300000-0000-0000-0000-000000000001',
-      '96200000-0000-0000-0000-000000000001', d, 1) WHERE start_at = t1830) THEN
-    RAISE EXCEPTION 'SO-6a premise: 18:30 not offered — grid premise broken';
+      '96200000-0000-0000-0000-000000000001', d, 1, bk) WHERE start_at = t1815) THEN
+    RAISE EXCEPTION 'SO-6a premise: 18:15 not offered in the self-excluded set';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.availability_slots_authoritative_excluding(
+      '96100000-0000-0000-0000-000000000001', '96300000-0000-0000-0000-000000000001',
+      '96200000-0000-0000-0000-000000000001', d, 1, bk) WHERE start_at = t1800) THEN
+    RAISE EXCEPTION 'SO-6a premise: own instant 18:00 not offered in the self-excluded set';
   END IF;
 
-  SELECT scheduled_at::text || '|' || status || '|' || operation_version || '|'
-         || (SELECT count(*) FROM public.booking_lifecycle_events WHERE booking_id = bk)
-  INTO before_fp FROM public.bookings WHERE id = bk;
-
-  -- The move: refused slot_not_offered (the documented literal-rule
-  -- outcome), fingerprint unchanged.
-  succeeded := false; err := NULL; state := NULL;
-  BEGIN
-    SELECT public.reschedule_booking_by_management_token(tok, t1815) INTO res;
-    succeeded := (res->>'ok')::boolean;
-  EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
-  END;
-  IF succeeded OR state <> 'P0001' OR err <> 'slot_not_offered' THEN
-    RAISE EXCEPTION 'SO-6a: token reschedule into own occupancy was not refused slot_not_offered (ok %, % / %)', succeeded, state, err;
+  -- The move into own occupancy now SUCCEEDS (owner decision
+  -- 2026-11-28) and lands exactly on 18:15.
+  SELECT public.reschedule_booking_by_management_token(tok, t1815) INTO res;
+  IF NOT (res->>'ok')::boolean THEN
+    RAISE EXCEPTION 'SO-6a: token reschedule into own occupancy was refused: %', res;
   END IF;
-  IF (SELECT scheduled_at::text || '|' || status || '|' || operation_version || '|'
-         || (SELECT count(*) FROM public.booking_lifecycle_events WHERE booking_id = bk)
-      FROM public.bookings WHERE id = bk) <> before_fp THEN
-    RAISE EXCEPTION 'SO-6a: refused reschedule mutated the booking';
+  IF (SELECT scheduled_at FROM public.bookings WHERE id = bk) <> t1815 THEN
+    RAISE EXCEPTION 'SO-6a: booking did not move to 18:15';
   END IF;
 
-  -- No-change exemption re-asserted in the shape SO-3a proved:
-  -- after a real move onto the offered 18:30 (which advances the
-  -- booking's operation_version), a no-change reschedule succeeds.
-  -- NOTE (finding F-H1 in docs/handoffs/muse.md): a no-change token
-  -- reschedule as the booking's FIRST lifecycle action — still at
-  -- operation_version 1 — currently violates
-  -- booking_lifecycle_events_previous_version_check, because the
-  -- token path records previous_version = operation_version - 1 = 0
-  -- when neither status nor scheduled_at changed (the normalize
-  -- trigger bumps the version only on change). That case is NOT
-  -- asserted here: it is a defect to fix by migration, not behavior
-  -- to enshrine in a proof.
+  -- A further real move onto the offered 18:30 succeeds.
   SELECT public.reschedule_booking_by_management_token(tok, t1830) INTO res;
   IF NOT (res->>'ok')::boolean THEN
     RAISE EXCEPTION 'SO-6a: token reschedule onto offered 18:30 was refused: %', res;
@@ -577,6 +566,9 @@ BEGIN
   IF (SELECT scheduled_at FROM public.bookings WHERE id = bk) <> t1830 THEN
     RAISE EXCEPTION 'SO-6a: booking did not move to 18:30';
   END IF;
+
+  -- No-change reschedule at 18:30: validated against the self-excluded
+  -- offered set (no exemption remains) and succeeds.
   SELECT public.reschedule_booking_by_management_token(tok, t1830) INTO res;
   IF NOT (res->>'ok')::boolean THEN
     RAISE EXCEPTION 'SO-6a: no-change token reschedule was refused: %', res;
@@ -621,17 +613,12 @@ BEGIN
     RAISE EXCEPTION 'SO-6b premise: evaluator with self-exclusion refuses 19:15';
   END IF;
 
-  -- The move into own occupancy: refused slot_not_offered.
-  succeeded := false; err := NULL; state := NULL;
-  BEGIN
-    SELECT * INTO row_out FROM public.reschedule_booking_for_operator(
-      bk, 1, t1915, '96700000-0000-0000-0000-000000000011');
-    succeeded := true;
-  EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
-  END;
-  IF succeeded OR state <> 'P0001' OR err <> 'slot_not_offered' THEN
-    RAISE EXCEPTION 'SO-6b: operator reschedule into own occupancy was not refused slot_not_offered (ok %, % / %)', succeeded, state, err;
+  -- The move into own occupancy now SUCCEEDS (owner decision
+  -- 2026-11-28): lands on 19:15, demotes to pending, bumps version.
+  SELECT * INTO row_out FROM public.reschedule_booking_for_operator(
+    bk, 1, t1915, '96700000-0000-0000-0000-000000000011');
+  IF row_out.scheduled_at <> t1915 OR row_out.operation_version <> 2 OR row_out.status <> 'pending' THEN
+    RAISE EXCEPTION 'SO-6b: operator reschedule into own occupancy misbehaved: %', row_out;
   END IF;
 END $$;
 
@@ -642,11 +629,19 @@ DECLARE
   bk uuid := current_setting('so.bk3')::uuid;
   before_fp text := current_setting('so.bk3fp');
 BEGIN
-  -- The refused move left the booking fingerprint-identical.
-  IF (SELECT scheduled_at::text || '|' || status || '|' || operation_version || '|'
-         || (SELECT count(*) FROM public.booking_lifecycle_events WHERE booking_id = bk)
-      FROM public.bookings WHERE id = bk) <> before_fp THEN
-    RAISE EXCEPTION 'SO-6b: refused reschedule mutated the booking';
+  -- The accepted move is fully recorded: new instant, version 2,
+  -- exactly one operator audit event (1 -> 2). The setup fingerprint
+  -- (before_fp) is retained above to prove the state actually changed.
+  IF before_fp IS NULL THEN
+    RAISE EXCEPTION 'SO-6b: setup fingerprint missing';
+  END IF;
+  IF (SELECT scheduled_at FROM public.bookings WHERE id = bk) <>
+     ((current_date + 10)::timestamp + time '19:15') AT TIME ZONE 'UTC' THEN
+    RAISE EXCEPTION 'SO-6b: booking did not end on 19:15';
+  END IF;
+  IF (SELECT count(*) FROM public.booking_lifecycle_events
+      WHERE booking_id = bk AND previous_version = 1 AND next_version = 2 AND actor_kind = 'operator') <> 1 THEN
+    RAISE EXCEPTION 'SO-6b: expected exactly one operator audit event for the accepted move';
   END IF;
 END $$;
 
@@ -656,15 +651,18 @@ SELECT set_config('request.jwt.claim.sub', '96000000-0000-0000-0000-000000000001
 DO $$
 DECLARE
   bk uuid := current_setting('so.bk3')::uuid;
-  t1900 timestamptz := ((current_date + 10)::timestamp + time '19:00') AT TIME ZONE 'UTC';
+  t1915 timestamptz := ((current_date + 10)::timestamp + time '19:15') AT TIME ZONE 'UTC';
   row_out record;
 BEGIN
-  -- No-change operator reschedule: exempt from the offered-set check,
-  -- so it must NOT be refused; the booking stays at 19:00.
+  -- No-change operator reschedule at the current instant (19:15,
+  -- version 2 after the accepted move above): validated against the
+  -- self-excluded offered set -- no exemption remains -- and succeeds;
+  -- the operator path records the transition (version 3), as it
+  -- always has for this path.
   SELECT * INTO row_out FROM public.reschedule_booking_for_operator(
-    bk, 1, t1900, '96700000-0000-0000-0000-000000000012');
-  IF row_out.scheduled_at <> t1900 THEN
-    RAISE EXCEPTION 'SO-6b: no-change operator reschedule moved the booking: %', row_out;
+    bk, 2, t1915, '96700000-0000-0000-0000-000000000012');
+  IF row_out.scheduled_at <> t1915 OR row_out.operation_version <> 3 THEN
+    RAISE EXCEPTION 'SO-6b: no-change operator reschedule misbehaved: %', row_out;
   END IF;
 END $$;
 
