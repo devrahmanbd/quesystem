@@ -70,18 +70,23 @@ export const listWaitlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { companyId: string }) => d)
   .handler(async ({ data, context }) => {
-    // Explicit projection (hardening round, 2026-11-27 — Codex
-    // handoff follow-up, premise verified): the previous wildcard
-    // select returned the waitlist offer-token column — the bearer
-    // credential for the offer accept/decline flow — to every
-    // authenticated company member who called this function. That
-    // column is server-only state and is never part of the payload
-    // again. All other columns are the operational row the
-    // workspace acts on.
+    // Explicit projection — the dashboard contract, settled by the
+    // owner (WS11, 2026-11-28): exactly the six fields the waitlist
+    // surface consumes (id, customer_name, service_id, status,
+    // offer_expires_at, party_size), identical to PR #26's
+    // projection on the integration branch. History: the original
+    // wildcard select returned notify_token — the bearer credential
+    // for the offer accept/decline flow (removed in the hardening
+    // round, 2026-11-27); the broader operational projection that
+    // round kept (email/phone for authenticated members) is now
+    // retired too — the dashboard surface is this function's only
+    // consumer on either branch, so the narrow contract stands
+    // alone. notify_token, customer email and customer phone never
+    // leave the server through this function.
     const { data: rows, error } = await context.supabase
       .from("waitlist")
       .select(
-        "id, company_id, service_id, staff_id, customer_name, customer_email, customer_phone, preferred_from, preferred_to, status, notified_at, offer_expires_at, offered_booking_id, party_size, created_at, updated_at",
+        "id, customer_name, service_id, status, offer_expires_at, party_size",
       )
       .eq("company_id", data.companyId)
       .order("created_at", { ascending: false });

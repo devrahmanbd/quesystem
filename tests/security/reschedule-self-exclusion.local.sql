@@ -6,10 +6,12 @@
 -- the transaction rolls back every seed row.
 --
 -- The ten discriminating cases for the revised contract. Picker =
--- availability_slots_authoritative_excluding variant (the set the
--- operator endpoint getRescheduleOfferedSlots serves); mutation = the
--- two reschedule RPCs, which re-validate against the identical set
--- under their locks.
+-- the parity set reschedule_offered_slots_authoritative (WS11,
+-- 20261128100000: the primary-staff self-excluded offered set
+-- intersected with the all-assignee arithmetic check -- the set the
+-- operator endpoint getRescheduleOfferedSlots serves); mutation =
+-- the two reschedule RPCs, which re-validate against the identical
+-- semantics under their locks.
 --
 --   SE-1  a booking's own current occupancy does not block its
 --         reschedule options or its move (token path).
@@ -25,11 +27,12 @@
 --   SE-6  duplicate operation IDs on the operator path are
 --         idempotent: the replay returns the original outcome and
 --         exactly one audit event exists.
---   SE-7  multi-staff assignments: the offered layer follows the
---         primary staff member (identical to the mutation's offered
---         layer), while the mutation's arithmetic evaluator still
---         enforces EVERY assigned staff member (a non-primary
---         assignee's time off refuses the move at mutation time).
+--   SE-7  multi-staff assignments (REVISED WS11): the parity picker
+--         set follows BOTH mutation layers, so a non-primary
+--         assignee's time off removes the instant from the picker
+--         too (no false offers), and the mutation still refuses it.
+--         (WS10 asserted the opposite split -- picker offered,
+--         mutation refused; that split was the defect WS11 fixed.)
 --   SE-8  company-local dates + DST: on the Toronto fall-back day the
 --         self-excluded picker and the mutation agree -- the offered
 --         01:30 EST instant is reachable, the non-offered 01:30 EDT
@@ -439,8 +442,8 @@ BEGIN
   PERFORM set_config('se.bk7', bk::text, true);
 
   -- (a) Both assignees free at 16:30: the full evaluator admits, the
-  -- primary-staff offered set offers, and the mutation (SE-7b below)
-  -- accepts.
+  -- primary-staff offered set offers, the parity picker set offers,
+  -- and the mutation (SE-7b below) accepts.
   IF NOT public.is_booking_slot_available_authoritative(
       '97100000-0000-0000-0000-000000000001', '97300000-0000-0000-0000-000000000001',
       ARRAY['97200000-0000-0000-0000-000000000001'::uuid, '97200000-0000-0000-0000-000000000002'::uuid],
@@ -452,12 +455,20 @@ BEGIN
       '97200000-0000-0000-0000-000000000001', d, 1, bk) WHERE start_at = t1630) THEN
     RAISE EXCEPTION 'SE-7a: 16:30 not offered for the primary staff member';
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.reschedule_offered_slots_authoritative(
+      '97100000-0000-0000-0000-000000000001', '97300000-0000-0000-0000-000000000001',
+      '97200000-0000-0000-0000-000000000001',
+      ARRAY['97200000-0000-0000-0000-000000000001'::uuid, '97200000-0000-0000-0000-000000000002'::uuid],
+      d, 1, bk) WHERE start_at = t1630) THEN
+    RAISE EXCEPTION 'SE-7a: 16:30 not offered by the parity picker set although every assignee is free';
+  END IF;
 
   -- (b) B takes time off covering 17:00. The full evaluator (both
-  -- assignees) now refuses 17:00, while the offered layer -- primary
-  -- staff A, by design identical to the mutation's offered layer --
-  -- still offers it. The mutation's verdict (SE-7b) is the refusal:
-  -- the picker is advisory, the mutation is the authority.
+  -- assignees) now refuses 17:00. The primary-staff offered layer
+  -- still contains it, but the parity picker set (WS11) intersects
+  -- that layer with the all-assignee evaluator, so the picker no
+  -- longer offers it either -- no false offer. The mutation's
+  -- verdict (SE-7b) is the same refusal.
   INSERT INTO public.staff_time_off (staff_id, starts_at, ends_at, reason)
   VALUES ('97200000-0000-0000-0000-000000000002', t1700, t1730, 'SE-7');
   IF public.is_booking_slot_available_authoritative(
@@ -470,6 +481,13 @@ BEGIN
       '97100000-0000-0000-0000-000000000001', '97300000-0000-0000-0000-000000000001',
       '97200000-0000-0000-0000-000000000001', d, 1, bk) WHERE start_at = t1700) THEN
     RAISE EXCEPTION 'SE-7b premise: 17:00 not offered at the primary-staff layer';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.reschedule_offered_slots_authoritative(
+      '97100000-0000-0000-0000-000000000001', '97300000-0000-0000-0000-000000000001',
+      '97200000-0000-0000-0000-000000000001',
+      ARRAY['97200000-0000-0000-0000-000000000001'::uuid, '97200000-0000-0000-0000-000000000002'::uuid],
+      d, 1, bk) WHERE start_at = t1700) THEN
+    RAISE EXCEPTION 'SE-7b: 17:00 still offered by the parity picker set despite the non-primary assignee''s time off (false offer)';
   END IF;
 END $$;
 
