@@ -1,1 +1,5 @@
-{"base": "origin/muse-on-backend", "ownerNote": "Phase 01 Assurance Stream B \u2014 testing-baseline refresh on afb7fb82. Docs-only repo change: one regression-ledger entry (docs/regressions.md) recording the merge-introduced probe-pin failure found by the baseline battery, plus this declaration. No product code and no test files changed; every strengthening candidate was evaluated and rejected with evidence (phase01-assurance/testing-baseline.md).", "type": "backend"}
+{
+  "base": "origin/muse-on-backend",
+  "ownerNote": "Phase 01 Assurance Stream A \u2014 database-behavior assurance on afb7fb82. Backend/testing surface only: two new disposable-DB proof files (tests/security/dst-admission.local.sql, tests/security/rollback-state.local.sql), one new true-concurrency runner (scripts/run-assurance-concurrency-disposable.sh), the core disposable runner extended to execute the two new proofs, and one regression-ledger entry (docs/regressions.md, finding DST-A). No migrations, no app code, no frontend.",
+  "type": "backend"
+}
