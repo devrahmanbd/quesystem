@@ -1,5 +1,1 @@
-{
-  "base": "origin/muse-on-backend",
-  "ownerNote": "Phase 01 Assurance Stream A \u2014 database-behavior assurance on afb7fb82. Backend/testing surface only: two new disposable-DB proof files (tests/security/dst-admission.local.sql, tests/security/rollback-state.local.sql), one new true-concurrency runner (scripts/run-assurance-concurrency-disposable.sh), the core disposable runner extended to execute the two new proofs, and one regression-ledger entry (docs/regressions.md, finding DST-A). No migrations, no app code, no frontend.",
-  "type": "backend"
-}
+{"base":"origin/main","ownerNote":"Phase 01 Verify stream (browser + failure traces): TM-1 shared chooser-aware sign-in helper (tests/e2e/fixtures/auth.ts) and migration of cross-tenant-booking, personas, and cross-tenant-isolation-proof specs off their stale local helpers; TM-2 env-based Supabase config in cross-tenant.spec.ts (hardcoded dead host + baked-in anon JWT removed); TM-3 embed specs rewritten as retirement-contract specs (legacy loader retired totally — 410 governed_publication_required); OD5 keep-and-correct for the Bombadil entry (README pins v0.8.0, --output-path file semantics in README + package.json). Tests, test tooling, and docs only — no product code, no migrations.","type":"mixed"}
