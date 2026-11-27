@@ -38,7 +38,7 @@
  *
  * @module src/components/persona-switcher
  */
-import { ChevronDown, Mail, User } from "@/components/icons";
+import { Building2, Check, ChevronDown, SwitchView, User } from "@/components/icons";
 import {
   PERSONA_LABEL,
   PERSONA_ROUTES,
@@ -189,11 +189,7 @@ export function PersonaSwitcher({ envelope, activePersona, compact = false }: Pe
         aria-label={`Switch persona: currently ${personaDisplayName(activePersona, envelope)}`}
         className="workspace-persona__trigger"
       >
-        {activePersona === "customer" ? (
-          <User className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-        ) : (
-          <Mail className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-        )}
+        <SwitchView size={18} aria-hidden="true" />
         <span className="max-w-44 truncate">{compact ? "Switch view" : personaDisplayName(activePersona, envelope)}</span>
         <ChevronDown
           className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
@@ -207,14 +203,12 @@ export function PersonaSwitcher({ envelope, activePersona, compact = false }: Pe
           ref={menuRef}
           role="menu"
           aria-label="Choose a persona"
-          className="absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-1.5 shadow-[var(--que-shadow-float)]"
+          className="workspace-persona__menu"
         >
           {options.map((persona, index) => {
             const isActive = persona === activePersona;
             const targetRoute = routeForPersona(
-              persona === activePersona
-                ? (options.find((p) => p !== activePersona) ?? persona)
-                : persona,
+              persona,
               window.location.pathname,
             );
             return (
@@ -230,22 +224,19 @@ export function PersonaSwitcher({ envelope, activePersona, compact = false }: Pe
                 }
                 preload="intent"
                 onClick={() => setOpen(false)}
-                className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-[var(--que-surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)] ${
-                  isActive
-                    ? "font-bold text-[var(--que-ink)]"
-                    : "font-semibold text-[var(--que-ink-muted)]"
-                }`}
+                className="workspace-persona__option"
+                data-current={isActive ? "true" : undefined}
                 aria-current={isActive ? "true" : undefined}
               >
                 {persona === "customer" ? (
                   <User
-                    className="h-4 w-4 text-[var(--que-action)]"
+                    className="h-[18px] w-[18px] shrink-0"
                     strokeWidth={1.9}
                     aria-hidden="true"
                   />
                 ) : (
-                  <Mail
-                    className="h-4 w-4 text-[var(--que-action)]"
+                  <Building2
+                    className="h-[18px] w-[18px] shrink-0"
                     strokeWidth={1.9}
                     aria-hidden="true"
                   />
@@ -258,7 +249,7 @@ export function PersonaSwitcher({ envelope, activePersona, compact = false }: Pe
                     </span>
                   ) : null}
                 </span>
-                {isActive && <span className="workspace-persona__active" aria-hidden="true" />}
+                {isActive && <Check size={16} aria-hidden="true" />}
               </Link>
             );
           })}
