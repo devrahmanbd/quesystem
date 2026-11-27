@@ -24,13 +24,18 @@ describe("canonical dashboard shell containment", () => {
     expect(shell).not.toContain("LegacyDashboardShell");
   });
 
-  it("localizes Locations table width to its own keyboard-focusable horizontal scroller", () => {
-    const locations = read("src/routes/_authenticated/dashboard.locations.tsx");
-
-    expect(locations).toContain('className="min-w-0 overflow-x-auto rounded-lg border"');
-    expect(locations).toContain('aria-label="Locations table"');
-    expect(locations).toContain('className="w-full min-w-[46rem] text-sm"');
-  });
+  // F-1 (pin retired 2026-11-28): this block previously pinned the
+  // Locations table's source text (aria-label="Locations table" and
+  // table class strings). The visual source-of-truth reconciliation
+  // rewrote the route as a responsive directory, so the pin certified
+  // wording that no longer exists while saying nothing about
+  // behavior. The behavior it proxied — location content stays
+  // contained in the viewport, rows render, and the editor is
+  // keyboard-reachable — is now covered by real browser assertions
+  // in tests/e2e/locations-containment.spec.ts. Rendered behavior
+  // was verified by Codex from populated captures at five viewports
+  // (docs/regressions.md, 2026-11-27 entry + 2026-11-28 resolution).
+  // Do not re-pin UI behavior from source text.
 });
 
 describe("personal account shell continuity", () => {

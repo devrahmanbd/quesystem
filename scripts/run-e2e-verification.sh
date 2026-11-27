@@ -11,6 +11,8 @@
 #              cross-tenant-booking.spec.ts,
 #              public-booking-smoke.spec.ts (new in FS-6)
 #   contact:   tests/e2e/contact-submission.spec.ts (new in FS-6)
+#   dashboard: tests/e2e/locations-containment.spec.ts (F-1 browser
+#              replacement for the retired source-text pin, 2026-11-28)
 #
 # SKIP ACCOUNTING IS MANDATORY: verdicts are computed per spec file
 # from the Playwright JSON results. If a file has more skipped tests
@@ -48,6 +50,7 @@ SPECS=(
   tests/e2e/cross-tenant-booking.spec.ts
   tests/e2e/public-booking-smoke.spec.ts
   tests/e2e/contact-submission.spec.ts
+  tests/e2e/locations-containment.spec.ts
 )
 
 # ── 1. Build (staging configuration) ────────────────────────────────

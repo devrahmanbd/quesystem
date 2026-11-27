@@ -14,6 +14,15 @@
  * per-call dynamic imports race this vitest version's module mocker
  * under concurrency and resolve the real modules instead — a loader
  * artifact, not limiter behavior.)
+ *
+ * UPDATE (integration round, 2026-11-28): the through-limiter burst
+ * and the Redis driver's atomicity are now ALSO proven against a
+ * real Redis in tests/integration/redis-rate-limit.integration
+ * .test.ts (50 concurrent increments return exactly 1..50; a
+ * 25-request limiter burst admits exactly 10; real TTL expiry;
+ * Postgres fallback; both-stores-down fail-closed) — see
+ * scripts/run-redis-rate-limit-it.sh. This file's in-memory seam
+ * proof stands as the always-on unit-level coverage.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { cacheIncrWindowEx } from "../../src/lib/adapters/cache";

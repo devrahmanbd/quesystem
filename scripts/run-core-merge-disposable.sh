@@ -8,7 +8,8 @@
 #   availability-authority, admission-hardening, waitlist-recovery,
 #   booking-lifecycle-authority, actor-deletion-set-null,
 #   dst-admission, rollback-state (Phase 01 assurance additions),
-#   strict-offered-slot (DST-A fix, 20261127120000).
+#   strict-offered-slot (DST-A fix, 20261127120000),
+#   fh1-no-change-reschedule (F-H1 fix, 20261127130000).
 # Nothing here touches staging/production. The container is removed at the
 # end (unless KEEP_CONTAINER=1). Run from the repo root on the server.
 # ROOT is derived from this script so a pristine worktree copy works too.
@@ -119,7 +120,7 @@ docker exec "$CONTAINER" psql -U postgres -d coremergetest -Atqc "
 
 # Run every round's local proof SQL in dependency order. Each file runs in
 # its own transaction and rolls its seed rows back.
-for t in availability-authority admission-hardening waitlist-recovery booking-lifecycle-authority actor-deletion-set-null dst-admission rollback-state strict-offered-slot; do
+for t in availability-authority admission-hardening waitlist-recovery booking-lifecycle-authority actor-deletion-set-null dst-admission rollback-state strict-offered-slot fh1-no-change-reschedule; do
   echo "== running $t.local.sql ==" | tee -a "$LOG"
   if docker exec -i "$CONTAINER" psql -U postgres -d coremergetest -v ON_ERROR_STOP=1 < "$ROOT/tests/security/$t.local.sql" 2>&1 | tee -a "$LOG"; then
     echo "LOCAL_SQL_OK: $t" | tee -a "$LOG"
