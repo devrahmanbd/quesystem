@@ -782,3 +782,55 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
       confirm_deadline: result?.confirm_deadline ?? null,
     };
   });
+
+/**
+ * Offered reschedule slots for the customer manage-booking picker
+ * (WS11, 2026-11-28). The booking is resolved FROM THE TOKEN by the
+ * SECURITY DEFINER reschedule_offered_slots_by_management_token —
+ * no client-supplied company/service/staff values exist in this
+ * contract — and the returned set is the parity set the token
+ * mutation itself validates against (the booking's own occupancy
+ * excluded; every assignee checked), so the picker no longer
+ * under-offers against reschedule_booking_by_management_token the
+ * way the generic public getAvailableSlots did. An invalid, foreign
+ * or non-reschedulable booking's token returns an empty list —
+ * indistinguishable, no enumeration, timestamps only.
+ */
+export const getRescheduleSlotsByToken = createServerFn({ method: "GET" })
+  .middleware([attachOptionalSupabaseContext])
+  .inputValidator((data: unknown) =>
+    z.object({ token: z.string().uuid(), date: CompanyLocalDateSchema }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const sb = context.supabase;
+    // Layered public rate limits (hardening-round pattern): per IP,
+    // then per token with fail-closed semantics — the token is a
+    // bearer credential and this read must never become an
+    // enumeration oracle when the limiter's stores are down.
+    const ip = await trustedClientIp();
+    const ipRl = await rateLimit({
+      bucket: "booking.reschedule.slots.ip",
+      key: ip,
+      limit: 300,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+    });
+    if (!ipRl.ok) throw new Error("Too many requests. Please try again later.");
+    const tokenRl = await rateLimit({
+      bucket: "booking.reschedule.slots.token",
+      key: data.token,
+      limit: 120,
+      windowSec: 3600,
+      tier: "ANONYMOUS",
+      failureMode: "closed",
+    });
+    if (!tokenRl.ok) throw new Error("Too many requests. Please try again later.");
+
+    const { data: rows, error } = await (sb as any).rpc(
+      "reschedule_offered_slots_by_management_token",
+      { _token: data.token, _local_date: data.date },
+    );
+    if (error) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+    const list = (rows ?? []) as { start_at: string }[];
+    return { slots: list.map((row) => row.start_at) };
+  });
