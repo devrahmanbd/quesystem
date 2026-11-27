@@ -30,6 +30,14 @@ executed): COMPLETE at disposable-DB level** — the strict offered-slot
 admission migration is written and proven (WS7) but **NOT applied to
 staging or production**; applying it joins the OD3 set (H-6).
 
+**Backend hardening round (2026-11-27): COMPLETE** — auth bypass
+removed, layered rate limiting landed, DST self-exclusion edge
+proven (WS8). One new finding, **F-H1**, requires a migration and
+was recorded, not implemented (no migrations this round). Codex's
+handoff and scope declaration now exist and are answered (WS8 /
+Incoming handoffs); F-1's rendered verification was supplied by
+Codex and accepted (H-1 updated).
+
 ## Branch state
 
 | Commit | What |
@@ -44,6 +52,7 @@ staging or production**; applying it joins the OD3 set (H-6).
 | `017a7b66` | **Continuation:** coordination policy + `dashboard-ui` scope type + backend reconciliation + browser-evidence repairs |
 | `ae9482f8` | Continuation verification record |
 | `f1046cd8` | **DST-A fix (WS7):** migration `20261127120000_strict_offered_slot_admission.sql`; DA-4/DA-5 flipped to rejection proofs; new `strict-offered-slot.local.sql` (SO-1..SO-5); harness wiring; G1 contract-test correction |
+| `5dc42124` | **Hardening round (WS8):** auth bypass removal + layered rate limiting (atomic Redis EVAL, hashed keys, trusted-proxy IPs, accurate Retry-After); 31 new tests in 5 files; SO-6 DST self-exclusion proof; personas spec corrections; `listWaitlist` projection fix |
 | *(this record commit)* | This file only |
 
 ## WS1 — Coordination policy: COMPLETE
@@ -365,6 +374,273 @@ retained as the decision record.
   joins the OD3 apply set (H-6) — now 12 migrations. Staging and
   production behavior is unchanged until that apply is authorized.
 
+## WS8 — Backend hardening round (2026-11-27): COMPLETE (one finding requiring a migration, F-H1)
+
+Round brief: rate limiting + test reliability. Sub-branch
+`muse/backend-hardening` from `ab4e7299`, landed by fast-forward.
+**No migrations authored or applied; no deploy; no UI files touched**
+(forbidden-path check on the final diff: backend sources, API routes,
+tests, and this file only).
+
+### WS-A — `@test.lovable.dev` bypass: REMOVED
+
+- **What it was:** `src/lib/auth-protection.functions.ts` (old line
+  24): `if (/@test\.lovable\.dev$/i.test(data.email)) return { allowed: true }`
+  inside `checkAuthRateLimit` — an unconditional exemption from the
+  auth brute-force RATE LIMIT (5 attempts / 15 min per email+IP via
+  the `check_rate_limit` RPC). It did **not** bypass email
+  verification, role checks, or sign-in itself: `verified-email.ts`
+  contains no domain logic, and the only other tree-wide hit for the
+  domain was one historical migration. Sole caller:
+  `src/routes/auth.tsx` (`guardLimit`, before every sign-in/sign-up
+  submit).
+- **Dependents:** the seed personas (owner-a/-b, staff-a, customer-a)
+  sign in through GoTrue with real passwords and are genuinely
+  verified in the staging dataset — nothing depended on the bypass
+  for verification. E2E specs that sign in via the Supabase client
+  (rbac, rls-regression) never passed through it. UI-flow sign-ins
+  now consume the real limit; the full personas + rbac runs below
+  stayed well under it (no tripping observed).
+- **Replacement:** the check is layered and fail-closed —
+  `evaluateAuthRateLimit` (exported, unit-tested): per email+IP
+  **5 / 900s**, then per-IP across all emails **50 / 900s**; denial
+  carries the exact seconds to window reset; RPC failure denies with
+  a 60s retry ("temporarily unavailable"), never a silent allow. The
+  client IP now comes from trusted-proxy resolution (WS-B), not a
+  raw forwarding header.
+- **Proof:** `tests/unit/auth-rate-limit.test.ts` — a persona-domain
+  identity is limited exactly like a control identity (5 allowed,
+  6th denied, both), the IP layer trips at 50 across rotating
+  emails, a different IP is unaffected, RPC failure fails closed,
+  retry seconds are exact, and a source-level guard asserts **no
+  file under `src/` references the persona domain** (regression
+  tripwire if a shortcut is ever reintroduced).
+
+### WS-B — Layered rate limiting: COMPLETE
+
+Pre-existing map (inspected before changes): tiered limiter
+(ANONYMOUS 60/60, AUTHENTICATED 300/60, API 120/60, INTERNAL
+1000/60); Redis first with a **non-atomic INCR-then-EXPIRE**; Postgres
+`check_rate_limit` RPC fallback (epoch-aligned fixed windows, atomic
+upsert); fail-closed prefixes incl. `auth*`, `booking.create`,
+`payment`; circuit breaker (5 failures / 30s); the triggered-event
+payload carried the **raw key**; `clientIp()` trusted
+`cf-connecting-ip` → `x-forwarded-for[0]` → `x-real-ip` blindly;
+`tooManyRequests()` hardcoded `Retry-After: 60`. Booking creation was
+IP-only (10/3600) keyed on the **raw XFF string**; waitlist join and
+SCIM had **no limit**; API v1 limits are dormant config (v1 routes
+are retired with 410s — nothing to wire).
+
+Changes:
+
+- **Atomicity:** `cacheIncrWindowEx` (adapters/cache.ts) — Redis
+  path is a single `EVAL` (Lua: INCR; PEXPIRE on first hit; PTTL
+  with in-script repair of a TTL-less counter). One round trip; a
+  crash cannot leave a counter without TTL. `cacheIncrWindow` keeps
+  its signature on top of it. The Postgres fallback and the
+  fail-closed posture are unchanged.
+- **Key hashing:** rate-limit-triggered security events now record
+  `{ bucket, key_hash }` — SHA-256 hex truncated to 16 chars
+  (`hashRateLimitKey`). Raw emails/IPs/tokens never appear in the
+  event payload (unit-asserted by serialization scan).
+- **Trusted proxy:** `resolveClientIp` implements the verified
+  chain — HAProxy (`option forwardfor`, appends the real client IP)
+  → OpenResty (`$proxy_add_x_forwarded_for`; X-Real-IP is always
+  127.0.0.1 here and is **not** used) → app. Chain =
+  [...XFF entries, socket peer]; client = entry at depth
+  `TRUSTED_PROXY_COUNT` (default **2**) from the trusted tail, only
+  when the peer is in `TRUSTED_PROXY_IPS` (default `127.0.0.1,::1`);
+  otherwise the socket peer governs; unverifiable → `"unknown"`.
+  Peer from `getRequestIP()` (h3 socket address). There is no
+  Cloudflare in this chain, so `cf-connecting-ip` is no longer
+  trusted. A spoofed XFF prefix never changes the selected entry
+  (unit-asserted). Note: the app ports bind 0.0.0.0, so a caller
+  bypassing the proxies entirely is treated as a direct peer —
+  correct, but the proxies are not a hard boundary today.
+- **Accurate Retry-After:** results carry `retryAfterSec` (Redis:
+  remaining TTL; Postgres: exact seconds to the epoch-window reset;
+  fail-closed: 60) and the wired 429 responses emit it.
+  `tooManyRequests(extraHeaders, retryAfterSec)` keeps the old
+  default (60) and explicit-header precedence — existing tier tests
+  pass unchanged.
+- **Layered wiring (every threshold set this round):**
+
+  | Surface | Layers (bucket → limit / window) |
+  |---|---|
+  | Auth attempts | `auth.{action}` email+IP → 5 / 900s; `auth.ip` IP → 50 / 900s (both fail-closed) |
+  | Booking creation | `booking.create` IP → 10 / 3600s (unchanged); `booking.create.tenant` company → 300 / 3600s (closed); `booking.create.email` company+email → 10 / 3600s (closed) |
+  | Waitlist join (was unlimited) | `waitlist.join` IP → 10 / 3600s; `waitlist.join.email` company+email → 5 / 3600s (closed); `waitlist.join.tenant` company → 200 / 3600s (closed) |
+  | SCIM (surface verified present: `src/routes/api/public/scim.v2.$.ts`) | `scim` IP → 300 / 60s (closed, counted **before** token auth); `scim.token` SHA-256(token) → 600 / 60s (closed) |
+  | Newsletter subscribe | IP → 8 / 60s (unchanged); `newsletter.subscribe.email` company+email → 3 / 3600s (closed, new) |
+  | Track / marketing lead | unchanged limits (120/60, 10/3600); now on trusted-IP identity + accurate Retry-After |
+
+  Admission's own DB rate caps (20261125050000) are untouched, as
+  required. Thresholds are code-level constants beside each surface,
+  matching the existing limiter's conventions; no platform-settings
+  schema was invented for them.
+
+### WS-C — Rate-limit tests: COMPLETE (31 tests in 5 new files)
+
+- `rate-limit-hardening.test.ts` (17): exact limits on Redis **and**
+  Postgres paths; expiry after window roll; tenant/key isolation;
+  IP-layer vs account-layer independence; Redis-down → Postgres
+  enforces exactly; both-down → sensitive bucket fails **closed**
+  with the `abuse.rate_limit_fail_closed` event recorded,
+  non-sensitive fails open (documented posture); triggered events
+  carry only the key hash; Retry-After exactness (window math ±0)
+  and header precedence; the full `resolveClientIp` spoofing matrix.
+- `cache-concurrency.test.ts` (3, **no mocks — real adapter**):
+  50 simultaneous increments hand out 1..50 exactly once, all with
+  TTLs; the limiter's rule over a 25-burst admits exactly 10;
+  per-key isolation under parallel bursts.
+- `cache-incr-window.test.ts` (3): exactly **one** EVAL per increment
+  (fails against the old two-round-trip implementation), script
+  contains INCR + PEXPIRE, TTL always present; memory-driver parity.
+- `auth-rate-limit.test.ts` (6) and `waitlist-projection.test.ts`
+  (2): see WS-A and WS-E.
+- Method note: a burst driven through `rateLimit()` itself is not
+  used — its per-call dynamic imports race this vitest version's
+  module mocker under concurrency and resolve the real modules
+  instead (measured; a loader artifact, not limiter behavior).
+  Concurrency is therefore proven at the store seam the limiter's
+  admission rule consumes, which is where atomicity lives.
+
+### WS-D — Dispositions + DST edge
+
+- **F-1 (Locations pin):** Codex has now supplied the rendered
+  verification H-1 asked for (see Incoming handoffs): populated
+  Locations at five viewports, PASS, captures on his branch. The
+  unit source-text pin still fails (it is the suite's 1 persistent
+  failure) and was **not** re-pinned or edited this round, per the
+  brief. Unblock: replace the pin with the browser assertion Codex
+  requested (Muse follow-up, accepted — WS-E answer 2); until then
+  the failure stands as the honest marker.
+- **window-properties flake:** disposition = **evidence-based
+  flake, no code change**. This round's two full-suite runs timed
+  out 6 and then 2 of its 9 tests at the 5s default (durations
+  5.2–7.3s, zero assertion failures — the failure mode is always
+  the timeout, never a wrong bound); standalone it passed
+  **9/9 three consecutive times** in this round (≈11ms of test
+  time). The property cases are CPU-bound (fast-check over
+  timezone math) and starve under parallel workers on this
+  shared-CPU host. No timeout raised, no case deleted, no cause
+  found that can be legitimately optimized without weakening the
+  properties.
+- **Personas endpoint contracts — root-caused, specs corrected:**
+  both 403s are **correct product behavior**. The public POST
+  endpoints enforce the CSRF origin gate (`checkOrigin`,
+  `src/lib/csrf.server.ts`, hardened in fb019935): a POST with no
+  `Origin` header is refused 403 `missing-origin` before any
+  endpoint logic. Playwright's `request` fixture sends no Origin,
+  so the specs were exercising the gate, not the endpoints. The
+  newsletter spec additionally expected 400 where the endpoint's
+  explicit ZodError branch deliberately returns **422**. Fixes are
+  in `tests/e2e/personas.spec.ts`: both specs now send the served
+  Origin and assert the evidenced behavior (track → 204;
+  newsletter validation → 422), with the reasoning recorded in
+  comments. The origin gate was **not** weakened. Result below.
+- **DST reschedule self-exclusion edge (SO-6): PROVEN.**
+  `tests/security/strict-offered-slot.local.sql` gains SO-6a/SO-6b:
+  a booking rescheduled into its own occupied window (target
+  on-grid; the arithmetic evaluator admits it **only** with
+  self-exclusion — asserted as premises both ways; the offered set
+  hides it precisely because of the occupancy) is refused
+  `slot_not_offered` (P0001) on **both** the token and operator
+  paths, with the booking fingerprint unchanged; the no-change
+  exemption is re-asserted. The brief's "different duration/service"
+  variant is **not expressible**: neither reschedule RPC accepts a
+  service or duration parameter (signatures verified) — the instant
+  is the only variable, and it is fully covered.
+- **Finding F-H1 (NEW — requires a migration; none authored, per
+  the round's constraint):** a **no-change token reschedule as a
+  booking's first lifecycle action** (still at
+  `operation_version = 1`) fails with
+  `booking_lifecycle_events_previous_version_check` (SQLSTATE
+  23514). Mechanism: `reschedule_booking_by_management_token`
+  records the lifecycle event with
+  `previous_version = operation_version - 1`; the normalize trigger
+  bumps the version only when status or `scheduled_at` actually
+  change, so a no-change move at version 1 writes
+  `previous_version = 0`, violating the `>= 1` check. (A real move,
+  or a no-change move at version ≥ 2, is unaffected — which is why
+  SO-3a's no-change, taken after a real move, passed.) The first
+  version of SO-6a tripped exactly this; the proof now re-asserts
+  the exemption in the SO-3a shape and documents the defect rather
+  than enshrining it. **Requirement for the fix (owner-gated,
+  joins the migration queue):** in the token reschedule, make the
+  version/event write consistent for the unchanged case — e.g.
+  bump `operation_version` explicitly in the UPDATE as the
+  operator path does, or skip the event when neither status nor
+  instant changed — with a disposable-DB proof of the v1 no-change
+  case. Blast radius is narrow (no-change token reschedule at v1
+  only) but it sits on the DST-A exemption path the owner just
+  approved, so it should ride with the next migration batch.
+
+### WS-E — Codex reconciliation: his files EXIST; answered below
+
+- `docs/handoffs/codex.md` and `.scope/codex.json` exist on
+  `origin/integration/que-home-reporting` and local
+  `codex/core-booking-ui` (identical declaration; both branch tips
+  `0e062fd7`). Declaration: `type: "ui"`, base `3aeec7e4…`,
+  ownerNote covering the Phase 01 Dashboard assignment.
+- **Guard evaluation (read-only):** in a scratch worktree of his
+  tip, with the current guard from this branch copied in as
+  tooling: `SCOPE_DECLARATION=.scope/codex.json bun run check:scope`
+  → **exit 0 — 37 changed paths, 37 in scope, 0 human review,
+  0 violations** (declaration identified as `.scope/codex.json`,
+  type `ui`, base `3aeec7e4…`). His report that the guard on **his**
+  branch ignores the selection is accurate for his branch — it
+  predates the selected-declaration support, which has existed on
+  `muse-on-backend` since `31f654e6`. The scratch worktree was
+  removed; none of his files were edited and nothing was pushed to
+  his branches.
+- His handoff's requests are answered in **Incoming handoffs**
+  below, including one verified backend fix landed this round
+  (`listWaitlist` projection) and one verified gap **not** built
+  (operator-scoped offered slots — premises verified, one design
+  tension flagged for his/owner's call).
+
+### Test commands and results (this round)
+
+- Targeted run of the five new test files → **31/31 passed**
+  (plus the pre-existing rate-limit suites — tiers, identity,
+  carding-velocity, security-events — all passing in the full run).
+- `bun run test:db:core` → **144 migrations applied, identical 11
+  known failures, all 8 proof files LOCAL_SQL_OK**, including
+  strict-offered-slot with the new SO-6.
+- Full canonical suite `bunx vitest run tests/unit` → **3749
+  passed / 3 failed / 9 skipped (3761 tests, 271 files)** vs the
+  continuation baseline 3720/1/9 (3730 tests, 266 files). Delta
+  fully explained: +31 tests = the five new files, all passing;
+  the 3 failures are F-1 plus 2 window-properties timeouts (the
+  dispositioned flake — 6 in the round's earlier suite run,
+  standalone 9/9 ×3).
+- `bunx tsc --noEmit` → error site set **identical** to the
+  `ab4e7299` baseline (176 sites / 44 files, LC_ALL=C sort + comm,
+  zero delta).
+- `bun run build:node` → exit 0.
+- E2E (staging-config preview of this branch's build; runner
+  `scripts/run-e2e-verification.sh` + a personas run):
+  rbac **20/0/1 PASS** (baseline-identical), contact-submission
+  6/0/1 PASS, embed-booking 4/0/0 PASS, personas **47/1/0** (the
+  two corrected endpoint specs now pass; the sole failure is the
+  pre-existing customer-`/dashboard` product question, assertions
+  untouched), rls-regression 15/6/0 (exactly the known-divergent
+  BE-1 ×4 + BE-2 + form_id set, unchanged), cross-tenant 15/1/0
+  (failure: home-page canonical/og bot test, 33s timeout class),
+  cross-tenant-booking 2/1/0 (failure root-caused: Beam Co is UTC,
+  its 60-minute service's last slot starts 16:00 UTC, and the run
+  executed after that — the wizard's default day had no future
+  slots; the flow reached the time step with sign-in, service and
+  provider steps green; the slot path is untouched by this round),
+  public-booking-smoke 0/1/0 in the final run after passing the
+  previous one (intermittent React hydration error #418 — the
+  known pre-existing family). Environment notes: the runner needs
+  `PLAYWRIGHT_CHROMIUM_EXECUTABLE` pointed at the installed
+  chromium-1194 and the staging Supabase env exported, or whole
+  files fail on launch/`supabaseUrl is required` — harness
+  invocation facts, not product behavior.
+
 ## Test commands and results (this continuation)
 
 | Command | Result |
@@ -408,10 +684,81 @@ retained as the decision record.
 
 ## Incoming handoffs
 
-**None.** No Codex handoff file exists on any branch (WS1). H-2's seed
-repairs were executed by Muse directly on the staging fixture under
-this continuation's brief (evidence in WS3) — H-2 is updated below
-accordingly; Codex's own seed ownership is unaffected for repo seeds.
+**From Codex** (`docs/handoffs/codex.md` on
+`origin/integration/que-home-reporting` and `codex/core-booking-ui`,
+tip `0e062fd7`; received and answered in WS8, 2026-11-27). His
+declaration was evaluated with the current guard: **exit 0, 37/37
+in scope** (WS-E in WS8).
+
+1. **Selected-declaration guard on the integration branch** —
+   ANSWERED: the selected-declaration guard exists on
+   `muse-on-backend` since `31f654e6` and evaluates his declaration
+   clean (above). His branch's guard predates it; bringing it over
+   is an integration step on the authorized integration path, not
+   something this round merges unilaterally. His "BLOCKED" note is
+   accurate for his branch and now explained.
+2. **F-1 — replace the stale table-source assertion with a browser
+   assertion** — ACCEPTED as a Muse follow-up. His rendered
+   verification (populated Locations, five viewports, captures in
+   `docs/evidence/codex-phase1/`) is accepted as the H-1 evidence:
+   **F-1 rendered behavior PASS** (H-1 updated below). The unit pin
+   remains failing-and-documented until the browser assertion
+   lands; it was not re-pinned or deleted this round.
+3. **Staff staging login timeout (isolated preview)** — NOT
+   REPRODUCED in this round's runs: staff-a sign-ins succeeded
+   repeatedly against a staging-config preview of this branch
+   (rbac 20/0/1 PASS, personas 47/1/0, cross-tenant staff
+   isolation green), including after the auth rate-limit bypass
+   removal. If his preview still times out, the differentiator is
+   the preview build/env rather than the auth path; a concrete
+   failing timestamp + build SHA would let me reproduce exactly.
+   Own-customer masking / Calendar detail journey remain his
+   browser-verification items (dashboard is his surface).
+4. **Populated owner agenda fixture** — ANSWERED with dataset
+   facts: staging holds 52 bookings across 4 companies, but they
+   sit on seed-relative dates, so the default owner date can
+   legitimately be quiet. No backend gap found: the agenda reads
+   are the same listBookingsInRange path verified in WS4. A
+   populated-date scan needs a date with known bookings in the
+   fixture tenant; say the word if a dedicated fixture date should
+   be seeded (staging test dataset only).
+5. **Operator-scoped offered slots (follow-up section)** —
+   premises VERIFIED, **not built this round**: `getAvailableSlots`
+   is single-staff, requires the caller to supply
+   company/service/staff/partySize, has no booking context, and
+   sits on an optionally-authenticated public surface — it cannot
+   serve a masked delegated operator or a multi-staff booking.
+   One design tension must be settled before building: his
+   acceptance asks for "the booking exclusion used by reschedule
+   admission", but since DST-A (owner Option A) admission's
+   offered-set check applies **no** exclusion — SO-6 proves a
+   target overlapping the booking's own occupancy is refused
+   `slot_not_offered`. A picker built with the arithmetic
+   evaluator's exclusion would display instants admission then
+   refuses. The picker must either mirror admission exactly
+   (offered set, no exclusion) or the owner revisits the DST-A
+   rule first. On his/owner's call, the backend shape is ready to
+   build: an authenticated server function taking booking id +
+   company-local date, checking tenant + `bookings.edit`,
+   deriving service/staff-set/party from the booking row
+   server-side, returning offered timestamps only (no customer
+   PII), with admission remaining the concurrency authority (a
+   concurrently taken slot is refused at reschedule with no
+   lifecycle write — already the case).
+6. **`listWaitlist` projection** — premise VERIFIED and **FIXED
+   this round**: the handler used `select("*")`, returning the
+   waitlist offer-token column (`notify_token`, the bearer
+   credential for the offer accept/decline flow) to any
+   authenticated company member. It now selects an explicit
+   operational column list without the token; pinned by
+   `tests/unit/waitlist-projection.test.ts`. Customer email/phone
+   remain in the payload under the existing permission model —
+   narrowing those too is an owner call, not made unilaterally.
+
+H-2's seed repairs were executed by Muse directly on the staging
+fixture under the continuation brief (evidence in WS3) — H-2 is
+updated below accordingly; Codex's own seed ownership is
+unaffected for repo seeds.
 
 ## Outgoing handoffs
 
@@ -429,7 +776,14 @@ alert rules, merging, deploying, or resolving owner decisions.
 - **Acceptance:** rendered-behavior evidence, or a frontend fix with
   that evidence; regression-ledger F-1 entry updated.
 - **Constraints:** do not restore the source-text pin as the fix.
-- **Status:** PENDING (unchanged; still unverified)
+- **Status:** RENDERED EVIDENCE SUPPLIED by Codex (2026-11-27,
+  hardening round WS8): populated Locations at 1440×900, 1280×800,
+  1024×768, 390×844, 375×812 — long unbroken address stayed within
+  the row and page width; captures in `docs/evidence/codex-phase1/`
+  on his branch. Accepted as the rendered verification: **F-1
+  rendered behavior PASS**. Remaining: replace the stale unit
+  source-text pin with a browser assertion (Muse follow-up,
+  accepted in WS8); the pin still fails in the suite until then.
 
 ### H-2 → Codex — Seed-data gaps blocking browser assertions
 - **Status: COMPLETE (executed by Muse on the staging fixture under
@@ -488,8 +842,11 @@ mandatory-at-integration ratification · payments branch merge approval ·
 D-1 landing approval · C-1 pick (QUOTA-LIVE recommended) · C-3 pick
 (UNIFY-FULL recommended) · operator-create / operator-cutoff semantics ·
 alert rules + dashboard install (H-4) · release stamping (H-5) ·
-customer landing for customer-only accounts (new, above) · public
-tracker endpoint contracts (`/api/public/track` 403 vs 200/204;
-newsletter 403 vs 400 — personas residue).
+customer landing for customer-only accounts (new, above) ·
+~~public tracker endpoint contracts~~ — RESOLVED in WS8 (origin gate
+by design; specs corrected to 204 / 422) ·
+F-H1 migration (WS8): token-reschedule version/event consistency
+for the v1 no-change case — fix shape proposed, joins the migration
+queue.
 
 **Release status: NOT CLEARED.**
