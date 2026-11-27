@@ -1,6 +1,5 @@
 // @ts-nocheck
 import { OperatorReschedule } from "@/components/operator-reschedule";
-import { BookingWaitlist } from "@/components/booking-waitlist";
 import { createFileRoute } from "@tanstack/react-router";
 /*
  * Signal Meridian bookings workbench: dense operations retain semantic controls,
@@ -1284,9 +1283,6 @@ function Bookings() {
         </section>
       )}
 
-      {isOwner && !permissionsLoading && hasPermission("bookings.view") && !isLocalVisualFixture && (
-        <BookingWaitlist timezone={companyTimezone} />
-      )}
       <AppointmentDetailDrawer
         extraActions={drawerRow && !permissionsLoading && hasPermission("bookings.edit") &&
           !isLocalVisualFixture && (drawerRow.status === "pending" || drawerRow.status === "confirmed") ? (
