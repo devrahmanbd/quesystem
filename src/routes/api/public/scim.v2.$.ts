@@ -48,8 +48,44 @@ async function authorize(request: Request) {
   return diff === 0;
 }
 
+function scimTooManyRequests(retryAfterSec?: number) {
+  const res = scimError(429, "Too Many Requests");
+  res.headers.set("Retry-After", String(Math.max(1, Math.ceil(retryAfterSec ?? 60))));
+  return res;
+}
+
 async function handle(request: Request, splat: string) {
+  // Hardening round (2026-11-27): SCIM is a provisioning surface and
+  // previously had NO rate limit. Layered and fail-closed:
+  //   1. per client IP, pre-auth — token-guessing attempts count too:
+  //      300 / min (IdP syncs are chatty but bounded);
+  //   2. per bearer token, post-auth, keyed by the token's one-way
+  //      hash (the raw token is never a limiter key or log value):
+  //      600 / min.
+  const { rateLimit, clientIp, hashRateLimitKey } = await import("@/lib/rate-limit.server");
+  const ip = await clientIp(request);
+  const ipRl = await rateLimit({
+    bucket: "scim",
+    key: ip,
+    limit: 300,
+    windowSec: 60,
+    tier: "API",
+    tenantId: "system",
+    failureMode: "closed",
+  });
+  if (!ipRl.ok) return scimTooManyRequests(ipRl.retryAfterSec);
   if (!(await authorize(request))) return scimError(401, "Unauthorized");
+  const bearer = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const tokenRl = await rateLimit({
+    bucket: "scim.token",
+    key: hashRateLimitKey(bearer),
+    limit: 600,
+    windowSec: 60,
+    tier: "API",
+    tenantId: "system",
+    failureMode: "closed",
+  });
+  if (!tokenRl.ok) return scimTooManyRequests(tokenRl.retryAfterSec);
   const scimAdmin = await import("@/lib/scim-admin.server");
   const segments = splat.split("/").filter(Boolean);
   const resource = segments[0];

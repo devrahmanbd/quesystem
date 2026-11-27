@@ -77,25 +77,52 @@ export async function cacheDel(key: string): Promise<void> {
 }
 
 /**
- * Fixed-window counter. Returns the hit count within the window, or null when
- * the backing store is unavailable (caller decides the fail policy).
+ * Atomic fixed-window increment (single Lua round trip): INCR and the
+ * window expiry are applied by one EVAL, so a crash or a failed second
+ * command can never leave a counter without a TTL. The script also
+ * repairs a legacy key that somehow has no expiry (PTTL -1) inside the
+ * same atomic step. Returns { count, ttlMs } or null when the backing
+ * store is unavailable (caller decides the fail policy).
  */
-export async function cacheIncrWindow(key: string, windowSec: number): Promise<number | null> {
+const INCR_WINDOW_LUA = [
+  "local n = redis.call('INCR', KEYS[1])",
+  "if n == 1 then redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[1])) end",
+  "local ttl = redis.call('PTTL', KEYS[1])",
+  "if ttl == -1 then redis.call('PEXPIRE', KEYS[1], tonumber(ARGV[1])) ttl = tonumber(ARGV[1]) end",
+  "return {n, ttl}",
+].join("\n");
+
+export async function cacheIncrWindowEx(
+  key: string,
+  windowSec: number,
+): Promise<{ count: number; ttlMs: number } | null> {
   if (cacheDriver() === "redis") {
-    const n = await redisCommand(["INCR", key]);
-    if (n == null) return null;
-    if (Number(n) === 1) await redisCommand(["EXPIRE", key, windowSec]);
-    return Number(n);
+    const r = await redisCommand(["EVAL", INCR_WINDOW_LUA, "1", key, String(windowSec * 1000)]);
+    if (!Array.isArray(r) || r.length < 2) return null;
+    const count = Number(r[0]);
+    const ttlMs = Number(r[1]);
+    if (!Number.isFinite(count) || !Number.isFinite(ttlMs)) return null;
+    return { count, ttlMs };
   }
   const e = mem.get(key);
   const now = Date.now();
   if (!e || (e.expiresAt !== null && e.expiresAt < now)) {
-    mem.set(key, { value: "1", expiresAt: now + windowSec * 1000 });
-    return 1;
+    const expiresAt = now + windowSec * 1000;
+    mem.set(key, { value: "1", expiresAt });
+    return { count: 1, ttlMs: windowSec * 1000 };
   }
   const next = Number(e.value) + 1;
   mem.set(key, { value: String(next), expiresAt: e.expiresAt });
-  return next;
+  return { count: next, ttlMs: e.expiresAt ? Math.max(0, e.expiresAt - now) : windowSec * 1000 };
+}
+
+/**
+ * Fixed-window counter. Returns the hit count within the window, or null when
+ * the backing store is unavailable (caller decides the fail policy).
+ */
+export async function cacheIncrWindow(key: string, windowSec: number): Promise<number | null> {
+  const r = await cacheIncrWindowEx(key, windowSec);
+  return r ? r.count : null;
 }
 
 export async function setAdd(setKey: string, member: string): Promise<boolean> {

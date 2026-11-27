@@ -87,7 +87,7 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
         if (declaredLength > MAX_BODY_BYTES) return jsonError("Request is too large", 413, id);
 
         try {
-          const ip = clientIp(request);
+          const ip = await clientIp(request);
           const rl = await rateLimit({
             bucket: "marketing.lead",
             key: ip,
@@ -98,7 +98,7 @@ export const Route = createFileRoute("/api/public/marketing/lead")({
           });
           if (!rl.ok) {
             logLead("warn", "rate_limited", { requestId: id });
-            return tooManyRequests(headers({ "X-Request-ID": id }));
+            return tooManyRequests(headers({ "X-Request-ID": id }), rl.retryAfterSec);
           }
 
           const raw = await request.text();

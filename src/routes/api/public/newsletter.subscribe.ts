@@ -31,13 +31,27 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
           
           const rl = await rateLimit({
             bucket: "newsletter.subscribe",
-            key: clientIp(request),
+            key: await clientIp(request),
             limit: 8,
             windowSec: 60,
             tier: "ANONYMOUS",
             tenantId: data.companyId,
           });
-          if (!rl.ok) return tooManyRequests(CORS);
+          if (!rl.ok) return tooManyRequests(CORS, rl.retryAfterSec);
+
+          // Per-email layer (hardening round, 2026-11-27): one address
+          // cannot be list-bombed from rotating IPs — 3 subscribes per
+          // email+tenant per hour.
+          const emailRl = await rateLimit({
+            bucket: "newsletter.subscribe.email",
+            key: `${data.companyId}|${data.email}`,
+            limit: 3,
+            windowSec: 3600,
+            tier: "ANONYMOUS",
+            tenantId: data.companyId,
+            failureMode: "closed",
+          });
+          if (!emailRl.ok) return tooManyRequests(CORS, emailRl.retryAfterSec);
 
           const sb = createPublicClient();
           const { error } = await sb.from("newsletter_subscribers").insert({
