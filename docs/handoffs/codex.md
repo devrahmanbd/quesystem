@@ -27,3 +27,5 @@ Starting implementation: `3aeec7e40685c7808fb74c753b22b501de2dd231`. Common base
 ## Remaining browser acceptance
 
 Owner Home settled to a quiet agenda at desktop and 390px. A separate populated-date scan timed out at sign-in. The offline check paused the query and did not prove the unavailable state. The owner Calendar agenda was reachable at 1440px and 1280px. Staff sign-in and the complete lifecycle, customer and offer-token workflows remain unverified.
+
+Follow-up on UI build `53556bd1`: aborting the preview server-function request during date navigation rendered one agenda-unavailable message and a retry button at 390×844. The browser also verified the Calendar agenda's final action was above the fixed dock at 390×844. Both screenshots are in `docs/evidence/codex-phase1/`.
