@@ -455,3 +455,150 @@ export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
       updated_at: string;
     };
   });
+
+// ─── Operator-scoped reschedule offered slots ────────────────────────
+//
+// The picker contract Codex's operator-reschedule component asked for
+// (handoff follow-up, 2026-11-27): offered slots for a reschedule,
+// derived from the BOOKING, never from client-supplied company /
+// service / staff / party-size values. Input is exactly
+// { bookingId, date } — the schema is strict, so a client that tries
+// to pass its own companyId/serviceId/staffId is rejected outright
+// instead of silently overriding the derivation.
+//
+// Semantics are identical to the final mutation
+// (reschedule_booking_for_operator): the offered set is
+// availability_slots_authoritative_excluding computed for the booking's primary
+// staff member with the booking itself excluded (owner decision
+// 2026-11-28, "Let the booking ignore itself", migration
+// 20261128090000) — the same exclusion-aware evaluator the reschedule
+// RPCs re-validate against under lock. The endpoint is advisory: the
+// mutation remains the concurrency authority and additionally
+// re-checks the arithmetic evaluator over ALL assigned staff, so a
+// multi-staff booking can still be refused at mutation time (e.g. a
+// non-primary assignee's time off) even when its instant is listed
+// here. There is deliberately NO fallback to the public
+// getAvailableSlots path: cases the contract cannot express return an
+// explicit unsupported result instead.
+
+export const rescheduleOfferedSlotsInputSchema = z
+  .object({
+    bookingId: z.string().uuid(),
+    date: CompanyLocalDateSchema, // YYYY-MM-DD (company-local day)
+  })
+  .strict();
+
+export type RescheduleSlotsUnsupportedReason =
+  | "booking_not_reschedulable"
+  | "event_booking"
+  | "no_primary_staff";
+
+export type RescheduleOfferedSlotsResult =
+  | { supported: true; slots: string[] }
+  | { supported: false; reason: RescheduleSlotsUnsupportedReason };
+
+/**
+ * Core of getRescheduleOfferedSlots, exported so the derivation,
+ * permission matrix and payload shape are unit-testable with a fake
+ * client (the pattern used by resolveBookingNameScope above).
+ *
+ * Authorization mirrors the operator reschedule RPC exactly:
+ * (super_admin OR is_company_member) AND has_permission
+ * 'bookings.edit' in the BOOKING's company — the caller's own default
+ * company is never consulted, so a delegated operator who belongs to
+ * several companies is judged against the booking's tenant. Checks run
+ * before any shape disclosure: an unauthorized caller learns nothing
+ * about the booking beyond not-found/forbidden.
+ */
+export async function resolveRescheduleOfferedSlots(
+  supabase: any,
+  userId: string,
+  input: { bookingId: string; date: string },
+): Promise<RescheduleOfferedSlotsResult> {
+  // Internal-only projection: scheduling fields, never customer
+  // columns. Read through the caller's RLS-scoped client, so a
+  // booking the caller cannot see does not exist for them.
+  const { data: booking, error: bookingError } = await supabase
+    .from("bookings")
+    .select("id, company_id, service_id, staff_id, assigned_staff_ids, party_size, status")
+    .eq("id", input.bookingId)
+    .maybeSingle();
+  if (bookingError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+  if (!booking) throw new Error("BOOKING_NOT_FOUND");
+
+  const { data: isSuperAdmin, error: roleError } = await supabase.rpc("has_role", {
+    _user_id: userId,
+    _role: "super_admin",
+  });
+  if (roleError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+  if (isSuperAdmin !== true) {
+    const { data: member, error: memberError } = await supabase.rpc("is_company_member", {
+      _company: booking.company_id,
+      _user: userId,
+    });
+    if (memberError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+    if (member !== true) throw new Error("BOOKING_SLOTS_FORBIDDEN");
+  }
+  const { data: permitted, error: permissionError } = await supabase.rpc("has_permission", {
+    _user_id: userId,
+    _permission: "bookings.edit",
+    _company_id: booking.company_id,
+  });
+  if (permissionError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+  if (permitted !== true) throw new Error("BOOKING_SLOTS_FORBIDDEN");
+
+  // Shape gates — only reached by callers authorized for this tenant.
+  // The operator mutation accepts pending/confirmed only; anything
+  // else has no reschedule picker.
+  if (booking.status !== "pending" && booking.status !== "confirmed") {
+    return { supported: false, reason: "booking_not_reschedulable" };
+  }
+  const { data: service, error: serviceError } = await supabase
+    .from("services")
+    .select("id, is_event")
+    .eq("id", booking.service_id)
+    .maybeSingle();
+  if (serviceError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+  if (service?.is_event) {
+    return { supported: false, reason: "event_booking" };
+  }
+  // The offered set is per primary staff member — the same basis the
+  // mutation's offered-set check uses. A booking with no primary staff
+  // member has no offered set to serve; say so explicitly rather than
+  // guessing a staff member.
+  if (!booking.staff_id) {
+    return { supported: false, reason: "no_primary_staff" };
+  }
+
+  const { data: rows, error: slotsError } = await supabase.rpc(
+    "availability_slots_authoritative_excluding",
+    {
+      _company_id: booking.company_id,
+      _service_id: booking.service_id,
+      _staff_id: booking.staff_id,
+      _local_date: input.date,
+      _party_size: booking.party_size ?? 1,
+      _exclude_booking_id: booking.id,
+    },
+  );
+  if (slotsError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+  const list = (rows ?? []) as { start_at: string }[];
+  // Offered timestamps only — no staff, service, customer or booking
+  // fields ever leave this function.
+  return { supported: true, slots: list.map((row) => row.start_at) };
+}
+
+/**
+ * Offered slots for rescheduling one booking (operator picker).
+ * Authenticated; see resolveRescheduleOfferedSlots for the contract.
+ * Errors: BOOKING_NOT_FOUND (missing or not visible to the caller),
+ * BOOKING_SLOTS_FORBIDDEN (not a member of the booking's company, or
+ * no bookings.edit there), BOOKING_SLOTS_UNAVAILABLE (a check or the
+ * evaluator failed — fail closed, never a guessed slot).
+ */
+export const getRescheduleOfferedSlots = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => rescheduleOfferedSlotsInputSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    return resolveRescheduleOfferedSlots(context.supabase, context.userId, data);
+  });
