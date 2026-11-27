@@ -1,6 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -28,6 +28,16 @@ import {
   weekTitle,
   type CalendarBookingLike,
 } from "@/lib/workspace-calendar";
+
+const views = [
+  ["month", "Month", "month"],
+  ["week", "Week", "week"],
+  ["three", "3 days", "three days"],
+  ["day", "Day", "day"],
+  ["timeline", "Team Timeline", "day"],
+  ["agenda", "Agenda", "day"],
+] as const;
+type CalendarView = (typeof views)[number][0];
 
 function statusTone(status: string): string {
   if (status === "pending") return "ws-cal-chip--warning";
@@ -80,20 +90,24 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   );
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selectedKey, setSelectedKey] = useState<string>(() => dayKeyOf(today));
-  const [view, setView] = useState<"month" | "week" | "day">("month");
+  const [view, setView] = useState<CalendarView>("month");
 
+  const [threeStart, setThreeStart] = useState(selectedKey);
   const [detail, setDetail] = useState<CalendarBookingLike | null>(null);
   const weeks = useMemo(
     () => buildMonthGrid(cursor.year, cursor.month, today),
     [cursor.year, cursor.month, today],
   );
   const weekKeys = useMemo(() => weekKeysOf(selectedKey), [selectedKey]);
+  const threeKeys = [threeStart, addDays(threeStart, 1), addDays(threeStart, 2)];
   const visibleKeys =
     view === "month"
       ? weeks.flatMap((week) => week.map((cell) => cell.key))
       : view === "week"
         ? weekKeys
-        : [selectedKey];
+        : view === "three"
+          ? threeKeys
+          : [selectedKey];
   const from = visibleKeys[0]!;
   const to = visibleKeys[visibleKeys.length - 1]!;
 
@@ -122,12 +136,13 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   const isCurrentMonth = cursor.year === today.getFullYear() && cursor.month === today.getMonth();
   const todayKey = dayKeyOf(today);
   const dayLanes = useMemo(() => staffLanes(selectedRows), [selectedRows]);
+  const period = views.find(([key]) => key === view)![2];
   const isCurrentPeriod =
     view === "month"
       ? isCurrentMonth
       : view === "week"
         ? weekKeys.includes(todayKey)
-        : selectedKey === todayKey;
+        : visibleKeys.includes(todayKey);
 
   function shiftDay(delta: number) {
     const next = addDays(selectedKey, delta);
@@ -137,6 +152,12 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   }
 
   function shiftPeriod(delta: number) {
+    if (view === "three") {
+      const next = addDays(threeStart, delta * 3);
+      setThreeStart(next);
+      setSelectedKey(next);
+      return;
+    }
     if (view !== "month") {
       shiftDay(delta * (view === "week" ? 7 : 1));
       return;
@@ -149,6 +170,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   function goToday() {
     setCursor({ year: today.getFullYear(), month: today.getMonth() });
     setSelectedKey(todayKey);
+    setThreeStart(todayKey);
   }
 
   return (
@@ -157,13 +179,13 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
         <h2 className="ws-cal__month">
           {view === "month"
             ? monthTitle(cursor.year, cursor.month)
-            : view === "week"
-              ? weekTitle(weekKeys)
+            : view === "week" || view === "three"
+              ? weekTitle(visibleKeys)
               : dayTitle(selectedKey)}
         </h2>
         <div className="ws-cal__toolbar-actions">
           <div className="ws-cal__view-switcher" role="group" aria-label="Calendar view">
-            {(["month", "week", "day"] as const).map((v) => (
+            {views.map(([v, label]) => (
               <button
                 key={v}
                 type="button"
@@ -174,31 +196,20 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                     const date = new Date(`${selectedKey}T12:00:00`);
                     setCursor({ year: date.getFullYear(), month: date.getMonth() });
                   }
+                  if (v === "three" && view !== "three") setThreeStart(selectedKey);
                   setView(v);
                 }}
               >
-                {v === "month" ? "Month" : v === "week" ? "Week" : "Day"}
+                {label}
               </button>
             ))}
           </div>
-          <div
-            className="ws-cal__nav"
-            role="group"
-            aria-label={
-              view === "month" ? "Change month" : view === "week" ? "Change week" : "Change day"
-            }
-          >
+          <div className="ws-cal__nav" role="group" aria-label={`Change ${period}`}>
             <button
               type="button"
               className="ws-cal__nav-button"
               onClick={() => shiftPeriod(-1)}
-              aria-label={
-                view === "month"
-                  ? "Previous month"
-                  : view === "week"
-                    ? "Previous week"
-                    : "Previous day"
-              }
+              aria-label={`Previous ${period}`}
             >
               <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -214,9 +225,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
               type="button"
               className="ws-cal__nav-button"
               onClick={() => shiftPeriod(1)}
-              aria-label={
-                view === "month" ? "Next month" : view === "week" ? "Next week" : "Next day"
-              }
+              aria-label={`Next ${period}`}
             >
               <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
             </button>
@@ -309,9 +318,12 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
             </div>
           )}
 
-          {view === "week" && (
-            <div className="ws-cal__week-grid" aria-label={weekTitle(weekKeys)}>
-              {weekKeys.map((key) => {
+          {(view === "week" || view === "three") && (
+            <div
+              className={`ws-cal__week-grid ${view === "three" ? "ws-cal__week-grid--three" : ""}`}
+              aria-label={weekTitle(visibleKeys)}
+            >
+              {visibleKeys.map((key) => {
                 const dayRows = byDay.get(key) ?? [];
                 const selected = key === selectedKey;
                 const d = new Date(`${key}T12:00:00`);
@@ -416,7 +428,15 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
             </div>
           )}
 
-          {view !== "day" && (
+          {view === "timeline" && (
+            <TeamBookingTimeline
+              lanes={dayLanes}
+              timezone={rangeTimezone}
+              incomplete={selectedIncomplete}
+              onSelect={setDetail}
+            />
+          )}
+          {view !== "day" && view !== "timeline" && (
             <div className="ws-cal__agenda" aria-labelledby="ws-cal-agenda-title">
               <div className="ws-cal__agenda-head">
                 <CalendarDays size={18} strokeWidth={1.9} aria-hidden="true" />
@@ -509,6 +529,89 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
           )}
         </SheetContent>
       </Sheet>
+    </section>
+  );
+}
+
+function TeamBookingTimeline({
+  lanes,
+  timezone,
+  incomplete,
+  onSelect,
+}: {
+  lanes: ReturnType<typeof staffLanes<CalendarBookingLike>>;
+  timezone: string | null;
+  incomplete: boolean;
+  onSelect: (booking: CalendarBookingLike) => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = scrollRef.current;
+    if (!viewport) return;
+    const first = viewport.querySelector<HTMLElement>(".ws-cal__timeline-booking");
+    viewport.scrollLeft = first ? Math.max(0, first.offsetLeft - 80) : 0;
+  }, [lanes]);
+  return (
+    <section aria-label="Team booking timeline" className="space-y-3">
+      <p className="ws-cal__note">
+        Company-local time · Booking activity only. Gaps do not indicate availability.
+      </p>
+      {incomplete && (
+        <p className="ws-cal__note" role="status">
+          This day is incomplete.
+        </p>
+      )}
+      {!lanes.length ? (
+        <p className="ws-cal__empty">
+          {incomplete ? "No bookings were loaded for this day." : "No bookings on this day."}
+        </p>
+      ) : (
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Scrollable 24-hour booking timeline"
+          className="ws-cal__timeline-scroll"
+          ref={scrollRef}
+        >
+          <div className="ws-cal__timeline">
+            <div className="ws-cal__timeline-hours" aria-hidden="true">
+              {Array.from({ length: 12 }, (_, index) => (
+                <span key={index}>{String(index * 2).padStart(2, "0")}:00</span>
+              ))}
+            </div>
+            {lanes.map((lane) => (
+              <section key={lane.staffName} className="ws-cal__timeline-lane">
+                <h3>{lane.staffName}</h3>
+                {lane.rows.map((row) => {
+                  const time = formatBookingTime(row.scheduled_at, timezone);
+                  const [hours, minutes] = time.split(":").map(Number);
+                  const start = hours * 60 + minutes;
+                  const duration = row.service?.duration_minutes ?? 0;
+                  const visibleDuration = Math.max(0, Math.min(duration, 1440 - start));
+                  return (
+                    <div className="ws-cal__timeline-track" key={row.id}>
+                      <button
+                        type="button"
+                        className={`ws-cal-chip ws-cal__timeline-booking ${statusTone(row.status)}`}
+                        style={{
+                          insetInlineStart: `${start / 14.4}%`,
+                          inlineSize: `${visibleDuration / 14.4}%`,
+                          translate: start >= 1380 ? "-50% 0" : undefined,
+                        }}
+                        aria-label={`${time}, ${row.service?.name || "Booking"}, ${statusLabel(row.status)}`}
+                        title={`${time} · ${row.service?.name || "Booking"} · ${statusLabel(row.status)}`}
+                        onClick={() => onSelect(row)}
+                      >
+                        {time}
+                      </button>
+                    </div>
+                  );
+                })}
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
