@@ -18,7 +18,10 @@ import { test, expect, type BrowserContext } from "@playwright/test";
 import { signIn } from "./fixtures/auth";
 
 const PERSONAS = {
-  superAdmin: { email: "super@test.lovable.dev", file: "tests/.artifacts/super.json" },
+  // admin@test.local holds the actual super_admin role row (whitelisted by
+  // the guard_super_admin_assignment trigger); super@test.lovable.dev can
+  // never hold it — see fixtures/tenants.ts (Phase 01 continuation).
+  superAdmin: { email: "admin@test.local", file: "tests/.artifacts/super.json" },
   owner: { email: "owner-a@test.lovable.dev", file: "tests/.artifacts/owner.json" },
   staff: { email: "staff-a@test.lovable.dev", file: "tests/.artifacts/staff.json" },
   customer: { email: "customer-a@test.lovable.dev", file: "tests/.artifacts/customer.json" },
@@ -70,14 +73,25 @@ async function expectBlocked(ctx: BrowserContext, route: string, allowedRedirect
   // "no access" placeholder rather than the protected page itself.
   const redirected = allowedRedirects.some((rx) => rx.test(final));
   if (!redirected) {
+    // Poll for the denial copy instead of reading the body once: the
+    // workspace shell renders before the access decision lands, so a
+    // single immediate read races the denial state (Phase 01 hygiene —
+    // several blocked-from failures were this race, not real exposures).
+    const denial =
+      /unauthor|forbidden|sign in|log in|not allowed|access|claim your profile|welcome to que|onboarding|not linked to a team/i;
+    await page
+      .waitForFunction(
+        (src) => new RegExp(src, "i").test(document.body?.innerText ?? ""),
+        denial.source,
+        { timeout: 10_000 },
+      )
+      .catch(() => {});
     const text =
       (await page
         .locator("body")
         .innerText()
         .catch(() => "")) ?? "";
-    expect(text, `blocked surface ${route} should not expose protected UI`).toMatch(
-      /unauthor|forbidden|sign in|log in|not allowed|access|claim your profile|welcome to que|onboarding|not linked to a team/i,
-    );
+    expect(text, `blocked surface ${route} should not expose protected UI`).toMatch(denial);
   }
   await page.close();
 }

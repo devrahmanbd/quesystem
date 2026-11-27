@@ -66,12 +66,31 @@ test.describe("Cross-tenant booking isolation", () => {
     if (await noProvider.count()) {
       test.skip(true, "tenant B has no booking-accepting provider in seed data");
     }
+    // The wizard requires an explicit provider pick before slots exist
+    // (pickService advances to the "staff" step; the slot query is gated
+    // on a chosen staffId). The original walk never clicked a staff card —
+    // it had only ever run against seed data with no provider, where it
+    // skipped above. Staff cards are the step's full-width card buttons.
+    const firstStaff = bookerPage.locator("button.rounded-xl").first();
+    await firstStaff.waitFor({ state: "visible", timeout: 10_000 });
+    await firstStaff.click();
     const firstSlot = bookerPage.locator('[data-testid*="slot"], button:has-text(":")').first();
     await firstSlot.waitFor({ state: "visible", timeout: 10_000 });
     await firstSlot.click();
-    const nameInput = bookerPage
-      .locator('input[name="name"], input[placeholder*="name" i]')
+    // Selecting a slot does not advance the wizard — the slot step's
+    // Continue button (disabled until a slot is chosen) moves to details.
+    // The name match must be exact: the calendar's "Next month" button
+    // also matches /next/i, and clicking it just advances the calendar
+    // (measured live — the walk stayed on the time step in December).
+    const continueBtn = bookerPage
+      .getByRole("button", { name: /^continue$/i })
       .first();
+    await continueBtn.waitFor({ state: "visible", timeout: 10_000 });
+    await continueBtn.click();
+    // The details form's name field is label-driven (<Label htmlFor="name">
+    // Full name</Label>, Input id="name") — it has no name attribute and no
+    // placeholder, so attribute/placeholder locators can never match it.
+    const nameInput = bookerPage.getByLabel(/full name/i).first();
     await nameInput.waitFor({ state: "visible", timeout: 10_000 });
     await nameInput.fill(bookerLabel);
     const noteInput = bookerPage.locator('textarea, input[name="notes"]').first();

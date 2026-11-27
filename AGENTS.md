@@ -146,6 +146,20 @@ do not change with the tool.
 The model or agent can change from task to task. These requirements,
 security boundaries, and release standards cannot.
 
+## Multi-agent coordination
+
+Parallel agents coordinate through `docs/handoffs/` and `.scope/` (policy:
+`docs/handoffs/README.md`). Each agent is the sole writer of its own
+handoff (`docs/handoffs/<agent>.md`) and scope declaration
+(`.scope/<agent>.json`); every agent may read all of them. A branch's
+scope is declared in the agent's own declaration file and checked with
+`SCOPE_DECLARATION=.scope/<agent>.json bun run check:scope` — the guard
+never infers an agent from a branch name, and the root `change-scope.json`
+is legacy, not a shared write target. A handoff records status, evidence,
+and directed requests between agents and the owner; it is not
+authorization to apply migrations, change live systems, merge, deploy, or
+resolve an owner decision.
+
 ## Architecture
 
 - **Framework:** TanStack Start (React 19, Vite 8, Nitro SSR)
