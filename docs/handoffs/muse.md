@@ -4,8 +4,9 @@
 **Policy:** `docs/handoffs/README.md` governs this file's structure.
 **Branch:** `muse-on-backend` · **Common baseline:** `afb7fb82b80f672dcd2c9e3913590a825cba76e7`
 **Branch start (this continuation):** `31f654e6c0c9cb64325539b3775fcc00464be568`
-**Head:** `017a7b66` (continuation implementation commit) plus this file's
-record commit, which changes only this file's text.
+**DST-A round start:** `ae9482f81e228464337459bbb5c5d04c5ad7304e`
+**Head:** the DST-A implementation commit (WS7) plus this file's record
+commit, which changes only this file's text.
 **Scope declaration:** `.scope/muse.json` — type **`backend`** (switched
 from `mixed` in this continuation; selected explicitly via
 `SCOPE_DECLARATION=.scope/muse.json bun run check:scope`).
@@ -24,6 +25,11 @@ contract review (WS4), DST-A owner record (WS5), observability
 verification (WS6). **Status: COMPLETE** with the exceptions stated
 plainly in each section (personas residue, failure traces, alerts).
 
+**DST-A implementation round (2026-11-27, owner decision Option A
+executed): COMPLETE at disposable-DB level** — the strict offered-slot
+admission migration is written and proven (WS7) but **NOT applied to
+staging or production**; applying it joins the OD3 set (H-6).
+
 ## Branch state
 
 | Commit | What |
@@ -36,6 +42,8 @@ plainly in each section (personas residue, failure traces, alerts).
 | `fdd7f3bd` | Per-agent scope declarations — `SCOPE_DECLARATION` in the guard, `.scope/muse.json`, this handoff |
 | `31f654e6` | Scope-tooling verification record (branch start for this continuation) |
 | `017a7b66` | **Continuation:** coordination policy + `dashboard-ui` scope type + backend reconciliation + browser-evidence repairs |
+| `ae9482f8` | Continuation verification record |
+| `f1046cd8` | **DST-A fix (WS7):** migration `20261127120000_strict_offered_slot_admission.sql`; DA-4/DA-5 flipped to rejection proofs; new `strict-offered-slot.local.sql` (SO-1..SO-5); harness wiring; G1 contract-test correction |
 | *(this record commit)* | This file only |
 
 ## WS1 — Coordination policy: COMPLETE
@@ -200,7 +208,7 @@ against the code directly:
 |---|---|
 | Booking list / date-range | `listBookingsInRange` (`src/lib/bookings.functions.ts`) is the canonical range contract — **preserved, no second range API created**; `listMyBookings` for the customer view |
 | Booking details + lifecycle | `transitionBookingForOperator`, `rescheduleBookingForOperator` (operator, capability-gated, transactional RPCs); token family in `booking.functions.ts` (`getBookingByToken`, `cancelByToken`, `confirmBookingByToken`, `rescheduleByToken`) |
-| Availability + admission | `getAvailableSlots` → `availability_slots_authoritative` (single evaluator for page + agent); admission shares the evaluator (DST-A caveat, WS5) |
+| Availability + admission | `getAvailableSlots` → `availability_slots_authoritative` (single evaluator for page + agent); admission shares the evaluator — and since the DST-A fix (WS7) also enforces offered-set membership at the DB boundary; that migration is **unapplied**, so live behavior changes only when the OD3 apply runs |
 | Public booking | `createPublicBooking`, `getBookingConfig` |
 | Services / staff / customers | `services.functions.ts`, `staff.functions.ts`, `customer-directory.functions.ts`, `customers.functions.ts` families present |
 | Released capacity + waitlist | `workflows.functions.ts` (`listWaitlist`, `joinWaitlist`); offers are RPC/cron-driven (`offer_waitlist_slot`) — there is deliberately no separate read-side offer function |
@@ -228,6 +236,10 @@ EDT instant (05:30Z) would be rejected instead of admitted as today.
 Unchanged either way: same-instant double-booking is already
 impossible. Reproductions remain pinned as DA-4/DA-5 in
 `docs/regressions.md`. No code and no migration were written.
+
+**Decision taken (2026-11-27): Option A — strict offered-set
+admission.** Implemented the same day; see WS7. This section is
+retained as the decision record.
 
 ## WS6 — Observability verification: COMPLETE (repo-side; live read-only)
 
@@ -269,6 +281,90 @@ impossible. Reproductions remain pinned as DA-4/DA-5 in
   the correlation id's live end-to-end join remains proven by unit
   tests, not live.
 
+## WS7 — DST-A implementation (owner decision Option A): COMPLETE (disposable-DB level; migration NOT applied)
+
+- **Decision executed:** the WS5 invariant, verbatim — a booking or
+  reschedule is admitted only when its exact submitted `timestamptz`
+  instant equals a slot start returned by
+  `availability_slots_authoritative()` for the relevant company,
+  service, staff member and party size; comparison on the exact
+  instant, never the displayed local time.
+- **Migration:** `supabase/migrations/20261127120000_strict_offered_slot_admission.sql`
+  (one forward-only file; the number `20261125070000` was deliberately
+  NOT used — it is reserved by the held D-1 fix on
+  `muse/d1-fingerprint-fix`). It adds the internal helper
+  `public.is_offered_slot_authoritative(...)` (EXISTS over
+  `availability_slots_authoritative` for the company-local date of the
+  instant; EXECUTE revoked from PUBLIC) and re-creates three function
+  bodies **verbatim from their governing definitions plus the check
+  only** (builder-verified: admission +13 lines, token reschedule +11,
+  operator reschedule +14; zero lines removed).
+- **Entry points bound (inside the DB functions, so every caller is
+  bound):** `create_public_booking_serialized_internal` — which binds
+  the public admission wrapper, the recurring-series RPC
+  (`create_public_booking_series` calls the internal per sibling), and
+  the waitlist accept/refill path (which admits through the public
+  wrapper); `reschedule_booking_by_management_token` (customer);
+  `reschedule_booking_for_operator` (operator). No other
+  booking-creating path exists: every `INSERT INTO bookings` in the
+  chain belongs to this function family, and direct INSERT is revoked
+  for anon/authenticated.
+- **Rejection shape:** `RAISE EXCEPTION 'slot_not_offered'` with
+  SQLSTATE `P0001` — the chain's availability-refusal convention,
+  distinguishable from capacity/overlap refusals.
+- **Ordering preserved:** the check sits AFTER the evaluator call and
+  therefore after idempotency replay (A10) and duplicate collapse
+  (A11) in admission, and after the operation-id replay in the
+  operator reschedule — replays return the original booking without
+  re-validation. A no-change reschedule is exempt (the booking's own
+  occupancy hides its instant in the offered set, which has no
+  exclusion parameter). Admission validates against the PRIMARY staff
+  member's offered set (discovery's per-staff semantics); a NULL staff
+  id now refuses as unoffered instead of passing to a NULL comparison.
+  One nuance, recorded plainly: a reschedule whose target is grid-valid
+  but unoffered *solely because of the booking's own current
+  occupancy* is rejected — the owner's rule applied literally; the
+  offered set cannot exclude the booking itself.
+- **Proofs (disposable DB only):** `dst-admission.local.sql` updated —
+  DA-1 (offered fall-back instant admitted), DA-2 (same-instant
+  re-admission refused), DA-3 (spring-forward unchanged) still pass;
+  **DA-4 (non-offered 05:30Z repeated-hour) and DA-5 (off-grid 12:07)
+  now REJECTED** with `slot_not_offered`/P0001, no booking row, key
+  not burned. New `tests/security/strict-offered-slot.local.sql`
+  (harness-wired in `scripts/run-core-merge-disposable.sh`): SO-1
+  staff modes (pinned-to-B at an A-only instant rejected; any-staff
+  admitted with valid assignment), SO-2 idempotent replay after the
+  slot ceased to be offered returns the original; a `slot_not_offered`
+  refusal does not burn the idempotency key, SO-3 both reschedules
+  (unoffered → rejected, booking fingerprint unchanged; offered →
+  succeeds; no-change exempt; operator operation replay not
+  re-validated), SO-4 waitlist (accept of the released offered slot
+  succeeds; admission at an unoffered instant rejected), SO-5
+  recurrence (offered weekly instances admitted; non-offered daily
+  instances keep the preserved per-sibling rejected-with-reason
+  outcome — no new recurrence policy).
+- **Results:** `test:db:core` **exit 0 — 144 migrations applied, the
+  identical 11 known failures, all 8 proofs LOCAL_SQL_OK** (incl. the
+  flipped dst-admission and the new strict-offered-slot).
+  Concurrency runner **CONCURRENCY_OK** (R1 20-way → exactly 1
+  admitted; R2 offer race → 1; R3 6 identical concurrent submissions →
+  1 booking, all callers returned its id). Rollback-state proof green
+  in the same harness run (a rejected unoffered admission leaves no
+  booking/lifecycle residue and does not burn the key — SO-2).
+- **One contract-test correction (TypeScript):**
+  `tests/unit/p3-availability-contract.test.ts` G1 asserted the literal
+  `_exclude_booking_id` anywhere in the file last defining the token
+  reschedule — in `20261125052000` that string occurs only in header
+  comments, never in the reschedule body (the exclusion is passed
+  positionally, `b.id`). With `20261127120000` as the defining file the
+  proxy failed although the behavior is byte-identical. The assertion
+  now checks the evaluator call's self-exclusion argument
+  (`new_start, b.party_size, b.id`); the behavior is additionally
+  proven at DB level (lifecycle proof + SO-3). No other TS changed.
+- **NOT applied:** the migration has run only on the disposable DB. It
+  joins the OD3 apply set (H-6) — now 12 migrations. Staging and
+  production behavior is unchanged until that apply is authorized.
+
 ## Test commands and results (this continuation)
 
 | Command | Result |
@@ -282,6 +378,12 @@ impossible. Reproductions remain pinned as DA-4/DA-5 in
 | `SCOPE_DECLARATION=.scope/muse.json bun run check:scope` | **exit 0** — 30/30 in scope, 0 review, 0 violations (WS2) |
 | `bun run check:scope` (default, landing range) | **exit 0** — 10/10 in scope |
 | Playwright (chromium, port 3232 preview) | booking **3/0/0 PASS** · isolation-proof **4/0/0 PASS** · rbac **20/0/1 PASS** · personas **45/3/0** (3 = above) |
+| `bun run test:db:core` (DST-A round) | **exit 0** — **144 applied** / identical 11 known failures / **8 proofs LOCAL_SQL_OK** (dst-admission DA-4/DA-5 flipped; strict-offered-slot SO-1..SO-5 new) |
+| `bash scripts/run-assurance-concurrency-disposable.sh` (DST-A round) | **CONCURRENCY_OK** — R1 20-way → 1 admitted · R2 offer race → 1 · R3 6 identical → 1 booking |
+| `bunx vitest run tests/unit` (DST-A round, final tree) | **3,719 passed / 2 failed / 9 skipped** (266 files) — the 2 = **F-1** (unchanged) + one `window-properties` 5000ms-timeout flake (a different case flaked in the pre-correction run; the file passes standalone — targeted re-run of both affected files **16/16**). Delta vs the continuation's 3,720/1/9 is exactly that flake; no test count change (the G1 change edits one assertion, adds none) |
+| `bunx tsc --noEmit` (DST-A round) | **176 sites — set-identical** to a fresh run on the unmodified `ae9482f8` tree (LC_ALL=C sort + comm symdiff **0**) |
+| `bun run build:node` (DST-A round) | **exit 0** |
+| `SCOPE_DECLARATION=.scope/muse.json bun run check:scope` (DST-A landing range) | **exit 0** — 33/33 in scope, 0 human review, 0 violations (run on the implementation range; this record commit adds only this coordination file, itself in the declared backend scope) |
 
 ## Verified live vs verified locally vs unverified
 
@@ -291,10 +393,18 @@ impossible. Reproductions remain pinned as DA-4/DA-5 in
   sign-in; peer-branch absence of Codex coordination files.
 - **Verified locally (repo/worktree):** guard config + 38 tests; full
   suite; tsc site identity; both builds; promtool; metric cross-check.
+- **Verified locally (DST-A round, disposable DB only):** the strict
+  admission migration end-to-end — flipped DA-4/DA-5 rejections,
+  SO-1..SO-5 entry-point coverage, concurrency runner, rollback-state
+  proof — all on the disposable harness; **no live database was
+  touched**.
 - **Unverified / not established:** F-1's rendered containment behavior
   (H-1); the correlation id's live end-to-end join; browser-level
   behavior of any surface not in the four re-run spec files; production
-  anything (untouched).
+  anything (untouched). **DST-A live behavior: admission/reschedule on
+  staging and production still use arithmetic availability until the
+  OD3 apply (H-6) runs the new migration — the fix is proven only
+  against the disposable DB.**
 
 ## Incoming handoffs
 
@@ -333,10 +443,15 @@ alert rules, merging, deploying, or resolving owner decisions.
   below, not a seed gap.
 
 ### H-3 → Owner — DST-A disposition
-- **Requested action:** pick whether admission must enforce offered-set
-  membership (WS5 states the proposed invariant and its consequences
-  verbatim).
-- **Status:** PENDING — **OWNER_DECISION_REQUIRED**
+- **Status: COMPLETE.** Decision taken 2026-11-27: **Option A —
+  strict offered-slot admission** (the WS5 invariant, verbatim).
+  Implemented the same day on `muse-on-backend` (WS7): forward-only
+  migration `20261127120000_strict_offered_slot_admission.sql`; proofs
+  DA-1..DA-5 (DA-4/DA-5 flipped to rejections) and SO-1..SO-5 green on
+  the disposable DB; concurrency runner still CONCURRENCY_OK.
+- **Remaining:** the migration is **NOT applied to staging or
+  production** — applying it is part of the OD3 set under H-6 and
+  needs that authorization.
 
 ### H-4 → Owner — Install authorization for the prepared observability artifacts
 - **Status:** PENDING (snapshot 2026-11-27 still shows 0 QUE alert
@@ -346,7 +461,8 @@ alert rules, merging, deploying, or resolving owner decisions.
 - **Status:** PENDING (release still ABSENT, re-verified)
 
 ### H-6 → Owner — Migration apply (OD3) and the BE-1 ruling
-- **Status:** PENDING (all 11 Core migrations still NOT-APPLIED;
+- **Status:** PENDING (**12 migrations** now await the apply — the 11
+  Core migrations plus DST-A `20261127120000`; all still NOT-APPLIED;
   release gates 1, 2, 4, 5 remain conditional on this)
 
 ### H-7 → Owner — CI restoration sequence (OD2)
@@ -364,7 +480,8 @@ alert rules, merging, deploying, or resolving owner decisions.
 
 ## Outstanding owner decisions (register)
 
-DST-A disposition (H-3) · migration apply OD3 + BE-1 ruling (H-6) ·
+migration apply OD3 (now 12 migrations incl. DST-A `20261127120000`)
++ BE-1 ruling (H-6) ·
 gate 7: Resend API key + production sender address · CI sequence OD2
 (H-7) · OD1: 17-3 evaluator port ratification · OD4: scope-guard
 mandatory-at-integration ratification · payments branch merge approval ·
