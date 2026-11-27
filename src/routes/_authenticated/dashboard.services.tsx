@@ -496,6 +496,7 @@ function ServiceForm({
           </ul>
         </div>
       )}
+      <h3 className="font-semibold sm:col-span-2">Service identity</h3>
       <label className="sm:col-span-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Name</span>
         <input
@@ -514,6 +515,7 @@ function ServiceForm({
           onChange={(e) => onChange({ ...value, description: e.target.value })}
         />
       </label>
+      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">Price and duration</h3>
       <label>
         <span className="text-xs uppercase tracking-widest text-muted-foreground">
           Duration (min)
@@ -541,6 +543,7 @@ function ServiceForm({
           onChange={(e) => onChange({ ...value, price_cents: Number(e.target.value) })}
         />
       </label>
+      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">Visibility and order</h3>
       <label>
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Sort</span>
         <input
