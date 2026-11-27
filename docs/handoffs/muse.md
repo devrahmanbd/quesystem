@@ -24,7 +24,8 @@
 | `b76874fe` | Assurance A — disposable-DB assurance proofs (DST, rollback-state, true concurrency) |
 | `8bba59ed` | Browser verification — TM-1/TM-2/TM-3, sign-in fixture, failure traces |
 | `22294500` | Observability — server-error correlation context, redaction, prepared alert rules + dashboard |
-| *(this commit)* | Per-agent scope declarations — `SCOPE_DECLARATION` support in the scope guard + tests, `.scope/muse.json`, this handoff |
+| `fdd7f3bd` | Per-agent scope declarations — `SCOPE_DECLARATION` support in the scope guard + tests, `.scope/muse.json`, this handoff |
+| *(the follow-up commit)* | This handoff's verification record (§Verification) — a commit cannot contain its own SHA, so the tooling commit's SHA and results are recorded by the commit after it; that commit changes only this file's text |
 
 ## Phase 01 results (summary; detail in the evidence below)
 
@@ -276,9 +277,49 @@ migration apply; gate 7 blocked on the Resend inputs.
 
 ## Verification — per-agent scope tooling (this change)
 
-Commands and exact results for the guard enhancement, the new tests and
-the `SCOPE_DECLARATION=.scope/muse.json bun run check:scope` run are
-recorded in the follow-up commit to this file; the SHA of the tooling
-commit is recorded there too, because a commit cannot contain its own
-SHA. The update commit changes only this section's text — not the set of
-paths the guard evaluates.
+Tooling commit: **`fdd7f3bd6ef2e7a79b6d6a9797998274b81d6471`**. This
+record is written by the follow-up commit (a commit cannot contain its
+own SHA); that commit changes only this file's text, not the set of
+paths the guard evaluates, so the guard verdict below stands for the
+landed tree.
+
+- **Guard unit tests** — `bunx vitest run tests/unit/scope-guard.test.ts`:
+  **26 passed** (13 pre-existing + 13 new). The new tests cover:
+  declaration selection via `SCOPE_DECLARATION`; missing / malformed /
+  invalid selections failing closed; traversal and symlink escapes
+  rejected; fallback compatibility (unset → root `change-scope.json`);
+  `SCOPE_BASE` precedence over the selected declaration's base; the
+  selected file treated as metadata; a peer scope file (`.scope/codex.json`,
+  `.scope/antigravity.json`) receiving **no** exemption.
+- **Full canonical suite** — `bunx vitest run tests/unit`:
+  **3,708 passed / 1 failed / 9 skipped** (266 files). The delta against
+  the Phase 01 final tree (3,695/1/9) is exactly the +13 new tests. The
+  1 failure is **F-1** (`dashboard-shell-containment-contract` ›
+  Locations table scroller), identical on the unmodified base tree.
+- **Typecheck** — `bunx tsc --noEmit`: exit 2 (the baseline is red);
+  **176 error sites / 44 files**, and the site set is **byte-identical**
+  to a fresh run on the unmodified `22294500` tree (LC_ALL=C sort +
+  comm: 0 added, 0 removed, no line-shift pairs).
+- **Selected-declaration guard run** — exactly
+  `SCOPE_DECLARATION=.scope/muse.json bun run check:scope`, run on the
+  tooling commit's tree: **exit 0** —
+  `declaration=.scope/muse.json type=mixed base=afb7fb82b80f672dcd2c9e3913590a825cba76e7 — 25 changed path(s): 25 in scope, 0 human review, 0 violation(s)`.
+  No human-review requirement and no violation were returned; no rule,
+  declaration or config was edited to obtain this result.
+- **CLI fail-closed smoke checks** (against the real CLI): a missing
+  explicit selection, a `../` traversal selection, and a malformed-JSON
+  selection each exit **1** with a clear error and no fallback; with
+  `SCOPE_DECLARATION` unset the guard uses the root `change-scope.json`
+  exactly as before (exit 0).
+- **Build:** `bun run build:node` was **not** run for this change — the
+  diff touches only `scripts/scope-guard/**`, `tests/unit/**`,
+  `.scope/muse.json` and this file, none of which enter the production
+  bundle (the guard module is imported only by its unit test); the suite
+  and typecheck above cover the changed code.
+- **Diff hygiene:** the tooling diff is exactly 5 paths
+  (`.scope/muse.json`, `docs/handoffs/muse.md`,
+  `scripts/scope-guard/check-scope.d.mts`,
+  `scripts/scope-guard/check-scope.mjs`,
+  `tests/unit/scope-guard.test.ts`) — no product UI, no dashboard code,
+  no CSS, no migrations, no root `change-scope.json` modification, no
+  `AGENTS.md`, and no Codex/Antigravity files created or edited.
