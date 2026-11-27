@@ -1088,6 +1088,11 @@ migration applied anywhere; PRs #26/#27 untouched and unmerged;
 
 ### WS10-D — Backend → Frontend Contract Matrix (Phase 01)
 
+> **WS11 status vocabulary (owner brief):** every row below carries
+> a `Status (WS11)` line using exactly one of IMPLEMENTED /
+> STAGING-VERIFIED / BLOCKED BY BACKEND / OWNER DECISION REQUIRED /
+> NOT STARTED, alongside the row's existing fields.
+
 **Basis.** Frontend column = Codex's tree at
 `origin/integration/que-home-reporting` `ebcc8284`, audited read-only
 this round (routes, components, his `docs/handoffs/codex.md`
@@ -1103,6 +1108,7 @@ Staging runs an older local build (`staging/workspace-skin`), so
 checks or this programme's staging runs actually observed it.
 
 #### 1. Owner Home / Decision Deck
+- **Status (WS11): IMPLEMENTED.**
 - Frontend: `dashboard.tsx` (Home tab) + `business-home.tsx`,
   `owner-workspace-runway.tsx`, `live-workline.tsx`.
 - Existing contract: `getOwnerDecisionDeck`, `getTodaySchedule`,
@@ -1128,6 +1134,7 @@ checks or this programme's staging runs actually observed it.
   contract says so; must not substitute zeros or estimates.
 
 #### 2. Staff Home / Flow View
+- **Status (WS11): STAGING-VERIFIED** (display-layer masking observed on staging; the D7 RLS tightening beneath it awaits the apply set).
 - Frontend: `dashboard.tsx` (staff variant) + `staff-flow-view.tsx`.
 - Existing contract: `getStaffFlowView`, `getStaffTodaySchedule`
   (staff-portal family). Code present.
@@ -1151,6 +1158,8 @@ checks or this programme's staging runs actually observed it.
   beyond what the flow contract returns.
 
 #### 3. Calendar — Day / Week / Month / three-day / Team Timeline / Agenda
+- **Status (WS11): IMPLEMENTED.**
+- View classification (owner brief; the document records verified behavior — no Calendar logic was changed for it): **Month — IMPLEMENTED; Week — IMPLEMENTED; Day — IMPLEMENTED; three-day — OWNER DECISION REQUIRED; Team Timeline ("Timeline") — OWNER DECISION REQUIRED; Agenda — OWNER DECISION REQUIRED.** The three marked views were deferred from initial Core by the owner's 2026-11-25 decision; they exist on Codex's branch and are covered by his Playwright regression (`tests/e2e/calendar-views.spec.ts`, all six views), but their inclusion in Core remains the owner's call.
 - Frontend (refreshed at `45566a5f`, WS11): `workspace-calendar.tsx`;
   **all six views implemented** — Month, Week, Day, three-day
   (stable consecutive range), standalone Agenda, and Team Timeline
@@ -1190,6 +1199,7 @@ checks or this programme's staging runs actually observed it.
   availability contract exists for it).
 
 #### 4. Booking list + detail
+- **Status (WS11): IMPLEMENTED.**
 - Frontend: `dashboard.bookings.tsx` (list; client-side filtering,
   search, status buckets, day grouping) + `booking-detail-drawer.tsx`
   (detail + actions), `live-workline.tsx`.
@@ -1226,6 +1236,7 @@ checks or this programme's staging runs actually observed it.
   the known exception to retire).
 
 #### 5. Booking creation (operator)
+- **Status (WS11): OWNER DECISION REQUIRED** (the OP-CREATE pick; no operator contract exists until it is taken).
 - Frontend: **absent.** The "New booking" actions are links to the
   public customer page `/u/$slug/book`; there is no operator create
   form anywhere in the dashboard.
@@ -1257,6 +1268,7 @@ checks or this programme's staging runs actually observed it.
   `createPublicBooking` without the owner's OP-CREATE pick.
 
 #### 6. Lifecycle transitions + cancellation
+- **Status (WS11): IMPLEMENTED.**
 - Frontend: `booking-detail-drawer.tsx` actions;
   `OPERATOR_TRANSITIONS` client mirror
   `{ pending: [confirmed], confirmed: [completed, no_show] }`.
@@ -1284,6 +1296,7 @@ checks or this programme's staging runs actually observed it.
   success).
 
 #### 7. Rescheduling (WS10-A/B; defects fixed WS11)
+- **Status (WS11): IMPLEMENTED** (contracts proven; dashboard wiring is Codex's — see WS11-6).
 - Frontend (at `45566a5f`): `operator-reschedule.tsx` in the booking
   drawer — still on the provisional path: reads the booking row
   **directly from the browser Supabase client**, calls the
@@ -1362,6 +1375,7 @@ checks or this programme's staging runs actually observed it.
   for the server contract.
 
 #### 8. Recovery queue + released capacity
+- **Status (WS11): OWNER DECISION REQUIRED** (the read side is implemented; the three mutation proposals below await owner + Codex agreement).
 - Frontend: `dashboard.recovery.tsx` + `recovery-queue.tsx` +
   `released-slots-panel.tsx` / `ReleasedSlotDrawer` — deliberately
   read-only ("Manual review only" notice in the UI).
@@ -1428,6 +1442,7 @@ Codex agreement; NOT implemented):**
   without provider evidence.
 
 #### 9. Waitlist
+- **Status (WS11): IMPLEMENTED** (delivery proof is a Phase 03 / gate-7 fact, recorded in the row — the UI stays disabled until integration merges and verifies, per WS11-6).
 - Frontend (at `45566a5f`): `booking-waitlist.tsx`, present as a
   disabled Bookings disclosure pending the projection fix; it reads
   exactly `id, customer_name, service_id, status,
@@ -1487,6 +1502,7 @@ Codex agreement; NOT implemented):**
   the component only against the six-field projection.
 
 #### 10. Customers + customer self-service
+- **Status (WS11): IMPLEMENTED.**
 - Frontend: `dashboard.customers.tsx` (workspace list, aggregated
   from bookings; row click → filtered bookings) + self-service
   `account.bookings.tsx` (customer's own bookings, read-only).
@@ -1517,6 +1533,7 @@ Codex agreement; NOT implemented):**
   a mutation contract is agreed.
 
 #### 11. Services
+- **Status (WS11): IMPLEMENTED.**
 - Frontend: `dashboard.services.tsx` (owner editor) + staff read in
   `dashboard.staff.tsx`.
 - Existing contract: `listMyServices`, `upsertMyService`,
@@ -1537,6 +1554,7 @@ Codex agreement; NOT implemented):**
   refusals.
 
 #### 12. Team + staff permissions
+- **Status (WS11): IMPLEMENTED** (backend complete; exposing a permission editor in the workspace is a separate product decision, and no manager role exists or may be introduced).
 - Frontend: `dashboard.team.tsx` + `dashboard.staff.tsx` — member
   list, role/link management (`linkStaffByEmail`), removal with
   owner safeguards. **No per-staff permission-string editor exists
@@ -1574,6 +1592,7 @@ Codex agreement; NOT implemented):**
   future editor must consume `permissions.functions.ts` as-is.
 
 #### 13. Staff weekly availability
+- **Status (WS11): STAGING-VERIFIED** (Codex, 2026-11-28, per the row's staging note).
 - Frontend: `availability-settings.tsx` (owner editor) +
   self-service section in `dashboard.staff.tsx`.
 - Existing contract: owner family `listStaffAvailabilityForOwner`,
@@ -1599,6 +1618,7 @@ Codex agreement; NOT implemented):**
   semantics in the editor; no UTC conversion in the client.
 
 #### 14. Date-specific overrides
+- **Status (WS11): STAGING-VERIFIED** (per the row's staging note).
 - Frontend: `availability-settings.tsx` (dated rows section).
 - Existing contract: `listStaffOverrides`, `upsertStaffOverride`,
   `deleteStaffOverride`. Code present.
@@ -1615,6 +1635,7 @@ Codex agreement; NOT implemented):**
   client-side; display what the contract returns.
 
 #### 15. Staff time off
+- **Status (WS11): STAGING-VERIFIED** (per the row's staging note; self-service surfacing is frontend work — see WS11-6).
 - Frontend: owner editor in `availability-settings.tsx`; staff
   self-service time-off is **not** surfaced in `dashboard.staff.tsx`
   (it exposes weekly availability only).
@@ -1640,6 +1661,7 @@ Codex agreement; NOT implemented):**
   owner functions.
 
 #### 16. Business hours + holidays
+- **Status (WS11): BLOCKED BY BACKEND** (the contracts exist in code; the backing table arrives with the unapplied apply set — the UI stays honestly unavailable until it lands).
 - Frontend: `dashboard.profile.tsx` `BusinessAvailabilitySettings`
   (business hours + holidays editors).
 - Existing contract: `listBusinessHours`, `upsertBusinessHours`,
@@ -1662,6 +1684,7 @@ Codex agreement; NOT implemented):**
   (as it already does); must not cache or fake business hours.
 
 #### 17. Locations + onboarding
+- **Status (WS11): OWNER DECISION REQUIRED** (the locations directory is implemented; the location-scoped booking/calendar model awaits the owner's scoping decision).
 - Frontend: `dashboard.locations.tsx`; onboarding in
   `dashboard.onboarding.tsx` + `OwnerWorkspaceRunway`.
 - Existing contract: `listLocations`, `upsertLocation`,
@@ -1690,6 +1713,7 @@ Codex agreement; NOT implemented):**
   exists.
 
 #### 18. Core business operations (settings, billing-adjacent, misc)
+- **Status (WS11): IMPLEMENTED** (payments/deposits are a settled owner deferral — fail-closed by design, not a gap).
 - Frontend: `dashboard.profile.tsx` (business profile + secrets),
   `dashboard.billing.tsx` (plan state), `dashboard.payments.tsx` /
   wallet / coupons surfaces, `dashboard.analytics.tsx`,
@@ -1937,6 +1961,15 @@ merge; no deployment.
   empty/denied, owner + super admin success) + unit tests
   (delegated non-assigned member succeeds; context is the only
   data source — zero table reads).
+- **Definer hardening (owner brief):** all three WS11 definers pin
+  **`SET search_path = public`** in their definitions — the chain's
+  governing convention — and EXECUTE is locked down as specified:
+  the context and parity helpers are `authenticated` /
+  `service_role` only (PUBLIC/`anon` revoked; RC-4/RC-8 verify via
+  `has_function_privilege`), and the token function's `anon` grant
+  is deliberate and narrow — the token is the credential, the grant
+  mirrors `booking_by_management_token`, and the function returns
+  timestamps only.
 
 ### WS11-2 — Fix 2: multi-staff parity — SHIPPED (parity, not the fallback)
 
@@ -1986,6 +2019,20 @@ merge; no deployment.
   booking → empty; `allow_self_reschedule = false` → empty) and
   RC-7 (Toronto fall-back: offered 01:30 EST offered, the EDT
   showing excluded, mutation agrees end-to-end).
+- **Journey proofs, by layer (owner brief):** *evaluator level* —
+  RC-6/RC-7 and SE-8 (offered-set agreement in the disposable DB).
+  *Function/RPC level* — **RC-9**: the token read returns the
+  customer's own current slot and
+  `reschedule_booking_by_management_token` accepts that exact
+  instant as a clean F-H1 no-op (no version bump, no lifecycle
+  event); the race case runs through the same mutation — the slot
+  is taken by another booking after the read, the mutation rejects
+  it, and the attempt leaves **no move, no version increment and
+  no lifecycle event**, with the F-H1 no-op still intact
+  afterwards. *TypeScript server-function level* — unit tests with
+  fakes (13/13). A live HTTP journey is **not** claimed: the
+  contracts are unapplied on staging, so no live surface can serve
+  them yet.
 
 ### WS11-4 — Fix 4: matrix refresh (audit base `ebcc8284` → `45566a5f`)
 
@@ -2019,8 +2066,14 @@ merge; no deployment.
 ### WS11-5 — Fix 5: integration PR #28 (prepared + reviewed, NOT merged)
 
 - **PR #28** — https://github.com/devrahmanbd/quesystem/pull/28 —
-  head `muse/integration-backend-contracts` @ `054d1881`, base
-  `integration/que-home-reporting` @ `45566a5f`. Curated port (14
+  head `muse/integration-backend-contracts` @ `da70ee9e`, base
+  `integration/que-home-reporting` @ **`851fd327`** (exact base
+  commit, recorded per the owner brief). The port was first built
+  on the audited tip `45566a5f`; the branch then advanced by one
+  commit (`851fd327` — Playwright six-view Calendar spec +
+  `codex.md` + one unit test; zero overlap with the port), and the
+  port was rebased onto it (merge `ca977491`, clean) with the RC-9
+  journey proof added on top. Curated port (14
   files), in order: migrations `20261127120000` → `20261127130000`
   → `20261128090000` → `20261128100000` (collision check: his tail
   was `20261125060000`, no files ≥ `20261125070000` — clean
@@ -2036,10 +2089,47 @@ merge; no deployment.
   failed / 5 proofs**; PR tree **147 applied (baseline + 4) /
   failed files byte-identical to baseline / 11/11 proofs OK**
   (incl. revised SE + new RC); endpoint unit tests **13/13**;
+  **re-verified after the rebase onto `851fd327`** (with RC-9
+  included): 147 applied / failed files byte-identical / 11/11
+  proofs / 13/13 endpoint tests;
   `tsc` shows zero errors in the two ported function files (tree
   total 176, the shared baseline); scope guard with the muse
   declaration on the PR range: **exit 0, 0 violations**.
 - PRs #26/#27 untouched and still open; #28 is not merged.
+
+### WS11-6 — Outgoing → Codex (owner brief "Codex build requirements — QUE Phase 01"; recorded as sent 2026-11-28)
+
+Recorded here as delivered requirements. Implementation and
+evidence are Codex's, tracked in his own handoff; Muse did no
+frontend work.
+
+- **(a) Picker wiring:** the operator picker is wired to
+  `getRescheduleOfferedSlots` and the customer picker to
+  `getRescheduleSlotsByToken`; the returned timestamps are the
+  **only** selectable source; typed unsupported reasons are shown
+  **distinctly from empty availability**; **no fallback to
+  `getAvailableSlots`**; no optimistic success; the surface
+  refreshes after mutation success.
+- **(b) §7 frontend verification list:** booking list / detail /
+  history with pagination + company-local grouping + staff
+  masking; the lifecycle/cancellation actor matrix; Owner Home
+  reconciliation with no zero-masquerade; Staff Home own-customer
+  information with masking; customer bind/unbind UI; Services
+  persistence + availability effect; Team linking/permissions
+  **without a manager role or a new permission editor**; staff
+  self-service availability/time-off surfacing using own-record
+  functions only; the business-hours UI honestly unavailable until
+  the migration applies; Locations directory-only; Recovery
+  read-only with no functional-looking unsupported buttons.
+- **(c) Waitlist:** the UI stays **disabled** until the integration
+  merges and verifies; offer wording stays **"recorded"**, never
+  "sent/delivered".
+- **(d) Reporting:** Codex reports each item as IMPLEMENTED /
+  STAGING-VERIFIED / BLOCKED BY BACKEND / OWNER DECISION REQUIRED
+  / NOT STARTED, with the brief's evidence list: PR-tree
+  disposable harness, journey tests, actor-matrix tests,
+  concurrency proof, token-leak tests, and desktop + mobile
+  screenshots of the real UI.
 
 ### Incoming acknowledgments (Codex, `45566a5f` completion audit)
 
@@ -2070,7 +2160,7 @@ merge; no deployment.
   booking-lifecycle-authority, actor-deletion-set-null,
   dst-admission, rollback-state, strict-offered-slot,
   reschedule-self-exclusion (SE-1..SE-10, SE-7 revised),
-  reschedule-offered-context (RC-1..RC-8, new),
+  reschedule-offered-context (RC-1..RC-9, new),
   fh1-no-change-reschedule. Catalog: all three WS11 functions
   present.
 - Targeted unit: `reschedule-offered-slots.test.ts` 13/13 +
