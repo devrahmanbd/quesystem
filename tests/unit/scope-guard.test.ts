@@ -9,12 +9,17 @@
  * not prove a real branch's diff is in scope — that is the CLI run against
  * the branch itself (recorded in the Phase 8 evidence).
  */
-import { readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   evaluatePaths,
+  loadDeclaration,
   matchGlob,
+  resolveBase,
+  resolveDeclarationSelection,
+  validateDeclaration,
   type ScopeEntry,
 } from "../../scripts/scope-guard/check-scope.mjs";
 
@@ -199,5 +204,169 @@ describe("scope guard evaluation — other types", () => {
     const r = evaluatePaths(config, backend, entries([["A", "change-scope.json"]]));
     expect(r.violations).toEqual([]);
     expect(r.inScope).toEqual(["change-scope.json"]);
+  });
+});
+
+describe("scope guard declaration selection (SCOPE_DECLARATION)", () => {
+  const roots: string[] = [];
+  const makeRoot = (files: Record<string, string>): string => {
+    const root = mkdtempSync(path.join(tmpdir(), "scope-guard-test-"));
+    roots.push(root);
+    for (const [rel, content] of Object.entries(files)) {
+      const abs = path.join(root, rel);
+      mkdirSync(path.dirname(abs), { recursive: true });
+      writeFileSync(abs, content);
+    }
+    return root;
+  };
+  afterEach(() => {
+    while (roots.length > 0) {
+      rmSync(roots.pop() as string, { recursive: true, force: true });
+    }
+  });
+
+  it("unset SCOPE_DECLARATION falls back to the root change-scope.json", () => {
+    const root = makeRoot({
+      "change-scope.json": JSON.stringify({ type: "backend", base: "origin/main" }),
+    });
+    expect(resolveDeclarationSelection(root, undefined)).toMatchObject({
+      ok: true,
+      explicit: false,
+      relPath: "change-scope.json",
+    });
+    const r = loadDeclaration(root, config, undefined);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.explicit).toBe(false);
+      expect(r.relPath).toBe("change-scope.json");
+      expect(r.declaration.type).toBe("backend");
+    }
+  });
+
+  it("a missing root declaration fails closed with the legacy message", () => {
+    const root = makeRoot({});
+    const r = loadDeclaration(root, config, undefined);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/missing scope declaration at the repo root/);
+  });
+
+  it("an explicit selection loads the agent file, not the root file", () => {
+    const root = makeRoot({
+      "change-scope.json": JSON.stringify({ type: "backend", base: "origin/main" }),
+      ".scope/muse.json": JSON.stringify({
+        type: "mixed",
+        base: "afb7fb82b80f672dcd2c9e3913590a825cba76e7",
+        ownerNote: "agent scope",
+      }),
+    });
+    const r = loadDeclaration(root, config, ".scope/muse.json");
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.explicit).toBe(true);
+      expect(r.relPath).toBe(".scope/muse.json");
+      expect(r.declaration.type).toBe("mixed");
+      expect(r.declaration.base).toBe("afb7fb82b80f672dcd2c9e3913590a825cba76e7");
+    }
+    // An absolute path inside the repo selects the same file and
+    // normalizes to its repo-relative metadata path.
+    const abs = loadDeclaration(root, config, path.join(root, ".scope/muse.json"));
+    expect(abs.ok).toBe(true);
+    if (abs.ok) expect(abs.relPath).toBe(".scope/muse.json");
+  });
+
+  it("an explicitly selected missing file fails closed — no silent fallback", () => {
+    const root = makeRoot({
+      "change-scope.json": JSON.stringify({ type: "backend", base: "origin/main" }),
+    });
+    const r = loadDeclaration(root, config, ".scope/muse.json");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/does not exist/);
+  });
+
+  it("malformed JSON in the selected file fails closed", () => {
+    const root = makeRoot({ ".scope/muse.json": "{ not json" });
+    const r = loadDeclaration(root, config, ".scope/muse.json");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/not valid JSON/);
+  });
+
+  it("an invalid selected declaration fails closed", () => {
+    const root = makeRoot({
+      ".scope/bad-type.json": JSON.stringify({ type: "everything" }),
+      ".scope/no-note.json": JSON.stringify({ type: "mixed", ownerNote: "  " }),
+      ".scope/not-object.json": JSON.stringify(["mixed"]),
+    });
+    for (const rel of [".scope/bad-type.json", ".scope/no-note.json", ".scope/not-object.json"]) {
+      expect(loadDeclaration(root, config, rel).ok).toBe(false);
+    }
+    expect(validateDeclaration(config, { type: "everything" })).toHaveLength(1);
+    expect(validateDeclaration(config, { type: "mixed", ownerNote: "" })).toHaveLength(1);
+    expect(validateDeclaration(config, { type: "mixed", ownerNote: "spans both sides" })).toEqual([]);
+    expect(validateDeclaration(config, { type: "backend" })).toEqual([]);
+  });
+
+  it("selections resolving outside the repository are rejected", () => {
+    const root = makeRoot({});
+    for (const bad of ["../outside.json", "../../etc/passwd", "/etc/passwd", ".", ""]) {
+      expect(resolveDeclarationSelection(root, bad).ok).toBe(false);
+    }
+  });
+
+  it("a symlink inside the repo pointing outside it is rejected at load", () => {
+    const outside = makeRoot({ "decl.json": JSON.stringify({ type: "backend" }) });
+    const root = makeRoot({});
+    symlinkSync(path.join(outside, "decl.json"), path.join(root, "linked.json"));
+    const r = loadDeclaration(root, config, "linked.json");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toMatch(/outside the repository/);
+  });
+
+  it("SCOPE_BASE overrides the selected declaration's base; declaration base next; origin/main last", () => {
+    const decl = { type: "mixed", base: "afb7fb82b80f672dcd2c9e3913590a825cba76e7", ownerNote: "n" };
+    expect(resolveBase({ SCOPE_BASE: "refs/heads/other" }, decl)).toBe("refs/heads/other");
+    expect(resolveBase({}, decl)).toBe("afb7fb82b80f672dcd2c9e3913590a825cba76e7");
+    expect(resolveBase({}, { type: "backend" })).toBe("origin/main");
+    expect(resolveBase({ SCOPE_BASE: "" }, { type: "backend", base: "origin/develop" })).toBe(
+      "origin/develop",
+    );
+  });
+});
+
+describe("scope guard declaration metadata exemption", () => {
+  it("the selected declaration file is metadata, not a change", () => {
+    const r = evaluatePaths(config, backend, entries([["A", ".scope/muse.json"]]), {
+      declarationPath: ".scope/muse.json",
+    });
+    expect(r.violations).toEqual([]);
+    expect(r.inScope).toEqual([".scope/muse.json"]);
+  });
+
+  it("without a selection naming it, .scope/muse.json is default-denied like any other path", () => {
+    const r = evaluatePaths(config, backend, entries([["A", ".scope/muse.json"]]));
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].rule).toBe("backend.allow");
+  });
+
+  it("a peer scope file gets NO exemption from another agent's selection", () => {
+    const r = evaluatePaths(
+      config,
+      backend,
+      entries([
+        ["A", ".scope/codex.json"],
+        ["A", ".scope/antigravity.json"],
+      ]),
+      { declarationPath: ".scope/muse.json" },
+    );
+    expect(r.inScope).toEqual([]);
+    expect(r.violations.map((v) => v.path)).toEqual([".scope/codex.json", ".scope/antigravity.json"]);
+  });
+
+  it("declaration violations are reported against the selected file, not the root file", () => {
+    const r = evaluatePaths(config, { type: "everything" }, entries([]), {
+      declarationPath: ".scope/muse.json",
+    });
+    expect(r.violations).toHaveLength(1);
+    expect(r.violations[0].path).toBe(".scope/muse.json");
+    expect(r.violations[0].rule).toBe("declaration.type");
   });
 });

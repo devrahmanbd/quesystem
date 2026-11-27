@@ -7,6 +7,16 @@
  *
  *   { "type": "backend", "base": "origin/main", "ownerNote": "" }
  *
+ * Per-agent declarations: SCOPE_DECLARATION selects an agent-specific
+ * declaration file inside the repo (e.g. `.scope/muse.json`); each agent
+ * owns its own file and the caller selects it explicitly — the guard never
+ * infers an agent from a branch name. Unset, the guard reads the legacy
+ * root `change-scope.json` exactly as before. An explicit selection that
+ * is missing, malformed, invalid or outside the repository fails closed
+ * (exit 1); it never falls back silently. The selected file is treated as
+ * the run's declaration metadata, not as a product change; peer
+ * declaration files get no such exemption.
+ *
  * The guard diffs `<base>...HEAD` (plus untracked files) and matches every
  * changed path against `scope.config.json`:
  *
@@ -27,6 +37,8 @@
  *
  * Usage: bun run check:scope   (or: node scripts/scope-guard/check-scope.mjs)
  * Optional env: SCOPE_BASE overrides the declaration's base ref.
+ *               SCOPE_DECLARATION selects the declaration file
+ *               (default: change-scope.json at the repo root).
  */
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
@@ -85,8 +97,13 @@ function firstMatch(patterns, p) {
 // ── Evaluation (pure; unit-tested in tests/unit/scope-guard.test.ts) ──────
 // entries: [{ status: "A" | "M" | "D" | "R" | "C", path: string }]
 // A rename/copy counts as a modification of the destination path.
+// options.declarationPath names the declaration file selected for this run
+// (default: the root change-scope.json). Exactly that path is declaration
+// metadata — exempt from the rules — and declaration-level violations are
+// reported against it. No other declaration file is exempted.
 
-export function evaluatePaths(config, declaration, entries) {
+export function evaluatePaths(config, declaration, entries, options = {}) {
+  const declarationPath = options.declarationPath ?? "change-scope.json";
   const violations = [];
   const reviews = [];
   const inScope = [];
@@ -95,7 +112,7 @@ export function evaluatePaths(config, declaration, entries) {
 
   if (!typeRules) {
     violations.push({
-      path: "change-scope.json",
+      path: declarationPath,
       rule: "declaration.type",
       detail: `unknown or missing change type ${JSON.stringify(type ?? null)}`,
     });
@@ -103,7 +120,7 @@ export function evaluatePaths(config, declaration, entries) {
   }
   if (type === "mixed" && !(declaration.ownerNote ?? "").trim()) {
     violations.push({
-      path: "change-scope.json",
+      path: declarationPath,
       rule: "mixed.ownerNote",
       detail: 'type "mixed" requires a non-empty ownerNote explaining why both sides moved',
     });
@@ -115,7 +132,7 @@ export function evaluatePaths(config, declaration, entries) {
 
   for (const entry of entries) {
     const p = entry.path;
-    if (p === "change-scope.json") {
+    if (p === declarationPath) {
       inScope.push(p);
       continue;
     }
@@ -182,6 +199,129 @@ export function evaluatePaths(config, declaration, entries) {
   return { violations, reviews, inScope };
 }
 
+// ── Declaration selection (per-agent declarations) ─────────────────────────
+// SCOPE_DECLARATION selects the declaration file for a run, e.g.
+//   SCOPE_DECLARATION=.scope/muse.json bun run check:scope
+// Unset, the guard uses the legacy root `change-scope.json` exactly as
+// before. An explicitly selected file must live inside the repository and
+// satisfy the same declaration contract the evaluator enforces; a missing,
+// malformed, invalid or out-of-repo selection FAILS CLOSED — there is
+// never a silent fallback to change-scope.json. The caller selects its
+// declaration explicitly; nothing is inferred from the branch name.
+
+export const DEFAULT_DECLARATION_PATH = "change-scope.json";
+
+export function resolveDeclarationSelection(root, envValue) {
+  if (envValue === undefined) {
+    return {
+      ok: true,
+      explicit: false,
+      relPath: DEFAULT_DECLARATION_PATH,
+      absPath: path.join(root, DEFAULT_DECLARATION_PATH),
+    };
+  }
+  if (typeof envValue !== "string" || envValue.trim() === "") {
+    return {
+      ok: false,
+      explicit: true,
+      error:
+        "SCOPE_DECLARATION is set but empty — name a declaration file inside the repository (e.g. .scope/muse.json)",
+    };
+  }
+  const absPath = path.resolve(root, envValue);
+  const relPath = path.relative(root, absPath);
+  if (relPath === "" || relPath.startsWith(`..${path.sep}`) || path.isAbsolute(relPath)) {
+    return {
+      ok: false,
+      explicit: true,
+      error: `SCOPE_DECLARATION=${JSON.stringify(envValue)} resolves outside the repository — refused (no fallback to ${DEFAULT_DECLARATION_PATH})`,
+    };
+  }
+  return { ok: true, explicit: true, relPath: relPath.split(path.sep).join("/"), absPath };
+}
+
+// The declaration contract, checked before any diffing so a bad selection
+// fails closed with a clear error: a JSON object whose type names a rule
+// set in scope.config.json; type "mixed" additionally requires a non-empty
+// ownerNote; base, when present, must be a string.
+export function validateDeclaration(config, declaration) {
+  if (declaration === null || typeof declaration !== "object" || Array.isArray(declaration)) {
+    return ["declaration is not a JSON object with type/base/ownerNote"];
+  }
+  const problems = [];
+  const typeRules = config.types?.[declaration.type];
+  if (!typeRules) {
+    problems.push(`unknown or missing change type ${JSON.stringify(declaration.type ?? null)}`);
+  } else if (
+    declaration.type === "mixed" &&
+    (typeof declaration.ownerNote !== "string" || declaration.ownerNote.trim() === "")
+  ) {
+    problems.push('type "mixed" requires a non-empty ownerNote explaining why both sides moved');
+  }
+  if (declaration.base !== undefined && typeof declaration.base !== "string") {
+    problems.push("base must be a git ref string when present");
+  }
+  return problems;
+}
+
+export function loadDeclaration(root, config, envValue) {
+  const selection = resolveDeclarationSelection(root, envValue);
+  if (!selection.ok) return selection;
+  const { relPath, absPath, explicit } = selection;
+  if (!fs.existsSync(absPath)) {
+    return {
+      ok: false,
+      explicit,
+      relPath,
+      error: explicit
+        ? `selected declaration ${relPath} does not exist — refusing to fall back to ${DEFAULT_DECLARATION_PATH}`
+        : "missing scope declaration at the repo root",
+    };
+  }
+  // A symlink inside the repo must not smuggle the declaration outside it.
+  let realRoot;
+  let realPath;
+  try {
+    realRoot = fs.realpathSync(root);
+    realPath = fs.realpathSync(absPath);
+  } catch (err) {
+    return { ok: false, explicit, relPath, error: `cannot resolve declaration ${relPath}: ${err.message}` };
+  }
+  const realRel = path.relative(realRoot, realPath);
+  if (realRel === "" || realRel.startsWith(`..${path.sep}`) || path.isAbsolute(realRel)) {
+    return {
+      ok: false,
+      explicit,
+      relPath,
+      error: `declaration ${relPath} resolves outside the repository — refused`,
+    };
+  }
+  let raw;
+  try {
+    raw = fs.readFileSync(absPath, "utf8");
+  } catch (err) {
+    return { ok: false, explicit, relPath, error: `cannot read declaration ${relPath}: ${err.message}` };
+  }
+  let declaration;
+  try {
+    declaration = JSON.parse(raw);
+  } catch (err) {
+    return { ok: false, explicit, relPath, error: `declaration ${relPath} is not valid JSON: ${err.message}` };
+  }
+  const problems = validateDeclaration(config, declaration);
+  if (problems.length > 0) {
+    return { ok: false, explicit, relPath, error: `declaration ${relPath} is invalid: ${problems.join("; ")}` };
+  }
+  return { ok: true, explicit, relPath, absPath, declaration };
+}
+
+// Base precedence: SCOPE_BASE (environment) beats the declaration's base,
+// which beats the historical default. Applies to whichever declaration was
+// selected, exactly as it applied to the root declaration before.
+export function resolveBase(env, declaration) {
+  return env.SCOPE_BASE || declaration.base || "origin/main";
+}
+
 // ── CLI ────────────────────────────────────────────────────────────────────
 
 function git(args, cwd) {
@@ -208,19 +348,21 @@ function collectEntries(root, base) {
 function main() {
   const root = path.resolve(HERE, "..", "..");
   const config = JSON.parse(fs.readFileSync(path.join(HERE, "scope.config.json"), "utf8"));
-  const declPath = path.join(root, "change-scope.json");
-  if (!fs.existsSync(declPath)) {
+  const loaded = loadDeclaration(root, config, process.env.SCOPE_DECLARATION);
+  if (!loaded.ok) {
     console.error("SCOPE VIOLATION");
-    console.error("  change-scope.json — missing scope declaration at the repo root");
+    console.error(`  ${loaded.relPath ?? "SCOPE_DECLARATION"} — ${loaded.error}`);
     process.exit(1);
   }
-  const declaration = JSON.parse(fs.readFileSync(declPath, "utf8"));
-  const base = process.env.SCOPE_BASE || declaration.base || "origin/main";
+  const declaration = loaded.declaration;
+  const base = resolveBase(process.env, declaration);
   const entries = collectEntries(root, base);
-  const { violations, reviews, inScope } = evaluatePaths(config, declaration, entries);
+  const { violations, reviews, inScope } = evaluatePaths(config, declaration, entries, {
+    declarationPath: loaded.relPath,
+  });
 
   console.log(
-    `scope guard: type=${declaration.type} base=${base} — ${entries.length} changed path(s): ` +
+    `scope guard: declaration=${loaded.relPath} type=${declaration.type} base=${base} — ${entries.length} changed path(s): ` +
       `${inScope.length} in scope, ${reviews.length} human review, ${violations.length} violation(s)`,
   );
   if (declaration.type === "mixed" && declaration.ownerNote) {
