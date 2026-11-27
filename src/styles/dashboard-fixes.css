@@ -4866,3 +4866,9 @@ button.today-workline__event:focus-visible {
     width: 3rem;
   }
 }
+
+@media (max-width: 1023px) {
+  .que-workspace .ws-cal {
+    padding-block-end: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
