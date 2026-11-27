@@ -414,5 +414,113 @@ BEGIN
   END IF;
 END $$;
 
+-- ═══ RC-9: the picker→mutation journey, end to end at RPC level ═══
+-- (Owner brief, WS11 delta: evaluator agreement alone is not the
+-- journey.) (i) The token read returns the customer's OWN current
+-- slot, and the token mutation accepts that exact instant — a
+-- no-change move, which must stay a clean no-op under the F-H1
+-- event guard (no crash, no version bump, no lifecycle event).
+-- (ii) Race: an instant the read offered is taken by another
+-- booking before the mutation runs → the mutation rejects it and
+-- leaves zero residue (no move, no version increment, no lifecycle
+-- event). (iii) After the rejected race attempt, a no-change
+-- mutation still succeeds — the F-H1 protections are intact.
+DO $$
+DECLARE
+  co constant uuid := '98100000-0000-0000-0000-000000000001';
+  svc constant uuid := '98300000-0000-0000-0000-000000000001';
+  sa constant uuid := '98200000-0000-0000-0000-000000000001';
+  tok constant uuid := '98500000-0000-0000-0000-000000000009';
+  d date := current_date + 12;
+  t0900 timestamptz := ((current_date + 12)::timestamp + time '09:00') AT TIME ZONE 'UTC';
+  t1400 timestamptz := ((current_date + 12)::timestamp + time '14:00') AT TIME ZONE 'UTC';
+  res jsonb;
+  bk9 uuid;
+  racer uuid;
+  v0 integer;
+  ev0 integer;
+  rejected boolean;
+BEGIN
+  SELECT public.create_public_booking_serialized(
+    co, svc, sa, ARRAY[sa], t0900, 'RC Nine', 'rc-9@example.invalid',
+    NULL, NULL, 1, '{}'::jsonb, NULL, 'rc-9', t0900 - interval '24 hours') INTO res;
+  bk9 := (res->>'id')::uuid;
+  IF bk9 IS NULL THEN
+    RAISE EXCEPTION 'RC-9 setup: admission was refused: %', res;
+  END IF;
+  UPDATE public.bookings SET management_token = tok WHERE id = bk9;
+
+  SELECT operation_version INTO v0 FROM public.bookings WHERE id = bk9;
+  SELECT count(*) INTO ev0 FROM public.booking_lifecycle_events WHERE booking_id = bk9;
+
+  -- (i) own current slot: offered by the read, accepted by the
+  -- mutation, and a clean no-op.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.reschedule_offered_slots_by_management_token(tok, d)
+    WHERE start_at = t0900
+  ) THEN
+    RAISE EXCEPTION 'RC-9: own current slot (09:00) missing from the token picker set';
+  END IF;
+  SELECT public.reschedule_booking_by_management_token(tok, t0900) INTO res;
+  IF NOT (res->>'ok')::boolean THEN
+    RAISE EXCEPTION 'RC-9: token mutation refused the picker-offered own slot: %', res;
+  END IF;
+  IF (SELECT operation_version FROM public.bookings WHERE id = bk9) <> v0 THEN
+    RAISE EXCEPTION 'RC-9: no-change acceptance bumped operation_version (F-H1 no-op broken)';
+  END IF;
+  IF (SELECT count(*) FROM public.booking_lifecycle_events WHERE booking_id = bk9) <> ev0 THEN
+    RAISE EXCEPTION 'RC-9: no-change acceptance wrote a lifecycle event (F-H1 guard broken)';
+  END IF;
+
+  -- (ii) race: 14:00 is offered now; another booking takes it; the
+  -- mutation must reject with zero residue.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.reschedule_offered_slots_by_management_token(tok, d)
+    WHERE start_at = t1400
+  ) THEN
+    RAISE EXCEPTION 'RC-9 premise: 14:00 not offered before the race';
+  END IF;
+  SELECT public.create_public_booking_serialized(
+    co, svc, sa, ARRAY[sa], t1400, 'RC Racer', 'rc-racer@example.invalid',
+    NULL, NULL, 1, '{}'::jsonb, NULL, 'rc-9-racer', t1400 - interval '24 hours') INTO res;
+  racer := (res->>'id')::uuid;
+  IF racer IS NULL THEN
+    RAISE EXCEPTION 'RC-9 setup: racer admission was refused: %', res;
+  END IF;
+
+  rejected := false;
+  BEGIN
+    SELECT public.reschedule_booking_by_management_token(tok, t1400) INTO res;
+    IF NOT (res->>'ok')::boolean THEN
+      rejected := true;
+    END IF;
+  EXCEPTION WHEN OTHERS THEN
+    rejected := true;
+  END;
+  IF NOT rejected THEN
+    RAISE EXCEPTION 'RC-9: token mutation accepted a slot taken after the picker read';
+  END IF;
+  IF (SELECT scheduled_at FROM public.bookings WHERE id = bk9) <> t0900 THEN
+    RAISE EXCEPTION 'RC-9: the rejected race attempt moved the booking';
+  END IF;
+  IF (SELECT operation_version FROM public.bookings WHERE id = bk9) <> v0 THEN
+    RAISE EXCEPTION 'RC-9: the rejected race attempt incremented operation_version';
+  END IF;
+  IF (SELECT count(*) FROM public.booking_lifecycle_events WHERE booking_id = bk9) <> ev0 THEN
+    RAISE EXCEPTION 'RC-9: the rejected race attempt wrote a lifecycle event';
+  END IF;
+
+  -- (iii) F-H1 protections intact after the race: the no-change
+  -- move still succeeds as a no-op.
+  SELECT public.reschedule_booking_by_management_token(tok, t0900) INTO res;
+  IF NOT (res->>'ok')::boolean THEN
+    RAISE EXCEPTION 'RC-9: no-change move after the race was refused (F-H1 guard broken?): %', res;
+  END IF;
+  IF (SELECT operation_version FROM public.bookings WHERE id = bk9) <> v0
+     OR (SELECT count(*) FROM public.booking_lifecycle_events WHERE booking_id = bk9) <> ev0 THEN
+    RAISE EXCEPTION 'RC-9: post-race no-change move left residue';
+  END IF;
+END $$;
+
 DO $$ BEGIN RAISE NOTICE 'reschedule-offered-context.local.sql: all assertions passed'; END $$;
 ROLLBACK;
