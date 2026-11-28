@@ -2788,3 +2788,61 @@ Every WS14 Gate-4 element is now proven live on staging: deadline recompute (A2)
 - Production's **current** live catalog (read-only check) already contains domain-40001 raises in `transition_booking_for_operator` and `cancel_booking_for_authorized_operator` (old-chain versions) — the latent hang exists in today's production for a stale-version transition/cancel call via PostgREST. The authorized production step supersedes both functions (20261125052000 + 20261128130000), closing that exposure as part of the step; no separate production action is needed or taken here.
 - **Remaining exposure after the production step:** the governed CMS families still raise domain conflicts with 40001 — live in production's catalog today (`change_booking_embed_origin`, `revoke_booking_embed_publication`, `publish_governed_page_builder_atomic`, `save_page_draft_for_editor` ×2, `transition_page_for_governed_publication`, `revoke_governed_developer_key`). They are Phase-02 surfaces, outside Gate 4; a stale-version call to any of them via PostgREST would hang the same way. Fixing them is the same one-line-per-raise change and should be scheduled as its own round; it does not block the Core production step.
 - **Production step is CLEAR to proceed** under the owner's existing conditional authorization, with the single amendment that the apply set is 18 migrations (20261128130000 added at the tail). Gate 7 (email) remains BLOCKED on the owner's Resend inputs, as before — unrelated to Gate 4.
+
+---
+
+## WS16 — Production release: apply 18 + timer install + deploy (2026-11-28)
+
+Owner authorization 2026-11-28 16:27–16:31 +06 (apply + timer + deploy, conditional on staging verification — condition met: WS14 gates 1/2/3/5/6/8 PASS on staging, WS15 Gate 4 PASS). Evidence: `~/workspace/que-core-first/production-release/` (README + logs/).
+
+### Pre-checks + backups (WS16-1)
+
+- Production baseline: companies=2, bookings=1, services=2, staff_members=1, customer_accounts=0, reviews=0, waitlist=0, auth_users=6. Healthz ok. OD3 data pre-checks clean (0 duplicate staff pairs).
+- Absence verified per migration: FS-5 probe (first 11) all NOT-APPLIED; targeted absence checks for the last 7 (no `is_offered_slot_authoritative`, no excluding evaluator, no token read fn, no operator RPC, no context fn, zero PT409 anywhere).
+- **DB backup (rollback): `/var/lib/que/backups/pre-ws16-prod-apply-20261128-125437.sql`** — 1,504,783 bytes, md5 `60bdb4a59847b7a7d30fac3a710e6296`, pg_dump exit 0; restorability spot-checked in a scratch DB (business counts reproduced exactly; scratch dropped).
+- Code rollback: fresh `.output.bak-pre-ws16-20261128-125852` taken at deploy, plus the existing `.output.bak-deploy-5a208a54…` retained. Disk 112G free.
+
+### Merge (WS16-2)
+
+Local main ref had lagged at `5a208a54`; origin/main was `afb7fb82`. Ancestry verified (`merge-base = afb7fb82`, FF_OK), then **fast-forward `afb7fb82 → d734ad59`** and push: origin/main = origin/muse-on-backend = `d734ad59`. No force, no history rewrite.
+
+### Production apply (WS16-3) — ALL 18 APPLIED
+
+Sequential, one transaction per file, catalog signature verified after each (signatures identical to WS14's staging run; first-17 file md5s byte-identical to the staging extraction): 20261124000000 (1), 20261125000000 (3), 20261125010000 (1), 20261125020000 (1), 20261125030000 (1), 20261125040000 (1), 20261125050000 (2), 20261125051000 (2), 20261125052000 (2), 20261125053000 (1), 20261125060000 (11 — D5 SET NULL, now live on production; point of no return once an actor deletion occurs under it), 20261127120000 (1), 20261127130000 (1), 20261128090000 (1), 20261128100000 (3), 20261128110000 (2), 20261128120000 (1), 20261128130000 (5 = five lifecycle functions carrying PT409). `WS16_3_RESULT=ALL_18_APPLIED`.
+
+- PostgREST: restarted ONLY `quebase-supabase-rest` (healthy ~6s). Surface via Kong :8013: operator RPC as anon → 401/42501; `get_reschedule_booking_context` → 404 PGRST202 (absent); token fn with a random token → 200 `[]`.
+- Catalog spot-checks: operator RPC grants anon=F / authenticated=T / service_role=T; both arbitrary-parameter helpers deny authenticated; token fn `provolatile='v'`; PT409 on all five lifecycle functions.
+- FS-5 probe post-apply: **IN SYNC (exit 0)**.
+- Post-apply counts identical to baseline — the apply created/destroyed zero business rows.
+
+### Timer install (WS16-4)
+
+- Fresh `NOTIFICATIONS_CRON_SECRET` generated server-side (never printed) and **appended** to the existing `/etc/que.env` (mode 600; the file already held `INTEGRATION_SECRET_KEY`, which is untouched and was not reused). Drop-in `/etc/systemd/system/que.service.d/ws16-env.conf` adds `EnvironmentFile=/etc/que.env` to que.service.
+- Units `que-confirm-release-prod.service` / `.timer` installed from the staging template (POST https://que.qubickle.com/api/public/cron/confirm-release, OnCalendar=*:0/5, Persistent=true), timer enabled + active, next trigger visible in `systemctl list-timers`.
+- Verification after the deploy restart: manual run **success (exit 0)**, sweep JSON `{"ok":true,"released":0,"noShow":1,…}`; the scheduled 13:00 fire also succeeded (`ok:true`, all-zero). **The noShow=1 is real-data behavior, recorded plainly:** production's single booking (created 2026-11-20, scheduled 2026-11-22, confirmed, never attended) was flipped to `no_show` by the first sweep — the auto no-show sweep working as designed (proven on staging Gate 4b), not an error.
+
+### Deploy (WS16-5)
+
+- Built in a clean main worktree (`bun install` exit 0; `bun run build:node` exit 0), swapped `.output` (old → `.output.bak-pre-ws16-20261128-125852`), `systemctl restart que.service` (picks up the env drop-in). **Healthz gate passed on the first check** with the new build; no rollback needed. Service active, NRestarts=0, journal clean.
+- Read-only smoke: home 200; public book page (`/u/acme-studio/book`) 200; `/api/public/metrics` without token → 401 (expected pre-existing production state). No test bookings or data mutations were made by the smoke (the no-show flip above came from the timer's own sweep).
+
+### PR #28 consistency (WS16-6)
+
+- Ported `20261128130000` (WS15 commit cherry-picked; `docs/handoffs/muse.md` kept absent on that tree; `docs/regressions.md` conflict resolved to the additive rows). New head **`7bae1d91`** (fast-forward push, no force). PR-tree harness: **150 applied / failed files identical to the known-11 / 13/13 proofs OK** incl. `postgrest-conflict-codes` (PC-0..PC-6).
+- PR body updated via API + read-back verified (seven PR migrations; apply set 18; head/base current; statuses updated to STAGING-VERIFIED + APPLIED TO PRODUCTION). **PR #28 remains OPEN and UNMERGED** (API-confirmed merged=false). PRs #26/#27 untouched.
+
+### Release gate — final statement
+
+| Gate | Verdict |
+|---|---|
+| 1 Admission + idempotency | **PASS** (production-applied) |
+| 2 Availability + capacity | **PASS** (production-applied) |
+| 3 Tenant isolation + privacy | **PASS** (production-applied) |
+| 4 Lifecycle | **PASS** (production-applied, PT409 live) |
+| 5 Waitlist | **PASS** (production-applied) |
+| 6 Company-local dates/timezone | **PASS** (production-applied) |
+| 7 Email | **BLOCKED** — owner's Resend API key + production sender address still outstanding; not faked, does not block the rest |
+| 8 Production timer | **PASS** — installed, enabled, firing every 5 min, sweeps succeeding |
+| 9 Rollback | **RECORDED** — DB: `/var/lib/que/backups/pre-ws16-prod-apply-20261128-125437.sql`; code: `/opt/quesystem2/.output.bak-pre-ws16-20261128-125852` (+ the 5a208a54 backup) |
+
+**Release status: CLEARED except Gate 7 (email), which remains BLOCKED on owner inputs.** Production now runs main @ `d734ad59` (this docs commit on top) with the full 18-migration chain. Residual, unchanged: the 7 governed CMS functions still raise 40001 domain conflicts (Phase-02 scope, same one-line fix shape, does not block Core).
