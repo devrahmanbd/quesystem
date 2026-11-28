@@ -298,11 +298,16 @@ describe("2.2 source contracts", () => {
     // pulling in worker-mailer, which needs cloudflare:sockets.)
     expect(orchestrator).toContain('await import("./notifications.server")');
     expect(orchestrator).not.toContain("@vite-ignore");
-    // The worker-mailer import in notifications.server MUST stay
-    // bundler-ignored: it is a Cloudflare-Workers-only SMTP client and
-    // the nitro (Node) build cannot resolve cloudflare:sockets.
+    // WS18 supersession: the worker-mailer pin that used to live here
+    // protected the build from resolving cloudflare:sockets. The SMTP
+    // transport is nodemailer now (Node-native), so the invariant is
+    // stronger: notifications.server must not import worker-mailer or
+    // cloudflare:sockets at all, and must send via nodemailer.
     const notifications = read("src/lib/notifications.server.ts");
-    expect(notifications).toContain('import(/* @vite-ignore */ "worker-mailer")');
+    expect(notifications).not.toContain('"worker-mailer"');
+    expect(notifications).not.toContain("WorkerMailer");
+    expect(notifications).not.toContain('"cloudflare:sockets"');
+    expect(notifications).toContain('from "nodemailer"');
     // The live workflows cron had the identical broken import.
     const workflows = read("src/routes/api/public/cron.workflows.ts");
     expect(workflows).toContain('await import("@/lib/notifications.server")');
