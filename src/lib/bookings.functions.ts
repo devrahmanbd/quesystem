@@ -468,27 +468,33 @@ export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
 //
 // Semantics are identical to the final mutation
 // (reschedule_booking_for_operator): the offered set is the parity
-// set computed by reschedule_offered_slots_authoritative (migration
-// 20261128100000) — the booking's primary-staff offered set with the
-// booking itself excluded (owner decision 2026-11-28, "Let the
-// booking ignore itself", migration 20261128090000), intersected
-// inside SQL with the arithmetic evaluator over ALL assigned staff,
-// exactly as the mutation composes its two slot checks. No false
-// offers: an instant a non-primary assignee cannot serve is not
-// listed. The endpoint is advisory: the mutation remains the
-// concurrency authority and re-validates under lock, so a slot taken
-// after the picker loaded still refuses with no lifecycle write.
+// set (migration 20261128100000) — the booking's primary-staff
+// offered set with the booking itself excluded (owner decision
+// 2026-11-28, "Let the booking ignore itself", migration
+// 20261128090000), intersected inside SQL with the arithmetic
+// evaluator over ALL assigned staff, exactly as the mutation
+// composes its two slot checks. No false offers: an instant a
+// non-primary assignee cannot serve is not listed. The endpoint is
+// advisory: the mutation remains the concurrency authority and
+// re-validates under lock, so a slot taken after the picker loaded
+// still refuses with no lifecycle write.
 //
-// The booking context comes from the SECURITY DEFINER lookup
-// get_reschedule_booking_context (migration 20261128100000), which
-// enforces the mutation's own (member OR super_admin) AND
-// bookings.edit gate against the booking's company — so a delegated
-// operator who is not the assigned staff member is served (the
-// caller's RLS view of bookings would hide the row from them), and
-// an unauthorized caller learns nothing beyond BOOKING_NOT_FOUND.
-// There is deliberately NO fallback to the public getAvailableSlots
-// path: cases the contract cannot express return an explicit
-// unsupported result instead.
+// WS12 (migration 20261128110000): authorization, derivation and
+// the parity computation all happen inside ONE protected RPC,
+// get_reschedule_offered_slots_for_operator, which enforces the
+// mutation's own (member OR super_admin) AND bookings.edit gate
+// against the booking's company inside SQL. WS11 composed a gated
+// context lookup with the parity helper from this layer — but the
+// helper was itself EXECUTE-granted to authenticated, so any
+// authenticated caller could bypass the lookup and probe any
+// tenant's availability directly through PostgREST. The helpers
+// are now revoked from every client role, the context function is
+// dropped, and this layer only maps the protected RPC's outcome:
+// a delegated operator who is not the assigned staff member is
+// served, and an unauthorized caller learns nothing beyond
+// BOOKING_NOT_FOUND. There is deliberately NO fallback to the
+// public getAvailableSlots path: cases the contract cannot express
+// return an explicit unsupported result instead.
 
 export const rescheduleOfferedSlotsInputSchema = z
   .object({
@@ -507,26 +513,29 @@ export type RescheduleOfferedSlotsResult =
   | { supported: false; reason: RescheduleSlotsUnsupportedReason };
 
 /**
- * Core of getRescheduleOfferedSlots, exported so the derivation,
- * permission matrix and payload shape are unit-testable with a fake
- * client (the pattern used by resolveBookingNameScope above).
+ * Core of getRescheduleOfferedSlots, exported so the outcome
+ * mapping and payload shape are unit-testable with a fake client
+ * (the pattern used by resolveBookingNameScope above).
  *
- * Authorization is enforced inside the SECURITY DEFINER lookup
- * get_reschedule_booking_context (migration 20261128100000): it
- * performs the operator RPC's exact gate — (super_admin OR
- * is_company_member) AND has_permission 'bookings.edit', judged
- * against the BOOKING's company — and returns the derivation fields
- * only when the caller passes. WS10 read the booking through the
- * caller's RLS client instead, which the privacy boundary
- * (20261124000000) restricts to owners/super admins and ASSIGNED
- * staff, so a delegated non-assigned operator with bookings.edit
- * was wrongly told BOOKING_NOT_FOUND while the mutation would have
- * served them. Not-found and not-authorized are deliberately
- * indistinguishable here: both surface as BOOKING_NOT_FOUND, so the
- * endpoint cannot be used to enumerate other tenants' bookings.
- * The userId argument is retained for signature stability; the
- * definer reads the caller from auth.uid() on the caller's own
- * session, so no client-supplied identity is trusted.
+ * Authorization, derivation and the parity computation are all
+ * enforced inside the single protected RPC
+ * get_reschedule_offered_slots_for_operator (migration
+ * 20261128110000): it performs the operator mutation's exact gate
+ * — (super_admin OR is_company_member) AND has_permission
+ * 'bookings.edit', judged against the BOOKING's company — derives
+ * every availability input from the booking, and returns NULL for
+ * a missing booking and for an unauthorized caller alike. WS11
+ * composed a gated context lookup with an arbitrary-parameter
+ * parity helper from this layer; the helper's own EXECUTE grant
+ * to authenticated made that composition unenforceable against
+ * direct PostgREST callers, so the helpers are now internal and
+ * the context function is dropped. Not-found and not-authorized
+ * are deliberately indistinguishable here: both surface as
+ * BOOKING_NOT_FOUND, so the endpoint cannot be used to enumerate
+ * other tenants' bookings. The userId argument is retained for
+ * signature stability; the definer reads the caller from
+ * auth.uid() on the caller's own session, so no client-supplied
+ * identity is trusted.
  */
 export async function resolveRescheduleOfferedSlots(
   supabase: any,
@@ -534,56 +543,29 @@ export async function resolveRescheduleOfferedSlots(
   input: { bookingId: string; date: string },
 ): Promise<RescheduleOfferedSlotsResult> {
   void userId;
-  // Privileged narrow lookup: scheduling fields only, never customer
-  // columns. The definer returns no row for a missing booking, a
-  // booking in another tenant, or a caller without bookings.edit —
-  // one indistinguishable not-found for all three.
-  const { data: contextRows, error: contextError } = await supabase.rpc(
-    "get_reschedule_booking_context",
-    { _booking_id: input.bookingId },
+  // One protected round trip. The definer answers NULL for a
+  // missing booking, a booking in another tenant, and a caller
+  // without bookings.edit — one indistinguishable not-found.
+  const { data, error } = await supabase.rpc(
+    "get_reschedule_offered_slots_for_operator",
+    { _booking_id: input.bookingId, _local_date: input.date },
   );
-  if (contextError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
-  const booking = Array.isArray(contextRows) ? contextRows[0] : contextRows;
-  if (!booking) throw new Error("BOOKING_NOT_FOUND");
-
-  // Shape gates — only reached by callers the definer authorized for
-  // this tenant. The operator mutation accepts pending/confirmed
-  // only; anything else has no reschedule picker.
-  if (booking.status !== "pending" && booking.status !== "confirmed") {
-    return { supported: false, reason: "booking_not_reschedulable" };
+  if (error) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+  if (data === null || data === undefined) throw new Error("BOOKING_NOT_FOUND");
+  if (data.supported === true && Array.isArray(data.slots)) {
+    // Offered timestamps only — the definer returns nothing else.
+    return { supported: true, slots: data.slots as string[] };
   }
-  if (booking.service_is_event) {
-    return { supported: false, reason: "event_booking" };
+  if (
+    data.supported === false &&
+    (data.reason === "booking_not_reschedulable" ||
+      data.reason === "event_booking" ||
+      data.reason === "no_primary_staff")
+  ) {
+    return { supported: false, reason: data.reason };
   }
-  // The offered set is anchored on the primary staff member — the
-  // same basis the mutation's offered-set check uses. A booking with
-  // no primary staff member has no offered set to serve; say so
-  // explicitly rather than guessing a staff member.
-  if (!booking.staff_id) {
-    return { supported: false, reason: "no_primary_staff" };
-  }
-
-  // Parity offered set (WS11): the primary staff member's
-  // self-excluded offered set, intersected inside SQL with the
-  // arithmetic evaluator over EVERY assignee — the mutation's own
-  // two checks, in the mutation's own composition.
-  const { data: rows, error: slotsError } = await supabase.rpc(
-    "reschedule_offered_slots_authoritative",
-    {
-      _company_id: booking.company_id,
-      _service_id: booking.service_id,
-      _primary_staff_id: booking.staff_id,
-      _assigned_staff_ids: booking.assigned_staff_ids ?? null,
-      _local_date: input.date,
-      _party_size: booking.party_size ?? 1,
-      _exclude_booking_id: input.bookingId,
-    },
-  );
-  if (slotsError) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
-  const list = (rows ?? []) as { start_at: string }[];
-  // Offered timestamps only — no staff, service, customer or booking
-  // fields ever leave this function.
-  return { supported: true, slots: list.map((row) => row.start_at) };
+  // A payload outside the contract: fail closed, never guess.
+  throw new Error("BOOKING_SLOTS_UNAVAILABLE");
 }
 
 /**

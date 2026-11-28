@@ -807,6 +807,10 @@ export const getRescheduleSlotsByToken = createServerFn({ method: "GET" })
     // then per token with fail-closed semantics — the token is a
     // bearer credential and this read must never become an
     // enumeration oracle when the limiter's stores are down.
+    // WS12: these wrapper limits bind wrapper callers only; the RPC
+    // additionally enforces a database-side per-token cap
+    // (120/hour, migration 20261128110000) that binds direct
+    // PostgREST callers, who have no trustworthy client IP here.
     const ip = await trustedClientIp();
     const ipRl = await rateLimit({
       bucket: "booking.reschedule.slots.ip",

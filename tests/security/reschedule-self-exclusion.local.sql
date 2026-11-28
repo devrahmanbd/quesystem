@@ -9,7 +9,13 @@
 -- the parity set reschedule_offered_slots_authoritative (WS11,
 -- 20261128100000: the primary-staff self-excluded offered set
 -- intersected with the all-assignee arithmetic check -- the set the
--- operator endpoint getRescheduleOfferedSlots serves); mutation =
+-- operator endpoint getRescheduleOfferedSlots serves). WS12
+-- (20261128110000): the endpoint serves that set through the
+-- protected RPC get_reschedule_offered_slots_for_operator, which
+-- composes it inside SQL after authorizing the caller; the proofs
+-- here keep exercising the set itself (as the owner) and the two
+-- reschedule RPCs, and the RPC's own authorization matrix is proven
+-- in reschedule-offered-context.local.sql (RC-1..RC-12). Mutation =
 -- the two reschedule RPCs, which re-validate against the identical
 -- semantics under their locks.
 --
@@ -39,8 +45,10 @@
 --         showing is refused slot_not_offered.
 --   SE-9  tenant isolation of the data path: another tenant's owner
 --         is neither a member nor a bookings.edit holder here; the
---         exclusion-aware slots function is not anonymously callable
---         and the offered-set helper is not directly callable at all.
+--         exclusion-aware slots function is callable by NO client
+--         role (WS12 revision — WS10/WS11 asserted authenticated-
+--         only execution) and the offered-set helper is not
+--         directly callable at all.
 --   SE-10 the exclusion-aware slots function returns timestamps and
 --         a schedule version only -- no customer PII columns exist
 --         in its result shape.
@@ -638,15 +646,26 @@ BEGIN
       '97100000-0000-0000-0000-000000000001') THEN
     RAISE EXCEPTION 'SE-9: tenant B owner somehow holds bookings.edit in tenant A';
   END IF;
-  -- The exclusion-aware slots function is authenticated-only: the
-  -- anonymous role cannot enumerate slots with an exclusion applied.
+  -- WS12 REVISION: the exclusion-aware slots function is internal
+  -- now — NO client role can enumerate slots with an exclusion
+  -- applied. (WS10/WS11 asserted authenticated-only execution;
+  -- that grant let any authenticated caller probe any tenant's
+  -- availability with arbitrary parameters, bypassing the
+  -- endpoint's authorization entirely. The picker reaches the
+  -- evaluator only through protected SECURITY DEFINER boundaries
+  -- that derive their parameters from an authorized booking or
+  -- token.)
   IF has_function_privilege('anon',
       'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'SE-9: anon can execute the exclusion-aware slots function';
   END IF;
-  IF NOT has_function_privilege('authenticated',
+  IF has_function_privilege('authenticated',
       'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'SE-9: authenticated cannot execute the exclusion-aware slots function';
+    RAISE EXCEPTION 'SE-9: authenticated can execute the exclusion-aware slots function (WS12 revokes it)';
+  END IF;
+  IF has_function_privilege('service_role',
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'SE-9: service_role can execute the exclusion-aware slots function (WS12 revokes it)';
   END IF;
   -- The offered-set helper itself is internal: no direct execution
   -- for authenticated callers (only the SECURITY DEFINER RPCs call it).
