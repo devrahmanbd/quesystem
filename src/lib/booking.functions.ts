@@ -764,6 +764,10 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
 // the denial shape follow THIS branch's createPublicBooking pattern
 // (header chain + plain error), because this branch's rate-limit
 // module predates trustedClientIp / retryAfterSec.
+// WS12: the wrapper limits bind wrapper callers only; the RPC
+// additionally enforces a database-side per-token cap (120/hour,
+// migration 20261128110000) that binds direct PostgREST callers,
+// who have no trustworthy client IP here.
 
 const GetRescheduleSlotsByTokenInputSchema = z
   .object({
