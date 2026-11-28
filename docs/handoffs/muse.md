@@ -2408,3 +2408,102 @@ by design; specs corrected to 204 / 422) ·
 F-H1 migration: PREPARED in WS9 — `20261127130000` (the event write is guarded to real transitions), reproduced first (23514, previous_version=0) and proven in the disposable DB (145 applied / identical 11 / 9 proofs); joins the apply queue under H-6.
 
 **Release status: NOT CLEARED.**
+
+---
+
+## WS12 — P0 security fix (authorization bypass on the reschedule read contracts) + PR #28 rebase onto Codex's latest tip (2026-11-28)
+
+**Status: IMPLEMENTED + TESTED (disposable DB + unit) on muse-on-backend; PORTED into PR #28, rebased, and validated on the PR tree. PR #28 OPEN, unmerged (API-confirmed: state=open, merged=false, mergeable=true). Nothing applied, merged, or deployed. Release NOT CLEARED.**
+
+Codex base at task start: `integration/que-home-reporting` @ `8888a4cffc7a00b054ed3f858e727796c7e81a2d`. The branch advanced AGAIN during the round to `52a884a39ea9ad540b392b2440933272d6e7064e` (see §7) — the rebase landed on that latest tip. PR head: `da70ee9e` → **`223ab00d528b5473c23aa478431c93ae47a11393`**.
+
+### 0. Verification preface
+
+- **20261128100000 is applied nowhere live.** Staging catalog check (psql against `que-staging-supabase-db`, read-only): `SELECT proname FROM pg_proc … WHERE proname IN ('get_reschedule_booking_context','reschedule_offered_slots_authoritative','reschedule_offered_slots_by_management_token','availability_slots_authoritative_excluding')` → **empty** (the whole DST-A→WS11 chain is unapplied on staging, consistent with every prior round). That is what licenses a forward-only correction: the reviewed chain stays byte-intact and the security fix is a distinct, reviewable migration.
+- **BEFORE privilege matrix** (disposable DB, full chain through 20261128100000, `has_function_privilege`): `availability_slots_authoritative_excluding` PUBLIC=F anon=F **authenticated=T service_role=T**; `reschedule_offered_slots_authoritative` PUBLIC=F anon=F **authenticated=T service_role=T**; `get_reschedule_booking_context` authenticated=T service_role=T; `reschedule_offered_slots_by_management_token` PUBLIC=F anon=T authenticated=T service_role=T; `is_offered_slot_authoritative` (both overloads) all F (already internal). Baseline harness on the unmodified tree first: 147 applied / the known 11 failed files / 11/11 proofs OK.
+- `sha256(bytea)` verified available in the chain's Postgres 17 core (no pgcrypto dependency introduced).
+
+### 1. The exposure (P0)
+
+20261128100000 split authorization from computation. `get_reschedule_booking_context` gated correctly, and the TS endpoint composed context + parity helper in the right order — but the SQL functions themselves were independently callable: `reschedule_offered_slots_authoritative(company, service, staff, assignments, party_size, date, buffer, exclude_booking)` and `availability_slots_authoritative_excluding(company, service, staff, date, buffer, exclude_booking)` are SECURITY DEFINER with arbitrary caller-supplied parameters and granted EXECUTE to `authenticated`. Any authenticated user — including a member of a different tenant, or an account with no memberships at all — could call them directly through PostgREST with another tenant's ids and enumerate that tenant's availability, bypassing the context lookup entirely. TS-side composition does not protect an RPC surface. The management-token read had the mirror-image gap: directly callable by anon (by design — the token is the credential), but the TS wrapper's rate limits (per-IP 300/h, per-token 120/h) bind only wrapper callers, leaving direct RPC callers uncapped.
+
+### 2. The correction — migration `20261128110000_reschedule_offered_slots_protected_rpc.sql`
+
+Forward-only, one migration, four moves:
+
+1. **New protected operator RPC** `get_reschedule_offered_slots_for_operator(_booking_id uuid, _local_date date) RETURNS jsonb` — plpgsql, STABLE, SECURITY DEFINER, `SET search_path = public`. Inside the SQL boundary it: resolves the booking row; returns SQL NULL when the booking does not exist, when `auth.uid()` is NULL, or when the caller fails the gate; enforces the mutation's exact composition — `(has_role(auth.uid(),'super_admin') OR is_company_member(booking.company_id, auth.uid())) AND has_permission(auth.uid(),'bookings.edit', booking.company_id)`; derives service, primary staff, ALL assigned staff, party size, status and the event-service flag FROM THE BOOKING (never from parameters); applies the WS10/WS11 shape gates; and computes the parity set by calling the internal helper. Return contract: success `{"supported":true,"slots":["2026-…Z", …]}` (instants only, the same UTC text form the endpoint already maps); unsupported `{"supported":false,"reason":"booking_not_reschedulable"|"event_booking"|"no_primary_staff"}`; not-found / unauthorized / no-identity → **NULL, one indistinguishable outcome**. No derivation fields, no customer columns, nothing else leaves the function. Grants: REVOKE FROM PUBLIC, anon; GRANT authenticated, service_role.
+2. **Helpers revoked to internal:** `REVOKE EXECUTE … FROM PUBLIC, anon, authenticated, service_role` on BOTH `reschedule_offered_slots_authoritative(...)` and `availability_slots_authoritative_excluding(...)`, with no re-grant. They remain callable from within SECURITY DEFINER bodies (definer-owner execution), which is the only remaining path — the operator RPC, the token RPC, and the two mutation RPCs.
+3. **`get_reschedule_booking_context(uuid)` DROPPED.** Caller audit: its only callers were the old endpoint composition and the RC proofs; the token path never used it (it derives from the token row itself). Its return carried derivation fields (company/service/staff/assignments/party size) that must not cross the boundary at all — revocation would have left a needless surface; dropping is the honest disposition, recorded here.
+4. **Token RPC DB-side rate cap:** `reschedule_offered_slots_by_management_token(uuid, date)` re-created verbatim from 20261128100000 plus one gate immediately after the NULL check: `check_rate_limit('reschedule.token.read', 'tok:' || encode(sha256(_token::text::bytea),'hex'), 120, 3600)` — the chain's existing machinery (the same function the auth-protection layer uses; fixed-window counter in `public.rate_limits`, invoked under definer ownership so anon callers never touch the table). Keyed by the SHA-256 hash of the presented token (the raw token is never stored), capped at **120/hour** mirroring the wrapper's per-token cap; on exceed the function returns empty — indistinguishable from an invalid token, no oracle. Grants re-stated unchanged (anon/authenticated/service_role; the token remains the credential). **Per-IP limiting for direct RPC callers is NOT claimed**: PostgREST gives the definer no trustworthy client IP; per-IP exists only at the TS wrapper.
+
+**Endpoint rewire** (`src/lib/bookings.functions.ts`): `getRescheduleOfferedSlots` now makes exactly ONE call — the protected RPC — and maps the payload: NULL → `BOOKING_NOT_FOUND` (the indistinguishable outcome, by design); `supported:true` + string-array slots → pass through; `supported:false` + one of the three typed reasons → pass through; RPC error or any malformed payload → `BOOKING_SLOTS_UNAVAILABLE`. No context/helper composition remains client-side. The response contract toward Codex's picker is **unchanged** — no frontend work follows from this round. Unit tests rewritten to the single-RPC shape (13 tests: strict schema; exactly one RPC with the exact name/params and no table reads; NULL→NOT_FOUND; error/malformed→UNAVAILABLE; the three typed reasons; auth still enforced before any RPC; source hygiene now asserts the endpoint names ONLY the protected RPC). The token wrapper (`src/lib/booking.functions.ts`) gains a comment recording that its limits bind wrapper callers only and the DB cap binds direct callers.
+
+### 3. Privilege matrix AFTER (same disposable DB, chain through 20261128110000)
+
+| function | PUBLIC | anon | authenticated | service_role |
+|---|---|---|---|---|
+| availability_slots_authoritative_excluding | F | F | **T→F** | **T→F** |
+| reschedule_offered_slots_authoritative | F | F | **T→F** | **T→F** |
+| get_reschedule_booking_context | — dropped (`to_regprocedure` NULL) — | | | |
+| get_reschedule_offered_slots_for_operator (new) | F | F | T | T |
+| reschedule_offered_slots_by_management_token | F | T | T | T |
+| is_offered_slot_authoritative (both overloads) | F | F | F | F (unchanged) |
+
+### 4. Actor authorization + direct-RPC denial proofs (reschedule-offered-context.local.sql, executed AS the roles with the harness's auth.uid() simulation)
+
+| case | proof | outcome |
+|---|---|---|
+| (a) delegated non-assigned member WITH bookings.edit | RC-2 | served by the operator RPC; payload keys exactly {slots, supported}; own-slot instant present |
+| (b) assigned staff with permission | RC-6 (parity subject) + RC-5 set | served (staff-b is in the RC-6 fixture's assignment set; the RC-5 block proves owner + super admin service of the same booking) |
+| (c) owner | RC-5 | served |
+| super admin | RC-5 | served |
+| (d) member WITHOUT bookings.edit | RC-3 | NULL (indistinguishable) |
+| (e) cross-tenant member (Beam Co owner probing Acme) | RC-4 | NULL |
+| (f) outsider (authenticated, no membership) | RC-4 | NULL |
+| no identity (auth.uid() NULL) | RC-4 | NULL |
+| (g) anon → operator RPC | RC-4 + RC-10 | privilege error (no EXECUTE grant) |
+| (h) authenticated AND anon → both helpers directly | RC-10 (+ RC-8 catalog) | **insufficient_privilege raised and asserted as errors** — not empty results |
+| (i) arbitrary-parameter probes (foreign company/service/staff/exclusion ids) | RC-8 + RC-10 | impossible at the privilege layer: no callable surface accepts those parameters anymore |
+| (j) invalid management token → empty; token read returns timestamps only | RC-6 + RC-8 | empty set; catalog return type is the single-column `start_at` table — no metadata columns exist to leak |
+| (k) DB-side per-token cap | RC-11 | as anon, direct RPC: calls 1..120 for a fresh token return its rows; **call 121 returns empty**; a different token (RC-6's) is unaffected; the `rate_limits` row for bucket `reschedule.token.read` records the hits |
+| typed unsupported reasons through the RPC | RC-12 | cancelled → `booking_not_reschedulable`; event service → `event_booking`; primary staff removed → `no_primary_staff` |
+
+**Proof adaptations (recorded, outcomes preserved):** RC-2/RC-3/RC-4 previously exercised `get_reschedule_booking_context` — they now exercise the protected RPC with the SAME actor outcomes (served vs indistinguishable-NULL), and RC-4 additionally asserts the context function no longer exists. RC-8 REVISED: its WS11 text asserted authenticated execution of the parity helper as the endpoint's data path — it now asserts DENIAL for anon/authenticated/service_role on both helpers plus the operator RPC's jsonb return type. SE-9 (reschedule-self-exclusion.local.sql) REVISED the same way: its WS10/WS11 assertion that `authenticated` can execute the exclusion-aware evaluator is flipped to assert NO client role can; every SE outcome (SE-1..SE-10, incl. revised SE-7: 17:00 absent, 16:30 offered + mutation-accepted) is unchanged. RC-1, RC-5, RC-6, RC-7, RC-9 untouched.
+
+### 5. Landing harness + battery (muse-on-backend tree, commit 0452f66f)
+
+- Disposable harness: **148 applied / failed files byte-identical to the known 11 / 11/11 proofs OK** (availability-authority, admission-hardening, waitlist-recovery, booking-lifecycle-authority, actor-deletion-set-null, dst-admission, rollback-state, strict-offered-slot, reschedule-self-exclusion, reschedule-offered-context, fh1-no-change-reschedule). Catalog: `resched_context_dropped=true`, `resched_operator_slots_fn=true`. P1 semantics all re-proven in the same run: two-part parity, self-exclusion narrowness, token picker↔mutation agreement incl. own-slot F-H1 no-op, race rejection with no move/version/event, public admission unchanged, idempotency + F-H1 intact.
+- Canonical suite: **3763 passed / 2 failed / 9 skipped (3774)** — totals identical to WS11; both failures are the known window-properties 5000 ms timeouts (zero assertion failures; standalone these pass). Delta vs WS11 explained: none — the endpoint test file was rewritten 13→13 tests by design.
+- Targeted endpoint tests: **13/13**. tsc: **176 diagnostics / 44 files — identical to baseline; 0 in the WS12 files**. Build: `build:node` exit 0; the protected RPC name is present in the built server output. Scope guard on the landing range: exit 0 (7 changed paths, 7 in scope, 0 violations).
+
+### 6. Migration order + collision check
+
+Chain tail now: `20261127120000` (DST-A) → `20261127130000` (F-H1) → `20261128090000` (self-exclusion) → `20261128100000` (read contracts) → **`20261128110000` (WS12 protected RPC)**. Codex's branch carries NO migrations beyond `20261125060000` (verified across both of his advance deltas this round) — zero timestamp collisions. **Apply set is now 16** (the 15 of WS11 §8 + `20261128110000_reschedule_offered_slots_protected_rpc.sql`). None applied anywhere.
+
+### 7. PR #28 — rebase + this fix, validated on the PR tree
+
+- **His delta since the PR was cut, in two waves.** Wave 1 (the assigned target): `851fd327..8888a4cf` = commits df5660ba + 8888a4cf, 14 files — booking workbench UI, account route, booking-queue, decision-deck, his unit tests, docs/handoffs/codex.md, evidence PNGs. **Zero overlap** with the PR's files. Wave 2 (landed during this round): `8888a4cf..52a884a3` = commits 914d7e0c (customer-portal hydration) + 52a884a3 (evidence record), 12 files — portal evidence PNGs, docs/handoffs/codex.md, `src/routes/u.$slug.account.tsx`, `tests/e2e/customer-portal-hydration.spec.ts`. **Zero overlap** with the PR's 15 files.
+- **Rebase:** `muse/integration-backend-contracts` rebased onto the fetched tip; because wave 2 had already landed when the rebase fetch ran, the stack sits on **`52a884a3`** (verified: HEAD history 52a884a3 → port → RC-9 delta → WS12 port; `git diff 52a884a3..HEAD` = exactly **15 files / 5274 insertions / 2 deletions** — the WS11 14 + the new migration; the booking.functions.ts port carries only the WS12 comment adapted to that tree's port note). Force-pushed with lease (da70ee9e → 223ab00d), authorized for this branch only. His commits and frontend work are entirely preserved; nothing of his was edited.
+- **PR-tree validation (the rebased tree itself, 223ab00d on 52a884a3):** disposable harness from clean — **148 applied / failed files byte-identical to the known-11 (md5-matched against the landing run) / 11/11 proofs OK** incl. RC-10/RC-11/RC-12 and revised RC-8/SE-9; endpoint unit tests **13/13** on the PR tree; tsc 176 total with **0 errors in the ported files**; `build:node` exit 0 with the protected RPC in the built output.
+- **PR body updated via API** with the WS12 block (new base/head, exposure + fix, privilege before/after, PR-tree results). **API-confirmed at close: PR #28 state=open, merged=false, base `integration/que-home-reporting`, head `223ab00d`, mergeable=true.** PRs #26/#27 untouched.
+
+### 8. Per-item statuses
+
+| item | status |
+|---|---|
+| Protected operator RPC (resolution+authorization+derivation+computation in SQL) | IMPLEMENTED · TESTED (RC-1..RC-5, RC-12) |
+| Helper lockdown (both definers revoked from all client roles) | IMPLEMENTED · TESTED (RC-8 revised, RC-10, SE-9 revised) |
+| get_reschedule_booking_context dropped | IMPLEMENTED · TESTED (RC-4 catalog assertion) |
+| Endpoint single-RPC rewire + unit tests | IMPLEMENTED · TESTED (13/13; suite totals unchanged) |
+| Token DB-side per-token cap (120/h, SHA-256 key) | IMPLEMENTED · TESTED (RC-11) |
+| Per-IP limiting for direct RPC callers | NOT CLAIMED — impossible at the definer (no trustworthy client IP via PostgREST); wrapper-only, stated not solved |
+| PR #28 rebase onto latest base tip + WS12 port | DONE · TESTED on the PR tree (harness + units + tsc + build) |
+| Live HTTP journey (picker via real PostgREST/HTTP) | **NOT VERIFIED** — the contract chain remains unapplied on staging; the RC-9 journey stays proven at RPC level only |
+| Staging verification of the WS12 migration | **NOT VERIFIED** (nothing applied; H-6 still governs the apply) |
+| Merge / apply / deploy | NOT DONE — not authorized |
+
+### 9. What remains (unchanged gates)
+
+The apply set (now 16) still waits on the H-6 owner decision + BE-1 ruling; gate 7 still waits on Resend inputs; live HTTP verification of the whole read-contract family (WS11 + WS12) becomes possible only after the staging apply. Missing backend contracts remain 4 (operator creation, recovery mutations, manual waitlist offer, location scoping). No new frontend ask arises from WS12 — the picker contract is unchanged.
+
+**Release status: NOT CLEARED.**
