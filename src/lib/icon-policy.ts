@@ -60,6 +60,8 @@ export const QUE_ICON_POLICY_NAMES = [
   "clock",
   "trash",
   "building",
+  "location",
+  "switch-view",
   "dashboard",
   "panel-left",
   "panel-left-close",

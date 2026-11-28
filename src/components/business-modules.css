@@ -1,6 +1,6 @@
 .business-module { max-inline-size: 76rem; margin-inline: auto; padding: 24px clamp(12px, 2.5vw, 32px) 48px; min-inline-size: 0; }
 .business-module-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px 24px; }
-.que-workspace .business-module-header h1 { font: 400 clamp(2.25rem, 4vw, 2.875rem)/1.1 "Instrument Serif", var(--que-font-display); color: var(--que-ink); margin: 0 0 6px; }
+.que-workspace .business-module-header h1 { font: 700 1.875rem/1.2 var(--que-font-display); color: var(--que-ink); margin: 0 0 6px; }
 .business-module-header p, .business-module-empty p { color: var(--que-ink-muted); margin: 0; }
 .business-module-header > button { margin-block-start: 6px; }
 .business-module-summary { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px 24px; border-block: 1px solid var(--que-hairline); margin: 0; padding: 14px 0; }

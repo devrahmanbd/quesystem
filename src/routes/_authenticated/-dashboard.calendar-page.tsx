@@ -4,7 +4,7 @@
  *
  * /dashboard/calendar used to render only the sync/settings panel, so an
  * operator opening "Calendar" found no calendar. The primary view is now
- * the WorkspaceCalendar month grid (real bookings via `listMyBookings`);
+ * the WorkspaceCalendar month grid (real bookings via `listBookingsInRange`);
  * the Phase 7.1 sync/settings panel keeps the Google OAuth flow, CalDAV
  * credential fields, and sync error handling, still lazy-loaded so
  * nobody's first task pays for it.

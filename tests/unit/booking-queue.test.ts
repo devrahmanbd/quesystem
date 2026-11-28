@@ -63,3 +63,13 @@ describe("summarizeBookingQueue", () => {
     expect(summary).toEqual({ pending: 0, noShow: 0, confirmedToday: 0 });
   });
 });
+
+it("counts confirmed bookings by company day across a UTC midnight boundary", () => {
+  const bookings = [
+    row({ status: "confirmed", scheduled_at: "2026-11-20T18:30:00Z" }),
+    row({ status: "confirmed", scheduled_at: "2026-11-21T18:30:00Z" }),
+    row({ status: "confirmed", scheduled_at: "2026-11-21T19:30:00Z" }),
+  ];
+  expect(summarizeBookingQueue(bookings, "2026-11-21", "Asia/Dhaka").confirmedToday).toBe(1);
+  expect(summarizeBookingQueue(bookings, "2026-11-21", "UTC").confirmedToday).toBe(2);
+});

@@ -68,6 +68,8 @@ import BadgeIcon from "@hugeicons/core-free-icons/BadgeIcon";
 import BarChartIcon from "@hugeicons/core-free-icons/BarChartIcon";
 import BellIcon from "@hugeicons/core-free-icons/BellIcon";
 import BellOffIcon from "@hugeicons/core-free-icons/BellOffIcon";
+import Location01Icon from "@hugeicons/core-free-icons/Location01Icon";
+import ArrowDataTransferHorizontalIcon from "@hugeicons/core-free-icons/ArrowDataTransferHorizontalIcon";
 import Building01Icon from "@hugeicons/core-free-icons/Building01Icon";
 import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
 import CalendarCheckIcon from "@hugeicons/core-free-icons/CalendarCheckIcon";
@@ -215,6 +217,8 @@ const GLYPH_MAP: Record<QueIconName, IconSvgElement> = {
   dollar: Dollar01Icon,
   "message-quote": QuoteDownIcon,
   building: Building01Icon,
+  location: Location01Icon,
+  "switch-view": ArrowDataTransferHorizontalIcon,
   "database-backup": DatabaseBackupIcon,
   "list-todo": Task01Icon,
   gauge: GaugeIcon,

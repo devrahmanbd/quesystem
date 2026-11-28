@@ -1,8 +1,7 @@
 /**
  * Workspace calendar helpers — pure date math for the dashboard month grid.
  *
- * The calendar renders real bookings from `listMyBookings` (at most the 100
- * most recent rows, the sanctioned query bound). All grouping uses the
+ * The calendar renders bookings for the visible range. All grouping uses the
  * COMPANY calendar day: a booking's `scheduled_at` is an absolute
  * timestamp, and the day it lands on is the day in the company timezone —
  * the same company day the Today page reads, so the calendar default, the

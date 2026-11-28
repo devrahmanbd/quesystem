@@ -9,12 +9,11 @@
  * in the visible list, "confirmed today" the confirmed rows scheduled
  * today, "no-shows" the no-show rows.
  *
- * The counts are day-scoped by the caller: `todayKey` is YYYY-MM-DD and
- * the row day is the UTC date of the stored instant — the same day
- * definition the bookings page already uses to group days and to compute
- * its today key (`new Date().toISOString().slice(0, 10)`), so the helper
- * reproduces the page's existing counting exactly.
+ * The caller supplies its company-local date and timezone so the summary
+ * uses the same day boundary as the workbench.
  */
+import { dayKeyOfIsoInTimezone } from "./workspace-calendar";
+
 export interface BookingQueueRow {
   status: string;
   scheduled_at: string;
@@ -32,6 +31,7 @@ export interface BookingQueueSummary {
 export function summarizeBookingQueue(
   rows: ReadonlyArray<BookingQueueRow>,
   todayKey: string,
+  timezone: string | null = null,
 ): BookingQueueSummary {
   let pending = 0;
   let noShow = 0;
@@ -40,7 +40,7 @@ export function summarizeBookingQueue(
     if (row.status === "pending") pending += 1;
     else if (row.status === "no_show") noShow += 1;
     else if (row.status === "confirmed") {
-      const day = new Date(row.scheduled_at).toISOString().slice(0, 10);
+      const day = dayKeyOfIsoInTimezone(row.scheduled_at, timezone);
       if (day === todayKey) confirmedToday += 1;
     }
   }
