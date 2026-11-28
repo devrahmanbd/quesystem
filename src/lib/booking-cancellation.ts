@@ -29,7 +29,7 @@ export function classifyBookingCancellationFailure(message?: string):
   | "invalid"
   | "unavailable" {
   const normalized = message?.toLowerCase() ?? "";
-  if (/version_conflict|operation_conflict|40001/.test(normalized)) return "conflict";
+  if (/version_conflict|operation_conflict|40001|pt409/.test(normalized)) return "conflict";
   if (/forbidden|unauthenticated|42501|28000/.test(normalized)) return "forbidden";
   if (/invalid|cancellation_required|22023/.test(normalized)) return "invalid";
   return "unavailable";

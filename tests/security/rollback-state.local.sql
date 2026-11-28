@@ -14,7 +14,7 @@
 -- proving the assertions discriminate.
 --
 --   RS-0  positive control: valid operator transition mutates state.
---   RS-1  operator transition, wrong version (40001): no mutation.
+--   RS-1  operator transition, wrong version (PT409): no mutation.
 --   RS-2  operator transition by a foreign-tenant owner (42501):
 --         no mutation, no released slot, no audit row. (Fingerprint
 --         is captured as owner A — as B the row is RLS-invisible.)
@@ -114,8 +114,8 @@ BEGIN
     RAISE EXCEPTION 'RS-1: wrong-version transition unexpectedly succeeded';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE;
-    IF v_state <> '40001' THEN
-      RAISE EXCEPTION 'RS-1: expected 40001, got %', v_state;
+    IF v_state <> 'PT409' THEN
+      RAISE EXCEPTION 'RS-1: expected PT409, got %', v_state;
     END IF;
   END;
   IF (SELECT (SELECT status || '|' || operation_version || '|' || scheduled_at::text || '|' || coalesce(confirm_deadline::text, 'null')

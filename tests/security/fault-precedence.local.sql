@@ -230,7 +230,7 @@ END $$;
 -- ── Surface 3a: token confirm ────────────────────────────────────────
 
 -- FP-3a-1 [row 4 beats row 5]: past confirm deadline AND wrong version.
--- The deadline fault must win over the version conflict (40001).
+-- The deadline fault must win over the version conflict (PT409).
 DO $$
 DECLARE v_state text; v_msg text;
 BEGIN
@@ -332,7 +332,7 @@ BEGIN
 END $$;
 
 -- FP-3b-2 [row 8 beats row 9]: owner, wrong version AND invalid pair
--- (confirmed -> confirmed). The version conflict (40001) must win.
+-- (confirmed -> confirmed). The version conflict (PT409) must win.
 SELECT set_config('request.jwt.claim.sub', '88000000-0000-0000-0000-000000000001', true);
 DO $$
 DECLARE v_state text; v_msg text;
@@ -344,14 +344,14 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
     IF v_msg LIKE 'FP-%' THEN RAISE; END IF;
-    IF v_state <> '40001' THEN
-      RAISE EXCEPTION 'FP-3b-2 FAILED: expected 40001 version conflict, got [%] %', v_state, v_msg;
+    IF v_state <> 'PT409' THEN
+      RAISE EXCEPTION 'FP-3b-2 FAILED: expected PT409 version conflict, got [%] %', v_state, v_msg;
     END IF;
   END;
 END $$;
 
 -- FP-4a-2 [row 6 beats row 7]: owner, wrong version AND already
--- cancelled. The version conflict (40001) must win over invalid status.
+-- cancelled. The version conflict (PT409) must win over invalid status.
 DO $$
 DECLARE v_state text; v_msg text;
 BEGIN
@@ -362,14 +362,14 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
     IF v_msg LIKE 'FP-%' THEN RAISE; END IF;
-    IF v_state <> '40001' THEN
-      RAISE EXCEPTION 'FP-4a-2 FAILED: expected 40001 version conflict, got [%] %', v_state, v_msg;
+    IF v_state <> 'PT409' THEN
+      RAISE EXCEPTION 'FP-4a-2 FAILED: expected PT409 version conflict, got [%] %', v_state, v_msg;
     END IF;
   END;
 END $$;
 
 -- FP-5a-1 [row 6 beats row 8]: owner, wrong version AND event service.
--- The version conflict (40001) must win over the event fault (22023).
+-- The version conflict (PT409) must win over the event fault (22023).
 DO $$
 DECLARE v_state text; v_msg text;
 BEGIN
@@ -380,8 +380,8 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
     IF v_msg LIKE 'FP-%' THEN RAISE; END IF;
-    IF v_state <> '40001' THEN
-      RAISE EXCEPTION 'FP-5a-1 FAILED: expected 40001 version conflict, got [%] %', v_state, v_msg;
+    IF v_state <> 'PT409' THEN
+      RAISE EXCEPTION 'FP-5a-1 FAILED: expected PT409 version conflict, got [%] %', v_state, v_msg;
     END IF;
   END;
 END $$;
@@ -457,7 +457,7 @@ BEGIN
 END $$;
 
 -- FP-5b-2 [row 5 beats row 6]: wrong version AND the old appointment is
--- inside the reschedule cutoff. The version conflict (40001) must win.
+-- inside the reschedule cutoff. The version conflict (PT409) must win.
 DO $$
 DECLARE v_state text; v_msg text;
 BEGIN
@@ -468,8 +468,8 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE, v_msg = MESSAGE_TEXT;
     IF v_msg LIKE 'FP-%' THEN RAISE; END IF;
-    IF v_state <> '40001' THEN
-      RAISE EXCEPTION 'FP-5b-2 FAILED: expected 40001 version conflict, got [%] %', v_state, v_msg;
+    IF v_state <> 'PT409' THEN
+      RAISE EXCEPTION 'FP-5b-2 FAILED: expected PT409 version conflict, got [%] %', v_state, v_msg;
     END IF;
   END;
 END $$;

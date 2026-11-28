@@ -715,7 +715,7 @@ export const confirmBookingByToken = createServerFn({ method: "POST" })
       _expected_version: expectedVersion,
     });
     if (error) {
-      if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
       throw error;
     }
     return { ok: true, alreadyConfirmed: result?.already_confirmed ?? false };
@@ -760,7 +760,7 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
       },
     );
     if (error) {
-      if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
       throw error;
     }
     // A14 (with A2): the RPC recomputed the confirm deadline for the new

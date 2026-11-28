@@ -190,9 +190,9 @@ describe("admission hardening TS wiring", () => {
     expect(bookingFns).toContain("_staff_id: primaryStaffId");
   });
 
-  it("A3: confirm + reschedule pass the server-side version and map 40001", () => {
+  it("A3: confirm + reschedule pass the server-side version and map the conflict codes (PT409 domain, 40001 legacy)", () => {
     expect(bookingFns).toContain("_expected_version: expectedVersion");
-    expect(bookingFns).toContain('if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT")');
+    expect(bookingFns).toContain('if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT")');
     expect(bookingFns).toContain("booking_by_management_token");
   });
 

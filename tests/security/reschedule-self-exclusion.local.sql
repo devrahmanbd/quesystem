@@ -28,7 +28,7 @@
 --         booking before the mutation is rejected at mutation time.
 --   SE-4  that rejection leaves zero lifecycle residue: no event, no
 --         version increment, no move (asserted with SE-3).
---   SE-5  a stale expected version is rejected (40001) on BOTH
+--   SE-5  a stale expected version is rejected (PT409) on BOTH
 --         reschedule paths, with no writes.
 --   SE-6  duplicate operation IDs on the operator path are
 --         idempotent: the replay returns the original outcome and
@@ -312,7 +312,7 @@ BEGIN
   INTO before_fp FROM public.bookings WHERE id = bk;
   PERFORM set_config('se.bk5fp', before_fp, true);
 
-  -- Token path with a stale expected version: 40001 conflict.
+  -- Token path with a stale expected version: PT409 conflict.
   succeeded := false; err := NULL; state := NULL;
   BEGIN
     SELECT public.reschedule_booking_by_management_token(tok, t1430, 99) INTO res;
@@ -320,8 +320,8 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
   END;
-  IF succeeded OR state <> '40001' OR err <> 'booking_reschedule_conflict' THEN
-    RAISE EXCEPTION 'SE-5: token reschedule with stale version was not refused 40001 (ok %, % / %)', succeeded, state, err;
+  IF succeeded OR state <> 'PT409' OR err <> 'booking_reschedule_conflict' THEN
+    RAISE EXCEPTION 'SE-5: token reschedule with stale version was not refused PT409 (ok %, % / %)', succeeded, state, err;
   END IF;
 END $$;
 
@@ -334,7 +334,7 @@ DECLARE
   t1430 timestamptz := ((current_date + 10)::timestamp + time '14:30') AT TIME ZONE 'UTC';
   row_out record; err text; state text; succeeded boolean;
 BEGIN
-  -- Operator path with a stale expected version: 40001 conflict.
+  -- Operator path with a stale expected version: PT409 conflict.
   succeeded := false; err := NULL; state := NULL;
   BEGIN
     SELECT * INTO row_out FROM public.reschedule_booking_for_operator(
@@ -343,8 +343,8 @@ BEGIN
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
   END;
-  IF succeeded OR state <> '40001' OR err <> 'booking_reschedule_conflict' THEN
-    RAISE EXCEPTION 'SE-5: operator reschedule with stale version was not refused 40001 (ok %, % / %)', succeeded, state, err;
+  IF succeeded OR state <> 'PT409' OR err <> 'booking_reschedule_conflict' THEN
+    RAISE EXCEPTION 'SE-5: operator reschedule with stale version was not refused PT409 (ok %, % / %)', succeeded, state, err;
   END IF;
 END $$;
 

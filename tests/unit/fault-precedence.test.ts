@@ -68,7 +68,7 @@ describe("FS-1 Surface 3b row 9 — the operator transition graph mirrors migrat
 });
 
 describe("FS-1 Surface 4a — operator cancel error contract (dedicated command messages)", () => {
-  it("row 6: version and operation conflicts (40001) classify as conflict", () => {
+  it("row 6: version and operation conflicts (PT409; 40001 legacy) classify as conflict", () => {
     expect(classifyBookingCancellationFailure("booking_cancellation_version_conflict")).toBe(
       "conflict",
     );
@@ -76,6 +76,7 @@ describe("FS-1 Surface 4a — operator cancel error contract (dedicated command 
       "conflict",
     );
     expect(classifyBookingCancellationFailure("40001")).toBe("conflict");
+    expect(classifyBookingCancellationFailure("PT409")).toBe("conflict");
   });
 
   it("rows 1/4: unauthenticated (28000) and forbidden (42501) classify as forbidden", () => {

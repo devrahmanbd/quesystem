@@ -2727,3 +2727,64 @@ extraction; the retry succeeded from the same source.
 **Release status: NOT CLEARED** — production still runs 5a208a54 with none of the 17
 applied; gate 7 blocked; §4 defect open. The staging side of every other gate is now
 verified live.
+
+---
+
+## WS15 — Stale-version operator-reschedule hang: root cause isolated, fixed, Gate 4 PASS (2026-11-28)
+
+**State:** landed on `muse-on-backend` (WS15 commit on top of WS14's `b99d54aa`); `main` untouched at `afb7fb82`. Migration `20261128130000_lifecycle_conflict_sqlstate_pt409.sql` **APPLIED TO STAGING** (staging set is now 18 migrations; production still untouched). Evidence: `~/workspace/que-core-first/ws15/` (repro capture, harness logs, this record).
+
+### Root cause (WS15-1, captured live — not inferred)
+
+The booking lifecycle functions raised their **permanent** version conflicts with SQLSTATE **40001** (`serialization_failure`). **PostgREST 14 retries requests that fail with 40001 indefinitely** (documented upstream bug, fixed in PostgREST 16; Supabase KB: "SQLSTATE 40001 in an RPC function causes infinite retries"). A stale-version call is deterministic — every retry raises the same conflict — so the HTTP request never returns.
+
+Capture during a live hang (staging, one raw PostgREST request through Kong): three PostgREST backends cycling the same RPC, `pg_blocking_pids` showing advisory-lock contention on the booking's transition lock (`que:booking-transition:<id>`, taken by design *before* the version check); after Kong answered 504 at 60s and the client was gone, the loops kept running — `pg_stat_database.xact_rollback` rose **1,278 in 3 seconds** (~426/sec; the cumulative counter stood at ~1.59M, i.e. WS14's attempts had been looping for ~an hour). Restarting the staging rest container cleared the loops and the rollback rate fell to 0.
+
+Bisect (which layer introduces the hang):
+- Direct SQL, superuser: error in 5.8ms. Direct SQL as `authenticated` with JWT claims + `statement_timeout`: `booking_reschedule_conflict` in **23ms**. The function has no loop; it raises immediately after the advisory lock + row lock.
+- **Direct-to-PostgREST** (container IP, bypassing Kong/OpenResty entirely): hung identically — ONE backend looping (active → idle-in-transaction (aborted) → active), **10,487 rollbacks in ~27s for a single request**, still looping after the client timed out at 25s.
+- Conclusion: the introducing layer is **PostgREST's 40001 retry**, not Kong/OpenResty, not Supavisor, not the function, not a leaked transaction. The WS14 "advisory-lock contention" observation was a *symptom*: concurrent zombie retry loops (one per earlier hung attempt) starve each other on the transition lock, which is also why a fresh stale call hung even after a restart once a first loop existed.
+
+### Fix (WS15-2) — migration `20261128130000` + TS mapping
+
+Domain version conflicts must not use the retryable code. The five booking-lifecycle functions now raise them with **SQLSTATE `PT409`** (PostgREST PT-prefixed code → HTTP 409, never retried); messages unchanged:
+
+| function | message | governing body re-created from |
+|---|---|---|
+| `reschedule_booking_for_operator` | `booking_reschedule_conflict` | 20261128090000 |
+| `reschedule_booking_by_management_token` | `booking_reschedule_conflict` | 20261128090000 |
+| `confirm_booking_by_management_token` | `booking_confirm_conflict` (×2 raises) | 20261125052000 |
+| `transition_booking_for_operator` | `booking_transition_conflict` | 20261125052000 |
+| `cancel_booking_for_authorized_operator` | `booking_cancellation_version_conflict` | 20261125052000 |
+
+Each body is the governing definition with **only the ERRCODE changed** (6 raise lines total; machine diff-verified — the per-function diffs show exactly those lines). Signatures unchanged → grants persist; no privilege changes. Semantics unchanged: stale version still fails, no version bump, no lifecycle event, booking untouched. Genuine engine-raised 40001s are unaffected (PostgREST may still retry those; the workspace error layer still classifies a surfaced 40001 as transient).
+
+TS (backend server functions only): the five `BOOKING_VERSION_CONFLICT` mapping sites (`booking.functions.ts` ×2, `bookings.functions.ts` ×2, `staff-portal.functions.ts` ×1) now accept `PT409` alongside `40001`; `classifyBookingCancellationFailure` also matches `pt409`. Contract docs updated (`docs/fault-precedence.md` + WS15 amendment note; regressions ledger entry added).
+
+Hidden coupling found by the harness: two authority proofs caught the conflict via the PL/pgSQL named condition `serialization_failure` — updated to SQLSTATE-checked handlers (`GET STACKED DIAGNOSTICS … <> 'PT409' THEN RAISE`) in `booking-lifecycle-authority.local.sql` (×2) and `booking-cancellation-authority.local.sql` (×1). The governed-family proofs keep `serialization_failure` handlers — correct, those functions still raise 40001 (see scope note).
+
+Proof updates: SE-5, RS-1, fault-precedence FP-3b-2/4a-2/5a-1/5b-2 and the admission comment now assert PT409. **New proof** `tests/security/postgrest-conflict-codes.local.sql` (harness-wired): PC-0 catalog guard (none of the five functions may contain `ERRCODE = '40001'` again; each must contain PT409), PC-1..PC-5 stale-call SQLSTATE + fingerprint-unchanged for all five functions, PC-6 positive control.
+
+### Verification (WS15-3)
+
+- **Disposable harness** (`test:db:core`, final tree): **150 applied / failed files identical to the known-11 baseline / 13/13 proofs OK** (incl. the new postgrest-conflict-codes). Cancellation-authority proof run separately against the kept disposable container with the runner's own marker flags: **exit 0**.
+- **Staging apply:** migration applied (first attempt was a no-op due to a stdin-redirect mistake in the apply command — caught by the post-apply catalog check, re-applied and re-verified; staging counts unchanged 166 bookings / 4 companies / 10 users / 4 waitlist). Post-apply catalog: all five functions `40001=false, PT409=true`; governed families unchanged.
+- **Live HTTP (staging, WS15 build preview on :3235, shut down after):**
+  - Raw PostgREST stale operator reschedule: **HTTP 409, `code: PT409`, `booking_reschedule_conflict`, in 12ms** (was: never returns / 504 at 60s); row unchanged.
+  - App server fn stale (`rescheduleBookingForOperator`, expected v1 vs actual v3): **`BOOKING_VERSION_CONFLICT` returned promptly** (WS14: 25s client timeout); row unchanged. This is the exact WS14 failing check, now PASS.
+  - Happy path over raw PostgREST (picker-chosen slot 15:00): HTTP 200 in 80ms, version 2→3, `confirm_deadline` recomputed to start−24h. Stale-after-mutation (expected 2 vs 3): **409 PT409 in 25ms**, version stays 3.
+  - Token reschedule stale over HTTP: **409 PT409 in 60ms**, booking unchanged. Token confirm stale over HTTP: **409 PT409 in 11ms**, still pending.
+  - Security spot checks: cross-tenant picker → indistinguishable `null`; anon → operator mutation 401 (42501) promptly; anon → protected picker RPC 401. (The WS14 matrix script itself is not re-runnable verbatim — its fixture-creation step is not idempotent after WS15 moved booking J; the RPC it guards is untouched by this round and its serve/deny semantics are covered by the spot checks + WS14's 12/12.)
+  - Gate-4 items not touched by the fix (deadline recompute — re-proven above; auto no-show sweep) stand on WS14's PASS; the sweep function is not among the five redefined.
+- **Battery (landing tree):** suite **3764 passed / 1 failed / 9 skipped (3774)** on two runs — totals identical to WS13; the sole failure both times is the known window-properties timezone test exceeding its 5000ms timeout under load (5542ms on the re-run; zero WS15-related assertion failures). Targeted unit files (fault-precedence, booking-lifecycle-transitions, admission-hardening, booking-lifecycle-contract, workspace-error): 63/63. tsc **176 diagnostics** = baseline (grep count). `build:node` exit 0. Scope guard exit 0 (66 paths in scope vs the afb7fb82 base, 0 violations). Zero frontend files in the diff.
+
+### Gate 4 verdict: **PASS**
+
+Every WS14 Gate-4 element is now proven live on staging: deadline recompute (A2), stale-version conflict over HTTP (raw + app + token paths), auto no-show. The defect that held Gate 4 is closed at the layer that caused it.
+
+### Production exposure (WS15-4) — read-only comparison, no production change made
+
+- The production quebase stack runs the **identical PostgREST image (`postgrest/postgrest:v14.12`)**, Supavisor 2.9.5 and Kong 3.9.1 as staging — the retry behavior is version-identical, so **the production step must include migration `20261128130000` in its apply set (now 18 migrations)**; with it included, the five lifecycle functions arrive with PT409 and this defect cannot occur on the new chain.
+- Production's **current** live catalog (read-only check) already contains domain-40001 raises in `transition_booking_for_operator` and `cancel_booking_for_authorized_operator` (old-chain versions) — the latent hang exists in today's production for a stale-version transition/cancel call via PostgREST. The authorized production step supersedes both functions (20261125052000 + 20261128130000), closing that exposure as part of the step; no separate production action is needed or taken here.
+- **Remaining exposure after the production step:** the governed CMS families still raise domain conflicts with 40001 — live in production's catalog today (`change_booking_embed_origin`, `revoke_booking_embed_publication`, `publish_governed_page_builder_atomic`, `save_page_draft_for_editor` ×2, `transition_page_for_governed_publication`, `revoke_governed_developer_key`). They are Phase-02 surfaces, outside Gate 4; a stale-version call to any of them via PostgREST would hang the same way. Fixing them is the same one-line-per-raise change and should be scheduled as its own round; it does not block the Core production step.
+- **Production step is CLEAR to proceed** under the owner's existing conditional authorization, with the single amendment that the apply set is 18 migrations (20261128130000 added at the tail). Gate 7 (email) remains BLOCKED on the owner's Resend inputs, as before — unrelated to Gate 4.
