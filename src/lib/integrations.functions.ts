@@ -183,11 +183,45 @@ export const disconnectStaffCalendar = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export type IntegrationRateLimitDecision =
+  | { allowed: true }
+  | { allowed: false; reason: "exceeded" | "unavailable" };
+
+/**
+ * Pure decision core for the withGuards rate limit, driven by an
+ * injected RPC so the semantics are unit-testable (same shape as
+ * evaluateCustomerRateLimit / evaluateAuthRateLimit). Fail-closed
+ * (WS19, owner decision 2026-11-28): if the RPC throws, the operation
+ * is denied as "unavailable". The previous withGuards code logged a
+ * returned RPC error and let the call proceed (fail-open), which
+ * disabled the guard exactly when the limiter was unhealthy.
+ */
+export async function evaluateIntegrationRateLimit(opts: {
+  bucket: string;
+  key: string;
+  limit: number;
+  windowSec: number;
+  rpc: (
+    bucket: string,
+    key: string,
+    limit: number,
+    windowSeconds: number,
+  ) => Promise<boolean>;
+}): Promise<IntegrationRateLimitDecision> {
+  try {
+    const ok = await opts.rpc(opts.bucket, opts.key, opts.limit, opts.windowSec);
+    if (!ok) return { allowed: false, reason: "exceeded" };
+    return { allowed: true };
+  } catch {
+    return { allowed: false, reason: "unavailable" };
+  }
+}
+
 // In-process concurrency guard: prevents the same tenant from firing the same
 // connector action in parallel within one Worker instance. Postgres rate_limits
 // handles cross-instance/window enforcement.
 const inflight = new Set<string>();
-async function withGuards<T>(opts: {
+export async function withGuards<T>(opts: {
   bucket: string;
   key: string;
   limit: number;
@@ -201,14 +235,31 @@ async function withGuards<T>(opts: {
     });
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: ok, error } = await supabaseAdmin.rpc("check_rate_limit", {
-    _bucket: opts.bucket,
-    _key: opts.key,
-    _limit: opts.limit,
-    _window_seconds: opts.windowSec,
+  const decision = await evaluateIntegrationRateLimit({
+    bucket: opts.bucket,
+    key: opts.key,
+    limit: opts.limit,
+    windowSec: opts.windowSec,
+    rpc: async (bucket, key, limit, windowSeconds) => {
+      const { data: ok, error } = await supabaseAdmin.rpc("check_rate_limit", {
+        _bucket: bucket,
+        _key: key,
+        _limit: limit,
+        _window_seconds: windowSeconds,
+      });
+      if (error) {
+        console.warn("[integrations] rate-limit rpc failed", error.message);
+        throw error;
+      }
+      return ok !== false;
+    },
   });
-  if (error) console.warn("[integrations] rate-limit rpc failed", error.message);
-  if (ok === false) {
+  if (!decision.allowed) {
+    if (decision.reason === "unavailable") {
+      throw new Response("Rate limit check unavailable. Please try again shortly.", {
+        status: 429,
+      });
+    }
     throw new Response("Rate limit exceeded. Please wait before retrying.", { status: 429 });
   }
   inflight.add(lockKey);
