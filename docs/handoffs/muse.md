@@ -2610,3 +2610,120 @@ PR #28's body was **rewritten in full** via the API and read back for verificati
 The apply set (now **17**) still waits on the H-6 owner decision + BE-1 ruling; gate 7 still waits on Resend inputs. PRs #26/#27 remain untouched and unmerged, as does PR #28. Missing backend contracts remain 4 (operator creation, recovery mutations, manual waitlist offer, location scoping). One new inventory finding from §4 (customer bind/unbind rate limit silently unenforced because it calls `check_rate_limit` as `authenticated`) is recorded for an owner decision; it is not part of PR #28.
 
 **Release status: NOT CLEARED.**
+
+---
+
+## WS14 — Staging apply + live verification + OD2 CI fix (2026-11-28)
+
+Owner directive (2026-11-28): the NOT VERIFIED / NOT CLEARED state is to be FIXED. Scope of
+this round: apply the 17-migration set to the **staging** database, verify live over HTTP,
+and execute the OD2 CI fix. Production untouched; no merges. Full evidence:
+`~/workspace/que-core-first/staging-apply/` (README + raw logs).
+
+### 1. Pre-checks + backup
+
+Baseline bookings=158 / companies=4 / auth_users=10 / waitlist=3 / staff_members=4 /
+customer_accounts=1 / reviews=0 (drift vs OD3 fully explained by probe accumulation). OD3
+data pre-checks all PASS (duplicate staff links 0; waitlist statuses {booked, waiting};
+booking_parent_matches dependents 0). All 17 verified not-yet-applied by catalog
+signature. Backup `/var/lib/que/backups/pre-core-apply-20261128-113039.sql` (3,239,052
+bytes, md5 18f0753612cde3375cec0f92d023c770); restorability proven in a scratch DB (only
+errors trace to pg_cron being postgres-DB-only).
+
+### 2. Apply — ALL 17 APPLIED to staging
+
+Sequential, one transaction per file, signature verified after each: 20261124000000,
+20261125000000/010000/020000/030000, 20261125040000, 20261125050000, 20261125051000,
+20261125052000, 20261125053000, 20261125060000 (signatures 1/3/1/1/1/1/2/2/2/1/11),
+20261127120000, 20261127130000, 20261128090000, 20261128100000, 20261128110000,
+20261128120000 (1/1/1/3/2/1). `WS2_RESULT=ALL_17_APPLIED`. PostgREST reloaded by restarting
+ONLY que-staging-supabase-rest; surface proof: token RPC random token → 200 `[]`; operator
+RPC anon → 401/42501; dropped context function → 404 PGRST202. Migration 20261125060000
+(D5 SET NULL) is now live on staging — first actor deletion under it is the point of no
+return; staging rollback is the §1 backup.
+
+### 3. Live verification (preview of 9cb41cbc on :3233, build:staging exit 0; shut down after)
+
+- **PostgREST security matrix 12/12 PASS.** Operator RPC serves owner, assigned staff, and
+  the delegated non-assigned member with bookings.edit; cross-tenant / outsider /
+  nonexistent all return indistinguishable `null`; anon → 401/42501; both protected helpers
+  privilege-denied to anon + authenticated. Token function: valid token → timestamps only,
+  own slot included; invalid → `[]`; rate-limit rows 0→1 across both calls
+  (resolve-before-count live).
+- **Journeys.** Operator reschedule 11:00 → 12:30 accepted, version 1→2, **confirm_deadline
+  recomputed** (start − 24h) — A2 closed live. SE-7: slot blocked only by a non-primary
+  assignee's time-off NOT offered; 13:00 offered + accepted. Token journey: own slot
+  returned; **F-H1 no-op live** (version and lifecycle events unchanged); race rejected with
+  the booking untouched.
+- **Gates.** 1 PASS (TS replay same id; distinct-customer burst exactly 1 of 10; A1 direct
+  INSERT refused anon 401 + staff 403). 2 PASS (03:00 refused on RPC and TS paths).
+  3 PASS (raw PostgREST staff view bounded: 47 bookings, own company, own staff record).
+  4 PARTIAL (deadline + auto no-show PASS; stale-version defect in §4). 5 PASS (cancel →
+  released_slots row; offer_waitlist_slot → entry notified with expiry + offered_booking_id
+  + reminder row). 6 PASS (listBookingsInRange 8 = DB truth 8). 7 BLOCKED (Resend).
+  8-staging PASS (confirm-release timer firing every 5 min post-apply, sweep ok).
+- **Data integrity PASS.** Post counts 166/4/10/4/4/1/0 — every delta a named WS14 fixture
+  (+8 probe bookings, +1 waitlist entry); the apply created/destroyed zero business rows.
+- **E2E.** playwright.config.ts's fallback Chromium path (/chromium-1194/…) is another
+  sandbox's; with PLAYWRIGHT_CHROMIUM_EXECUTABLE pointed at the real binary: FS-6 subset —
+  contact-submission PASS, embed-booking PASS, locations-containment PASS,
+  public-booking-smoke PASS, cross-tenant 11/2/3 (embed iframe timeouts),
+  cross-tenant-booking 2/1 (UI slot-picker timeout). rbac + rls-regression score 0/21
+  under the FS-6 runner only because it never exports SUPABASE_URL to the test process;
+  direct re-runs with env: **rbac 21/21 PASS**, **rls-regression 15/21** with exactly the
+  known OD3 divergent set (BE-1 ×4, BE-2, form_id) — not apply regressions. personas +
+  isolation-proof: API tests pass; the browser cascade traces to one superAdmin sign-in
+  timeout (30s) against the preview, leaving persona route tests without storage states —
+  browser-level persona evidence NOT VERIFIED this round.
+
+### 4. DEFECT — stale-version operator reschedule hangs over PostgREST
+
+`reschedule_booking_for_operator` with a stale expected_version never returns over HTTP —
+reproduced via raw PostgREST (Kong and public host) and via the app's
+rescheduleBookingForOperator server fn. The identical call in direct SQL returns instantly
+with `booking_reschedule_conflict` (40001) as superuser AND as SET ROLE authenticated with
+JWT claims; the happy path over HTTP works; the booking row was unchanged in every attempt
+(no corruption). A rest restart cleared pooled lock state but a fresh stale call still
+hung. Root cause not isolated (PostgREST/pooler error-path handling is the suspect area,
+not the booking logic). Recorded, not fixed — outside this round's scope. The
+stale-version live-HTTP behavior remains **NOT VERIFIED**.
+
+### 5. Waitlist dashboard contract
+
+Six-field projection source-verified (workflows.functions.ts: explicit select of exactly
+id, customer_name, service_id, status, offer_expires_at, party_size). Live HTTP not
+possible on this branch's build: workflows.functions is imported by no route in
+muse-on-backend, so its handlers are not emitted into .output. HTTP status: NOT VERIFIED
+on this tree (the projection ships in PR #26).
+
+### 6. OD2 CI fix
+
+Actions re-enabled (PUT → 204; GET confirms enabled=true, allowed_actions=all). Smoke
+(published) dispatched at main → run 46136348622 reached a GitHub-hosted runner,
+conclusion failure at the "Health endpoint" step: smoke.yml's BASE_URL defaults to a stale
+Lovable preview URL (vars.PUBLISHED_URL unset) — a config artifact, not a code failure
+(production healthz verified ok separately). The two stale Deploy runs (44725151608,
+44726677856) refuse cancellation (cancel and force-cancel both HTTP 409, before and after
+enablement) and remain queued with updated_at frozen at 2026-11-20 and zero jobs — they
+did not start on enablement; the hazard is dormant. First WS-4 attempt failed 401 on token
+extraction; the retry succeeded from the same source.
+
+### 7. Per-area statuses
+
+| area | status |
+|---|---|
+| 17-migration apply to staging | STAGING-VERIFIED |
+| Operator reschedule picker + mutation + deadline recompute | STAGING-VERIFIED |
+| Operator stale-version conflict over HTTP | **NOT VERIFIED — defect (§4)** |
+| Customer token read/reschedule, F-H1 no-op, race | STAGING-VERIFIED |
+| WS12/WS13 protected-RPC security model | STAGING-VERIFIED |
+| Gates 1, 2, 3, 5, 6, 8-staging | STAGING-VERIFIED (PASS) |
+| Gate 4 | PARTIAL (§4) |
+| Gate 7 email | BLOCKED (Resend key + sender) |
+| Waitlist six-field contract | IMPLEMENTED (source) · HTTP NOT VERIFIED on this tree |
+| OD2 | DONE (Smoke failure = stale target config) |
+| Production apply / deploy / timer | NOT DONE — out of scope this round |
+
+**Release status: NOT CLEARED** — production still runs 5a208a54 with none of the 17
+applied; gate 7 blocked; §4 defect open. The staging side of every other gate is now
+verified live.
