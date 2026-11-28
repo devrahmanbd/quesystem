@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { MyTimeOffSettings } from "@/components/availability-settings";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -113,6 +114,7 @@ function StaffPage() {
         <BookingsPanel />
         <div className="space-y-6">
           <AvailabilityPanel />
+          <MyTimeOffSettings staffId={profile.id} />
           <ProfilePanel
             initial={{
               display_name: profile.display_name,

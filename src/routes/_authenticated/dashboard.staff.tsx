@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -162,6 +162,7 @@ function Staff() {
           <div><dt>Account linked</dt><dd>{rows.filter(member => member.user_id).length}</dd></div>
           <div><dt>Unlinked</dt><dd>{rows.filter(member => !member.user_id).length}</dd></div>
         </>} />
+      {company && <Link className="workspace-panel__link" to="/dashboard/staff-overrides">Manage staff availability</Link>}
       <section className="workspace-staff-controls" aria-label="Find staff">
         <label className="workspace-booking-search">
           <Search size={17} strokeWidth={1.9} aria-hidden="true" />

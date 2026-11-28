@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { BusinessAvailabilitySettings } from "@/components/availability-settings";
 import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -204,6 +205,7 @@ function Profile() {
         </button>
       </aside>
     </form>
+    <BusinessAvailabilitySettings />
 
     {/* Workspace setup: the live destinations the restrained rail no longer
         lists. The rail stays the MVP six; these pages are reachable from the

@@ -86,7 +86,7 @@ function RecoveryWorkspace() {
           </div>
         </header>
 
-        {permissionsLoading && !fixture ? <RecoveryLoading /> : null}
+        {!fixture && (permissionsLoading || (canRequestQueue && query.isPending)) ? <RecoveryLoading /> : null}
 
         {!permissionsLoading && !canRequestQueue ? (
           <section className="workspace-panel grid gap-3 p-5 sm:p-7" role="status">
