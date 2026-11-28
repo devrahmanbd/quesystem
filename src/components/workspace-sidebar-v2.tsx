@@ -153,7 +153,7 @@ export function WorkspaceSidebarV2({
         navigate({ to: utilityRoute as "/dashboard" });
       }}
     >
-      <UtilityIcon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+      <UtilityIcon className="workspace-sidebar-v2__utility-icon shrink-0" size={18} strokeWidth={1.8} aria-hidden="true" />
       <span>{utilityLabel}</span>
     </a>
   );
