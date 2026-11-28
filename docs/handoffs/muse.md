@@ -3072,6 +3072,226 @@ Owner decision 2026-11-28: the integrations rate-limit guard fails CLOSED — wh
 
 **Plainly stated:** the new unavailable-denial path was NOT exercised over live production HTTP (that would require an authenticated tenant-admin sync call with a broken limiter); it is pinned by the 11 unit tests driving the real withGuards wrapper, and the deployed bundle is the tested tree. Status: IMPLEMENTED + TESTED + DEPLOYED.
 
+---
+
+## WS21 — Payments merge (muse/payments @ 49c2795d) — prepared, READY-TO-LAND (2026-11-28)
+
+Executed under the owner's "complete everything" instruction, per
+`~/workspace/que-core-first/payments-merge-brief.md`. Merge commit
+`c9730993` on branch `muse/ws21-payments-merge` (base main @ 2d9418f4).
+Landing is sequenced AFTER WS20 (D-1): the signal
+(`supabase/migrations/20261125070000` on origin/main) was ABSENT at
+readiness, so per the round's landing rule this branch is pushed and
+held — NOT landed, NOT deployed. Stripe remains PARKED: nothing here
+un-parks it, claims provider readiness, or applies any migration.
+
+### Checklist (brief's 5 items)
+
+1. **Migration renumbered 20261125060000 → 20261125061000.** The
+   branch's `20261125060000_payments_owner_only_and_coupon_redemption.sql`
+   is now `20261125061000_payments_owner_only_and_coupon_redemption.sql`;
+   20261125060000 stays solely the APPLIED D5 actor-deletion migration.
+   Every branch-owned reference updated: the migration's own header,
+   `tests/unit/payments-owner-guards.test.ts` (loader + timestamp
+   test), `scripts/run-payments-local.sh`, and the header comment of
+   `tests/security/payments-owner-guards.local.sql`. Main's own
+   references to 20261125060000 (actor migration) untouched.
+2. **Duplicate import deduped.** The three-way merge produced
+   `import { requireCompanyAccess, requireCompanyOwner } from
+   "./company-access"` twice in `src/lib/payments.functions.ts` (both
+   rounds had added it). One copy removed; tsc site-diff confirms zero
+   added sites (below).
+3. **Both `upsertPaymentAccount` guard blocks kept.** The conflict in
+   `src/lib/payments-accounts.functions.ts` was the deferrals
+   parked-Stripe rejection vs the payments H-6 owner check — the
+   resolution keeps BOTH, in this order: `requireCompanyOwner` (H-6)
+   first, then the Stripe BYO / secret-key rejection
+   (`STRIPE_BYO_REJECTED_MESSAGE`). Neither was cleaned away.
+4. **Checkout gating reconciled to a single access check** — see the
+   verbatim behavior below.
+5. **Ledger-policy dedupe — DONE (the brief directs it).** The
+   payments migration's wallet-ledger block (DROP "members read
+   ledger" + CREATE "owners read ledger") was removed from
+   20261125061000; the identical policy is owned by
+   `20261125053000_wallet_ledger_owner_only_read.sql`, earlier in the
+   chain. Only one copy lands. The payments unit test's ledger
+   assertions now read the 20261125053000 file (with its actual SQL
+   casing), and `scripts/run-payments-local.sh` applies fixture →
+   20261125053000 → 20261125061000 → assertions, mirroring the merged
+   chain order; the disposable-DB probe passes end-to-end (below).
+
+### Reconciled gating behavior (verbatim, as merged)
+
+`createBookingCheckout` (`src/lib/payments.functions.ts`): (1) the
+`requireSupabaseAuth` middleware authenticates the caller; (2) the
+booking is loaded and
+`requireCompanyAccess(context.supabase, context.userId, booking.company_id)`
+runs EXACTLY ONCE, before any payment-state check, so a non-member
+learns nothing about the booking's payment state; (3)
+`payment_status === "paid"` is rejected; (4) the company is loaded
+and `payments_enabled` is enforced; (5) the handler then throws
+`PAYMENTS_DEFERRED_MESSAGE` — before any provider-account lookup,
+credential decryption, or provider call — so while Stripe is parked
+no checkout can execute and no booking flips to
+`payment_status='pending'`. The code below the throw is the resume
+path only (H-3 decrypt-at-use via `decryptPaymentCredentials`, then
+`provider.createCheckout`), reachable only if the throw is removed
+by an explicit owner un-park decision. The merge's duplicated second
+`requireCompanyAccess` call (the deferrals placement, immediately
+before the throw) was removed; the payments placement (step 2) is
+the single check. `upsertPaymentAccount`: `requireCompanyOwner`
+first, then the parked-Stripe BYO/secret-key rejection, then H-3
+merge + encrypt-at-write with redacted returns.
+
+### Unapplied-migration note (read this before trusting the chain)
+
+`20261125061000` lands in the repo chain **UNAPPLIED on every
+database** — staging and production included. The applied set remains
+the 18 WS16 migrations (plus WS20's 20261125070000 when it lands).
+20261125061000 applies only when Stripe is un-parked by explicit
+owner decision. The on-disk chain is therefore NOT the applied set.
+
+### Battery (merged tree, branch @ c9730993)
+
+- Targeted: payments-owner-guards + payment-credentials +
+  wallet-balance + core-deferrals-gating — **70/70 pass**. These pin
+  the parked behavior in source: auth middleware, the single access
+  check ordered before the paid check and before the deferred throw,
+  the throw ordered before the provider call, decrypt-at-use, the
+  BYO rejection, and the renumber/dedupe facts. Parked behavior is
+  source-verified + test-pinned; no live staging preview was run
+  (the brief marks it a bonus, not a requirement).
+- Canonical suite: 3837 passed / 9 failed / 9 skipped (3855). The 9
+  failures are three timing-sensitive files under concurrent host
+  load (window-properties ×7, deploy-canary-orchestration,
+  time-machine-dr) — re-run standalone, the same three files pass
+  **25/25**. Zero payments failures.
+- tsc: **176 diagnostics / 44 files — identical to baseline, zero
+  added sites** (site-level diff; the only deltas vs a baseline
+  captured from the production checkout were 8 TS2307 module-resolution
+  sites in that checkout's stale node_modules, absent in this tree's
+  fresh install; zero errors in any of the 12 merged files).
+- `build:node` exit 0. Scope guard on the exact range
+  (SCOPE_BASE=2d9418f4): **12 paths, 12 in scope, 0 violations**.
+  Zero frontend files.
+- Disposable-DB probe (`scripts/run-payments-local.sh`): **PASS** —
+  fixture → 20261125053000 → 20261125061000 → assertions, all H-2 /
+  H-6 / M-1 checks green against a throwaway postgres:17.
+
+### Landing state
+
+READY-TO-LAND. On the WS20 signal (20261125070000 present on
+origin/main): rebase/merge this branch onto the new main tip, re-run
+the battery on the merged tree, fast-forward main, push, deploy with
+WS16 discipline (backup, swap, restart que.service, healthz gate,
+smoke, rollback on failure). The deploy ships the payments code in
+its parked state; no migration is applied by the landing.
+
+### WS21 landing — EXECUTED (2026-11-28)
+
+Landed under the owner's "complete everything" instruction, sequenced
+after WS20 + WS25. `origin/main` @ `d214e66a` was merged INTO this
+branch (merge commit `0095dbb9`) rather than rebasing: the branch's
+centerpiece is itself a merge commit (`c9730993`), and merging main
+in preserves it while keeping the landing a fast-forward. ONE
+conflict, in `docs/handoffs/muse.md` only: both sides had appended
+handoff sections at the same anchor (WS21 here; WS20 + WS25 on main).
+Resolved as a union — all three sections kept verbatim, no content
+from either side dropped. Zero code conflicts; the WS20/WS25 files
+(migrations 20261128140000 + 20261128150000, security tests) are
+disjoint from the payments files.
+
+Battery on the merged tree (`0095dbb9`): targeted payments +
+deferrals **70/70**; canonical suite **3846 passed / 0 failed / 9
+skipped (3855)** — a clean run, no host-load timeouts this time; tsc
+**176 diagnostics / 44 files, identical to baseline, zero in the
+payments/wallet files**; `build:node` exit 0; scope guard on
+SCOPE_BASE=`d214e66a`: **13 paths, 13 in scope, 0 violations**; zero
+frontend files. Main fast-forwarded `d214e66a` → `0095dbb9`,
+ls-remote verified.
+
+Deploy: the FIRST attempt failed at the production build —
+`/opt/quesystem2`'s `node_modules` was stale (missing
+`@animate-ui/react`; rolldown could not resolve
+`@animate-ui/react/icons` from `src/components/icon.tsx`). The
+deploy script's rollback fired as designed (backup restored, service
+restarted on the previous build, healthz never dropped). Remedy:
+`bun install --frozen-lockfile` in the production checkout (added
+`@animate-ui/react@2.4.6`, `motion@14.14.0`, `nodemailer@10.6.1` —
+installed-tree sync only, no code or lockfile change), then rebuild
+exit 0, restart, **healthz 200 on the first attempt**, home 200,
+`/u/acme-studio/book` 200, NRestarts 0, journal clean. Backups
+retained: `.output.bak-pre-ws21-20261128-165607` and
+`.output.bak-pre-ws21b-20261128-165828`.
+
+Parked state verified in the DEPLOYED bundle
+(`.output/server/_ssr/payments.functions-*.mjs`): the
+`createBookingCheckout` handler runs `requireCompanyAccess` exactly
+once, then the paid check, then the `payments_enabled` check, then
+`throw new Error(PAYMENTS_DEFERRED_MESSAGE)` as the handler's
+terminal statement — no `createCheckout` call follows it in the
+handler (the symbol exists only in the provider registry chunk).
+The code ships parked, exactly as prepared.
+
+NO migration was applied. Production catalog before and after the
+deploy is identical (coupon_redemptions table: absent; redeem_coupon
+function: absent; "owners manage payment accounts" policy: absent;
+payment_accounts policies: 1, the pre-existing one). Production
+remains on the 20-migration set; `20261125061000` stays unapplied on
+every database until an explicit owner un-park decision.
+## WS20 — D-1 landing (19th migration) + BE-1 test maintenance (landed 2026-11-28; no deploy — see WS20-C)
+
+Owner instruction 2026-11-28 ("complete everything"): execute the prepared D-1 landing and the OD3 Option 1 BE-1 test maintenance. Commits: A `5db90b38` (WS20-A), B `99d20458` (WS20-B); this record follows on main.
+
+### WS20-A — D-1: fingerprint phone normalization, migration 20261128140000
+
+**The prepared vehicle could not be used as-is — two facts, both verified before any apply.** (1) The reserved migration `20261125070000` (branch `muse/d1-fingerprint-fix` @ `d35809d4`, prepared 2026-11-26) carries a body cut from `20261125050000`. Since then, `20261127120000` (DST-A, owner decision 2026-11-27) redefined `create_public_booking_serialized_internal`, and the governing body STILL contains the raw comparison (`existing.customer_phone IS DISTINCT FROM _customer_phone`, line 271 of `20261127120000`). Applying the prepared file to a live database would have replaced the DST-A body with the pre-DST-A body — silently stripping the offered-set admission check. (2) In chain (filename) order the reserved number sorts BEFORE the governing definition, so a fresh build would overwrite the fix with the DST-A body anyway. Resolution (parallel-branch coordination rule: merge the older branch's behavior into the governing version, never replace it): the fix landed as **`20261128140000_admission_fingerprint_phone_normalization.sql`** — the governing body (verified identical against the live catalogs of BOTH staging and production: `pg_get_functiondef` md5 `f654a2b1dbb5811ab61d7c4ab27379cf` on each) with exactly ONE line changed (machine-diffed): the replay comparison now reads `... IS DISTINCT FROM NULLIF(_customer_phone, '')`. The migration header records the superseded reservation. **NUMBERING FLAG: `20261128140000` is now D-1's, applied on both live databases — any other round preparing a migration at this number must take `20261128150000` or later.**
+
+**Proof adaptation (recorded in the proof header):** the branch proof picked slots as `now()`+offsets — arbitrary clock times that DST-A admission refuses (`slot_not_offered`) before the fingerprint comparison is reached. Each case now takes the first offered start at/after its original target instant from `availability_slots_authoritative` (single-date evaluator, `party_size=1`; target date + the following date). Case semantics (D1-A..D1-E) unchanged; the proof remains one transaction ending in ROLLBACK.
+
+**Disposable verification (fresh chain, WS20 tree):** 151 applied / the identical known-11 pre-existing failures (162 files; the new file applies cleanly in filename order); D-1 proof 5/5 (`D1_FINGERPRINT_OK`); `dst-admission` proof passes against the fixed body; `admission-hardening` proof `ADMISSION_HARDENING_LOCAL_OK`.
+
+**Staging apply:** baseline counts 166 bookings / 4 companies / 10 auth.users / 4 waitlist; function md5s before: prosrc `2d241d180daeb8966c9c8658520ccbf5`, def `f654a2b1dbb5811ab61d7c4ab27379cf`; applied `--single-transaction`; after: prosrc `edab0c86e01c1a6667add3b68cc4c931`, def `0c5b72a0a5b0cceb9cf437ceba4067ae`; before→after def diff = exactly the one line; PostgREST reload notified; D-1 proof run against staging post-apply: 5/5, `D1_FINGERPRINT_OK` (fixtures rolled back); counts after = baseline.
+
+**Production apply:** backup `/var/lib/que/backups/pre-ws20-prod-apply-20261128-161130.sql` (1,592,739 bytes); scratch-restore sanity — the dump is readable and the restored scratch DB answered bookings=1; the restore emits the expected role/extension noise classes (SET ROLE `supabase_*_admin`, default-privilege and cron-schema errors, with downstream data-as-SQL syntax errors), so a full-fidelity restore needs the stack role context; for this change the surgical rollback is the saved prior functiondef (md5s above). Baseline counts 1 booking / 2 companies / 6 auth.users / 0 waitlist; before-md5s identical to staging's; applied; after-md5s EXACTLY equal staging's post-apply pair; counts after = baseline (zero business-row deltas — function-body-only change); PostgREST reload notified; healthz 200. **Production is now on the 19-migration set.**
+
+### WS20-B — BE-1 test maintenance (OD3 Option 1)
+
+The four divergent rls-regression assertions (`has_role`, `is_company_member`, `can_edit_cms`, `has_permission` — formerly "anon cannot call …") now pin the chain's deliberate state in a new describe block: anon-callable, answering `false` for a nonexistent user/company — verified live against staging PostgREST before editing (all four return HTTP 200 `false`; the still-forbidden samples `count_service_bookings` / `get_db_hotspots` return 401 permission denied). The ruling is cited in the spec comment (grants in `20260625174703` / `20260728092319` / `20260819000012` with its recorded oracle tradeoff). The other four forbidden RPCs are untouched, as is the BE-2 `platform_errors` test (closed as designed policy — not touched).
+
+**Spec result against staging: 19 passed / 2 failed** (was 15/21 in WS14). The two failures are exactly the documented designed-policy divergences: BE-2 (`platform_errors` anon ingestion) and the form_id item — **`marketing_leads: missing form_id is rejected`, classified: same spec-vs-chain family; left unchanged.** Grounds: `marketing_leads` has NO `form_id` column at all and no FK on the table; its deliberate anon INSERT policy ("Anyone can submit a marketing lead", chain-final) validates only the email (NOT NULL, ≤320 chars, format regex) — the designed public lead capture (the /contact + landing path stores leads there). The spec asserts a form_id constraint the product does not have; the insert the test performs (email only) succeeds by design. Not a genuine failure; changing it was outside WS20-B's scope.
+
+### WS20-C — Battery (final tree, base `2d9418f4`)
+
+- Canonical suite: **3791 passed / 0 failed / 9 skipped (3800)**, full run on the final tree. (A first run under host load avg ~22 degraded to 3596 passed with 5 timeout-only failures and 17 files incomplete — zero assertion failures; all 17 files then passed targeted, 199/199 non-skipped, before the clean full re-run.)
+- tsc: **176 diagnostics / 44 files — identical to baseline**; zero in the touched spec. (A first pass through a symlinked `node_modules` read 184/49 and failed the build on an unresolvable `@animate-ui/react/icons` import — both were the symlink artifact; with a real `bun install` in the worktree, tsc is 176/44 and build:node exits 0.)
+- build:node exit 0.
+- Scope guard on the WS20 range (base `2d9418f4`): 7 changed paths, 6 in scope, **0 violations**, 1 human-review — `tests/e2e/rls-regression.spec.ts` (RLS-related file category; the review is this commissioned edit itself). A guard run over the full `afb7fb82` span again flags only the pre-existing WS15 `src/lib/booking-cancellation.ts` declaration-coverage item, not a WS20 change.
+- Zero frontend files; zero `src/` files.
+
+**No production deploy was required:** the migration was applied directly to both databases (above), and the remaining landed files are tests, a test runner, and docs — none are shipped code. The running production bundle is unchanged and unaffected (the function it calls changed in the database, not in the bundle); the production checkout fast-forwards to this record's main tip for source parity.
+
+**Left as found:** the `muse/d1-fingerprint-fix` branch and its worktree (`/opt/quesystem2-muse-backend`, still checked out at `d35809d4`) are untouched; its migration/proof/runner content was consumed into this landing in the adapted form recorded above (its `change-scope.json` edit was NOT carried — the root file is legacy; the guard now runs on `.scope/muse.json` declarations).
+
+## WS25 — check_rate_limit phantom-window fix (landed 2026-11-28; applied to staging + production; no deploy — see below)
+
+Owner instruction 2026-11-28 ("complete everything"). Defect root-caused by WS23 (§WS23-5 of `~/workspace/que-core-first/ws23-observe-report.md`): inside `check_rate_limit`, `date_trunc('second', now())` truncates to second E while `extract(epoch from now())::int` ROUNDS — whenever now()'s fraction was ≥ 0.5 the modulo term used E+1 against base E, landing `window_start` 1s before the true aligned window (~45–47% of calls in WS23's repro via psql and PostgREST; 242/483 pre-existing staging rows at seconds=59). Hits split ~50/50 across two windows, so effective caps ran up to ~2× nominal on every bucket. The WS17/WS19 fail-closed fixes govern the error path and are unaffected — this is the counting path. Commit: `6384041a` (fix + proofs + runner); this record follows on main.
+
+**The fix — migration `20261128150000_check_rate_limit_window_floor.sql`.** Numbering: WS25 was assigned 20261128140000, but WS20's D-1 landed at that number first (the reserved 20261125070000 vehicle was unusable — see WS20-A), so this migration took 20261128150000 per the coordination correction. The function is re-created with floor-based integer math from a single captured epoch: `epoch_s bigint := floor(extract(epoch from now()))::bigint; ws := to_timestamp(epoch_s - (epoch_s % _window_seconds))`. **Body diff vs the governing 20260814093000 definition: the ONLY behavioral change is the `ws` declaration** (two now() calls + the rounding cast replaced by one captured floored epoch). Signature, the 22023 configuration validation, the upsert into `public.rate_limits`, the `hits <= _limit` return contract, VOLATILE, SECURITY DEFINER, `search_path = public` are byte-identical; the migration also re-states the chain's deliberate REVOKE/GRANT pair (owner + service_role EXECUTE only — a no-op against the live catalogs, verified below). A pre-flight formula differential on synthetic timestamps: old math misaligned 500/1000 samples, new math 0/1000.
+
+**Proofs — `tests/security/check-rate-limit-window.local.sql` (WIN-1..WIN-5), wired into `scripts/run-core-merge-disposable.sh`.** The proof deliberately breaks the established BEGIN…ROLLBACK shape: now() is transaction-frozen, so a single-transaction proof cannot see this defect (that is how it survived earlier testing — WS23). Every call is issued as its own psql statement under autocommit (its own transaction, its own now()) via `\gexec`; probe rows use dedicated `ws25.*` buckets and are deleted at the end. WIN-1/WIN-2 alignment: 140 multi-transaction calls at W=60 and W=3600 — every created row satisfies `epoch(window_start) % W = 0`, all hits accounted. WIN-3 cap integrity: a 12-call burst at limit 5 (W=3600, parked away from the hour boundary) admitted exactly 5 and landed in ONE row with hits=12 — no phantom split. WIN-4 boundary straddle (W=2, limit 3): 3 calls before a boundary admitted 3/3, 5 after admitted exactly 3 — each window binds its own cap; two rows, both aligned, hits 3 and 5. WIN-5 no-regression anchors: limit<1 still raises 22023; window<1 still fails in the DECLARE modulo (22012) — identical before and after; privilege posture pinned (definer, volatile, search_path=public, service_role-only EXECUTE). Existing rate-limit proofs/tests are untouched and pass: the disposable suite's 14/14 (including reschedule-token-abuse ABUSE-3/ABUSE-4, which pin check_rate_limit's privilege boundary) and the unit suite's customer-rate-limit (11/11) + integrations-rate-limit (11/11) files. Disposable runs: pre-rebase chain 151 applied / identical known-11, proofs 14/14; final rebased chain (with D-1's 20261128140000) 152 applied / identical known-11, proofs 14/14, `CHECK_RATE_LIMIT_WINDOW_PROOFS_PASS`.
+
+**Staging apply:** before `pg_get_functiondef` md5 `573a5cf80ba1d08a3f893ceb6b4d1f87` (the buggy body, identical on both databases) → after **`9e761bb1313e05875a7707bd89dadde2`**; posture after = prosecdef t / provolatile v / proacl `{postgres=X/postgres, service_role=X/postgres}` — unchanged. The full WIN proof file was then run against live staging: all five cases PASS; probe rows cleaned (0 remaining); `rate_limits` row count 478 before and after (existing rows NOT rewritten — phantom rows age out via `cleanup_rate_limits`, 2-day retention).
+
+**Production apply:** WS20's production apply was complete (its backup present, D-1 verified in the production catalog) before this step ran — no collision. Backup `/var/lib/que/backups/pre-ws25-prod-apply-20261128-153450.sql` (1,593,519 bytes). Scratch-restore sanity: the first attempt's restore step never executed (a transfer-mangled docker line in the apply script — the apply itself was unaffected); re-run separately against the same backup: restored bookings=1 / companies=2 (production's pre-apply counts) and the restored function carries the OLD hash `573a5cf8…`, as a pre-apply backup must; the restore emits the known supabase event-trigger noise. Apply: before-hash `573a5cf8…` → after-hash **`9e761bb1313e05875a7707bd89dadde2` — exactly staging's post-apply hash**; posture identical; zero business-row deltas (bookings 1→1, companies 2→2, rate_limits 0→0 — function-body-only change). **Production is now on the 20-migration set.** PostgREST reload was not required (no signature change — same name/args/return; existing PostgREST schema cache remains valid).
+
+**Battery (final tree, base `30db059f`):** canonical suite **3791 passed / 0 failed / 9 skipped (3800)** — a clean full run (the first battery attempt in the fresh worktree was void: no node_modules; re-run after a real `bun install`). tsc **176 diagnostics / 44 files — identical to baseline**, zero in touched files (no TS touched). build:node exit 0. Scope guard on the round's range: 3 changed paths, 3 in scope, **0 violations**, 0 human review. Zero frontend files.
+
+**No production deploy was required:** the migration was applied directly to both databases (above); the remaining landed files are the proof, the test runner, and docs — none are shipped code. The running production bundle is unchanged (the function it calls changed in the database, not in the bundle); the production checkout fast-forwards to this record's main tip for source parity.
+
+**POSTURE NOTE — limits now bind at their TRUE nominal values for the first time.** Every bucket's effective cap tightens from up to ~2× nominal to exactly nominal. The noticeable ones: the reschedule-token read cap (120/hour per token — a customer repeatedly refreshing the reschedule picker can now genuinely exhaust it inside the hour; legitimate use is a handful of reads), integration sync (3 per 60s per integration — a dashboard double-click plus a retry inside one minute can now hit the third-call denial where the diluted cap previously absorbed it), customer bind/unbind (10/hour), auth signin/IP buckets (900s windows), and the booking-abuse caps. No limit values were changed by this round — only the counting is now honest. If any workflow was implicitly tuned against the diluted behavior, the correct follow-up is an explicit limit change, not a return to split windows.
+
+**Plainly stated:** nothing in WS25 is FAIL or BLOCKED. The PostgREST-path burst variant of the proof was not run (the brief's fallback — psql multi-transaction against staging — was used; WS23 already established the defect and its fix are path-independent, reproducing identically via psql and PostgREST). Status: IMPLEMENTED + PROVEN (disposable + live staging) + APPLIED (staging + production) + LANDED.
 ## WS22 — OD1: 17-3 honesty core ported (READY TO LAND 2026-11-28; landing sequenced after WS21)
 
 Owner instruction 2026-11-28 ("complete everything") executed OD1's recommended option (a): port the honesty core of held branch `phase/17-3-reproducible-release-evidence` @ `3558b54b`, file-by-file per the manifest in `decisions/od1-gate-evaluator.md`. Nothing outside the manifest was ported; the rest of the 17-3 branch stays held.

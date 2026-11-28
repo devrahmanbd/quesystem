@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireCompanyOwner } from "./company-access";
+import {
+  mergeCredentialUpdate,
+  redactPaymentCredentials,
+} from "./payment-credentials.server";
 import { getRequestHost } from "@tanstack/react-start/server";
 import type { ProviderId } from "./payments/providers";
 import { STRIPE_BYO_REJECTED_MESSAGE } from "./payments.server";
@@ -11,13 +16,21 @@ export const listPaymentAccounts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    // H-6: payment accounts are owner-only (was: any company member).
+    await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await (context.supabase as any)
       .from("payment_accounts")
       .select("*")
       .eq("company_id", data.companyId)
       .order("provider");
     if (error) throw error;
-    return rows ?? [];
+    // H-3: credential values never leave the server. The dashboard gets
+    // presence markers only (`{ secret_key: "••••" }`); sending a marker
+    // back in an update means "unchanged" (see mergeCredentialUpdate).
+    return (rows ?? []).map((row: any) => ({
+      ...row,
+      credentials: redactPaymentCredentials(row.credentials),
+    }));
   });
 
 export const upsertPaymentAccount = createServerFn({ method: "POST" })
@@ -35,6 +48,8 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    // H-6: payment-account writes are owner-only (was: any member).
+    await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     // CORE DEFERRAL (2026-11-25, docs/core-deferrals.md): Stripe is parked,
     // and the platform-key park alone does not gate deposits — in BYO mode
     // the Stripe provider uses the tenant-supplied secret_key, so a pasted
@@ -57,6 +72,22 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
         .update({ is_default: false })
         .eq("company_id", data.companyId);
     }
+    // H-3: merge the incoming credentials onto the stored row (a masked
+    // value means "unchanged") and encrypt before writing. Raw secrets
+    // are never stored and never written over with a display mask. When
+    // the payload carries no credentials at all, the stored row is left
+    // exactly as it is (a legacy plaintext row keeps working and is
+    // re-encrypted on its next credential update).
+    const { data: existing } = await (context.supabase as any)
+      .from("payment_accounts")
+      .select("credentials")
+      .eq("company_id", data.companyId)
+      .eq("provider", data.provider)
+      .maybeSingle();
+    const storedCredentials =
+      data.credentials !== undefined
+        ? mergeCredentialUpdate(existing?.credentials, data.credentials)
+        : (existing?.credentials ?? {});
     const { data: row, error } = await (context.supabase as any)
       .from("payment_accounts")
       .upsert(
@@ -65,7 +96,7 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
           provider: data.provider,
           mode: data.mode,
           account_id: data.account_id ?? null,
-          credentials: data.credentials ?? {},
+          credentials: storedCredentials,
           is_default: data.is_default ?? false,
         },
         { onConflict: "company_id,provider" },
@@ -79,13 +110,22 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
         .update({ default_payment_provider: data.provider })
         .eq("id", data.companyId);
     }
-    return row;
+    return { ...row, credentials: redactPaymentCredentials(row.credentials) };
   });
 
 export const deletePaymentAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
+    // H-6: owner-only. Resolve the owning company from the row first;
+    // a non-owner (or a missing row) gets the same "not found" outcome.
+    const { data: row } = await (context.supabase as any)
+      .from("payment_accounts")
+      .select("company_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!row?.company_id) throw new Error("Payment account not found");
+    await requireCompanyOwner(context.supabase, context.userId, row.company_id);
     const { error } = await (context.supabase as any)
       .from("payment_accounts")
       .delete()
@@ -106,6 +146,8 @@ export const startOnboarding = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    // H-6: onboarding writes a payment_accounts row — owner-only.
+    await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     const { getProvider } = await import("./payments/registry");
     const provider = getProvider(data.provider as ProviderId);
     if (!provider.createOnboardingLink) {
@@ -196,6 +238,19 @@ export const listPayouts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => {
+    // H-6: payouts are financial records. With a companyId, only that
+    // company's owner (or a super admin) may read them. Without one —
+    // the super-admin "all payouts" view — only a super admin may call.
+    // (Previously any member could list every payout of every company.)
+    if (data.companyId) {
+      await requireCompanyOwner(context.supabase, context.userId, data.companyId);
+    } else {
+      const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {
+        _user_id: context.userId,
+        _role: "super_admin",
+      });
+      if (!isAdmin) throw new Error("Forbidden");
+    }
     let q = (context.supabase as any)
       .from("payouts")
       .select("*")
@@ -243,5 +298,35 @@ export const recordPayout = createServerFn({ method: "POST" })
       .select()
       .single();
     if (error) throw error;
+    // M-3: a payout is money leaving the wallet, so it gets a ledger
+    // row of kind `payout` for -net (negative), linked back to this
+    // payout row. Without it the wallet balance could never reflect
+    // payouts, and `payout_status` on ledger rows could never reconcile
+    // to anything. The ledger has no authenticated INSERT policy by
+    // design (the Stripe webhook also writes it via the admin client),
+    // so this insert goes through supabaseAdmin inside this already
+    // super-admin-gated fn. Note: the two inserts are not in one
+    // transaction — if this insert fails the payout row stands without
+    // its ledger row and the error is surfaced; making this atomic
+    // belongs in an RPC when the payouts workflow gains a UI/caller.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: ledgerError } = await (supabaseAdmin as any)
+      .from("wallet_ledger")
+      .insert({
+        company_id: data.companyId,
+        booking_id: null,
+        kind: "payout",
+        amount_cents: -net,
+        gross_cents: data.amountCents,
+        platform_fee_cents: data.commissionCents,
+        net_to_tenant_cents: -net,
+        provider: data.provider,
+        currency: "usd",
+        description: `Payout ${row.id}`,
+        external_ref: `payout:${row.id}`,
+        payout_id: row.id,
+        payout_status: data.status === "paid" ? "paid" : "unpaid",
+      });
+    if (ledgerError) throw ledgerError;
     return row;
   });
