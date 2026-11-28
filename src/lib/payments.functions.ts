@@ -2,8 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { getRequestHost } from "@tanstack/react-start/server";
 import { requireCompanyAccess, requireCompanyOwner } from "./company-access";
+import { computeWalletBalance } from "./wallet-balance.server";
+import { getRequestHost } from "@tanstack/react-start/server";
 import { PAYMENTS_DEFERRED_MESSAGE } from "./payments.server";
 
 function publicClient() {
@@ -62,6 +63,7 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { getProvider } = await import("./payments/registry");
+    const { decryptPaymentCredentials } = await import("./payment-credentials.server");
 
     const { data: booking } = await (supabaseAdmin as any)
       .from("bookings")
@@ -71,6 +73,12 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
       .eq("id", data.bookingId)
       .maybeSingle();
     if (!booking) throw new Error("Booking not found");
+    // H-1: this endpoint used to be callable anonymously for any booking.
+    // Only a member of the booking's company (owner/staff, or a platform
+    // super admin) may create a checkout link for it. There is no
+    // anonymous customer self-pay path: a guest paying from a booking link
+    // needs a signed-token design first (2.3 work, not this round).
+    await requireCompanyAccess(context.supabase, context.userId, booking.company_id);
     if (booking.payment_status === "paid") throw new Error("Already paid");
 
     const { data: company } = await (supabaseAdmin as any)
@@ -80,10 +88,10 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!company?.payments_enabled) throw new Error("This business hasn't enabled payments yet.");
 
-    // Fail closed while payments are deferred: only an authenticated caller
-    // who may act on this booking's company gets this far, and nobody
-    // reaches the provider call below.
-    await requireCompanyAccess(context.supabase, context.userId, booking.company_id);
+    // Fail closed while payments are deferred: the caller is
+    // authenticated (middleware) and company access was enforced once,
+    // above, before the payment-state checks — nobody reaches the
+    // provider call below while Stripe is parked.
     throw new Error(PAYMENTS_DEFERRED_MESSAGE);
 
     const providerId = data.provider || company.default_payment_provider || "stripe";
@@ -109,7 +117,13 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
     const origin = `${proto}://${host}`;
 
     const provider = getProvider(providerId);
-    const result = await provider.createCheckout(account, commission, {
+    // H-3: credentials are stored encrypted; decrypt only here, at the
+    // point of use, so the provider sees plaintext and nothing else does.
+    const accountForProvider = {
+      ...account,
+      credentials: decryptPaymentCredentials(account.credentials),
+    };
+    const result = await provider.createCheckout(accountForProvider, commission, {
       bookingId: booking.id,
       companyId: booking.company_id,
       companySlug: company.slug,
@@ -130,12 +144,69 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
     return { url: result.url, provider: providerId };
   });
 
+/* ---------------- Coupons: redemption primitive (M-1) ---------------- */
+
+/**
+ * Redeem a coupon against a booking: validate the code, then atomically
+ * increment `used_count` exactly once per booking.
+ *
+ * This is the redemption primitive only — it has NO checkout caller
+ * today (no booking flow passes a coupon in, and payments are parked),
+ * and none is created here. Its use is gated behind payments being
+ * enabled: `public.redeem_coupon` raises unless the company's
+ * `payments_enabled` is true. Do not present coupon redemption as
+ * working in any UI until a checkout flow actually calls this.
+ *
+ * Idempotency: one redemption row per booking (`coupon_redemptions`,
+ * UNIQUE on booking_id). Replaying the same booking returns the
+ * ORIGINALLY redeemed coupon's terms with `alreadyRedeemed: true`
+ * and does NOT increment again — even if a different code is passed
+ * in the replay call. The booking must exist and belong to the
+ * company, or the RPC raises instead of consuming a use.
+ * Concurrency: the coupon row is locked inside the RPC, so two
+ * redemptions racing the last use cannot both increment past
+ * `max_uses`. Returns null when the code is invalid, inactive,
+ * expired, or exhausted. Any company member (owner/staff) may redeem
+ * while serving a booking; coupon *management* stays owner-only.
+ */
+export const redeemCoupon = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        code: z.string().min(1).max(64),
+        bookingId: z.string().uuid(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await (context.supabase as any).rpc("redeem_coupon", {
+      p_company_id: data.companyId,
+      p_code: data.code,
+      p_booking_id: data.bookingId,
+    });
+    if (error) throw error;
+    const row = (rows ?? [])[0];
+    if (!row) return null;
+    return {
+      couponId: row.coupon_id as string,
+      code: row.code as string,
+      discountType: row.discount_type as "percent" | "fixed",
+      discountValue: row.discount_value as number,
+      usedCount: row.used_count as number,
+      alreadyRedeemed: row.already_redeemed as boolean,
+    };
+  });
+
 /* ---------------- Dashboard: coupons CRUD ---------------- */
 
 export const listCoupons = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ companyId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
+    // H-6: coupon management is owner-only (was: any company member).
+    await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await (context.supabase as any)
       .from("coupons")
       .select("*")
@@ -159,9 +230,21 @@ export const upsertCoupon = createServerFn({ method: "POST" })
         expiresAt: z.string().optional().nullable(),
         isActive: z.boolean().default(true),
       })
+      .superRefine((v, ctx) => {
+        // M-5: a percent discount above 100% was storable; cap it.
+        if (v.discountType === "percent" && v.discountValue > 100) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["discountValue"],
+            message: "Percent discount must be between 1 and 100.",
+          });
+        }
+      })
       .parse(data),
   )
   .handler(async ({ data, context }) => {
+    // H-6: coupon management is owner-only (was: any company member).
+    await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     const payload = {
       company_id: data.companyId,
       code: data.code.toUpperCase(),
@@ -188,6 +271,16 @@ export const deleteCoupon = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
+    // H-6: owner-only. The id carries no company, so resolve the owning
+    // company from the row first; a non-owner (or a missing row) gets the
+    // same "not found" outcome — no company information leaks.
+    const { data: row } = await (context.supabase as any)
+      .from("coupons")
+      .select("company_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!row?.company_id) throw new Error("Coupon not found");
+    await requireCompanyOwner(context.supabase, context.userId, row.company_id);
     const { error } = await (context.supabase as any).from("coupons").delete().eq("id", data.id);
     if (error) throw error;
     return { ok: true };
@@ -199,12 +292,16 @@ export const listWalletLedger = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => z.object({ companyId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
-    // Home reporting (2026-11-25): the ledger used to be readable by ANY
-    // company member — the "members read ledger" RLS policy plus a
-    // client-supplied companyId with no check. Financial reads are
-    // owner-only (or super_admin, per requireCompanyOwner) until a
-    // reporting.financial.view grant exists to check instead. The matching
-    // RLS tightening is migration 20261125053000 (file only, unapplied).
+    // H-6 + home reporting (2026-11-25): the wallet ledger is
+    // owner-only (was: any company member could read every row via
+    // this fn and via PostgREST — the "members read ledger" RLS
+    // policy plus a client-supplied companyId with no check).
+    // Financial reads stay owner-only (or super_admin, per
+    // requireCompanyOwner) until a reporting.financial.view grant
+    // exists to check instead. The matching RLS tightening is
+    // migration 20261125053000 (wallet ledger owner-only read); the
+    // payments migration's duplicate copy of that policy was deduped
+    // at the WS21 merge (2026-11-28).
     await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     const { data: rows, error } = await (context.supabase as any)
       .from("wallet_ledger")
@@ -220,5 +317,10 @@ export const listWalletLedger = createServerFn({ method: "POST" })
       },
       {} as Record<string, number>,
     );
-    return { rows: rows ?? [], totals };
+    // M-3: `totals` is the legacy per-kind gross sum, kept for
+    // compatibility. `balance` is the corrected net balance (earning
+    // counts net, domain rows count, payout counts, gated kinds are
+    // excluded and reported) — see wallet-balance.server.ts. The wallet
+    // page formula itself is Codex's work; it should consume `balance`.
+    return { rows: rows ?? [], totals, balance: computeWalletBalance(rows ?? []) };
   });
