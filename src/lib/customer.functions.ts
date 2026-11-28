@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestIP, getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { trustedClientIp } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCompanyOwner, resolveCallerCompanyId } from "./company-access";
 import { resolveVerifiedEmail } from "./verified-email";
@@ -62,6 +62,119 @@ export type MyCustomerBookingRow = MyCustomerBookingSelectRow & {
 /** Flatten the joined service duration onto a booking row for the account page. */
 export function flattenMyCustomerBookingRow(row: MyCustomerBookingSelectRow): MyCustomerBookingRow {
   return { ...row, duration_minutes: row.service?.duration_minutes ?? null };
+}
+
+// ── Customer bind/unbind rate limiting (WS17) ──────────────────────────
+// `check_rate_limit` is SECURITY DEFINER with EXECUTE granted to
+// service_role ONLY (WS13 §4 + ABUSE-3: PUBLIC/anon/authenticated are
+// denied). The bind/unbind handlers previously called it through the
+// caller's AUTHENTICATED user client (`context.supabase`), so every call
+// failed permission-denied — and because the returned error was never
+// inspected (`const { data: ok } = ...`, `ok === false` is false for the
+// null data of a failed call), the limit was silently unenforced
+// (fail-open). The calls now run through the privileged admin client,
+// following the established auth-path pattern (evaluateAuthRateLimit in
+// auth-protection.functions.ts), and fail CLOSED: an RPC failure denies
+// the operation with a clear error instead of waving it through.
+// Bucket names and limits are preserved EXACTLY from the original code.
+export const CUSTOMER_BIND_RATE_LIMIT = {
+  bucket: "customer_signup",
+  limit: 10,
+  windowSeconds: 3600,
+  deniedMessage: "Too many sign-up attempts. Please wait.",
+} as const;
+
+export const CUSTOMER_UNBIND_RATE_LIMIT = {
+  bucket: "customer_unbind",
+  limit: 10,
+  windowSeconds: 3600,
+  deniedMessage: "Too many unbind attempts. Please wait.",
+} as const;
+
+export type CustomerRateLimitRpc = (
+  bucket: string,
+  key: string,
+  limit: number,
+  windowSeconds: number,
+) => Promise<boolean>;
+
+export type CustomerRateLimitDecision =
+  | { allowed: true }
+  | { allowed: false; message: string };
+
+/**
+ * Pure decision core for the bind/unbind rate limit, driven by an
+ * injected RPC so the semantics are unit-testable (same shape as
+ * evaluateAuthRateLimit). The key is built HERE as
+ * `${userId}|${ip}`: `userId` is the acting user's identity resolved
+ * server-side from the authenticated session by the auth middleware,
+ * and `ip` comes from trusted-proxy resolution (trustedClientIp) —
+ * never from a client-supplied input field, and no longer from the raw
+ * `cf-connecting-ip` / `x-forwarded-for` headers the old code trusted
+ * verbatim (a client can set those freely wherever a trusted proxy
+ * does not strip them, which would let it rotate its own rate-limit
+ * key at will). Fail-closed: if the RPC throws, the operation is
+ * denied.
+ */
+export async function evaluateCustomerRateLimit(opts: {
+  config: {
+    bucket: string;
+    limit: number;
+    windowSeconds: number;
+    deniedMessage: string;
+  };
+  userId: string;
+  ip: string;
+  rpc: CustomerRateLimitRpc;
+}): Promise<CustomerRateLimitDecision> {
+  try {
+    const ok = await opts.rpc(
+      opts.config.bucket,
+      `${opts.userId}|${opts.ip}`,
+      opts.config.limit,
+      opts.config.windowSeconds,
+    );
+    if (!ok) return { allowed: false, message: opts.config.deniedMessage };
+    return { allowed: true };
+  } catch {
+    return {
+      allowed: false,
+      message: "Rate limit check unavailable. Please try again shortly.",
+    };
+  }
+}
+
+/**
+ * Handler-side enforcement: invokes `check_rate_limit` through the
+ * service-role admin client (the only role holding EXECUTE) and throws
+ * the decision's message when the operation is denied — including on
+ * RPC failure (fail-closed).
+ */
+async function enforceCustomerRateLimit(
+  config: typeof CUSTOMER_BIND_RATE_LIMIT | typeof CUSTOMER_UNBIND_RATE_LIMIT,
+  userId: string,
+): Promise<void> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const ip = await trustedClientIp();
+  const decision = await evaluateCustomerRateLimit({
+    config,
+    userId,
+    ip,
+    rpc: async (bucket, key, limit, windowSeconds) => {
+      const { data: ok, error } = await supabaseAdmin.rpc("check_rate_limit", {
+        _bucket: bucket,
+        _key: key,
+        _limit: limit,
+        _window_seconds: windowSeconds,
+      });
+      if (error) {
+        console.error("customer rate limit rpc failed — failing closed", error);
+        throw error;
+      }
+      return Boolean(ok);
+    },
+  });
+  if (!decision.allowed) throw new Error(decision.message);
 }
 
 // Customer-facing: list bookings the authenticated user owns via
@@ -136,19 +249,10 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
     const { email, emailVerified } = await resolveVerifiedEmail(context.supabase, claims?.email);
     if (!email) throw new Error("Email required");
 
-    // Rate limit: 10 binds / hour per (user, ip)
-    const ip =
-      getRequestHeader("cf-connecting-ip") ??
-      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
-      getRequestIP({ xForwardedFor: true }) ??
-      "unknown";
-    const { data: ok } = await context.supabase.rpc("check_rate_limit", {
-      _bucket: "customer_signup",
-      _key: `${context.userId}|${ip}`,
-      _limit: 10,
-      _window_seconds: 3600,
-    });
-    if (ok === false) throw new Error("Too many sign-up attempts. Please wait.");
+    // Rate limit: 10 binds / hour per (user, ip) — enforced through the
+    // service-role admin client, fail-closed (WS17; see
+    // evaluateCustomerRateLimit above).
+    await enforceCustomerRateLimit(CUSTOMER_BIND_RATE_LIMIT, context.userId);
 
     const { data: company } = await context.supabase
       .from("companies")
@@ -273,19 +377,10 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
     const mode = unbindModeForInput(data);
     if (!mode) throw new Error("Provide a business slug or an account id/email.");
 
-    // Rate limit: 10 unbinds / hour per (user, ip), mirroring bind.
-    const ip =
-      getRequestHeader("cf-connecting-ip") ??
-      getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim() ??
-      getRequestIP({ xForwardedFor: true }) ??
-      "unknown";
-    const { data: ok } = await context.supabase.rpc("check_rate_limit", {
-      _bucket: "customer_unbind",
-      _key: `${context.userId}|${ip}`,
-      _limit: 10,
-      _window_seconds: 3600,
-    });
-    if (ok === false) throw new Error("Too many unbind attempts. Please wait.");
+    // Rate limit: 10 unbinds / hour per (user, ip), mirroring bind —
+    // enforced through the service-role admin client, fail-closed
+    // (WS17; see evaluateCustomerRateLimit above).
+    await enforceCustomerRateLimit(CUSTOMER_UNBIND_RATE_LIMIT, context.userId);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
