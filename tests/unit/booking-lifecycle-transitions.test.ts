@@ -131,7 +131,7 @@ describe("Booking lifecycle transitions (findings 8, 12, 13, 14, 5)", () => {
     expect(serverSource).toContain('rpc(\n      "reschedule_booking_for_operator"');
     expect(serverSource).toContain("_expected_version: data.expectedVersion");
     expect(serverSource).toContain("_operation_id: data.operationId");
-    expect(serverSource).toContain('if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT")');
+    expect(serverSource).toContain('if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT")');
   });
 
   it("returns the recomputed deadline from token reschedule", () => {

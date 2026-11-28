@@ -168,7 +168,7 @@ Canonical body: migration `20261125052000` §4a (merged version: admission's
 versioned 2-arg signature + the shared per-booking transition lock + audit
 row). TS wrapper: `confirmBookingByToken` (booking.functions.ts), which reads
 the current version server-side via `booking_by_management_token` immediately
-before the call and maps SQLSTATE `40001` to `BOOKING_VERSION_CONFLICT`.
+before the call and maps SQLSTATE `PT409` to `BOOKING_VERSION_CONFLICT`.
 
 | # | Fault condition | Error contract | Source |
 |---|---|---|---|
@@ -176,15 +176,15 @@ before the call and maps SQLSTATE `40001` to `BOOKING_VERSION_CONFLICT`.
 | 2 | Status already `confirmed` | **Success replay** `{ok, already_confirmed: true}` — beats the deadline (row 4) and the version check (row 5): an already-confirmed booking confirms cleanly even after its deadline, with no version check | 20261125052000 §4a |
 | 3 | Status not `pending` and not `confirmed` (cancelled / no_show / completed) | `Booking cannot be confirmed.` | 20261125052000 §4a |
 | 4 | `confirm_deadline` set and already passed | `Confirmation deadline has passed.` — beats the version conflict below | 20261125052000 §4a |
-| 5 | `_expected_version` supplied and ≠ current version | `booking_confirm_conflict` / `40001` → TS surfaces `BOOKING_VERSION_CONFLICT` | 20261125052000 §4a (A3) |
-| 6 | The guarded UPDATE (`WHERE status = 'pending'`) affects ≠ 1 row | `booking_confirm_conflict` / `40001` | 20261125052000 §4a |
+| 5 | `_expected_version` supplied and ≠ current version | `booking_confirm_conflict` / `PT409` → TS surfaces `BOOKING_VERSION_CONFLICT` | 20261125052000 §4a (A3) |
+| 6 | The guarded UPDATE (`WHERE status = 'pending'`) affects ≠ 1 row | `booking_confirm_conflict` / `PT409` | 20261125052000 §4a |
 | — | Success | Status → `confirmed`; `customer_token` lifecycle event written | 20261125052000 §4a |
 
 ### 3b. Operator confirm (`transition_booking_for_operator`, `_next_status = 'confirmed'`)
 
 TS wrapper: `transitionBookingForOperator` (bookings.functions.ts) —
 `requireSupabaseAuth` first, then a fail-closed caller-company resolution
-(`myCompanyId`), then the RPC. Error mapping: `40001` →
+(`myCompanyId`), then the RPC. Error mapping: `PT409` →
 `BOOKING_VERSION_CONFLICT`, `42501` → `BOOKING_TRANSITION_FORBIDDEN`,
 `22023` → `BOOKING_TRANSITION_INVALID`.
 
@@ -198,7 +198,7 @@ TS wrapper: `transitionBookingForOperator` (bookings.functions.ts) —
 | 6 | Caller lacks `bookings.edit` for the company | `booking_transition_forbidden` / `42501` | 20261125052000 §7 |
 | 7a | Operation replay: `_operation_id` already recorded for a **different** booking or actor | `booking_transition_operation_conflict` / `23505` | 20261125052000 §7 |
 | 7r | Operation replay: same booking + same actor | **Success replay** — returns the current row; beats the version check (row 8). Note the replay is only reached *after* the membership/permission rows (5–6): a caller who has since lost permission gets row 6, not the replay | 20261125052000 §7 |
-| 8 | `_expected_version` ≠ current version | `booking_transition_conflict` / `40001` | 20261125052000 §7 |
+| 8 | `_expected_version` ≠ current version | `booking_transition_conflict` / `PT409` | 20261125052000 §7 |
 | 9 | Transition pair not allowed (only `pending → confirmed`, `confirmed → completed`, `confirmed → no_show`) | `booking_transition_invalid` / `22023` | 20261125052000 §7 |
 | — | Success | Status → `_next_status`, version + 1, `operator` lifecycle event | 20261125052000 §7 |
 
@@ -255,7 +255,7 @@ RPC. RPC errors are classified by message into
 | 5a | Operation replay: different booking or actor | `booking_cancellation_operation_conflict` / `23505` | 20261125052000 §7 |
 | 5b | Operation replay: the recorded cancellation-work row is missing or inconsistent | `booking_cancellation_work_inconsistent` / `P0001` — replay fails closed | 20261125052000 §7 |
 | 5r | Operation replay: same booking + actor, work row consistent | **Success replay** — returns current row + work status; beats the version check (row 6) | 20261125052000 §7 |
-| 6 | `_expected_version` ≠ current version | `booking_cancellation_version_conflict` / `40001` | 20261125052000 §7 |
+| 6 | `_expected_version` ≠ current version | `booking_cancellation_version_conflict` / `PT409` | 20261125052000 §7 |
 | 7 | Status not in (`pending`, `confirmed`) | `booking_cancellation_invalid` / `22023` | 20261125052000 §7 |
 | 8 | Cancellation-delivery control row missing | `booking_cancellation_delivery_control_missing` / `P0001` — checked *after* the state update and audit insert inside the same transaction, so this fault rolls the whole cancel back | 20261125052000 §7 |
 | — | Success | Status → `cancelled`, reason stored, version + 1, `operator` event, cancellation-work row (`pending` or `skipped`/`delivery_disabled`) | 20261125052000 §7 |
@@ -298,7 +298,7 @@ resolved.
 
 TS wrapper: `rescheduleBookingForOperator` (bookings.functions.ts) — auth,
 fail-closed `myCompanyId`, unparseable time → `BOOKING_TRANSITION_INVALID`
-before the RPC; error mapping `40001` → `BOOKING_VERSION_CONFLICT`,
+before the RPC; error mapping `PT409` → `BOOKING_VERSION_CONFLICT`,
 `42501` → `BOOKING_TRANSITION_FORBIDDEN`, `22023` →
 `BOOKING_TRANSITION_INVALID`.
 
@@ -310,7 +310,7 @@ before the RPC; error mapping `40001` → `BOOKING_VERSION_CONFLICT`,
 | 4 | Not a member / not super_admin; then lacking `bookings.edit` | `booking_reschedule_forbidden` / `42501` (two separate checks, same contract) | 20261125052000 §5 |
 | 5a | Operation replay: different booking or actor | `booking_reschedule_operation_conflict` / `23505` | 20261125052000 §5 |
 | 5r | Operation replay: same booking + actor | **Success replay** — returns current row; beats the version check. Reached only after rows 3–4 | 20261125052000 §5 |
-| 6 | `_expected_version` ≠ current version | `booking_reschedule_conflict` / `40001` | 20261125052000 §5 |
+| 6 | `_expected_version` ≠ current version | `booking_reschedule_conflict` / `PT409` | 20261125052000 §5 |
 | 7 | Status not in (`pending`, `confirmed`) | `booking_reschedule_invalid` / `22023` | 20261125052000 §5 |
 | 8 | Service is an event | `Events cannot be rescheduled.` / `22023` | 20261125052000 §5 |
 | 9 | New time inside min-notice | `Too close to the new time.` / `22023` | 20261125052000 §5 |
@@ -327,7 +327,7 @@ consistent with operator authority, but no document records the decision.
 ### 5b. Customer token reschedule (`reschedule_booking_by_management_token`)
 
 Canonical body: `20261125052000` §4d. TS wrapper: `rescheduleByToken`
-(booking.functions.ts) — reads the version server-side, maps `40001` →
+(booking.functions.ts) — reads the version server-side, maps `PT409` →
 `BOOKING_VERSION_CONFLICT`, and re-plans reminder waves after success
 (best-effort, non-fatal).
 
@@ -337,7 +337,7 @@ Canonical body: `20261125052000` §4d. TS wrapper: `rescheduleByToken`
 | 2 | Status `cancelled` | `Cancelled bookings cannot be rescheduled.` | 20261125052000 §4d |
 | 3 | Service is an event | `Events cannot be rescheduled.` | 20261125052000 §4d |
 | 4 | `allow_self_reschedule = false` | `Self-reschedule is disabled for this service.` | 20261125052000 §4d |
-| 5 | `_expected_version` supplied and ≠ current version | `booking_reschedule_conflict` / `40001` — version beats the window and notice rows below | 20261125052000 §4d (A3) |
+| 5 | `_expected_version` supplied and ≠ current version | `booking_reschedule_conflict` / `PT409` — version beats the window and notice rows below | 20261125052000 §4d (A3) |
 | 6 | Inside the change cutoff, measured on the **old** time — window = `reschedule_cutoff_hours` ?? `cancellation_window_hours` ?? 24 | `Changes must be made at least %h in advance.` | 20261125052000 §4d |
 | 7 | New time inside min-notice | `Too close to the new time.` | 20261125052000 §4d |
 | 8 | New time beyond booking window | `Outside the booking window.` | 20261125052000 §4d |
@@ -448,3 +448,23 @@ evidence.
   fault order (auth, membership, permission) is nowhere defined. (Surface 2)
 - **UNDECIDED** — Operator reschedule has no old-appointment cutoff check;
   intent unrecorded. (Surface 5a)
+
+---
+
+## WS15 amendment (2026-11-28) — domain conflict SQLSTATE is now `PT409`
+
+Everywhere this document cites SQLSTATE `40001` for a booking-lifecycle
+domain version conflict (`booking_confirm_conflict`,
+`booking_reschedule_conflict`, `booking_transition_conflict`,
+`booking_cancellation_version_conflict`), the code is now **`PT409`**
+(forward-only migration `20261128130000_lifecycle_conflict_sqlstate_pt409.sql`).
+Reason: `40001` is `serialization_failure`, and PostgREST 14 retries
+requests that fail with it indefinitely — a stale-version call over
+HTTP hung forever on staging (Gate 4) while returning instantly in
+direct SQL. `PT409` is the PostgREST PT-prefixed code: it maps to
+HTTP 409 and is never retried. Messages, precedence order, and all
+other semantics in this document are unchanged; the TS wrappers map
+both `PT409` (domain conflict) and a genuine engine-raised `40001`
+to `BOOKING_VERSION_CONFLICT`. Pinned by
+`tests/security/postgrest-conflict-codes.local.sql` (PC-0..PC-6) and
+the updated SE-5 / RS-1 / FP assertions.

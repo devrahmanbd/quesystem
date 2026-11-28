@@ -95,13 +95,18 @@ BEGIN
 END $$;
 
 -- The earlier version cannot overwrite the state after a successful command.
+-- (WS15: the domain conflict is SQLSTATE PT409, not serialization_failure --
+-- PostgREST retries 40001 indefinitely; see postgrest-conflict-codes.local.sql.)
 DO $$
+DECLARE v_state text;
 BEGIN
   PERFORM public.transition_booking_for_operator(
     '33000000-0000-0000-0000-000000000001', 1, 'completed', '44000000-0000-0000-0000-000000000002'
   );
   RAISE EXCEPTION 'stale lifecycle version unexpectedly succeeded';
-EXCEPTION WHEN serialization_failure THEN NULL;
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE;
+  IF v_state <> 'PT409' THEN RAISE; END IF;
 END $$;
 
 -- A valid completed transition advances version and writes its audit row.
@@ -180,12 +185,15 @@ END $$;
 DO $$
 DECLARE
   new_start timestamptz := date_trunc('day', now()) + interval '3 days 10 hours';
+  v_state text;
 BEGIN
   PERFORM public.reschedule_booking_for_operator(
     '33000000-0000-0000-0000-000000000006', 1, new_start, '44000000-0000-0000-0000-000000000007'
   );
   RAISE EXCEPTION 'stale operator reschedule unexpectedly succeeded';
-EXCEPTION WHEN serialization_failure THEN NULL;
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE;
+  IF v_state <> 'PT409' THEN RAISE; END IF;
 END $$;
 
 -- Replaying the same operator reschedule operation returns the moved row
