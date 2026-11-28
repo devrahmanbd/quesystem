@@ -181,3 +181,22 @@ Ported the frontend delta from `2e7899aaf907d0a40bbcd3e70459d13052d3b86e` to a s
 - **Scope guard failed:** Ran `SCOPE_DECLARATION=.scope/codex.json bun run check:scope` on the complete port with type `dashboard-ui`. The inherited policy rejects carried evidence, tests, public/customer routes and some UI dependencies. No policy edit or verdict substitution. Scope owner review is required before merge.
 - **Checks:** Staging build, 92 focused unit tests, Calendar six-view browser test and customer hydration browser regression all passed on the isolated preview (13933). Screenshots of quota, owner picker and customer picker are under [main-port evidence](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/main-port/). Owner picker 1440×900, token picker 390×844, native 2×.
 - Removed the temporary subscription, services and delegated grant. Re-isolated the two reused QA bookings to cancelled historical fixture state; no active/future QA rows remain. The previously documented immutable audit retention remains.
+
+### Reduced port against 48ddb143 — scope decision pending
+
+Prepared from current `main` at `48ddb1434ba6d95a77ee7b2b9bbbfddb02b779b8` using the prior frontend port `578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca`. No backend, migration, scope tool or root policy delta. Main's customer binding rate-limit fix is inherited.
+
+| Original violations | Count | Disposition |
+|---|---:|---|
+| Copied screenshot artifacts under `docs/evidence/codex-phase1/` | 57 | Removed from the new diff. Historical evidence remains at the immutable previous branch commit and handoff links point there. |
+| Comment in `src/routes/_authenticated/-dashboard.calendar-page.tsx` | 1 | Removed. The Calendar runtime uses the range endpoint independently of this comment. |
+| Dashboard components and shared helpers | 6 | Retained. `src/components/{availability-settings,booking-waitlist,operator-reschedule}.tsx` and `src/lib/{booking-queue,decision-deck,workspace-calendar}.ts` are runtime dependencies or provide the timezone and grouping logic. |
+| Dedicated staff and customer routes | 3 | Retained for review. `src/routes/_authenticated/staff.tsx`, `src/routes/u.$slug.account.tsx`, `src/routes/u.$slug.booking.$token.tsx` carry personal time off, the portal hydration fix, and the protected customer picker. |
+| Regression tests | 6 | Retained for review. `tests/e2e/{calendar-views,customer-portal-hydration}.spec.ts` and `tests/unit/{booking-queue,dashboard-ui-fixes,decision-deck-day-scope,workspace-calendar}.test.ts` preserve the tested behavior and remove the obsolete source pin. |
+
+The selected `dashboard-ui` check against `48ddb143` reports **21 in scope, 15 violations, exit 1**. No scope rule was changed. Two approval paths:
+
+1. A narrow Phase 01 frontend approval covering the nine exact runtime paths above and explicit ownership of the six regression paths. The tests hit an explicit deny rule, so adding an allowlist entry alone under the existing policy would leave them rejected.
+2. A coordinated split: dashboard runtime plus its exact supporting dependencies in the dashboard lane, with the staff/customer route trio and six tests in explicitly approved companion lanes. Preserve dependencies and pair the behavioral tests with their corresponding runtime changes.
+
+Do not merge or deploy until the scope owner selects and approves a policy and the real guard passes. The previous review branch has not been rewritten.
