@@ -129,6 +129,20 @@ Precedence facts worth naming explicitly:
   readings are cited: booking.functions.ts `isSameBookingFingerprint` vs
   20261125050000 internal replay block. Recorded as defect D-1 in the Phase 8
   evidence; not resolved here.
+  **RESOLVED (2026-11-28, WS20):** migration
+  `20261128140000_admission_fingerprint_phone_normalization` re-creates
+  the internal function from its governing definition (20261127120000,
+  DST-A) with the single replay-comparison line changed to compare the
+  stored phone against `NULLIF(_customer_phone, '')`. Applied to staging
+  and production (the 19-migration set); proof
+  `tests/security/d1-fingerprint.local.sql` (cases D1-A..D1-E) passes on
+  the fixed chain and against staging post-apply. The slot reserved for
+  this fix on 2026-11-26 (`20261125070000`, prepared on branch
+  `muse/d1-fingerprint-fix`) was superseded: it predated the DST-A
+  redefinition, so in chain order it would have been overwritten by
+  20261127120000, and its prepared body -- cut from 20261125050000 --
+  would have stripped the DST-A offered-set check if applied to a live
+  database.
 
 ---
 
@@ -443,7 +457,9 @@ evidence.
 - **C-3** — Customer cancel windows: token path uses cutoff-hours fallback +
   fee; email path uses window-hours only, no fee. (Surface 4)
 - **C-4 / D-1** — Idempotency fingerprint phone edge: TS normalizes `""` ≡
-  NULL; the SQL replay comparison does not. (Surface 1)
+  NULL; the SQL replay comparison does not. (Surface 1) RESOLVED
+  2026-11-28 by migration `20261128140000` (WS20), applied to staging
+  and production.
 - **UNDECIDED** — Operator booking creation does not exist as a surface; its
   fault order (auth, membership, permission) is nowhere defined. (Surface 2)
 - **UNDECIDED** — Operator reschedule has no old-appointment cutoff check;
