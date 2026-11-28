@@ -9,18 +9,23 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/u/$slug/account")({
-  ssr: false,
+  // Render the same loading shell on the server and during hydration.
+  // Authentication and account reads still run only in the browser effect.
   head: ({ params }) => ({
     meta: [
       { title: `My account — ${params.slug}` },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
-  component: CustomerPortal,
+  component: TenantAccountRoute,
 });
 
-function CustomerPortal() {
+function TenantAccountRoute() {
   const { slug } = Route.useParams();
+  return <CustomerPortal key={slug} slug={slug} />;
+}
+
+function CustomerPortal({ slug }: { slug: string }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
   const bind = useServerFn(bindCustomerAccount);
@@ -51,7 +56,7 @@ function CustomerPortal() {
       setUser(data.user);
       const { data: c, error: companyError } = await supabase
         .from("companies")
-        .select("*")
+        .select("id, name")
         .eq("slug", slug)
         .maybeSingle();
       if (!c || companyError) {
@@ -62,7 +67,7 @@ function CustomerPortal() {
       setCompany(c);
       const { data: acct, error: accountReadError } = await supabase
         .from("customer_accounts")
-        .select("*")
+        .select("id, display_name, phone")
         .eq("user_id", data.user.id)
         .eq("company_id", c.id)
         .maybeSingle();
