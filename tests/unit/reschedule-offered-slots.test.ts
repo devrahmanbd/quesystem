@@ -1,22 +1,27 @@
 /**
  * Operator-scoped reschedule offered slots (WS10, 2026-11-28;
- * revised WS11, 2026-11-28).
+ * revised WS11, 2026-11-28; revised WS12, 2026-11-28).
  *
  * getRescheduleOfferedSlots must derive company / service / staff /
  * party size from the BOOKING (never from client input), and serve
  * exactly the instants the operator mutation would accept.
  *
- * WS11 revision: the booking context now comes from the SECURITY
- * DEFINER get_reschedule_booking_context, which enforces the
- * mutation's (member OR super_admin) AND bookings.edit gate inside
- * SQL — a delegated, non-assigned operator is served, and missing /
- * foreign / unauthorized are one indistinguishable BOOKING_NOT_FOUND
- * (the SQL-side matrix is proven in
- * tests/security/reschedule-offered-context.local.sql, RC-1..RC-5).
- * Slots come from reschedule_offered_slots_authoritative, the parity
- * set (primary offered set ∩ all-assignee arithmetic check), so a
- * multi-staff booking can no longer be offered an instant a
- * non-primary assignee cannot serve (SE-7 revised).
+ * WS12 revision: the endpoint is now a thin mapping layer over ONE
+ * protected RPC, get_reschedule_offered_slots_for_operator
+ * (migration 20261128110000). WS11 composed a gated context lookup
+ * (get_reschedule_booking_context) with an arbitrary-parameter
+ * parity helper (reschedule_offered_slots_authoritative) from
+ * TypeScript — but the helper was itself EXECUTE-granted to
+ * authenticated, so any authenticated caller could bypass the
+ * lookup and probe any tenant's availability directly through
+ * PostgREST. Authorization, derivation and the parity computation
+ * now all live inside the definer; the helpers are revoked from
+ * every client role and the context function is dropped. What is
+ * left to test here is the mapping: strict input schema, the
+ * single-RPC call shape, NULL → BOOKING_NOT_FOUND, typed reasons,
+ * fail-closed errors, and timestamps-only payloads. The SQL-side
+ * actor matrix is proven in
+ * tests/security/reschedule-offered-context.local.sql (RC-1..RC-12).
  * Hand-written fakes, no mocks, no live database.
  */
 import { describe, expect, it } from "vitest";
@@ -34,28 +39,12 @@ const BOOKING = "66666666-6666-4666-8666-666666666666";
 const OPERATOR = "77777777-7777-4777-8777-777777777777";
 const DATE = "2026-12-05";
 
-type Row = Record<string, unknown>;
-
-/** The definer's return shape: seven internal fields, nothing else. */
-function makeContext(overrides: Row = {}): Row {
-  return {
-    company_id: COMPANY,
-    service_id: SERVICE,
-    staff_id: STAFF_A,
-    assigned_staff_ids: [STAFF_A],
-    party_size: 2,
-    status: "confirmed",
-    service_is_event: false,
-    ...overrides,
-  };
-}
+const SLOT_STRINGS = ["2026-12-05T14:00:00.000Z", "2026-12-05T14:15:00.000Z"];
 
 function makeFake(opts: {
-  /** Rows the context definer returns; [] = not found / unauthorized. */
-  contextRows?: Row[] | null;
-  contextError?: unknown;
-  slotRows?: { start_at: string }[];
-  slotsError?: unknown;
+  /** The protected RPC's jsonb answer; null = not found / unauthorized. */
+  rpcData?: unknown;
+  rpcError?: unknown;
 }) {
   const rpcCalls: { fn: string; args: Record<string, unknown> }[] = [];
   const tableReads: string[] = [];
@@ -68,23 +57,13 @@ function makeFake(opts: {
     },
     rpc: async (fn: string, args: Record<string, unknown>) => {
       rpcCalls.push({ fn, args });
-      switch (fn) {
-        case "get_reschedule_booking_context":
-          return { data: opts.contextRows ?? [], error: opts.contextError ?? null };
-        case "reschedule_offered_slots_authoritative":
-          return { data: opts.slotRows ?? [], error: opts.slotsError ?? null };
-        default:
-          throw new Error(`unexpected rpc ${fn}`);
+      if (fn !== "get_reschedule_offered_slots_for_operator") {
+        throw new Error(`unexpected rpc ${fn}`);
       }
+      return { data: opts.rpcData ?? null, error: opts.rpcError ?? null };
     },
   };
   return supabase;
-}
-
-const SLOT_ROWS = [{ start_at: "2026-12-05T14:00:00.000Z" }, { start_at: "2026-12-05T14:15:00.000Z" }];
-
-function slotsCalls(fake: ReturnType<typeof makeFake>) {
-  return fake.rpcCalls.filter((c) => c.fn === "reschedule_offered_slots_authoritative");
 }
 
 describe("rescheduleOfferedSlotsInputSchema", () => {
@@ -110,106 +89,84 @@ describe("rescheduleOfferedSlotsInputSchema", () => {
   });
 });
 
-describe("resolveRescheduleOfferedSlots — derivation", () => {
-  it("derives everything from the definer context and excludes the booking itself", async () => {
-    const fake = makeFake({ contextRows: [makeContext()], slotRows: SLOT_ROWS });
+describe("resolveRescheduleOfferedSlots — single protected RPC", () => {
+  it("maps a supported payload and makes exactly one RPC call with booking id + date only", async () => {
+    const fake = makeFake({ rpcData: { supported: true, slots: SLOT_STRINGS } });
     const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
-    expect(res).toEqual({ supported: true, slots: SLOT_ROWS.map((r) => r.start_at) });
-    expect(fake.rpcCalls[0]).toEqual({
-      fn: "get_reschedule_booking_context",
-      args: { _booking_id: BOOKING },
-    });
-    const calls = slotsCalls(fake);
-    expect(calls).toHaveLength(1);
-    expect(calls[0].args).toEqual({
-      _company_id: COMPANY,
-      _service_id: SERVICE,
-      _primary_staff_id: STAFF_A,
-      _assigned_staff_ids: [STAFF_A],
-      _local_date: DATE,
-      _party_size: 2,
-      _exclude_booking_id: BOOKING,
-    });
+    expect(res).toEqual({ supported: true, slots: SLOT_STRINGS });
+    expect(fake.rpcCalls).toEqual([
+      {
+        fn: "get_reschedule_offered_slots_for_operator",
+        args: { _booking_id: BOOKING, _local_date: DATE },
+      },
+    ]);
     // No direct table reads anywhere in the path.
     expect(fake.tableReads).toHaveLength(0);
   });
 
   it("passes the company-local date through unchanged (DST fall-back date)", async () => {
-    const fake = makeFake({ contextRows: [makeContext()], slotRows: [] });
-    await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: "2026-11-01" });
-    expect(slotsCalls(fake)[0].args._local_date).toBe("2026-11-01");
+    const fake = makeFake({ rpcData: { supported: true, slots: [] } });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, {
+      bookingId: BOOKING,
+      date: "2026-11-01",
+    });
+    expect(res).toEqual({ supported: true, slots: [] });
+    expect(fake.rpcCalls[0].args._local_date).toBe("2026-11-01");
   });
 
-  it("hands the FULL assignee list to the parity evaluator for multi-staff bookings", async () => {
-    const fake = makeFake({
-      contextRows: [makeContext({ assigned_staff_ids: [STAFF_A, STAFF_B], party_size: 1 })],
-      slotRows: SLOT_ROWS,
-    });
-    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
-    expect(res.supported).toBe(true);
-    expect(slotsCalls(fake)[0].args._primary_staff_id).toBe(STAFF_A);
-    expect(slotsCalls(fake)[0].args._assigned_staff_ids).toEqual([STAFF_A, STAFF_B]);
+  it("sends no derivation parameters — company/service/staff/assignees are derived inside SQL, even for multi-staff bookings", async () => {
+    const fake = makeFake({ rpcData: { supported: true, slots: SLOT_STRINGS } });
+    await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    expect(Object.keys(fake.rpcCalls[0].args).sort()).toEqual(["_booking_id", "_local_date"]);
   });
 });
 
 describe("resolveRescheduleOfferedSlots — authorization outcomes", () => {
-  it("serves a delegated non-assigned operator the definer authorized", async () => {
-    // The definer is the authority: when it returns a context row,
-    // the caller passed (member OR super_admin) AND bookings.edit in
-    // the booking's company — including a delegate who could not
-    // raw-read the booking through RLS (RC-1/RC-2 prove the SQL).
-    const fake = makeFake({ contextRows: [makeContext()], slotRows: SLOT_ROWS });
+  it("serves the payload the definer authorized — including a delegated non-assigned operator (the SQL gate is proven in RC-1..RC-5)", async () => {
+    const fake = makeFake({ rpcData: { supported: true, slots: SLOT_STRINGS } });
     const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
-    expect(res).toEqual({ supported: true, slots: SLOT_ROWS.map((r) => r.start_at) });
+    expect(res).toEqual({ supported: true, slots: SLOT_STRINGS });
   });
 
-  it("answers BOOKING_NOT_FOUND when the definer returns nothing — missing, foreign, member without bookings.edit and non-member are indistinguishable", async () => {
-    const fake = makeFake({ contextRows: [] });
+  it("answers BOOKING_NOT_FOUND when the definer returns NULL — missing, foreign, member without bookings.edit and non-member are indistinguishable", async () => {
+    const fake = makeFake({ rpcData: null });
     await expect(
       resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE }),
     ).rejects.toThrow("BOOKING_NOT_FOUND");
-    expect(slotsCalls(fake)).toHaveLength(0);
+    expect(fake.rpcCalls).toHaveLength(1);
   });
 
-  it("fails closed when the context lookup errors", async () => {
-    const fake = makeFake({ contextError: { message: "boom", code: "XX000" } });
+  it("fails closed when the protected RPC errors", async () => {
+    const fake = makeFake({ rpcError: { message: "boom", code: "XX000" } });
     await expect(
       resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE }),
     ).rejects.toThrow("BOOKING_SLOTS_UNAVAILABLE");
-    expect(slotsCalls(fake)).toHaveLength(0);
   });
 });
 
 describe("resolveRescheduleOfferedSlots — unsupported shapes", () => {
-  it("returns booking_not_reschedulable for cancelled and completed bookings", async () => {
-    for (const status of ["cancelled", "completed", "no_show"]) {
-      const fake = makeFake({ contextRows: [makeContext({ status })] });
-      const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
-      expect(res).toEqual({ supported: false, reason: "booking_not_reschedulable" });
-      expect(slotsCalls(fake)).toHaveLength(0);
-    }
+  it("passes through the definer's booking_not_reschedulable reason", async () => {
+    const fake = makeFake({ rpcData: { supported: false, reason: "booking_not_reschedulable" } });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    expect(res).toEqual({ supported: false, reason: "booking_not_reschedulable" });
   });
 
-  it("returns event_booking for event services", async () => {
-    const fake = makeFake({ contextRows: [makeContext({ service_is_event: true })] });
+  it("passes through the definer's event_booking reason", async () => {
+    const fake = makeFake({ rpcData: { supported: false, reason: "event_booking" } });
     const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
     expect(res).toEqual({ supported: false, reason: "event_booking" });
-    expect(slotsCalls(fake)).toHaveLength(0);
   });
 
-  it("returns no_primary_staff when the booking has no primary staff member", async () => {
-    const fake = makeFake({
-      contextRows: [makeContext({ staff_id: null, assigned_staff_ids: [STAFF_B] })],
-    });
+  it("passes through the definer's no_primary_staff reason", async () => {
+    const fake = makeFake({ rpcData: { supported: false, reason: "no_primary_staff" } });
     const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
     expect(res).toEqual({ supported: false, reason: "no_primary_staff" });
-    expect(slotsCalls(fake)).toHaveLength(0);
   });
 });
 
 describe("resolveRescheduleOfferedSlots — payload hygiene and failure behavior", () => {
   it("returns offered timestamps only — no ids, no booking internals, no PII", async () => {
-    const fake = makeFake({ contextRows: [makeContext()], slotRows: SLOT_ROWS });
+    const fake = makeFake({ rpcData: { supported: true, slots: SLOT_STRINGS } });
     const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
     expect(Object.keys(res).sort()).toEqual(["slots", "supported"]);
     const json = JSON.stringify(res);
@@ -223,14 +180,16 @@ describe("resolveRescheduleOfferedSlots — payload hygiene and failure behavior
     }
   });
 
-  it("fails closed when the evaluator errors — no fallback, no guessed slots", async () => {
-    const fake = makeFake({
-      contextRows: [makeContext()],
-      slotsError: { message: "boom", code: "XX000" },
-    });
-    await expect(
-      resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE }),
-    ).rejects.toThrow("BOOKING_SLOTS_UNAVAILABLE");
-    expect(slotsCalls(fake)).toHaveLength(1);
+  it("fails closed on a payload outside the contract — no guessed slots, no invented reason", async () => {
+    for (const rpcData of [
+      { supported: true }, // slots missing
+      { supported: false, reason: "some_future_reason" }, // unknown reason
+      { slots: SLOT_STRINGS }, // supported flag missing
+    ]) {
+      const fake = makeFake({ rpcData });
+      await expect(
+        resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE }),
+      ).rejects.toThrow("BOOKING_SLOTS_UNAVAILABLE");
+    }
   });
 });
