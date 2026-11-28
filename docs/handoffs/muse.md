@@ -2913,3 +2913,145 @@ Measured count: 7 pg_proc signatures — matches the WS15 expectation of 7, as 6
 Lifecycle five verified EXCLUDED: the catalog PT409 query returns exactly cancel_booking_for_authorized_operator, confirm_booking_by_management_token, reschedule_booking_by_management_token, reschedule_booking_for_operator, transition_booking_for_operator — none appears in the 40001 list; their wrappers on main already map 40001‖PT409 and PC-0..PC-6 in tests/security/postgrest-conflict-codes.local.sql pins them.
 
 Fix recipe (Phase 02 round, NOT done here): (1) per-function PT409 re-creation from the governing bodies, machine-diffed so only the single ERRCODE = '40001' → 'PT409' line changes per signature (both save_page_draft_for_editor overloads; message texts byte-identical; no other ERRCODE touched), in a new migration; (2) TS wrappers map PT409 alongside 40001 — governed-booking-embeds.ts:72, governed-page-publishing.ts:137, governed-developer-keys.ts:76, plus the synthetic code at builder-publish.server.ts:341 — with WS15-style source-assertion unit tests; (3) extend tests/security/postgrest-conflict-codes.local.sql with a catalog guard + one stale-version behavioural proof per function (PC-7..PC-14 shape), lifecycle PC-0..PC-6 untouched; (4) disposable-harness proofs (extended guard + full unit suite + body machine-diff) before any apply; (5) staging apply + live re-verification (40001 query → 0 rows; PT409 query → 12 signatures; one stale-version HTTP call per family returns 409 promptly), then production apply under explicit owner approval. This does NOT block Core — Core is released (WS16); it is Phase 02 hardening of the governed CMS surface (pages, embeds, developer keys), outside the Core booking loop.
+
+## WS18 — Application email on a Node-native SMTP transport (landed + deployed 2026-11-28)
+
+Owner decision (2026-11-28 19:49): **all mail goes through SMTP** — Supabase Auth
+recovery AND application email. Brevo or another free tier is a later, parked
+consideration. This supersedes the Resend-key plan for gate 7 and the A/B
+re-scope pick. Gate 7 is now two SMTP proofs (step 1 auth recovery, step 2
+application email).
+
+### Config-source facts (read on main @ 48ddb143 before changing anything)
+
+- `smtpConfig()` (`src/lib/notifications.server.ts`) reads ONLY through
+  `getPlatformSetting` (`src/lib/platform-settings.server.ts`): the
+  `platform_settings` DB row first (via the admin client, 10s cache), falling
+  back to `process.env[KEY]`. Keys: `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`,
+  `SMTP_PORT` (default `"465"`), `SMTP_FROM`. It does NOT read the Supabase
+  `.env` files — those belong to GoTrue alone.
+- `sendEmail` callers: (1) `src/routes/api/public/cron.workflows.ts` —
+  `apiKey = getPlatformSetting("RESEND_API_KEY")`, `from =
+  getPlatformSetting("RESEND_FROM") || "no-reply@example.com"`;
+  (2) `src/lib/reminder-orchestration.ts` `dispatchSingleReminder` — `from =
+  company.notify_from_name <company.notify_from_email>` (throws "Company
+  email sender not configured" when the company has none), `apiKey` from the
+  `RESEND_API_KEY` setting. No Resend key exists anywhere — the fallback is
+  dormant configuration, kept as-is.
+- `worker-mailer` was used ONLY in `notifications.server.ts` (plus
+  package.json) — removed outright.
+
+### The change (commits a19875ee + dbbd2877; main 48ddb143 → dbbd2877)
+
+- `sendEmailSmtp` re-implemented on **nodemailer 10.6.1** (added as a server
+  dependency; `worker-mailer` removed; lockfile refreshed). Static import —
+  it bundles cleanly under nitro (`build:node` exit 0), retiring the
+  Cloudflare-only dynamic-import hazard. Same exported signature, same
+  "SMTP not configured" throw, same module surface. Config fidelity:
+  `createTransport({ host, port, secure: port === 465, auth: { user, pass },
+  connectionTimeout: 10s, greetingTimeout: 10s, socketTimeout: 30s })` —
+  implicit TLS on 465, opportunistic STARTTLS on other ports, exactly the
+  config's shape before and after.
+- The dispatcher is unchanged except a stale comment: SMTP first when fully
+  configured, Resend only when a caller passes an `apiKey`, and the honesty
+  contract intact — a send that did not happen throws a visible error naming
+  the transports tried; success is never reported for unsent mail.
+
+### Tests
+
+- `tests/unit/notifications-dispatch.test.ts` — 9/9 (mock boundary moved from
+  worker-mailer to nodemailer; the FS-3 dispatch matrix is unchanged, plus a
+  transport-config assertion: host/port/secure/auth reach the client).
+- `tests/unit/notifications-smtp-transport.test.ts` (NEW) — 4/4: an
+  in-process fake SMTP server (node:net) with the REAL nodemailer on the
+  wire — envelope/headers/body delivered via `sendEmailSmtp`; the dispatcher
+  reaches the real transport; incomplete config throws "SMTP not
+  configured"; unreachable server → dispatcher throws "All configured email
+  transports failed" naming smtp (never fake success).
+- `tests/unit/confirm-release-waitlist.test.ts` — the 2.2 source-contract pin
+  that REQUIRED the worker-mailer import was superseded by this round: it now
+  pins the stronger invariant (no `worker-mailer` / `WorkerMailer` /
+  `cloudflare:sockets` specifiers in the source; `from "nodemailer"`
+  present). 74/74.
+- Full canonical suite: repeated runs during the round; every failure was
+  confined to `window-properties.test.ts` 5s timeouts under host load
+  (load average ~28 on 8 CPUs; the file passes 9/9 standalone, as in prior
+  rounds). tsc 176 diagnostics / 44 files — identical to baseline, zero in
+  touched files. `build:node` and `build:staging` exit 0. Scope guard OK
+  (6/6 paths, 0 violations). Zero frontend files.
+
+### Live staging proofs — BOTH gate-7 steps, disposable sink, no real credentials
+
+Sink: Mailpit v1.34.0 (image sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e),
+throwaway local credentials only; removed when done.
+
+- **Step 2 — application email.** Staging `platform_settings` pointed at the
+  sink (HOST 127.0.0.1, PORT 1025, throwaway USER/PASS, probe FROM); Acme
+  Studio's `notify_from_email/name` set to probe values; one crafted due
+  email reminder (wave `day_before`) inserted for a real Acme booking; the
+  staging confirm-release timer was stopped for the window. A preview of the
+  fixed tree (`build:staging`, port 3234, probe-only
+  `NOTIFICATIONS_CRON_SECRET` in the preview process env) was fired through
+  the genuine path: `POST /api/public/cron/confirm-release` → sweep →
+  `dispatchDueReminders` → `dispatchSingleReminder` → `sendEmail` →
+  nodemailer → sink. Captured: **From** ws18-sender@ws18.local, **To**
+  ws18-recipient@ws18.local, **Subject** "Reminder: appointment Wednesday,
+  November 18, 2026 at 8:37 PM", body = the rendered booking_reminder with
+  the booking's real customer/service/company. The reminder row flipped to
+  `sent` (attempts 1, no error). All staging changes restored
+  (platform_settings, company fields, the crafted row), sink removed, timer
+  restarted, staging app healthy.
+- **Step 1 — Auth recovery.** `/root/supabase-docker-que-staging/.env` backed
+  up first (dated copy), the bare `SMTP_*` block (lines 46–51) pointed at
+  the sink in place (no `GOTRUE_SMTP_*` added, `GOTRUE_MAILER_AUTOCONFIRM`
+  untouched). Two mechanics worth recording: (i) **`docker restart` does NOT
+  re-read `.env`** — the auth container must be recreated (`docker compose
+  up -d auth`) for new values to take effect; the first attempt failed on
+  the stale env (`dial tcp 127.0.0.1:1025: connection refused`).
+  (ii) GoTrue's Go `net/smtp` PlainAuth refuses credentials over an
+  unencrypted connection to a non-localhost host (`unencrypted connection`);
+  solved with a socat relay inside the auth container's network namespace so
+  GoTrue dials its originally-configured loopback `127.0.0.1:1025` and the
+  conversation runs end-to-end to the sink. Then `POST /auth/v1/recover` for
+  the staging seed user returned **200** and the sink captured: **From**
+  ws18-sender@ws18.local, **To** owner-a@test.lovable.dev, **Subject**
+  "Reset Your Password", body containing the recovery verify link
+  (`type=recovery`, `redirect_to=https://staging.qubickle.com`). The `.env`
+  was restored byte-identical (md5 match with the backup), the auth
+  container recreated healthy, the relay removed. Staging ends the round
+  config-identical to how it began.
+
+### Deploy
+
+Branch `muse/ws18-node-smtp` fast-forwarded to main (48ddb143 → dbbd2877)
+and pushed; production deployed with the usual discipline (backup
+`.output.bak-pre-ws18-20261128-151630`, swap, restart, healthz gate 200,
+home + public book page 200, NRestarts 0, journal clean). No migration in
+this round. **Production application email is now CAPABLE but sends nothing
+until the owner places real SMTP values** (below); no credentials were
+placed by the agent anywhere.
+
+### Owner placement list — production (from the owner's terminal, never chat)
+
+1. **Auth mail (GoTrue):** in `/root/supabase-docker-quebase/.env`, replace
+   in place the bare block (lines 46–51): `SMTP_ADMIN_EMAIL` = sender
+   address, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
+   `SMTP_SENDER_NAME` = sender display name. Then recreate ONLY the auth
+   container: `cd /root/supabase-docker-quebase && docker compose up -d
+   auth` (a plain `docker restart` does not re-read the file). Do NOT append
+   `GOTRUE_SMTP_*`; do NOT duplicate `GOTRUE_MAILER_AUTOCONFIRM` (line 88).
+2. **App mail:** set the production `platform_settings` rows `SMTP_HOST`,
+   `SMTP_USER`, `SMTP_PASS`, `SMTP_PORT`, `SMTP_FROM` (the sender, e.g.
+   `QUE <no-reply@…>`) — or the same names in the app process env;
+   `platform_settings` takes precedence and is read with a 10s cache, so no
+   app restart is needed for DB rows. The sender must be an address the
+   provider permits sending from.
+3. Gate 7 then closes on two delivered production proofs: a
+   `POST /auth/v1/recover` email delivered, and one application send (e.g. a
+   booking reminder) delivered.
+
+NOT VERIFIED: production delivery (awaits the values above); the transport's
+TLS behaviour against a real provider endpoint (the sink proofs were local —
+plaintext on the container network and a loopback relay; the nodemailer TLS
+configuration is faithful to the config shape but unproven against a real
+provider).
