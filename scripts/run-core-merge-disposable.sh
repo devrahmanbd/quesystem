@@ -12,7 +12,9 @@
 #   fh1-no-change-reschedule (F-H1 fix, 20261127130000),
 #   reschedule-self-exclusion (owner decision 2026-11-28, 20261128090000),
 #   reschedule-offered-context (WS11 read contracts, 20261128100000;
-#   WS12 protected-RPC hardening, 20261128110000).
+#   WS12 protected-RPC hardening, 20261128110000),
+#   reschedule-token-abuse (WS13 volatility + ordering fix,
+#   20261128120000).
 # Nothing here touches staging/production. The container is removed at the
 # end (unless KEEP_CONTAINER=1). Run from the repo root on the server.
 # ROOT is derived from this script so a pristine worktree copy works too.
@@ -128,7 +130,7 @@ docker exec "$CONTAINER" psql -U postgres -d coremergetest -Atqc "
 
 # Run every round's local proof SQL in dependency order. Each file runs in
 # its own transaction and rolls its seed rows back.
-for t in availability-authority admission-hardening waitlist-recovery booking-lifecycle-authority actor-deletion-set-null dst-admission rollback-state strict-offered-slot reschedule-self-exclusion reschedule-offered-context fh1-no-change-reschedule; do
+for t in availability-authority admission-hardening waitlist-recovery booking-lifecycle-authority actor-deletion-set-null dst-admission rollback-state strict-offered-slot reschedule-self-exclusion reschedule-offered-context reschedule-token-abuse fh1-no-change-reschedule; do
   echo "== running $t.local.sql ==" | tee -a "$LOG"
   if docker exec -i "$CONTAINER" psql -U postgres -d coremergetest -v ON_ERROR_STOP=1 < "$ROOT/tests/security/$t.local.sql" 2>&1 | tee -a "$LOG"; then
     echo "LOCAL_SQL_OK: $t" | tee -a "$LOG"
