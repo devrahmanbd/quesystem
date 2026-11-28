@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { BookingWaitlist } from "@/components/booking-waitlist";
+import { OperatorReschedule } from "@/components/operator-reschedule";
 import { createFileRoute } from "@tanstack/react-router";
 /*
  * Signal Meridian bookings workbench: dense operations retain semantic controls,
@@ -19,8 +21,9 @@ import {
   Search,
   X,
 } from "@/components/icons";
+import { dayKeyOfIsoInTimezone } from "@/lib/workspace-calendar";
 import { summarizeBookingQueue } from "@/lib/booking-queue";
-import { businessTimezoneSentence } from "@/lib/decision-deck";
+import { businessTimezoneSentence, companyLocalDateString } from "@/lib/decision-deck";
 import { useRoles } from "@/hooks/use-roles";
 import {
   getBookingOperationsSnapshot,
@@ -61,6 +64,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
 });
 
 type Status = BookingLifecycleStatus;
+const BOOKING_LIST_LIMIT = 100;
 
 /**
  * Booking status display (design direction: colour-coded soft tint + a
@@ -97,7 +101,7 @@ function formatBookedAt(iso: string | null | undefined, timezone?: string | null
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-    timeZone: timezone ?? undefined,
+    timeZone: timezone ?? "UTC",
   });
 }
 
@@ -348,7 +352,7 @@ function BookingOperationsSummary({
                       hour: "2-digit",
                       minute: "2-digit",
                       hourCycle: "h23",
-                      timeZone: companyTimezone ?? undefined,
+                      timeZone: companyTimezone ?? "UTC",
                     })}
                   </time>
                 </li>
@@ -528,9 +532,10 @@ function Bookings() {
     error,
     isLoading,
     dataUpdatedAt: listUpdatedAt,
+    refetch: refetchBookings,
   } = useQuery({
     queryKey: ["my-bookings"],
-    queryFn: () => list({ data: { limit: 100 } }),
+    queryFn: () => list({ data: { limit: BOOKING_LIST_LIMIT } }),
     enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
@@ -619,7 +624,8 @@ function Bookings() {
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Refresh the queue and try again.");
+        void refetchBookings();
+        toast.error("That booking changed elsewhere. The queue is refreshing. Review the new status before trying again.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot make that lifecycle change.");
       } else if (kind === "invalid") {
@@ -679,7 +685,11 @@ function Bookings() {
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Refresh the queue and review it before retrying.");
+        setCancellationTarget(null);
+        setCancellationReason("");
+        cancellationOperationIdRef.current = null;
+        void refetchBookings();
+        toast.error("That booking changed elsewhere. Review the refreshed queue before trying again.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot cancel this booking.");
       } else if (kind === "invalid") {
@@ -746,24 +756,31 @@ function Bookings() {
   const byDay = useMemo(() => {
     const m = new Map<string, BookingRow[]>();
     for (const r of filteredRows) {
-      const k = new Date(r.scheduled_at).toISOString().slice(0, 10);
+      const k = dayKeyOfIsoInTimezone(r.scheduled_at, companyTimezone);
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(r);
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [filteredRows]);
+  }, [filteredRows, companyTimezone]);
 
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = companyLocalDateString(companyTimezone, new Date());
   const visibleDayGroups = showPastDays ? byDay : byDay.filter(([day]) => day >= todayKey);
   // The summary counts derive from the same visibleRows the list renders,
   // so they cannot disagree with the list in one render (see booking-queue.ts).
   const queueSummary = useMemo(
-    () => summarizeBookingQueue(visibleRows as BookingRow[], todayKey),
-    [visibleRows, todayKey],
+    () => summarizeBookingQueue(visibleRows as BookingRow[], todayKey, companyTimezone),
+    [visibleRows, todayKey, companyTimezone],
   );
 
-  if (!isLocalVisualFixture && error) throw error;
-  if (!isLocalVisualFixture && isLoading) return <BookingsSkeleton />;
+  if (!isLocalVisualFixture && error) return (
+    <section className="workspace-booking-workbench space-y-4" aria-labelledby="booking-read-error">
+      <h1 className="workspace-display text-3xl font-bold" id="booking-read-error">Bookings</h1>
+      <p role="alert">Bookings could not be loaded.</p>
+      <button className="workspace-button workspace-button--secondary" type="button"
+        onClick={() => void refetchBookings()}>Try again</button>
+    </section>
+  );
+  if (!isLocalVisualFixture && (isLoading || timezoneQuery.isPending)) return <BookingsSkeleton />;
 
   return (
     <div className="workspace-booking-workbench space-y-6">
@@ -831,8 +848,17 @@ function Bookings() {
         </div>
       </header>
 
+      {timezoneQuery.isError && <p role="status" className="text-sm text-muted-foreground">Company time zone could not be loaded. Dates and times are shown in UTC.</p>}
+
       {timezoneSentence && (
         <p className="text-xs text-muted-foreground">{timezoneSentence}</p>
+      )}
+
+      {!isLocalVisualFixture && rows.length === BOOKING_LIST_LIMIT && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Showing up to {BOOKING_LIST_LIMIT} bookings. More may exist. Search, filters and counts apply
+          to the loaded records. <Link to="/dashboard/calendar" className="workspace-panel__link">Browse other dates in Calendar</Link>
+        </p>
       )}
 
       <p className="sr-only" role="status" aria-live="polite">
@@ -1040,7 +1066,7 @@ function Bookings() {
               >
                 <div className="workspace-booking-mobile-card__time">
                   <span>When</span>
-                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? undefined })}</time>
+                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? "UTC" })}</time>
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
                   <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
@@ -1101,7 +1127,7 @@ function Bookings() {
                     className={r.status === "cancelled" ? "workspace-booking-row--cancelled" : undefined}
                   >
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? undefined })}
+                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? "UTC" })}
                       <div className="workspace-booking-ref">
                         {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
                       </div>
@@ -1216,7 +1242,7 @@ function Bookings() {
                               hour: "2-digit",
                               minute: "2-digit",
                               hourCycle: "h23",
-                              timeZone: companyTimezone ?? undefined,
+                              timeZone: companyTimezone ?? "UTC",
                             })}
                           </time>
                           <div className="min-w-0 flex-1">
@@ -1282,7 +1308,14 @@ function Bookings() {
         </section>
       )}
 
+      {isOwner && !permissionsLoading && hasPermission("bookings.view") && !isLocalVisualFixture && (
+        <BookingWaitlist timezone={companyTimezone} />
+      )}
       <AppointmentDetailDrawer
+        extraActions={drawerRow && !permissionsLoading && hasPermission("bookings.edit") &&
+          !isLocalVisualFixture && typeof drawerRow.operationVersion === "number" && (drawerRow.status === "pending" || drawerRow.status === "confirmed") ? (
+            <OperatorReschedule key={drawerRow.id} id={drawerRow.id} timezone={companyTimezone} expectedVersion={drawerRow.operationVersion} onStale={() => setDrawerRow(null)} onSaved={() => setDrawerRow(null)} />
+          ) : undefined}
         row={drawerRow}
         canCancel={canCancelDrawerBooking}
         permissionsLoaded={!permissionsLoading}

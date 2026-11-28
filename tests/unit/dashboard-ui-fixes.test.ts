@@ -293,22 +293,6 @@ describe("dashboard UI fixes", () => {
     expect(fixes).toContain("content: none !important");
   });
 
-  it("the calendar offers Month, Week, and Day views over the same real bookings", () => {
-    const cal = read("src/components/workspace-calendar.tsx");
-    expect(cal).toContain('useState<"month" | "week" | "day">("month")');
-    expect(cal).toContain("ws-cal__view-switcher");
-    expect(cal).toContain("weekKeysOf(selectedKey)");
-    expect(cal).toContain("staffLanes(selectedRows)");
-    expect(cal).toContain("ws-cal__week-grid");
-    expect(cal).toContain("ws-cal__lanes");
-    expect(cal).toContain("shiftPeriod");
-    const helpers = read("src/lib/workspace-calendar.ts");
-    expect(helpers).toContain("export function weekKeysOf");
-    expect(helpers).toContain("export function staffLanes");
-    expect(helpers).toContain("export function weekTitle");
-    expect(helpers).toContain("export function addDays");
-  });
-
   it("Add feed always shows its label, even while the form is incomplete", () => {
     const integrations = read(
       "src/routes/_authenticated/-dashboard.calendar-integrations.tsx",

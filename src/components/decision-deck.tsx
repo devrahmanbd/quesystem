@@ -751,6 +751,7 @@ export function AppointmentDetailDrawer({
   companyTimezone,
   onClose,
   onMutated,
+  extraActions,
 }: {
   row: DecisionRunSheetRow | null;
   /** An aggregated released slot (several cancellations, one slot). */
@@ -769,6 +770,7 @@ export function AppointmentDetailDrawer({
   onClose: () => void;
   /** Called after a successful action so the caller refreshes the deck. */
   onMutated: () => void;
+  extraActions?: React.ReactNode;
 }) {
   const transition = useServerFn(transitionBookingForOperator);
   const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
@@ -825,7 +827,9 @@ export function AppointmentDetailDrawer({
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Close and reopen it to see the latest state.");
+        onMutated();
+        onClose();
+        toast.error("That booking changed elsewhere. Reopen it to review the refreshed state.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot make that lifecycle change.");
       } else if (kind === "invalid") {
@@ -864,7 +868,9 @@ export function AppointmentDetailDrawer({
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Close and reopen it before retrying.");
+        onMutated();
+        onClose();
+        toast.error("That booking changed elsewhere. Reopen it before deciding whether to cancel.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot cancel this booking.");
       } else if (kind === "invalid") {
@@ -1066,7 +1072,7 @@ export function AppointmentDetailDrawer({
               </div>
             </div>
           )}
-          {actions.length === 0 && (
+          {actions.length === 0 && !extraActions && (
             <p className="workspace-appointment-drawer__note">
               {typeof row.operationVersion !== "number"
                 ? "This booking can’t be changed from here right now."
@@ -1082,6 +1088,8 @@ export function AppointmentDetailDrawer({
               </p>
             )}
         </div>
+
+        {extraActions}
 
         <DrawerHistory
           bookingId={row.id}
