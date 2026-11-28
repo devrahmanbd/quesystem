@@ -4,6 +4,8 @@
  * Verifies unauthenticated network requests cannot:
  *   - INSERT into protected tables that previously had `WITH CHECK (true)`
  *   - EXECUTE SECURITY DEFINER functions whose EXECUTE was revoked from anon
+ *   - the four RLS helpers whose anon EXECUTE is a deliberate, documented
+ *     chain decision (BE-1): callable by anon, answering `false`
  *
  * Uses the publishable (anon) key only — no session, no service role.
  */
@@ -87,14 +89,6 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
 
 test.describe("SECURITY DEFINER — anon EXECUTE must be revoked", () => {
   const FORBIDDEN_RPCS: Array<[string, Record<string, unknown>]> = [
-    ["has_role", { _user_id: "00000000-0000-0000-0000-000000000001", _role: "super_admin" }],
-    [
-      "is_company_member",
-      {
-        _company: "00000000-0000-0000-0000-000000000000",
-        _user: "00000000-0000-0000-0000-000000000001",
-      },
-    ],
     [
       "count_service_bookings",
       {
@@ -106,11 +100,6 @@ test.describe("SECURITY DEFINER — anon EXECUTE must be revoked", () => {
     ["get_db_hotspots", { _limit: 5 }],
     ["reset_db_hotspots", {}],
     ["prune_observability", {}],
-    ["can_edit_cms", { _user_id: "00000000-0000-0000-0000-000000000001" }],
-    [
-      "has_permission",
-      { _user_id: "00000000-0000-0000-0000-000000000001", _permission: "anything" },
-    ],
   ];
 
   for (const [fn, args] of FORBIDDEN_RPCS) {
@@ -120,6 +109,45 @@ test.describe("SECURITY DEFINER — anon EXECUTE must be revoked", () => {
       // Either PostgREST returns an explicit permission error, or the RPC
       // is hidden entirely from the anon schema cache. Both are acceptable.
       expect(error).not.toBeNull();
+    });
+  }
+});
+
+test.describe("SECURITY DEFINER — deliberate anon EXECUTE grants (BE-1)", () => {
+  // BE-1 — ruled Option 1 (OD3 migration-apply plan, BE-1 determination;
+  // executed as test maintenance in WS20, 2026-11-28): the migration
+  // chain DELIBERATELY grants anon EXECUTE on these four helpers. They
+  // are referenced by RLS policy expressions across the schema (granted
+  // for that reason in 20260625174703); the mid-chain lockdown was
+  // reversed twice, with the tradeoff recorded in 20260819000012 ("the
+  // direct-RPC oracle cost — (coarse role-membership probing) is
+  // accepted") and the is_company_member grant restored by 20260728092319.
+  // The helpers return booleans, not rows. These tests pin the
+  // deliberate state — callable by anon, answering `false` for a
+  // nonexistent user/company — NOT the revoked state an earlier version
+  // of this spec asserted.
+  const GRANTED_RPCS: Array<[string, Record<string, unknown>]> = [
+    ["has_role", { _user_id: "00000000-0000-0000-0000-000000000001", _role: "super_admin" }],
+    [
+      "is_company_member",
+      {
+        _company: "00000000-0000-0000-0000-000000000000",
+        _user: "00000000-0000-0000-0000-000000000001",
+      },
+    ],
+    ["can_edit_cms", { _user_id: "00000000-0000-0000-0000-000000000001" }],
+    [
+      "has_permission",
+      { _user_id: "00000000-0000-0000-0000-000000000001", _permission: "anything" },
+    ],
+  ];
+
+  for (const [fn, args] of GRANTED_RPCS) {
+    test(`anon can call ${fn}() — deliberate grant, answers false`, async () => {
+      const sb = anon();
+      const { data, error } = await sb.rpc(fn as any, args as any);
+      expect(error).toBeNull();
+      expect(data).toBe(false);
     });
   }
 });
