@@ -1,4 +1,5 @@
 // Server-only notification senders. Imported lazily from handlers.
+import { createTransport } from "nodemailer";
 import { getPlatformSetting } from "./platform-settings.server";
 
 export type Channel = "email" | "sms" | "whatsapp";
@@ -49,8 +50,15 @@ async function smtpConfig() {
 }
 
 /**
- * Send an email via SMTP using worker-mailer. Reads SMTP creds from
- * platform_settings with env fallback. Throws if not configured.
+ * Send an email via SMTP using nodemailer (Node-native). Reads SMTP creds
+ * from platform_settings with env fallback (see smtpConfig). Throws if not
+ * configured.
+ *
+ * WS18: this replaces the former worker-mailer implementation.
+ * worker-mailer is a Cloudflare-Workers-only SMTP client — it imports
+ * cloudflare:sockets, which cannot resolve in the Node (nitro) build, so
+ * the old transport could never send from the deployed app. nodemailer
+ * speaks SMTP over node:net / node:tls and runs in this runtime.
  */
 export async function sendEmailSmtp(opts: {
   from?: string;
@@ -62,32 +70,28 @@ export async function sendEmailSmtp(opts: {
   const cfg = await smtpConfig();
   if (!cfg.host || !cfg.user || !cfg.pass) throw new Error("SMTP not configured");
   const from = opts.from ?? cfg.from ?? cfg.user;
-  // 2.2: worker-mailer is a Cloudflare-Workers-only SMTP client — it
-  // imports cloudflare:sockets, which Rolldown cannot resolve in the
-  // Node (nitro) build. The import stays dynamic AND bundler-ignored so
-  // the build never tries to bundle it; it is only loaded at runtime when
-  // SMTP is actually used, and in a Node runtime that load fails with a
-  // clear module error (SMTP via worker-mailer cannot work under Node —
-  // use Resend for email in this runtime). The bundler-ignored import
-  // here is load-bearing for the build; do not remove it.
-  const { WorkerMailer } = await import(/* @vite-ignore */ "worker-mailer");
-  const mailer = await WorkerMailer.connect({
-    credentials: { username: cfg.user, password: cfg.pass },
-    authType: "plain",
+  const transport = createTransport({
     host: cfg.host,
     port: cfg.port,
+    // Same config shape as before: implicit TLS on port 465; on any other
+    // port the connection starts in plaintext and nodemailer upgrades via
+    // STARTTLS when the server advertises it.
     secure: cfg.port === 465,
+    auth: { user: cfg.user, pass: cfg.pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 30_000,
   });
   try {
-    await mailer.send({
+    await transport.sendMail({
       from,
       to: opts.to,
       subject: opts.subject,
-      html: opts.html,
       text: opts.text,
+      html: opts.html,
     });
   } finally {
-    await mailer.close().catch(() => {});
+    transport.close();
   }
 }
 
@@ -96,9 +100,7 @@ export async function sendEmailSmtp(opts: {
  *
  * Transports are tried in precedence order — SMTP first (when fully
  * configured), then Resend (when an apiKey is present) — and a transport
- * that fails falls back to the next configured one. This matters because
- * the SMTP transport (worker-mailer) cannot load under the Node runtime:
- * without the fallback, configuring SMTP would silently break all email.
+ * that fails falls back to the next configured one.
  * If no transport is configured, or every configured transport fails, the
  * dispatcher throws a visible error naming what failed — it never reports
  * success for an email that was not sent.

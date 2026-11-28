@@ -5,7 +5,7 @@
  * notifications boundary Phase 6 graded **none**). Transports are faked at
  * the module boundary — platform settings via the suite's existing
  * `vi.mock("@/lib/platform-settings.server")` pattern, SMTP via a mocked
- * `worker-mailer`, Resend via a stubbed global fetch. No real mail is sent.
+ * `nodemailer`, Resend via a stubbed global fetch. No real mail is sent.
  *
  * The matrix being pinned:
  *   - no transport configured        -> loud failure, never silent success
@@ -17,22 +17,28 @@
  *   - incomplete SMTP config         -> not a transport; Resend is used
  *
  * Against the pre-FS-3 dispatcher, the fallback cases fail: the SMTP branch
- * was preferred unconditionally and its failure (certain under Node, where
- * worker-mailer -> cloudflare:sockets cannot load) was terminal.
+ * was preferred unconditionally and its failure was terminal.
+ *
+ * WS18: the SMTP transport itself was replaced — worker-mailer, a
+ * Cloudflare-Workers-only client that cannot load under the Node runtime,
+ * gave way to nodemailer — so the mock boundary moved from `worker-mailer`
+ * to `nodemailer`. The dispatch matrix pinned here is unchanged. Real-wire
+ * SMTP behavior of the new transport is covered separately in
+ * notifications-smtp-transport.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const hoisted = vi.hoisted(() => ({
-  connect: vi.fn(),
-  send: vi.fn(),
+  createTransport: vi.fn(),
+  sendMail: vi.fn(),
   close: vi.fn(),
 }));
 
 vi.mock("@/lib/platform-settings.server", () => ({
   getPlatformSetting: vi.fn(),
 }));
-vi.mock("worker-mailer", () => ({
-  WorkerMailer: { connect: hoisted.connect },
+vi.mock("nodemailer", () => ({
+  createTransport: hoisted.createTransport,
 }));
 
 import { getPlatformSetting } from "@/lib/platform-settings.server";
@@ -54,13 +60,15 @@ function setSettings(map: Record<string, string>) {
 }
 
 function smtpWorks() {
-  hoisted.send.mockResolvedValue(undefined);
-  hoisted.close.mockResolvedValue(undefined);
-  hoisted.connect.mockResolvedValue({ send: hoisted.send, close: hoisted.close });
+  hoisted.sendMail.mockResolvedValue({ messageId: "<test@example.com>" });
+  hoisted.close.mockImplementation(() => {});
+  hoisted.createTransport.mockReturnValue({ sendMail: hoisted.sendMail, close: hoisted.close });
 }
 
 function smtpFails(message = "connect failed") {
-  hoisted.connect.mockRejectedValue(new Error(message));
+  hoisted.sendMail.mockRejectedValue(new Error(message));
+  hoisted.close.mockImplementation(() => {});
+  hoisted.createTransport.mockReturnValue({ sendMail: hoisted.sendMail, close: hoisted.close });
 }
 
 function resendResponds(ok: boolean, status = 200, body = "resend error body") {
@@ -88,7 +96,7 @@ describe("sendEmail transport selection (FS-3)", () => {
     await expect(sendEmail({ ...MSG, apiKey: null })).rejects.toThrow(
       /No email transport configured/,
     );
-    expect(hoisted.connect).not.toHaveBeenCalled();
+    expect(hoisted.createTransport).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -97,16 +105,24 @@ describe("sendEmail transport selection (FS-3)", () => {
     await expect(sendEmail({ ...MSG, apiKey: "re_test" })).resolves.toBeUndefined();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toContain("api.resend.com");
-    expect(hoisted.connect).not.toHaveBeenCalled();
+    expect(hoisted.createTransport).not.toHaveBeenCalled();
   });
 
   it("uses SMTP when only SMTP is configured", async () => {
     setSettings(SMTP_FULL);
     smtpWorks();
     await expect(sendEmail({ ...MSG, apiKey: null })).resolves.toBeUndefined();
-    expect(hoisted.connect).toHaveBeenCalledTimes(1);
-    expect(hoisted.send).toHaveBeenCalledTimes(1);
-    expect(hoisted.send.mock.calls[0][0]).toMatchObject({ to: MSG.to, subject: MSG.subject });
+    expect(hoisted.createTransport).toHaveBeenCalledTimes(1);
+    expect(hoisted.createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        host: "smtp.example.com",
+        port: 465,
+        secure: true,
+        auth: { user: "smtp-user", pass: "smtp-pass" },
+      }),
+    );
+    expect(hoisted.sendMail).toHaveBeenCalledTimes(1);
+    expect(hoisted.sendMail.mock.calls[0][0]).toMatchObject({ to: MSG.to, subject: MSG.subject });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -115,7 +131,7 @@ describe("sendEmail transport selection (FS-3)", () => {
     smtpWorks();
     resendResponds(true);
     await expect(sendEmail({ ...MSG, apiKey: "re_test" })).resolves.toBeUndefined();
-    expect(hoisted.connect).toHaveBeenCalledTimes(1);
+    expect(hoisted.createTransport).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -124,7 +140,7 @@ describe("sendEmail transport selection (FS-3)", () => {
     smtpFails("connect failed");
     resendResponds(true);
     await expect(sendEmail({ ...MSG, apiKey: "re_test" })).resolves.toBeUndefined();
-    expect(hoisted.connect).toHaveBeenCalledTimes(1);
+    expect(hoisted.createTransport).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -155,7 +171,7 @@ describe("sendEmail transport selection (FS-3)", () => {
     setSettings({ SMTP_HOST: "smtp.example.com" });
     resendResponds(true);
     await expect(sendEmail({ ...MSG, apiKey: "re_test" })).resolves.toBeUndefined();
-    expect(hoisted.connect).not.toHaveBeenCalled();
+    expect(hoisted.createTransport).not.toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
