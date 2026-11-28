@@ -3186,6 +3186,59 @@ the battery on the merged tree, fast-forward main, push, deploy with
 WS16 discipline (backup, swap, restart que.service, healthz gate,
 smoke, rollback on failure). The deploy ships the payments code in
 its parked state; no migration is applied by the landing.
+
+### WS21 landing — EXECUTED (2026-11-28)
+
+Landed under the owner's "complete everything" instruction, sequenced
+after WS20 + WS25. `origin/main` @ `d214e66a` was merged INTO this
+branch (merge commit `0095dbb9`) rather than rebasing: the branch's
+centerpiece is itself a merge commit (`c9730993`), and merging main
+in preserves it while keeping the landing a fast-forward. ONE
+conflict, in `docs/handoffs/muse.md` only: both sides had appended
+handoff sections at the same anchor (WS21 here; WS20 + WS25 on main).
+Resolved as a union — all three sections kept verbatim, no content
+from either side dropped. Zero code conflicts; the WS20/WS25 files
+(migrations 20261128140000 + 20261128150000, security tests) are
+disjoint from the payments files.
+
+Battery on the merged tree (`0095dbb9`): targeted payments +
+deferrals **70/70**; canonical suite **3846 passed / 0 failed / 9
+skipped (3855)** — a clean run, no host-load timeouts this time; tsc
+**176 diagnostics / 44 files, identical to baseline, zero in the
+payments/wallet files**; `build:node` exit 0; scope guard on
+SCOPE_BASE=`d214e66a`: **13 paths, 13 in scope, 0 violations**; zero
+frontend files. Main fast-forwarded `d214e66a` → `0095dbb9`,
+ls-remote verified.
+
+Deploy: the FIRST attempt failed at the production build —
+`/opt/quesystem2`'s `node_modules` was stale (missing
+`@animate-ui/react`; rolldown could not resolve
+`@animate-ui/react/icons` from `src/components/icon.tsx`). The
+deploy script's rollback fired as designed (backup restored, service
+restarted on the previous build, healthz never dropped). Remedy:
+`bun install --frozen-lockfile` in the production checkout (added
+`@animate-ui/react@2.4.6`, `motion@14.14.0`, `nodemailer@10.6.1` —
+installed-tree sync only, no code or lockfile change), then rebuild
+exit 0, restart, **healthz 200 on the first attempt**, home 200,
+`/u/acme-studio/book` 200, NRestarts 0, journal clean. Backups
+retained: `.output.bak-pre-ws21-20261128-165607` and
+`.output.bak-pre-ws21b-20261128-165828`.
+
+Parked state verified in the DEPLOYED bundle
+(`.output/server/_ssr/payments.functions-*.mjs`): the
+`createBookingCheckout` handler runs `requireCompanyAccess` exactly
+once, then the paid check, then the `payments_enabled` check, then
+`throw new Error(PAYMENTS_DEFERRED_MESSAGE)` as the handler's
+terminal statement — no `createCheckout` call follows it in the
+handler (the symbol exists only in the provider registry chunk).
+The code ships parked, exactly as prepared.
+
+NO migration was applied. Production catalog before and after the
+deploy is identical (coupon_redemptions table: absent; redeem_coupon
+function: absent; "owners manage payment accounts" policy: absent;
+payment_accounts policies: 1, the pre-existing one). Production
+remains on the 20-migration set; `20261125061000` stays unapplied on
+every database until an explicit owner un-park decision.
 ## WS20 — D-1 landing (19th migration) + BE-1 test maintenance (landed 2026-11-28; no deploy — see WS20-C)
 
 Owner instruction 2026-11-28 ("complete everything"): execute the prepared D-1 landing and the OD3 Option 1 BE-1 test maintenance. Commits: A `5db90b38` (WS20-A), B `99d20458` (WS20-B); this record follows on main.
