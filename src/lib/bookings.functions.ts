@@ -387,7 +387,7 @@ export const transitionBookingForOperator = createServerFn({ method: "POST" })
     );
     if (error) {
       const kind = classifyBookingLifecycleFailure(error.message);
-      if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
       if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
       if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
       if (kind === "unavailable") throw new Error("BOOKING_OPERATIONS_UNAVAILABLE");
@@ -437,7 +437,7 @@ export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
       },
     );
     if (error) {
-      if (error.code === "40001") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
       if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
       if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
       throw new Error("BOOKING_TRANSITION_UNAVAILABLE");

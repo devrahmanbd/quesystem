@@ -8,7 +8,7 @@
 --   A1  direct anon INSERT fails (insufficient_privilege); the RPC still
 --       admits as anon; the grants/policies catalog agrees.
 --   A2  reschedule recomputes confirm_deadline from the new time.
---   A3  reschedule/confirm enforce _expected_version (40001); confirm
+--   A3  reschedule/confirm enforce _expected_version (PT409); confirm
 --       replays already-confirmed without a version check.
 --   A4  plan quota: a cancelled booking frees quota; the second live
 --       booking at the cap is refused.

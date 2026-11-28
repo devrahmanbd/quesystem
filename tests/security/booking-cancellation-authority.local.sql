@@ -123,12 +123,15 @@ SELECT * FROM public.transition_booking_for_operator(
   '53000000-0000-0000-0000-000000000003', 1, 'confirmed', '54000000-0000-0000-0000-000000000003'
 );
 DO $$
+DECLARE v_state text;
 BEGIN
   PERFORM public.cancel_booking_for_authorized_operator(
     '53000000-0000-0000-0000-000000000003', 1, '54000000-0000-0000-0000-000000000004', 'Stale cancellation attempt'
   );
   RAISE EXCEPTION 'stale cancellation version unexpectedly succeeded';
-EXCEPTION WHEN serialization_failure THEN NULL;
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_state = RETURNED_SQLSTATE;
+  IF v_state <> 'PT409' THEN RAISE; END IF;
 END;
 $$;
 
