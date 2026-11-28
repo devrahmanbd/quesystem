@@ -2507,3 +2507,106 @@ Chain tail now: `20261127120000` (DST-A) → `20261127130000` (F-H1) → `202611
 The apply set (now 16) still waits on the H-6 owner decision + BE-1 ruling; gate 7 still waits on Resend inputs; live HTTP verification of the whole read-contract family (WS11 + WS12) becomes possible only after the staging apply. Missing backend contracts remain 4 (operator creation, recovery mutations, manual waitlist offer, location scoping). No new frontend ask arises from WS12 — the picker contract is unchanged.
 
 **Release status: NOT CLEARED.**
+
+## WS13 — Final security review of PR #28 (2026-11-28): token RPC volatility, random-token row creation, `check_rate_limit` privilege audit, PR description cleanup
+
+### 1. Exact base / head / PR state
+
+- Codex base: `integration/que-home-reporting` @ `52a884a39ea9ad540b392b2440933272d6e7064e` — re-read at the start of this round; **unchanged**, so no rebase was needed (the WS12 head already sat on this tip; GitHub records the PR base SHA as `52a884a3`).
+- PR #28 head: `223ab00d` → **`bd6b6739`** — a single additive port commit (new migration + new proof file + harness wiring) fast-forwarded on top; **no force-push was necessary**.
+- `muse-on-backend`: `18d1dcf7` → fix commit `1d77e8ab` (+ this record commit).
+- PR content vs base: **17 files, 5769 insertions, 2 deletions**.
+- All WS13 fixes ship as ONE new forward-only migration: **`20261128120000_reschedule_token_rpc_volatility_and_ordering.sql`**. No existing migration was edited. The OD3 apply set is now **17 migrations**.
+
+### 2. Item 1 — volatility audit and correction
+
+`pg_proc.provolatile` audited in the disposable database for every function the five PR migrations (DST-A → WS12) create or alter, plus the chain's rate-limit callees. Declared values are the post-chain (pre-WS13) state:
+
+| function | declared | behavior | verdict |
+|---|---|---|---|
+| `reschedule_offered_slots_by_management_token(uuid, date)` | **s (STABLE)** | **writes** rate-limit state via `check_rate_limit` (since WS12) | **DEFECT → corrected to `v`** |
+| `reschedule_booking_by_management_token` | v | writes (move + lifecycle events) | consistent |
+| `reschedule_booking_for_operator` | v | writes | consistent |
+| `create_public_booking_serialized_internal` | v | writes bookings | consistent |
+| `create_public_booking_serialized` | v | writes bookings | consistent |
+| `que_check_booking_abuse(uuid, text)` (callee, 20261125050000) | v (no marker = default) | writes via `check_rate_limit` | consistent |
+| `check_rate_limit(text, text, int, int)` | v | writes `rate_limits` | consistent |
+| `cleanup_rate_limits(interval)` | v | writes | consistent |
+| `get_reschedule_offered_slots_for_operator(uuid, date)` | s | pure read | consistent |
+| `reschedule_offered_slots_authoritative(7 args)` | s | pure read | consistent |
+| `availability_slots_authoritative_excluding(6 args)` | s | pure read | consistent |
+| `availability_slots_authoritative(5 args)` (callee) | s | pure read | consistent |
+| `is_booking_slot_available_authoritative(6 args)` (callee) | s | pure read | consistent |
+| `is_offered_slot_authoritative` (both overloads) | s | pure read | consistent |
+| `get_reschedule_booking_context(uuid)` | — | dropped by WS12; absent from the catalog | n/a |
+
+Exactly one contradiction. Under a STABLE declaration the planner may cache, hoist or coalesce evaluations of the token function, so the `check_rate_limit` calls that enforce the per-token cap can be skipped or merged — the cap WS12 measured at the SQL level was not the cap the declaration promised. The WS13 migration re-creates the function with an explicit **VOLATILE** declaration; the body diff against `20261128110000` is exactly (a) the volatility attribute and (b) the Item-2 gate repositioning — nothing else. VOL-1 (below) pins the corrected table.
+
+### 3. Item 2a — resolve-before-count ordering
+
+WS12's body counted **before** resolving: `check_rate_limit` ran on every call, keyed `tok:<sha256(presented token)>`. Every random token an unauthenticated attacker presented therefore created a **new `rate_limits` row** (unbounded unauthenticated row creation — storage/write amplification through a public RPC) and drew a **fresh 120/hour budget**, so the cap never bound a token-guessing flood at all.
+
+Corrected order in `20261128120000`: resolve the token to its booking **first** → if it does not resolve, return empty **without touching rate-limit state** (no row, no increment) → only for a resolved token, apply the per-token cap via `check_rate_limit` → then the booking-level gates → then compute the offered set. The count still precedes the expensive evaluator work, which only ever runs for valid tokens. RC-11 semantics for valid tokens are preserved (ABUSE-2 re-runs them); RC-6's invalid-token emptiness is preserved and now leaves zero residue (ABUSE-1).
+
+### 4. Item 2b — `check_rate_limit` effective-privilege audit (NO CHANGE, with evidence)
+
+- **Definition:** `public.check_rate_limit(text, text, int, int) RETURNS boolean`, LANGUAGE plpgsql, **SECURITY DEFINER**, `SET search_path = public`; governing body `20260814093000`. The ACL was set by `20260625141138` (REVOKE from PUBLIC/anon/authenticated; GRANT to service_role); both later re-definitions (`20260728123210`, `20260814093000`) are `CREATE OR REPLACE` and preserve it.
+- **Measured effective privileges** (disposable DB, `has_function_privilege`): PUBLIC=**F**, anon=**F**, authenticated=**F**, service_role=**T**; raw ACL `{postgres=X, service_role=X}`. Behavioral confirmation: direct calls as **anon** and as **authenticated** both fail with `permission denied for function check_rate_limit`; as **service_role** the call succeeds and writes its row.
+- **`public.rate_limits`:** RLS enabled, **zero policies**, grants to owner + service_role only (ALL). No client role can read or write the table directly.
+- **Legitimate callers and the role each executes as:**
+
+  | caller | role | status |
+  |---|---|---|
+  | Auth brute-force path — `checkAuthRateLimit` → `evaluateAuthRateLimit` (`src/lib/auth-protection.functions.ts`), buckets `auth.<action>` key `<email>\|<ip>` (5/900s) + `auth.ip` (50/900s) | service_role (admin client) | works; re-proven at the DB boundary in ABUSE-4 |
+  | `src/lib/rate-limit.server.ts` Postgres fallback | service_role (admin client) | works |
+  | `src/lib/integrations.functions.ts` | service_role (admin client) | works |
+  | Token picker definer (WS12/WS13) + `que_check_booking_abuse` (admission) | definer-owner context | works |
+  | `cleanup_rate_limits` (maintenance) | service_role grant | works |
+  | `src/lib/customer.functions.ts` bind/unbind (`context.supabase` = caller's **authenticated** user client) | authenticated | **denied today** — the call's error is swallowed upstream, so that limit is silently unenforced. Pre-existing, outside this chain and outside PR #28; recorded here as an inventory finding, **not** changed by WS13 (rerouting it is an owner decision). |
+
+- **Conclusion:** direct anon/authenticated execution was **already impossible** before WS13; the privilege model was already the minimum that keeps every working caller working. Per the round's instruction, the migration therefore changes **no** privilege on `check_rate_limit`; ABUSE-3/ABUSE-4 prove the shipped boundary instead of a new one.
+
+### 5. Item 3 — direct-RPC and abuse-case proofs
+
+New proof file **`tests/security/reschedule-token-abuse.local.sql`**, wired into `scripts/run-core-merge-disposable.sh` on both trees. All assertions passed on both harness runs:
+
+- **VOL-1** — `provolatile = 'v'` for the token function post-fix; the audited pure reads remain `'s'`; the writing mutations, `que_check_booking_abuse` and `check_rate_limit` remain `'v'`.
+- **ABUSE-1 (random-token flood)** — as anon, **250 distinct random tokens** fired directly at the RPC: every call returned empty; the `reschedule.token.read` bucket row count and the **total** `rate_limits` row count were both **unchanged** (before = after; zero rows created).
+- **ABUSE-2 (valid-token cap, RC-11 re-run under the new ordering)** — calls 1..120 return the offered set; call 121 returns empty; a different valid token is unaffected; the counter row for the exhausted token exists under `tok:<sha256>` with hits ≥ 121.
+- **ABUSE-3 (direct `check_rate_limit`)** — privilege assertions (anon/authenticated/PUBLIC = F, service_role = T) **and** behavioral attempts: direct calls as anon and as authenticated both raise `insufficient_privilege`.
+- **ABUSE-4 (victim pre-fill)** — victim key `auth.signin` / `victim@example.invalid|203.0.113.9` (plus the `auth.ip` key): after all attacker surfaces were exercised (ABUSE-1's flood, ABUSE-3's direct attempts), **no victim row exists**; client roles hold no INSERT/UPDATE on `rate_limits`; the victim's **first legitimate service-role check returns true** and creates the row with **hits = 1** — the counter was started by the legitimate call, not moved by the attacker.
+- **Regression** — RC-10 (helper denials), RC-12 (typed reasons), SE-9 (grant posture), RC-1..RC-9, SE/SO/FH sets: all pass with unchanged outcomes (12/12 proof files, §6).
+
+### 6. Item 4 — harness and battery (both trees)
+
+- **Landing tree** (`muse-on-backend` @ fix `1d77e8ab`): disposable harness from clean — **149 applied / failed files = the known 11** (20260621132652, 20260621161439, 20260621231816, 20260625063431, 20260625063601, 20260625080927, 20260625113323, 20260728092159, 20260728092319, 20260728092633, 20260904091130 — the pre-existing baseline set, unchanged) / **12/12 proofs OK**.
+- **PR tree** (`muse/integration-backend-contracts` @ `bd6b6739`, base `52a884a3`): disposable harness from clean against the exact PR tree — **149 applied** (the base chain's 143 + the PR's six migrations; the two trees carry identical 160-file migration sets after the port) / **failed files identical to the known-11 baseline** / **12/12 proofs OK**, including VOL-1 and ABUSE-1..4.
+- **Endpoint unit tests:** `tests/unit/reschedule-offered-slots.test.ts` **13/13** on the PR tree (standalone run) and within the landing suite.
+- **Full canonical suite (landing):** **3764 passed / 1 failed / 9 skipped (3774)** vs WS12's 3763/2/9 (3774) — total identical; WS13 changes no TypeScript, so no count change is expected; the ±1 is the known `window-properties` 5000 ms timeout flake (this run: 1 timeout, zero assertion failures; the file passes standalone — the same flake produced 2 failures in WS12's run under parallel load).
+- **tsc:** **176 diagnostics / 44 files** — identical to the baseline set. **build:node:** exit 0. **Scope guard** (`SCOPE_DECLARATION=.scope/muse.json`, base `18d1dcf7`): exit 0 — 3/3 landing paths in scope, 0 violations.
+
+### 7. Item 5 — PR description cleanup
+
+PR #28's body was **rewritten in full** via the API and read back for verification. Removed: the entire superseded WS11 section (bases `45566a5f`/`851fd327` presented as current, the 4-migration chain, the retired two-RPC composition and the dropped context function described as live, the 143/147 counts, "apply set is now 15") and the stale WS12 framing (head `223ab00d`, 148 applied / 11 proofs, apply set 16, count-before-resolution token model). The new body states only the current truth: recorded base `52a884a3` + head `bd6b6739`; the **six** PR migrations in order with one-line purposes; the single protected operator RPC model; the helper lockdown; the token model (DB-side cap, resolve-before-count ordering, VOLATILE, per-IP wrapper-only honesty); the `check_rate_limit` audit outcome; the PR-tree harness results from §6; statuses (IMPLEMENTED/TESTED; live HTTP NOT VERIFIED); and that the PR stays open and unmerged by instruction. API-confirmed after the rewrite: **PR #28 state = open, merged = false**.
+
+### 8. Per-item statuses
+
+| item | status |
+|---|---|
+| Token RPC volatility corrected (`STABLE` → `VOLATILE`, body otherwise identical apart from ordering) | IMPLEMENTED · TESTED (VOL-1 + full harness, both trees) |
+| Resolve-before-count ordering (random tokens create zero rows) | IMPLEMENTED · TESTED (ABUSE-1: 250 tokens, counts unchanged) |
+| Valid-token DB cap preserved under new ordering | TESTED (ABUSE-2 = RC-11 semantics; RC-11 itself unchanged and passing) |
+| `check_rate_limit` privilege correction | NO CHANGE — audited already-minimal; evidence recorded (§4); boundary proven (ABUSE-3, ABUSE-4) |
+| Auth rate-limit path still enforces after the audit | TESTED (ABUSE-4 legitimate service-role check; buckets/limits unchanged) |
+| Customer bind/unbind rate-limit calls (authenticated user client) | **NOT VERIFIED / pre-existing finding** — denied today, silently unenforced; outside PR #28; owner decision if rerouting is wanted |
+| PR #28 rebased / current | DONE — base tip unchanged this round (`52a884a3`); head fast-forwarded to `bd6b6739`; harness re-run on the exact PR tree |
+| PR description cleanup | DONE — rewritten via API + read-back verified |
+| Live HTTP journey (picker via real PostgREST/HTTP) | **NOT VERIFIED** — the contract chain (now 17 migrations) remains unapplied on staging; proofs are disposable-DB/RPC level |
+| Staging verification of the WS13 migration | **NOT VERIFIED** (nothing applied; H-6 still governs the apply) |
+| Merge / apply / deploy | NOT DONE — not authorized |
+
+### 9. What remains (unchanged gates)
+
+The apply set (now **17**) still waits on the H-6 owner decision + BE-1 ruling; gate 7 still waits on Resend inputs. PRs #26/#27 remain untouched and unmerged, as does PR #28. Missing backend contracts remain 4 (operator creation, recovery mutations, manual waitlist offer, location scoping). One new inventory finding from §4 (customer bind/unbind rate limit silently unenforced because it calls `check_rate_limit` as `authenticated`) is recorded for an owner decision; it is not part of PR #28.
+
+**Release status: NOT CLEARED.**
