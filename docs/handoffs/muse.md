@@ -3071,3 +3071,118 @@ Owner decision 2026-11-28: the integrations rate-limit guard fails CLOSED — wh
 **Landing:** WS18 landed while WS19 was in flight (main 48ddb143 → a19875ee → dbbd2877 → c6ec3d61, the last docs-only). Per the sequencing rule, WS19 rebased onto the WS18 tip (final base c6ec3d61) and re-ran the targeted tests + build on the merged tree (5 files, 64/64; build exit 0; scope guard exit 0 against the new base). Main fast-forwarded c6ec3d61 → `ca8e60b1`. Deployed with WS16/WS17 discipline: .output backup `/opt/quesystem2/.output.bak-pre-ws19-20261128-152025`, swap, restart que.service, healthz 200 on the second check (the first was 502 during startup), smoke home 200 + /u/acme-studio/book 200 + NRestarts=0. No rollback. This record commit follows on main.
 
 **Plainly stated:** the new unavailable-denial path was NOT exercised over live production HTTP (that would require an authenticated tenant-admin sync call with a broken limiter); it is pinned by the 11 unit tests driving the real withGuards wrapper, and the deployed bundle is the tested tree. Status: IMPLEMENTED + TESTED + DEPLOYED.
+
+---
+
+## WS21 — Payments merge (muse/payments @ 49c2795d) — prepared, READY-TO-LAND (2026-11-28)
+
+Executed under the owner's "complete everything" instruction, per
+`~/workspace/que-core-first/payments-merge-brief.md`. Merge commit
+`c9730993` on branch `muse/ws21-payments-merge` (base main @ 2d9418f4).
+Landing is sequenced AFTER WS20 (D-1): the signal
+(`supabase/migrations/20261125070000` on origin/main) was ABSENT at
+readiness, so per the round's landing rule this branch is pushed and
+held — NOT landed, NOT deployed. Stripe remains PARKED: nothing here
+un-parks it, claims provider readiness, or applies any migration.
+
+### Checklist (brief's 5 items)
+
+1. **Migration renumbered 20261125060000 → 20261125061000.** The
+   branch's `20261125060000_payments_owner_only_and_coupon_redemption.sql`
+   is now `20261125061000_payments_owner_only_and_coupon_redemption.sql`;
+   20261125060000 stays solely the APPLIED D5 actor-deletion migration.
+   Every branch-owned reference updated: the migration's own header,
+   `tests/unit/payments-owner-guards.test.ts` (loader + timestamp
+   test), `scripts/run-payments-local.sh`, and the header comment of
+   `tests/security/payments-owner-guards.local.sql`. Main's own
+   references to 20261125060000 (actor migration) untouched.
+2. **Duplicate import deduped.** The three-way merge produced
+   `import { requireCompanyAccess, requireCompanyOwner } from
+   "./company-access"` twice in `src/lib/payments.functions.ts` (both
+   rounds had added it). One copy removed; tsc site-diff confirms zero
+   added sites (below).
+3. **Both `upsertPaymentAccount` guard blocks kept.** The conflict in
+   `src/lib/payments-accounts.functions.ts` was the deferrals
+   parked-Stripe rejection vs the payments H-6 owner check — the
+   resolution keeps BOTH, in this order: `requireCompanyOwner` (H-6)
+   first, then the Stripe BYO / secret-key rejection
+   (`STRIPE_BYO_REJECTED_MESSAGE`). Neither was cleaned away.
+4. **Checkout gating reconciled to a single access check** — see the
+   verbatim behavior below.
+5. **Ledger-policy dedupe — DONE (the brief directs it).** The
+   payments migration's wallet-ledger block (DROP "members read
+   ledger" + CREATE "owners read ledger") was removed from
+   20261125061000; the identical policy is owned by
+   `20261125053000_wallet_ledger_owner_only_read.sql`, earlier in the
+   chain. Only one copy lands. The payments unit test's ledger
+   assertions now read the 20261125053000 file (with its actual SQL
+   casing), and `scripts/run-payments-local.sh` applies fixture →
+   20261125053000 → 20261125061000 → assertions, mirroring the merged
+   chain order; the disposable-DB probe passes end-to-end (below).
+
+### Reconciled gating behavior (verbatim, as merged)
+
+`createBookingCheckout` (`src/lib/payments.functions.ts`): (1) the
+`requireSupabaseAuth` middleware authenticates the caller; (2) the
+booking is loaded and
+`requireCompanyAccess(context.supabase, context.userId, booking.company_id)`
+runs EXACTLY ONCE, before any payment-state check, so a non-member
+learns nothing about the booking's payment state; (3)
+`payment_status === "paid"` is rejected; (4) the company is loaded
+and `payments_enabled` is enforced; (5) the handler then throws
+`PAYMENTS_DEFERRED_MESSAGE` — before any provider-account lookup,
+credential decryption, or provider call — so while Stripe is parked
+no checkout can execute and no booking flips to
+`payment_status='pending'`. The code below the throw is the resume
+path only (H-3 decrypt-at-use via `decryptPaymentCredentials`, then
+`provider.createCheckout`), reachable only if the throw is removed
+by an explicit owner un-park decision. The merge's duplicated second
+`requireCompanyAccess` call (the deferrals placement, immediately
+before the throw) was removed; the payments placement (step 2) is
+the single check. `upsertPaymentAccount`: `requireCompanyOwner`
+first, then the parked-Stripe BYO/secret-key rejection, then H-3
+merge + encrypt-at-write with redacted returns.
+
+### Unapplied-migration note (read this before trusting the chain)
+
+`20261125061000` lands in the repo chain **UNAPPLIED on every
+database** — staging and production included. The applied set remains
+the 18 WS16 migrations (plus WS20's 20261125070000 when it lands).
+20261125061000 applies only when Stripe is un-parked by explicit
+owner decision. The on-disk chain is therefore NOT the applied set.
+
+### Battery (merged tree, branch @ c9730993)
+
+- Targeted: payments-owner-guards + payment-credentials +
+  wallet-balance + core-deferrals-gating — **70/70 pass**. These pin
+  the parked behavior in source: auth middleware, the single access
+  check ordered before the paid check and before the deferred throw,
+  the throw ordered before the provider call, decrypt-at-use, the
+  BYO rejection, and the renumber/dedupe facts. Parked behavior is
+  source-verified + test-pinned; no live staging preview was run
+  (the brief marks it a bonus, not a requirement).
+- Canonical suite: 3837 passed / 9 failed / 9 skipped (3855). The 9
+  failures are three timing-sensitive files under concurrent host
+  load (window-properties ×7, deploy-canary-orchestration,
+  time-machine-dr) — re-run standalone, the same three files pass
+  **25/25**. Zero payments failures.
+- tsc: **176 diagnostics / 44 files — identical to baseline, zero
+  added sites** (site-level diff; the only deltas vs a baseline
+  captured from the production checkout were 8 TS2307 module-resolution
+  sites in that checkout's stale node_modules, absent in this tree's
+  fresh install; zero errors in any of the 12 merged files).
+- `build:node` exit 0. Scope guard on the exact range
+  (SCOPE_BASE=2d9418f4): **12 paths, 12 in scope, 0 violations**.
+  Zero frontend files.
+- Disposable-DB probe (`scripts/run-payments-local.sh`): **PASS** —
+  fixture → 20261125053000 → 20261125061000 → assertions, all H-2 /
+  H-6 / M-1 checks green against a throwaway postgres:17.
+
+### Landing state
+
+READY-TO-LAND. On the WS20 signal (20261125070000 present on
+origin/main): rebase/merge this branch onto the new main tip, re-run
+the battery on the merged tree, fast-forward main, push, deploy with
+WS16 discipline (backup, swap, restart que.service, healthz gate,
+smoke, rollback on failure). The deploy ships the payments code in
+its parked state; no migration is applied by the landing.
