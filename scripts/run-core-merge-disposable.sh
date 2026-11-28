@@ -11,7 +11,8 @@
 #   strict-offered-slot (DST-A fix, 20261127120000),
 #   fh1-no-change-reschedule (F-H1 fix, 20261127130000),
 #   reschedule-self-exclusion (owner decision 2026-11-28, 20261128090000),
-#   reschedule-offered-context (WS11 read contracts, 20261128100000).
+#   reschedule-offered-context (WS11 read contracts, 20261128100000;
+#   WS12 protected-RPC hardening, 20261128110000).
 # Nothing here touches staging/production. The container is removed at the
 # end (unless KEEP_CONTAINER=1). Run from the repo root on the server.
 # ROOT is derived from this script so a pristine worktree copy works too.
@@ -102,7 +103,8 @@ docker exec "$CONTAINER" psql -U postgres -d coremergetest -Atqc "
   select 'evaluator_defs=' || count(*) from pg_proc where proname = 'is_booking_slot_available_authoritative';
   select 'slots_fn=' || (to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer)') is not null);
   select 'slots_fn_excl=' || (to_regprocedure('public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)') is not null);
-  select 'resched_context_fn=' || (to_regprocedure('public.get_reschedule_booking_context(uuid)') is not null);
+  select 'resched_context_dropped=' || (to_regprocedure('public.get_reschedule_booking_context(uuid)') is null);
+  select 'resched_operator_slots_fn=' || (to_regprocedure('public.get_reschedule_offered_slots_for_operator(uuid,date)') is not null);
   select 'resched_parity_fn=' || (to_regprocedure('public.reschedule_offered_slots_authoritative(uuid,uuid,uuid,uuid[],date,integer,uuid)') is not null);
   select 'resched_token_slots_fn=' || (to_regprocedure('public.reschedule_offered_slots_by_management_token(uuid,date)') is not null);
   select 'reschedule_token=' || (to_regprocedure('public.reschedule_booking_by_management_token(uuid,timestamp with time zone,integer)') is not null);
