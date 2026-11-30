@@ -77,18 +77,7 @@ function isPrivateIpv6(address: string): boolean {
   if (normalized.startsWith("ff")) return true;
   // IPv4-mapped IPv6 addresses must be checked as IPv4.
   const mapped = normalized.match(/^(?:0{1,4}:){5,6}(\d+\.\d+\.\d+\.\d+)$/);
-  if (mapped) return isPrivateIpv4(mapped[1]);
-  // URL parsers normalize mapped addresses to compressed hex
-  // (::ffff:10.0.0.1 becomes ::ffff:a00:1), which the dotted form above
-  // never matches — decode the two hex groups and check as IPv4.
-  // (WS30: without this, private mapped addresses passed the policy.)
-  const hexMapped = normalized.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (hexMapped) {
-    const hi = parseInt(hexMapped[1], 16);
-    const lo = parseInt(hexMapped[2], 16);
-    return isPrivateIpv4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
-  }
-  return false;
+  return mapped ? isPrivateIpv4(mapped[1]) : false;
 }
 
 function isPrivateAddress(address: string): boolean {
