@@ -575,6 +575,7 @@ export function StaffFlowView() {
       </div>
 
       <section className="staff-shift-context" aria-label="Your shift">
+        <Link to="/staff" className="workspace-panel__link">My profile and availability</Link>
         <div className="flow-view-root__context-chips">
           <AvailabilityChip kind={data.availabilityKind} />
           {data.handoffDue && (
