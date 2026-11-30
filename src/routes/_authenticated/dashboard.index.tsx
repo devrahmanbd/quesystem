@@ -1,7 +1,11 @@
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect } from "react";
 
 import { useRoles } from "@/hooks/use-roles";
+import { hasMyCustomerAppointmentContext } from "@/lib/customer.functions";
 import { CircleAlert, RefreshCw } from "@/components/icons";
 import { BusinessHome } from "@/components/business-home";
 import { DecisionDeck } from "@/components/decision-deck";
@@ -45,13 +49,54 @@ function Dashboard() {
     void router.invalidate();
   };
 
+  // WS38 item 8: a customer-only account belongs to the customer
+  // experience, not the business workspace (three distinct experiences;
+  // the customer experience is deliberately separate). The workspace
+  // access payload carries no customer signal, so resolve the existing
+  // customer-context read lazily -- only for a user who resolved with no
+  // workspace role and is not in the unlinked state (a persisted
+  // workspace role without a workspace relationship keeps the
+  // access-empty state). Workspace access always wins: owner, staff and
+  // super_admin never enable this check and are never redirected.
+  const navigate = useNavigate();
+  const customerCheckEnabled =
+    !loading &&
+    !error &&
+    !accessUnavailable &&
+    !accessUnlinked &&
+    !isOwner &&
+    !isSuperAdmin &&
+    !isStaff;
+  const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
+  const customerContext = useQuery({
+    queryKey: ["customer-appointment-context"],
+    queryFn: () => getCustomerContext(),
+    enabled: customerCheckEnabled,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const isCustomerOnly = customerCheckEnabled && customerContext.data === true;
+
+  useEffect(() => {
+    if (isCustomerOnly) {
+      void navigate({ to: "/account/bookings", replace: true });
+    }
+  }, [isCustomerOnly, navigate]);
+
   if (loading) return <DashboardLoading />;
   if (error || accessUnavailable)
     return <WorkspaceAccessResolutionError onRetry={() => void retry()} />;
-  if (accessFirstRun) return <FirstWorkspace onCreated={handleWorkspaceCreated} />;
-  if (accessUnlinked) return <WorkspaceAccessEmpty />;
   if (isOwner || isSuperAdmin) return <OwnerDashboard />;
   if (isStaff) return <StaffDashboard />;
+  if (accessUnlinked) return <WorkspaceAccessEmpty />;
+  // No workspace role resolved: hold the access-check state while the
+  // customer-context check is in flight (and while the redirect lands)
+  // so a customer-only user never flashes the owner onboarding runway.
+  // A failed or negative check falls through to the first-run runway, so
+  // a genuine prospective owner is never blocked by it.
+  if (customerCheckEnabled && customerContext.isPending) return <WorkspaceAccessCheck />;
+  if (isCustomerOnly) return <WorkspaceAccessCheck />;
+  if (accessFirstRun) return <FirstWorkspace onCreated={handleWorkspaceCreated} />;
   return <FirstWorkspace onCreated={handleWorkspaceCreated} />;
 }
 
@@ -106,6 +151,34 @@ function FirstWorkspace({ onCreated }: { onCreated: () => void }) {
  */
 function StaffDashboard() {
   return <StaffFlowView />;
+}
+
+/**
+ * Transitional state for an account with no workspace role while its
+ * customer context is confirmed (and while the redirect to the customer
+ * experience lands). It states plainly that access is being confirmed;
+ * the workspace itself -- including the owner onboarding runway -- is
+ * never shown to a customer-only account.
+ */
+function WorkspaceAccessCheck() {
+  return (
+    <section
+      className="workspace-home"
+      aria-busy="true"
+      aria-live="polite"
+      aria-label="Confirming your access"
+    >
+      <div className="space-y-3">
+        <div className="workspace-skeleton h-3 w-28" />
+        <div className="workspace-skeleton h-11 w-[min(22rem,80vw)]" />
+        <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
+      </div>
+      <p className="workspace-decision__why" role="status">
+        Confirming your access — one moment while we check which QUE experience this account
+        uses.
+      </p>
+    </section>
+  );
 }
 
 function DashboardLoading() {
