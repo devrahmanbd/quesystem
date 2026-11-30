@@ -1,0 +1,20 @@
+{
+  "drill_id": "drill_20261118_084614Z",
+  "timestamp": "20261118_084614Z",
+  "commit_sha": "cefc7f06",
+  "snapshot_archive": "/tmp/que_backups/snapshot_cefc7f06_20261118_065251Z.tar.zst",
+  "status": "SUCCESS",
+  "environment": "docker_ephemeral",
+  "duration_seconds": 13,
+  "rto_target_seconds": 300,
+  "rto_compliant": true,
+  "restore_exit": 0,
+  "checksum_verified": "true",
+  "table_count": 150,
+  "tables_verified_count": 8,
+  "tables_missing": [],
+  "tables_unverified": [],
+  "row_counts": {"companies": 2, "customer_accounts": 0, "bookings": 1, "services": 2, "staff_members": 1, "conversation_sessions": 0, "conversation_messages": 0, "visitor_personas": 0},
+  "fk_set_null_count": 8,
+  "smoke_probe": "not_applicable"
+}
