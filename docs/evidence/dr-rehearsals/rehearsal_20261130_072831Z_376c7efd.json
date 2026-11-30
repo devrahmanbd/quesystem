@@ -1,0 +1,55 @@
+{
+  "schema_version": 2,
+  "drill_id": "drill_20261130_072831Z_376c7efd",
+  "timestamp": "20261130_072831Z",
+  "commit_sha": "318eb67b",
+  "snapshot_archive": "/var/lib/que/backups/dr-drill-prod-20261130-072454.sql",
+  "status": "SUCCESS",
+  "environment": "docker_ephemeral",
+  "duration_seconds": 8,
+  "rto_target_seconds": 120,
+  "rto_compliant": true,
+  "restore_exit": 0,
+  "checksum_verified": "true",
+  "table_count": 149,
+  "tables_verified_count": 149,
+  "tables_missing": [],
+  "tables_unverified": [],
+  "row_counts": {
+    "companies": 2,
+    "customer_accounts": 0,
+    "bookings": 1,
+    "services": 2,
+    "staff_members": 1,
+    "conversation_sessions": 0,
+    "conversation_messages": 0,
+    "visitor_personas": 0
+  },
+  "fk_set_null_count": 8,
+  "smoke_probe": "passed",
+  "app_recovery": "partial",
+  "app_check_detail": {
+    "postgrest": "passed",
+    "kong": "not_run",
+    "app_server": "not_run"
+  },
+  "service_recovery_seconds": 58,
+  "service_rto_target_seconds": 120,
+  "service_rto_compliant": true,
+  "managed_schema_row_counts": {
+    "auth.users": 6,
+    "auth.identities": 1,
+    "storage.objects": 0
+  },
+  "restore_error_lines": 33,
+  "image": "supabase/postgres:17.6.1.136",
+  "image_id": "sha256:f371b5f3f2ac0a05703f33d6e6134515fb2498cab708fb948a0aeb7481467c00",
+  "postgres_version": "PostgreSQL 17.6 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit",
+  "tool_versions": {
+    "docker": "Docker version 29.9.2, build a82e528",
+    "psql": "psql (PostgreSQL) 17.6 (scratch container, restore client)",
+    "pg_dump": "pg_dump (PostgreSQL) 17.6 (production container)",
+    "pg_restore": "n/a (plain SQL dump restored with psql)",
+    "python3": "Python 3.12.3"
+  }
+}
