@@ -1,1 +1,1 @@
-{"base":"adc4e33b74fb524a5424ddd6680cceab72f498b7","type":"dashboard-ui","ownerNote":"Issue 29 dashboard runtime lane plus paired regression tests; exact split rules pending scope owner."}
+{"base": "ebcbb021336ed6a1abc3fe8d732143973f87caa2", "type": "phase01-staff-customer-ui", "ownerNote": "Issue 29 companion lane; scope owner provision exact type for these routes and their regression."}
