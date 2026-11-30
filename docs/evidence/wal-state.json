@@ -1,50 +1,80 @@
 {
-  "archive_mode": "off",
-  "gap_note": "No WAL gap can be measured: WAL archiving is not configured in either database (archive_mode=off; pg_stat_archiver archived_count=0, last_archived_time=null). Point-in-time recovery is therefore unavailable. gap_seconds is null (unmeasurable), not 0. WAL is generated and recycled locally only; the figures below are cumulative generation counters since stats reset, not an archive gap.",
-  "gap_seconds": null,
+  "archive_mode": "on",
+  "gap_note": "WAL archiving is CONFIGURED and RUNNING in both QUE databases since WS36 (2026-11-30): archive_mode=on, archive_timeout=300s (a WAL segment is force-switched at least every 5 minutes), archive_command copies each completed segment into wal-archive/ inside the database data directory. gap_seconds is the archiver lag measured at recorded_at: seconds between the measurement instant and the most recent successful archive, worst of the two databases, taken immediately after a forced pg_switch_wal() on both. Steady-state lag is bounded by archive_timeout (300s) plus archive copy time. Point-in-time recovery is now possible from the newest scheduled/base dump forward through the archived segments. CAVEAT: the archive directory lives on the SAME disk volume as the database data (single host, /dev/md2) \u2014 PITR protects against logical errors and bad writes, NOT against loss of the host disk. Off-host archive shipping is not configured.",
+  "gap_seconds": 12,
   "production": {
-    "archive_mode": "off",
+    "archive_command": "test ! -f /var/lib/postgresql/data/wal-archive/%f && cp %p /var/lib/postgresql/data/wal-archive/%f",
+    "archive_directory": "/var/lib/postgresql/data/wal-archive (bind mount: /root/supabase-docker-quebase/volumes/db/data/wal-archive)",
+    "archive_mode": "on",
+    "archive_timeout": "5min",
     "container": "quebase-supabase-db",
-    "current_wal_lsn": "0/84F0F68",
-    "database_size_bytes": 22645907,
-    "measured_at": "2026-11-30T07:30:46Z",
+    "current_wal_lsn": "0/A00DAC0",
+    "database_size_bytes": 22703251,
+    "gap_seconds": 11,
+    "measured_at": "2026-11-30T08:11:16Z",
     "pg_stat_archiver": {
-      "archived_count": 0,
+      "archived_count": 2,
       "failed_count": 0,
-      "last_archived_time": null,
+      "last_archived_time": "2026-11-30 08:11:05.086569+00",
+      "last_archived_wal": "000000010000000000000009",
       "last_failed_time": null
     },
     "pg_stat_wal": {
       "stats_reset": "2026-11-25 15:30:08.946334+00",
-      "wal_buffers_full": 22,
-      "wal_bytes": 48497501,
-      "wal_records": 471797
+      "wal_buffers_full": 2264,
+      "wal_bytes": 66071736,
+      "wal_records": 496569
     },
     "replication_slots": 0,
+    "scheduled_backup": {
+      "backup_timer": "que-backup-prod.timer \u2014 OnCalendar=*-*-* 02:30:00 UTC",
+      "newest_dump": {
+        "bytes": 1538064,
+        "file": "sched-prod-20261130-080846.dump",
+        "mtime": "2026-11-30T08:08:47Z"
+      },
+      "retention_days": 14,
+      "schedule": "nightly systemd timer (see backup_timer)"
+    },
     "stack": "/root/supabase-docker-quebase",
     "wal_level": "logical"
   },
-  "recorded_at": "2026-11-30T07:30:46Z",
-  "source": "WS35 read-only re-measurement on 2026-11-30 (DR drill evidence refresh): pg_settings + pg_stat_archiver + pg_stat_wal queried via psql inside the QUE database containers on 88.99.250.99 \u2014 QUE staging (que-staging-supabase-db, Kong 127.0.0.1:8011) and QUE production quebase (quebase-supabase-db, Kong 127.0.0.1:8013). archive_mode is \"off\" in BOTH databases. The launch-gate runner's blocked message for this gate specifies recording archive_mode from staging; staging and production agree.",
+  "recorded_at": "2026-11-30T08:11:18Z",
+  "source": "WS36 live measurement on 2026-11-30 after enabling WAL archiving: pg_settings + pg_stat_archiver + pg_stat_wal queried via psql inside the QUE database containers on 88.99.250.99 \u2014 QUE production quebase (quebase-supabase-db, Kong 127.0.0.1:8013) and QUE staging (que-staging-supabase-db, Kong 127.0.0.1:8011). archive_mode is \"on\" in BOTH databases; archiver verified with archived_count >= 1 and failed_count = 0 in both, plus a forced pg_switch_wal() archived during this measurement. Scheduled backups: host systemd timers que-backup-prod.timer (02:30 UTC) and que-backup-staging.timer (02:50 UTC) run pg_dump (custom format) to /var/lib/que/backups/ with sha256 sidecars and 14-day retention of scheduled dumps only.",
   "staging": {
-    "archive_mode": "off",
+    "archive_command": "test ! -f /var/lib/postgresql/data/wal-archive/%f && cp %p /var/lib/postgresql/data/wal-archive/%f",
+    "archive_directory": "/var/lib/postgresql/data/wal-archive (bind mount: /root/supabase-docker-que-staging/volumes/db/data/wal-archive)",
+    "archive_mode": "on",
+    "archive_timeout": "5min",
     "container": "que-staging-supabase-db",
-    "current_wal_lsn": "0/72529A08",
-    "database_size_bytes": 27683987,
-    "measured_at": "2026-11-30T07:30:46Z",
+    "current_wal_lsn": "0/740000E8",
+    "database_size_bytes": 27790483,
+    "gap_seconds": 12,
+    "measured_at": "2026-11-30T08:11:18Z",
     "pg_stat_archiver": {
-      "archived_count": 0,
+      "archived_count": 2,
       "failed_count": 0,
-      "last_archived_time": null,
+      "last_archived_time": "2026-11-30 08:11:04.934057+00",
+      "last_archived_wal": "000000010000000000000073",
       "last_failed_time": null
     },
     "pg_stat_wal": {
       "stats_reset": "2026-11-25 15:29:57.05709+00",
-      "wal_buffers_full": 0,
-      "wal_bytes": 207443147,
-      "wal_records": 3585497
+      "wal_buffers_full": 2181,
+      "wal_bytes": 225231557,
+      "wal_records": 3609765
     },
     "replication_slots": 0,
+    "scheduled_backup": {
+      "backup_timer": "que-backup-staging.timer \u2014 OnCalendar=*-*-* 02:50:00 UTC",
+      "newest_dump": {
+        "bytes": 1842067,
+        "file": "sched-staging-20261130-080836.dump",
+        "mtime": "2026-11-30T08:08:37Z"
+      },
+      "retention_days": 14,
+      "schedule": "nightly systemd timer (see backup_timer)"
+    },
     "stack": "/root/supabase-docker-que-staging",
     "wal_level": "logical"
   }
