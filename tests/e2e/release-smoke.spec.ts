@@ -1,10 +1,13 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 
-const PASSWORD = "Test1234!";
+import { signIn } from "./fixtures/auth";
+import { SUPER_EMAIL } from "./fixtures/tenants";
 const ARTIFACT_DIR = "tests/.artifacts";
 
 const PERSONAS = {
-  superAdmin: { email: "super@test.lovable.dev", state: `${ARTIFACT_DIR}/release-super.json` },
+  // Canonical super_admin fixture (fixtures/tenants.ts): admin@test.local
+  // holds the role row; super@test.lovable.dev can never hold it.
+  superAdmin: { email: SUPER_EMAIL, state: `${ARTIFACT_DIR}/release-super.json` },
   owner: { email: "owner-a@test.lovable.dev", state: `${ARTIFACT_DIR}/release-owner.json` },
   staff: { email: "staff-a@test.lovable.dev", state: `${ARTIFACT_DIR}/release-staff.json` },
   customer: {
@@ -82,19 +85,6 @@ function dismissConsent(page: Page) {
   });
 }
 
-async function signIn(page: Page, email: string) {
-  await dismissConsent(page);
-  await page.goto("/auth", { waitUntil: "domcontentloaded" });
-  await page.locator('input[type="email"]').first().waitFor({ timeout: 15_000 });
-  await page.locator('input[type="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page
-    .getByRole("button", { name: /^sign in$/i })
-    .first()
-    .click();
-  await page.waitForURL((url) => !/\/auth(?:\?|$)/.test(url.pathname), { timeout: 30_000 });
-}
-
 async function assertHealthyPage(page: Page, route: string, expectedRedirect?: RegExp) {
   const errors: string[] = [];
   const consoleErrors: string[] = [];
@@ -164,10 +154,17 @@ test.describe("QUE release-gate E2E smoke", () => {
     for (const route of routes) {
       const response = await request.get(route);
       const html = await response.text();
-      if (response.status() >= 500 || !/<title>[^<]+<\/title>/i.test(html)) {
-        failures.push(
-          `${route}: status=${response.status()} title=${/<title>[^<]+<\/title>/i.test(html)}`,
-        );
+      // Utility endpoints (the sitemap itself, the RSS feed) are XML, not
+      // HTML pages. They are registered public routes by contract:
+      // src/lib/public-seo.ts pins /sitemap.xml in the public-route
+      // registry and validateSitemap enforces its presence in this
+      // sitemap (the route 500s rather than ship a sitemap missing it).
+      // Reachability is the applicable assertion for them; the <title>
+      // (HTML metadata) requirement applies to page routes only.
+      const isUtilityXml = route.split("?")[0].endsWith(".xml");
+      const hasTitle = /<title>[^<]+<\/title>/i.test(html);
+      if (response.status() >= 500 || (!isUtilityXml && !hasTitle)) {
+        failures.push(`${route}: status=${response.status()} title=${hasTitle}`);
       }
     }
     expect(failures, "public sitemap route failures").toEqual([]);
@@ -255,10 +252,13 @@ test.describe("QUE release-gate E2E smoke", () => {
   });
 
   test("role boundaries block admin-only routes for non-admin users", async ({ browser }) => {
+    // Denied users are bounced to the product's access-denied landing,
+    // /root ("403 — You don't have access … admin.manage permission"),
+    // which is a first-class denial surface alongside the older ones.
     for (const [name, state, redirect] of [
-      ["owner", PERSONAS.owner.state, /\/(dashboard|unauthorized|auth|$)/],
-      ["staff", PERSONAS.staff.state, /\/(staff|dashboard|unauthorized|auth|$)/],
-      ["customer", PERSONAS.customer.state, /\/(account|unauthorized|auth|$)/],
+      ["owner", PERSONAS.owner.state, /\/(dashboard|unauthorized|auth|root|$)/],
+      ["staff", PERSONAS.staff.state, /\/(staff|dashboard|unauthorized|auth|root|$)/],
+      ["customer", PERSONAS.customer.state, /\/(account|unauthorized|auth|root|$)/],
     ] as const) {
       const context = await browser.newContext({ storageState: state });
       const page = await context.newPage();
