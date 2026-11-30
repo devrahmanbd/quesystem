@@ -1201,13 +1201,13 @@ export const DOC_PAGES: DocPage[] = [
     group: "operations",
     slug: "webhooks",
     title: "Webhooks",
-    lede: "Outbound event delivery to seven endpoint kinds with HMAC-signed headers and retry, and inbound sinks for Stripe and Alertmanager.",
+    lede: "Outbound webhooks can be registered but are not delivered in the current release; inbound sinks for Stripe and Alertmanager.",
     updated: "August 2026",
     owner: "QUE Product and Engineering",
     seo: {
       title: "Webhooks — QUE Documentation",
       description:
-        "Outbound webhooks (generic, Zapier, Make, n8n, HubSpot, Salesforce, Slack) with signatures and delivery history, plus inbound sinks.",
+        "Outbound webhook registration (generic, Zapier, Make, n8n, HubSpot, Salesforce, Slack) — delivery is not enabled in the current release — plus inbound sinks.",
     },
     blocks: [
       {
@@ -1217,54 +1217,25 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "A tenant's outbound webhook declares one of eight kinds: generic, zapier, make, n8n, hubspot, salesforce, or slack. The kind shapes the payload envelope — Slack receives a formatted message block, Salesforce receives a create-record payload, generic receives the raw event — so the receiving system does not have to guess. Each webhook subscribes to specific events or to everything with *.",
+        text: "A tenant can register an outbound webhook with one of seven kinds: generic, zapier, make, n8n, hubspot, salesforce, or slack. The registration — endpoint URL, kind, and the events it subscribes to, or * for everything — is stored per tenant. Registration is configuration only: in the current release QUE does not dispatch deliveries to registered endpoints, so each kind's payload envelope is a design shape, not something any receiver is sent today.",
       },
       {
         kind: "h3",
         id: "delivery-headers",
-        text: "Delivery and verification",
+        text: "Delivery — not enabled",
       },
       {
         kind: "p",
-        text: "Every delivery carries identity headers (x-que-delivery, x-que-event, x-que-timestamp) and a cryptographic signature header, x-que-signature. Deliveries are capped at 256 KB request and response with a 10-second timeout, and protected headers (authorization, host, user-agent, and the signature headers themselves) cannot be set by webhook configuration. Deliveries are tenant-scoped: the fanout finds enabled webhooks for one company and dispatches only that tenant's events.",
+        text: "Outbound delivery is not enabled. The delivery entry point is a containment stub: it refuses every dispatch with the error \"Outbound webhook delivery is not enabled.\", and it does not inspect the destination, sign a payload, make a network request, persist a delivery record, or schedule a retry. The event fanout therefore reports zero delivered and zero failed for every event. One control around the disabled path is real today: the outbound URL policy a future delivery must pass — scheme and host checks plus private, loopback, and link-local address rejection, including the cloud metadata address — exists in the codebase and is covered by unit tests, even though the stub never calls it.",
       },
       {
         kind: "h3",
         id: "signature-format",
-        text: "Signature format and verification",
+        text: "Signatures",
       },
       {
         kind: "p",
-        text: "When a webhook has a secret, every delivery is signed. The header value is a single string with two comma-separated parts: a Unix timestamp in seconds (t=) and a 64-character hex HMAC-SHA-256 over the literal string timestamp.body (v1=). The signature is only computed when the webhook has a secret, and the body it signs is the exact JSON payload that arrives — including envelope shaping for the webhook's kind.",
-      },
-      {
-        kind: "code",
-        title: "x-que-signature",
-        lang: "text",
-        code: `x-que-signature: t=1787011200,v1=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`,
-      },
-      {
-        kind: "p",
-        text: "Verify it on your side before trusting the payload: parse t= and v1=, reject anything whose timestamp is older than five minutes (QUE's own verifier uses a 300-second tolerance), recompute HMAC-SHA-256 of t + \".\" + body with your secret, and compare with a constant-time comparison — a naive string compare leaks timing information that an attacker can exploit.",
-      },
-      {
-        kind: "code",
-        title: "Verification reference (Node.js)",
-        lang: "typescript",
-        code: `import crypto from "node:crypto";
-
-export function verifyQUE(payload: Buffer, header: string, secret: string): boolean {
-  const match = /^t=(\d+),v1=([a-f0-9]{64})$/.exec(header);
-  if (!match) return false;
-  const [, t, v1] = match;
-  const age = Math.abs(Math.floor(Date.now() / 1000) - Number(t));
-  if (age > 300) return false;                    // stale signature
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(t + "." + payload.toString("utf8"))
-    .digest("hex");
-  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
-}`,
+        text: "No delivery is signed, because no delivery is sent. There is no signature header on outbound traffic, no per-endpoint signing secret in use, and nothing for a receiver to verify: the signature-verification helper in the codebase belongs to the same containment boundary and always returns false. If outbound delivery is enabled in a future release, the signing scheme and its verification procedure will be documented here before it ships.",
       },
       {
         kind: "h3",
@@ -1273,8 +1244,8 @@ export function verifyQUE(payload: Buffer, header: string, secret: string): bool
       },
       {
         kind: "table",
-        head: ["Kind", "Payload envelope", "Typical use"],
-        caption: "Webhook kinds and their payload shapes",
+        head: ["Kind", "Designed payload envelope", "Typical use"],
+        caption: "Webhook kinds and the payload shape each is designed to receive",
         rows: [
           ["generic", "Raw QUE event JSON", "Your own receiver, custom tooling"],
           ["zapier", "Zapier catch-hook shape", "Zapier workflows"],
@@ -1292,7 +1263,7 @@ export function verifyQUE(payload: Buffer, header: string, secret: string): bool
       },
       {
         kind: "p",
-        text: "A delivery that fails is not abandoned. The attempt is recorded in webhook_deliveries with a scheduled retry 60 seconds later, and QUE re-dispatches failed deliveries on the next worker cycle until a success lands. Every attempt — the event, the target URL, the response status, and the timestamp — is visible in the delivery log, so an endpoint that fails repeatedly stays visible rather than silently dying.",
+        text: "There are no failed deliveries, because there are no deliveries. A retry queue and a dead-letter reader exist in the codebase, but they sit downstream of the disabled delivery stub: with the fanout dispatching nothing, no delivery attempt is ever made by a live event, none is recorded, and no retry is scheduled. Any job the queue did process could only record the stub's refusal.",
       },
       {
         kind: "h3",
@@ -1301,7 +1272,7 @@ export function verifyQUE(payload: Buffer, header: string, secret: string): bool
       },
       {
         kind: "p",
-        text: "Two inbound webhook receivers exist. The Stripe sink verifies stripe-signature before applying payment updates to bookings. The Alertmanager sink is fail-closed: without a configured secret it refuses every request with 401, and with a secret it accepts only payloads carrying the exact signature header. Both are sinks — they consume and record; neither forwards anything onward.",
+        text: "Two inbound webhook receivers exist. The Stripe sink verifies the stripe-signature header against the platform webhook secret before applying any payment update; while Stripe is parked and no secret is configured, it answers unavailable and applies nothing. The Alertmanager sink is fail-closed: without a configured secret it refuses every request with 401, and with a secret it accepts only payloads carrying the exact signature header. Both are sinks — they consume and record; neither forwards anything onward.",
       },
       {
         kind: "h3",
@@ -1310,13 +1281,13 @@ export function verifyQUE(payload: Buffer, header: string, secret: string): bool
       },
       {
         kind: "p",
-        text: "Every delivery attempt is recorded: the event, the target URL, the response status, and the timestamp. Operators can list deliveries per webhook and re-test any endpoint. A webhook that fails repeatedly stays visible in the log rather than silently dying.",
+        text: "There is no delivery history to review. Because outbound delivery is disabled, no attempts occur and none are recorded, so the per-webhook delivery list stays empty and there is no endpoint re-test to run. A registered webhook is inert configuration until delivery is enabled in a future release.",
       },
       {
         kind: "callout",
         tone: "warn",
-        title: "Idempotency is your responsibility",
-        text: "Two guarantees to build on, but not assume: QUE signs every delivery with a timestamp and will retry failures at 60-second intervals, while delivery history records every attempt. Signatures older than five minutes are rejected at verification time, and duplicate deliveries can happen — design consumers to be idempotent on x-que-delivery.",
+        title: "Do not build against outbound webhooks yet",
+        text: "Outbound delivery is disabled in this release: QUE does not sign, send, or retry webhook deliveries, and registered endpoints receive nothing. Anything that must react to booking events today has to use the product's own surfaces instead. This page will carry the real delivery, signing, and idempotency contract before delivery is enabled.",
       },
     ],
     related: [
