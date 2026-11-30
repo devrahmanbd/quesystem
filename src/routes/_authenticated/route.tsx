@@ -1,4 +1,12 @@
-import { createFileRoute, Outlet, redirect, useRouterState, Link } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Outlet,
+  redirect,
+  useNavigate,
+  useRouterState,
+  Link,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
@@ -34,7 +42,23 @@ export const Route = createFileRoute("/_authenticated")({
       return { user: { id: "local-visual-fixture" } };
     }
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
+    if (error || !data.user) {
+      // Server: keep the thrown redirect (this route is ssr:false, so the
+      // server never renders its component; the redirect is the honest
+      // response for a document request it would otherwise have to serve).
+      if (typeof window === "undefined") throw redirect({ to: "/auth" });
+      // Client: do NOT throw here. On the initial document load this
+      // beforeLoad runs before hydration commits, and an anonymous session
+      // fails locally in microseconds — a redirect thrown at that point
+      // changes the matched route before React hydrates, so the first
+      // client render (/auth, with its own head) is hydrated against the
+      // server document for the protected route: React hydration error
+      // #418 and a full client-side tree regeneration. Returning a null
+      // user instead lets the first render match the server shell;
+      // GuardedOutlet then performs the /auth redirect from an effect,
+      // after hydration, as an ordinary navigation.
+      return { user: null };
+    }
     return { user: data.user };
   },
   component: GuardedOutlet,
@@ -66,6 +90,7 @@ function DashboardError({ error }: { error: Error }) {
 
 function GuardedOutlet() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { user } = Route.useRouteContext();
   const localVisualFixture = isLocalVisualDashboardFixture();
   const policy = routePolicyForPath(pathname);
   const hasCapabilityPolicy = policy?.kind === "capability";
@@ -80,6 +105,11 @@ function GuardedOutlet() {
   // mutable data. It bypasses only route presentation gating so local browser
   // tests can verify a gated surface without manufacturing an authority claim.
   if (localVisualFixture) return <Outlet />;
+  // Anonymous (client-side): beforeLoad returned a null user instead of
+  // throwing a redirect, so hydration could match the server shell. Send
+  // the visitor to /auth now, from an effect — never render the Outlet
+  // (child routes must not mount for an anonymous session).
+  if (!user) return <AuthRedirect />;
   if (isRegistryProtectedNamespace(pathname) && !policy) {
     return <AccessDenied requirement="registered capability" />;
   }
@@ -109,6 +139,26 @@ function GuardedOutlet() {
     <AccessDenied
       requirement={typeof requirement === "string" ? requirement : requirement.join(" / ")}
     />
+  );
+}
+
+function AuthRedirect() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate({ to: "/auth", replace: true });
+  }, [navigate]);
+  // The same loading shell the permission guard uses: the first client
+  // render is this shell (matching the server's ssr:false shell), and the
+  // redirect happens after hydration as an ordinary navigation.
+  return (
+    <div
+      data-testid="dashboard-guard-loading"
+      className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground"
+      role="status"
+      aria-live="polite"
+    >
+      Loading workspace…
+    </div>
   );
 }
 
