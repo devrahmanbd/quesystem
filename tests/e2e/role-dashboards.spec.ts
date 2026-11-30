@@ -9,26 +9,8 @@
  *  - Public tenant page (/u/$slug) injects BrandStyle (--primary remapped)
  */
 import { test, expect, type Page } from "@playwright/test";
-import { PASSWORD, SUPER_EMAIL, TENANT_A } from "./fixtures/tenants";
-
-async function signIn(page: Page, email: string) {
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem(
-        "que_cookie_consent_v1",
-        JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
-      );
-    } catch {}
-  });
-  await page.goto("/auth");
-  await page.locator('input[type="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page
-    .getByRole("button", { name: /^sign in$/i })
-    .first()
-    .click();
-  await page.waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 });
-}
+import { SUPER_EMAIL, TENANT_A } from "./fixtures/tenants";
+import { signIn } from "./fixtures/auth";
 
 async function expectReachable(page: Page, route: string) {
   const res = await page.goto(route, { waitUntil: "domcontentloaded" });
@@ -98,13 +80,13 @@ test.describe("Tenant theming on public surface", () => {
 
 // ---------- Navigation visibility per role ----------
 test.describe("Dashboard navigation per role", () => {
-  test("owner sees Services, Bookings, Staff nav", async ({ page }) => {
+  test("owner sees Services, Bookings, and Team navigation", async ({ page }) => {
     await signIn(page, TENANT_A.ownerEmail);
     await page.goto("/dashboard");
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
     });
-    for (const label of ["Services", "Bookings", "Staff"]) {
+    for (const label of ["Services", "Bookings", "Team"]) {
       await expect(
         page.getByRole("link", { name: new RegExp(`^${label}$`, "i") }).first(),
       ).toBeVisible();
@@ -128,6 +110,7 @@ test.describe("Dashboard navigation per role", () => {
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
     });
+    await expect(page.getByRole("link", { name: "My profile and availability" })).toBeVisible();
     await expect(page.getByRole("link", { name: /^billing$/i })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^payments$/i })).toHaveCount(0);
   });
@@ -139,6 +122,7 @@ test.describe("Dashboard navigation per role", () => {
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
     });
+    await expect(page.getByRole("heading", { name: "My appointments" })).toBeVisible();
     await expect(page.getByRole("link", { name: /^services$/i })).toHaveCount(0);
   });
 });

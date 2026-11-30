@@ -13,7 +13,8 @@ import {
 } from "@/lib/capability-registry";
 import { AgendaInsights, OwnerPerformance } from "@/components/owner-performance";
 import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
-import { DECISION_QUERY_KEY, formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
+import { formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
+import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import "./business-home.css";
 
 const destinations = {
@@ -198,12 +199,7 @@ export function BusinessHome() {
           onClose={() => setSelectedBooking(null)}
           onMutated={() => {
             setSelectedBooking(null);
-            void Promise.all([
-              queryClient.invalidateQueries({ queryKey: ["business-home", "owner-day"] }),
-              queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] }),
-              queryClient.invalidateQueries({ queryKey: ["my-bookings"] }),
-              queryClient.invalidateQueries({ queryKey: [TODAY_SCHEDULE_QUERY_KEY] }),
-            ]);
+            void refreshBookingWorkspaces(queryClient);
           }}
         />
       )}
