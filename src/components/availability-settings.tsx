@@ -69,11 +69,16 @@ function ScheduleRecords<Row extends { id: string }, Draft>({
     onSuccess: async (_, action) => {
       setEditing(null);
       setRemoving(null);
-      toast.success("removeId" in action ? "Schedule entry removed" : "Schedule saved");
-      await Promise.all([
-        client.invalidateQueries({ queryKey: key }),
-        client.invalidateQueries({ queryKey: ["today-schedule"] }),
+      const [readback] = await Promise.all([
+        query.refetch(),
+        ...["today-schedule", "staff-today-schedule", "my-availability", "slots", "operator-reschedule-slots"]
+          .map(source => client.invalidateQueries({ queryKey: [source] })),
       ]);
+      if (readback.isError) {
+        toast.error("Could not verify the saved schedule. Reload before making another change.");
+      } else {
+        toast.success("removeId" in action ? "Schedule entry removed" : "Schedule saved");
+      }
     },
   });
   function edit(row: Row | "new" | null) {
@@ -308,14 +313,21 @@ export function BusinessAvailabilitySettings() {
   );
 }
 
-function toLocalInput(iso?: string) {
-  if (!iso) return "";
-  const date = new Date(iso);
-  date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-  return date.toISOString().slice(0, 16);
+function timeOffInput(iso: string | undefined, timezone: string) {
+  return iso ? `${companyLocalDateString(timezone, new Date(iso))}T${formatBookingTime(iso, timezone)}` : "";
+}
+
+function parseTimeOff(form: FormData, timezone: string) {
+  const starts_at = companyWallTimeInstant(value(form, "start"), timezone);
+  const ends_at = companyWallTimeInstant(value(form, "end"), timezone);
+  if (ends_at <= starts_at) throw new Error("Time off must end after it starts.");
+  return { starts_at, ends_at, reason: value(form, "reason") || null };
 }
 
 export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
+  const getTimezone = useServerFn(getMyCompanyTimezone);
+  const zone = useQuery({ queryKey: ["my-company-timezone"], queryFn: () => getTimezone() });
+  const timezone = zone.data?.timezone ?? "UTC";
   const hours = useServerFn(listStaffAvailabilityForOwner);
   const saveHours = useServerFn(upsertStaffAvailabilityForOwner);
   const removeHours = useServerFn(deleteStaffAvailabilityForOwner);
@@ -335,18 +347,25 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
         fields={hoursFields}
         parse={parseHours}
       />
-      <ScheduleRecords<
+      {zone.isPending ? <p role="status">Loading the company time zone…</p> : zone.isError ? (
+        <p role="alert">
+          The company time zone could not be loaded.{" "}
+          <button type="button" className="workspace-panel__link" onClick={() => void zone.refetch()}>
+            Try again
+          </button>
+        </p>
+      ) : <ScheduleRecords<
         Awaited<ReturnType<typeof timeOff>>[number],
         { starts_at: string; ends_at: string; reason: string | null }
       >
         title="Time off"
-        description={`Start and end times use this device’s time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone}).`}
+        description={`Start and end times use the company time zone (${timezone}).`}
         scope={staffId}
         list={() => timeOff({ data: { staffId } })}
         save={(draft, id) => saveTimeOff({ data: { ...draft, id, staffId } })}
         remove={(id) => removeTimeOff({ data: { id, staffId } })}
         describe={(row) =>
-          `${new Date(row.starts_at).toLocaleString()} – ${new Date(row.ends_at).toLocaleString()}${row.reason ? ` · ${row.reason}` : ""}`
+          `${timeOffInput(row.starts_at, timezone).replace("T", " ")} – ${timeOffInput(row.ends_at, timezone).replace("T", " ")}${row.reason ? ` · ${row.reason}` : ""}`
         }
         fields={(row) => (
           <>
@@ -356,7 +375,7 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
                 name="start"
                 type="datetime-local"
                 className={input}
-                defaultValue={toLocalInput(row?.starts_at)}
+                defaultValue={timeOffInput(row?.starts_at, timezone)}
                 required
               />
             </label>
@@ -366,7 +385,7 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
                 name="end"
                 type="datetime-local"
                 className={input}
-                defaultValue={toLocalInput(row?.ends_at)}
+                defaultValue={timeOffInput(row?.ends_at, timezone)}
                 required
               />
             </label>
@@ -381,18 +400,8 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
             </label>
           </>
         )}
-        parse={(form) => {
-          const start = new Date(value(form, "start"));
-          const end = new Date(value(form, "end"));
-          if (!(end.getTime() > start.getTime()))
-            throw new Error("Time off must end after it starts.");
-          return {
-            starts_at: start.toISOString(),
-            ends_at: end.toISOString(),
-            reason: value(form, "reason") || null,
-          };
-        }}
-      />
+        parse={(form) => parseTimeOff(form, timezone)}
+      />}
     </>
   );
 }
@@ -414,10 +423,7 @@ export function MyTimeOffSettings({ staffId }: { staffId: string }) {
       </p>
     );
   const timezone = zone.data.timezone ?? "UTC";
-  const localInput = (iso?: string) =>
-    iso
-      ? `${companyLocalDateString(timezone, new Date(iso))}T${formatBookingTime(iso, timezone)}`
-      : "";
+  const localInput = (iso?: string) => timeOffInput(iso, timezone);
   return (
     <ScheduleRecords<
       Awaited<ReturnType<typeof list>>[number],
@@ -465,12 +471,7 @@ export function MyTimeOffSettings({ staffId }: { staffId: string }) {
           </label>
         </>
       )}
-      parse={(form) => {
-        const starts_at = companyWallTimeInstant(value(form, "start"), timezone);
-        const ends_at = companyWallTimeInstant(value(form, "end"), timezone);
-        if (ends_at <= starts_at) throw new Error("Time off must end after it starts.");
-        return { starts_at, ends_at, reason: value(form, "reason") || null };
-      }}
+      parse={(form) => parseTimeOff(form, timezone)}
     />
   );
 }
