@@ -7,6 +7,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Calendar, Clock, Plus, Save, Trash2, User } from "@/components/icons";
 import { QueIconTrigger } from "@/components/icon";
+import { getMyCompanyTimezone } from "@/lib/bookings.functions";
+import { formatCompanyWhen } from "@/lib/decision-deck";
 import { TeamShell } from "@/components/team-shell";
 import {
   getMyStaffProfile,
@@ -30,6 +32,8 @@ export const Route = createFileRoute("/_authenticated/staff")({
 });
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const STAFF_HISTORY_PAGE_SIZE = 20;
+const STAFF_BOOKING_READ_LIMIT = 500;
 const STATUSES = ["pending", "confirmed", "completed", "cancelled", "no_show"] as const;
 type Status = (typeof STATUSES)[number];
 
@@ -131,12 +135,20 @@ function StaffPage() {
 
 function BookingsPanel() {
   const list = useServerFn(listMyAssignedBookings);
+  const getTimezone = useServerFn(getMyCompanyTimezone);
+  const { data: zone, isPending: timezoneLoading } = useQuery({
+    queryKey: ["my-company-timezone"],
+    queryFn: () => getTimezone(),
+  });
+  const timezone = zone?.timezone ?? "UTC";
+  const [pastLimit, setPastLimit] = useState(STAFF_HISTORY_PAGE_SIZE);
   const update = useServerFn(updateMyAssignedBookingStatus);
   const qc = useQueryClient();
   const {
     data: rows = [],
     error,
     isLoading,
+    refetch,
   } = useQuery({
     queryKey: ["my-assigned-bookings"],
     queryFn: () => list(),
@@ -158,23 +170,40 @@ function BookingsPanel() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  if (error) throw error;
-  if (isLoading) return <StaffQueueSkeleton />;
+  if (isLoading || timezoneLoading) return <StaffQueueSkeleton />;
+  if (error) {
+    return (
+      <section className="rounded-xl border border-border bg-card p-6" role="alert">
+        <h2 className="font-display text-lg">My queue</h2>
+        <p className="mt-2 text-sm">Your assigned bookings could not be loaded.</p>
+        <button type="button" className="workspace-panel__link mt-3" onClick={() => void refetch()}>
+          Retry assigned bookings
+        </button>
+      </section>
+    );
+  }
 
-  const upcoming = rows.filter(
-    (r: any) => new Date(r.scheduled_at) >= new Date(Date.now() - 60 * 60 * 1000),
-  );
-  const past = rows.filter(
-    (r: any) => new Date(r.scheduled_at) < new Date(Date.now() - 60 * 60 * 1000),
-  );
+  const recentCutoff = Date.now() - 60 * 60 * 1000;
+  const upcoming = rows
+    .filter(row => new Date(row.scheduled_at).getTime() >= recentCutoff)
+    .reverse();
+  const past = rows.filter(row => new Date(row.scheduled_at).getTime() < recentCutoff);
+  const reachedReadLimit = rows.length >= STAFF_BOOKING_READ_LIMIT;
 
   return (
     <section className="rounded-xl border border-border bg-card p-6">
       <header className="mb-4 flex items-center gap-2">
         <Calendar className="h-4 w-4 text-signature-coral" />
         <h2 className="font-display text-lg">My queue</h2>
-        <span className="ml-auto text-xs text-muted-foreground">{rows.length} total</span>
+        <span className="ml-auto text-xs text-muted-foreground">{rows.length} {reachedReadLimit ? "loaded" : "total"}</span>
       </header>
+
+      <p className="mb-3 text-xs text-muted-foreground">
+        {zone?.timezone ? `Times shown in ${timezone}` : "Company time zone unavailable. Times shown in UTC."}
+      </p>
+      {reachedReadLimit && (
+        <p className="mb-3 text-sm text-muted-foreground">Older bookings may be missing from this queue.</p>
+      )}
 
       {rows.length === 0 && (
         <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
@@ -192,6 +221,7 @@ function BookingsPanel() {
               <BookingRow
                 key={b.id}
                 b={b}
+                timezone={timezone}
                 isUpdating={mut.isPending && mut.variables?.id === b.id}
                 onStatus={(s) =>
                   mut.mutate({ id: b.id, status: s, expectedVersion: b.operation_version })
@@ -208,10 +238,11 @@ function BookingsPanel() {
             Past
           </h3>
           <ul className="space-y-2 opacity-80">
-            {past.slice(0, 20).map((b: any) => (
+            {past.slice(0, pastLimit).map((b: any) => (
               <BookingRow
                 key={b.id}
                 b={b}
+                timezone={timezone}
                 isUpdating={mut.isPending && mut.variables?.id === b.id}
                 onStatus={(s) =>
                   mut.mutate({ id: b.id, status: s, expectedVersion: b.operation_version })
@@ -219,6 +250,12 @@ function BookingsPanel() {
               />
             ))}
           </ul>
+          {past.length > pastLimit && (
+            <button type="button" className="workspace-panel__link mt-3"
+              onClick={() => setPastLimit(limit => limit + STAFF_HISTORY_PAGE_SIZE)}>
+              Show older bookings
+            </button>
+          )}
         </>
       )}
     </section>
@@ -247,14 +284,16 @@ function StaffQueueSkeleton() {
 
 function BookingRow({
   b,
+  timezone,
   onStatus,
   isUpdating,
 }: {
   b: any;
+  timezone: string;
   onStatus: (s: Status) => void;
   isUpdating: boolean;
 }) {
-  const when = new Date(b.scheduled_at);
+  const when = formatCompanyWhen(b.scheduled_at, timezone);
   return (
     <li className="rounded-lg border border-border p-3 text-sm">
       <div className="flex items-start justify-between gap-3">
@@ -265,8 +304,7 @@ function BookingRow({
             {b.service?.duration_minutes ? ` · ${b.service.duration_minutes} min` : ""}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {when.toLocaleDateString()} ·{" "}
-            {when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+            <time dateTime={b.scheduled_at}>{when.day} · {when.time}</time>
           </p>
           {b.notes && <p className="mt-1 text-xs italic text-muted-foreground">"{b.notes}"</p>}
         </div>
