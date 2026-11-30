@@ -1,1 +1,5 @@
-{"base":"adc4e33b74fb524a5424ddd6680cceab72f498b7","type":"dashboard-ui","ownerNote":"Issue 29 dashboard runtime lane plus paired regression tests; exact split rules pending scope owner."}
+{
+  "base": "933a9cee09a342232c94de1c1b43c5614c08fc63",
+  "type": "phase01-dashboard-ui",
+  "ownerNote": "Issue 29 approved exact-path Phase 01 dashboard lane."
+}
