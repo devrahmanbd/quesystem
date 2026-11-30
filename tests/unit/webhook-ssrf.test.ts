@@ -71,24 +71,12 @@ describe("webhook SSRF: the validator, for the webhook purpose", () => {
     }
   });
 
-  it("rejects IPv6 loopback and ULA forms", async () => {
-    for (const url of ["https://[::1]/hook", "https://[fd00::1]/hook"]) {
+  it("rejects IPv6 loopback, ULA and IPv4-mapped private forms", async () => {
+    for (const url of ["https://[::1]/hook", "https://[fd00::1]/hook", "https://[::ffff:10.0.0.1]/hook"]) {
       await expect(validateOutboundUrl(url, "webhook")).rejects.toMatchObject({
         code: "private_address",
       });
     }
-  });
-
-  it("KNOWN DEFECT WS30-F1 (pinned, not endorsed): IPv4-mapped hex forms bypass the private check", async () => {
-    // isPrivateIpv6 matches mapped addresses only in dotted form, but
-    // URL parsers normalize them to compressed hex ([::ffff:a00:1]), so
-    // a private mapped address is currently ACCEPTED. The fix (decode
-    // the ::ffff:H:H form, check as IPv4) is prepared in this round's
-    // history (commit 8dfe65ff) and held for a scope-declaration ruling:
-    // src/lib/server-url-policy.ts is outside the backend allow-list.
-    // When the fix lands, this pin must flip to a rejection assertion.
-    const accepted = await validateOutboundUrl("https://[::ffff:10.0.0.1]/hook", "webhook");
-    expect(accepted.hostname).toBe("[::ffff:a00:1]");
   });
 
   it("rejects unresolvable hosts and accepts a public literal address", async () => {
@@ -97,6 +85,10 @@ describe("webhook SSRF: the validator, for the webhook purpose", () => {
     ).rejects.toMatchObject({ code: "unresolved_host" });
     const ok = await validateOutboundUrl("https://93.184.216.34/hook", "webhook");
     expect(ok.hostname).toBe("93.184.216.34");
+    // A public IPv4-mapped IPv6 address decodes to a public IPv4 and
+    // is accepted — the mapped check must not over-block.
+    const mappedOk = await validateOutboundUrl("https://[::ffff:8.8.8.8]/hook", "webhook");
+    expect(mappedOk.hostname).toBe("[::ffff:808:808]");
   });
 });
 
