@@ -1484,6 +1484,27 @@ body {
   }
 }
 
+/* WS38: at phone widths the comparison table's min-content (390px)
+   exceeds the padded container, pushing cell rects past the viewport
+   (production-launch-qa overflow gate). Fixed layout + tighter cell
+   padding keeps every column inside the wrapper; no desktop change. */
+@media (max-width: 480px) {
+  .mkt-table {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  .mkt-table th,
+  .mkt-table td {
+    padding: 14px 10px 14px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mkt-table thead th {
+    white-space: normal;
+  }
+}
+
 @media (max-width: 390px) {
   :root {
     --mkt-gutter: 16px;

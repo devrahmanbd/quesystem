@@ -26633,20 +26633,37 @@ button.workspace-flow-appointment__action {
   .que-resources__controls {
     flex-direction: column;
     align-items: stretch;
+    min-width: 0;
+    max-width: 100%;
   }
+  /* WS38: the topic strip must wrap inside the card on phones — a
+     nowrap scroll strip leaves descendant rects beyond the viewport
+     (production-launch-qa overflow gate). */
   .que-resources__topics {
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    overflow-x: visible;
+    flex-wrap: wrap;
     padding-bottom: 0.3rem;
+    min-width: 0;
+    max-width: 100%;
   }
   .que-resources__topic {
     flex: none;
     white-space: nowrap;
+    max-width: 100%;
   }
   .que-resources__search {
     margin-left: 0;
-    max-width: none;
+    max-width: 100%;
     min-width: 0;
+    width: 100%;
+  }
+  .que-resources__search input {
+    min-width: 0;
+    width: 100%;
+  }
+  .que-resources__count {
+    min-width: 0;
+    max-width: 100%;
   }
   .que-resources__hero-actions a,
   .que-resources__empty-actions a {
@@ -26667,12 +26684,23 @@ button.workspace-flow-appointment__action {
     flex-direction: column;
     align-items: flex-start;
   }
+  /* WS38: stack the closing actions on phones — side-by-side buttons
+     with a 15rem min-width overflow the closing copy (and viewport). */
+  .que-resources__closing .que-flagship__closing-copy {
+    min-width: 0;
+    max-width: 100%;
+  }
   .que-resources__closing .que-flagship__closing-actions {
     width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
   }
   .que-resources__closing .que-flagship__primary-button,
   .que-resources__closing .que-flagship__secondary-button {
-    max-width: none;
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
   }
 }
 
