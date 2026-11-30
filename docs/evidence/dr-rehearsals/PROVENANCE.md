@@ -49,3 +49,25 @@ to keep `dr-drill-30d` passing; the drill plan is in the WS31 R6 handoff
   `docs/evidence/wal-state.json`), so recovery granularity is "the last
   snapshot/dump taken", currently an ad-hoc pre-migration action, not a
   schedule.
+
+## Update — WS35 current-schema drill, 2026-11-30 (supersedes the "newest record" pointer above)
+
+- The newest record is now `rehearsal_20261130_072831Z_376c7efd.json`
+  (drill `drill_20261130_072831Z_376c7efd`, 2026-11-30 07:28:31 UTC). The
+  2026-11-19 record described above is historical.
+- Unlike the Phase 17 files, this record is an original WS35 artifact, not a
+  verbatim copy: it was produced by the WS35 live drill on 2026-11-30 under
+  the WS31 plan (`r6-dr-drill-plan.md`), executed against a fresh production
+  backup (`/var/lib/que/backups/dr-drill-prod-20261130-072454.sql`) so the
+  restore path is proven against the CURRENT production schema (post the
+  2026-11-28 20-migration applies), which the 2026-11-19 record predates.
+- Result: SUCCESS — restore 8s vs the adopted 120s RTO; 149/149 public
+  tables with every row count equal to production; managed schemas restored
+  (`auth.users` 6/6); PostgREST data-plane probe passed. Stored byte-identical
+  in `/var/lib/que/dr-evidence/` and in this directory.
+- Freshness: the runner's 30-day window for this record closes
+  **2026-12-30 07:28 UTC**.
+- RPO note unchanged: the record names its restore point (snapshot + commit
+  `318eb67b`); no numeric RPO is claimable — WAL archiving remains off in both
+  QUE databases (see `docs/evidence/wal-state.json`, re-measured by WS35 on
+  2026-11-30), so recovery granularity is "the last snapshot/dump taken".
