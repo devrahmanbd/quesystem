@@ -614,6 +614,7 @@ export function StaffFlowView() {
         releasedGroup={selectedReleasedGroup}
         companySlug={schedule?.companySlug ?? null}
         canCancel={canCancelDrawerBooking}
+        canTransition={hasPermission("bookings.edit")}
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={false}
         companyTimezone={schedule?.companyTimezone ?? null}
