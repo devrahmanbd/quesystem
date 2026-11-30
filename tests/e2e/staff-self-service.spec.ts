@@ -40,3 +40,40 @@ test("staff can reach their scheduling controls and read their queue in company 
     });
   }
 });
+
+test("assigned staff sees saved terminal statuses and can manage their own time off", async ({ page }) => {
+  const tag = process.env.QUE_E2E_OPERATOR_BOOKING_TAG;
+  test.skip(!tag, "Requires the disposable owner lifecycle fixtures after their transitions.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, TENANT_A.staffEmail!);
+  await page.goto("/staff");
+  const queue = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "My queue", exact: true }),
+  });
+  const completed = queue.getByRole("listitem").filter({ hasText: `${tag} 0` });
+  const noShow = queue.getByRole("listitem").filter({ hasText: `${tag} 1` });
+  await expect(completed.getByText("completed", { exact: true })).toBeVisible();
+  await expect(noShow.getByText("no show", { exact: true })).toBeVisible();
+  await expect(completed.getByRole("button")).toHaveCount(0);
+  await expect(noShow.getByRole("button")).toHaveCount(0);
+
+  const panel = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "My time off", exact: true }),
+  });
+  const marker = `QA self time off ${Date.now()}`;
+  await panel.getByRole("button", { name: "Add entry" }).click();
+  await panel.getByLabel("Starts").fill("2027-01-15T14:02");
+  await panel.getByLabel("Ends").fill("2027-01-15T14:24");
+  await panel.getByLabel("Reason").fill(marker);
+  await panel.getByRole("button", { name: "Save entry" }).click();
+  const record = panel.getByRole("listitem").filter({ hasText: marker });
+  await expect(record).toContainText("2027-01-15 14:02");
+  await page.reload();
+  await expect(record).toContainText("2027-01-15 14:24");
+  await record.getByRole("button", { name: "Remove", exact: true }).click();
+  await record.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(record).toHaveCount(0);
+  await page.reload();
+  await expect(panel.getByRole("button", { name: "Add entry" })).toBeVisible();
+  await expect(record).toHaveCount(0);
+});
