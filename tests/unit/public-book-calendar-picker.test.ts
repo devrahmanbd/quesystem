@@ -12,8 +12,8 @@
  * - The calendar has previous/next-month navigation with aria-labels.
  * - The selected slot is the design-system accent (primary tokens),
  *   never the flat-grey muted fill.
- * - The book flow overrides the tenant accent with the design-system
- *   accent (#3e63dd) via BrandStyle.
+ * - The book flow applies the tenant accent (companies.accent_color,
+ *   with the shared DEFAULT_TENANT_ACCENT fallback) via BrandStyle.
  */
 
 import { readFileSync } from "node:fs";
@@ -48,9 +48,10 @@ describe("book-page date/time picker", () => {
     expect(source).toContain("border-primary bg-primary font-semibold text-primary-foreground");
   });
 
-  it("overrides the tenant accent with the design-system accent", () => {
+  it("applies the tenant accent from the company record", () => {
     const source = read(BOOK);
-    expect(source).toContain('<BrandStyle accent="#3e63dd" />');
-    expect(source).not.toContain("#af3003");
+    expect(source).toContain("<BrandStyle accent={accent} />");
+    expect(source).toContain("config.company.accent_color");
+    expect(source).not.toContain("#3e63dd");
   });
 });

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { TenantPublicShell } from "@/components/public/tenant-public-shell";
-import { BrandStyle } from "@/components/brand-style";
+import { BrandStyle, DEFAULT_TENANT_ACCENT } from "@/components/brand-style";
 import {
   addMonths,
   buildMonthGrid,
@@ -231,11 +231,11 @@ function BookingPage() {
   };
   // Tenant accent: getBookingConfig selects companies.accent_color, so the
   // booking flow renders in the tenant's own brand colour — the same source
-  // and null fallback (#af3003) as the public profile page
+  // and the shared DEFAULT_TENANT_ACCENT fallback, as on the public profile page
   // (u.$slug.index.tsx). The /u/$slug shell also injects this accent via
   // BrandStyle; the booking flow's own BrandStyle below restates it so the
   // embed branch (no shell) carries the tenant accent too.
-  const accent = config.company.accent_color || "#af3003";
+  const accent = config.company.accent_color || DEFAULT_TENANT_ACCENT;
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
 
