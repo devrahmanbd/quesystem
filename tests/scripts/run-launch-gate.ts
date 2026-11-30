@@ -225,21 +225,51 @@ function runVitest(
   }
 }
 
-function probeBaseUrl(baseUrl: string): boolean {
+/**
+ * Target-identity probe for the live gates (WS29 hardening).
+ *
+ * The WS22 run graded a foreign service: with BASE_URL unset the runner
+ * defaulted to http://localhost:8080, which on this host is a docker-proxy
+ * fronting a Supabase-stack service that 200s every path — the browser
+ * gates "failed" against an app that was never QUE, and the smoke gate
+ * "passed" 23/23 against it. A responder is therefore never enough: the
+ * target must identify as a healthy QUE app via the healthz contract the
+ * product itself asserts (tests/e2e/cross-tenant.spec.ts: status "ok",
+ * db "ok"). Anything else is BLOCKED (an environment/target problem),
+ * never FAILED (a product verdict).
+ */
+function probeQueTarget(baseUrl: string): { ok: boolean; detail: string } {
+  let out: string;
   try {
-    const code = execSync(
-      `curl -s -o /dev/null -w "%{http_code}" --max-time 10 "${baseUrl}/"`,
+    out = execSync(
+      `curl -s -w "\n%{http_code}" --max-time 10 "${baseUrl}/api/public/healthz"`,
       { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
-    ).trim();
-    return code !== "" && code !== "000";
+    );
   } catch {
-    return false;
+    return { ok: false, detail: `no response from ${baseUrl}/api/public/healthz` };
+  }
+  const nl = out.lastIndexOf("\n");
+  const body = nl >= 0 ? out.slice(0, nl) : "";
+  const code = (nl >= 0 ? out.slice(nl + 1) : "").trim();
+  if (code !== "200") {
+    return { ok: false, detail: `healthz at ${baseUrl} returned HTTP ${code || "?"}` };
+  }
+  try {
+    const parsed = JSON.parse(body) as { status?: unknown; db?: unknown };
+    if (parsed.status === "ok" && parsed.db === "ok") {
+      return { ok: true, detail: "" };
+    }
+    return {
+      ok: false,
+      detail: `healthz at ${baseUrl} did not return the QUE shape {status:"ok",db:"ok"}`,
+    };
+  } catch {
+    return { ok: false, detail: `healthz at ${baseUrl} did not return JSON` };
   }
 }
 
-function baseUrlForBrowserGates(): string {
-  return process.env.BASE_URL ?? "http://localhost:8080";
-}
+const NO_TARGET_REASON =
+  "No explicit target: BASE_URL (or SMOKE_BASE_URL) is not set. Live gates require an explicit QUE app target and never guess one — a guessed default previously graded a foreign service on this host (WS22/WS29).";
 
 function runPlaywright(
   args: string[],
@@ -924,12 +954,16 @@ const SMOKE_ROUTES = [
 function checkSmokeTest(root: string): LaunchGateResult {
   const start = Date.now();
   void root;
-  const baseUrl = process.env.SMOKE_BASE_URL ?? baseUrlForBrowserGates();
-  if (!probeBaseUrl(baseUrl)) {
+  const baseUrl = process.env.SMOKE_BASE_URL ?? process.env.BASE_URL;
+  if (!baseUrl) {
+    return makeResult("smoke-test", "blocked", NO_TARGET_REASON, 0);
+  }
+  const smokeProbe = probeQueTarget(baseUrl);
+  if (!smokeProbe.ok) {
     return makeResult(
       "smoke-test",
       "blocked",
-      `No app responding at ${baseUrl}; start one or set SMOKE_BASE_URL`,
+      `Target is not a healthy QUE app: ${smokeProbe.detail}; start a QUE preview and set SMOKE_BASE_URL or BASE_URL`,
       0,
     );
   }
@@ -978,12 +1012,16 @@ function checkBrowserGate(
   if (!fs.existsSync(specPath)) {
     return makeResult(id, "blocked", `Browser spec not found: ${args[0]}`, 0);
   }
-  const baseUrl = baseUrlForBrowserGates();
-  if (!probeBaseUrl(baseUrl)) {
+  const baseUrl = process.env.BASE_URL;
+  if (!baseUrl) {
+    return makeResult(id, "blocked", NO_TARGET_REASON, 0);
+  }
+  const targetProbe = probeQueTarget(baseUrl);
+  if (!targetProbe.ok) {
     return makeResult(
       id,
       "blocked",
-      `No app responding at ${baseUrl}; start one or set BASE_URL`,
+      `Target is not a healthy QUE app: ${targetProbe.detail}; start a QUE preview and set BASE_URL`,
       0,
     );
   }
