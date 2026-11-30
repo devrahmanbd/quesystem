@@ -285,24 +285,26 @@ export function AgendaInsights({ schedule, loading, counts, showSchedule, onOpen
           <p>The staff schedule is unavailable for this day.</p>
         ) : schedule.lanes.length === 0 ? <p>No staff lanes for this day.</p> : <ScheduleTimeline schedule={schedule} onOpenBooking={onOpenBooking} />}
       </figure>}
-      {counts && <figure className="home-status-visual" aria-label="Selected-day booking status">
-        <figcaption>Booking status {total > 0 && <small>{total} booking records</small>}</figcaption>
-        {total > 0 && <p><small>All statuses for this day. The agenda list shows active appointments.</small></p>}
-        {!total ? (
-          <p>No appointments on this day.</p>
-        ) : (
-          <>
-            <div className="home-status-stack" aria-hidden="true">
-              {statuses.map(status => <span key={status.key} data-tone={status.key} style={{ flexGrow: status.count }} />)}
-            </div>
-            <ul className="home-status-legend">
-              {statuses.map(status => <li key={status.key} data-tone={status.key}>
-                {status.label} <strong>{status.count}</strong> · {percent(status.count)}
-              </li>)}
-            </ul>
-          </>
-        )}
-      </figure>}
+      {counts == null ? <p>Complete status counts are unavailable for this day.</p> : (
+        <figure className="home-status-visual" aria-label="Selected-day booking status">
+          <figcaption>Booking status {total > 0 && <small>{total} booking records</small>}</figcaption>
+          {total > 0 && <p><small>All statuses for this day. The agenda list shows active appointments.</small></p>}
+          {!total ? (
+            <p>No appointments on this day.</p>
+          ) : (
+            <>
+              <div className="home-status-stack" aria-hidden="true">
+                {statuses.map(status => <span key={status.key} data-tone={status.key} style={{ flexGrow: status.count }} />)}
+              </div>
+              <ul className="home-status-legend">
+                {statuses.map(status => <li key={status.key} data-tone={status.key}>
+                  {status.label} <strong>{status.count}</strong> · {percent(status.count)}
+                </li>)}
+              </ul>
+            </>
+          )}
+        </figure>
+      )}
     </div>
   );
 }

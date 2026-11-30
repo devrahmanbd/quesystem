@@ -22,7 +22,7 @@ import {
   X,
 } from "@/components/icons";
 import { bookingStaffNames, dayKeyOfIsoInTimezone } from "@/lib/workspace-calendar";
-import { summarizeBookingQueue } from "@/lib/booking-queue";
+import { refreshBookingWorkspaces, summarizeBookingQueue } from "@/lib/booking-queue";
 import { businessTimezoneSentence, companyLocalDateString } from "@/lib/decision-deck";
 import { useRoles } from "@/hooks/use-roles";
 import {
@@ -614,11 +614,7 @@ function Bookings() {
         `Appointment marked ${variables.status.replace("_", " ")}.`,
       );
       toast.success(`Appointment marked ${variables.status.replace("_", " ")}`);
-      void Promise.all([
-        qc.invalidateQueries({ queryKey: ["my-bookings"] }),
-        qc.invalidateQueries({ queryKey: ["owner-workspace-pulse"] }),
-        qc.invalidateQueries({ queryKey: ["workspace-workline"] }),
-      ]);
+      void refreshBookingWorkspaces(qc);
     },
     onError: (mutationError) => {
       const kind = classifyBookingLifecycleFailure(
@@ -674,12 +670,7 @@ function Bookings() {
         `Appointment cancelled. ${workNotice} No external provider action was sent by this command.`,
       );
       toast.success(`Appointment cancelled. ${workNotice}`);
-      void Promise.all([
-        qc.invalidateQueries({ queryKey: ["my-bookings"] }),
-        qc.invalidateQueries({ queryKey: ["booking-operations"] }),
-        qc.invalidateQueries({ queryKey: ["owner-workspace-pulse"] }),
-        qc.invalidateQueries({ queryKey: ["workspace-workline"] }),
-      ]);
+      void refreshBookingWorkspaces(qc);
     },
     onError: (mutationError) => {
       const kind = classifyBookingCancellationFailure(
@@ -1327,10 +1318,7 @@ function Bookings() {
         companyTimezone={companyTimezone}
         onClose={() => setDrawerRow(null)}
         onMutated={() => {
-          void Promise.all([
-            qc.invalidateQueries({ queryKey: ["my-bookings"] }),
-            qc.invalidateQueries({ queryKey: ["booking-operations"] }),
-          ]);
+          void refreshBookingWorkspaces(qc);
         }}
       />
     </div>

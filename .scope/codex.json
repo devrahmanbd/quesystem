@@ -1,1 +1,5 @@
-{"base": "5605826f0bf012077720f46f99f28f472ba1ba43", "type": "phase01-staff-customer-ui", "ownerNote": "Issue 29 companion lane; scope owner provision exact type for these routes and their regression."}
+{
+  "base": "27159a19510dd55c78188971570211da127ce023",
+  "type": "phase01-staff-customer-ui",
+  "ownerNote": "Issue 29 approved exact-path staff and customer lane stacked on the synchronized Codex dashboard."
+}
