@@ -1,3 +1,4 @@
+import { StaffAvailabilitySettings } from "@/components/availability-settings";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -85,11 +86,10 @@ function Page() {
         <div>
           <p className="workspace-eyebrow">Team availability</p>
           <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--que-ink)]">
-            Working-hour overrides
+            Staff availability
           </h1>
           <p>
-            Set one-off closures, partial days, training, and holiday exceptions without changing
-            the regular schedule.
+            Manage recurring hours, date-specific overrides, and time off.
           </p>
         </div>
       </header>
@@ -123,7 +123,10 @@ function Page() {
             <p>Select a team member to review and change their one-off availability.</p>
           </section>
           {selected ? (
-            <OverridesEditor staffId={selected.id} staffName={selected.display_name} />
+            <div key={selected.id}>
+              <StaffAvailabilitySettings staffId={selected.id} />
+              <OverridesEditor staffId={selected.id} staffName={selected.display_name} />
+            </div>
           ) : (
             <section
               className="workspace-override-placeholder"
