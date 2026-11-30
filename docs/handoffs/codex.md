@@ -1,5 +1,34 @@
 # Codex dashboard handoff
 
+## Issue #29 implementation follow-up
+
+Current main reference `933a9cee09a342232c94de1c1b43c5614c08fc63`. Existing branches advanced by normal pushes. Dashboard runtime is `c54e6e79d55125f27146fccda83f03375c02ef85` with paired regression updated at `59ae6f6ba478b2f753bb8f5314b44cc13eaa352b`. Staff/customer runtime is `8c4921ede67e27802db05af4637e0448eab5ab09`, which includes customer history commit `5c506466725f2e159ee6f324c212d63fdd4472f9`. The companion declaration still uses its actual parent cut `5605826f`. The old integration branch stayed at `a9bab825`. No backend, migration or release changes.
+
+| Inventory rows updated | Implemented behavior and fresh evidence |
+|---|---|
+| Owner Home, Staff Home, Calendar, Bookings, lifecycle, guarded rescheduling, Recovery and Waitlist | `375e206b` and `c54e6e79` refresh affected workspace queries after a server-confirmed write. Both Home drawers use that shared path. No new write or privileged read. PASS: `bunx vitest run tests/unit/{flow-view,booking-queue,workspace-calendar,bookings-masking,waitlist-projection}.test.ts`, 128/128. PASS: Calendar six-view Chromium after Bookings refresh change. The new cache regression checks operational queries and leaves permissions untouched. Actual lifecycle write/readback across all affected surfaces remains acceptance work. |
+| Customers and self-service | Tenant portal history uses stable 20-row pages and the existing linked-account read. A history failure leaves account controls available and offers independent retry. PASS: linked staging session, failed-read retry and live reload, plus a bounded 21-row transport fixture for forward/back pagination. Native 2× captures at `/tmp/que29-portal-release/results/`. A populated unrelated-account denial was not repeated in this run. |
+| Staff Home, Team, staff availability and Scheduling | The signed-in staff path from Home reached the self-service queue, weekly hours and time off at 1440×900 and 390×844. Staff queue renders appointments in company time, loads older returned rows on demand, discloses the service cap and isolates query failures. PASS: `staff-self-service.spec.ts` with a real displayed fixture appointment and browser timezone different from the company timezone. Native 2× captures at `/tmp/que29-staff-queue/results/`. Availability mutations were not repeated. |
+| Locations and onboarding | PASS: `locations-containment.spec.ts` staging owner create/remove, long content containment at five widths and keyboard access at 375px. Fresh onboarding was not run. |
+| Services, Team, Core operations and customer entitlement | The existing role test now uses the shared sign-in flow and asserts positive surfaces before checking restricted navigation. Earlier run 3/3. Final Home build run owner and staff passed, customer timed out during staging sign-in before reaching the account. The dedicated customer portal run passed on the companion. Navigation checks do not certify service admission, financial readbacks or direct authorization. |
+
+Canonical `bun run test` on dashboard `59ae6f6b`: 3,922 passed, 9 failed, 9 skipped. Same server dependencies on untouched `main@933a9cee`: 3,919 passed, 6 failed, 9 skipped. Five failures overlapped. The dashboard-only failures pin an old Calendar formatter variable name, the pre-UTC-fallback booking formatter, and two historical Home typography/reporting expectations. They remain visible in `/tmp/que29-final-dashboard-canonical.log`. The baseline-only property test failure is in `/tmp/que29-current-main-canonical.log`.
+
+Both isolated `bun run build:staging` builds passed client configuration and Nitro SSR verification. Companion `bunx tsc --noEmit` remains red (178 diagnostics, none attributed to this round's changed paths). Browser artifacts and exact stderr are under `/tmp/que29-*` on the verification server.
+
+### Directed handoff · Codex → Muse and scope owner · PENDING
+
+Provision two exact types in the scope registry for the approved issue #29 split. Keep existing backend prohibitions and the original `dashboard-ui` policy intact. The dashboard guard has 35 changed paths, 22 in scope and 13 denied. The companion guard rejects the unregistered type.
+
+- Dashboard lane `phase01-dashboard-ui`: scope the existing landed dashboard path set and add exactly `src/components/availability-settings.tsx`, `src/components/booking-waitlist.tsx`, `src/components/operator-reschedule.tsx`, `src/lib/booking-queue.ts`, `src/lib/decision-deck.ts`, `src/lib/workspace-calendar.ts`, `tests/e2e/calendar-views.spec.ts`, `tests/e2e/role-dashboards.spec.ts`, `tests/unit/booking-queue.test.ts`, `tests/unit/dashboard-ui-fixes.test.ts`, `tests/unit/decision-deck-day-scope.test.ts`, `tests/unit/flow-view.test.ts` and `tests/unit/workspace-calendar.test.ts`. Regression exceptions should match those paths only.
+- Companion lane `phase01-staff-customer-ui`: allow exactly `src/routes/_authenticated/staff.tsx`, `src/routes/u.$slug.account.tsx`, `src/routes/u.$slug.booking.$token.tsx`, `tests/e2e/customer-portal-hydration.spec.ts`, `tests/e2e/staff-self-service.spec.ts`, `.scope/codex.json` and `docs/handoffs/codex.md`.
+- Acceptance: both selected declarations pass against their true lane base, with unrelated backend, tests, migrations, CI and agent files continuing to fail closed. Register policy through the authorized owner. This request carries no merge or deployment authorization.
+- Confirm secondary-assignee scope for the existing `listMyAssignedBookings` self-service contract. Its current query is primary-staff scoped. Preserve D7 and actor authority if product policy calls for a secondary-assignee queue. There is no frontend fallback to a broader read.
+
+The issue progress comments could not be posted from the available GitHub session. The implementation and evidence are recorded here.
+
+---
+
 ## Phase 01 Core frontend component inventory · issue #29
 
 The review stack starts at `adc4e33b74fb524a5424ddd6680cceab72f498b7`, the fetched successor to the issue's `c5dbaa23` baseline. The subsequent main update at `933a9cee` changes Muse's handoff only. The historical port branch stays at `a9bab8259a160ed1263252c96ec3e5733ebde4b9`. The dashboard lane ends at `5605826f0bf012077720f46f99f28f472ba1ba43`; the companion UI and tests end at `1176f267b95ba4c6a86cb042d5945af48465ef01`. The companion lane stacks on the dashboard lane. No backend changes, migrations or prior screenshots were carried forward.
