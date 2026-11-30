@@ -165,19 +165,32 @@ const GATE_TEST_FILES: Record<string, string[]> = {
     "tests/unit/security-events.test.ts",
   ],
   "failure-matrices": ["tests/unit/failure-matrices.test.ts"],
+  // WS30 (remediation R5): suites built for the three hardening gates
+  // that were blocked for having no covering suite. Each mapping
+  // composes the pre-existing files that already prove part of the
+  // gate with the WS30 suite that fills its named gaps.
+  "authorization-gates": [
+    "tests/unit/authorization-gates.test.ts",
+    "tests/unit/company-access.test.ts",
+    "tests/unit/content-authority.test.ts",
+    "tests/unit/reschedule-offered-slots.test.ts",
+  ],
+  "auth-security": [
+    "tests/unit/auth-security.test.ts",
+    "tests/unit/auth-rate-limit.test.ts",
+    "tests/unit/auth-depth.test.ts",
+  ],
+  "compliance-legal": [
+    "tests/unit/compliance-legal.test.ts",
+    "tests/unit/frozen-content-claims.test.ts",
+  ],
 };
 
 // Section 4, disposition C: required gates with no covering suite.
 // The reason names the blocker; the gate stays required and blocked
 // until a suite exists. Never silently remap these to an unrelated
 // file to force a pass.
-const BLOCKED_GATE_REASONS: Record<string, string> = {
-  "authorization-gates":
-    "No RBAC/authorization suite exists; composed Gate 5 covers invite-ATO hygiene only",
-  "auth-security":
-    "No sessions/reset/lockout suite exists; auth-depth covers TOTP only",
-  "compliance-legal": "No compliance/legal-surface suite exists",
-};
+const BLOCKED_GATE_REASONS: Record<string, string> = {};
 
 const MCP_TEST_FILES = ["apps/mcp-server/src/__tests__/mcp.test.ts"];
 
@@ -1174,7 +1187,7 @@ function main(): void {
     makeResult(
       "e2e-webhook-ssrf",
       "blocked",
-      "No webhook-SSRF spec exists and webhook delivery does not call the outbound-URL validator (calendar-only); delivery functions are contract stubs",
+      "Webhook delivery is not implemented: deliverWebhook is an inert containment stub that makes no network requests and never calls the outbound-URL validator; the validator is unit-verified for the webhook purpose (tests/unit/webhook-ssrf.test.ts) but no end-to-end delivery evidence can exist until delivery is built",
       0,
     ),
   );
