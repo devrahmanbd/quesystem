@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { getRescheduleOfferedSlots, rescheduleBookingForOperator } from "@/lib/bookings.functions";
+import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import { companyLocalDateString, formatCompanyWhen } from "@/lib/decision-deck";
 
 export function OperatorReschedule({
@@ -53,13 +54,7 @@ export function OperatorReschedule({
     },
     onSuccess: async () => {
       toast.success("Booking rescheduled");
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: ["my-bookings"] }),
-        cache.invalidateQueries({ queryKey: ["booking-operations"] }),
-        cache.invalidateQueries({ queryKey: ["business-home"] }),
-        cache.invalidateQueries({ queryKey: ["decision-deck"] }),
-        cache.invalidateQueries({ queryKey: ["today-schedule"] }),
-      ]);
+      await refreshBookingWorkspaces(cache);
       onSaved();
     },
     onError: async (error) => {

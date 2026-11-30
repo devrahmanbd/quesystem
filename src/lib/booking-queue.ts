@@ -12,6 +12,7 @@
  * The caller supplies its company-local date and timezone so the summary
  * uses the same day boundary as the workbench.
  */
+import type { QueryClient } from "@tanstack/react-query";
 import { dayKeyOfIsoInTimezone } from "./workspace-calendar";
 
 export interface BookingQueueRow {
@@ -45,4 +46,24 @@ export function summarizeBookingQueue(
     }
   }
   return { pending, noShow, confirmedToday };
+}
+
+// The same server-confirmed change can affect the owner, staff and calendar reads.
+export async function refreshBookingWorkspaces(client: QueryClient) {
+  const queries = [
+    "my-bookings",
+    "booking-operations",
+    "owner-workspace-pulse",
+    "staff-workspace-pulse",
+    "workspace-workline",
+    "business-home",
+    "decision-deck",
+    "today-schedule",
+    "staff-flow-view",
+    "staff-today-schedule",
+    "my-assigned-bookings",
+    "recovery-queue",
+    "operator-waitlist",
+  ];
+  await Promise.all(queries.map(query => client.invalidateQueries({ queryKey: [query] })));
 }
