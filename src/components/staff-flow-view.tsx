@@ -63,6 +63,7 @@ import {
   UserPlus,
 } from "@/components/icons";
 import { LiveWorkline } from "@/components/live-workline";
+import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import { formatCompanyDay } from "@/lib/decision-deck";
 import { DateNav, AppointmentDetailDrawer } from "@/components/decision-deck";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -621,8 +622,9 @@ export function StaffFlowView() {
           setSelectedReleasedGroup(null);
         }}
         onMutated={() => {
-          void refetch();
-          void queryClient.invalidateQueries({ queryKey: [STAFF_SCHEDULE_QUERY_KEY] });
+          setSelectedRow(null);
+          setSelectedReleasedGroup(null);
+          void refreshBookingWorkspaces(queryClient);
         }}
       />
     </section>
