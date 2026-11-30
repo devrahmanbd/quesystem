@@ -4,6 +4,10 @@
  * verbatim, only stripping <style> tag boundaries and @import to keep
  * the document parser stable.
  */
+/** Fallback tenant accent when a company has no accent_color set —
+ *  the same default the public profile page applies. */
+export const DEFAULT_TENANT_ACCENT = "#af3003";
+
 export function BrandStyle({
   scope = "que-brand",
   accent,
