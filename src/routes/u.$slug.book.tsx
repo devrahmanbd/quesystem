@@ -229,6 +229,13 @@ function BookingPage() {
     embedPolicy: { frameAncestors: string; isActive: boolean };
     navItems: PublicNavItem[];
   };
+  // Tenant accent: getBookingConfig selects companies.accent_color, so the
+  // booking flow renders in the tenant's own brand colour — the same source
+  // and null fallback (#af3003) as the public profile page
+  // (u.$slug.index.tsx). The /u/$slug shell also injects this accent via
+  // BrandStyle; the booking flow's own BrandStyle below restates it so the
+  // embed branch (no shell) carries the tenant accent too.
+  const accent = config.company.accent_color || "#af3003";
   const slotsFn = useServerFn(getAvailableSlots);
   const createFn = useServerFn(createPublicBooking);
 
@@ -520,16 +527,15 @@ function BookingPage() {
       // Inline --primary/--ring on the booking flow itself: the nearest
       // ancestor that sets the variable wins for its subtree, so this holds
       // regardless of <style>-tag order with the shell's tenant-accent rule.
-      style={{ "--primary": "#3e63dd", "--ring": "#3e63dd" } as CSSProperties}
+      style={{ "--primary": accent, "--ring": accent } as CSSProperties}
     >
       {/*
-        Book page only: the design-system accent (#3e63dd) replaces the
-        tenant accent here. The shell's BrandStyle sets --primary from the
-        tenant accent on its own div, which beats this route's inherited
-        override — this later rule wins for the booking flow. The profile
-        page keeps the tenant accent (it has no override).
+        The booking flow uses the tenant accent: the shell's BrandStyle
+        sets --primary from the tenant accent on its own div, and this
+        BrandStyle restates the same accent inside the booking content so
+        the flow keeps the tenant brand in every branch.
       */}
-      <BrandStyle accent="#3e63dd" />
+      <BrandStyle accent={accent} />
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
           {t("book.reservation")}
         </p>
@@ -1014,17 +1020,15 @@ function BookingPage() {
       </main>
     );
 
-    // Book page only: the booking flow uses the design-system accent
-    // (#3e63dd) for its primary actions instead of the tenant accent (the
-    // tenant accent still applies on the public profile page, which has no
-    // override). The <BrandStyle> inside the booking content wins over the
-    // shell's tenant-accent rule; this inline value covers the embed
-    // branch, where there is no shell.
+    // The booking flow uses the tenant accent for its primary actions,
+    // matching the public profile page. The <BrandStyle> inside the
+    // booking content restates the shell's tenant-accent rule; this inline
+    // value covers the embed branch, where there is no shell.
     return (
       <div
         ref={rootRef}
         className={isEmbed ? "bg-background" : "min-h-screen bg-background"}
-        style={{ "--primary": "#3e63dd", "--ring": "#3e63dd" } as CSSProperties}
+        style={{ "--primary": accent, "--ring": accent } as CSSProperties}
       >
         {isEmbed && !embedPolicy.isActive ? (
           <main className="container-editorial max-w-xl py-10" aria-labelledby="embed-unavailable-title">
