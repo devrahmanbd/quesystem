@@ -51,10 +51,9 @@ test("a signed-in customer can load and reload the tenant account without hydrat
     if (!params.has("customer_account_id")) return route.continue();
     const offset = Number(params.get("offset") ?? 0);
     requestedOffsets.push(offset);
-    const size = offset === 0 ? 20 : 1;
+    const size = offset === 0 ? 21 : 1;
     return route.fulfill({
       status: 200,
-      headers: { "access-control-expose-headers": "content-range", "content-range": `${offset}-${offset + size - 1}/21` },
       json: Array.from({ length: size }, (_, index) => ({
         id: `fixture-${offset + index + 1}`,
         scheduled_at: "2026-11-29T12:00:00.000Z",
