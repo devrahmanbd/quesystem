@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Building2,
+  LocationPin,
   CalendarDays,
   ChevronDown,
   ClipboardList,
@@ -96,7 +96,7 @@ const stagedLinks: TeamLink[] = [
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
  * pinned by the static audit — editing this list without re-running the
  * audit fails the build. */
-const locationLink: TeamLink = { to: "/dashboard/locations", label: "Locations", icon: Building2, group: "Business" };
+const locationLink: TeamLink = { to: "/dashboard/locations", label: "Locations", icon: LocationPin, group: "Business" };
 const teamLinksOrdered = [...orderNavLinks(teamLinks), locationLink];
 const groups = ["Work", "Business"] as const;
 
