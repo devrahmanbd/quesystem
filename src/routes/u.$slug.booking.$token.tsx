@@ -8,14 +8,18 @@ import {
   cancelByToken,
   rescheduleByToken,
   confirmBookingByToken,
-  getAvailableSlots,
+  getRescheduleSlotsByToken,
 } from "@/lib/booking.functions";
+import { companyLocalDateString } from "@/lib/decision-deck";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/u/$slug/booking/$token")({
   component: ManageBooking,
   head: () => ({
-    meta: [{ title: "Manage your booking" }, { name: "robots", content: "noindex, nofollow, noarchive" }],
+    meta: [
+      { title: "Manage your booking" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
+    ],
   }),
 });
 
@@ -23,7 +27,7 @@ function ManageBooking() {
   const { token } = Route.useParams();
   const router = useRouter();
   const fetchBooking = useServerFn(getBookingByToken);
-  const fetchSlots = useServerFn(getAvailableSlots);
+  const fetchSlots = useServerFn(getRescheduleSlotsByToken);
   const doCancel = useServerFn(cancelByToken);
   const doReschedule = useServerFn(rescheduleByToken);
   const doConfirm = useServerFn(confirmBookingByToken);
@@ -34,7 +38,7 @@ function ManageBooking() {
   });
   const b: any = q.data;
 
-  const [date, setDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState("");
   const [slots, setSlots] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -50,6 +54,8 @@ function ManageBooking() {
     );
   }
 
+  const today = companyLocalDateString(b.company?.timezone ?? null, new Date());
+  const selectedDate = date || today;
   const cancelled = b.status === "cancelled";
   const local = new Intl.DateTimeFormat("en-US", {
     timeZone: b.company?.timezone || "UTC",
@@ -67,18 +73,16 @@ function ManageBooking() {
     : null;
 
   async function loadSlots() {
+    if (selectedDate < today) return;
     setBusy(true);
+    setSlots([]);
+    setMsg(null);
     try {
-      const r = await fetchSlots({
-        data: {
-          companyId: b.company_id,
-          serviceId: b.service_id,
-          staffId: b.staff_id,
-          date,
-          partySize: b.party_size ?? 1,
-        },
-      });
-      setSlots(r as string[]);
+      const r = await fetchSlots({ data: { token, date: selectedDate } });
+      setSlots(r.slots);
+      if (!r.slots.length) setMsg("No offered times for this date.");
+    } catch {
+      setMsg("Could not load offered times. Try again.");
     } finally {
       setBusy(false);
     }
@@ -88,13 +92,20 @@ function ManageBooking() {
     setBusy(true);
     setMsg(null);
     try {
+      const currentStart = Date.parse(b.scheduled_at);
       await doReschedule({ data: { token, scheduledAt: iso } });
-      setMsg("Booking rescheduled.");
+      setMsg(Date.parse(iso) === currentStart ? "Booking time unchanged." : "Booking rescheduled.");
       await router.invalidate();
       await q.refetch();
       setSlots([]);
     } catch (e: any) {
-      setMsg(e?.message ?? "Could not reschedule.");
+      setSlots([]);
+      setMsg(
+        e?.message === "BOOKING_VERSION_CONFLICT"
+          ? "This booking or time changed. Refresh the booking and find times again."
+          : (e?.message ?? "Could not reschedule."),
+      );
+      await q.refetch();
     } finally {
       setBusy(false);
     }
@@ -181,12 +192,16 @@ function ManageBooking() {
           <div className="flex gap-2">
             <input
               type="date"
-              value={date}
-              min={new Date().toISOString().slice(0, 10)}
-              onChange={(e) => setDate(e.target.value)}
+              value={selectedDate}
+              aria-label="New booking date"
+              min={today}
+              onChange={(e) => {
+                setDate(e.target.value);
+                setSlots([]);
+              }}
               className="rounded-md border bg-background px-3 py-2 text-sm"
             />
-            <Button variant="outline" onClick={loadSlots} disabled={busy}>
+            <Button variant="outline" onClick={loadSlots} disabled={busy || selectedDate < today}>
               Find times
             </Button>
           </div>
