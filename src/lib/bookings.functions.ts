@@ -26,12 +26,20 @@ const myCompanyId = resolveCallerCompanyId;
  * other row is masked to null. Owners and super admins see the company
  * scope unmasked. An unresolvable staff identity masks every row
  * (fail closed). Pure, so the rule is unit-testable.
+ *
+ * WS33 — "assigned to that staff member" means the complete assigned
+ * set: the primary staff_id OR any entry in assigned_staff_ids (the
+ * multi-staff assignees). Before WS33 the mask keyed off the primary
+ * alone, so a secondary assignee saw their own appointment's customer
+ * masked. Operational fields (party size, the assigned-staff set
+ * itself) are not customer PII and are never masked.
  */
 export type BookingNameScope = "company" | "own" | "none";
 
 export function maskBookingRowsForViewer<
   T extends {
     staff_id?: string | null;
+    assigned_staff_ids?: string[] | null;
     customer_name?: string | null;
     customer_email?: string | null;
     customer_phone?: string | null;
@@ -43,8 +51,9 @@ export function maskBookingRowsForViewer<
     const own =
       scope === "own" &&
       viewerStaffId != null &&
-      row.staff_id != null &&
-      row.staff_id === viewerStaffId;
+      ((row.staff_id != null && row.staff_id === viewerStaffId) ||
+        (Array.isArray(row.assigned_staff_ids) &&
+          row.assigned_staff_ids.includes(viewerStaffId)));
     if (own) return row;
     return {
       ...row,
@@ -54,6 +63,95 @@ export function maskBookingRowsForViewer<
       question_answers: null,
     };
   });
+}
+
+/**
+ * WS33 — the complete assigned-staff set for a booking row: the primary
+ * staff_id plus every id in assigned_staff_ids, deduplicated, primary
+ * first. Pure, so the projection rule is unit-testable.
+ */
+export function assignedStaffIdsForBooking(row: {
+  staff_id?: string | null;
+  assigned_staff_ids?: string[] | null;
+}): string[] {
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  const push = (id: string | null | undefined) => {
+    if (typeof id === "string" && id.length > 0 && !seen.has(id)) {
+      seen.add(id);
+      ids.push(id);
+    }
+  };
+  push(row.staff_id);
+  if (Array.isArray(row.assigned_staff_ids)) {
+    for (const id of row.assigned_staff_ids) push(id);
+  }
+  return ids;
+}
+
+/** One entry of a booking row's assigned-staff projection (WS33). The
+ * display name is operational data (a staff member's name), never
+ * customer PII; it is null when the staff row no longer resolves. */
+export interface AssignedStaffEntry {
+  id: string;
+  display_name: string | null;
+}
+
+/**
+ * WS33 — attach the complete assigned-staff set (ids + display names)
+ * to each row. Names come from the company-scoped lookup the caller
+ * resolved; the primary's already-embedded staff name is the fallback
+ * so a lookup miss never drops the primary's name.
+ */
+export function attachAssignedStaff<
+  T extends {
+    staff_id?: string | null;
+    assigned_staff_ids?: string[] | null;
+    staff?: { display_name: string | null } | null;
+  },
+>(
+  rows: T[],
+  displayNameById: ReadonlyMap<string, string | null>,
+): (T & { assigned_staff: AssignedStaffEntry[] })[] {
+  return rows.map((row) => ({
+    ...row,
+    assigned_staff: assignedStaffIdsForBooking(row).map((id) => ({
+      id,
+      display_name:
+        displayNameById.get(id) ??
+        (id === row.staff_id ? (row.staff?.display_name ?? null) : null),
+    })),
+  }));
+}
+
+/**
+ * WS33 — resolve display names for every assigned staff id across the
+ * given rows in one company-scoped query (the same staff_members table
+ * the reads already embed for the primary). Tenant isolation: the
+ * lookup is filtered to the caller's company, and the ids themselves
+ * come only from that company's already-filtered booking rows.
+ */
+async function resolveAssignedStaffNames(
+  supabaseAdmin: any,
+  companyId: string,
+  rows: { staff_id?: string | null; assigned_staff_ids?: string[] | null }[],
+): Promise<Map<string, string | null>> {
+  const ids = new Set<string>();
+  for (const row of rows) {
+    for (const id of assignedStaffIdsForBooking(row)) ids.add(id);
+  }
+  const nameById = new Map<string, string | null>();
+  if (ids.size === 0) return nameById;
+  const { data, error } = await supabaseAdmin
+    .from("staff_members")
+    .select("id, display_name")
+    .eq("company_id", companyId)
+    .in("id", [...ids]);
+  if (error) throw error;
+  for (const member of data ?? []) {
+    nameById.set(member.id as string, (member.display_name as string | null) ?? null);
+  }
+  return nameById;
 }
 
 /**
@@ -117,12 +215,21 @@ export const listMyBookings = createServerFn({ method: "GET" })
     // the projected, viewer-masked rows leave this server function.
     const { data: rows, error } = await supabaseAdmin
       .from("bookings")
-      .select("id, staff_id, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
+      .select("id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
       .eq("company_id", companyId)
       .order("scheduled_at", { ascending: false })
       .limit(input.limit);
     if (error) throw error;
-    return maskBookingRowsForViewer(rows ?? [], scope, viewerStaffId);
+    // WS33 — project party_size + the complete assigned-staff set
+    // (primary + assigned_staff_ids, with display names) alongside the
+    // D7 mask, whose "own" test now covers the full assignee set.
+    const safeRows = rows ?? [];
+    const displayNameById = await resolveAssignedStaffNames(supabaseAdmin, companyId, safeRows);
+    return maskBookingRowsForViewer(
+      attachAssignedStaff(safeRows, displayNameById),
+      scope,
+      viewerStaffId,
+    );
   });
 
 /**
@@ -224,6 +331,14 @@ export function deriveRangeTruncation(params: {
 export interface BookingRangeRow {
   id: string;
   staff_id: string | null;
+  /** Every assignee id stored on the booking (WS33); may be empty. */
+  assigned_staff_ids: string[];
+  /** The complete assigned-staff set with display names (WS33):
+   * assigned_staff_ids plus the primary staff_id when not already
+   * present, deduplicated, primary first. */
+  assigned_staff: AssignedStaffEntry[];
+  /** Party size booked for the appointment (WS33). */
+  party_size: number;
   customer_name: string | null;
   customer_email: string | null;
   customer_phone: string | null;
@@ -298,7 +413,7 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
     const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
       supabaseAdmin
         .from("bookings")
-        .select("id, staff_id, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
+        .select("id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
         .eq("company_id", companyId)
         .gte("scheduled_at", bounds.startIso)
         .lt("scheduled_at", bounds.endIso)
@@ -314,6 +429,15 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
     if (error) throw error;
     if (countError) throw countError;
     const returnedRows = Array.isArray(rows) ? rows : [];
+    // WS33 — same projection as listMyBookings: party_size rides the
+    // select above; the complete assigned-staff set is attached here
+    // so the two reads keep returning the same row shape.
+    const displayNameById = await resolveAssignedStaffNames(
+      supabaseAdmin,
+      companyId,
+      returnedRows,
+    );
+    const projectedRows = attachAssignedStaff(returnedRows, displayNameById);
     const exactTotal = typeof total === "number" ? total : returnedRows.length;
     const { truncated, truncatedDays } = deriveRangeTruncation({
       rows: returnedRows as { scheduled_at?: string | null }[],
@@ -326,7 +450,7 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
       from: input.from,
       to: input.to,
       timezone: bounds.timezone,
-      rows: maskBookingRowsForViewer(returnedRows, scope, viewerStaffId),
+      rows: maskBookingRowsForViewer(projectedRows, scope, viewerStaffId),
       total: exactTotal,
       returned: returnedRows.length,
       truncated,
