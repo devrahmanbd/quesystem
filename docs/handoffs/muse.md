@@ -3462,3 +3462,177 @@ Scope: remediation R5 as scoped — build real suites for `authorization-gates`,
 
 **Landing + deploy.** Change commit `e0c0bd699f287587580b3e09ad6b83a03e3421a6` (rebased onto the WS32 record commit `0498fc6b`; content unchanged) on `muse/ws33-listmybookings-projection`, landed by fast-forward to main (tip-check immediately before; WS32 had already landed and deployed, no deploy race). Deployed with WS16 discipline to production (checkout aligned, `.output` backup, `bun install --frozen-lockfile`, `build:node`, restart, healthz 200, bundle grep confirms the extended projection) and to staging with the same code (rebuild, restart, healthz 200). No migration in this round. The WS26 section's item 17 is flipped to CONFIRMED-DONE above, and `docs/handoffs/contract-matrix.md` §1 carries the landed field contract (the pending-extension note and §16 residual #3 are closed).
 
+
+## WS29 — R3: browser e2e gates (e2e-public-pages, e2e-dashboard-personas, e2e-cross-tenant)
+
+**Verdict: the WS22 failures of all three gates were predominantly RUNNER TARGET
+MISATTRIBUTION, not product evidence. Against a genuine QUE preview the suites
+execute end-to-end; every remaining failure is a named frontend/product item
+(below). The runner is hardened so this failure mode can never recur silently.
+Landed 0de8cc7e; production deployed 2026-11-30: build:node at 0de8cc7e in the
+production checkout, .output backup .output.bak-ws29-20261130-082445,
+que.service restarted, healthz ok, /favicon.ico verified 200 live,
+/sitemap.xml 200.**
+
+### Root cause (WS28's hypothesis, confirmed and extended)
+
+- WS22 ran with no `/tmp/ws22*.sh` setting `BASE_URL`;
+  `tests/scripts/run-launch-gate.ts` defaulted the browser-gate target to
+  `http://localhost:8080` and `probeBaseUrl` accepted ANY responder. On this
+  host `127.0.0.1:8080` is a docker-proxy fronting the ShieldGate2 stack's
+  HAProxy (deploy-haproxy-1, /root/shieldgate2/deploy) serving **Adverifi**
+  — identified by a dedicated read-only probe: it 200s every path including
+  `/api/public/healthz` (with an HTML "Page not found" body), sends
+  X-Frame-Options + HSTS but no CSP. WS22's own smoke gate recorded "23/23
+  routes responding OK at http://localhost:8080" — a spurious PASS against
+  the foreign service. The e2e verdicts were measured against that
+  service's pages.
+- The WS22 verdict artifacts live in the ws22 worktree
+  (`tests/.artifacts/launch-gate-verdict.json`, 2026-11-28T16:17Z, commit
+  f2a9121a); the stale 2026-11-18 verdict in the production checkout is a
+  different, older run and was not used.
+
+### Method
+
+Genuine target: worktree preview built with `build:staging`, staging env
+sourced (an env-less preview fails healthz 503 `db:"fail"` by design and
+poisons runs), served on 127.0.0.1:3237, healthz
+`{"status":"ok","db":"ok"}` verified before every suite run. Suites run with
+the runner's exact per-spec commands (`npx playwright test <spec>`,
+`BASE_URL` + staging Supabase env + the host's real Chromium path —
+the config's fallback chromium path does not exist on this host).
+
+### Per-suite results (final tree, genuine target)
+
+**e2e-dashboard-personas (`personas.spec.ts`) — 47 passed / 1 failed**
+(three consecutive runs identical; WS22 showed ~43 failures + 3 not run).
+- FAIL "customer blocked from /dashboard" — PRODUCT QUESTION, not a breach:
+  the customer lands on /dashboard and sees an EMPTY-workspace surface
+  ("Workspace overview loaded | Your booking operation, in one place | Build
+  the workspace that runs your day…"). No tenant data is exposed; the surface
+  is the universal post-auth landing/onboarding. The spec's premise is that
+  customers are denied /dashboard. Owner decision needed: universal landing
+  (adjust the spec's premise) or customer denial (frontend change). Left
+  failing honestly.
+
+**e2e-cross-tenant (`cross-tenant.spec.ts`) — 15 passed / 1 failed.**
+Every failure WS22 named (embed iframe blocked, googlebot render, staging
+healthz) PASSES on a genuine target — target artifacts.
+- FAIL "home page emits canonical + og:title" — (b) FRONTEND DEFECT,
+  reproduced identically on the preview AND live production via DOM probe:
+  `og:title` present, `link[rel=canonical]` ABSENT on the home page.
+
+**e2e-public-pages (`release-smoke.spec.ts`) — 5 passed / 5 failed** after
+the (a)/(c) fixes below (first genuine-target run: 10/10 failed, five
+distinct causes). All five remaining failures are (b) frontend defects:
+1. "public marketing and utility routes…" — `/platform/headless-cms`
+   returns HTTP 404 (the document itself; full 26-route marketing inventory
+   probed: this is the ONLY anomaly).
+2. "owner traverses every dashboard route" and 3. "super-admin traverses
+   every admin route and dashboard route" — `/dashboard/calendar-integrations`
+   returns HTTP 404 (full 44-route dashboard+admin inventory probed as
+   owner and super-admin: this is the ONLY anomaly; all other routes clean,
+   zero console/page errors). Known dead destination.
+4. "anonymous users are redirected from protected surfaces" — the redirect
+   to /auth works; the test fails on an uncaught React error #418
+   (hydration family #418/#419/#422/#520) raised on the /admin → /auth path.
+5. "all seeded brands render isolated styles…" — `/u/<slug>/book` renders
+   `--brand-accent: #3e63dd` (legacy Phase C default) for EVERY tenant,
+   while tenant root routes render the correct accent. Staging DB ground
+   truth: acme-studio `accent_color=#af3003`, beam-co `#1d4ed8` — the spec's
+   expectations are correct; the book page does not apply the company accent.
+
+### Fixes applied
+
+(a) PRODUCT — backend/shipped:
+- `public/favicon.ico` (new): browsers request /favicon.ico on non-HTML
+  documents; the app shipped favicon.svg/png variants but no .ico, so
+  /sitemap.xml and /rss.xml page loads logged a 404 console error that
+  failed the marketing-routes assertion (console-location capture proved
+  the URL). Generated from the shipped favicon-32.png (valid PNG-in-ICO).
+  Verified: /favicon.ico → 200 on the preview and in production post-deploy;
+  the sitemap/rss legs of the marketing test now pass.
+
+(c) RUNNER / TEST INFRASTRUCTURE (no product assertion weakened):
+- `tests/scripts/run-launch-gate.ts` — target-identity hardening (WS28's
+  recommendation, owned here): `probeQueTarget()` requires the QUE healthz
+  JSON shape (`status:"ok"` AND `db:"ok"`); `checkBrowserGate` reports
+  BLOCKED — never FAILED — when `BASE_URL` is unset (the runner no longer
+  guesses localhost:8080) or when the target fails identity, with the probe
+  detail in the verdict. `checkSmokeTest` received the same treatment via
+  `SMOKE_BASE_URL ?? BASE_URL` (disclosed extension: its WS22 PASS was
+  equally spurious — "23/23 at localhost:8080" against the foreign service).
+- `tests/e2e/release-smoke.spec.ts`:
+  - Warm-up now uses the shared chooser-aware `signIn` fixture
+    (`tests/e2e/fixtures/auth.ts`, TM-1) — the spec's local helper predated
+    the /auth chooser ("Create your account"/"Sign in"; the form is not on
+    initial load) and timed out, cascading ENOENT storage-state failures
+    into every traversal and role test. Zero assertion changes.
+  - Super-admin persona corrected to the real seeded super_admin
+    (`SUPER_EMAIL` = admin@test.local from fixtures/tenants; the spec used
+    super@test.lovable.dev, which can never hold super_admin — trigger
+    whitelist). Both traversal and boundary tests now exercise a genuine
+    super-admin (verified: full admin inventory clean as this persona).
+  - Role-boundary allowed landings learn `/root`: denied users are bounced
+    to the product's deliberate access-denied page (HTTP 200, "403 — You
+    don't have access … admin.manage permission"), verified for owner and
+    customer. The not-on-/admin assertion is unchanged.
+  - Sitemap test: utility-XML locs (the sitemap itself, the RSS feed) are
+    asserted for reachability; the `<title>` (HTML metadata) requirement
+    applies to page routes. Reason, recorded deliberately: the product's
+    SEO contract (`src/lib/public-seo.ts`) PINS /sitemap.xml in the
+    public-route registry and `validateSitemap` enforces its presence —
+    the sitemap route returns 500 (`sitemap-validation-failed:
+    missing:/sitemap.xml`) rather than ship a sitemap without it. An
+    initial WS29 edit removing the self-entry was REVERTED for this
+    reason; if the registry contract itself should change, that is a
+    product decision for the owner/Codex, not an e2e fix. (/rss.xml
+    remains in the sitemap under the same contract — same-family
+    observation.)
+
+### Visual gates (R4) — target conclusion
+
+The five visual-* gates share the identical runner path
+(`checkBrowserGate` → the same defaulting/probe code) and WS22 set no
+`BASE_URL` for them either. **Their WS22 overflow failures were measured
+against the foreign Adverifi service and are equally suspect — they are
+not product evidence.** Genuine-target visual verdicts are produced by
+the post-landing full-runner re-run (addendum below).
+
+### Boundary findings for Codex (frontend — not edited, per boundary)
+
+1. `/dashboard/calendar-integrations` → 404 (dead route; blocks two
+   release-smoke traversal tests). Repro: sign in as owner or super-admin,
+   visit the route; expected: a page or the route removed from the
+   dashboard surface.
+2. `/platform/headless-cms` → 404 (dead route; blocks the release-smoke
+   marketing test). Repro: anonymous visit.
+3. Missing `link[rel=canonical]` on the home page (blocks the
+   cross-tenant canonical test; og:title present). Repro: view-source on
+   / (preview or production — both affected).
+4. Uncaught React error #418 on the anonymous /admin → /auth path
+   (blocks the release-smoke anon test; the redirect itself works).
+5. `/u/<slug>/book` ignores the company accent (renders #3e63dd for all
+   tenants; blocks the release-smoke brands test). DB ground truth above.
+6. Customer /dashboard landing (personas test): universal empty-workspace
+   landing vs the spec's denial premise — owner product decision, then
+   either a frontend denial or a spec-premise update.
+
+### Battery
+
+Branch (pre-merge): canonical suite 3876/0/9; tsc baseline gate 176=176,
+added=0 removed=0; build:node exit 0; runner transpiles.
+Scope guard: exit 0 — 3 changed paths, 3 in scope, 0 violations.
+Post-merge suite on the landed tree: 3925 passed / 0 failed / 9 skipped
+(clean re-run, SUITE-EXIT=0; one earlier post-merge run showed 5 transient
+failures while five sibling rounds ran suites concurrently on the host —
+attributed to load, not the merge: the identical tree re-ran green and
+matches WS33's count on the same content).
+
+### Final gate verdicts
+
+From the per-spec runs on the final tree (genuine target):
+e2e-public-pages FAIL (5 named (b) items, zero (a)/(c) residue),
+e2e-dashboard-personas FAIL (1 product-question test),
+e2e-cross-tenant FAIL (1 (b) item). Full 37-gate runner re-run on the
+landed tree: see addendum.
