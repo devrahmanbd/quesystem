@@ -55,16 +55,18 @@ function CustomerPortal({ slug }: { slug: string }) {
     retry: false,
     queryFn: async () => {
       const start = historyPage * HISTORY_PAGE_SIZE;
-      const { data, count, error } = await supabase
+      const { data, error } = await supabase
         .from("bookings")
-        .select("id, scheduled_at, status, services(name)", { count: "exact" })
+        .select("id, scheduled_at, status, services(name)")
         .eq("company_id", company.id)
         .eq("customer_account_id", accountId!)
         .order("scheduled_at", { ascending: false })
         .order("id", { ascending: false })
-        .range(start, start + HISTORY_PAGE_SIZE - 1);
+        .range(start, start + HISTORY_PAGE_SIZE);
       if (error) throw error;
-      return { bookings: data ?? [], total: count ?? 0 };
+      const rows = data ?? [];
+      // A look-ahead row indicates whether another page exists. It is not rendered.
+      return { bookings: rows.slice(0, HISTORY_PAGE_SIZE), hasNextPage: rows.length > HISTORY_PAGE_SIZE };
     },
   });
   const bookings = history.data?.bookings ?? [];
@@ -321,7 +323,7 @@ function CustomerPortal({ slug }: { slug: string }) {
             ))}
           </ul>
         )}
-        {linked && (historyPage > 0 || (history.data?.total ?? 0) > HISTORY_PAGE_SIZE) && (
+        {linked && (historyPage > 0 || history.data?.hasNextPage) && (
           <nav aria-label="Booking history pages" className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
             <button type="button" className="text-primary disabled:text-muted-foreground"
               disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>
@@ -329,7 +331,7 @@ function CustomerPortal({ slug }: { slug: string }) {
             </button>
             <span>Page {historyPage + 1}</span>
             <button type="button" className="text-primary disabled:text-muted-foreground"
-              disabled={(historyPage + 1) * HISTORY_PAGE_SIZE >= (history.data?.total ?? 0)}
+              disabled={!history.data?.hasNextPage}
               onClick={() => setHistoryPage(page => page + 1)}>
               Next bookings
             </button>
