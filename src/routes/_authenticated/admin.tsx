@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 /**
@@ -6,14 +6,25 @@ import { useEffect } from "react";
  * where they are rendered by the isolated RootShell instead of the subscriber
  * dashboard shell.
  *
- * The move to /root happens in an effect, not a beforeLoad redirect: on an
- * initial document load a beforeLoad redirect resolves before hydration
- * commits and changes the matched route mid-hydration (React #418 — the
- * same failure the _authenticated guard's deferred /auth redirect fixes).
- * Rendering the same empty shell the server rendered, then navigating
- * after mount, keeps hard loads, refreshes and client navigations clean.
+ * Authenticated users are moved by a beforeLoad redirect (the behavior the
+ * release-smoke role-boundary test pins): it resolves during route load,
+ * before the workspace shell's in-place permission gate can render its 403
+ * at /admin, and on a hard load the server answers with a document redirect
+ * to /root, so no route switch happens mid-hydration.
+ *
+ * The anonymous case never reaches this redirect: the _authenticated
+ * parent's beforeLoad throws to /auth on the server, and on the client the
+ * parent context carries user: null, so this hook returns and the layout's
+ * deferred AuthRedirect handles the sign-in move (the React #418 fix in
+ * route.tsx). The component below is the fallback shell for that deferred
+ * path only.
  */
 export const Route = createFileRoute("/_authenticated/admin")({
+  beforeLoad: ({ context }) => {
+    if (context.user) {
+      throw redirect({ to: "/root" });
+    }
+  },
   component: AdminRedirect,
 });
 
