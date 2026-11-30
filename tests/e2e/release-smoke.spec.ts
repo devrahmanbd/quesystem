@@ -23,7 +23,10 @@ const DASHBOARD_ROUTES = [
   "/dashboard/bookings",
   "/dashboard/branding",
   "/dashboard/calendar",
-  "/dashboard/calendar-integrations",
+  // No "/dashboard/calendar-integrations" entry: no such route exists and
+  // calendar integrations are not a Core capability. The similarly named
+  // -dashboard.calendar-integrations.tsx is a lazy panel inside the calendar
+  // page, not a route.
   "/dashboard/cms",
   "/dashboard/coupons",
   "/dashboard/domain",
@@ -199,7 +202,10 @@ test.describe("QUE release-gate E2E smoke", () => {
         "/solutions/studios-salons",
         "/platform/analytics",
         "/platform/booking-engine",
-        "/platform/headless-cms",
+        // "/platform/headless-cms" deliberately absent: the page is not
+        // rendered on any public route under the claims freeze recorded in
+        // docs/marketing-content/platform-headless-cms.md, and no
+        // product-side route or link to it exists.
         "/platform/integrations",
         "/platform/payments",
       ]);
