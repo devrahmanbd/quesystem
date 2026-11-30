@@ -166,10 +166,10 @@ src/routes/_authenticated/admin.webhooks.tsx(67,42): error TS2554
 src/routes/_authenticated/admin.webhooks.tsx(80,45): error TS2554
 src/routes/_authenticated/admin.webhooks.tsx(93,37): error TS2554
 src/routes/help.tsx(70,22): error TS2322
-src/routes/index.tsx(108,10): error TS2741
-src/routes/index.tsx(62,35): error TS2345
-src/routes/index.tsx(63,30): error TS2345
-src/routes/index.tsx(64,26): error TS2345
+src/routes/index.tsx(117,10): error TS2741
+src/routes/index.tsx(68,35): error TS2345
+src/routes/index.tsx(69,30): error TS2345
+src/routes/index.tsx(70,26): error TS2345
 src/routes/landing.tsx(20,3): error TS2322
 src/routes/landing.tsx(21,3): error TS2322
 src/routes/landing.tsx(22,21): error TS2604
