@@ -24,6 +24,12 @@ import {
 } from "lucide-react";
 import marketingCss from "../styles/marketing-v3.css?url";
 
+// Home canonical origin, mirroring STATUS_ORIGIN in src/routes/status.tsx
+// and DOCS_ORIGIN in src/routes/docs.index.tsx: a constant so the canonical
+// link is identical in SSR and after client-side head re-runs (where
+// resolveCanonicalBase() has no env/request and cannot resolve).
+const HOME_ORIGIN = "https://que.qubickle.com";
+
 // Phase C follow-up (perf): the tenant branch (CMS block renderer +
 // markdown, ~353 kB) is lazy so it never enters the platform home's
 // static import graph — it loads only when the request host is actually
@@ -76,6 +82,9 @@ export const Route = createFileRoute("/")({
           "Stop no-shows. Fill every treatment room. The unified floor management and booking platform for studios, salons, and clinics.",
       }),
       links: [
+        // Canonical for "/": the canonical base for the home page, built
+        // exactly as status.tsx builds its canonical (${ORIGIN}/path).
+        { rel: "canonical", href: `${HOME_ORIGIN}/` },
         {
           rel: "stylesheet",
           href: marketingCss,
