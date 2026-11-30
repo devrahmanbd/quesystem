@@ -1,5 +1,38 @@
 # Codex dashboard handoff
 
+## Phase 01 scope, unit and TypeScript follow-up
+
+Main remained `933a9cee09a342232c94de1c1b43c5614c08fc63`. Dashboard `27159a19510dd55c78188971570211da127ce023` is based on that commit. The companion merge `173fd225` declares the exact refreshed dashboard tip as its base. Its QA code tip is `460dc13ec6eadf6163a7fd16cbdbcc2b4979f0bf`. Both syncs use normal merge commits. The old integration branch was preserved. No PR, main merge or deployment.
+
+### Codex → Muse · PENDING registry landing
+
+Prepared `/tmp/que29-scope-proposal/muse-phase01-scope.patch` on the verification server. It contains only `scripts/scope-guard/scope.config.json` and its paired `tests/unit/scope-guard.test.ts`. The registration lists the actual 35 dashboard and 7 companion paths literally. The legacy lane remains unchanged. Dedicated lanes preserve the existing specific deny rules, omit the blanket test deny so the exact paired tests can match, and continue to default-deny unrelated tests and other paths. Negative controls cover cross-lane files, unrelated UI and tests, backend/server files, API, migrations, secrets, deploy configuration and another agent's files.
+
+- **Preview PASS:** in detached copies with the proposed patch applied, `SCOPE_DECLARATION=.scope/codex.json bun run check:scope` accepted 35/35 and 7/7 with zero review/violations. `bunx vitest run tests/unit/scope-guard.test.ts` passed 42/42. Logs are in `/tmp/que29-scope-proposal/preview-{dashboard,companion}.log`.
+- **Published policy BLOCKED:** the same commands on unmodified worktrees fail closed with unknown type. Muse owns registry policy. Requested action is to land the exact patch via the policy lane and publish its commit for Codex to synchronize. Dashboard declaration commit `27159a19` and the companion declaration merge `173fd225` contain the intended settings. Acceptance requires rerunning both guards after policy synchronization, using the authorized registry commit as part of the dashboard base and the refreshed dashboard base for the companion.
+
+### Unit and browser evidence
+
+Server runs used Bun 1.4.3, Node 22.23.3, the same lockfile, and the same installed dependencies. `bun run test` was executed serially on three clean checkouts after the parallel runs showed load-dependent property-test timeouts.
+
+| Serial canonical run | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Main `933a9cee` | 3,920 | 5 | 9 |
+| Dashboard `27159a19` | 3,924 | 8 | 9 |
+| Companion `460dc13e` | 3,924 | 8 | 9 |
+
+- `eaffd108`: `src/components/owner-performance.tsx` and `tests/unit/dashboard-ui-fixes.test.ts` distinguish unavailable status totals from a real zero. The owner Home reporting-state test and new markup regression now pass.
+- `460dc13e`: `src/routes/u.$slug.account.tsx` and `tests/e2e/customer-portal-hydration.spec.ts` use one look-ahead row for pagination with the original display-only projection. The candidate-only customer privacy assertion now passes along with all 26 tests in `bunx vitest run tests/unit/bookings-privacy-boundary.test.ts`. The rebuilt staging app passed the Chromium retry, pagination and reload journey.
+- Three remaining candidate-only assertions are obsolete pins. Calendar reads the range response timezone before falling back to the company timezone, retains the 13px service label, and passed all six views in staging Chromium and the 24-hour formatter tests. Bookings' formatter was executed in Honolulu: the fallback rendered `Nov 20, 23:07` in UTC and the same instant rendered `Nov 21, 05:07` in Dhaka. The pin still expects viewer-local fallback. Owner Home computed 30px/700 H1 and 18px H2 in the 1440px browser per the workspace contract. Its historical pin expects 46px and 23px. These test paths are outside the approved candidate allowlists and their assertions remain visible.
+- Five failures are shared by full identity in the final serial runs: Builder Keyboard Accessibility's pointer-free traversal, dashboard UI fixes' public booking accent, and icon adapter's known-glyph, animated check and QueIconTrigger SSR cases. The earlier baseline-only localDate property failure and additional parallel property test timeouts did not recur serially. See `/tmp/que29-serial-unit-{main,dashboard,companion}.log` and `/tmp/que29-unit-comparison.log` for complete identities and errors.
+- `ae491481`: `src/components/team-shell.tsx` and `src/components/workspace-sidebar-v2.tsx` use the existing dialog ID as the focus target. `bunx vitest run tests/unit/interaction-contract.test.ts` passed 50/50. A real owner session at 390px verified keyboard opening, focus containment and Escape restoring focus. The four dev-only sidebar fixture tests could not establish their fixture in the staging build. Both staging builds passed.
+
+### TypeScript
+
+`bunx tsc --noEmit` exited 2 on all three clean checkouts. Main had 178 diagnostics. Dashboard and companion each had 177 shared diagnostics and zero introduced. The fixed diagnostic is the `TS2322` dialog ref mismatch in `workspace-sidebar-v2.tsx`. Comparison preserves path, code, message and multiline type context, normalizes checkout paths and accounts for the approved icon union expanding at two already-failing callers with the same rejected value and type error. See complete `/tmp/que29-scope-final-tsc-{main,dashboard,companion}.log` and the comparison at `/tmp/que29-types-comparison.log`.
+
+---
+
 ## Issue #29 implementation follow-up
 
 Current main reference `933a9cee09a342232c94de1c1b43c5614c08fc63`. Existing branches advanced by normal pushes. Dashboard runtime is `c54e6e79d55125f27146fccda83f03375c02ef85` with paired regression updated at `59ae6f6ba478b2f753bb8f5314b44cc13eaa352b`. Staff/customer runtime is `8c4921ede67e27802db05af4637e0448eab5ab09`, which includes customer history commit `5c506466725f2e159ee6f324c212d63fdd4472f9`. The companion declaration still uses its actual parent cut `5605826f`. The old integration branch stayed at `a9bab825`. No backend, migration or release changes.
