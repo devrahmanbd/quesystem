@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bindCustomerAccount, unbindCustomerAccount } from "@/lib/customer.functions";
 import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { useEffect, useState } from "react";
@@ -25,26 +25,49 @@ function TenantAccountRoute() {
   return <CustomerPortal key={slug} slug={slug} />;
 }
 
+const HISTORY_PAGE_SIZE = 20;
+
 function CustomerPortal({ slug }: { slug: string }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
   const bind = useServerFn(bindCustomerAccount);
   const unbind = useServerFn(unbindCustomerAccount);
   const [accountLoading, setAccountLoading] = useState(true);
-  const [linked, setLinked] = useState(false);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const linked = accountId !== null;
   const [bindingPending, setBindingPending] = useState(false);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [accountError, setAccountError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [user, setUser] = useState<any>(null);
   const [company, setCompany] = useState<any>(null);
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [historyPage, setHistoryPage] = useState(0);
   const [profile, setProfile] = useState({ display_name: "", phone: "" });
   const [factors, setFactors] = useState<any[]>([]);
   const [enrolling, setEnrolling] = useState<{ id: string; qr: string; secret: string } | null>(
     null,
   );
   const [code, setCode] = useState("");
+
+  const history = useQuery({
+    queryKey: ["tenant-customer-history", company?.id, accountId, historyPage],
+    enabled: Boolean(company && accountId && !accountLoading),
+    retry: false,
+    queryFn: async () => {
+      const start = historyPage * HISTORY_PAGE_SIZE;
+      const { data, count, error } = await supabase
+        .from("bookings")
+        .select("id, scheduled_at, status, services(name)", { count: "exact" })
+        .eq("company_id", company.id)
+        .eq("customer_account_id", accountId!)
+        .order("scheduled_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(start, start + HISTORY_PAGE_SIZE - 1);
+      if (error) throw error;
+      return { bookings: data ?? [], total: count ?? 0 };
+    },
+  });
+  const bookings = history.data?.bookings ?? [];
 
   useEffect(() => {
     (async () => {
@@ -72,29 +95,14 @@ function CustomerPortal({ slug }: { slug: string }) {
         .eq("company_id", c.id)
         .maybeSingle();
       if (accountReadError) {
-        setLinked(false);
-        setBookings([]);
+        setAccountId(null);
         setAccountError("Your booking account could not be read.");
         setAccountLoading(false);
         return;
       }
-      setLinked(Boolean(acct?.id));
+      setAccountId(acct?.id ?? null);
       if (acct) setProfile({ display_name: acct.display_name ?? "", phone: acct.phone ?? "" });
       else setProfile({ display_name: "", phone: "" });
-      if (acct?.id) {
-        const { data: bks, error: bookingsError } = await supabase
-          .from("bookings")
-          .select("id, scheduled_at, status, services(name)")
-          .eq("company_id", c.id)
-          .eq("customer_account_id", acct.id)
-          .order("scheduled_at", { ascending: false })
-          .limit(20);
-        setBookings(bks ?? []);
-        if (bookingsError) setAccountError("Linked appointments could not be loaded.");
-      } else {
-        setBookings([]);
-      }
-
       setAccountLoading(false);
       const { data: fac } = await supabase.auth.mfa.listFactors();
       setFactors(fac?.totp ?? []);
@@ -110,12 +118,13 @@ function CustomerPortal({ slug }: { slug: string }) {
         if (!result.bound) throw new Error("This account cannot be linked to this business.");
       } else {
         await unbind({ data: { slug } });
-        setBookings([]);
+        setAccountId(null);
       }
-      setLinked(nextLinked);
+      setHistoryPage(0);
       setConfirmUnlink(false);
       setAccountLoading(true);
       setRefresh(current => current + 1);
+      cache.removeQueries({ queryKey: ["tenant-customer-history", company?.id] });
       await Promise.all([
         cache.invalidateQueries({ queryKey: ["account-bookings"] }),
         cache.invalidateQueries({ queryKey: ["customer-appointment-context"] }),
@@ -287,8 +296,15 @@ function CustomerPortal({ slug }: { slug: string }) {
             Book again →
           </Link>
         </div>
-        {accountError ? (
-          <p className="text-sm text-muted-foreground">Booking history is unavailable.</p>
+        {linked && history.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">Loading booking history…</p>
+        ) : linked && history.isError ? (
+          <div role="alert" className="space-y-2 text-sm">
+            <p>Booking history is unavailable.</p>
+            <button type="button" className="text-primary underline" onClick={() => history.refetch()}>
+              Retry booking history
+            </button>
+          </div>
         ) : bookings.length === 0 ? (
           <p className="text-sm text-muted-foreground">{linked ? "No linked bookings yet." : "Link your booking account to see your appointments here."}</p>
         ) : (
@@ -304,6 +320,20 @@ function CustomerPortal({ slug }: { slug: string }) {
               </li>
             ))}
           </ul>
+        )}
+        {linked && (historyPage > 0 || (history.data?.total ?? 0) > HISTORY_PAGE_SIZE) && (
+          <nav aria-label="Booking history pages" className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
+            <button type="button" className="text-primary disabled:text-muted-foreground"
+              disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>
+              Previous bookings
+            </button>
+            <span>Page {historyPage + 1}</span>
+            <button type="button" className="text-primary disabled:text-muted-foreground"
+              disabled={(historyPage + 1) * HISTORY_PAGE_SIZE >= (history.data?.total ?? 0)}
+              onClick={() => setHistoryPage(page => page + 1)}>
+              Next bookings
+            </button>
+          </nav>
         )}
       </section>
     </div>
