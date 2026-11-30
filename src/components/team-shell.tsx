@@ -168,7 +168,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const workspaceRootRef = useRef<HTMLDivElement>(null);
   const { motion } = useWorkspaceMotion(workspaceRootRef);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
-  const mobileDialogRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
   const { data: hasCustomerContext = false } = useQuery({
@@ -264,12 +263,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const dialog = mobileDialogRef.current;
     const selector =
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []);
-    const first = focusable()[0];
-    const focusFrame = requestAnimationFrame(() => first?.focus({ preventScroll: true }));
+    const focusable = () => {
+      const dialog = document.getElementById("workspace-sidebar-v2-mobile");
+      return Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []);
+    };
+    const focusFrame = requestAnimationFrame(() => focusable()[0]?.focus({ preventScroll: true }));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const items = focusable();
@@ -362,7 +362,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
               collapsed={sidebarCollapsed}
               onToggleCollapse={toggleSidebar}
               companyIdentityLabel={companyIdentityLabel}
-              dialogRef={mobileDialogRef}
               groups={groups}
               isManager={isManager}
               links={visibleLinks}
