@@ -1313,6 +1313,7 @@ function Bookings() {
           ) : undefined}
         row={drawerRow}
         canCancel={canCancelDrawerBooking}
+        canTransition={hasPermission("bookings.edit")}
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={isLocalVisualFixture}
         companyTimezone={companyTimezone}
