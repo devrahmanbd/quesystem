@@ -3644,3 +3644,44 @@ landed tree: see addendum.
 **Part 2 — committed DB dumps removed from HEAD (WS27 R1 triage item 3; owner directive 2026-11-30).** Commit `82181a14` removes the only two database dumps under `backups/` — `backups/supabase-default-20260825-164111.sql` (4,800,175 B; ShieldGate/default-stack dump) and `backups/que-qubickle-supabase-20260825-164104.sql` (1,677,351 B; QUE dump); no other *.sql dumps exist under `backups/`. Reference check before removal: `git grep` over all tracked files outside `backups/` found **no reference to either dump path and no live script dependency** (the only `backups/` hits are server-side paths — `/var/lib/que/backups`, `/var/backups/que` — in DR-rehearsal evidence JSONs and backup scripts, unrelated to these repo files). Gitleaks working-tree scan (`gitleaks dir`, the gate's scanner): before — 134 findings total, `generic-api-key` in `backups/` = **47** (46 + 1, exactly WS27's class A4), `generic-api-key` tree total 108; after — **87 total, 0 under `backups/`, `generic-api-key` 61**; the delta is exactly the 47 A4 findings. **History is NOT rewritten:** the dumps remain in git history (introduced in commit `49a8829e`); removal from HEAD stops them shipping in fresh checkouts only — the durable remedies for the values themselves stay the provider-side items in WS27's remediation list. Battery: scope guard over the round diff (base `1bf7bdff` at cut; `0de8cc7e` after the en-route merge) — result in the landing addendum below. No code changed: the canonical suite is unaffected (no source or test files touched; suite not re-run), and the tsc gate is not applicable to a .sql/docs-only change and was not run.
 
 **Landing addendum (WS34).** Scope guard over the round range `1bf7bdff..f9b95577`: 4 changed paths, 4 in scope, 0 human review, 0 violations (exit 0; declaration = this round's mixed declaration in `.scope/muse.json`, ownerNote printed with the verdict). Round commits: `82181a14` (dump removal), `38503226` (decision record + WS34 section), `f9b95577` (round scope declaration), `e596f9e0` (this addendum's first form). Before the push, WS29's landing took main to `0de8cc7e`; it was merged in en route (clean merge — WS29 touched no file in this round's set), the declaration base was updated to `0de8cc7e` (commit `2c68c1f8`), and the guard re-run over `0de8cc7e..2c68c1f8` again returned 4 changed paths, 4 in scope, 0 violations (exit 0). This correction is the round's final commit; main's tip after the fast-forward push is this commit. Production checkout aligned to the landed tip, healthz 200; no deploy (no shipped code changed).
+
+### WS29 addendum — full 37-gate runner re-run on the landed tree (2026-11-30)
+
+Three full passes of `bun run tests/scripts/run-launch-gate.ts` from the
+landed tree (run tree 501c6e37; shipped code byte-identical to main
+318eb67b — `git diff 501c6e37 318eb67b -- src public tests scripts
+package.json` is empty), preview = build:staging + staging env on
+127.0.0.1:3237, healthz ok.
+
+**Pass 1 — genuine target (`BASE_URL=http://127.0.0.1:3237`):
+27 passed / 9 failed / 1 blocked** (WS22 was 17/11/9).
+- security-headers: **PASS** (WS22 FAIL was target misattribution).
+- smoke-test: **PASS** — "23/23 routes responding OK at
+  http://127.0.0.1:3237" (the genuine app this time).
+- e2e-public-pages: FAIL — runner detail names the owner-traversal test
+  (the /dashboard/calendar-integrations 404, boundary item 1 above).
+- e2e-dashboard-personas: FAIL — the customer-blocked test only
+  (product question, boundary item 6).
+- e2e-cross-tenant: FAIL — the canonical test only (boundary item 3).
+- **Visual gates, first genuine-target verdicts: visual-768 PASS,
+  visual-1024 PASS, visual-1440 PASS; visual-390 FAIL, visual-430 FAIL**
+  (production-launch-qa overflow/shell assertions at mobile widths —
+  genuine R4 residue for Codex, replacing WS22's five foreign-target
+  failures, which are void).
+- Remaining FAILs are other rounds' items, unchanged in kind:
+  secrets-hygiene + no-secret-scan-findings (116 findings — R1 residuals,
+  owner decisions), dr-wal-gap (R6, owner decision), security-page-claims
+  (14/20 — Codex copy). e2e-webhook-ssrf BLOCKED by design (inert stub).
+  All WS30 hardening gates (authorization-gates, auth-security,
+  compliance-legal) PASS inside the full run; typescript-clean PASS.
+
+**Pass 2 — `BASE_URL` unset:** all 10 live gates (security-headers,
+e2e×3, visual×5, smoke-test) report **BLOCKED** — "No explicit target:
+BASE_URL (or SMOKE_BASE_URL) is not set. Live gates require an explicit
+QUE app target and never guess one — a guessed default previously graded
+a foreign service on this host (WS22/WS29)." None report FAILED.
+
+**Pass 3 — `BASE_URL=http://localhost:8080` (the WS22 target):** all 10
+live gates report **BLOCKED** — "Target is not a healthy QUE app:
+healthz at http://localhost:8080 did not return JSON…". The WS22 failure
+mode is closed: a foreign target can no longer be graded as QUE.
