@@ -1,8 +1,8 @@
 // @ts-nocheck
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
 import {
   getBookingByToken,
   cancelByToken,
@@ -11,6 +11,7 @@ import {
   getRescheduleSlotsByToken,
 } from "@/lib/booking.functions";
 import { companyLocalDateString } from "@/lib/decision-deck";
+import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/u/$slug/booking/$token")({
@@ -24,8 +25,16 @@ export const Route = createFileRoute("/u/$slug/booking/$token")({
 });
 
 function ManageBooking() {
-  const { token } = Route.useParams();
-  const router = useRouter();
+  const { slug, token } = Route.useParams();
+  return <BookingManager key={`${slug}/${token}`} slug={slug} token={token} />;
+}
+
+const BOOKING_TOKEN = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+function BookingManager({ slug, token }: { slug: string; token: string }) {
+  const cache = useQueryClient();
+  const validToken = BOOKING_TOKEN.test(token);
+  const locked = useRef(false);
   const fetchBooking = useServerFn(getBookingByToken);
   const fetchSlots = useServerFn(getRescheduleSlotsByToken);
   const doCancel = useServerFn(cancelByToken);
@@ -33,7 +42,9 @@ function ManageBooking() {
   const doConfirm = useServerFn(confirmBookingByToken);
 
   const q = useQuery({
-    queryKey: ["booking", token],
+    queryKey: ["booking", slug, token],
+    enabled: validToken,
+    retry: false,
     queryFn: () => fetchBooking({ data: { token } }),
   });
   const b: any = q.data;
@@ -45,7 +56,18 @@ function ManageBooking() {
 
   if (q.isLoading)
     return <div className="mx-auto max-w-xl p-12 text-sm text-muted-foreground">Loading…</div>;
-  if (!b) {
+  if (q.isError) {
+    return (
+      <div className="mx-auto max-w-xl space-y-3 p-12">
+        <h1 className="text-2xl font-medium">Booking unavailable</h1>
+        <p role="alert" className="text-sm">Your booking could not be loaded. Try again.</p>
+        <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
+          Retry booking
+        </Button>
+      </div>
+    );
+  }
+  if (!b || b.company?.slug !== slug) {
     return (
       <div className="mx-auto max-w-xl p-12">
         <h1 className="text-2xl font-medium">Booking not found</h1>
@@ -57,6 +79,7 @@ function ManageBooking() {
   const today = companyLocalDateString(b.company?.timezone ?? null, new Date());
   const selectedDate = date || today;
   const cancelled = b.status === "cancelled";
+  const active = b.status === "pending" || b.status === "confirmed";
   const local = new Intl.DateTimeFormat("en-US", {
     timeZone: b.company?.timezone || "UTC",
     dateStyle: "full",
@@ -72,72 +95,78 @@ function ManageBooking() {
       }).format(new Date(b.confirm_deadline))
     : null;
 
+  async function run(action: () => Promise<void>) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setMsg(null);
+    try {
+      await action();
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
   async function loadSlots() {
-    if (selectedDate < today) return;
-    setBusy(true);
-    setSlots([]);
-    setMsg(null);
-    try {
-      const r = await fetchSlots({ data: { token, date: selectedDate } });
-      setSlots(r.slots);
-      if (!r.slots.length) setMsg("No offered times for this date.");
-    } catch {
-      setMsg("Could not load offered times. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function pick(iso: string) {
-    setBusy(true);
-    setMsg(null);
-    try {
-      const currentStart = Date.parse(b.scheduled_at);
-      await doReschedule({ data: { token, scheduledAt: iso } });
-      setMsg(Date.parse(iso) === currentStart ? "Booking time unchanged." : "Booking rescheduled.");
-      await router.invalidate();
-      await q.refetch();
+    if (!active || selectedDate < today) return;
+    await run(async () => {
       setSlots([]);
-    } catch (e: any) {
+      try {
+        const result = await fetchSlots({ data: { token, date: selectedDate } });
+        setSlots(result.slots);
+        if (!result.slots.length) setMsg("No offered times for this date.");
+      } catch {
+        setMsg("Could not load offered times. Try again.");
+      }
+    });
+  }
+
+  async function changeBooking(write: () => Promise<unknown>, matches: (row: typeof b) => boolean, success: string) {
+    if (!active) return;
+    await run(async () => {
       setSlots([]);
-      setMsg(
-        e?.message === "BOOKING_VERSION_CONFLICT"
-          ? "This booking or time changed. Refresh the booking and find times again."
-          : (e?.message ?? "Could not reschedule."),
-      );
-      await q.refetch();
-    } finally {
-      setBusy(false);
-    }
+      try {
+        await write();
+      } catch (error) {
+        setMsg(error instanceof Error && error.message === "BOOKING_VERSION_CONFLICT"
+          ? "This booking changed. Review its current details and try again."
+          : "The booking change could not be completed. Review your booking before trying again.");
+        await q.refetch();
+        return;
+      }
+      const updated = await q.refetch();
+      await Promise.all([
+        refreshBookingWorkspaces(cache),
+        cache.invalidateQueries({ queryKey: ["account-bookings"] }),
+        cache.invalidateQueries({ queryKey: ["tenant-customer-history"] }),
+      ]);
+      if (!updated.isError && updated.data?.company?.slug === slug && matches(updated.data)) {
+        setMsg(success);
+      } else {
+        setMsg("Could not verify the updated booking. Refresh to check its current status.");
+      }
+    });
   }
 
-  async function cancel() {
-    if (!confirm("Cancel this booking?")) return;
-    setBusy(true);
-    setMsg(null);
-    try {
-      await doCancel({ data: { token } });
-      setMsg("Booking cancelled.");
-      await q.refetch();
-    } catch (e: any) {
-      setMsg(e?.message ?? "Could not cancel.");
-    } finally {
-      setBusy(false);
-    }
+  function pick(iso: string) {
+    if (!slots.includes(iso)) return;
+    const start = Date.parse(iso);
+    const success = start === Date.parse(b.scheduled_at) ? "Booking time unchanged." : "Booking rescheduled.";
+    return changeBooking(
+      () => doReschedule({ data: { token, scheduledAt: iso } }),
+      row => Date.parse(row.scheduled_at) === start,
+      success,
+    );
   }
 
-  async function confirmBooking() {
-    setBusy(true);
-    setMsg(null);
-    try {
-      await doConfirm({ data: { token } });
-      setMsg("Booking confirmed.");
-      await q.refetch();
-    } catch (e: any) {
-      setMsg(e?.message ?? "Could not confirm.");
-    } finally {
-      setBusy(false);
-    }
+  function cancel() {
+    if (locked.current || !confirm("Cancel this booking?")) return;
+    return changeBooking(() => doCancel({ data: { token } }), row => row.status === "cancelled", "Booking cancelled.");
+  }
+
+  function confirmBooking() {
+    return changeBooking(() => doConfirm({ data: { token } }), row => row.status === "confirmed", "Booking confirmed.");
   }
 
   return (
@@ -157,14 +186,14 @@ function ManageBooking() {
             label="Status"
             value={
               <span className={cancelled ? "text-destructive" : "text-emerald-600"}>
-                {b.status}
+                {b.status.replaceAll("_", " ")}
               </span>
             }
           />
         </dl>
       </section>
 
-      {msg && <p className="text-sm">{msg}</p>}
+      {msg && <p role="status" className="text-sm">{msg}</p>}
 
       {/* Phase 2.2: link-based confirmation. Opening this page does NOT
           confirm — only the button POSTs, so a link opener or preview
@@ -186,7 +215,7 @@ function ManageBooking() {
         <p className="text-sm text-emerald-600">This booking is confirmed.</p>
       )}
 
-      {!cancelled && !b.service?.is_event && (
+      {active && !b.service?.is_event && (
         <section className="space-y-3">
           <h2 className="text-lg font-medium">Reschedule</h2>
           <div className="flex gap-2">
@@ -194,6 +223,7 @@ function ManageBooking() {
               type="date"
               value={selectedDate}
               aria-label="New booking date"
+              disabled={busy}
               min={today}
               onChange={(e) => {
                 setDate(e.target.value);
@@ -225,7 +255,7 @@ function ManageBooking() {
         </section>
       )}
 
-      {!cancelled && (
+      {active && (
         <section className="border-t pt-6">
           <Button variant="destructive" onClick={cancel} disabled={busy}>
             Cancel booking
