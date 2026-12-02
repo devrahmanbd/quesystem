@@ -554,3 +554,65 @@ confirm_deadline set exactly as rendered.
    scope owner.
 6. Owner-deferred trio (SMTP/gate 7, PAT revocations, OpenRouter) —
    untouched, per the owner's 2026-11-30 direction.
+
+---
+
+## SCREENSHOT EVIDENCE — 2026-12-02 (owner-requested; same branch, on top of b152f1d3)
+
+The two rounds above recorded browser proof in text; this section adds
+the captures themselves, following the repo's established frontend
+evidence convention (Codex's `docs/evidence/codex-phase1/` on the
+integration lane): PNG files under `docs/evidence/<lane>/`, kebab-case
+names with a viewport-width suffix (`-1440` / `-390`), full-viewport
+captures at native 2× (2880×1800 desktop, 780×1688 mobile), referenced
+from the handoff. This lane's set: [docs/evidence/muse-frontend/](../evidence/muse-frontend/).
+
+Capture environment: Playwright Chromium (chromium-1194) against the
+branch preview (`build:staging` of this branch's tree, port 3221)
+backed by the staging DB — the same preview and fixture tenants as the
+rounds above. Every capture is the real branch build rendering real
+staging data. Fixtures created for this pass carry the `Shot …` name
+prefix. Viewports 1440×900 and 390×844, deviceScaleFactor 2.
+
+| File | Route | Actor | Viewport | Evidences |
+| --- | --- | --- | --- | --- |
+| [public-booking/book-page-1440.png](../evidence/muse-frontend/public-booking/book-page-1440.png) | `/u/mf-fresh-studio/book` | anonymous visitor | 1440×900 | Slice A — the #418-fixed public booking route on direct entry: tenant accent applied, services rendered (MF Signature Cut, MF Service Two, MF Service Three), step indicator |
+| [public-booking/book-page-390.png](../evidence/muse-frontend/public-booking/book-page-390.png) | `/u/mf-fresh-studio/book` | anonymous visitor | 390×844 | Slice A at mobile width |
+| [public-booking/booking-success-awaiting-1440.png](../evidence/muse-frontend/public-booking/booking-success-awaiting-1440.png) | `/u/acme-studio/book`, post-submit | anonymous visitor | 1440×900 | Follow-up item 7 — success copy follows the persisted status: "AWAITING CONFIRMATION / Request received." with the real deadline (Dec 4, 2026, 4:30 PM) for booking `bfd990be`, persisted `pending` |
+| [public-booking/booking-success-awaiting-390.png](../evidence/muse-frontend/public-booking/booking-success-awaiting-390.png) | same success state | anonymous visitor | 390×844 | Item 7 at mobile width |
+| [waitlist/waitlist-offer-1440.png](../evidence/muse-frontend/waitlist/waitlist-offer-1440.png) | `/waitlist/<token>` | anonymous (offer recipient) | 1440×900 | Follow-up item 1 — a live offer: Consultation with Rachel Kim, Fri Dec 11, 2026 5:15 PM (the released slot), expiry shown, Accept / Decline. Reached via the token the branch sweep minted for a tokenless entry (see note) |
+| [waitlist/waitlist-offer-390.png](../evidence/muse-frontend/waitlist/waitlist-offer-390.png) | `/waitlist/<token>` | anonymous (offer recipient) | 390×844 | Item 1 at mobile width |
+| [dashboard/home-owner-1440.png](../evidence/muse-frontend/dashboard/home-owner-1440.png) | `/dashboard` (Home) | FU Fresh Studio owner | 1440×900 | Slice D — owner Home: day agenda, "1 awaiting confirmation" attention card, Booking trends "3 current · 2 previous · +50%" (the figure traced to SQL in follow-up item 3); collected revenue honestly "unavailable" |
+| [dashboard/bookings-drawer-history-1440.png](../evidence/muse-frontend/dashboard/bookings-drawer-history-1440.png) | `/dashboard/bookings`, booking drawer | FU owner | 1440×900 | Slice D / item 3 — B1 (FU Lifecycle One, `#d7a781`) drawer History ledger: Needs confirmation → Confirmed → Needs confirmation (drawer reschedule) → Cancelled, all Owner-acted, plus reminder activity |
+| [dashboard/calendar-day-1440.png](../evidence/muse-frontend/dashboard/calendar-day-1440.png) | `/dashboard/calendar`, Day view | FU owner | 1440×900 | Slice D — Day view, Fri Dec 11, 2026: FU Provider lane with all three lifecycle bookings in terminal states (11:00 Cancelled, 13:00 Completed, 14:00 No show) |
+| [dashboard/calendar-timeline-1440.png](../evidence/muse-frontend/dashboard/calendar-timeline-1440.png) | `/dashboard/calendar`, Team Timeline | FU owner | 1440×900 | Slice D — Team Timeline for Dec 11: FU Provider lane, 11:00 / 13:00 / 14:00 blocks |
+| [dashboard/team-availability-1440.png](../evidence/muse-frontend/dashboard/team-availability-1440.png) | Team → Staff availability | FU owner | 1440×900 | Slice F / item 6 — FU Provider weekly availability Mon–Sat 09:00–17:00 and the 2026-12-12 time-off entry (whose public-slot effect, 30 → 0 offered slots, item 6 proved) |
+| [dashboard/staff-queue-1440.png](../evidence/muse-frontend/dashboard/staff-queue-1440.png) | `/staff` | staff-a (Rachel Kim, Acme Studio) | 1440×900 | Slice B / item 4 — staff portal: "My queue" with inline actions (Confirm appointment, Mark completed, Mark no-show) on assigned bookings; own weekly-availability and time-off panels |
+| [customer/customer-token-page-1440.png](../evidence/muse-frontend/customer/customer-token-page-1440.png) | `/u/acme-studio/booking/<token>` | anonymous (booking holder) | 1440×900 | Slice C — token page for booking `bfd990be`: status `pending`, confirm-by deadline (Fri Dec 4, 2026, 3:30 PM), Confirm / Reschedule / Cancel actions |
+| [customer/customer-account-1440.png](../evidence/muse-frontend/customer/customer-account-1440.png) | `/u/acme-studio/account` | customer-a | 1440×900 | Slice C / item 5 — linked account ("Linked to this business", Unlink offered), profile + 2FA, read-only "Your bookings" history. The absence of booking actions on this page is the recorded owner product decision in item 5 |
+| [customer/customer-account-390.png](../evidence/muse-frontend/customer/customer-account-390.png) | `/u/acme-studio/account` | customer-a | 390×844 | Slice C at mobile width |
+
+Notes on how the waitlist captures were produced (full chain, no
+staged states beyond the disposable fixtures):
+
+- A visitor booking (`46e9e616`, Acme Consultation, Dec 11 16:15 UTC)
+  was made through the public flow, and a waitlist entry (`afb21973`)
+  was staged tokenless (`notify_token` NULL, window ±30 min around the
+  slot) — the same born-dead shape as the item-1 defect fixture.
+- owner-a cancelled the booking in the dashboard (persisted
+  `cancelled`, v2). The branch sweep was then triggered against the
+  branch preview: outcome `offersMade: 1`; the entry read back
+  `notified` with a minted 32-hex token and an expiry — the screenshots
+  above are that live offer, inside its 15-minute window.
+- First-attempt disclosure: an earlier cycle (booking `4bc7e45f`,
+  entry `398e4e4f`) was claimed by the shared staging sweep — main
+  code, which does not carry the mint fix — at a timer boundary,
+  reproducing the original empty-token defect (entry `notified`,
+  token empty). The successful cycle was sequenced inside the staging
+  timer's 5-minute window so the branch sweep made the offer. No
+  timer or shared service was stopped or altered.
+- The FU owner fixture's password was reset through the staging
+  GoTrue admin API (the follow-up round's UI-signup password was not
+  recorded anywhere); the account is a disposable staging fixture
+  created by the follow-up round. No production data, account or
+  service was touched.
