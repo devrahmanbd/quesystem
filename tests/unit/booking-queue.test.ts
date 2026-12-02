@@ -81,6 +81,7 @@ it("invalidates cached booking views after an operator changes a booking", async
     ["my-bookings"],
     ["my-bookings", "calendar-range", "Asia/Dhaka", "2026-11-01", "2026-11-30"],
     ["booking-operations"],
+    ["booking-history", "fixture-booking"],
     ["business-home", "owner-day", "2026-11-30"],
     ["decision-deck"],
     ["today-schedule", "home-rail"],

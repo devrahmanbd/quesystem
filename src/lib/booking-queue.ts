@@ -53,6 +53,7 @@ export async function refreshBookingWorkspaces(client: QueryClient) {
   const queries = [
     "my-bookings",
     "booking-operations",
+    "booking-history",
     "owner-workspace-pulse",
     "staff-workspace-pulse",
     "workspace-workline",
