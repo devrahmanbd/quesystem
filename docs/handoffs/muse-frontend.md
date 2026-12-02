@@ -287,9 +287,8 @@ Run on the final branch tree (2026-12-02), base for comparison =
 `282b51e5` baselines measured at Step 0:
 
 - **Scope guard**: `SCOPE_DECLARATION=.scope/muse.json bun run
-  check:scope` — OK: 27 changed paths, 27 in scope, 0 human review,
-  0 violations (re-run after the final commit; the count grows by the
-  handoff/pin/type-fix paths, all inside the declared lane).
+  check:scope` — OK on the final committed diff: 24 changed paths,
+  24 in scope, 0 human review, 0 violations.
 - **Canonical suite** (`bunx vitest run tests/unit`): **3946 passed /
   0 failed / 9 skipped (3955 tests, 284 files)** vs the base baseline
   3928 passed / 4 failed / 9 skipped (3941). All four baseline failures
