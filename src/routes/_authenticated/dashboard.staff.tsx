@@ -329,12 +329,24 @@ function EditableRow({
       .toUpperCase() || "?";
   const linkMut = useMutation({
     mutationFn: (nextEmail: string | null) => link({ data: { id: row.id!, email: nextEmail } }),
-    onSuccess: (_result, nextEmail) => {
+    onSuccess: async (result, nextEmail) => {
+      await qc.invalidateQueries({ queryKey: ["my-staff"] });
+      const stored = qc.getQueryData<Row[]>(["my-staff"])?.find(profile => profile.id === row.id);
+      if (qc.getQueryState(["my-staff"])?.status !== "success" || !stored ||
+          stored.user_id !== result.user_id || Boolean(stored.user_id) !== Boolean(nextEmail)) {
+        toast.error("Could not verify the account link. Reload Team before trying again.");
+        return;
+      }
       toast.success(nextEmail ? "Portal access linked" : "Portal access unlinked");
-      void qc.invalidateQueries({ queryKey: ["my-staff"] });
       setEmail("");
     },
-    onError: () => toast.error("We couldn’t update portal access. Please try again."),
+    onError: (error) => {
+      void qc.invalidateQueries({ queryKey: ["my-staff"] });
+      const message = error instanceof Error ? error.message : "";
+      toast.error(message.includes("already linked to another staff member")
+        ? "This account is already linked to another team member."
+        : "Could not verify the account access change. Reload Team before trying again.");
+    },
   });
 
   return (
