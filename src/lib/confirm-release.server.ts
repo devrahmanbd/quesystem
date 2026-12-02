@@ -1393,9 +1393,31 @@ export async function runConfirmReleaseSweep(
       const expiresAt = computeOfferExpiry(now, config.waitlistHoldMinutes);
       const secrets = await loadSecretsCached(slot.company_id);
       const channel = pickChannel(company, secrets, match.customer_phone, match.customer_email);
-      const acceptUrl = match.notify_token
-        ? waitlistOfferUrl(resolvePublicBaseUrl(), match.notify_token)
-        : "";
+      // The accept link is a bearer URL keyed by the entry's
+      // notify_token. That token is minted at join (joinWaitlist), but
+      // an entry can hold none — a row that predates the token, or one
+      // created outside the join path — and an offer claimed for such
+      // an entry is born dead: `notified`, carrying an empty accept
+      // link the token lookup can never match. Mint and persist the
+      // token here, at the authoritative offer-creation moment, with
+      // the same generation join uses; if the persist fails, skip the
+      // offer this pass rather than claim a dead one. The claim RPC
+      // below is atomic on status='waiting', so a token minted by a
+      // losing concurrent pass queues no notification.
+      let notifyToken = match.notify_token;
+      if (!notifyToken) {
+        notifyToken = crypto.randomUUID().replace(/-/g, "");
+        try {
+          await store.updateWaitlistEntry(match.id, { notify_token: notifyToken });
+        } catch (e) {
+          outcome.errors.push(
+            `mint notify token ${match.id}: ${e instanceof Error ? e.message : String(e)}`,
+          );
+          continue;
+        }
+        match.notify_token = notifyToken;
+      }
+      const acceptUrl = waitlistOfferUrl(resolvePublicBaseUrl(), notifyToken);
       // F2/F5/F8: one atomic RPC claims the entry AND queues its
       // notification. F3: the reminder key is scoped to this OFFER
       // (entry + expiry), so a re-offer — to a second waiter, or to
