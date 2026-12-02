@@ -76,3 +76,34 @@ test("owner service visibility and price changes reach public booking", async ({
     await visitor.close();
   }
 });
+
+test("owner can reach a subscription limit and cannot persist the next service", async ({ page }) => {
+  const email = process.env.QUE_E2E_QUOTA_EMAIL;
+  const password = process.env.QUE_E2E_QUOTA_PASSWORD;
+  const limit = Number(process.env.QUE_E2E_SERVICE_LIMIT);
+  test.skip(!email || !password || !Number.isInteger(limit) || limit < 1 || limit > 5,
+    "Requires a disposable subscribed staging workspace with a small service limit.");
+  test.setTimeout(60_000);
+  await signIn(page, email!, password!);
+  await page.goto("/dashboard/services");
+  const cards = page.locator(".workspace-service-card");
+  await expect(cards.first()).toBeVisible();
+  const before = await cards.count();
+  expect(before).toBeLessThan(limit);
+  const marker = `QA quota service ${Date.now()}`;
+  for (let count = before; count <= limit; count++) {
+    await page.getByRole("button", { name: "New service" }).click();
+    const dialog = page.getByRole("dialog", { name: "New service" });
+    await dialog.getByLabel("Name", { exact: true }).fill(`${marker} ${count}`);
+    await dialog.getByRole("button", { name: "Create service" }).click();
+    if (count < limit) {
+      await expect(cards).toHaveCount(count + 1);
+      await expect(dialog).toBeHidden();
+    } else {
+      await expect(page.getByText("Your plan’s service limit has been reached.", { exact: true })).toBeVisible();
+    }
+  }
+  await page.reload();
+  await expect(cards).toHaveCount(limit);
+  await expect(cards.filter({ hasText: `${marker} ${limit}` })).toHaveCount(0);
+});
