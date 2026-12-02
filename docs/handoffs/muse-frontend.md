@@ -330,3 +330,227 @@ Run on the final branch tree (2026-12-02), base for comparison =
    scope owner (not actioned here).
 6. The owner's 2026-11-30 deferred items (SMTP/gate 7, PAT revocations,
    OpenRouter) remain owner-deferred and untouched.
+
+---
+
+## FOLLOW-UP ROUND — 2026-12-02 (owner-approved; same branch, on top of e4e093aa)
+
+Three commits: `f7046a1b` (waitlist token mint), `aac8bd4c` (success
+copy follows persisted status), `a8403f98` (readback isolated to keep
+the A9 invariant). All live proof on the branch preview (build:staging,
+port 3221) against the staging DB with disposable tenants/actors; DB
+readback after every important action. Production untouched; no merge.
+
+### Item 1 — Waitlist auto-offer empty notify_token: FIXED, PASS
+
+Root cause: the bearer token was minted ONLY at join time
+(`joinWaitlist`, src/lib/workflows.functions.ts). The sweep's offer
+step built the acceptance URL from the entry's stored token and used
+`""` when it was falsy; the `offer_waitlist_slot` RPC never touches
+notify_token, and the column is nullable with no default — so any
+entry created out-of-band (legacy rows, SQL fixtures) got a born-dead
+offer whose reminders carried `accept_url: ""` (the staging DB holds
+~187 such historical reminder rows on one entry, one even marked
+sent). Fix (confirm-release.server.ts, sweep step 6): when the matched
+entry lacks a token, mint one (same generation as join) and persist it
+BEFORE the RPC claim; if the persist fails, record an error and skip
+the offer — never claim a dead one. Regression tests (3 new in
+tests/unit/confirm-release-waitlist.test.ts) cover tokenless-mint +
+end-to-end accept, persist-failure, and expiry/reopen; the mint test
+was verified to FAIL on the pre-fix code. Live proof: visitor booking
+2b3ee01f (Acme, Rachel Kim, Sat 2026-12-05 15:00) → owner dashboard
+cancel with reason (v2) → branch sweep offersMade=1 → tokenless entry
+129b5fd6 (notify_token was NULL) became `notified` with a minted
+32-hex token, offer_expires_at +15 min, reminder accept_url ending in
+the token → /waitlist/<token> rendered the real offer → accept →
+entry `booked`, released_slot `filled`, refill booking 1ee14102
+CONFIRMED in the exact released slot. Token-carrying entries are NOT
+rotated (proven in item 2: token f2f2… unchanged by the offer).
+
+### Item 2 — Offer expiry transition: MECHANISM PROVEN LIVE, PASS (no code change needed)
+
+Round 1's "no transition" reading was a misobservation. The
+transition exists and is persisted: sweep step 3 expires a lapsed
+offer (entry notified → waiting, offer fields cleared, released_slot
+re-opened/closed by outcome) and the lapsed offer's waitlist_offer
+reminder is cancelled at dispatch by the F15 staleness check
+("waitlist offer no longer live") — that cancelled reminder row is the
+durable audit record. Why round 1 saw "still notified hours later":
+with a 15-minute hold and a 5-minute sweep cadence the expired offer
+was immediately re-offered to the same oldest waiter, so the entry
+read as continuously `notified` (the staging sweep journal shows
+offersExpired:1 + offersMade:1 paired in the same pass, repeatedly).
+Live proof on a staged fixture (entry a0fad1c7, window covering
+2026-12-05 10:00): owner cancel of booking 62d6a221 → sweep offer
+(notified, token unchanged) → a direct visitor booking took the
+offered slot (offers do not reserve; booking e0a4d630) → expiry
+compressed into the past → branch sweep reported offersExpired:1,
+releasedSlotsClosed:1 → entry back to `waiting` with offer fields
+NULL, released_slot `closed`/`rebooked`, the offer's reminder row
+`cancelled` (F15). A regression test for the expiry transition +
+slot re-open was added alongside item 1's tests. Note: the accept
+path also transitions a lapsed offer on an accept attempt, and
+getWaitlistOfferByToken computes liveness at read time — display was
+never the issue.
+
+### Item 3 — Slice D completion: PASS
+
+On a fresh disposable tenant (FU Fresh Studio, created via UI signup
+→ onboarding; service FU Cut, provider FU Provider, Mon–Sat 09:00–
+17:00 availability, service assignment — all UI-created, DB-verified):
+
+- Full lifecycle on booking B1 (d7a7813d), every step via the OWNER
+  DRAWER with DB version + lifecycle-event readback: create (visitor,
+  pending v1) → drawer Confirm (v2, operator event) → drawer
+  Reschedule 10:00 → 11:00 (v3, confirmed→pending — the drawer states
+  "Moving a confirmed booking makes it pending confirmation", and the
+  persisted event matches) → drawer Cancel with reason (v4,
+  pending→cancelled). The drawer's History section renders the chain.
+- Complete + no-show: B2 (49b5c370) confirm → completed (v3); B3
+  (a3813ebf) confirm → no_show (v3), via the bookings-list status
+  controls, events verified.
+- Cross-surface after reload: Bookings list states; Calendar DAY view
+  for Dec 11 shows all three with correct terminal states under the
+  FU Provider lane; WEEK and AGENDA contain them; MONTH shows the
+  Dec 11 cell entries; TEAM TIMELINE anchored on Dec 11 shows the
+  provider lane with 11:00/13:00/14:00; 3 DAYS renders clean. All six
+  calendar views exercised, zero console errors. (View-switching from
+  Agenda resets the calendar anchor to today; from Day it carries —
+  noted as a minor UX inconsistency, not a data defect.)
+- Home "booking trends" figure TRACED AND PROVEN: derivation =
+  getHomeReporting (reporting.functions.ts) — cohort key
+  bookings.scheduled_at in company-local days, current7 = reference
+  date −6d..date, previous7 = the 7 days before, statuses = the five
+  lifecycle statuses (cancelled/no_show stay in the cohort), read cap
+  5000 with an honest "unavailable" render when capped. Controlled
+  fixture (7 SQL-staged bookings: 3 in current7, 2 in previous7, 2
+  outside probes) → Home renders "3 current · 2 previous · +50%",
+  exactly the SQL count under the rule; the daily inspector matched
+  too (2026-12-02: 1; 2026-11-25: 0). Round 1's mismatch was a
+  counting-rule difference, not a fabrication. No fix needed.
+- Mobile pass at 390×844 (FU owner, fresh navigation + reload):
+  Home, Bookings, Calendar — no horizontal overflow
+  (scrollWidth == innerWidth == 390 on all three), content present,
+  zero console errors.
+
+### Item 4 — Slice B retry (staff mutation click-through): PASS — probe artifact, diagnosed
+
+Round 1's "drawer hang" was a probe artifact, in three compounding
+parts, each reproduced and identified this round: (a) the staff
+surface has NO drawer — the staff queue uses inline actions, so
+drawer-targeted probes could never land; (b) the fixed cookie-consent
+dialog (role=dialog, z-100, bottom) intercepts pointer events over
+controls near the viewport bottom — Playwright's click log names it
+verbatim as the intercepting subtree on the dashboard bookings page;
+(c) two token/dashboard flows gate on native window.confirm(), which
+headless probes auto-dismiss (token-page cancel, u.$slug.booking.
+$token.tsx:164). The product interactions themselves are sound.
+Live proof: staff-a signed in → /staff queue → "Confirm appointment"
+on booking 215e9a4f (Dec 4 09:00, Rachel Kim primary) → card flipped
+to Confirmed with "Appointment updated.", DB status confirmed,
+operation_version 2→3, lifecycle event pending→confirmed
+(actor operator). No product code change was needed; no regression
+test is warranted for a probe-side cause.
+
+### Item 5 — Slice C completion: PASS; account-page actions recorded as an owner product decision
+
+On the populated linked customer (customer-a ↔ Acme):
+- Fresh linked booking created while signed in (ed755a70; the
+  account link attached automatically, management_token issued).
+- Token page RESCHEDULE: Dec 5 14:00 → 14:30 (v1→v2, event
+  pending→pending, actor customer_token); the offered-times list
+  correctly included the booking's own current slot (reschedule
+  self-exclusion).
+- Token page CONFIRM: v2→v3 (pending→confirmed, customer_token).
+- Token page CANCEL: v3→v4 (confirmed→cancelled, customer_token) —
+  gated by a native confirm() (see item 4).
+- UNLINK on /u/acme-studio/account: inline two-step confirm →
+  customer_accounts row deleted, both tracked bookings'
+  customer_account_id set NULL (appointments stay booked, as the UI
+  copy states), account page reads immediately reflect the unlink.
+- RE-LINK: new customer_accounts row (bd61bad6…); the account's full
+  Acme history re-associated (8 bookings listed, including the two
+  tracked rows now carrying the new account id).
+- ACCOUNT-PAGE ACTIONS — OWNER PRODUCT DECISION (no contract
+  invented): the tenant account page remains read-only history +
+  profile/2FA + link management. The session-authenticated customer
+  contracts are read/bind only (listMyCustomerBookings,
+  bindCustomerAccount, unbindCustomerAccount,
+  hasMyCustomerAppointmentContext — src/lib/customer.functions.ts);
+  every booking ACTION (confirm/reschedule/cancel) is
+  management_token-based on the token page. Wiring actions into the
+  account page would require a NEW session-authenticated mutation
+  contract (authorization model: session user ↔ customer_account ↔
+  booking ownership; version-checked mutations mirroring the token
+  RPCs). That is a product surface decision for the owner: build the
+  session contract, or keep actions token-only and say so on the
+  account page (today the page does not explain why actions are
+  absent).
+
+### Item 6 — Slice F completion: PASS
+
+On FU Fresh Studio: LOCATIONS CRUD via the owner UI, DB-verified at
+each step — create "FU Downtown" (address/phone persisted, active) →
+edit rename to "FU Downtown Edited" (persisted) → remove (row count
+0). TIME OFF: created for FU Provider, 2026-12-12 00:00–23:59 (UTC),
+via Team availability → staff_time_off row persisted and listed with
+Edit/Remove. PUBLIC-SLOT EFFECT: before the time-off, Sat Dec 12
+offered 30 slots (09:00–16:30) for FU Cut/FU Provider on the public
+booking page; after, Dec 12 offers ZERO slots (neighboring days
+unaffected — the Dec 11 lifecycle bookings proceeded normally).
+
+### Item 7 — Public booking success copy: FIXED, PASS
+
+Root cause: createPublicBooking returned only {id, scheduled_at} and
+the book page's success section rendered a fixed "Confirmed / You're
+booked." — while the admission RPC (migration 20261127120000)
+persists every public booking as `pending` (two-step confirmation
+model; there is NO auto-confirmed public path). Fix: the server now
+reads the admitted (or idempotency-replayed) booking's persisted
+status + confirm_deadline back and returns them; the new pure helper
+src/lib/booking-success-copy.ts maps the REAL status to copy —
+"Confirmed / You're booked." ONLY for a persisted `confirmed`
+status; every other/null status renders "Awaiting confirmation /
+Request received." with the held-time explanation and the formatted
+deadline when known. The readback is isolated in
+src/lib/booking-readback.server.ts so booking.functions.ts keeps the
+A9 admission-hardening invariant (no service-role access in the
+creation module; battery round 1 caught this as the sole suite
+failure and it was fixed before the final battery). Regression
+coverage: tests/unit/booking-success-copy.test.ts (4 tests). Live
+proof (twice, branch preview): visitor bookings on Acme rendered
+"AWAITING CONFIRMATION / Request received. … please complete that
+step before Dec 4, 2026, 3:00 PM" with the DB row pending +
+confirm_deadline set exactly as rendered.
+
+### Follow-up battery (final tree, this round's commits included)
+
+- **Scope guard**: `SCOPE_DECLARATION=.scope/muse.json bun run
+  check:scope` — OK: 31 changed paths vs 282b51e5, all in
+  scope, 0 human review, 0 violations.
+- **Canonical suite** (`bunx vitest run tests/unit`): **3953 passed / 0 failed / 9 skipped (3962 tests, 285 files)**
+  vs the round-1 branch baseline 3946 passed / 0 failed / 9 skipped.
+  The +7 are this round's new tests (3 waitlist + 4 success-copy).
+- **tsc** (`bunx tsc --noEmit`): 176 errors — the per-file+code
+  error multiset is identical to the e4e093aa baseline, zero added.
+- **Staging build** (`bun run build:staging`): exit 0.
+- **Playwright (committed spec)**: tests/e2e/public-hydration.spec.ts
+  3/3 passed against the final build's preview.
+- The live journeys above were run as one-off Playwright scripts
+  against the same preview with DB readback after each action and
+  removed from the tree after use (they depend on the disposable
+  fixtures they created).
+
+### Disposition of round 1's remaining blockers
+
+1. Stripe — unchanged: parked by owner decision, external blocker.
+2. Waitlist defects — RESOLVED (items 1–2 above). The "manual offer
+   action has no UI caller" observation stands as recorded in round
+   1: offers arise from the sweep; no UI surface creates one directly.
+3. Tenant account-page actions — recorded as a precise owner product
+   decision (item 5 above); not built, no contract invented.
+4. Success-screen copy — RESOLVED (item 7 above).
+5. Codex scope lane-type registration — unchanged, pending to the
+   scope owner.
+6. Owner-deferred trio (SMTP/gate 7, PAT revocations, OpenRouter) —
+   untouched, per the owner's 2026-11-30 direction.
