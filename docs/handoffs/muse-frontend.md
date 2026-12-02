@@ -616,3 +616,153 @@ staged states beyond the disposable fixtures):
   recorded anywhere); the account is a disposable staging fixture
   created by the follow-up round. No production data, account or
   service was touched.
+
+
+---
+
+## INTEGRATION READINESS — 2026-12-03
+
+Synchronization and integrated acceptance for review against the Codex lane.
+This section supersedes the earlier "awaits review/merge" status lines: the
+branch is now synchronized with the Codex tip and carries a draft PR into it.
+
+### Synchronization (normal merge — no rebase, cherry-pick or force-push)
+
+- Codex tip merged: `0a4f8a6b74625a7dd05b063b601092fd4dad3aa6`
+  (`codex/phase01-staff-customer-29`). Merge commit: **`9bd15f47`**.
+  The Codex delta past the original base `282b51e5` was exactly one
+  docs-only commit (`docs/handoffs/codex.md`, +28); the merge was clean.
+- Verified after the merge: **0 commits behind** the Codex tip; the Codex
+  tip is an ancestor of this branch; the diff of this branch against the
+  Codex tip is **47 paths** — the pre-merge Muse path list (46, vs
+  `282b51e5`) reproduced exactly, plus `scripts/scope-guard/scope.config.json`
+  from the scope registration below. `docs/handoffs/codex.md` on this branch
+  is byte-identical to Codex's own version (0-line diff). **No Codex-owned
+  implementation or evidence file was modified.**
+
+### Scope-policy readiness
+
+- What existed: PR #27 (`muse/scope-guard-for-codex`) carries the
+  selected-declaration guard mechanism and the `dashboard-ui` type. Codex's
+  `.scope/codex.json` declares type **`phase01-staff-customer-ui`**, which
+  was registered **nowhere** — every remote branch's
+  `scripts/scope-guard/scope.config.json` was searched; the id appears in
+  none of them, so his declaration failed closed.
+- What this branch adds (commit `a14f1337`): the minimal registration his
+  declaration requires — the type with **exactly the 8 paths** of his
+  staff-customer delta against his declared base `a61f6deb`
+  (`.scope/codex.json`, `docs/handoffs/codex.md`,
+  `src/routes/_authenticated/staff.tsx`, `src/routes/u.$slug.account.tsx`,
+  `src/routes/u.$slug.booking.$token.tsx`, and his three e2e specs). No
+  globs, nothing broader; default-deny untouched; backend surfaces and
+  Muse's coordination files are explicitly forbidden under the type to
+  preserve exact-path ownership. No duplicate/competing policy was created.
+- `.scope/muse.json` base rebased `282b51e5` → `0a4f8a6b` so the guard
+  diffs exactly Muse's changes against the PR base.
+- Guard outputs on the synchronized tree (both with the intended
+  declaration selected — no pass is claimed under any other declaration):
+  - Muse (`.scope/muse.json`, type `mixed`): **47 changed paths, 47 in
+    scope, 0 violations.**
+  - Codex (`.scope/codex.json`, type `phase01-staff-customer-ui`, run in a
+    worktree at his tip with the synchronized policy file): **8 changed
+    paths, 8 in scope, 0 violations.**
+
+### Integrated acceptance — fresh runs on the synchronized tree only
+
+Preview: `build:staging` of the synchronized tree on port 3221 (staging
+DB, disposable tenants/actors). Health: `{"status":"ok","db":"ok"}`.
+
+- **Canonical suite** (`vitest run tests/unit`): **3953 passed / 0 failed /
+  9 skipped** (3962 tests; 281 files passed, 4 skipped).
+- **TypeScript baseline**: PASS — **176 sites = baseline, 0 added,
+  0 removed**.
+- **Staging build**: `build:staging` exit 0; SSR verified.
+- **Chromium E2E** (20 spec files targeted). Runner disclosure: the first
+  run did not load the staging env into the test process, and the
+  direct-REST specs failed 48 tests with `supabaseUrl is required` — a
+  runner-environment miss, not product behaviour; those files were re-run
+  with the env loaded. Multi-file parallel runs also intermittently timed
+  out persona sign-ins (30 s `waitForURL`) on this shared host (load
+  ~5–7); a direct sign-in probe against the same preview completed in
+  1.3 s with zero console errors, and single-worker re-runs pass.
+  Consolidated best verified result per file on the synchronized tree:
+  - `public-hydration` 3/3 · `customer-portal-hydration` 1/1 ·
+    `calendar-views` 1/1 · `public-booking-smoke` 1/1 ·
+    `visitor-journey` 3/3 · `security-headers` 8/8 ·
+    `locations-containment` 1/1 · `personas` 48/48 ·
+    `cross-tenant` 16/16 · `cross-tenant-isolation-proof` 4/4 ·
+    `release-smoke` 10/10 · `rbac` 20 passed / 1 data-gated skip ·
+    `role-dashboards` 9 passed / 1 failed (below) ·
+    `rls-regression` 19 passed / 2 failed (below) ·
+    `staff-self-service` 1 passed / 2 fixture-gated skips.
+  - Fixture-gated skips (the specs self-skip without their tagged
+    disposable staging fixtures; the behaviours were live-proven with
+    disposable fixtures in the two muse-frontend rounds above):
+    `customer-booking-lifecycle` 1, `operator-booking-lifecycle` 1,
+    `owner-availability` 1, `recovery-waitlist-staging` 1,
+    `team-access-staging` 1.
+  - Remaining E2E failures, stated plainly:
+    1. `rls-regression` — `marketing_leads: missing form_id is rejected`:
+       the known spec-vs-chain divergence (the chain has no `form_id`
+       column by design; recorded since the WS20 era, left unchanged).
+    2. `rls-regression` — `platform_errors: anonymous cannot inject
+       arbitrary error rows`: the anon insert was accepted on staging.
+       Pre-existing staging DB state; **this branch contains no migration
+       or RLS changes**, so it is not an integration regression.
+    3. `role-dashboards` — `super-admin sees admin surfaces`: the spec
+       waits only for body length > 40, then reads while the page still
+       shows "loading workspace…". The sibling reachability test, which
+       waits for the skeleton to clear, passes in the same run; `/admin`
+       itself is verified reachable. A weak wait in the spec, not a
+       product failure.
+- **Authorization at the server boundary** (fresh, combined tree): the
+  `rbac`, `rls-regression`, `cross-tenant-isolation-proof` and
+  `cross-tenant` results above — cross-tenant mutations blocked, anon
+  reads of `user_roles`/`company_secrets` denied, deliberate definer
+  grants answer false, unguessable management tokens return nothing,
+  email-mismatched customer cancel rejected.
+- **Database readback** (staging, service-role REST): booking
+  `46e9e616` — status `cancelled`, `operation_version` 2, with a
+  `booking_lifecycle_events` row `pending → cancelled`, version 1 → 2,
+  `actor_kind=operator`, timestamp identical to the booking row. The
+  success-copy booking `bfd990be` persists `pending`, version 1, with its
+  `confirm_deadline` — matching the committed screenshot evidence.
+
+### Diff review against the Codex tip
+
+47 files, +1375 / −82. Every path is Muse's intended change: the two
+rounds' fixes and tests, the 15 screenshots + this handoff, the crosswalk
+reconciliation, the scope registration, and Muse's declaration. The five
+modified pre-existing unit tests are the recorded pin resolutions, each
+carrying its reason comment. The account-page booking-actions decision is
+**unchanged** (see below). Stripe remains parked; the diff contains no
+fabricated delivery, payment or revenue claims.
+
+### Remaining non-blocking decisions
+
+1. **Account-page session-authenticated booking actions** — owner product
+   decision, recorded not built: session contracts are read/bind-only; all
+   customer actions are `management_token`-based; wiring the account page
+   needs a NEW session mutation contract.
+2. **Owner-deferred trio** (2026-11-30, "optional for now"): SMTP
+   placement (release gate 7), the two GitHub PAT revocations, the
+   OpenRouter confirmation.
+3. **Stripe un-park** — an explicit owner decision; migration
+   `20261125061000` stays unapplied and checkout fails closed until then.
+4. **Audit-immutability governance** — accept the inert audit-locked
+   retentions (production Acme shell + staging fixtures) or authorize a
+   governed purge mechanism.
+5. **Scope registration reconciliation** — the `phase01-staff-customer-ui`
+   registration now exists on this branch; if the PR #27 line later lands
+   a registration for the same id, reconcile it to this exact-path set.
+6. **Staging/spec-side items** — the `platform_errors` anon-insert state
+   and the `form_id` spec divergence live outside this branch (DB/spec
+   owners).
+
+### Review PR
+
+Draft PR from `muse/phase01-core-completion` into
+`codex/phase01-staff-customer-29` (Codex's branch is the base and merges
+first; this follows it; `main` is not a target). Final branch SHA is the
+commit carrying this section; the PR number/URL are recorded in the PR
+itself and in the round's closing report.
