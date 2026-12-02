@@ -143,6 +143,39 @@ export function isSameBookingFingerprint(
   return true;
 }
 
+/**
+ * Read back a just-admitted (or idempotency-replayed) booking's
+ * persisted status + confirm deadline for the public success screen.
+ * The admission RPC returns only id + scheduled_at; its insert is
+ * unconditionally `pending`, but a replayed booking may have moved on
+ * since (confirmed, or even cancelled), so the success copy must be
+ * driven by the persisted row, never assumed. Service-role read: the
+ * caller's own client cannot necessarily re-read the row under RLS.
+ * Returns null when the row cannot be read — a fresh admission then
+ * falls back to the admission contract (status `pending`, the computed
+ * deadline), and a replay returns no status, which the client renders
+ * as not-yet-confirmed.
+ */
+async function readAdmittedBookingState(
+  bookingId: string,
+): Promise<{ status: string; confirm_deadline: string | null } | null> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("bookings")
+      .select("status, confirm_deadline")
+      .eq("id", bookingId)
+      .maybeSingle();
+    if (!data) return null;
+    return {
+      status: (data as { status: string }).status,
+      confirm_deadline: (data as { confirm_deadline: string | null }).confirm_deadline,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export const createPublicBooking = createServerFn({ method: "POST" })
   .middleware([attachOptionalSupabaseContext])
   .inputValidator((data: unknown) =>
@@ -335,7 +368,13 @@ export const createPublicBooking = createServerFn({ method: "POST" })
           ) {
             throw new Error("This idempotency key was already used for a different booking.");
           }
-          return { id: replay.id, scheduled_at: replay.scheduled_at };
+          const replayState = await readAdmittedBookingState(replay.id);
+          return {
+            id: replay.id,
+            scheduled_at: replay.scheduled_at,
+            status: replayState?.status,
+            confirm_deadline: replayState?.confirm_deadline ?? null,
+          };
         }
       }
     }
@@ -606,7 +645,12 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("[2.2] planReminderWaves failed for booking", created.id, e);
     }
-    return created;
+    const admittedState = await readAdmittedBookingState(created.id);
+    return {
+      ...created,
+      status: admittedState?.status ?? "pending",
+      confirm_deadline: admittedState?.confirm_deadline ?? confirmDeadline.toISOString(),
+    };
   });
 
 /** Customer-initiated cancellation. Enforces the service's cancellation window. */
