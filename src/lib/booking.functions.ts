@@ -13,6 +13,7 @@ import {
   IDEMPOTENCY_KEY_TTL_HOURS,
 } from "./confirm-release-config";
 import { resolveVerifiedEmail } from "./verified-email";
+import { readAdmittedBookingState } from "./booking-readback.server";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -141,39 +142,6 @@ export function isSameBookingFingerprint(
   if ((replay.customer_email ?? "").toLowerCase() !== (request.customerEmail ?? "").toLowerCase()) return false;
   if (normalizeFingerprintPhone(replay.customer_phone) !== normalizeFingerprintPhone(request.customerPhone)) return false;
   return true;
-}
-
-/**
- * Read back a just-admitted (or idempotency-replayed) booking's
- * persisted status + confirm deadline for the public success screen.
- * The admission RPC returns only id + scheduled_at; its insert is
- * unconditionally `pending`, but a replayed booking may have moved on
- * since (confirmed, or even cancelled), so the success copy must be
- * driven by the persisted row, never assumed. Service-role read: the
- * caller's own client cannot necessarily re-read the row under RLS.
- * Returns null when the row cannot be read — a fresh admission then
- * falls back to the admission contract (status `pending`, the computed
- * deadline), and a replay returns no status, which the client renders
- * as not-yet-confirmed.
- */
-async function readAdmittedBookingState(
-  bookingId: string,
-): Promise<{ status: string; confirm_deadline: string | null } | null> {
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data } = await supabaseAdmin
-      .from("bookings")
-      .select("status, confirm_deadline")
-      .eq("id", bookingId)
-      .maybeSingle();
-    if (!data) return null;
-    return {
-      status: (data as { status: string }).status,
-      confirm_deadline: (data as { confirm_deadline: string | null }).confirm_deadline,
-    };
-  } catch {
-    return null;
-  }
 }
 
 export const createPublicBooking = createServerFn({ method: "POST" })
