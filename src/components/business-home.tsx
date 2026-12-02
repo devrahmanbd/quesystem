@@ -193,6 +193,7 @@ export function BusinessHome() {
         <AppointmentDetailDrawer
           row={selectedBooking}
           canCancel={access.has("bookings.cancel")}
+          canTransition={access.has("bookings.edit")}
           permissionsLoaded={!access.loading && !access.error}
           isLocalVisualFixture={false}
           companyTimezone={deck?.companyTimezone}
