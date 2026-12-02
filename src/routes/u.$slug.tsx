@@ -47,7 +47,9 @@ export const Route = createFileRoute("/u/$slug")({
 
 function TenantLayout() {
   const { slug } = Route.useParams();
-  const { theme: loaderTheme } = Route.useLoaderData();
+  const { theme: loaderTheme } = Route.useLoaderData() as {
+    theme: Awaited<ReturnType<typeof getTenantTheme>>;
+  };
   const fetcher = useServerFn(getTenantTheme);
   const { data: theme } = useQuery({
     ...themeQuery(slug, fetcher as any),
