@@ -173,19 +173,21 @@ function BookingsPanel() {
     mutationFn: update,
   });
 
-  async function updateBooking(id: string, status: Status, expectedVersion: number, reason?: string) {
+  async function updateBooking({ id, status, expectedVersion, reason }: {
+    id: string; status: Status; expectedVersion: number; reason?: string;
+  }) {
     if (submitting.current || access.loading || access.error) return;
     if (!access.has(status === "cancelled" ? "bookings.cancel" : "bookings.edit")) return;
     submitting.current = true;
     setSaving(true);
     setFeedback(null);
     const previous = request.current;
-    const operationId = previous?.id === id && previous.status === status &&
+    const command = previous?.id === id && previous.status === status &&
       previous.expectedVersion === expectedVersion && previous.reason === reason
-      ? previous.operationId : crypto.randomUUID();
-    request.current = { id, status, expectedVersion, reason, operationId };
+      ? previous : { id, status, expectedVersion, reason, operationId: crypto.randomUUID() };
+    request.current = command;
     try {
-      const result = await mut.mutateAsync({ data: request.current });
+      const result = await mut.mutateAsync({ data: command });
       request.current = null;
       await refreshBookingWorkspaces(qc);
       const saved = qc.getQueryData(["my-assigned-bookings"])?.find(row => row.id === id);
@@ -269,7 +271,9 @@ function BookingsPanel() {
                 canEdit={!access.error && access.has("bookings.edit")}
                 canCancel={!access.error && access.has("bookings.cancel")}
                 feedback={feedback?.id === b.id ? feedback : null}
-                onStatus={(status, reason) => updateBooking(b.id, status, b.operation_version, reason)}
+                onStatus={(status, reason) => updateBooking({
+                  id: b.id, status, expectedVersion: b.operation_version, reason,
+                })}
               />
             ))}
           </ul>
@@ -291,7 +295,9 @@ function BookingsPanel() {
                 canEdit={!access.error && access.has("bookings.edit")}
                 canCancel={!access.error && access.has("bookings.cancel")}
                 feedback={feedback?.id === b.id ? feedback : null}
-                onStatus={(status, reason) => updateBooking(b.id, status, b.operation_version, reason)}
+                onStatus={(status, reason) => updateBooking({
+                  id: b.id, status, expectedVersion: b.operation_version, reason,
+                })}
               />
             ))}
           </ul>
