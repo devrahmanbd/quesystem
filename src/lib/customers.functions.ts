@@ -58,6 +58,7 @@ import {
   type WorkspaceCustomer,
 } from "./customers";
 import { maskBookingRowsForViewer } from "./bookings.functions";
+import { staffAssignmentOrFilter } from "./booking-assignment";
 
 export const CUSTOMERS_ENDPOINT = "listWorkspaceCustomers" as const;
 
@@ -277,7 +278,11 @@ export const listWorkspaceCustomers = createServerFn({ method: "GET" })
         .eq("company_id", companyId)
         .order("scheduled_at", { ascending: false })
         .range(from, from + pageSize - 1);
-      if (scope === "own" && staffId) pageQuery = pageQuery.eq("staff_id", staffId);
+      if (scope === "own" && staffId)
+        // Complete assignment model, matching the mask below: a staff
+        // member's own scope covers bookings they serve as a secondary
+        // assignee too, not only primaries.
+        pageQuery = pageQuery.or(staffAssignmentOrFilter(staffId));
       const { data: pageRows, error, count } = await pageQuery;
       if (error) throw error;
       if (totalBookings === null) totalBookings = count ?? null;
