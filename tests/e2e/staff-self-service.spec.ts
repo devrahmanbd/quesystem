@@ -77,3 +77,17 @@ test("assigned staff sees saved terminal statuses and can manage their own time 
   await expect(panel.getByRole("button", { name: "Add entry" })).toBeVisible();
   await expect(record).toHaveCount(0);
 });
+
+test("assigned staff confirms a booking and reads the persisted status", async ({ page }) => {
+  const marker = process.env.QUE_E2E_STAFF_PENDING_BOOKING;
+  test.skip(!marker, "Requires an assigned pending staging fixture and the test staff's booking edit grant.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, TENANT_A.staffEmail!);
+  await page.goto("/staff");
+  const row = page.getByRole("listitem").filter({ hasText: marker });
+  await row.getByRole("button", { name: "Confirm appointment", exact: true }).click();
+  await expect(row.getByRole("status")).toHaveText("Appointment updated.");
+  await page.reload();
+  await expect(row.getByText("confirmed", { exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Confirm appointment", exact: true })).toHaveCount(0);
+});
