@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { bookingAccountError, parseCustomerBookingSnapshot } from "./customer-booking-account";
 import { trustedClientIp } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCompanyOwner, resolveCallerCompanyId } from "./company-access";
@@ -177,56 +179,72 @@ async function enforceCustomerRateLimit(
   if (!decision.allowed) throw new Error(decision.message);
 }
 
-// Customer-facing: list bookings the authenticated user owns via
-// customer_account_id (preferred) with a fallback to verified-email match.
+// The global wallet uses the same persisted link as the tenant account.
 export const listMyCustomerBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const claims = context.claims as { email?: string } | null;
-    // Verified email comes from the user record, not the JWT (the JWT
-    // never carries a verified-email claim).
-    const { email, emailVerified } = await resolveVerifiedEmail(context.supabase, claims?.email);
-    const select = MY_CUSTOMER_BOOKINGS_SELECT;
-
-    // accounts the user owns
-    const { data: accts } = await context.supabase
+    const { data: accounts, error: accountsError } = await context.supabase
       .from("customer_accounts")
       .select("id")
       .eq("user_id", context.userId);
-    const acctIds = (accts ?? []).map((a) => a.id);
+    if (accountsError) throw accountsError;
+    if (!accounts?.length) return [];
 
-    // G8: two parameterized lookups, merged — never a string-interpolated
-    // `.or()`. The email branch runs only on a verified email.
-    if (!acctIds.length && !(email && emailVerified)) return [];
-    const lookups = [];
-    if (acctIds.length) {
-      lookups.push(
-        context.supabase
-          .from("bookings")
-          .select(select)
-          .in("customer_account_id", acctIds)
-          .order("scheduled_at", { ascending: false })
-          .limit(200),
-      );
+    const { data, error } = await context.supabase
+      .from("bookings")
+      .select(MY_CUSTOMER_BOOKINGS_SELECT)
+      .in("customer_account_id", accounts.map(account => account.id))
+      .order("scheduled_at", { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    return ((data ?? []) as unknown as MyCustomerBookingSelectRow[]).map(flattenMyCustomerBookingRow);
+  });
+
+const bookingActionFields = z.object({
+  slug: z.string().min(1).max(80),
+  bookingId: z.string().uuid(),
+  expectedVersion: z.number().int().positive().max(2147483647),
+});
+
+const customerBookingChange = z.discriminatedUnion("action", [
+  bookingActionFields.extend({ action: z.literal("confirm") }).strict(),
+  bookingActionFields.extend({
+    action: z.literal("cancel"),
+    reason: z.string().trim().min(3).max(500),
+  }).strict(),
+  bookingActionFields.extend({
+    action: z.literal("reschedule"),
+    scheduledAt: z.string().datetime({ offset: true }),
+  }).strict(),
+]);
+
+export const changeCustomerBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => customerBookingChange.parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: result, error } = await (context.supabase as SupabaseClient).rpc(
+      "change_customer_account_booking",
+      {
+        _slug: data.slug,
+        _booking_id: data.bookingId,
+        _expected_version: data.expectedVersion,
+        _action: data.action,
+        _scheduled_at: data.action === "reschedule" ? data.scheduledAt : null,
+        _reason: data.action === "cancel" ? data.reason : null,
+      },
+    );
+    if (error) return { ok: false as const, ...bookingAccountError(error.code) };
+    const booking = parseCustomerBookingSnapshot(result);
+
+    if (data.action === "reschedule") {
+      try {
+        const { replanReminderWaves } = await import("@/lib/reminder-orchestration");
+        await replanReminderWaves(booking.id);
+      } catch {
+        console.error("[customer account] reminder replanning failed", booking.id);
+      }
     }
-    if (email && emailVerified) {
-      lookups.push(
-        context.supabase
-          .from("bookings")
-          .select(select)
-          .ilike("customer_email", email)
-          .order("scheduled_at", { ascending: false })
-          .limit(200),
-      );
-    }
-    const results = await Promise.all(lookups);
-    for (const result of results) {
-      if (result.error) throw result.error;
-    }
-    return mergeCustomerBookingRows(
-      results.flatMap((result) => result.data ?? []) as unknown as MyCustomerBookingSelectRow[],
-      { limit: 200 },
-    ).map(flattenMyCustomerBookingRow);
+    return { ok: true as const, booking };
   });
 
 // Bind the signed-in user to a tenant as a customer.
@@ -451,41 +469,18 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
 export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const claims = context.claims as { email?: string } | null;
-    // Verified email comes from the user record, not the JWT.
-    const { email, emailVerified } = await resolveVerifiedEmail(context.supabase, claims?.email);
     const { data: accounts, error: accountsError } = await context.supabase
       .from("customer_accounts")
       .select("id")
       .eq("user_id", context.userId);
     if (accountsError) throw accountsError;
+    if (!accounts?.length) return false;
 
-    const accountIds = (accounts ?? []).map((account) => account.id);
-    // G8: two parameterized lookups, merged — never a string-interpolated
-    // `.or()`. The email branch runs only on a verified email.
-    if (!accountIds.length && !(email && emailVerified)) return false;
-    const lookups = [];
-    if (accountIds.length) {
-      lookups.push(
-        context.supabase
-          .from("bookings")
-          .select("id")
-          .in("customer_account_id", accountIds)
-          .limit(1),
-      );
-    }
-    if (email && emailVerified) {
-      lookups.push(
-        context.supabase
-          .from("bookings")
-          .select("id")
-          .ilike("customer_email", email)
-          .limit(1),
-      );
-    }
-    const results = await Promise.all(lookups);
-    for (const result of results) {
-      if (result.error) throw result.error;
-    }
-    return results.some((result) => (result.data?.length ?? 0) > 0);
+    const { data, error } = await context.supabase
+      .from("bookings")
+      .select("id")
+      .in("customer_account_id", accounts.map(account => account.id))
+      .limit(1);
+    if (error) throw error;
+    return Boolean(data?.length);
   });

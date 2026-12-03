@@ -12,11 +12,8 @@ test("a signed-in customer can load and reload the tenant account without hydrat
 
   const portal = `/u/${TENANT_A.slug}/account`;
   let historyRequests = 0;
-  const bookingsEndpoint = /\/rest\/v1\/bookings\?/;
+  const bookingsEndpoint = /\/rest\/v1\/rpc\/list_customer_account_bookings$/;
   await page.route(bookingsEndpoint, async route => {
-    if (!new URL(route.request().url()).searchParams.has("customer_account_id")) {
-      return route.continue();
-    }
     historyRequests++;
     if (historyRequests === 1) return route.fulfill({ status: 400, json: { message: "Unavailable" } });
     return route.continue();
@@ -47,18 +44,22 @@ test("a signed-in customer can load and reload the tenant account without hydrat
   await page.unroute(bookingsEndpoint);
   const requestedOffsets: number[] = [];
   await page.route(bookingsEndpoint, async route => {
-    const params = new URL(route.request().url()).searchParams;
-    if (!params.has("customer_account_id")) return route.continue();
-    const offset = Number(params.get("offset") ?? 0);
+    const { _offset: offset } = route.request().postDataJSON();
     requestedOffsets.push(offset);
     const size = offset === 0 ? 21 : 1;
     return route.fulfill({
       status: 200,
       json: Array.from({ length: size }, (_, index) => ({
-        id: `fixture-${offset + index + 1}`,
-        scheduled_at: "2026-11-29T12:00:00.000Z",
-        status: "confirmed",
-        services: { name: `Fixture booking ${offset + index + 1}` },
+        id: `12345678-0000-4000-8000-${String(offset + index + 1).padStart(12, "0")}`,
+        scheduledAt: "2026-11-29T12:00:00.000Z",
+        status: "completed",
+        serviceName: `Fixture booking ${offset + index + 1}`,
+        staffNames: [],
+        version: 1,
+        confirmDeadline: null,
+        timezone: "UTC",
+        actions: [],
+        lateCancellation: false,
       })),
     });
   });
