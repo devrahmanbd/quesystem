@@ -60,7 +60,9 @@ CREATE POLICY "ai settings owner manage" ON public.company_ai_settings
 DROP POLICY IF EXISTS "subscriptions member update" ON public.subscriptions;
 
 -- 4. payment_accounts → owner (+ super_admin) only.
-DROP POLICY "members manage payment accounts" ON public.payment_accounts;
+-- On the repository chain the November owner policy already replaced the member policy.
+DROP POLICY IF EXISTS "members manage payment accounts" ON public.payment_accounts;
+DROP POLICY IF EXISTS "owners manage payment accounts" ON public.payment_accounts;
 CREATE POLICY "payment accounts owner manage" ON public.payment_accounts
   FOR ALL TO authenticated
   USING (
