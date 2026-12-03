@@ -109,17 +109,13 @@ function resolveChromiumExecutable(): string {
   const chromium = parsed.browsers.find((b) => b.name === "chromium");
   if (!chromium) throw new Error("playwright-core browsers.json has no chromium entry");
   const home = process.env.HOME || "/root";
-  const candidate = path.join(
-    home,
-    ".cache",
-    "ms-playwright",
-    `chromium-${chromium.revision}`,
-    "chrome-linux",
-    "chrome",
-  );
-  if (!fs.existsSync(candidate)) {
+  const base = path.join(home, ".cache", "ms-playwright", `chromium-${chromium.revision}`);
+  const candidate = ["chrome-linux64/chrome", "chrome-linux/chrome"]
+    .map((rel) => path.join(base, rel))
+    .find((p) => fs.existsSync(p));
+  if (!candidate) {
     throw new Error(
-      `Chromium executable for Playwright revision ${chromium.revision} not found at ${candidate}. Set PLAYWRIGHT_CHROMIUM_EXECUTABLE.`,
+      `Chromium executable for Playwright revision ${chromium.revision} not found under ${base}. Set PLAYWRIGHT_CHROMIUM_EXECUTABLE.`,
     );
   }
   return candidate;
