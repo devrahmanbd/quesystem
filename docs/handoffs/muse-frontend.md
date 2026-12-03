@@ -766,3 +766,142 @@ Draft PR from `muse/phase01-core-completion` into
 first; this follows it; `main` is not a target). Final branch SHA is the
 commit carrying this section; the PR number/URL are recorded in the PR
 itself and in the round's closing report.
+
+---
+
+## PRE-MERGE ACCEPTANCE CLOSURE (2026-12-03)
+
+Closes the three non-integration E2E failures from the integration round and
+the fixture-gated skips, on the synchronized tree. No merge, no deploy, PR
+stays in draft.
+
+### 1a. marketing_leads — test corrected to the real contract
+
+The chain (20260625112342, 20260627103756, 20260728122932, 20260728123405)
+creates marketing_leads with NO form_id column in any state; grants INSERT to
+anon+authenticated and ALL to service_role only; the INSERT policy "Anyone can
+submit a marketing lead" requires a non-null, <=320-char, well-formed email;
+SELECT/DELETE are super-admin-only policies; there is no UPDATE policy. The
+application writer (src/routes/api/public/marketing.lead.ts) inserts via the
+anon key with rate limiting, honeypot and a body cap. The old test ("missing
+form_id is rejected", email-only insert expecting an error) contradicted that
+contract on both axes. It is replaced by six tests asserting the true contract:
+a well-formed lead IS accepted; malformed email rejected; over-length email
+rejected; missing email rejected; anon cannot read submitted leads; anon
+cannot update or delete leads (denial accepted as an error or a zero-row
+outcome, since the refusing layer varies). rls-regression: 28/28 passed.
+
+### 1b. platform_errors — staging grant drift; chain intent restored
+
+SECURITY TRUTH: anonymous INSERT into platform_errors succeeded on staging NOT
+because the product permits it, but because staging's table grants diverge
+from the migration chain. The chain (20260625071124 and the full-schema replay
+20260728122648, in agreement) grants anon SELECT only, authenticated
+SELECT+INSERT, service_role ALL; an isolated database built from the current
+chain (disposable supabase/postgres container, 153 migration files) refuses an
+anon insert with "permission denied for table platform_errors". Staging
+instead carried ALL privileges (arwdDxtm) for both anon and authenticated —
+residue of the hosted-era application of the schema outside the migration
+files. The INSERT policy ("anyone can report errors", WITH CHECK user_id IS
+NULL OR user_id = auth.uid()) is inert for anon without the grant. The
+application never writes this table with the anon key: browser reports go
+through the reportClientError server function (zod-capped, internal-URL
+scrubbed) writing via the admin client; server capture likewise uses the admin
+client. REMEDIATION: new migration
+20261128160000_platform_errors_restore_chain_grants.sql revokes ALL from anon
+and authenticated and re-grants exactly the chain state (anon SELECT;
+authenticated SELECT, INSERT; service_role untouched; policies unchanged).
+APPLIED TO STAGING ONLY — staging relacl is now byte-identical to the
+isolated chain build; post-apply probes: anon INSERT denied, authenticated
+own-user INSERT allowed, authenticated non-admin SELECT still returns 0 rows.
+**Production application is PENDING AN OWNER DECISION** (production is
+expected to carry the same hosted-era grants). The E2E test keeps its original
+assertion (now true) and adds anon read/update/delete denials.
+Residual observations (flagged, not changed): staging grants also exceed chain
+text on marketing_leads and bookings, but RLS enforces the tested contracts
+there; normalizing leads' grants needs a decision on the super-admin
+read/delete grants (the chain grants authenticated only INSERT on leads yet
+defines super-admin SELECT/DELETE policies — a pre-existing chain
+inconsistency). The authenticated INSERT policy on platform_errors does not
+constrain company_id; only authenticated users hold the grant and all app
+writes are service-role.
+
+### 1c. role-dashboards — readiness condition + reachable admin fixture
+
+/admin redirects authenticated users to /root; the gate (checkIsAdmin) is
+has_role(super_admin) AND email in ADMIN_EMAIL_WHITELIST {admin@qubickle.com,
+devrahmanbd@gmail.com} — deliberate defense-in-depth, NOT weakened.
+admin@test.local holds the role but is not whitelisted, so it lands on the
+"Restricted area" surface by design, and the old test's body-length wait read
+during that state. Fix (spec-side only): a staging fixture persona
+admin@qubickle.com (super_admin) satisfying both gate halves, exported as
+SUPER_ADMIN_CONSOLE_EMAIL in tests/e2e/fixtures/tenants.ts, and a real
+readiness condition — URL becomes /root, heading "Super admin console"
+visible, "Platform operations" navigation visible, no 403 text. Verified:
+"super-admin reaches /admin" passed 3/3 consecutive targeted runs; the full
+spec passed 10/10 in the final battery.
+
+### 2. Fixture-gated specs — isolated tagged fixtures provisioned (staging only)
+
+Dedicated PMC fixtures on the shared staging tenant (tagged names, no shared
+persona or fixture modified): bookings "PMC Ops 0/1" (operator lifecycle),
+"PMC Staff Pending" (staff confirm), "PMC Customer Lifecycle" (linked
+customer-a account, token via env), a cancelled donor + notified waitlist
+entry + offered released slot + a followup_tasks row titled "PMC Recovery
+Marker" (the Recovery queue reads followup_tasks), a dedicated availability
+staff member, and a disposable staff auth account for team access. Round-2
+fixtures (PMC2/PMC3) were provisioned for the final battery re-runs of the
+one-shot lifecycle specs. Results on the final tree: operator-booking-
+lifecycle PASS, customer-booking-lifecycle PASS (twice: rounds 1 and 2),
+staff-self-service PASS 3/3, recovery-waitlist-staging PASS,
+team-access-staging PASS, owner-availability PASS (full add/edit/remove
+cycle). The rbac media-asset skip was not provisioned: it belongs to the
+shared tenant-A fixture family, which this round does not modify; it remains
+skipped with that reason.
+
+### 3. Final acceptance (exact final tree)
+
+- Unit suite (vitest run tests/unit): 3951 passed / 2 failed / 9 skipped. Both
+  failures are tests/unit/window-properties.test.ts property tests exceeding
+  the 5s timeout under host load (load average peaked at 26.9); the file
+  passes 9/9 standalone. Zero assertion failures.
+- tsc baseline: PASS — 176 = 176 sites, 0 added, 0 removed.
+- Scope guards: Muse declaration 48 paths / 0 violations (pre-commit count;
+  re-run on the committed tree recorded in the PR); Codex declaration 8/8,
+  0 violations.
+- Staging build of the final tree: exit 0; preview restarted from it;
+  healthz {"status":"ok","db":"ok"}.
+- Chromium E2E (serial, workers=1): personas 48/48 PASS; release-smoke 10/10
+  PASS; cross-tenant 16/16; cross-tenant-isolation-proof 4/4; security-headers
+  8/8; public-hydration 3/3; visitor-journey 3/3; rbac 20 passed / 1 skipped
+  (media asset, shared-fixture family, see above); role-dashboards 10/10;
+  rls-regression 28/28; customer-portal-hydration 1/1; calendar-views 1/1;
+  public-booking-smoke 1/1; locations-containment 1/1; plus the six fixture
+  families above, all PASS.
+- DB readback: PMC/PMC2/PMC3 booking versions and booking_lifecycle_events
+  match the spec-driven transitions exactly (operator confirm/complete/no-show;
+  customer_token confirm/reschedule-to-pending/cancel; staff confirm), actors
+  correctly attributed.
+- ENVIRONMENT DISCLOSURE: the shared host (8 CPUs, ~59 users) repeatedly
+  entered high-load windows (load average 10–27) in which the browser sign-in
+  flow intermittently stalls client-side — the bootstrap server function
+  returns 200, then supabase.auth.signInWithPassword never issues its token
+  request within the 30s test timeout. Direct probes show the same sign-in
+  completing in ~2s in healthy windows and every server path (GoTrue 0.16s,
+  preview SSR 0.04s) fast throughout. Every spec above has a full passing run
+  on this tree from this round; failed attempts are recorded in the round
+  report with this classification, not hidden. No spec or product file was
+  changed to accommodate the environment (auth code is untouched by this
+  branch).
+
+### 4. Diff vs Codex tip (0a4f8a6b)
+
+51 paths after this round's commit: the integration round's 47 + the new
+migration + the two corrected specs + the tenants fixture export. The 15
+screenshots under docs/evidence/muse-frontend/ and their index above are
+intact. The scope-policy reconciliation carries ONLY the
+phase01-staff-customer-ui registration in scripts/scope-guard/scope.config.json
+— no guard-mechanism code, and PR #27 was not merged; if PR #27's line later
+registers the same type id, the two registrations must be reconciled.
+**The 20261128160000 migration is staging-applied only; production is pending
+an owner decision.**
