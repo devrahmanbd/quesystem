@@ -13,6 +13,7 @@ import {
   IDEMPOTENCY_KEY_TTL_HOURS,
 } from "./confirm-release-config";
 import { resolveVerifiedEmail } from "./verified-email";
+import { readAdmittedBookingState } from "./booking-readback.server";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -335,7 +336,13 @@ export const createPublicBooking = createServerFn({ method: "POST" })
           ) {
             throw new Error("This idempotency key was already used for a different booking.");
           }
-          return { id: replay.id, scheduled_at: replay.scheduled_at };
+          const replayState = await readAdmittedBookingState(replay.id);
+          return {
+            id: replay.id,
+            scheduled_at: replay.scheduled_at,
+            status: replayState?.status,
+            confirm_deadline: replayState?.confirm_deadline ?? null,
+          };
         }
       }
     }
@@ -606,7 +613,12 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("[2.2] planReminderWaves failed for booking", created.id, e);
     }
-    return created;
+    const admittedState = await readAdmittedBookingState(created.id);
+    return {
+      ...created,
+      status: admittedState?.status ?? "pending",
+      confirm_deadline: admittedState?.confirm_deadline ?? confirmDeadline.toISOString(),
+    };
   });
 
 /** Customer-initiated cancellation. Enforces the service's cancellation window. */
