@@ -1,5 +1,5 @@
 {
   "base": "bdff7a36a34e0af4b9e6d94beca0388524edaa26",
-  "type": "ui",
-  "ownerNote": "Phase 01 frontend-only gap fixes on the verified Muse integration tip."
+  "type": "mixed",
+  "ownerNote": "Phase 01 owner Locations, staff workspace and customer account UI, browser-side client for existing Q1 session RPCs, and related frontend regressions. No backend or CI source changes."
 }

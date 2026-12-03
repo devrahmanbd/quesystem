@@ -88,9 +88,12 @@ describe("staff status update reroute (A20)", () => {
 describe("customer portal booking list", () => {
   it("selects an explicit display-only projection, never * or the token", () => {
     const page = read("src/routes/u.$slug.account.tsx");
-    expect(page).toContain('.select("id, scheduled_at, status, services(name)")');
-    expect(page).not.toContain("b.management_token");
-    expect(page).not.toMatch(/\.from\("bookings"\)\s*\n\s*\.select\("\*"/);
+    const client = read("src/lib/customer-booking-account.ts");
+    expect(page).toContain("readCustomerBookingHistory(historyScope,");
+    expect(client).toContain('id, scheduled_at, status, operation_version, confirm_deadline');
+    expect(client).toContain('.eq("customer_account_id", accountId)');
+    expect(client).not.toMatch(/management_token|customer_email|customer_phone|customer_name/);
+    expect(client).not.toContain('.select("*")');
   });
 });
 

@@ -24,8 +24,8 @@ function LocationsPage() {
   const list = useServerFn(listLocations);
   const save = useServerFn(upsertLocation);
   const remove = useServerFn(deleteLocation);
-  const { isOwner, loading: roleLoading, error: roleError } = useRoles();
-  const canManage = isOwner && !roleLoading && !roleError;
+  const { isOwner, loading: roleLoading, error: roleError, accessUnavailable, retry: retryRoles } = useRoles();
+  const canManage = isOwner && !roleLoading && !roleError && !accessUnavailable;
   const queryClient = useQueryClient();
   const readLocations = () => list({ data: {} });
   const query = useQuery({ queryKey: locationsKey, queryFn: readLocations });
@@ -114,6 +114,16 @@ function LocationsPage() {
           <div><dt>Active</dt><dd>{active}</dd></div>
           <div><dt>Inactive</dt><dd>{rows.length - active}</dd></div>
         </>} />
+      {(roleError || accessUnavailable) ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p>Location permissions could not be verified.</p>
+          <button type="button" className="workspace-button workspace-button--secondary" onClick={() => void retryRoles()}>
+            Retry permissions
+          </button>
+        </div>
+      ) : !roleLoading && !canManage && (
+        <p className="text-sm text-muted-foreground">Only the workspace owner can change locations.</p>
+      )}
       {rows.length > 0 && <div className="business-location-toolbar">
         <Input aria-label="Search locations" placeholder="Search locations" value={search} onChange={event => setSearch(event.target.value)} />
         <select aria-label="Location status" value={status} onChange={event => setStatus(event.target.value)}>

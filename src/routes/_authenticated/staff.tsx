@@ -51,6 +51,7 @@ function StaffPage() {
     data: profile,
     error,
     isLoading,
+    refetch,
   } = useQuery({
     queryKey: ["my-staff-profile"],
     queryFn: () => getMe(),
@@ -58,7 +59,19 @@ function StaffPage() {
     retry: 1,
   });
 
-  if (error) throw error;
+  if (error) {
+    return (
+      <TeamShell>
+        <section className="rounded-xl border border-border bg-card p-6" role="alert">
+          <h1 className="font-display text-xl">Staff workspace unavailable</h1>
+          <p className="mt-2 text-sm">Your staff profile could not be loaded.</p>
+          <button type="button" className="workspace-panel__link mt-3" onClick={() => void refetch()}>
+            Retry staff profile
+          </button>
+        </section>
+      </TeamShell>
+    );
+  }
   if (isLoading)
     return (
       <TeamShell>
@@ -246,6 +259,14 @@ function BookingsPanel() {
       <p className="mb-3 text-xs text-muted-foreground">
         {zone?.timezone ? `Times shown in ${timezone}` : "Company time zone unavailable. Times shown in UTC."}
       </p>
+      {access.error && (
+        <div role="alert" className="mb-3 text-sm">
+          <p>Booking permissions could not be verified.</p>
+          <button type="button" className="workspace-panel__link mt-2" onClick={() => void access.retry()}>
+            Retry booking permissions
+          </button>
+        </div>
+      )}
       {reachedReadLimit && (
         <p className="mb-3 text-sm text-muted-foreground">Older bookings may be missing from this queue.</p>
       )}

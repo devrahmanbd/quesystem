@@ -3,6 +3,9 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bindCustomerAccount, unbindCustomerAccount } from "@/lib/customer.functions";
+import { CustomerAccountBooking } from "@/components/customer-account-booking";
+import { readCustomerBooking, readCustomerBookingHistory, toCustomerBooking, type CustomerBooking } from "@/lib/customer-booking-account";
+import { isValidTimezone } from "@/lib/companies.functions";
 import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -49,27 +52,39 @@ function CustomerPortal({ slug }: { slug: string }) {
   );
   const [code, setCode] = useState("");
 
+  const historyKey = ["tenant-customer-history", company?.id, accountId, historyPage];
+  const historyScope = { companyId: company?.id, accountId: accountId! };
+  const timezone = company?.timezone && isValidTimezone(company.timezone) ? company.timezone : "UTC";
   const history = useQuery({
-    queryKey: ["tenant-customer-history", company?.id, accountId, historyPage],
+    queryKey: historyKey,
     enabled: Boolean(company && accountId && !accountLoading),
     retry: false,
     queryFn: async () => {
       const start = historyPage * HISTORY_PAGE_SIZE;
-      const { data, error } = await supabase
-        .from("bookings")
-        .select("id, scheduled_at, status, services(name)")
-        .eq("company_id", company.id)
-        .eq("customer_account_id", accountId!)
-        .order("scheduled_at", { ascending: false })
-        .order("id", { ascending: false })
-        .range(start, start + HISTORY_PAGE_SIZE);
-      if (error) throw error;
-      const rows = data ?? [];
-      // A look-ahead row indicates whether another page exists. It is not rendered.
-      return { bookings: rows.slice(0, HISTORY_PAGE_SIZE), hasNextPage: rows.length > HISTORY_PAGE_SIZE };
+      const rows = await readCustomerBookingHistory(historyScope, start, HISTORY_PAGE_SIZE);
+      return {
+        bookings: rows.slice(0, HISTORY_PAGE_SIZE).map(row => toCustomerBooking(row, timezone)),
+        hasNextPage: rows.length > HISTORY_PAGE_SIZE,
+      };
     },
   });
-  const bookings = history.data?.bookings ?? [];
+  const bookings = linked ? history.data?.bookings ?? [] : [];
+
+  async function readPersistedBooking(bookingId: string) {
+    const row = await readCustomerBooking(historyScope, bookingId);
+    return row ? toCustomerBooking(row, timezone) : null;
+  }
+
+  function onBookingPersisted(next: CustomerBooking) {
+    cache.setQueryData(historyKey, (current: typeof history.data) => current && ({
+      ...current,
+      bookings: current.bookings.map(row => row.id === next.id ? next : row),
+    }));
+    void Promise.all([
+      cache.invalidateQueries({ queryKey: ["tenant-customer-history", company.id, accountId] }),
+      cache.invalidateQueries({ queryKey: ["account-bookings"] }),
+    ]);
+  }
 
   useEffect(() => {
     (async () => {
@@ -81,7 +96,7 @@ function CustomerPortal({ slug }: { slug: string }) {
       setUser(data.user);
       const { data: c, error: companyError } = await supabase
         .from("companies")
-        .select("id, name")
+        .select("id, name, timezone")
         .eq("slug", slug)
         .maybeSingle();
       if (!c || companyError) {
@@ -225,6 +240,57 @@ function CustomerPortal({ slug }: { slug: string }) {
       </section>
 
       <section className="rounded-xl border bg-card p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-medium">Your bookings</h2>
+          <Link
+            to="/u/$slug/book"
+            params={{ slug }}
+            className="text-sm text-primary hover:underline"
+          >
+            Book again →
+          </Link>
+        </div>
+        {linked && history.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">Loading booking history…</p>
+        ) : linked && history.isError ? (
+          <div role="alert" className="space-y-2 text-sm">
+            <p>Booking history is unavailable.</p>
+            <button type="button" className="text-primary underline" onClick={() => history.refetch()}>
+              Retry booking history
+            </button>
+          </div>
+        ) : bookings.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{linked ? "No linked bookings yet." : "Link your booking account to see your appointments here."}</p>
+        ) : (
+          <ul className="divide-y">
+            {bookings.map((b) => (
+              <CustomerAccountBooking
+                key={b.id}
+                booking={b}
+                readPersisted={() => readPersistedBooking(b.id)}
+                onPersisted={onBookingPersisted}
+                refresh={history.refetch}
+              />
+            ))}
+          </ul>
+        )}
+        {linked && (historyPage > 0 || history.data?.hasNextPage) && (
+          <nav aria-label="Booking history pages" className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
+            <button type="button" className="text-primary disabled:text-muted-foreground"
+              disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>
+              Previous bookings
+            </button>
+            <span>Page {historyPage + 1}</span>
+            <button type="button" className="text-primary disabled:text-muted-foreground"
+              disabled={!history.data?.hasNextPage}
+              onClick={() => setHistoryPage(page => page + 1)}>
+              Next bookings
+            </button>
+          </nav>
+        )}
+      </section>
+
+      <section className="rounded-xl border bg-card p-5 space-y-3">
         <h2 className="font-medium">Profile</h2>
         <input
           placeholder="Display name"
@@ -284,63 +350,6 @@ function CustomerPortal({ slug }: { slug: string }) {
               Verify & enable
             </button>
           </div>
-        )}
-      </section>
-
-      <section className="rounded-xl border bg-card p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-medium">Your bookings</h2>
-          <Link
-            to="/u/$slug/book"
-            params={{ slug }}
-            className="text-sm text-primary hover:underline"
-          >
-            Book again →
-          </Link>
-        </div>
-        {linked && history.isPending ? (
-          <p role="status" className="text-sm text-muted-foreground">Loading booking history…</p>
-        ) : linked && history.isError ? (
-          <div role="alert" className="space-y-2 text-sm">
-            <p>Booking history is unavailable.</p>
-            <button type="button" className="text-primary underline" onClick={() => history.refetch()}>
-              Retry booking history
-            </button>
-          </div>
-        ) : bookings.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{linked ? "No linked bookings yet." : "Link your booking account to see your appointments here."}</p>
-        ) : (
-          <ul className="divide-y">
-            {bookings.map((b) => (
-              <li key={b.id} className="flex items-center justify-between py-3 text-sm">
-                <div>
-                  <div className="font-medium">{b.services?.name ?? "Booking"}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {new Date(b.scheduled_at).toLocaleString()} · {b.status}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {history.isSuccess && linked && bookings.some(b => b.status === "pending" || b.status === "confirmed") && (
-          <p className="text-sm text-muted-foreground">
-            Use your private booking link to confirm, reschedule, or cancel an eligible booking.
-          </p>
-        )}
-        {linked && (historyPage > 0 || history.data?.hasNextPage) && (
-          <nav aria-label="Booking history pages" className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
-            <button type="button" className="text-primary disabled:text-muted-foreground"
-              disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>
-              Previous bookings
-            </button>
-            <span>Page {historyPage + 1}</span>
-            <button type="button" className="text-primary disabled:text-muted-foreground"
-              disabled={!history.data?.hasNextPage}
-              onClick={() => setHistoryPage(page => page + 1)}>
-              Next bookings
-            </button>
-          </nav>
         )}
       </section>
     </div>
