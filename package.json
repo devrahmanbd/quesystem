@@ -51,7 +51,8 @@
     "test:qa:q1": "bun scripts/qa/q1/customer-actions.ts",
     "test:qa:q2": "bun scripts/qa/q2/locations-permissions.ts",
     "test:qa:security": "bun scripts/qa/security/api-probes.ts",
-    "test:qa:unlink": "bun scripts/qa/security/unlink-privacy.ts"
+    "test:qa:unlink": "bun scripts/qa/security/unlink-privacy.ts",
+    "test:qa:sweep": "bun scripts/qa/security/sweep-probes.ts"
   },
   "dependencies": {
     "@animate-ui/react": "^2.4.6",
