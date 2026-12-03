@@ -179,6 +179,89 @@ async function enforceCustomerRateLimit(
 
 // Customer-facing: list bookings the authenticated user owns via
 // customer_account_id (preferred) with a fallback to verified-email match.
+// ── Durable self-unlink (WS1d / finding F-Q1-1) ──────────────────────
+// Unbind deletes the customer_accounts row; without a tombstone, the
+// login page's automatic bind on the next sign-in silently recreated
+// the link and the verified-email fallback in the read handlers below
+// re-surfaced the history — self-unlink was not a durable boundary.
+// The tombstone lives in `customer_link_suppressions` (migration
+// 20261204120000), written by BOTH unbind paths and consulted by bind
+// and by the email fallback. Only an explicit re-link (bind called with
+// `relink: true`) clears it. All access goes through the service-role
+// client: the table has no anon/authenticated surface at all.
+
+/** Pure gate for bind: a suppressed (company, user) pair blocks the
+ *  automatic re-bind unless the caller explicitly re-links. */
+export function bindGateForSuppression(
+  suppressed: boolean,
+  relink?: boolean,
+): "proceed" | "blocked_unlinked" {
+  return suppressed && !relink ? "blocked_unlinked" : "proceed";
+}
+
+/** PostgREST `in` list for the suppressed-company exclusion, or null
+ *  when nothing is suppressed. Ids come from our own table (server-side
+ *  uuids), never from client input. */
+export function suppressedCompanyFilter(ids: ReadonlySet<string>): string | null {
+  if (ids.size === 0) return null;
+  return `(${[...ids].join(",")})`;
+}
+
+async function loadSuppressedCompanyIds(
+  admin: any,
+  userId: string,
+): Promise<Set<string>> {
+  const { data, error } = await admin
+    .from("customer_link_suppressions")
+    .select("company_id")
+    .eq("user_id", userId);
+  if (error) throw error;
+  return new Set((data ?? []).map((r: any) => r.company_id as string));
+}
+
+async function isLinkSuppressed(
+  admin: any,
+  companyId: string,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("customer_link_suppressions")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return !!data;
+}
+
+async function recordLinkSuppression(
+  admin: any,
+  companyId: string,
+  userId: string,
+  email: string | null,
+): Promise<void> {
+  const { error } = await admin
+    .from("customer_link_suppressions")
+    .upsert(
+      { company_id: companyId, user_id: userId, email },
+      { onConflict: "company_id,user_id" },
+    );
+  if (error) throw error;
+}
+
+async function clearLinkSuppression(
+  admin: any,
+  companyId: string,
+  userId: string,
+): Promise<void> {
+  const { error } = await admin
+    .from("customer_link_suppressions")
+    .delete()
+    .eq("company_id", companyId)
+    .eq("user_id", userId);
+  if (error) throw error;
+}
+
 export const listMyCustomerBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
@@ -195,6 +278,15 @@ export const listMyCustomerBookings = createServerFn({ method: "GET" })
       .eq("user_id", context.userId);
     const acctIds = (accts ?? []).map((a) => a.id);
 
+    // WS1d: the verified-email fallback must respect a prior unlink —
+    // companies this user deliberately unlinked are excluded from the
+    // email branch, so detached history stays detached until an
+    // explicit re-link.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const suppressedFilter = suppressedCompanyFilter(
+      await loadSuppressedCompanyIds(supabaseAdmin, context.userId),
+    );
+
     // G8: two parameterized lookups, merged — never a string-interpolated
     // `.or()`. The email branch runs only on a verified email.
     if (!acctIds.length && !(email && emailVerified)) return [];
@@ -210,13 +302,15 @@ export const listMyCustomerBookings = createServerFn({ method: "GET" })
       );
     }
     if (email && emailVerified) {
+      let emailQuery = context.supabase
+        .from("bookings")
+        .select(select)
+        .ilike("customer_email", email);
+      if (suppressedFilter) {
+        emailQuery = emailQuery.not("company_id", "in", suppressedFilter);
+      }
       lookups.push(
-        context.supabase
-          .from("bookings")
-          .select(select)
-          .ilike("customer_email", email)
-          .order("scheduled_at", { ascending: false })
-          .limit(200),
+        emailQuery.order("scheduled_at", { ascending: false }).limit(200),
       );
     }
     const results = await Promise.all(lookups);
@@ -242,7 +336,17 @@ export const listMyCustomerBookings = createServerFn({ method: "GET" })
 //    verified login — there is no one-time-only backfill to miss.
 export const bindCustomerAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ slug: z.string().min(1).max(80) }).parse(d))
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        slug: z.string().min(1).max(80),
+        // WS1d: an explicit, intentional re-link after a prior unlink.
+        // The login page's automatic bind never sets this; only a
+        // deliberate re-link action may clear a link suppression.
+        relink: z.boolean().optional(),
+      })
+      .parse(d),
+  )
   .handler(async ({ data, context }) => {
     const claims = context.claims as { email?: string } | null;
     // Verified email comes from the user record, not the JWT.
@@ -278,6 +382,15 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
       return { bound: false as const, reason: "privileged_member" };
     }
 
+    // WS1d: a prior unlink is durable. The automatic bind (login page,
+    // every sign-in) must not silently recreate a link the customer
+    // deliberately removed; only an explicit re-link may.
+    const { supabaseAdmin: bindAdmin } = await import("@/integrations/supabase/client.server");
+    const suppressed = await isLinkSuppressed(bindAdmin, company.id, context.userId);
+    if (bindGateForSuppression(suppressed, data.relink) === "blocked_unlinked") {
+      return { bound: false as const, reason: "unlinked" as const };
+    }
+
     const { data: acct, error } = await context.supabase
       .from("customer_accounts")
       .upsert(
@@ -305,6 +418,13 @@ export const bindCustomerAccount = createServerFn({ method: "POST" })
         .eq("customer_email", email)
         .is("customer_account_id", null);
       if (backfillError) throw backfillError;
+    }
+
+    // WS1d: an explicit re-link that reached this point has fully
+    // re-associated the account (row + backfill above) — clear the
+    // suppression so the link behaves as a first-class link again.
+    if (suppressed) {
+      await clearLinkSuppression(bindAdmin, company.id, context.userId);
     }
 
     return { bound: true as const, accountId: acct.id };
@@ -353,12 +473,18 @@ async function clearCustomerAccountLinks(
 // Retention decision (recorded): unbind DELETES the `customer_accounts`
 // row. The bookings stay: they are unlinked first (above) and remain
 // as the business's booking history under the booking-time name/email.
-// There is no tombstone, so after a delete the two paths report
-// differently by design: the self path is idempotent (an already
-// unbound caller gets `{ unbound: true, alreadyUnbound: true }`),
-// while the owner path fails closed (`Customer account not found`) —
-// an owner must never be told a never-existed / other-company account
-// was "already unbound", which would confirm or deny nothing safely.
+// After a delete the two paths report differently by design: the self
+// path is idempotent (an already unbound caller gets
+// `{ unbound: true, alreadyUnbound: true }`), while the owner path
+// fails closed (`Customer account not found`) — an owner must never be
+// told a never-existed / other-company account was "already unbound",
+// which would confirm or deny nothing safely.
+// WS1d (F-Q1-1): unbind now ALSO writes a `customer_link_suppressions`
+// tombstone for the (company, user) pair. The original no-tombstone
+// design made self-unlink non-durable — the login page's automatic
+// bind recreated the link and backfilled the history at the next
+// sign-in. The tombstone makes the unlink stick until the customer
+// explicitly re-links.
 export const unbindCustomerAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) =>
@@ -393,7 +519,7 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
       if (!company) throw new Error("Business not found");
       const { data: acct } = await context.supabase
         .from("customer_accounts")
-        .select("id")
+        .select("id, email")
         .eq("user_id", context.userId)
         .eq("company_id", company.id)
         .maybeSingle();
@@ -406,6 +532,14 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
         .eq("id", acct.id)
         .eq("company_id", company.id);
       if (error) throw error;
+      // WS1d: tombstone the unlink so the login page's automatic bind
+      // cannot silently undo it at the next sign-in.
+      await recordLinkSuppression(
+        supabaseAdmin,
+        company.id,
+        context.userId,
+        (acct as any).email ?? null,
+      );
       return { unbound: true as const, accountId: acct.id as string };
     }
 
@@ -433,6 +567,16 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
       accountId = (acct?.id as string | undefined) ?? null;
     }
     if (!accountId) throw new Error("Customer account not found");
+    // WS1d: capture the account's identity before the delete so the
+    // unlink leaves the same durable tombstone the self path writes —
+    // an owner-initiated unlink must not be silently undone by the
+    // customer's next login bind either.
+    const { data: acctRow } = await supabaseAdmin
+      .from("customer_accounts")
+      .select("user_id, email")
+      .eq("id", accountId)
+      .eq("company_id", companyId)
+      .maybeSingle();
     await clearCustomerAccountLinks(supabaseAdmin, companyId, accountId);
     const { error } = await supabaseAdmin
       .from("customer_accounts")
@@ -440,6 +584,14 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
       .eq("id", accountId)
       .eq("company_id", companyId);
     if (error) throw error;
+    if (acctRow?.user_id) {
+      await recordLinkSuppression(
+        supabaseAdmin,
+        companyId,
+        acctRow.user_id as string,
+        (acctRow.email as string | null) ?? null,
+      );
+    }
     return { unbound: true as const, accountId };
   });
 
@@ -461,6 +613,13 @@ export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
     if (accountsError) throw accountsError;
 
     const accountIds = (accounts ?? []).map((account) => account.id);
+    // WS1d: same unlink suppression as listMyCustomerBookings — the
+    // email branch must not report context for a company the user
+    // deliberately unlinked.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const suppressedFilter = suppressedCompanyFilter(
+      await loadSuppressedCompanyIds(supabaseAdmin, context.userId),
+    );
     // G8: two parameterized lookups, merged — never a string-interpolated
     // `.or()`. The email branch runs only on a verified email.
     if (!accountIds.length && !(email && emailVerified)) return false;
@@ -475,13 +634,14 @@ export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
       );
     }
     if (email && emailVerified) {
-      lookups.push(
-        context.supabase
-          .from("bookings")
-          .select("id")
-          .ilike("customer_email", email)
-          .limit(1),
-      );
+      let emailQuery = context.supabase
+        .from("bookings")
+        .select("id")
+        .ilike("customer_email", email);
+      if (suppressedFilter) {
+        emailQuery = emailQuery.not("company_id", "in", suppressedFilter);
+      }
+      lookups.push(emailQuery.limit(1));
     }
     const results = await Promise.all(lookups);
     for (const result of results) {
