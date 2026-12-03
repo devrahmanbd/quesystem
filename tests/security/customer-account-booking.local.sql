@@ -145,6 +145,22 @@ BEGIN
   EXCEPTION WHEN SQLSTATE 'PT422' THEN NULL;
   END;
 
+  -- The compatibility RPC must reject the same terminal booking with
+  -- an otherwise valid version and future start.
+  BEGIN
+    PERFORM public.reschedule_booking_for_session_customer(
+      'b6000000-0000-4000-8000-000000000006', 1,
+      (appointment_day + time '10:15') AT TIME ZONE 'Asia/Dhaka'
+    );
+    RAISE EXCEPTION 'Terminal booking accepted';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'Booking cannot be rescheduled.' THEN RAISE; END IF;
+  END;
+
+  PERFORM public.confirm_booking_for_session_customer(
+    'b6000000-0000-4000-8000-000000000007', 1
+  );
+
   snapshot := public.change_customer_account_booking(slug, booking, 1, 'confirm');
   IF snapshot->>'status' <> 'confirmed' OR (snapshot->>'version')::int <> 2 THEN
     RAISE EXCEPTION 'Confirmation did not persist %', snapshot;
@@ -206,6 +222,11 @@ BEGIN
         WHERE e.booking_id = booking AND actor_kind = 'customer_account'
           AND actor_id = 'b1000000-0000-4000-8000-000000000003') IS DISTINCT FROM ARRAY[2,3,4]
   THEN RAISE EXCEPTION 'Customer event attribution or replay protection failed'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.booking_lifecycle_events
+    WHERE booking_id = 'b6000000-0000-4000-8000-000000000007'
+      AND actor_kind = 'customer_session' AND next_version = 2
+  ) THEN RAISE EXCEPTION 'Q1 session actor did not persist alongside the account actor'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.released_slots WHERE booking_id = booking AND cancel_reason = 'Schedule changed') THEN
     RAISE EXCEPTION 'Cancellation did not capture the released slot and reason';
   END IF;
