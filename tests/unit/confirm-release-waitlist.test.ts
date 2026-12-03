@@ -632,6 +632,12 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       if (!e) throw new Error("Waitlist entry not found.");
       Object.assign(e, patch);
     },
+    async setMissingWaitlistToken(id, token) {
+      const entry = state.entries.find((row) => row.id === id);
+      if (!entry || entry.status !== "waiting" || entry.notify_token !== null) return false;
+      await this.updateWaitlistEntry(id, { notify_token: token });
+      return true;
+    },
     async listRecentCancellations(sinceIso, limit) {
       return state.bookings
         .filter((b) => b.status === "cancelled" && b.updated_at >= sinceIso)
@@ -1095,6 +1101,28 @@ describe("2.2 sweep (fake store)", () => {
     expect(waiter.status).toBe("waiting");
     expect(state.reminders.find((r) => r.wave === "waitlist_offer")).toBeUndefined();
     expect(outcome.errors.some((e) => e.includes("mint notify token"))).toBe(true);
+  });
+
+  it("cannot replace another sweep's persisted waitlist token", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      scheduled_at: hoursAhead(48),
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-legacy", created_at: hoursAgo(3), notify_token: null });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+    const setMissingToken = store.setMissingWaitlistToken.bind(store);
+    store.setMissingWaitlistToken = async (id, token) => {
+      waiter.notify_token = "winning-sweep-token";
+      return setMissingToken(id, token);
+    };
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(waiter.notify_token).toBe("winning-sweep-token");
+    expect(outcome.offersMade).toBe(0);
+    expect(state.reminders.some((row) => row.wave === "waitlist_offer")).toBe(false);
   });
 
   it("expiry re-opens the released slot alongside the entry transition", async () => {

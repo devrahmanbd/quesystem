@@ -249,6 +249,7 @@ export interface ConfirmReleaseStore {
   listStaleOffers(nowIso: string, limit: number): Promise<WaitlistEntryRow[]>;
   listStrandedOffers(limit: number): Promise<WaitlistEntryRow[]>;
   updateWaitlistEntry(id: string, patch: Partial<WaitlistEntryRow>): Promise<void>;
+  setMissingWaitlistToken(id: string, token: string): Promise<boolean>;
   listRecentCancellations(sinceIso: string, limit: number): Promise<SweepBookingRow[]>;
   listLiveOffersForSlot(args: {
     companyId: string;
@@ -462,6 +463,18 @@ export function serviceStore(): ConfirmReleaseStore {
     async updateWaitlistEntry(id, patch) {
       const { error } = await s.from("waitlist").update(patch as never).eq("id", id);
       if (error) throw error;
+    },
+    async setMissingWaitlistToken(id, token) {
+      const { data, error } = await s
+        .from("waitlist")
+        .update({ notify_token: token })
+        .eq("id", id)
+        .eq("status", "waiting")
+        .is("notify_token", null)
+        .select("id")
+        .maybeSingle();
+      if (error) throw error;
+      return data !== null;
     },
     async listRecentCancellations(sinceIso, limit) {
       const { data, error } = await s
@@ -1393,22 +1406,13 @@ export async function runConfirmReleaseSweep(
       const expiresAt = computeOfferExpiry(now, config.waitlistHoldMinutes);
       const secrets = await loadSecretsCached(slot.company_id);
       const channel = pickChannel(company, secrets, match.customer_phone, match.customer_email);
-      // The accept link is a bearer URL keyed by the entry's
-      // notify_token. That token is minted at join (joinWaitlist), but
-      // an entry can hold none — a row that predates the token, or one
-      // created outside the join path — and an offer claimed for such
-      // an entry is born dead: `notified`, carrying an empty accept
-      // link the token lookup can never match. Mint and persist the
-      // token here, at the authoritative offer-creation moment, with
-      // the same generation join uses; if the persist fails, skip the
-      // offer this pass rather than claim a dead one. The claim RPC
-      // below is atomic on status='waiting', so a token minted by a
-      // losing concurrent pass queues no notification.
+      // A concurrent sweep may already have minted a token for this
+      // legacy entry. Only the sweep that persisted its token may use it.
       let notifyToken = match.notify_token;
       if (!notifyToken) {
         notifyToken = crypto.randomUUID().replace(/-/g, "");
         try {
-          await store.updateWaitlistEntry(match.id, { notify_token: notifyToken });
+          if (!(await store.setMissingWaitlistToken(match.id, notifyToken))) continue;
         } catch (e) {
           outcome.errors.push(
             `mint notify token ${match.id}: ${e instanceof Error ? e.message : String(e)}`,
