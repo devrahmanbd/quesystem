@@ -9,7 +9,7 @@
  *  - Public tenant page (/u/$slug) injects BrandStyle (--primary remapped)
  */
 import { test, expect, type Page } from "@playwright/test";
-import { SUPER_EMAIL, TENANT_A } from "./fixtures/tenants";
+import { SUPER_ADMIN_CONSOLE_EMAIL, TENANT_A } from "./fixtures/tenants";
 import { signIn } from "./fixtures/auth";
 
 async function expectReachable(page: Page, route: string) {
@@ -28,10 +28,34 @@ async function expectReachable(page: Page, route: string) {
   expect(text, `no 403 on ${route}`).not.toMatch(/don't have access|403/i);
 }
 
+// /admin is a legacy route that redirects authenticated users to /root,
+// where the isolated RootShell renders the platform console. The reliable
+// readiness condition is therefore the console itself — its heading and
+// its labelled navigation — not a body-length heuristic (PR #30
+// pre-merge closure, 2026-12-03: the old length wait could pass on the
+// redirect/skeleton state and read before the console rendered).
+async function expectAdminReachable(page: Page) {
+  const res = await page.goto("/admin", { waitUntil: "domcontentloaded" });
+  expect(res?.status(), "status for /admin").toBeLessThan(500);
+  await expect(page).toHaveURL(/\/root($|\?)/, { timeout: 15_000 });
+  await expect(
+    page.getByRole("heading", { name: "Super admin console" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByRole("navigation", { name: "Platform operations" }),
+  ).toBeVisible();
+  const text = (await page.locator("body").innerText()) ?? "";
+  expect(text, "no 403 on /admin").not.toMatch(/don't have access|403/i);
+}
+
 test.describe("Role dashboard reachability", () => {
   test("super-admin reaches /admin", async ({ page }) => {
-    await signIn(page, SUPER_EMAIL);
-    await expectReachable(page, "/admin");
+    // Console reachability needs the persona that satisfies BOTH halves
+    // of the product's admin gate (role + email whitelist) — see
+    // SUPER_ADMIN_CONSOLE_EMAIL in fixtures/tenants.ts. admin@test.local
+    // holds the role alone and is restricted by design.
+    await signIn(page, SUPER_ADMIN_CONSOLE_EMAIL);
+    await expectAdminReachable(page);
   });
 
   test("owner reaches /dashboard", async ({ page }) => {
@@ -94,11 +118,15 @@ test.describe("Dashboard navigation per role", () => {
   });
 
   test("super-admin sees admin surfaces", async ({ page }) => {
-    await signIn(page, SUPER_EMAIL);
+    await signIn(page, SUPER_ADMIN_CONSOLE_EMAIL);
     await page.goto("/admin");
-    await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
-      timeout: 15_000,
-    });
+    // Same readiness rule as the reachability test: the console heading
+    // proves the admin gate resolved and real admin content rendered —
+    // the old body-length wait could pass on the "Checking access…"
+    // shell and read too early.
+    await expect(
+      page.getByRole("heading", { name: "Super admin console" }),
+    ).toBeVisible({ timeout: 15_000 });
     const text = (await page.locator("body").innerText()) ?? "";
     expect(text.toLowerCase()).toMatch(/admin|plans|permissions|retention/);
   });
