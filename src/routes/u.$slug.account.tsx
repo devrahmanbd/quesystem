@@ -1,32 +1,75 @@
 // @ts-nocheck
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { bindCustomerAccount, unbindCustomerAccount } from "@/lib/customer.functions";
+import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/u/$slug/account")({
-  ssr: false,
+  // Render the same loading shell on the server and during hydration.
+  // Authentication and account reads still run only in the browser effect.
   head: ({ params }) => ({
     meta: [
       { title: `My account — ${params.slug}` },
       { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
-  component: CustomerPortal,
+  component: TenantAccountRoute,
 });
 
-function CustomerPortal() {
+function TenantAccountRoute() {
   const { slug } = Route.useParams();
+  return <CustomerPortal key={slug} slug={slug} />;
+}
+
+const HISTORY_PAGE_SIZE = 20;
+
+function CustomerPortal({ slug }: { slug: string }) {
   const navigate = useNavigate();
+  const cache = useQueryClient();
+  const bind = useServerFn(bindCustomerAccount);
+  const unbind = useServerFn(unbindCustomerAccount);
+  const [accountLoading, setAccountLoading] = useState(true);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const linked = accountId !== null;
+  const [bindingPending, setBindingPending] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [accountError, setAccountError] = useState("");
+  const [refresh, setRefresh] = useState(0);
   const [user, setUser] = useState<any>(null);
   const [company, setCompany] = useState<any>(null);
-  const [bookings, setBookings] = useState<any[]>([]);
+  const [historyPage, setHistoryPage] = useState(0);
   const [profile, setProfile] = useState({ display_name: "", phone: "" });
   const [factors, setFactors] = useState<any[]>([]);
   const [enrolling, setEnrolling] = useState<{ id: string; qr: string; secret: string } | null>(
     null,
   );
   const [code, setCode] = useState("");
+
+  const history = useQuery({
+    queryKey: ["tenant-customer-history", company?.id, accountId, historyPage],
+    enabled: Boolean(company && accountId && !accountLoading),
+    retry: false,
+    queryFn: async () => {
+      const start = historyPage * HISTORY_PAGE_SIZE;
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("id, scheduled_at, status, services(name)")
+        .eq("company_id", company.id)
+        .eq("customer_account_id", accountId!)
+        .order("scheduled_at", { ascending: false })
+        .order("id", { ascending: false })
+        .range(start, start + HISTORY_PAGE_SIZE);
+      if (error) throw error;
+      const rows = data ?? [];
+      // A look-ahead row indicates whether another page exists. It is not rendered.
+      return { bookings: rows.slice(0, HISTORY_PAGE_SIZE), hasNextPage: rows.length > HISTORY_PAGE_SIZE };
+    },
+  });
+  const bookings = history.data?.bookings ?? [];
 
   useEffect(() => {
     (async () => {
@@ -36,44 +79,69 @@ function CustomerPortal() {
         return;
       }
       setUser(data.user);
-      const { data: c } = await supabase
+      const { data: c, error: companyError } = await supabase
         .from("companies")
-        .select("*")
+        .select("id, name")
         .eq("slug", slug)
         .maybeSingle();
-      if (!c) return;
+      if (!c || companyError) {
+        setAccountError("This business could not be loaded.");
+        setAccountLoading(false);
+        return;
+      }
       setCompany(c);
-      const { data: acct } = await supabase
+      const { data: acct, error: accountReadError } = await supabase
         .from("customer_accounts")
-        .select("*")
+        .select("id, display_name, phone")
         .eq("user_id", data.user.id)
         .eq("company_id", c.id)
         .maybeSingle();
+      if (accountReadError) {
+        setAccountId(null);
+        setAccountError("Your booking account could not be read.");
+        setAccountLoading(false);
+        return;
+      }
+      setAccountId(acct?.id ?? null);
       if (acct) setProfile({ display_name: acct.display_name ?? "", phone: acct.phone ?? "" });
-      // Membership binding + booking backfill is handled server-side by
-      // bindCustomerAccount on the login page. Don't upsert here.
-      const acctId = acct?.id;
-      // Explicit display-only projection: the management_token is a bearer
-      // credential for the booking and must never be returned by a list
-      // read (nor any other booking column this page does not render).
-      const bq = supabase
-        .from("bookings")
-        .select("id, scheduled_at, status, services(name)")
-        .eq("company_id", c.id)
-        .order("scheduled_at", { ascending: false })
-        .limit(20);
-      const { data: bks } = acctId
-        ? await bq.eq("customer_account_id", acctId)
-        : await bq.eq("customer_email", data.user.email!);
-      setBookings(bks ?? []);
-
+      else setProfile({ display_name: "", phone: "" });
+      setAccountLoading(false);
       const { data: fac } = await supabase.auth.mfa.listFactors();
       setFactors(fac?.totp ?? []);
     })();
-  }, [slug, navigate]);
+  }, [slug, navigate, refresh]);
+
+  async function changeBinding(nextLinked: boolean) {
+    setBindingPending(true);
+    setAccountError("");
+    try {
+      if (nextLinked) {
+        const result = await bind({ data: { slug } });
+        if (!result.bound) throw new Error("This account cannot be linked to this business.");
+      } else {
+        await unbind({ data: { slug } });
+        setAccountId(null);
+      }
+      setHistoryPage(0);
+      setConfirmUnlink(false);
+      setAccountLoading(true);
+      setRefresh(current => current + 1);
+      cache.removeQueries({ queryKey: ["tenant-customer-history", company?.id] });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: ["account-bookings"] }),
+        cache.invalidateQueries({ queryKey: ["customer-appointment-context"] }),
+        cache.invalidateQueries({ queryKey: [PERSONA_AUTHORITY_QUERY_KEY] }),
+      ]);
+      toast.success(nextLinked ? "Booking account linked" : "Booking account unlinked");
+    } catch {
+      setAccountError(nextLinked ? "Your booking account could not be linked." : "Your booking account could not be unlinked.");
+    } finally {
+      setBindingPending(false);
+    }
+  }
 
   async function saveProfile() {
-    if (!user || !company) return;
+    if (!user || !company || !linked) return;
     const { error } = await supabase
       .from("customer_accounts")
       .update(profile)
@@ -118,7 +186,8 @@ function CustomerPortal() {
     setFactors(data?.totp ?? []);
   }
 
-  if (!user || !company)
+  if (!accountLoading && !company) return <p role="alert" className="p-8">{accountError}</p>;
+  if (!user || !company || accountLoading)
     return <div className="p-8 text-center text-sm text-muted-foreground">Loading…</div>;
 
   return (
@@ -132,6 +201,28 @@ function CustomerPortal() {
           Sign out
         </button>
       </header>
+
+      <section className="rounded-xl border bg-card p-5 space-y-3" aria-labelledby="customer-account-link">
+        <h2 id="customer-account-link" className="font-medium">Booking account</h2>
+        <p className="text-sm text-muted-foreground">
+          {linked ? "Linked to this business." : "Link this account to see your appointments with this business."}
+        </p>
+        {accountError && <p role="alert" className="text-sm text-destructive">{accountError}</p>}
+        {confirmUnlink ? (
+          <div className="space-y-2">
+            <p className="text-sm">Unlink this account? Your appointments will stay booked.</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" disabled={bindingPending} onClick={() => void changeBinding(false)}>Confirm unlink</button>
+              <button type="button" disabled={bindingPending} onClick={() => setConfirmUnlink(false)}>Keep account linked</button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" disabled={bindingPending} className="rounded-md border px-4 py-2 text-sm"
+            onClick={() => linked ? setConfirmUnlink(true) : void changeBinding(true)}>
+            {bindingPending ? "Updating…" : linked ? "Unlink booking account" : "Link booking account"}
+          </button>
+        )}
+      </section>
 
       <section className="rounded-xl border bg-card p-5 space-y-3">
         <h2 className="font-medium">Profile</h2>
@@ -148,6 +239,7 @@ function CustomerPortal() {
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
         />
         <button
+          disabled={!linked || bindingPending}
           onClick={saveProfile}
           className="rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground"
         >
@@ -206,8 +298,17 @@ function CustomerPortal() {
             Book again →
           </Link>
         </div>
-        {bookings.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No bookings yet.</p>
+        {linked && history.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">Loading booking history…</p>
+        ) : linked && history.isError ? (
+          <div role="alert" className="space-y-2 text-sm">
+            <p>Booking history is unavailable.</p>
+            <button type="button" className="text-primary underline" onClick={() => history.refetch()}>
+              Retry booking history
+            </button>
+          </div>
+        ) : bookings.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{linked ? "No linked bookings yet." : "Link your booking account to see your appointments here."}</p>
         ) : (
           <ul className="divide-y">
             {bookings.map((b) => (
@@ -221,6 +322,20 @@ function CustomerPortal() {
               </li>
             ))}
           </ul>
+        )}
+        {linked && (historyPage > 0 || history.data?.hasNextPage) && (
+          <nav aria-label="Booking history pages" className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
+            <button type="button" className="text-primary disabled:text-muted-foreground"
+              disabled={historyPage === 0} onClick={() => setHistoryPage(page => page - 1)}>
+              Previous bookings
+            </button>
+            <span>Page {historyPage + 1}</span>
+            <button type="button" className="text-primary disabled:text-muted-foreground"
+              disabled={!history.data?.hasNextPage}
+              onClick={() => setHistoryPage(page => page + 1)}>
+              Next bookings
+            </button>
+          </nav>
         )}
       </section>
     </div>

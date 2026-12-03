@@ -4791,7 +4791,7 @@ button.today-workline__event:focus-visible {
 }
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route,
 .workspace-sidebar-v2__sheet .workspace-sidebar-v2__nav .workspace-sidebar-v2__route {
-  font: 500 .875rem/1.4 "DM Sans", var(--que-font-body);
+  font: 500 .875rem/1.4 var(--que-font-body);
 }
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:not(.is-active):not(:hover),
 .workspace-sidebar-v2__sheet .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:not(.is-active):not(:hover) {
@@ -4803,7 +4803,7 @@ button.today-workline__event:focus-visible {
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__utility {
   color: var(--shell-muted);
   border-color: transparent;
-  font-family: "DM Sans", var(--que-font-body);
+  font-family: var(--que-font-body);
   font-weight: 500;
 }
 .que-workspace.que-workspace--mineral .workspace-sidebar-v2__utility:hover {
@@ -4842,3 +4842,113 @@ button.today-workline__event:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .que-workspace--mineral :is(.workspace-sidebar-v2, .workspace-topbar--sidebar, .workspace-main-grid--sidebar) { transition: none; }
 }
+
+.ws-cal__partial {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--que-ink);
+}
+
+.ws-cal__toolbar-actions {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .ws-cal__toolbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .ws-cal__agenda-time,
+  .ws-cal__lane-time {
+    width: 3rem;
+  }
+}
+
+@media (max-width: 1023px) {
+  .que-workspace .ws-cal {
+    padding-block-end: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Shell controls share a glyph column and a quiet, inset focus treatment. */
+.que-workspace--mineral .workspace-sidebar-v2__utility,
+.workspace-sidebar-v2__sheet .workspace-sidebar-v2__utility {
+  min-block-size: 44px;
+  gap: 12px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+  font: 500 .875rem/1.4 var(--que-font-body);
+}
+.workspace-sidebar-v2__utility-icon { opacity: .8; }
+.workspace-sidebar-v2__utility:is(:hover, :focus-visible) .workspace-sidebar-v2__utility-icon {
+  opacity: 1;
+}
+.que-workspace--mineral .workspace-sidebar-v2__footer {
+  padding-block-start: 8px;
+}
+.que-workspace.que-workspace--mineral .workspace-topbar .workspace-persona__trigger {
+  min-block-size: 40px;
+  padding-inline: 8px;
+  gap: 8px;
+  border: 1px solid var(--shell-divider);
+  border-radius: 8px;
+  font: 600 .875rem/1.4 var(--que-font-body);
+  white-space: nowrap;
+}
+.que-workspace.que-workspace--mineral .workspace-topbar .workspace-persona__trigger[aria-expanded="true"] {
+  background: var(--shell-selected);
+  color: var(--shell-text);
+}
+.workspace-persona__menu {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 10;
+  inline-size: 16rem;
+  max-inline-size: calc(100vw - 32px);
+  padding: 4px;
+  border: 1px solid var(--que-hairline);
+  border-radius: 8px;
+  background: var(--que-surface-opaque);
+  box-shadow: var(--que-shadow-float);
+}
+.workspace-persona__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--que-ink);
+  font: 500 .875rem/1.4 var(--que-font-body);
+}
+.workspace-persona__option[data-current="true"] {
+  background: var(--que-surface-muted);
+  font-weight: 600;
+}
+.workspace-persona__option:hover { background: var(--que-surface-muted); }
+.workspace-persona__option:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-persona__trigger svg { transition: none; }
+}
+
+.ws-cal__view-switcher { flex-wrap: wrap; }
+@media (min-width: 641px) {
+  .ws-cal__week-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.ws-cal__timeline-scroll { max-inline-size: 100%; overflow: auto; }
+.ws-cal__timeline-scroll:focus-visible { outline: 2px solid var(--que-action); outline-offset: -2px; }
+.ws-cal__timeline { min-inline-size: 55rem; padding: 8px 16px; }
+.ws-cal__timeline-hours { display: grid; grid-template-columns: repeat(12, 1fr); font: 500 .75rem var(--que-font-mono); }
+.ws-cal__timeline-lane { border-block-start: 1px solid var(--que-hairline); margin-block-start: 8px; padding-block: 8px; }
+.ws-cal__timeline-lane h3 { position: sticky; inset-inline-start: 0; inline-size: max-content; padding-inline-start: 8px; font: 600 .875rem var(--que-font-body); margin-block-end: 8px; }
+.ws-cal__timeline-track { position: relative; min-block-size: 32px; border-block-end: 1px solid var(--que-hairline); }
+.ws-cal__timeline-booking { position: absolute; inset-block-start: 2px; min-inline-size: 44px; min-block-size: 28px; }
+.ws-cal__timeline-booking:focus-visible { outline: 2px solid var(--que-action); outline-offset: -2px; }

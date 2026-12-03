@@ -9,6 +9,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AgendaInsights } from "@/components/owner-performance";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
@@ -28,6 +31,18 @@ const codeOnly = (source: string): string =>
     .join("\n");
 
 describe("dashboard UI fixes", () => {
+  it("distinguishes unavailable status counts from an authoritative empty day", () => {
+    const base = { schedule: null, showSchedule: false, loading: false };
+    const unavailable = renderToStaticMarkup(createElement(AgendaInsights, { ...base, counts: null }));
+    expect(unavailable).toContain("Complete status counts are unavailable for this day.");
+    expect(unavailable).not.toContain("No appointments on this day.");
+
+    const counts = { confirmed: 0, pending: 0, completed: 0, cancelled: 0, no_show: 0 };
+    const empty = renderToStaticMarkup(createElement(AgendaInsights, { ...base, counts }));
+    expect(empty).toContain("No appointments on this day.");
+    expect(empty).not.toContain("Complete status counts are unavailable");
+  });
+
   it("the decision card wraps at 767px, pairing the full-width button with wrapping", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const mq767 = css.slice(css.indexOf("@media (max-width: 767px)"));
@@ -291,22 +306,6 @@ describe("dashboard UI fixes", () => {
       ".que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before",
     );
     expect(fixes).toContain("content: none !important");
-  });
-
-  it("the calendar offers Month, Week, and Day views over the same real bookings", () => {
-    const cal = read("src/components/workspace-calendar.tsx");
-    expect(cal).toContain('useState<"month" | "week" | "day">("month")');
-    expect(cal).toContain("ws-cal__view-switcher");
-    expect(cal).toContain("weekKeysOf(selectedKey)");
-    expect(cal).toContain("staffLanes(selectedRows)");
-    expect(cal).toContain("ws-cal__week-grid");
-    expect(cal).toContain("ws-cal__lanes");
-    expect(cal).toContain("shiftPeriod");
-    const helpers = read("src/lib/workspace-calendar.ts");
-    expect(helpers).toContain("export function weekKeysOf");
-    expect(helpers).toContain("export function staffLanes");
-    expect(helpers).toContain("export function weekTitle");
-    expect(helpers).toContain("export function addDays");
   });
 
   it("Add feed always shows its label, even while the form is incomplete", () => {

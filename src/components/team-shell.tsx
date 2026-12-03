@@ -9,7 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Building2,
+  LocationPin,
   CalendarDays,
   ChevronDown,
   ClipboardList,
@@ -96,7 +96,7 @@ const stagedLinks: TeamLink[] = [
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
  * pinned by the static audit — editing this list without re-running the
  * audit fails the build. */
-const locationLink: TeamLink = { to: "/dashboard/locations", label: "Locations", icon: Building2, group: "Business" };
+const locationLink: TeamLink = { to: "/dashboard/locations", label: "Locations", icon: LocationPin, group: "Business" };
 const teamLinksOrdered = [...orderNavLinks(teamLinks), locationLink];
 const groups = ["Work", "Business"] as const;
 
@@ -168,7 +168,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const workspaceRootRef = useRef<HTMLDivElement>(null);
   const { motion } = useWorkspaceMotion(workspaceRootRef);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
-  const mobileDialogRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const accountTriggerRef = useRef<HTMLButtonElement>(null);
   const { data: hasCustomerContext = false } = useQuery({
@@ -264,12 +263,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const dialog = mobileDialogRef.current;
     const selector =
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []);
-    const first = focusable()[0];
-    const focusFrame = requestAnimationFrame(() => first?.focus({ preventScroll: true }));
+    const focusable = () => {
+      const dialog = document.getElementById("workspace-sidebar-v2-mobile");
+      return Array.from(dialog?.querySelectorAll<HTMLElement>(selector) ?? []);
+    };
+    const focusFrame = requestAnimationFrame(() => focusable()[0]?.focus({ preventScroll: true }));
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
       const items = focusable();
@@ -362,7 +362,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
               collapsed={sidebarCollapsed}
               onToggleCollapse={toggleSidebar}
               companyIdentityLabel={companyIdentityLabel}
-              dialogRef={mobileDialogRef}
               groups={groups}
               isManager={isManager}
               links={visibleLinks}
