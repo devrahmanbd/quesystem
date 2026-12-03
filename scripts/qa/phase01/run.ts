@@ -280,9 +280,6 @@ async function main(): Promise<void> {
   const { manifest, specEnv } = await provisionRun(env, runId);
   log(`run ${runId}: fixtures validated; manifest at tests/.artifacts/phase01/${runId}/manifest.json`);
 
-  const secrets = Object.values(specEnv).filter((v) =>
-    ["QUE_E2E_CUSTOMER_BOOKING_TOKEN", "QUE_E2E_DISPOSABLE_STAFF_PASSWORD"].some((k) => specEnv[k] === v),
-  );
   const scrub = (text: string): string => {
     let out = text;
     for (const s of [specEnv.QUE_E2E_CUSTOMER_BOOKING_TOKEN, specEnv.QUE_E2E_DISPOSABLE_STAFF_PASSWORD, env.serviceRoleKey]) {
@@ -299,7 +296,6 @@ async function main(): Promise<void> {
   Object.assign(childEnv, {
     BASE_URL: env.baseUrl,
     PLAYWRIGHT_CHROMIUM_EXECUTABLE: chromium,
-    PLAYWRIGHT_ARTIFACTS_DIR: playwrightArtifacts,
     SUPABASE_URL: env.supabaseUrl,
     SUPABASE_SERVICE_ROLE_KEY: env.serviceRoleKey,
     ...specEnv,
@@ -319,9 +315,14 @@ async function main(): Promise<void> {
       "--reporter=json",
     ];
     log(`spec: ${spec.label} (${spec.file})`);
+    // Playwright cleans its outputDir at startup, so each spec gets its
+    // own artifacts subdirectory — otherwise a later spec's run would
+    // erase an earlier spec's screenshots and failure contexts.
+    const specArtifacts = path.join(playwrightArtifacts, path.basename(spec.file, ".spec.ts"));
+    fs.mkdirSync(specArtifacts, { recursive: true });
     const code = await runToFile("bunx", cmdArgs, {
       cwd: REPO_ROOT,
-      env: childEnv,
+      env: { ...childEnv, PLAYWRIGHT_ARTIFACTS_DIR: specArtifacts },
       stdoutFile: outFile,
       stderrFile: errFile,
       timeoutMs: 10 * 60_000,
