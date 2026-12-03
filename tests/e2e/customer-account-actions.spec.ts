@@ -60,8 +60,10 @@ test("a linked customer manages a disposable booking from the account page", asy
   await row.getByRole("button", { name: "Cancel booking" }).click();
   await dialog.getByLabel("Cancellation reason").fill("Stale snapshot check");
   await dialog.getByRole("button", { name: "Cancel booking" }).click();
-  await expect(page.getByText("This booking or its availability changed.", { exact: false })).toBeVisible();
+  const conflict = page.getByText("This booking or its availability changed.", { exact: false });
+  await expect(conflict).toBeVisible();
   await expect(row.getByText("Confirmed", { exact: true })).toBeVisible();
+  await expect(conflict).toBeHidden({ timeout: 10_000 });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: testInfo.outputPath("account-mobile.png"), fullPage: true });
