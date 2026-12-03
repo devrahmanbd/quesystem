@@ -905,3 +905,40 @@ phase01-staff-customer-ui registration in scripts/scope-guard/scope.config.json
 registers the same type id, the two registrations must be reconciled.
 **The 20261128160000 migration is staging-applied only; production is pending
 an owner decision.**
+
+## PRODUCTION APPLY — 20261128160000 platform_errors grant restoration (2026-12-03)
+
+- **Owner approval:** 2026-12-03 — the owner directed the production
+  application of this migration. Grants-only change; no code deploy, no
+  service restart.
+- **Applied:** `supabase/migrations/20261128160000_platform_errors_restore_chain_grants.sql`
+  exactly as committed on this branch (sha256
+  `a9049645098a0b3ec527d4957f4b63fde968b2f8bae87bb7297d9ebc0605caa9`), in a
+  single transaction: REVOKE / GRANT / GRANT, exit 0.
+- **Pre-state — production WAS drifted, the same as staging:** relacl
+  `{postgres=arwdDxtm/postgres, anon=arwdDxtm/postgres, authenticated=arwdDxtm/postgres, service_role=arwdDxtm/postgres}`;
+  anon and authenticated both held ALL privileges (SELECT/INSERT/UPDATE/DELETE
+  all true in the pre-apply privilege matrix).
+- **Reversal:** the exact pre-state is restorable with the statements saved
+  server-side at `/var/lib/que/backups/platform-errors-grants-reversal-20261203.sql`
+  (mode 600): `REVOKE ALL ON public.platform_errors FROM anon, authenticated;`
+  then `GRANT ALL ON public.platform_errors TO anon;` and
+  `GRANT ALL ON public.platform_errors TO authenticated;`.
+- **Post-state = the chain state, matching staging post-apply:** relacl
+  `{postgres=arwdDxtm/postgres, service_role=arwdDxtm/postgres, anon=r/postgres, authenticated=ar/postgres}`.
+  Matrix: anon SELECT only (INSERT/UPDATE/DELETE false); authenticated
+  SELECT+INSERT (UPDATE/DELETE false); service_role ALL true.
+- **Live probe:** an anonymous INSERT against production PostgREST
+  (`quebase.qubickle.com`, public anon key) was rejected — HTTP 401, Postgres
+  42501 "permission denied for table platform_errors"; the table row count was
+  unchanged (1) and no probe row persisted.
+- **Legitimate writers unaffected:** service_role retains ALL (the
+  `reportClientError` server-function/admin path); the RLS policy set is
+  identical pre/post ("anyone can report errors" INSERT policy; "super admin
+  reads errors" SELECT policy). Production healthz returned
+  `{"status":"ok","db":"ok"}` and the home page served 200 after the apply.
+- The migration file lives on this branch (`muse/phase01-core-completion`)
+  pending its merge through PR #30 (still draft); the production database now
+  already carries the state the file restores, so the file is a no-op if the
+  chain is applied there later. Out of scope and untouched: the
+  marketing_leads/bookings staging grant-drift residuals (observation only).
