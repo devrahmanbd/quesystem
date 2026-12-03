@@ -856,11 +856,10 @@ describe("staff appointment detail drawer (5.4.0)", () => {
     expect(component).toContain('hasPermission("bookings.cancel")');
     expect(component).toContain("canCancel={canCancelDrawerBooking}");
     expect(component).toContain("permissionsLoaded={!permissionsLoading}");
-    // A drawer action refreshes the flow view AND the staff schedule.
-    expect(component).toContain("onMutated={() => {");
-    expect(component).toContain("void refetch();");
-    expect(component).toContain(
-      "void queryClient.invalidateQueries({ queryKey: [STAFF_SCHEDULE_QUERY_KEY] });",
+    // The drawer calls the shared refresh path. The QueryClient regression in
+    // booking-queue.test.ts checks invalidation of both staff reads.
+    expect(component).toMatch(
+      /onMutated=\{\(\) => \{[\s\S]*?void refreshBookingWorkspaces\(queryClient\);[\s\S]*?\}\}/,
     );
   });
 

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { BusinessAvailabilitySettings } from "@/components/availability-settings";
 import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -6,6 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getMyCompany, updateMyCompany } from "@/lib/companies.functions";
+import { usePermissions } from "@/hooks/use-permissions";
+import { hasCapabilityRequirement, routePolicyForPath } from "@/lib/capability-registry";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/dashboard/profile")({
@@ -13,6 +16,16 @@ export const Route = createFileRoute("/_authenticated/dashboard/profile")({
 });
 
 function Profile() {
+  const access = usePermissions();
+  const records = [
+    { to: "/dashboard/billing", label: "Subscription" },
+    { to: "/dashboard/coupons", label: "Coupons" },
+    { to: "/dashboard/wallet", label: "Wallet and payout records" },
+  ].filter(item => {
+    const policy = routePolicyForPath(item.to);
+    return !access.loading && !access.error && policy?.kind === "capability" &&
+      (access.isSuperAdmin || hasCapabilityRequirement(access.permissions, policy.requirement, policy.mode));
+  });
   const getMine = useServerFn(getMyCompany);
   const update = useServerFn(updateMyCompany);
   const qc = useQueryClient();
@@ -204,6 +217,16 @@ function Profile() {
         </button>
       </aside>
     </form>
+    {records.length > 0 && (
+      <section className="my-8 space-y-3" aria-labelledby="workspace-records-heading">
+        <h2 id="workspace-records-heading" className="font-display text-lg font-bold">Financial records</h2>
+        <p className="text-sm text-muted-foreground">Review existing records. Payment collection and settlement reporting are unavailable.</p>
+        <ul className="flex flex-wrap gap-4">
+          {records.map(item => <li key={item.to}><Link to={item.to} className="workspace-panel__link">{item.label}</Link></li>)}
+        </ul>
+      </section>
+    )}
+    <BusinessAvailabilitySettings />
 
     {/* Workspace setup: the live destinations the restrained rail no longer
         lists. The rail stays the MVP six; these pages are reachable from the
