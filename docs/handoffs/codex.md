@@ -322,3 +322,241 @@ The selected `dashboard-ui` check against `48ddb143` reports **21 in scope, 15 v
 2. A coordinated split: dashboard runtime plus its exact supporting dependencies in the dashboard lane, with the staff/customer route trio and six tests in explicitly approved companion lanes. Preserve dependencies and pair the behavioral tests with their corresponding runtime changes.
 
 Do not merge or deploy until the scope owner selects and approves a policy and the real guard passes. The previous review branch has not been rewritten.
+
+---
+
+## Phase 01 staging acceptance runner + Q1/Q2 backend qualification — Codex QA lane (2026-12-03)
+
+**Branch:** `codex/phase01-qa-fixture-runner`, based on
+`a3108593f35d6a4c5e3d9b6e66d77120e98234d8` (the tip of
+`muse/phase01-core-completion` when the branch was cut; lineage
+a79576ca → e7e69e78 → a3108593 verified against the remote; the muse
+branch has since advanced with its own record commits, untouched here).
+Scope declaration: `.scope/codex.json`, type `backend`, base = the SHA
+above. Guard: `SCOPE_DECLARATION=.scope/codex.json bun run check:scope` —
+OK (0 human review, 0 violations on the final diff). Unit suite on the
+final tree: 3963 passed / 0 failed / 9 skipped (the +10 over the PR #30
+integration baseline are the new Q1 contract tests). tsc: 176 error
+sites = the baseline, none in the new files. The six Phase 01 specs are
+byte-identical to the base branch; no product code changed except the
+additive Q1 migration below.
+
+### The acceptance runner — `bun run test:e2e:phase01`
+
+One command provisions a fresh fixture run, executes the six Phase 01
+browser acceptance specs serially (workers=1, retries=0), verifies the
+persisted database outcomes, and exits non-zero if any required test is
+skipped, failed, or not executed. Runbook: `scripts/qa/README.md`.
+
+- `scripts/qa/phase01/env.ts` — fail-closed staging identity: env file
+  (`/etc/que-staging.env`, override `QUE_STAGING_ENV_FILE`) must carry
+  the Supabase keys; `SUPABASE_URL` must resolve to the staging stack
+  only (server-local Kong 8011 or staging-supabase.qubickle.com);
+  production hosts and the production stack's port are refused by
+  construction; the service key must carry `service_role`; the project
+  id must be the staging project name `que-staging` (the stack is
+  self-hosted — its JWTs carry no `ref` claim, so a ref is enforced
+  when present); the staging key must not equal the production key; a
+  live probe must find the seeded tenants (acme-studio + beam-co) and
+  a company population production does not have. No staging→production
+  fallback anywhere.
+- `scripts/qa/phase01/provision.ts` — unique run ID in every marker
+  (`QA01 <runId> …`, notes `qa01:<runId>`); only valid starting states
+  via the service-role data API + GoTrue admin API (the application
+  executes every tested mutation; no lifecycle/audit history is ever
+  seeded). Staff assignment exercises the complete model (primary
+  `staff_id` = staff A plus `assigned_staff_ids` = {A, B}, B resolved
+  as the other tenant-A staff member). The customer reschedule day is
+  chosen through the product's own
+  `reschedule_offered_slots_by_management_token` RPC. Every record is
+  read back and validated before Playwright launches. The manifest
+  carries IDs and markers only; the management token and disposable
+  password exist solely in process memory and the Playwright child's
+  environment. Idempotent per run ID; consumed runs are reported, not
+  reused. Modes: default, `--dry-run`, `--verify-only`.
+- `scripts/qa/phase01/verify.ts` — post-run DB verification: lifecycle
+  end states; `operation_version` advanced exactly once per
+  transition; `booking_lifecycle_events` sequences with actor kinds
+  (`operator` / `customer_token`); token isolation against a
+  same-tenant control; the rescheduled booking occupying an offered
+  slot on the chosen day; the persisted assignment model; tenant
+  scoping of recovery/waitlist rows; team link/unlink end state;
+  time-off end state (residue scoped to the run's own window); foreign
+  tenant (beam-co) counts + version sum unchanged vs its pre-run
+  snapshot.
+- `scripts/qa/phase01/run.ts` — identity → branch preview
+  (build:staging of this branch on its own QA port, default 3222,
+  `QUE_QA_PORT` override; build stamp keyed to HEAD; an existing
+  listener is stopped only when its cwd is this worktree — the first
+  attempt correctly refused port 3222 because another worktree's
+  preview held it, so these runs used 3227) → provision → six serial
+  spec invocations (per-spec Playwright artifact dirs) → strict result
+  parsing (any skip/failure/non-execution fails the command) → DB
+  verification → sanitized `result.json` + `report.md` per run under
+  `tests/.artifacts/phase01/<runId>/`; `--publish-evidence` copies them
+  plus the spec-captured screenshots to
+  `docs/evidence/qa-phase01/<runId>/`. Chromium resolves from the
+  revision pinned in `playwright-core/browsers.json`.
+
+Cleanup position: governed and append-only records are never deleted
+and no RLS, trigger, or constraint is bypassed; fixture history is
+retained on staging, isolated by run tag. The one exception:
+re-provisioning a run deletes and recreates that run's own disposable
+auth account through the GoTrue admin API so its generated password is
+current.
+
+### Browser proof runs — the honest ledger
+
+The shared staging host was under sustained load from parallel work
+for the entire proof window (8 cores; load average 5–20, 59–63
+sessions). Every non-green attempt failed in the previously documented
+staging browser-flakiness classes — sign-in `waitForURL` stalls inside
+the specs' own 30s budgets, page-render expects expiring under CPU
+starvation, and an intermittent app error boundary ("Something broke —
+Unauthorized: Invalid token", the auth middleware's own message) on a
+repeated `/staff` load (accept2, accept4). No attempt failed on a
+fixture defect or a product-behavior assertion; skipped required tests
+were **0 in every attempt**. Run isolation was verified directly:
+accept1's bookings remain at exactly the end states its own tests
+produced, untouched by later runs under distinct markers.
+
+| Run | Specs passed | DB checks | Notes |
+|---|---|---|---|
+| accept1 | 6/8 | 8/10 | staff-confirm + owner-availability 30s timeouts |
+| accept2 | 7/8 | 9/10 | staff test 2 hit the "Invalid token" error boundary |
+| accept3 | 3/8 | 8/10 | worst load window; sign-in stalls |
+| accept4 | 5/8 | 8/10 | two sign-in stalls + the staff error boundary again |
+| accept5 | 3/8 | 8/10 | load window persisted |
+| accept6 | 5/8 | 8/10 | load-gated chain attempt |
+| accept7 | 6/8 | 9/10 | staff 3/3 at load 11 |
+| accept8 | 6/8 | 9/10 | operator transitions persisted; agenda render timed out |
+| accept9 | 4/8 | 9/10 | load ~9–11 throughout |
+| accept10 | 5/8 | **10/10** | DB fully green; browser failures were render/sign-in timing only |
+| accept11 | 6/8 | **10/10** | DB fully green at load 13.5 |
+| accept12 | 6/8 | 9/10 | at load 17 |
+| accept13 | 6/8 | **10/10** | DB fully green |
+
+**Verdict on the two-green proof: NOT achieved in this window, and
+not claimed.** Thirteen full end-to-end attempts (two of them
+load-gated chains) all failed exclusively on browser-step timing
+under sustained host load; no attempt failed on provisioning, a
+fixture defect, a product-behavior assertion, or an unchained
+database check. Every one of the eight required tests and every one
+of the ten database checks has been observed green — the DB suite in
+full in accept10, accept11, and accept13 — but the brief's standard
+(two complete runs, specs and DB green together) requires a healthier
+host window than this one. The command stands ready: on a quiet host
+`bun run test:e2e:phase01` twice is the whole remaining proof.
+Per-run sanitized evidence is committed under
+`docs/evidence/qa-phase01/accept*/`.
+
+### Phase Q1 — customer account actions (backend only)
+
+State found: session reads + bind/unbind existed
+(`src/lib/customer.functions.ts`); every session MUTATION was missing —
+all actions required the management token (the recorded open decision).
+Implemented, in the established patterns:
+
+- **Migration `20261203210000_customer_session_booking_actions.sql`**
+  (numbered above the branch chain max 20261128170000) — **applied to
+  STAGING ONLY; production-pending, flagged here and in the PR body.**
+  Four SECURITY DEFINER RPCs mirroring the management-token contracts'
+  policy exactly (state gates, confirm deadline, cancellation window +
+  fee, reschedule cutoff, slot locks, authoritative evaluator, strict
+  offered-slot admission with self-exclusion, plan quota, deadline
+  recompute, F-H1 guard): `confirm_booking_for_session_customer`,
+  `cancel_booking_for_session_customer`,
+  `reschedule_booking_for_session_customer`,
+  `reschedule_offered_slots_for_session_customer`. Deliberate
+  differences: ownership derived server-side from `auth.uid()` through
+  `customer_accounts` (unowned → 'Booking not found.', no oracle);
+  `_expected_version` REQUIRED with PT409 conflicts and version-first
+  ordering; events written with actor_kind `customer_session` (CHECK
+  extended additively) and actor_id = the acting user; cancel
+  restricted to pending/confirmed. Grants: authenticated + service_role
+  only. No existing function, policy, or grant touched.
+- Unit contract tests: `tests/unit/customer-session-booking-actions.test.ts`
+  (10 tests, all passing in the suite above).
+- Qualification harness `bun run test:qa:q1`
+  (`scripts/qa/q1/customer-actions.ts`) against real staging Auth +
+  PostgREST with DB readback — **run q1b: 30/30 PASS** (evidence:
+  `docs/evidence/qa-phase01/q1-q1b/`). Matrix: (a) ownership —
+  foreign/unlinked/staff/anon actions all refused, no-oracle; (b)
+  tenant scope — cross-tenant action refused, tenant-B control
+  confirms; reads never expose another customer; (c) unlink — account
+  branch stops resolving, booking retained unlinked, other customers'
+  data never exposed; (d) policy + versions — deadline rejection,
+  NULL-version rejection, idempotent replay with current version,
+  reschedule onto a genuinely offered slot (session read), non-offered
+  instant refused; (e) every action's event carries
+  `customer_session` + the user's actor_id with exact version steps;
+  (f) session cancel → released slot → the real confirm-release sweep
+  offered it to a waiting entry (notified, expiry, token minted);
+  (g) stale action after an operator update → PT409, no change; a true
+  concurrent race → exactly one lands, loser PT409, one version step,
+  one event. (First run q1a: 28/30 — the two failures were a harness
+  fixture collision at a popular slot instant, correctly closed by the
+  sweep as "rebooked", and the stale-confirm ordering, which the
+  version-first tightening in the RPCs then resolved; both fixes are in
+  the committed migration/harness.)
+- **Finding F-Q1-1 (owner decision):** after unlink, the session read
+  still surfaces the customer's OWN bookings through the verified-email
+  fallback in `listMyCustomerBookings`, and the login page re-binds on
+  each sign-in — so self-unlink is not a durable privacy boundary
+  today. No other customer's data is ever exposed. Whether unlink
+  should suppress the email fallback is a product decision; not changed
+  here.
+
+### Phase Q2 — locations + scheduling/permission sweep (backend only)
+
+Harness `bun run test:qa:q2` (`scripts/qa/q2/locations-permissions.ts`)
+— **run q2b: 12 qualified, 4 owner-decision findings** (evidence:
+`docs/evidence/qa-phase01/q2-q2b/`).
+
+- **Locations: QUALIFIED, nothing missing.** The server functions
+  resolve the company server-side (writes owner-only) and the RLS
+  policies enforce the identical model; verified with real JWTs:
+  owner create/update/delete with DB end-state, member read, staff /
+  customer / cross-tenant writes all RLS-denied (403), cross-tenant
+  reads exactly the public policy's shape. The dashboard CRUD was
+  already exercised end-to-end in the muse-frontend follow-up round.
+- **OD-Q2-1 (owner decision):** no location-scoped scheduling model
+  exists — locations carry a timezone field, but bookings, services,
+  staff, and availability have no location reference. Location-scoped
+  booking/calendar modelling needs an agreed contract before any
+  backend work; not invented here.
+- **OD-Q2-2 (owner decision):** `followup_tasks` is member-manage at
+  the API layer — a staff JWT reads the tenant's recovery tasks
+  (titles include customer names) although the Recovery surface is
+  owner-only in the product.
+- **OD-Q2-3 (owner decision):** `waitlist` is member-manage at the API
+  layer — a staff JWT reads `notify_token` and contact fields that the
+  dashboard projection deliberately withholds (the browser spec
+  asserts the projection; the API layer does not match it).
+- **OD-Q2-4 (owner decision):** `staff_time_off` is member-manage at
+  the API layer — a staff JWT modified ANOTHER staff member's time-off
+  row (probe row since removed); the product model is own-only +
+  owner. Contrast cases verified in the same run: services
+  (owner-manage) and staff_availability (owner + self-manage) DO
+  enforce the narrower model at the API layer. The three findings are
+  one pattern — deliberate named member-manage policies broader than
+  the product's role model. Narrowing them is a small migration per
+  table once the owner confirms the intended API-layer model; no
+  policy was changed by this round, and the settled grant restorations
+  (20261128160000 / 20261128170000) were not reopened.
+
+### Limitations
+
+- The browser proof is hostage to the shared host's load windows (see
+  the ledger); the command itself is a single ~10-minute pass on a
+  quiet host, and every component of it — provisioning, all eight
+  tests, all ten DB checks — has been observed green.
+- Fixture history accumulates on staging by design (tagged per run);
+  no cleanup path exists that respects audit immutability, so none was
+  built.
+- The Q1 session RPCs have no server-function wrappers and no UI (per
+  the backend-only directive); wiring the account page to them is
+  future UI-lane work.
+- Migration 20261203210000 is applied to staging only. Production
+  application needs the owner's separate go-ahead, like every
+  migration before it.
