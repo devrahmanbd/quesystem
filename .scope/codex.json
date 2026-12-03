@@ -1,5 +1,5 @@
 {
-  "base": "a3108593f35d6a4c5e3d9b6e66d77120e98234d8",
-  "type": "backend",
-  "ownerNote": "Phase 01 staging acceptance runner (P0 test infrastructure): scripts/qa/phase01 provisioner + runner behind bun run test:e2e:phase01, package.json script entry, QA evidence under docs/evidence/qa-phase01, runbook + results in docs/handoffs/codex.md. Test infrastructure only — no product code, no dashboard changes, no migrations, no scope-policy changes."
+  "base": "1164b96ec685b2f9873f8db3deff50cbc6b309fa",
+  "type": "mixed",
+  "ownerNote": "Account-security user assignment: account security route, account MFA and invite/session server modules, browser auth client recovery callback, additive security migration, focused tests, ADR and Codex handoff. Muse PR #33 files remain peer-owned."
 }
