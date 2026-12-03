@@ -560,3 +560,21 @@ Harness `bun run test:qa:q2` (`scripts/qa/q2/locations-permissions.ts`)
 - Migration 20261203210000 is applied to staging only. Production
   application needs the owner's separate go-ahead, like every
   migration before it.
+
+## Account security and transaction integrity — 2026-12-04
+
+- Branch `codex/account-security-integrity` is stacked on Muse PR #33 at `1164b96ec685b2f9873f8db3deff50cbc6b309fa`. Implementation commit `0e80cc93b6840e8642889874adbc2dafd3495213`.
+- Architecture and rollout prerequisites are in [the account security ADR](../adr/2026-12-04-account-security-transactions.md). The [verification record](../evidence/account-security-integrity/verification.md) includes commands, evidence levels and local browser screenshots.
+- Runtime paths changed are `src/lib/account-credential.server.ts`, `src/lib/mfa-enrollment.server.ts`, `src/lib/invite-hygiene.server.ts`, `src/integrations/supabase/shared-client.ts`, `src/routes/_authenticated/account.security.tsx`, and `src/routes/reset-password.tsx`. Database changes are confined to `supabase/migrations/20261204140000_account_security_transactions.sql`. The new tests are the account credential unit spec and account security PostgreSQL fixture, transaction and concurrency checks. The invite adapter unit tests move the transaction, policy and concurrency assertions to real PostgreSQL.
+- Confirmed and fixed here are placeholder credential verification, account-session flagging without provider revocation, direct custom-factor material access, concurrent recovery use, and non-atomic membership acceptance. The custom factor UI states the provider owns sign-in assurance. The recovery form captures the SDK callback early, with password update and revocation enforced by GoTrue.
+- Local provider proof used PostgreSQL 18.2, GoTrue 2.199.0, PostgREST 16.6, Chromium and Node 22. No staging or production environment was changed. The standalone bootstrap's mock auth fixture columns and one Muse migration policy prerequisite prevent a clean-chain attestation. The new migration and account tests also passed against the local database initialized by GoTrue.
+
+### Remaining controls
+
+- Auth and ingress owners need to reconcile direct provider sign-in, signup, OTP, password changes and email-change settings, and define a common liveness gate across protected server functions and direct Data API entry points. The verified account-security and invitation endpoints check the provider session. Other resource endpoints still depend on their existing middleware and JWT expiration.
+- Existing legacy plaintext custom-factor rows need an approved re-encryption or re-enrollment pass. The branch protects their database access and encrypts new enrollments using a configured server key.
+- Native MFA enforcement and a step-up path for accounts without a password require a provider assurance agreement. The atomic invite and custom recovery-code helpers are qualified locally. The existing repository has no live acceptance or recovery-code sign-in caller to wire without a separate delivery and assurance design.
+
+### Directed handoff
+
+- Codex → Auth/ingress owner. Review per-endpoint session checks, native assurance and provider rate settings, legacy MFA re-encryption, and invitation delivery. Accept only after a disposable provider environment demonstrates the proposed policies on those surfaces. Keep this work on a review branch until migration, key provisioning and rollout have separate authorization. Status `PENDING`.
