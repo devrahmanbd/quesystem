@@ -1,4 +1,4 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { BrandStyle } from "@/components/brand-style";
 import { TenantHomeInline } from "@/components/tenant-host-render";
 import { getTenantPage } from "@/lib/pages.public.functions";
@@ -15,6 +15,28 @@ export const Route = createFileRoute("/$slug")({
     context.queryClient.setQueryData(["tenant-page", params.slug, "home"], data);
     return data;
   },
+  // Every sibling slug route (u.$slug.index, u.$slug.$pageSlug,
+  // legal.$slug, solutions.$slug) carries its own notFoundComponent.
+  // This route was the exception: its not-found bubbled to the root,
+  // where SSR renders the root head's default title while the client
+  // applies this route's head() with no loaderData ("Not found") —
+  // a hydration mismatch (React #418) on every unclaimed slug
+  // (muse-frontend, 2026-12-02). The local component keeps the
+  // not-found inside this match on both sides.
+  notFoundComponent: () => (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">404</p>
+        <h1 className="mt-4 font-display text-4xl">Page not found</h1>
+        <Link
+          to="/"
+          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Back home
+        </Link>
+      </div>
+    </div>
+  ),
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Not found" }] };
     const { company, origin } = loaderData;

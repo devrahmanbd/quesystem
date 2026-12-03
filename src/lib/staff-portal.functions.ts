@@ -2,6 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { classifyBookingCancellationFailure } from "./booking-cancellation";
+import {
+  isBookingAssignedToStaff,
+  staffAssignmentOrFilter,
+} from "./booking-assignment";
 import { assertNoAvailabilityOverlap } from "./staff-availability.functions";
 import { assertTimeRange } from "./time-window";
 
@@ -106,7 +110,10 @@ export const listMyAssignedBookings = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("bookings")
       .select(STAFF_ASSIGNED_BOOKING_SELECT)
-      .eq("staff_id", staff.id)
+      // Complete assignment model: primary staff_id OR secondary
+      // membership in assigned_staff_ids (D7 / WS33 parity). A
+      // primary-only filter silently dropped secondary assignments.
+      .or(staffAssignmentOrFilter(staff.id))
       .order("scheduled_at", { ascending: false })
       .limit(500);
     if (error) throw error;
@@ -144,13 +151,16 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
     // D7 assignment check: this user-client read returns a row only for
     // the caller's own assigned appointments (surviving "bookings staff
     // read" policy). Anything else fails closed before any RPC is called.
+    // The assignment test itself uses the complete model — primary
+    // staff_id OR secondary membership in assigned_staff_ids — matching
+    // the policy and the WS33 mask parity rule.
     const { data: owned } = await context.supabase
       .from("bookings")
-      .select("id")
+      .select("id, staff_id, assigned_staff_ids")
       .eq("id", data.id)
-      .eq("staff_id", staff.id)
       .maybeSingle();
-    if (!owned) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+    if (!isBookingAssignedToStaff(owned, staff.id))
+      throw new Error("BOOKING_TRANSITION_FORBIDDEN");
     const operationId = data.operationId ?? crypto.randomUUID();
     if (data.status === "cancelled") {
       const { data: updated, error } = await (context.supabase as any).rpc(

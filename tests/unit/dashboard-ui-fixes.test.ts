@@ -86,11 +86,15 @@ describe("dashboard UI fixes", () => {
 
   it("the book page uses the design-system accent, a real step indicator, and no seconds", () => {
     const book = read("src/routes/u.$slug.book.tsx");
-    // Scoped to the book page root only: the tenant accent stays on the
-    // public profile page. The accent is the design-system token (#3e63dd),
-    // superseding the old periwinkle #2459F3.
-    expect(book).toContain('"--primary": "#3e63dd"');
-    expect(book).toContain('"--ring": "#3e63dd"');
+    // Accent contract updated (muse-frontend, 2026-12-02): the book page
+    // no longer hardcodes the retired Phase-C accent #3e63dd. It injects
+    // the TENANT accent through BrandStyle - getBookingConfig selects
+    // companies.accent_color, falling back to DEFAULT_TENANT_ACCENT -
+    // the same mechanism as the tenant shell and profile page, verified
+    // live in the browser (Slice A). The retired palette must not return.
+    expect(book).toContain("BrandStyle");
+    expect(book).toContain("DEFAULT_TENANT_ACCENT");
+    expect(book).not.toContain("#3e63dd");
     // Numbered steps with a connecting line, not slash-separated text.
     expect(book).toContain('aria-label="Booking progress"');
     expect(book).toContain("rounded-full border");

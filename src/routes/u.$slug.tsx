@@ -33,15 +33,30 @@ export const Route = createFileRoute("/u/$slug")({
   loader: async ({ params, context }) => {
     const theme = await getTenantTheme({ data: { slug: params.slug } });
     context.queryClient.setQueryData(["tenant-theme", params.slug], theme);
-    return null;
+    // The theme must ALSO travel as loader data. Loader data is the one
+    // channel TanStack Start serializes faithfully into the hydration
+    // payload; the query cache seeded above is not dehydrated, so a
+    // layout that reads the theme only through useQuery renders
+    // BrandStyle + SupportChatWidget on the server and neither on the
+    // client's first render — React hydration error #418 on every
+    // tenant page (muse-frontend, 2026-12-02).
+    return { theme };
   },
   component: TenantLayout,
 });
 
 function TenantLayout() {
   const { slug } = Route.useParams();
+  const { theme: loaderTheme } = Route.useLoaderData() as {
+    theme: Awaited<ReturnType<typeof getTenantTheme>>;
+  };
   const fetcher = useServerFn(getTenantTheme);
-  const { data: theme } = useQuery(themeQuery(slug, fetcher as any));
+  const { data: theme } = useQuery({
+    ...themeQuery(slug, fetcher as any),
+    // Hydration-deterministic first render: until the client query
+    // resolves, both server and client render from the loader theme.
+    initialData: loaderTheme ?? undefined,
+  });
   return (
     <div className="que-brand">
       {theme && (

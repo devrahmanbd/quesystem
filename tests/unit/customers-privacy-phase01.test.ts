@@ -115,9 +115,13 @@ describe("Phase 01 — Customers bookings read through the service-role D7 proje
     expect(maskCall).toBeLessThan(aggregateMap);
   });
 
-  it("keeps the staff_id filter for scope own, so the result set is identical", () => {
+  it("scopes own reads by the complete assignment model, matching the mask", () => {
+    // muse-frontend (2026-12-02): the own-scope filter was widened from
+    // the primary-only .eq("staff_id", staffId) to the assignment-model
+    // or-filter (primary OR assigned_staff_ids membership), so the read
+    // set and the WS33 mask predicate cover exactly the same bookings.
     const source = customersSource();
-    expect(source).toContain('.eq("staff_id", staffId)');
+    expect(source).toContain("staffAssignmentOrFilter(staffId)");
     expect(source).toContain('if (scope === "own" && staffId)');
   });
 
