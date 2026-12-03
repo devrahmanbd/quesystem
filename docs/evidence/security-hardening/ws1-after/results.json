@@ -1,0 +1,103 @@
+{
+  "runId": "rmx7zgvgmd03c75",
+  "label": "after",
+  "identity": "staging (staging-supabase.qubickle.com / server-local Kong 8011 stack)",
+  "checks": [
+    {
+      "area": "1a",
+      "name": "staff cannot read notify_token",
+      "ok": true,
+      "detail": "HTTP 403 (permission denied for table waitlist)"
+    },
+    {
+      "area": "1a",
+      "name": "staff cannot read customer contacts",
+      "ok": true,
+      "detail": "HTTP 403 (permission denied for table waitlist)"
+    },
+    {
+      "area": "1a",
+      "name": "staff wildcard select carries no token/contacts",
+      "ok": true,
+      "detail": "HTTP 403, 0 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "staff six-field projection still works",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "owner six-field projection still works",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "anon reads no waitlist row",
+      "ok": true,
+      "detail": "HTTP 401, 0 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "token intact in DB for the service-role sweep",
+      "ok": true,
+      "detail": "admin readback matches the minted token"
+    },
+    {
+      "area": "1b",
+      "name": "staff cannot modify another staff member's time-off",
+      "ok": true,
+      "detail": "PATCH HTTP 200; DB reason now \"SEC rmx7zgvgmd03c75 victim\""
+    },
+    {
+      "area": "1b",
+      "name": "staff can still modify their own time-off",
+      "ok": true,
+      "detail": "PATCH HTTP 200"
+    },
+    {
+      "area": "1b",
+      "name": "owner can still manage any staff time-off",
+      "ok": true,
+      "detail": "PATCH HTTP 200"
+    },
+    {
+      "area": "1b",
+      "name": "staff cannot delete another staff member's time-off",
+      "ok": true,
+      "detail": "DELETE HTTP 200; row present"
+    },
+    {
+      "area": "1c",
+      "name": "unrelated staff cannot read company follow-ups",
+      "ok": true,
+      "detail": "HTTP 200, 0 row(s) visible"
+    },
+    {
+      "area": "1c",
+      "name": "unrelated staff cannot create follow-ups",
+      "ok": true,
+      "detail": "POST HTTP 403 (new row violates row-level security policy for table \"followup_tasks\")"
+    },
+    {
+      "area": "1c",
+      "name": "owner can read company follow-ups",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1c",
+      "name": "assigned staff can read their assigned task",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1c",
+      "name": "assigned staff can update their assigned task",
+      "ok": true,
+      "detail": "PATCH HTTP 200; DB status \"in_progress\""
+    }
+  ]
+}
