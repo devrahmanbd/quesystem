@@ -942,3 +942,75 @@ an owner decision.**
   already carries the state the file restores, so the file is a no-op if the
   chain is applied there later. Out of scope and untouched: the
   marketing_leads/bookings staging grant-drift residuals (observation only).
+
+## GRANT RESTORATION — marketing_leads + bookings (2026-12-03)
+
+Follow-up to the platform_errors restoration above. The owner approved a
+read-only production grant check (2026-12-03), which found both tables
+drifted in production, byte-identical to staging; the owner then approved
+preparing the restoration (migration + staging apply). **Production
+application is NOT part of that approval and has NOT happened — it awaits
+a separate owner go-ahead.**
+
+- **Target state, ground-truthed on an isolated chain build** (disposable
+  `supabase/postgres:17.6.1.136` container, full migration chain applied
+  via `scripts/run-core-merge-disposable.sh`, 2026-12-03): bookings
+  relacl `{postgres=arwdDxtm, authenticated=r, service_role=arwdDxtm}` —
+  anon holds NO privileges, authenticated SELECT only, service_role ALL;
+  marketing_leads relacl `{postgres=arwdDxtm, anon=a, authenticated=a,
+  service_role=arwdDxtm}` — INSERT only for anon and authenticated. This
+  matches the statement-trail computation from the chain files exactly
+  (marketing_leads: 20260625112342 + replay 20260728122932; bookings:
+  20260621123443 → 20260627041000 → 20260728092023 → 20260827093000 +
+  20260827110000 → 20261125050000 admission hardening). platform_errors
+  on the same isolated build reads anon=r / authenticated=ar, as before.
+- **App dependencies checked before revoking:** bookings reads run
+  through the authenticated user client (SELECT — preserved); every
+  direct bookings mutation in `src/` uses the service-role admin client,
+  and creation/reschedule go through definer RPCs (RPC-only since
+  admission hardening); marketing_leads is written only by the public
+  lead endpoint (`src/routes/api/public/marketing.lead.ts`) via
+  `createPublicClient` — the anon/publishable client (INSERT —
+  preserved); no client path reads marketing_leads; neither table has
+  realtime subscriptions. No live path depends on a grant the chain does
+  not intend.
+- **Migration:** `supabase/migrations/20261128170000_restore_chain_grants_marketing_leads_bookings.sql`
+  — grants only, no policy/data/schema changes: REVOKE ALL from anon and
+  authenticated on both tables; GRANT INSERT on marketing_leads to anon
+  and authenticated; GRANT SELECT on bookings to authenticated;
+  service_role untouched (ALL in every state), mirroring 20261128160000.
+- **Isolated-chain proof:** the migration applied to the chain-built
+  database leaves every role's privilege set unchanged — it is a no-op
+  on a chain-pure database.
+- **Staging apply:** pre-state captured first (marketing_leads
+  anon=arwdDxtm, authenticated=arwdDxtm; bookings anon=rwdDxtm,
+  authenticated=rDxtm — the hosted-era drift); reversal SQL saved BEFORE
+  applying at `/var/lib/que/backups/marketing-leads-bookings-grants-reversal-20261203.sql`
+  (mode 600). Applied in a single transaction; post-state is identical
+  to the isolated chain: bookings `{postgres, service_role=arwdDxtm,
+  authenticated=r}` with no anon entry; marketing_leads `{postgres,
+  service_role=arwdDxtm, anon=a, authenticated=a}`.
+- **Probes (staging PostgREST, after the apply):** anonymous lead INSERT
+  → 201 (the public form contract; probe row deleted afterwards);
+  anonymous bookings INSERT → 401 / 42501 permission denied; anonymous
+  bookings SELECT → 401 / 42501 (grant-level denial — no rows
+  reachable); authenticated owner-a bookings SELECT → 200 with
+  RLS-scoped rows; authenticated direct bookings INSERT → 403 / 42501
+  (RPC-only creation preserved). The committed rls-regression E2E spec
+  re-run against staging post-apply: **28/28 passed**. Staging healthz
+  `{"status":"ok","db":"ok"}`; branch preview (:3221) root and
+  /dashboard/bookings both 200.
+- **Battery:** scope guard (`.scope/muse.json` selected): 52 changed
+  paths, 51 in scope, 1 human review (the by-design RLS flag on
+  `tests/e2e/rls-regression.spec.ts`), 0 violations; the declaration's
+  ownerNote now records this round. Canonical unit suite: **3953 passed
+  / 0 failed / 9 skipped (3962)** — fully green on this tree (the
+  window-properties load flake did not fire; the a79576ca baseline was
+  3951/2/9 with both failures that flake, 9/9 standalone).
+- **Production: NOT APPLIED.** Production still carries the drifted
+  grants on both tables (marketing_leads anon+authenticated ALL;
+  bookings anon rwdDxtm, authenticated rDxtm — verified read-only
+  2026-12-03). RLS still enforces the tested contracts there, so this
+  remains grant-layer drift (defence in depth), not a live row-access
+  hole. Applying this migration to production awaits the owner's
+  separate go-ahead.
