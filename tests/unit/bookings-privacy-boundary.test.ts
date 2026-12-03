@@ -88,7 +88,8 @@ describe("staff status update reroute (A20)", () => {
 describe("customer portal booking list", () => {
   it("selects an explicit display-only projection, never * or the token", () => {
     const page = read("src/routes/u.$slug.account.tsx");
-    expect(page).toContain('.select("id, scheduled_at, status, services(name)")');
+    expect(page).toContain("readCustomerBookingHistory(supabase, slug");
+    expect(page).not.toContain('.from("bookings")');
     expect(page).not.toContain("b.management_token");
     expect(page).not.toMatch(/\.from\("bookings"\)\s*\n\s*\.select\("\*"/);
   });

@@ -297,13 +297,13 @@ describe("G5 — review mutation is owner-only; public list stays public", () =>
 });
 
 describe("G8 — no string-interpolated .or() filters in the identity lookups", () => {
-  it("customer.functions.ts uses parameterized lookups + merge", () => {
+  it("customer.functions.ts uses a parameterized persisted account lookup", () => {
     const source = read("src/lib/customer.functions.ts");
     expect(source).not.toContain("query.or(");
     expect(source).not.toContain("customer_account_id.in.(");
     expect(source).not.toContain("customer_email.eq.${");
-    expect(source).toContain('.in("customer_account_id", acctIds)');
-    expect(source).toContain("mergeCustomerBookingRows");
+    expect(source).toContain('.in("customer_account_id", accounts.map(');
+    expect(source).not.toContain('.ilike("customer_email"');
   });
 
   it("persona-context.functions.ts uses parameterized lookups + merge", () => {
