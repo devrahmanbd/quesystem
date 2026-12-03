@@ -56,7 +56,8 @@ CREATE POLICY "ai settings owner manage" ON public.company_ai_settings
 
 -- 3. subscriptions: members keep their read policies; the member UPDATE
 --    policy (any member could rewrite the company's plan state) goes.
-DROP POLICY "subscriptions member update" ON public.subscriptions;
+-- The November owner-guard migration already removes this policy on a clean replay.
+DROP POLICY IF EXISTS "subscriptions member update" ON public.subscriptions;
 
 -- 4. payment_accounts → owner (+ super_admin) only.
 DROP POLICY "members manage payment accounts" ON public.payment_accounts;

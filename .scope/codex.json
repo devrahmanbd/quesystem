@@ -1,5 +1,5 @@
 {
-  "base": "1164b96ec685b2f9873f8db3deff50cbc6b309fa",
+  "base": "933a9cee09a342232c94de1c1b43c5614c08fc63",
   "type": "mixed",
-  "ownerNote": "Account-security user assignment: account security route, account MFA and invite/session server modules, browser auth client recovery callback, additive security migration, focused tests, ADR and Codex handoff. Muse PR #33 files remain peer-owned."
+  "ownerNote": "Owner-authorized QUE Core consolidation of six pinned snapshots, backend audit fixes, and verification evidence. The inherited frontend is included only as source-branch history. No deployment."
 }
