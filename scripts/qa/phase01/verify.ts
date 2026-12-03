@@ -234,7 +234,8 @@ export async function verifyRun(env: QaEnv, manifest: FixtureManifest): Promise<
     const { count: selfOff } = await sb
       .from("staff_time_off")
       .select("id", { count: "exact", head: true })
-      .like("reason", "QA self time off %");
+      .like("reason", "QA self time off %")
+      .gte("created_at", manifest.createdAt);
     add(
       "availability: time-off add/edit/remove cycles left no residue",
       (availOff ?? -1) === 0 && (selfOff ?? -1) === 0,
