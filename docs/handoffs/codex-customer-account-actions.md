@@ -21,7 +21,7 @@ Application rollback can restore the previous read-only tenant UI. The schema ch
 
 | Check | Result |
 | --- | --- |
-| Production-bundle build | `bun run build:production` exited 0 with Bun 1.3.14 and Node 26.10.0. The final browser bundle was built with its API URL bound to a loopback fixture adapter. |
+| Production-bundle build | `bun run build:production` exited 0 with Bun 1.3.14 and Node 22.23.5. The final browser bundle was built with its API URL bound to a loopback fixture adapter. |
 | Focused unit regressions | `bunx vitest run tests/unit/{customers-module-gaps,bookings-privacy-boundary,gate3-fix,booking-lifecycle-contract,booking-lifecycle-transitions,confirm-release-waitlist,booking-cancellation-contract}.test.ts` exited 0. All 161 tests passed. |
 | Repository-wide units | `bun run test` reported 3,952 passed, nine skipped and one failure. The Time Machine fixture invokes GNU `tar -I zstd`, which fails on the macOS tar used here. The same failure reproduced on the Muse base. |
 | Typecheck | `bunx tsc --noEmit` exited 2 with 176 diagnostics on both the Muse base and candidate. The reports match after normalizing checkout paths. |
