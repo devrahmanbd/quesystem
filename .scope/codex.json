@@ -1,5 +1,5 @@
 {
-  "base": "a61f6deba71d7941c7fe3cede1256ec677cfadc4",
-  "type": "phase01-staff-customer-ui",
-  "ownerNote": "Issue 29 approved exact-path staff and customer lane stacked on the synchronized Codex dashboard."
+  "base": "a3108593f35d6a4c5e3d9b6e66d77120e98234d8",
+  "type": "backend",
+  "ownerNote": "Phase 01 staging acceptance runner (P0 test infrastructure): scripts/qa/phase01 provisioner + runner behind bun run test:e2e:phase01, package.json script entry, QA evidence under docs/evidence/qa-phase01, runbook + results in docs/handoffs/codex.md. Test infrastructure only — no product code, no dashboard changes, no migrations, no scope-policy changes."
 }
