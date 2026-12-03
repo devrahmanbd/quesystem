@@ -1015,49 +1015,325 @@ a separate owner go-ahead.**
   hole. Applying this migration to production awaits the owner's
   separate go-ahead.
 
-## PRODUCTION APPLY — 20261128170000 marketing_leads + bookings grant restoration (2026-12-03)
+---
 
-- **Owner go-ahead:** given 2026-12-03, after the staging apply and full
-  probe set recorded in the GRANT RESTORATION section above.
-- **Applied:** `supabase/migrations/20261128170000_restore_chain_grants_marketing_leads_bookings.sql`
-  exactly as committed on this branch @ a3108593 (sha256
-  `6a164d7dbdf4d62bb5f5af57fd50d49f865260808efaf75e1a4f9bd0527074ff`,
-  re-verified at apply time), in a single transaction
-  (REVOKE / GRANT / REVOKE / GRANT, exit 0). Grants-only: no code deploy,
-  no service restart, Caddy untouched, nothing else in production changed.
-- **Pre-state (captured before applying; matched the expected drift
-  exactly):** bookings `{postgres=arwdDxtm/postgres, anon=rwdDxtm/postgres,
-  authenticated=rDxtm/postgres, service_role=arwdDxtm/postgres}`;
-  marketing_leads `{postgres=arwdDxtm/postgres, anon=arwdDxtm/postgres,
-  authenticated=arwdDxtm/postgres, service_role=arwdDxtm/postgres}` — the
-  same hosted-era residue as staging. Full per-role privilege matrix
-  recorded with the pre-state.
-- **Reversal SQL saved BEFORE applying** (mode 600):
-  `/var/lib/que/backups/marketing-leads-bookings-grants-reversal-prod-20261203.sql`
-  — revokes the restored grants and re-grants the exact pre-apply
-  (drifted) privilege sets on both tables.
-- **Post-apply state == the chain state, identical to staging's
-  post-apply state:** bookings `{postgres=arwdDxtm/postgres,
-  service_role=arwdDxtm/postgres, authenticated=r/postgres}` — anon has
-  NO ACL entry; marketing_leads `{postgres=arwdDxtm/postgres,
-  service_role=arwdDxtm/postgres, anon=a/postgres,
-  authenticated=a/postgres}`. Privilege matrix verified per role:
-  bookings — anon all false, authenticated SELECT only, service_role
-  ALL; marketing_leads — anon INSERT only, authenticated INSERT only,
-  service_role ALL.
-- **RLS policy sets on both tables are byte-identical pre/post** (diff
-  of the canonical pg_policies dump: no changes). The migration changed
-  grants only, as designed.
-- **Live probes (production PostgREST, quebase.qubickle.com, public
-  anon key):** anonymous marketing_leads INSERT → **HTTP 201** (the
-  public form contract intact); the probe lead
-  (`grant-probe-20261203@probe.invalid`) was deleted via the service
-  role immediately afterwards — DELETE 1, verified 0 probe rows
-  remaining and the table total back to 0. Anonymous bookings INSERT →
-  **HTTP 401, Postgres 42501 "permission denied for table bookings"**;
-  anonymous bookings SELECT → **HTTP 401 / 42501** (grant-level denial);
-  bookings row count unchanged (0 before and after).
-- **Production healthz:** `{"status":"ok","db":"ok"}` (HTTP 200).
-- The migration is now applied in BOTH environments; its file still
-  lives on this unmerged branch pending PR #30's merge. PR #30 remains
-  draft; its head follows this record commit.
+## BACKEND SECURITY HARDENING — 2026-12-04
+
+Branch `muse/backend-security-hardening`, descending from
+`codex/phase01-qa-fixture-runner` @ b2b3c05d (stack: … →
+`muse/phase01-core-completion` → PR #32 runner branch → this branch).
+Scope declared in `.scope/muse.json` (registered `backend` type, base
+b2b3c05d). Backend, database, authorization and acceptance work only —
+no frontend/UI files touched. **All migrations are STAGING-APPLIED
+ONLY; production is untouched and every migration below is
+production-pending the owner's separate authorization.**
+
+### Commits
+
+- `6c428b24` WS1: close Q2 API-layer findings (waitlist columns, time-off, follow-up tasks)
+- `8d829ae3` WS1d: durable self-unlink via link suppressions (F-Q1-1)
+- `9f5b6687` WS1e: sweep fixes — member-manage narrowed to the role model on 8 surfaces
+- `35c9e384` WS2: transactional guarantees proven adversarially (10/10)
+- (this handoff commit)
+
+### Migrations (all staging-applied; production-pending)
+
+| Migration | Purpose |
+|---|---|
+| 20261204090000 | Waitlist column discipline: table SELECT revoked from anon/authenticated; authenticated re-granted SELECT on all columns EXCEPT notify_token, customer_email, customer_phone (OD-Q2-3) |
+| 20261204100000 | staff_time_off: member-manage replaced with owner-manage + self-manage policies mirroring staff_availability (OD-Q2-4) |
+| 20261204110000 | followup_tasks: member-manage replaced with owner-manage + assignee read/update (OD-Q2-2) |
+| 20261204120000 | customer_link_suppressions table (service-role only, RLS on, no API policies) — the unlink tombstone (F-Q1-1) |
+| 20261204130000 | Sweep fixes: company_secrets + company_ai_settings → owner-only; subscriptions member UPDATE dropped; payment_accounts + outbound_webhooks → owner-only; phone_numbers → owner + entry owner; tenant_domains → owner-only; external_calendar_feeds → owner + feed owner; customer_accounts member branch → owner (D7) |
+
+Recorded consequence of 20261204110000: `createManualFollowUp`
+(ops-briefing) resolves its company at member level and inserts via the
+user client — non-owner member callers are now DB-denied there (owner
+callers unaffected; the follow-up generator/lifecycle paths run on the
+service-role client). Endpoint code deliberately unchanged; the policy
+now matches the product role model (Recovery is owner-only).
+
+Recorded UI follow-up from WS1d (frontend lane, not this round):
+`u.$slug.account.tsx`'s Link action should call
+`bindCustomerAccount({ slug, relink: true })` — until it does, a
+customer who unlinked sees "could not be linked" from that button,
+because the backend now (correctly) refuses to treat a plain bind as a
+re-link after an unlink.
+
+### WS1 — findings closed, with before/after probes (real JWTs)
+
+Probe harnesses committed under `scripts/qa/security/`
+(`test:qa:security`, `test:qa:unlink`, `test:qa:sweep`); evidence under
+`docs/evidence/security-hardening/`.
+
+- **OD-Q2-3 waitlist (1a):** before — staff JWT read notify_token +
+  contacts via PostgREST (200, token in body). After — 403
+  (column-level), wildcard select denied, the six-field dashboard
+  projection still works for staff and owner, anon gets 401/0 rows,
+  and the token remains intact in the DB for the sweep. 16/16 probes.
+- **OD-Q2-4 staff_time_off (1b):** before — staff PATCHed another
+  staff member's row ("HIJACKED" persisted) and DELETEd another's.
+  After — cross-staff PATCH is a no-op, DELETE leaves the row, own-row
+  writes and owner management work. 16/16 probes (same run as 1a/1c).
+- **OD-Q2-2 followup_tasks (1c):** before — staff read 16 rows and
+  created one (201). After — unrelated staff read 0 rows and create is
+  RLS-denied; owner read/manage works; an assignee can read and update
+  their assigned task. 16/16 probes (same run).
+- **F-Q1-1 self-unlink (1d):** live proof through the real tenant
+  login/account pages on this branch's preview with DB readback at
+  every step — 7/7: login bind creates + backfills → UI unlink deletes
+  the account, writes the suppression, de-links the booking → second
+  login does NOT re-create the link and the history stays invisible →
+  explicit re-link (bind with relink:true) restores the account and
+  history and clears the suppression. 10 unit tests pin the gate, the
+  filter, and the migration's no-API-surface shape.
+- **Q1/Q2 harness regression:** Q2 improves from 12 qualified / 4
+  owner-decisions to **15 qualified / 1 owner-decision** (OD-Q2-1 only).
+  Q1 runs **26/30**: every security check passes; the 4 failures are
+  the session-reschedule + sweep-offer checks, reproduced directly as
+  **P0001 "Plan limit reached for bookings this month"** — Acme is on
+  the Free plan (50/month) and December already holds 166 fixture
+  bookings (83 live) accumulated by the accept1–13 + Q1 runs. The
+  quota gate is working as designed against accumulated fixture
+  history; it is not a regression from this round (no admission/quota
+  code or data changed). The durable fix is for the Q1 harness to
+  provision its own tenant like the acceptance runner does — a
+  base-branch item, recorded here, not silently patched around.
+
+### WS1e — full direct-API sweep
+
+Method: enumerated all 150 public tables (grants + RLS + policies)
+and all public RPCs from the live staging catalog and the migration
+chain; probed the plausible-risk set with real JWTs
+(`scripts/qa/security/sweep-probes.ts`). BEFORE: **8 findings** —
+staff JWT could read the company_secrets row (provider secret
+material, plaintext legacy + encrypted columns), company_ai_settings
+(gateway key material), payment_accounts credentials, outbound_webhooks
+signing secrets; PATCH the company subscription (cancel_at_period_end
+flipped and persisted); read another staff member's calendar-feed
+password and phone-registry entry; and bulk-read the company's
+customer accounts against the D7 model. AFTER (20261204130000):
+**21/21 secure, 0 findings**, legitimate owner/self paths verified
+in the same run.
+
+Classification of the remaining surface (every table/RPC reviewed;
+the full grant/policy enumeration is reproducible from
+`pg_policies`/`information_schema` on staging):
+
+- **Checked-safe (policy enforces the role model; probed where
+  plausible):** bookings (SELECT-only for authenticated + RLS, the
+  settled restoration), booking_lifecycle_events + the other
+  booking_* read models (authenticated SELECT-only, membership +
+  permission-scoped policies), services (owner-manage), staff_members
+  (owner-manage + public read of display fields only — no email/phone
+  columns exist), staff_availability (owner + self), profiles (public
+  read exposes id/display_name/avatar_url only — no email column),
+  api_keys (role-scoped manage; staff read 403), api_key_usage /
+  api_key_abuse_log (member read of own company), mfa_secrets +
+  recovery_codes (self-only), oauth_tokens + tenant_blocklists
+  (service-role only), user_roles (self read, writes denied),
+  platform_settings + plans writes (super_admin), subscriptions read
+  paths (owner/member read retained), audit_log + security_events
+  (super_admin), job_queue (super_admin read), erasure_requests
+  (super_admin; explicit anon deny), wallet_ledger (owner read),
+  company_members (owner-manage + self read), companies (public read
+  of published rows + owner write), customer_accounts writes
+  (self-only manage), marketing_leads + platform_errors (the settled
+  grant restorations — not reopened), rate_limits + released_slots +
+  invite_tokens + oauth_state + user_sessions +
+  step_up_confirmations + payment_attempts + payment_disputes +
+  governed_developer_keys/events + inbound_webhook_events +
+  booking_cancellation_delivery_controls + carding_velocity_config +
+  company_settings (RLS on, zero API policies = deny-all for
+  anon/authenticated), customer_link_suppressions (deny-all by
+  design, this round).
+- **Fixed this round:** waitlist, staff_time_off, followup_tasks,
+  company_secrets, company_ai_settings, subscriptions (member
+  UPDATE), payment_accounts, outbound_webhooks, phone_numbers,
+  tenant_domains, external_calendar_feeds, customer_accounts (member
+  read branch).
+- **Intentional (broad by design, justification recorded):**
+  callback_requests + form_submissions + support_tickets +
+  newsletter_subscribers public INSERT (public forms; submissions
+  carry the submitter's own data), analytics_events anon INSERT
+  (user_id pinned to caller), conversation_sessions public INSERT
+  (chat intake), platform_errors anon INSERT (settled, BE-2),
+  companies public read of published tenants (the public booking
+  surface resolves tenants this way), plans public read (pricing is
+  public), staff_members public read (public booking pages show
+  staff display data; no contact columns), the four helper RPCs
+  has_role / is_company_member / can_edit_cms / has_permission with
+  anon EXECUTE (the chain's deliberate final state, OD3 BE-1 — not
+  reopened), check_rate_limit (service-role only), the protected
+  operator/session/token RPC family (authorization + derivation
+  inside the definer boundary, proven in Q1 + WS2).
+- **Owner decisions (not fixed; product calls):**
+  (i) conversation_messages/sessions "Training vault" policies let
+  PUBLIC read rows with company_id IS NULL (decoupled messages) —
+  zero such rows exist on staging today; the surface is Phase 03 AI
+  territory, but the policy would expose any future decoupled
+  content to anon. (ii) The CMS/marketing member-manage family
+  (forms/form_submissions, newsletter_subscribers, media, pages/
+  posts and related Phase 02 tables) grants members — including
+  staff — read/write within their company; the Core role model does
+  not define staff entitlements for Phase 02 surfaces, so narrowing
+  them is a Phase 02 product decision, not a Core security fix.
+  (iii) workflows/workflow_runs member-manage (Phase 03 automation
+  surface; same reasoning).
+
+### WS2 — transactional guarantees
+
+Harness `scripts/qa/security/concurrency.ts` (`test:qa:concurrency`)
+on a fresh disposable tenant (highest-cap plan), evidence
+`docs/evidence/security-hardening/ws2-run2/`: **10/10 PASS.**
+
+- T1: 8 parallel admissions for one slot (distinct idempotency keys)
+  → exactly 1 success, 1 row; losers get P0001 "That time is no
+  longer available."
+- T2: 6 parallel admissions with ONE idempotency key → exactly 1
+  booking row, every response returns the same id.
+- T3: five-actor lifecycle race on one pending booking (session
+  confirm, token confirm, operator cancel, session cancel,
+  cross-tenant session confirm — all carrying expected_version 1) →
+  exactly one transition lands, version 1→2, exactly one lifecycle
+  event; the second HTTP 200 is the idempotent already_confirmed
+  no-op (T4b proves it writes nothing). Cross-tenant racer: refused.
+- T4: stale versions rejected on session (PT409), token reschedule
+  (PT409 booking_reschedule_conflict), and operator surfaces.
+- T5: session cancel → released_slots row visible in the same commit
+  (booking cancelled + slot open, no held-and-offered intermediate);
+  the sweep then offers the slot — waitlist notified with a
+  persisted non-empty notify_token.
+- T6: booking_lifecycle_events cannot be PATCHed or DELETEd under
+  owner/staff JWTs (403; value unchanged) — append-only holds.
+- T7: admission naming another tenant's service is refused
+  ("Service not available.").
+- Recorded honestly: the operator racer's RPC calls returned 403 in
+  T3/T4 even with an owner company_members row — the operator RPC's
+  positive authorization path needs the provisioner's full
+  permission seeding, so the operator surface is proven fail-closed
+  here and proven functional by the acceptance specs (WS3) on
+  provisioned tenants. No genuine transactional gap was found; WS2
+  changed no code. Run1 (7/9) is kept in evidence: its two failures
+  were harness defects (wrong cron header; an expectation that
+  ignored token-confirm's designed idempotency), both analyzed and
+  corrected in run2.
+
+### WS3 — two consecutive green acceptance runs
+
+**Standard NOT MET — stated plainly.** Three full attempts on this
+branch's tree, all with fresh fixture run IDs, zero skipped required
+tests in every run, and no timeouts, assertions or fail-closed rules
+weakened anywhere:
+
+- Pre-flights (units `phase01-ws3-a1` / `phase01-ws3-a2`): the runner
+  refused to start — its default port 3222 is held by another
+  worktree's preview, and 3227 by the base branch's own preview (left
+  running by design). Runs moved to `QUE_QA_PORT=3231`; nothing was
+  disturbed. Zero specs ran in either pre-flight.
+- Attempt 1 — run `rmx80b4qd866681`, unit `phase01-ws3-a3`, commit
+  35c9e384: host load 11.2 at launch, 19.5 peak. **FAIL** — specs
+  4 passed / 4 failed / 0 skipped; DB verification 7/10.
+- Attempt 2 — run `rmx80mbd2739d43`, unit `phase01-ws3-a4`: load ~11
+  at launch, 7.5 at end. **FAIL** — specs 1 passed / 7 failed /
+  0 skipped; DB verification 6/10.
+- Attempt 3 — run `rmx80ykkefb6f3c`, unit `phase01-ws3-a5`: load
+  ~9–11 throughout. **FAIL** — specs 3 passed / 5 failed / 0 skipped;
+  DB verification 7/10.
+
+Failure analysis (per-spec Playwright output preserved in each run's
+`tests/.artifacts/phase01/<run>/`): every failure is a 30s
+test/navigation timeout or a mid-flow browser stall; no product
+assertion failed on content, and every server-side action that was
+attempted persisted correctly — the DB checks fail exactly where the
+browser never completed the action (operator bookings still pending
+v1 with 0 events; the customer lifecycle landed its confirm, then
+stalled on the reschedule step). This is the same host-load flake
+family the base round recorded across accept1–13 (load 5–20 on 8
+cores); this window's load never dropped below ~7.5 and was driven by
+other tenants' jobs. Notably, the outcomes most sensitive to THIS
+round's changes — team-access unlink persistence and the
+recovery+waitlist offer readback — PASS in all three attempts. The
+two-consecutive-green standard remains open: re-run
+`bun run test:e2e:phase01` in a healthy host window. Nothing in the
+failures implicates this round's changes, and the standard is not
+claimed.
+
+### WS4 — entitlement enforcement matrix
+
+Plans (staging `plans`): Free — 50 bookings/mo, 2 staff, 3 services;
+Pro — 500/mo, 10 staff, 3 services; Premium — 5000/mo, 50 staff, 3
+services; Enterprise — bookings/staff unlimited (NULL), 3 services.
+features jsonb: ai (Premium+), page_builder (Pro+), custom_domain
+(Premium+), sso + white_label (Enterprise). max_locations is NULL on
+every tier; most Phase 02/03 cap columns (max_forms, max_pages,
+max_customers, …) are NULL on every tier.
+
+| Capability | Entitlement source | Enforcement point | Verdict |
+|---|---|---|---|
+| Bookings / month | plans.max_bookings_per_month | Inside `create_public_booking_serialized` under the quota advisory lock (DB) | **Enforced (strongest)** — proven live (Acme Free cap binds: 166 Dec fixture bookings → P0001). Known counting split: admission excludes cancelled/no_show, reschedule counts them — the pending C-1 owner pick (QUOTA-LIVE recommended in the register) |
+| Services | plans.max_services (3, all tiers) | `enforceQuota` in the create-service server function | Enforced server-side at the product surface (proven live in the muse-frontend round: a Free fixture's 4th service refused). Residual: non-atomic count-then-insert; an owner can bypass via direct PostgREST INSERT (owner-manage RLS) — see note below |
+| Staff seats | plans.max_staff (2/10/50/NULL) | `enforceQuota` in the staff create/invite server function | Enforced server-side at the product surface. Same residuals. Note: Acme already holds 17 staff rows on a 2-staff Free plan (historical accumulation), so the cap binds new creates only |
+| Locations | plans.max_locations — NULL on all tiers | `enforceQuota` wired in locations.functions, no-ops on NULL | **Owner decision:** no tier defines a locations cap — declare unlimited or set caps; nothing invented here |
+| Custom domains | plans.max_custom_domains (1, all tiers) | `enforceQuota` in tenant-domain-billing.server | Enforced server-side |
+| Forms / pages | max_forms / max_pages — NULL on all tiers | `enforceQuota` wired (forms-builder, pages) | Wired but unbounded (NULL caps); Phase 02 surfaces |
+| Blog posts, customers, newsletter, submissions/mo, branches | plan columns NULL / absent semantics | Not wired | Undefined entitlements — owner decisions if Phase 02/03 wants them capped (`customers` counting marketing_leads is semantically unclear) |
+| Feature flags (ai, page_builder, custom_domain, sso, white_label + builder/api/webhooks keys) | plans.features jsonb + boolean columns | `hasFeatureFor` exists server-side with **zero callers**; UI reads `hasFeature` to show/hide | **Owner decision — the entitlement model itself is inconsistent:** code FeatureKeys (allow_custom_domain, feature_ai_composer, …) do not match the jsonb keys (ai, page_builder, custom_domain, sso, white_label), and boolean columns contradict the jsonb (Premium features.custom_domain=true but allow_custom_domain=false; planHas checks columns first). No server-side feature enforcement was invented on top of an ambiguous model. Trial rule also noted: an `active` subscription with a future trial_ends_at unlocks all features in hasFeatureFor |
+| No-subscription companies | — | enforceQuota: limit NULL → allowed; features: plan null → off | Posture per the recorded A5 default (unlimited bookings without a subscription); the feature/quota asymmetry is recorded, not changed |
+| Stripe / billing | — | — | Parked (unchanged). Entitlements are read from plans/subscriptions only; no checkout or billing code touched |
+
+Note on the residuals: closing the direct-API bypass + the count
+race for services/staff would take a DB trigger or an admission-style
+RPC. It was NOT built: tenants already sit over cap on staging (Acme:
+17 staff on a 2-staff plan), so a hard DB cap changes live behavior
+for existing tenants the moment it lands — a commercial/policy call
+for the owner, with the mechanism ready to build on request.
+
+### WS5 — OD-Q2-1 location-scoped scheduling (decision recorded, nothing built)
+
+Recorded in the decision register
+(`~/workspace/que-core-first/decisions/decision-register.md`, OD-Q2-1)
+and here: **no location-scoped scheduling model exists.** Locations
+carry name + timezone only; bookings, services, availability and
+time-off have no location reference; the evaluator has no location
+dimension. `staff_members.location_id` exists as a label and is read
+by nothing. The missing contract, precisely: (1) location on
+availability/time-off; (2) `bookings.location_id` set on every entry
+point and carried through reschedule; (3) the authoritative evaluator
+taking location as an admission dimension under the strict
+offered-set rule; (4) an effective staff–location assignment the
+evaluator consumes (+ D7 consequences); (5) company- vs
+location-timezone day-boundary semantics. Owner pick requested:
+DEFER (recommended for Core) or DESIGN. No behavior invented or
+implemented.
+
+### Battery
+
+Final tree (after the last code commit, `35c9e384` + this handoff):
+
+- Canonical suite (`vitest run tests/unit`): **3973 passed / 0 failed
+  / 9 skipped** (287 files) — base branch was 3963/0/9; the +10 are
+  this round's WS1d unit tests.
+- tsc: **176 error sites = the 176 baseline**; zero errors in any
+  file this round touched.
+- Scope guard (`SCOPE_DECLARATION=.scope/muse.json bun run
+  check:scope`): **exit 0 — 20 changed paths, 20 in scope, 0 human
+  review, 0 violations** (declaration type `backend`, base b2b3c05d).
+
+### Unresolved / owner decisions
+
+- OD-Q2-1 (WS5): DEFER vs DESIGN the location-scoped scheduling contract.
+- WS4: locations caps undefined; feature-flag model inconsistent
+  (keys + column/jsonb conflict) with zero server-side enforcement —
+  needs an authoritative entitlement ruling before enforcement is built.
+- WS1e owner decisions: conversation training-vault public-read
+  policy (Phase 03); Phase 02 member-manage family; Phase 03
+  workflows member-manage.
+- F-Q1-1 is FIXED by WS1d; the account page's Link button needs the
+  one-line `relink: true` follow-up in the frontend lane.
+- Q1 harness tenant provisioning (base-branch item): the harness's
+  reschedule/sweep checks now fail on Acme's exhausted Free quota —
+  provision a dedicated tenant like the runner does.
+- Production application of 20261203210000 (Q1) and this round's
+  20261204090000 / 100000 / 110000 / 120000 / 130000 remains
+  owner-authorized-only; nothing in this round touched production.
