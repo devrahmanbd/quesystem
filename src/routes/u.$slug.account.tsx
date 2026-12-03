@@ -323,6 +323,11 @@ function CustomerPortal({ slug }: { slug: string }) {
             ))}
           </ul>
         )}
+        {history.isSuccess && linked && bookings.some(b => b.status === "pending" || b.status === "confirmed") && (
+          <p className="text-sm text-muted-foreground">
+            Use your private booking link to confirm, reschedule, or cancel an eligible booking.
+          </p>
+        )}
         {linked && (historyPage > 0 || history.data?.hasNextPage) && (
           <nav aria-label="Booking history pages" className="flex flex-wrap items-center gap-3 border-t pt-3 text-sm">
             <button type="button" className="text-primary disabled:text-muted-foreground"
