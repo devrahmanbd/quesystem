@@ -133,6 +133,41 @@ With `--publish-evidence`, `result.json`, `report.md`, and the spec
 screenshots are also copied to `docs/evidence/qa-phase01/<runId>/` for
 review with the branch.
 
+## Phase Q1 — customer account actions (backend qualification)
+
+```bash
+bun run test:qa:q1 [--run-id <id>] [--publish-evidence]
+```
+
+API-level qualification (no browser) of the customer action surfaces
+against real staging Auth + PostgREST, with database readback per
+property: (a) ownership via the linked customer identity, (b) tenant
+scope, (c) unlink + history privacy, (d) confirm/reschedule/cancel
+policy + version checks, (e) `customer_session` audit events,
+(f) slot release + the confirm-release sweep's waitlist offer,
+(g) PT409 rejection of stale/concurrent actions. The session mutation
+RPCs come from migration
+`20261203210000_customer_session_booking_actions.sql` (staging-applied;
+production-pending). Results land under `tests/.artifacts/qa-q1/<runId>/`;
+`--publish-evidence` copies them to `docs/evidence/qa-phase01/q1-<runId>/`.
+The harness's sweep step calls this branch preview's
+`/api/public/cron/confirm-release`, so the QA preview must be running
+(the acceptance runner leaves it up; `QUE_QA_PORT` applies as above).
+
+## Phase Q2 — locations + permission sweep (backend qualification)
+
+```bash
+bun run test:qa:q2 [--run-id <id>] [--publish-evidence]
+```
+
+Qualifies Location management at its enforcement layer (the server
+functions write through the caller's client, so RLS is the boundary):
+owner CRUD, member read, staff/customer/cross-tenant write denials,
+plus a sweep of the scheduling tables for member-broad policies.
+Findings are recorded as owner decisions in the report — the harness
+changes no policy. Results under `tests/.artifacts/qa-q2/<runId>/`;
+evidence under `docs/evidence/qa-phase01/q2-<runId>/`.
+
 ## Troubleshooting
 
 - **"Port … is held by pid … not this worktree's preview"** — another
