@@ -175,6 +175,17 @@ export function createUserClient(
   return createClient<Database>(config.url, config.key, options);
 }
 
+// GoTrue can complete URL recovery before the route component mounts.
+// Keep the callback's presentation state in memory for this document.
+let recoveryCallbackReady = false;
+const recoveryListeners = new Set<(ready: boolean) => void>();
+
+export function subscribeToRecoveryCallback(listener: (ready: boolean) => void) {
+  recoveryListeners.add(listener);
+  listener(recoveryCallbackReady);
+  return () => { recoveryListeners.delete(listener); };
+}
+
 export function createBrowserClient(
   config: SupabaseConnectionConfig | null = resolveBrowserConfig(),
 ): SupabaseDatabaseClient {
@@ -187,7 +198,7 @@ export function createBrowserClient(
     throw missingConfigError(missing);
   }
 
-  return createClient<Database>(config.url, config.key, {
+  const client = createClient<Database>(config.url, config.key, {
     global: {
       fetch: createSupabaseFetch(config.key),
     },
@@ -197,4 +208,12 @@ export function createBrowserClient(
       autoRefreshToken: true,
     },
   });
+  if (typeof window !== "undefined" && window.location.pathname === "/reset-password") {
+    client.auth.onAuthStateChange((event) => {
+      if (event !== "PASSWORD_RECOVERY" && event !== "SIGNED_OUT") return;
+      recoveryCallbackReady = event === "PASSWORD_RECOVERY";
+      recoveryListeners.forEach(listener => listener(recoveryCallbackReady));
+    });
+  }
+  return client;
 }
