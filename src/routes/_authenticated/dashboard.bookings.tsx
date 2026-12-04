@@ -9,7 +9,7 @@ import { createFileRoute } from "@tanstack/react-router";
  * signals visually coherent across the workspace.
  */
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -105,8 +105,7 @@ function formatBookedAt(iso: string | null | undefined, timezone?: string | null
   });
 }
 
-type BookingRow =
-  Awaited<ReturnType<typeof listMyBookings>> extends ReadonlyArray<infer R> ? R : never;
+type BookingRow = Awaited<ReturnType<typeof listMyBookings>>["rows"][number];
 
 function BookingStatusControl({
   booking,
@@ -529,18 +528,38 @@ function Bookings() {
     });
   };
   const {
-    data: rows = [],
+    data: queuePages,
     error,
     isLoading,
     dataUpdatedAt: listUpdatedAt,
     refetch: refetchBookings,
-  } = useQuery({
+    hasNextPage: hasMoreBookings,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
     queryKey: ["my-bookings"],
-    queryFn: () => list({ data: { limit: BOOKING_LIST_LIMIT } }),
+    queryFn: ({ pageParam }) =>
+      list({
+        data: {
+          limit: BOOKING_LIST_LIMIT,
+          ...(pageParam ? { cursor: pageParam } : {}),
+        },
+      }),
+    initialPageParam: null as { scheduled_at: string; id: string } | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
+  // The queue is walked page by page in deterministic (scheduled_at, id)
+  // order; the flattened rows are the loaded queue so far, and the exact
+  // company total rides on every page so the notice below can say
+  // "N of M" instead of silently truncating at the first page.
+  const rows = useMemo(
+    () => queuePages?.pages.flatMap((page) => page.rows) ?? [],
+    [queuePages],
+  );
+  const queueTotal = queuePages?.pages[0]?.total ?? rows.length;
   const visibleRows = isLocalVisualFixture ? LOCAL_VISUAL_BOOKINGS : rows;
   const {
     data: queriedOperations,
@@ -846,10 +865,18 @@ function Bookings() {
         <p className="text-xs text-muted-foreground">{timezoneSentence}</p>
       )}
 
-      {!isLocalVisualFixture && rows.length === BOOKING_LIST_LIMIT && (
+      {!isLocalVisualFixture && hasMoreBookings && (
         <p role="status" className="text-sm text-muted-foreground">
-          Showing up to {BOOKING_LIST_LIMIT} bookings. More may exist. Search, filters and counts apply
-          to the loaded records. <Link to="/dashboard/calendar" className="workspace-panel__link">Browse other dates in Calendar</Link>
+          Showing {rows.length} of {queueTotal} bookings. Search, filters and counts apply to the
+          loaded records.{" "}
+          <button
+            type="button"
+            className="workspace-panel__link"
+            onClick={() => void fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {isFetchingNextPage ? "Loading more bookings…" : "Load more bookings"}
+          </button>
         </p>
       )}
 

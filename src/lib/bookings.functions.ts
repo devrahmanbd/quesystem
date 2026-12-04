@@ -189,12 +189,89 @@ export async function resolveBookingNameScope(
   return { scope: "none", viewerStaffId: null };
 }
 
+/**
+ * Booking queue pagination (queue-reliability fix, 2026-12-04).
+ *
+ * The queue previously ordered by scheduled_at DESC and applied the
+ * caller's limit (max 100) with no pagination: the rows returned were
+ * the 100 bookings with the LATEST scheduled_at company-wide, so
+ * whenever a company held more than 100 bookings scheduled further
+ * out, the soonest actionable bookings never reached the client and
+ * silently disappeared from the Bookings page. Rows sharing a
+ * scheduled_at also had no stable order at the cap boundary.
+ *
+ * The queue is now a keyset-paginated walk in a deterministic total
+ * order — scheduled_at ASC (soonest first), id ASC as the unique
+ * tiebreaker. Each page is bounded (limit ≤ BOOKING_QUEUE_MAX_PAGE,
+ * with one lookahead row fetched to decide whether a next page
+ * exists), the exact company total rides along, and `nextCursor` is
+ * null exactly when the walk is complete: a consumer can page through
+ * the ENTIRE queue with no silent drops, no duplicates, and no
+ * unbounded fetch.
+ */
+export const BOOKING_QUEUE_MAX_PAGE = 100;
+
+export interface BookingQueueCursor {
+  scheduled_at: string;
+  id: string;
+}
+
+export const bookingQueueInputSchema = z.object({
+  limit: z.number().int().min(1).max(BOOKING_QUEUE_MAX_PAGE).default(BOOKING_QUEUE_MAX_PAGE),
+  cursor: z.object({ scheduled_at: z.string().min(1), id: z.string().uuid() }).optional(),
+});
+
+export interface BookingQueuePage {
+  /** This page's rows in queue order, D7-masked like before. */
+  rows: BookingRangeRow[];
+  /** Exact count of bookings in the caller's company (the whole queue). */
+  total: number;
+  /** Rows in this page (rows.length). */
+  returned: number;
+  /** Cursor for the next page, or null when the walk is complete. */
+  nextCursor: BookingQueueCursor | null;
+}
+
+/** The queue's total order: earliest appointment first, id as the
+ * unique tiebreaker. Pure, so the walk semantics are unit-testable. */
+export function compareBookingQueueRows(
+  a: { scheduled_at: string; id: string },
+  b: { scheduled_at: string; id: string },
+): number {
+  if (a.scheduled_at !== b.scheduled_at) return a.scheduled_at < b.scheduled_at ? -1 : 1;
+  if (a.id === b.id) return 0;
+  return a.id < b.id ? -1 : 1;
+}
+
+/** True when `row` sorts strictly after `cursor` in queue order.
+ * Pure — mirrors the keyset filter the handler issues to PostgREST. */
+export function isBookingRowAfterCursor(
+  row: { scheduled_at: string; id: string },
+  cursor: BookingQueueCursor,
+): boolean {
+  return compareBookingQueueRows(row, cursor) > 0;
+}
+
+export function bookingQueueCursorOf(row: { scheduled_at: string; id: string }): BookingQueueCursor {
+  return { scheduled_at: row.scheduled_at, id: row.id };
+}
+
+/** Split a limit+1 fetch (already in queue order) into the page and
+ * the next cursor. Pure. nextCursor is null exactly when no lookahead
+ * row exists, i.e. the walk is complete. */
+export function deriveBookingQueuePage<T extends { scheduled_at: string; id: string }>(
+  fetched: T[],
+  limit: number,
+): { pageRows: T[]; nextCursor: BookingQueueCursor | null } {
+  if (fetched.length <= limit) return { pageRows: fetched, nextCursor: null };
+  const pageRows = fetched.slice(0, limit);
+  return { pageRows, nextCursor: bookingQueueCursorOf(pageRows[pageRows.length - 1]) };
+}
+
 export const listMyBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((data: unknown) =>
-    z.object({ limit: z.number().int().min(1).max(100).default(100) }).parse(data ?? {}),
-  )
-  .handler(async ({ data: input, context }) => {
+  .inputValidator((data: unknown) => bookingQueueInputSchema.parse(data ?? {}))
+  .handler(async ({ data: input, context }): Promise<BookingQueuePage> => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data: canView, error: authorizationError } = await (context.supabase as any).rpc(
       "can_view_booking_queue",
@@ -214,23 +291,47 @@ export const listMyBookings = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // The permission check above authorizes the operational queue. Only
     // the projected, viewer-masked rows leave this server function.
-    const { data: rows, error } = await supabaseAdmin
+    // Keyset page in queue order (scheduled_at ASC, id ASC): the cursor
+    // predicate is applied in the query itself, one lookahead row
+    // decides nextCursor, and the exact company total rides along —
+    // the same count-exact pattern as listBookingsInRange.
+    let pageQuery = supabaseAdmin
       .from("bookings")
       .select("id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
       .eq("company_id", companyId)
-      .order("scheduled_at", { ascending: false })
-      .limit(input.limit);
+      .order("scheduled_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(input.limit + 1);
+    if (input.cursor) {
+      const { scheduled_at: cursorTs, id: cursorId } = input.cursor;
+      pageQuery = pageQuery.or(
+        `scheduled_at.gt.${cursorTs},and(scheduled_at.eq.${cursorTs},id.gt.${cursorId})`,
+      );
+    }
+    const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
+      pageQuery,
+      supabaseAdmin
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", companyId),
+    ]);
     if (error) throw error;
+    if (countError) throw countError;
+    const { pageRows, nextCursor } = deriveBookingQueuePage(rows ?? [], input.limit);
     // WS33 — project party_size + the complete assigned-staff set
     // (primary + assigned_staff_ids, with display names) alongside the
     // D7 mask, whose "own" test now covers the full assignee set.
-    const safeRows = rows ?? [];
-    const displayNameById = await resolveAssignedStaffNames(supabaseAdmin, companyId, safeRows);
-    return maskBookingRowsForViewer(
-      attachAssignedStaff(safeRows, displayNameById),
-      scope,
-      viewerStaffId,
-    );
+    const displayNameById = await resolveAssignedStaffNames(supabaseAdmin, companyId, pageRows);
+    return {
+      rows: maskBookingRowsForViewer(
+        attachAssignedStaff(pageRows, displayNameById),
+        scope,
+        viewerStaffId,
+      ) as BookingRangeRow[],
+      total: typeof total === "number" ? total : pageRows.length,
+      returned: pageRows.length,
+      nextCursor,
+    };
   });
 
 /**

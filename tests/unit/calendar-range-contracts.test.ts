@@ -404,9 +404,13 @@ describe("P3/P5/P6/P8/P9 — static pins on the server functions", () => {
     expect(server).toContain('.gte("scheduled_at", bounds.startIso)');
     expect(server).toContain('.lt("scheduled_at", bounds.endIso)');
     expect(server).toContain('.order("scheduled_at", { ascending: true })');
-    // listMyBookings keeps its 100 cap and behaviour — the range read is
-    // additive, not a change to the Bookings page's source.
-    expect(server).toContain("limit: z.number().int().min(1).max(100).default(100)");
+    // listMyBookings later gained keyset pagination (queue-reliability
+    // fix, 2026-12-04): the per-page bound is unchanged at 100, but the
+    // queue now walks in deterministic (scheduled_at, id) order instead
+    // of dropping everything past the 100 latest-scheduled rows.
+    expect(server).toContain("bookingQueueInputSchema");
+    expect(server).toContain("max(BOOKING_QUEUE_MAX_PAGE)");
+    expect(server).toContain("BOOKING_QUEUE_MAX_PAGE = 100");
   });
 
   it("the Today composer flags capped secondary reads (P8)", () => {
