@@ -114,9 +114,19 @@ describe("acceptInviteToken", () => {
     mockSupabase.from.mockReturnValueOnce({
       select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: null, error: null }) }) }) }),
     });
-    // Mark consumed
+    // Mark consumed (atomic conditional update returning the row)
     mockSupabase.from.mockReturnValueOnce({
-      update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
+      update: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          eq: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({
+              gt: vi.fn().mockReturnValueOnce({
+                select: vi.fn().mockResolvedValueOnce({ data: [{ id: "tok-1" }], error: null }),
+              }),
+            }),
+          }),
+        }),
+      }),
     });
     // Add member
     mockSupabase.from.mockReturnValueOnce({
@@ -238,13 +248,25 @@ describe("acceptInviteToken", () => {
         select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: null, error: null }) }) }) }),
       })
       .mockReturnValueOnce({
-        update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
+        update: vi.fn().mockReturnValueOnce({
+          eq: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({
+              eq: vi.fn().mockReturnValueOnce({
+                gt: vi.fn().mockReturnValueOnce({
+                  select: vi.fn().mockResolvedValueOnce({ data: [{ id: "tok-1" }], error: null }),
+                }),
+              }),
+            }),
+          }),
+        }),
       })
       .mockReturnValueOnce({
         insert: vi.fn().mockResolvedValueOnce({ error: { message: "member insert failed" } }),
       })
       .mockReturnValueOnce({
-        update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
+        update: vi.fn().mockReturnValueOnce({
+          eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
+        }),
       });
 
     const result = await acceptInviteToken(mockSupabase as any, {
@@ -255,6 +277,41 @@ describe("acceptInviteToken", () => {
 
     expect(result.ok).toBe(false);
     expect(result.reason).toContain("Failed to add");
+  });
+  it("rejects when a concurrent accept wins the consume race", async () => {
+    const { acceptInviteToken, generateInviteToken } = await import("@/lib/invite-hygiene.server");
+    const rawToken = generateInviteToken();
+
+    mockSupabase.from
+      .mockReturnValueOnce({
+        select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: "tok-1", company_id: "co-1", email: "test@example.com", role: "member", consumed: false, revoked: false, expires_at: new Date(Date.now() + 3600000).toISOString(), issued_by: "admin-1" }, error: null }) }) }),
+      })
+      .mockReturnValueOnce({
+        select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: null, error: null }) }) }) }),
+      })
+      .mockReturnValueOnce({
+        // Atomic consume updates zero rows: another accept landed first.
+        update: vi.fn().mockReturnValueOnce({
+          eq: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({
+              eq: vi.fn().mockReturnValueOnce({
+                gt: vi.fn().mockReturnValueOnce({
+                  select: vi.fn().mockResolvedValueOnce({ data: [], error: null }),
+                }),
+              }),
+            }),
+          }),
+        }),
+      });
+
+    const result = await acceptInviteToken(mockSupabase as any, {
+      rawToken,
+      acceptingUserId: "user-uuid",
+      acceptingEmail: "test@example.com",
+    });
+
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain("already been used");
   });
 });
 
