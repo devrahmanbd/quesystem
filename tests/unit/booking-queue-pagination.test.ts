@@ -273,7 +273,7 @@ describe("booking queue pagination — handler source pins", () => {
     });
     expect(filter).toBe(
       "scheduled_at.gt.2027-01-06T10:44:00.123456Z," +
-        "and(scheduled_at.eq.2027-01-06T10:44:00.123456Z,id.gt." + uuid(7) + ")",
+        `and(scheduled_at.eq.2027-01-06T10:44:00.123456Z,id.gt.${uuid(7)})`,
     );
   });
 
