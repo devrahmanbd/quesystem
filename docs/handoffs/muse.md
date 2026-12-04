@@ -3814,3 +3814,39 @@ line stays mounted), `867f4834` (staffAEmail field fix),
   alongside the eight production-pending migrations; applying it
   was outside this assignment's boundaries. Data-layer unlink
   steps pass on the isolated tenant.
+
+## Completion of the two open items — 2026-12-05
+
+Full record: `docs/evidence/queue-reliability/completion-record-20261205.md`.
+Staging only; production untouched; no code changes (docs-only record).
+
+- **Item 1 — migration `20261203090000` to staging: BLOCKED, not
+  applied.** A transactional dry run (`BEGIN; … ROLLBACK;`) proved
+  the file does not apply cleanly as committed: it fails at line 16
+  with `check constraint "booking_lifecycle_events_actor_kind_check"
+  … violated by some row`. Root cause: the file's replacement CHECK
+  omits `customer_session` (authored before `20261203210000`
+  existed); staging already carries `20261203210000` and holds 41
+  `customer_session` lifecycle rows, so the ADD CONSTRAINT fails
+  validation — and applying it alone would also regress the
+  constraint for the live session-actions feature. The branch chain
+  restores the union only at `20261204170000`. The committed file was
+  not edited, no variant improvised, staging verified byte-identical
+  afterwards (constraint, policies, PGRST202 all as before).
+  unlink-privacy steps 3/6b therefore remain failing on staging.
+  Recommended: an owner-directed sequenced staging apply of the
+  remaining chain (`20261203090000` → `20261204160000` →
+  `20261204170000` → `20261204180000`) with per-file verification.
+- **Item 2 — two consecutive fully green acceptance runs: NOT MET;
+  stop rule reached.** Six attempts (`streak-a1`…`streak-a6`, systemd
+  units `phase01-streak-a1`…`a6`), every one started at load < 8
+  (4.20–6.90), all failed; 48 executions, 0 skipped, zero
+  P0001/accumulation failures, DB verification 10/10, 9/10, 9/10,
+  9/10, 9/10, 8/10 (DB checks failed only where the browser never
+  performed the action). Nothing weakened. Notable pattern: the
+  operator spec's Calendar-agenda 5 s visibility assertion failed in
+  6/6 attempts while its DB readback passed 6/6 — the same spec
+  passed twice on this tree in the queue round at higher loads, so
+  the blocker is no longer explainable by load alone; every failure
+  remains a browser visibility/timeout class and no product or
+  persistence failure was observed in any attempt.
