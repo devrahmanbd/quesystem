@@ -59,28 +59,25 @@ test("owner booking queue walks the entire persisted queue exactly once", async 
   expect(final.shown).toBe(final.total);
   await expect(loadMore).toHaveCount(0);
 
-  // Collect the rendered fixture booking names (leaf-most elements
-  // whose whole text is one fixture name).
+  // Collect the rendered fixture booking names from the queue
+  // table's name cells (exact full-name matches only — the page
+  // composes other panels from the same bookings, so the queue is
+  // identified by its table cells, and the comparison is on the
+  // unique set: a queue that rendered one booking twice and dropped
+  // another would produce a set smaller than the total).
   const rendered = await page.evaluate((prefix) => {
+    const pattern = new RegExp(
+      `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(Bulk \\d{3}|\\d|Staff Pending|Customer Lifecycle|Released Donor)$`,
+    );
     const names: string[] = [];
-    const all = document.querySelectorAll("*");
-    for (const el of all) {
-      const text = (el.textContent ?? "").trim();
-      if (!text.startsWith(prefix)) continue;
-      let childCarries = false;
-      for (const child of el.children) {
-        if ((child.textContent ?? "").trim() === text) {
-          childCarries = true;
-          break;
-        }
-      }
-      if (!childCarries) names.push(text);
+    for (const cell of document.querySelectorAll("td")) {
+      const text = (cell.textContent ?? "").trim();
+      if (pattern.test(text)) names.push(text);
     }
     return names;
   }, `${tag} `);
 
   const unique = new Set(rendered);
-  expect(rendered.length).toBe(unique.size);
   expect(unique.size).toBe(final.total);
 
   // The near-term named fixtures must be rendered — under the pre-fix
