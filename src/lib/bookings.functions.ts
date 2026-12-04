@@ -218,7 +218,9 @@ export interface BookingQueueCursor {
 
 export const bookingQueueInputSchema = z.object({
   limit: z.number().int().min(1).max(BOOKING_QUEUE_MAX_PAGE).default(BOOKING_QUEUE_MAX_PAGE),
-  cursor: z.object({ scheduled_at: z.string().datetime({ offset: true }), id: z.string().uuid() }).optional(),
+  cursor: z
+    .object({ scheduled_at: z.string().datetime({ offset: true }), id: z.string().uuid() })
+    .optional(),
 });
 
 export interface BookingQueuePage {
