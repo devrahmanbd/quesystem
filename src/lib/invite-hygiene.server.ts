@@ -280,14 +280,25 @@ export async function acceptInviteToken(
     return { ok: false, reason: "You are already a member of this workspace." };
   }
 
-  // Mark consumed (single-use)
-  const { error: consumeError } = await (supabase as any)
+  // Mark consumed (single-use) ATOMICALLY. The conditional update only
+  // lands while the token is still unconsumed, unrevoked and unexpired, so
+  // two concurrent accepts cannot both pass — the previous check-then-update
+  // left a race window between the checks above and this write. An empty
+  // result set means another accept won the race.
+  const { data: consumedRows, error: consumeError } = await (supabase as any)
     .from("invite_tokens")
     .update({ consumed: true, consumed_at: new Date().toISOString() })
-    .eq("token_hash", tokenHash);
+    .eq("token_hash", tokenHash)
+    .eq("consumed", false)
+    .eq("revoked", false)
+    .gt("expires_at", new Date().toISOString())
+    .select("id");
 
   if (consumeError) {
     return { ok: false, reason: "Failed to complete invite acceptance." };
+  }
+  if (!consumedRows || consumedRows.length === 0) {
+    return { ok: false, reason: "This invite link has already been used." };
   }
 
   // Add the member
@@ -306,7 +317,8 @@ export async function acceptInviteToken(
     void (supabase as any)
       .from("invite_tokens")
       .update({ consumed: false, consumed_at: null })
-      .eq("token_hash", tokenHash);
+      .eq("token_hash", tokenHash)
+      .eq("consumed", true);
     return { ok: false, reason: "Failed to add you to the workspace." };
   }
 
