@@ -16,6 +16,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   WorkspaceError,
   classifySupabaseError,
@@ -79,7 +80,7 @@ function emptyScheduleFeed(
  * company's today. Rate-limited through the workspace.schedule bucket.
  */
 export const getTodaySchedule = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({ day: CompanyLocalDateSchema.optional() })
@@ -182,7 +183,7 @@ export const getTodaySchedule = createServerFn({ method: "GET" })
  * gets a permission failure, never another tenant's history.
  */
 export const getBookingHistory = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z.object({ bookingId: z.string().uuid() }).parse(data),
   )

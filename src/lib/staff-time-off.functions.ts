@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { companyForStaff } from "./staff-overrides.functions";
 
 /**
@@ -50,7 +51,7 @@ function timeOffRow(data: { staffId: string; starts_at: string; ends_at: string;
 }
 
 export const listStaffTimeOff = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await companyForStaff(context.supabase, context.userId, data.staffId);
@@ -64,7 +65,7 @@ export const listStaffTimeOff = createServerFn({ method: "GET" })
   });
 
 export const upsertStaffTimeOff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => timeOffInput.parse(data))
   .handler(async ({ data, context }) => {
     await companyForStaff(context.supabase, context.userId, data.staffId);
@@ -97,7 +98,7 @@ export const upsertStaffTimeOff = createServerFn({ method: "POST" })
   });
 
 export const deleteStaffTimeOff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ id: z.string().uuid(), staffId: z.string().uuid() }).parse(d),
   )
@@ -113,7 +114,7 @@ export const deleteStaffTimeOff = createServerFn({ method: "POST" })
   });
 
 export const listMyTimeOff = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const staffId = await myStaffId(context.supabase, context.userId);
     const { data: rows, error } = await context.supabase
@@ -133,7 +134,7 @@ const myTimeOffInput = z.object({
 });
 
 export const upsertMyTimeOff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => myTimeOffInput.parse(data))
   .handler(async ({ data, context }) => {
     const staffId = await myStaffId(context.supabase, context.userId);
@@ -166,7 +167,7 @@ export const upsertMyTimeOff = createServerFn({ method: "POST" })
   });
 
 export const deleteMyTimeOff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const staffId = await myStaffId(context.supabase, context.userId);

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { attachOptionalSupabaseContext } from "@/lib/optional-auth-middleware";
 import {
   BookingEmbedPublicationEnvelopeSchema,
@@ -79,7 +80,7 @@ function parseEnvelope(data: unknown) {
 }
 
 export const listGovernedBookingEmbeds = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertEmbedManager(context, data.companyId);
@@ -109,7 +110,7 @@ export const listGovernedBookingEmbeds = createServerFn({ method: "GET" })
   });
 
 export const createGovernedBookingEmbedPublication = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CreateBookingEmbedPublicationInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertEmbedManager(context, data.companyId);
@@ -124,7 +125,7 @@ export const createGovernedBookingEmbedPublication = createServerFn({ method: "P
   });
 
 export const changeGovernedBookingEmbedOrigin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => ChangeBookingEmbedOriginInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: publication, error: lookupError } = await context.supabase
@@ -146,7 +147,7 @@ export const changeGovernedBookingEmbedOrigin = createServerFn({ method: "POST" 
   });
 
 export const revokeGovernedBookingEmbedPublication = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => RevokeBookingEmbedPublicationInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: publication, error: lookupError } = await context.supabase

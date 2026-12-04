@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 /**
  * Compatibility-only retirement boundary. The former allowlist and analytics
@@ -15,21 +16,21 @@ function legacyEmbedRetired(): never {
 }
 
 export const listEmbedAllowlist = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);
 
 export const addEmbedOrigin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);
 
 export const removeEmbedOrigin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);
 
 export const getEmbedAnalytics = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(RetiredEmbedInputSchema)
   .handler(legacyEmbedRetired);

@@ -24,6 +24,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { WorkspaceError } from "@/lib/workspace-error.server";
 
@@ -159,7 +160,7 @@ export async function resolveBookingOperationsCompanyId(
 }
 
 export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const request = getRequest();
     const rate = await checkWorkspaceBucket(

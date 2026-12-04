@@ -5,6 +5,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   getGovernedDrHealth,
   listGovernedDrDrills,
@@ -19,5 +20,5 @@ export const getDrillResults = listGovernedDrDrills;
  * canonical health read now includes each tier’s bounded drill-evidence state.
  */
 export const getLastRestore = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async () => retiredDisasterRecoveryOperation());

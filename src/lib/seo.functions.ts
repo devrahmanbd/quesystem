@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { SEO_EDIT_AUTHORITY } from "@/lib/seo-suite-contract";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
@@ -89,7 +90,7 @@ const MetaInput = z.object({
 });
 
 export const getSeoMeta = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z.object({ entity_type: EntityType, entity_id: z.string() }).parse(i),
   )
@@ -105,7 +106,7 @@ export const getSeoMeta = createServerFn({ method: "GET" })
   });
 
 export const saveSeoMeta = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) => MetaInput.parse(i))
   .handler(async ({ data, context }) => {
     // Phase B (TODO.md step 22): the analyzer is recomputed on every save — cap it.
@@ -177,7 +178,7 @@ export const saveSeoMeta = createServerFn({ method: "POST" })
   });
 
 export const listSeoRedirects = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z.object({ company_id: z.string().uuid().nullable().optional() }).parse(i ?? {}),
   )
@@ -194,7 +195,7 @@ export const listSeoRedirects = createServerFn({ method: "GET" })
   });
 
 export const saveSeoRedirect = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z
       .object({
@@ -230,7 +231,7 @@ export const saveSeoRedirect = createServerFn({ method: "POST" })
   });
 
 export const deleteSeoRedirect = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("seo_redirects").delete().eq("id", data.id);
@@ -239,7 +240,7 @@ export const deleteSeoRedirect = createServerFn({ method: "POST" })
   });
 
 export const listNotFoundLogs = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z.object({ company_id: z.string().uuid().nullable().optional() }).parse(i ?? {}),
   )
@@ -258,7 +259,7 @@ export const listNotFoundLogs = createServerFn({ method: "GET" })
   });
 
 export const getSeoSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z.object({ company_id: z.string().uuid().nullable().optional() }).parse(i ?? {}),
   )
@@ -272,7 +273,7 @@ export const getSeoSettings = createServerFn({ method: "GET" })
   });
 
 export const saveSeoSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z
       .object({

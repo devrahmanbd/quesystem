@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 const RangeSchema = z.object({ days: z.number().int().min(1).max(90).default(30) });
 
@@ -14,7 +15,7 @@ async function resolveTenantId(context: { supabase: any; userId: string }) {
 }
 
 export const getTenantAnalytics = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => RangeSchema.parse(d ?? {}))
   .handler(async ({ context, data }) => {
     const tenantId = await resolveTenantId(context);

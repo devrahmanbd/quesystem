@@ -47,6 +47,7 @@ import { staffAssignmentOrFilter } from "./booking-assignment";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   WorkspaceError,
   classifySupabaseError,
@@ -257,7 +258,7 @@ export function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | n
  * booking the owner deck still shows.
  */
 export const getStaffFlowView = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({ day: CompanyLocalDateSchema.optional() })
@@ -830,7 +831,7 @@ function emptyStaffScheduleFeed(
  * partial: true, never a 500.
  */
 export const getStaffTodaySchedule = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({ day: CompanyLocalDateSchema.optional() })

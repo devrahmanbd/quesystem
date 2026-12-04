@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import { RESERVED_SLUGS } from "@/lib/slug";
 
@@ -47,7 +48,7 @@ export interface SiteRouteSettings {
 }
 
 export const getSiteRouteSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }): Promise<SiteRouteSettings> => {
     const { supabase, userId } = context;
@@ -113,7 +114,7 @@ export const getSiteRouteSettings = createServerFn({ method: "GET" })
   });
 
 export const updateSiteRouteSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: {
     companyId: string;
     homeDocumentId: string | null;

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { blockRegistry } from "@/cms/blocks/registry";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
 import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
@@ -103,7 +104,7 @@ function parseRpcEnvelope(data: unknown) {
 }
 
 export const listGovernedPages = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.read");
@@ -123,7 +124,7 @@ export const listGovernedPages = createServerFn({ method: "GET" })
   });
 
 export const getGovernedPage = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => PageInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: page, error: pageError } = await context.supabase
@@ -147,7 +148,7 @@ export const getGovernedPage = createServerFn({ method: "GET" })
   });
 
 export const createGovernedPageDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CreateGovernedPageInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.create");
@@ -164,7 +165,7 @@ export const createGovernedPageDraft = createServerFn({ method: "POST" })
   });
 
 export const saveGovernedPageDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => SaveGovernedPageInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: pageRow, error: pageLookupError } = await context.supabase
@@ -245,7 +246,7 @@ export const saveGovernedPageDraft = createServerFn({ method: "POST" })
   });
 
 export const transitionGovernedPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => TransitionGovernedPageInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: pageRow, error: pageLookupError } = await context.supabase
@@ -334,7 +335,7 @@ export const GovernedPageRefreshInputSchema = z.object({
 // replay protection via operation_id).
 
 export const listGovernedPageVersions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => PageInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: page, error: pageError } = await context.supabase
@@ -355,7 +356,7 @@ export const listGovernedPageVersions = createServerFn({ method: "GET" })
   });
 
 export const revertGovernedPageVersion = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -419,7 +420,7 @@ const BULK_COMMAND_CAPABILITY = {
  * deterministic per-page operation ids derived from the bulk operationId).
  */
 export const bulkTransitionGovernedPages = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => BulkTransitionSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(
@@ -513,7 +514,7 @@ const QuickEditSchema = z.object({
  * contract as the full editor.
  */
 export const quickEditGovernedPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => QuickEditSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.edit");
@@ -607,7 +608,7 @@ const LayoutSettingsSchema = z.object({
  * chain), depth cap, and an audit record with before/after.
  */
 export const updatePageLayoutSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => LayoutSettingsSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.edit");
@@ -696,7 +697,7 @@ const ScheduleSchema = z.object({
  * Authority: pages.publish. Audited with before/after.
  */
 export const scheduleGovernedPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => ScheduleSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.publish");
@@ -771,7 +772,7 @@ const CancelScheduleSchema = z.object({
 
 /** Returns a scheduled page to draft without publishing. */
 export const cancelScheduleGovernedPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CancelScheduleSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.publish");
@@ -848,7 +849,7 @@ async function pageThroughAdmin(
  * Audited fail-closed; trashed_at maintained for the 30-day retention clock.
  */
 export const trashGovernedPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => TrashSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.delete");
@@ -889,7 +890,7 @@ const RestoreSchema = z.object({ companyId: z.string().uuid(), pageId: z.string(
 
 /** Returns a trashed page to draft (pages.delete authority). Audited. */
 export const restoreGovernedPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => RestoreSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.delete");
@@ -933,7 +934,7 @@ const VersionContentSchema = z.object({
 
 /** Block text + structured blocks of one version for the revisions diff view. */
 export const getGovernedVersionContent = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     VersionContentSchema.partial({ companyId: true }).parse(input),
   )
@@ -963,7 +964,7 @@ const PreviewSchema = z.object({ companyId: z.string().uuid(), pageId: z.string(
 
 /** Draft preview payload for the workspace preview route (pages.read). */
 export const getGovernedPagePreview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => PreviewSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.read");
@@ -1001,7 +1002,7 @@ const ShareTokenSchema = z.object({ companyId: z.string().uuid(), pageId: z.stri
  * verified by the public preview route; no database write.
  */
 export const createGovernedPageShareToken = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => ShareTokenSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.edit");
