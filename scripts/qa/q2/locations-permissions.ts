@@ -143,10 +143,11 @@ async function main(): Promise<void> {
   // followup_tasks row, a waitlist row, and a booking row in tenant A.
   // The seeded tenant supplied them from accumulated history; the
   // isolated tenant seeds its own so the same assertions run every run.
-  await admin.from("followup_tasks").insert({
+  const { error: fuErr } = await admin.from("followup_tasks").insert({
     company_id: tenantA.id, kind: "noshow_recovery", title: `${tag} Probe Task`,
-    status: "open", created_by_role: "system",
+    description: "Q2 sweep-probe fixture", status: "open", priority: 1,
   });
+  if (fuErr) throw new Error(`followup probe fixture failed: ${fuErr.message}`);
   await admin.from("waitlist").insert({
     company_id: tenantA.id, service_id: tenant.serviceId,
     customer_name: `${tag} Probe Waiter`, customer_email: `q2-${runId}@example.invalid`,
