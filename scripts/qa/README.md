@@ -94,6 +94,47 @@ configuration anywhere in the tooling.
   the GoTrue admin API, the authorized path for an account this tooling
   owns.
 
+## Fixture tenants (isolated per run)
+
+Every run provisions its own fixture tenant — runs never seed into a
+shared tenant. (History: the provisioner and harnesses used to seed
+into the seeded acme-studio tenant, Free plan at 50 bookings/month,
+until accumulated fixture history tripped the plan cap and produced
+P0001 plan-limit failures unrelated to the behavior under test.)
+
+- `scripts/qa/phase01/tenant.ts` (`ensureIsolatedTenant`) is the one
+  scaffolding: idempotent per slug, it creates or reuses the tenant's
+  auth users (owner/staff/staff B/customer), profiles, user_roles,
+  company_members, an active subscription, a service, staff members
+  A/B, staff A availability (Mon-Fri 09:00-17:00), and a linked
+  customer account.
+- The subscription uses the existing **Premium** plan (5,000
+  bookings/month) so fixture volume never approaches a plan limit.
+  This is fixture setup only — quota enforcement code is untouched.
+- Slug scheme: `qa01-<runId>` for the acceptance provisioner;
+  `qa01-q1-<runId>`, `qa01-q2-<runId>`, `qa01-sec-<runId>`,
+  `qa01-unlink-<runId>` for the Q1/Q2/security harnesses;
+  `ws2-<runId>` for the concurrency harness (already isolated).
+- The acceptance provisioner additionally seeds **150 bulk future
+  bookings** into the run tenant (realistic queue volume above the
+  booking queue's 100-record page size), so the standard run also
+  exercises the paginated owner booking queue end to end.
+- The specs reach the run tenant through `TENANT_A`:
+  `tests/e2e/fixtures/tenants.ts` honors the `QUE_E2E_TENANT_A_*`
+  overrides the provisioner emits in the spec env; without them (ad
+  hoc spec runs) the seeded acme-studio personas remain the default.
+- The seeded beam-co tenant keeps one role: the foreign tenant for
+  cross-tenant negative tests and the unchanged-snapshot check.
+- `sweep-probes` deliberately stays on the seeded tenant: its
+  company_secrets / company_ai_settings / subscription probes are
+  singleton-reuse probes against rows that may already exist, and it
+  creates no bookings, so the accumulation failure mode does not
+  apply to it.
+- Fixture tenants are retained on staging (append-only history is
+  never deleted), each bounded and tagged by its run ID; because
+  every run owns its tenant, retention no longer pollutes any other
+  run's quota path or assertions.
+
 ## Modes
 
 ```bash

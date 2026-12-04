@@ -3762,3 +3762,55 @@ Authorization: the owner deferred the three owner-executed items as "Optional fo
 **Owner-deferred items (recorded, not actioned):** gate 7 SMTP placement + the two production delivery proofs (they run the moment the values are placed); the two GitHub PAT revocations (owner, at GitHub); the OpenRouter key confirmation (owner, at the provider). **Standing non-blocking note:** the audit-immutability retention from WS37 stands — production's empty Acme shell company row, the stripped owner-a/staff-a accounts, and the single append-only `company_member_role_history` row (plus staging's 104 audit-locked fixtures from WS26-E) remain because removing them requires defeating append-only audit triggers; removal is a governance decision for the owner, not a blocker for beta.
 
 **Programme state at this record:** every item on the 2026-11-30 list that Muse can execute is complete and verified on the final tree (WS26–WS39). What remains open is exactly: the three owner-deferred items above, the Phase 03 webhook-delivery build behind the blocked gate, and Codex's integration-side items (his port merge under the decided Path 2 lanes, incl. the `dashboard-ui-fixes` pin update). Final main at this record: see the landing commit of this section.
+
+## Phase 01 Booking Queue Reliability (2026-12-04, Muse)
+
+Full evidence: `docs/evidence/queue-reliability/report.md`. Worked on
+`integration/que-core-consolidation` from base `ae6dec49`; commits
+`75e8bc37` (Task A pagination), `19e8f65a` (Task B isolated fixture
+tenants), `de445f40` + `497e6bcf` (queue verification spec),
+`ee34fc90` (cursor timestamp canonicalization), `48b13f3b` (count
+line stays mounted), `867f4834` (staffAEmail field fix),
+`121fbe45` (Q1 waitlist fixture mirrors product join), `84869f6c`
+(Q2 follow-up fixture columns).
+
+- **Step 0:** live verification — remote branches exactly `main`
+  @ `5b3d7d0b` + the consolidation branch @ `ae6dec49`; 17 annotated
+  archive tags; PR #36 closed + MERGED into main (merge commit =
+  main tip; tree diff empty). The relayed "PR #36 still open" line
+  was superseded by the owner merge.
+- **Task A:** `listMyBookings` ordered `scheduled_at DESC` with a
+  hard 100 cap and no tiebreaker — it returned the 100
+  latest-scheduled bookings, so near-term actionable bookings
+  silently disappeared. Fixed with keyset pagination
+  (`scheduled_at ASC, id ASC`, limit+1 lookahead, exact total);
+  consumer walks pages via `useInfiniteQuery`. Two further defects
+  found by live verification and fixed: the cursor `+00:00` offset
+  broke page 2 at PostgREST (22007 — canonicalized to `Z`), and the
+  "Showing N of M" notice unmounted when the last page loaded.
+  Verified on staging against a 155-booking fixture tenant: the
+  rendered set equals the persisted set exactly (155 = 155).
+- **Task B:** the provisioner + Q1/Q2/security harnesses now build
+  isolated per-run tenants (`scripts/qa/phase01/tenant.ts`,
+  Premium plan — fixture setup only, quota enforcement untouched)
+  with 150 bulk future bookings in the acceptance tenant; seeded
+  acme-studio is no longer seeded into. Proof: acceptance runs
+  `qrun1`/`qrun2` (evidence in `docs/evidence/qa-phase01/`) — zero
+  P0001/accumulation failures, DB readback 9/10 and 10/10, the only
+  failures single browser tests at the 30 s timeout under load
+  10.6–14.8; Q1 30/30 (was 26/30), Q2 15 qualified + OD-Q2-1,
+  api-probes 16/16. The consolidation record's "transitions did
+  not persist" failure did not reproduce — operator and
+  customer-token transitions persisted exactly in both runs.
+- **Battery (final tree):** suite 3998/0/9 (baseline 3983/1/9 — the
+  one baseline failure is the window-properties load flake); tsc
+  176, site-identical to baseline; scope guard OK.
+- **Remaining:** two consecutive fully-green acceptance runs still
+  not met (browser 30 s timeouts under shared-host load only).
+  unlink-privacy steps 3/6b fail on staging for every tenant:
+  migration `20261203090000` (customer account booking lifecycle
+  RPCs) is in the repo but absent from the staging database
+  (PGRST202) — flagged as a staging-apply candidate for the owner,
+  alongside the eight production-pending migrations; applying it
+  was outside this assignment's boundaries. Data-layer unlink
+  steps pass on the isolated tenant.
