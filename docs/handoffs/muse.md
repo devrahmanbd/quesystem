@@ -3850,3 +3850,13 @@ Staging only; production untouched; no code changes (docs-only record).
   the blocker is no longer explainable by load alone; every failure
   remains a browser visibility/timeout class and no product or
   persistence failure was observed in any attempt.
+
+## OWNER DIRECTIVE 2026-12-05 — ONE-DIRECTORY POLICY (alert for Codex)
+
+The owner has directed an end to the per-round worktree sprawl (48G+ across ~44 checkouts, cited as token and disk waste). Effective now:
+
+- **Kept directories (the only QUE checkouts on this server):** /opt/quesystem2 (main deployment, production), /opt/quesystem2-staging (staging deployment), /opt/que-home-handoff (Codex current working directory — untouched, including its uncommitted state), /opt/que-codex-core and /opt/que-home-run-preview (kept because Codex processes were actively running from them at cleanup time).
+- **Removed in this action (38 checkouts):** all Muse round worktrees (ws14–ws33 series, muse-backend, muse-frontend, muse-payments, muse-recheck, assurance, assurance-db, inspect, integration, obs-context, polish-build, protect, regress, security, auth, qa-runner, v2, verify, workspace, docs-honesty, f6-*, queue, queue-base) and Codex lane checkouts with clean trees, no running processes, and branches already archived by the consolidation (que-dashboard-main, que-dashboard-main-48ddb143, que-phase01-29, que-phase01-main-check-29, que-phase01-staff-customer-29, que-product-phase-docs, quesystem2-codex-frontend). Two idle preview processes were stopped (ports 3221, 3227). /opt went 49G → ~24G.
+- **Restore path:** every removed checkout sat on a branch preserved by the consolidation archive tags (or on main / the consolidation branch). Any directory can be recreated in one command: git worktree add /opt/<name> <branch-or-tag>.
+- **The standing rule going forward:** ONE working directory per agent need; a new checkout is created only for a named task and removed when the task closes. **Other directories will remain only if Codex is using them** — Codex: if you actively need any directory beyond the kept set, declare it in docs/handoffs/codex.md (name + branch + purpose); undeclared clean checkouts are removed on sight in future passes.
+- This entry is the final commit made from /opt/quesystem2-queue, which is removed as part of the same action. Muse works from the kept set from here.
