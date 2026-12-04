@@ -259,6 +259,17 @@ export function bookingQueueCursorOf(row: { scheduled_at: string; id: string }):
 /** Split a limit+1 fetch (already in queue order) into the page and
  * the next cursor. Pure. nextCursor is null exactly when no lookahead
  * row exists, i.e. the walk is complete. */
+/** The PostgREST or-filter that selects rows strictly after the
+ * cursor in queue order. The timestamp is canonicalized to the UTC
+ * `Z` form: the `+00:00` offset form PostgREST returns must never
+ * reach the filter raw — an unencoded `+` decodes to a space in the
+ * query string and Postgres rejects the timestamp (SQLSTATE 22007),
+ * which is exactly how a naive cursor breaks page 2. */
+export function bookingQueueCursorFilter(cursor: BookingQueueCursor): string {
+  const ts = new Date(cursor.scheduled_at).toISOString();
+  return `scheduled_at.gt.${ts},and(scheduled_at.eq.${ts},id.gt.${cursor.id})`;
+}
+
 export function deriveBookingQueuePage<T extends { scheduled_at: string; id: string }>(
   fetched: T[],
   limit: number,
@@ -303,10 +314,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
       .order("id", { ascending: true })
       .limit(input.limit + 1);
     if (input.cursor) {
-      const { scheduled_at: cursorTs, id: cursorId } = input.cursor;
-      pageQuery = pageQuery.or(
-        `scheduled_at.gt.${cursorTs},and(scheduled_at.eq.${cursorTs},id.gt.${cursorId})`,
-      );
+      pageQuery = pageQuery.or(bookingQueueCursorFilter(input.cursor));
     }
     const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
       pageQuery,
