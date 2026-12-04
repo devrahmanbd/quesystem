@@ -8,6 +8,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 /** Consolidated security-ops snapshot returned to the admin dashboard. */
 export interface SecurityOpsOverview {
@@ -86,7 +87,7 @@ async function assertSuperAdmin(supabase: any, userId: string) {
  * reads concurrently against the platform tables.
  */
 export const getAdminSecurityOverview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     await assertSuperAdmin(supabase, userId);

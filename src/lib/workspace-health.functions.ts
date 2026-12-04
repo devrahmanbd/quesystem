@@ -24,6 +24,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   recordWorkspaceDiagnostic,
   summarizeWorkspaceDiagnostics,
@@ -68,7 +69,7 @@ const InputSchema = z.object({
 });
 
 export const getWorkspaceHealth = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const request = getRequest();
     if (!request) return summarizeWorkspaceDiagnostics();
@@ -95,7 +96,7 @@ export const getWorkspaceHealth = createServerFn({ method: "GET" })
  * report boundary for observability.
  */
 export const reportWorkspaceHealth = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => InputSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     const request = getRequest();

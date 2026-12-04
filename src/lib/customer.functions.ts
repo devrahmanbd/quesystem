@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { trustedClientIp } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner, resolveCallerCompanyId } from "./company-access";
 import { resolveVerifiedEmail } from "./verified-email";
 
@@ -263,7 +264,7 @@ async function clearLinkSuppression(
 }
 
 export const listMyCustomerBookings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const claims = context.claims as { email?: string } | null;
     // Verified email comes from the user record, not the JWT (the JWT
@@ -335,7 +336,7 @@ export const listMyCustomerBookings = createServerFn({ method: "GET" })
 //    so a booking made while unverified is picked up on the next
 //    verified login — there is no one-time-only backfill to miss.
 export const bindCustomerAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -486,7 +487,7 @@ async function clearCustomerAccountLinks(
 // sign-in. The tombstone makes the unlink stick until the customer
 // explicitly re-links.
 export const unbindCustomerAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -601,7 +602,7 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
  * not a replacement for the account page's complete booking query.
  */
 export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const claims = context.claims as { email?: string } | null;
     // Verified email comes from the user record, not the JWT.

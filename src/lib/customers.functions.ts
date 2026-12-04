@@ -51,6 +51,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "./company-access";
 import {
   aggregateWorkspaceCustomers,
@@ -202,7 +203,7 @@ function toSourceRow(row: Record<string, unknown>): CustomerSourceRow | null {
 }
 
 export const listWorkspaceCustomers = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => listWorkspaceCustomersInput.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<WorkspaceCustomersEnvelope> => {
     const fetchedAt = new Date().toISOString();

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z as Zod } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   GovernedDrDrillSchema,
   GovernedDrHealthRowSchema,
@@ -35,7 +36,7 @@ async function assertGovernedDrReader(context: any) {
 }
 
 export const getGovernedDrHealth = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertGovernedDrReader(context);
     const { data, error } = await context.supabase.rpc("get_governed_dr_health");
@@ -45,7 +46,7 @@ export const getGovernedDrHealth = createServerFn({ method: "GET" })
   });
 
 export const listGovernedDrDrills = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => Zod.object({ limit: Zod.number().int().min(1).max(50).default(12) }).parse(input))
   .handler(async ({ data, context }) => {
     await assertGovernedDrReader(context);

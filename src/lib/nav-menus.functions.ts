@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import { mapNavMenu, mapNavMenuItem, type NavMenuSummary } from "@/lib/content-row-mappers";
 import { slugify } from "@/lib/slug";
@@ -19,7 +20,7 @@ import { slugify } from "@/lib/slug";
  */
 
 export const listNavMenus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -42,7 +43,7 @@ export const listNavMenus = createServerFn({ method: "GET" })
   });
 
 export const getNavMenuWithItems = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; menuId: string }) =>
     z.object({ companyId: z.string().uuid(), menuId: z.string().uuid() }).parse(d),
   )
@@ -80,7 +81,7 @@ export const getNavMenuWithItems = createServerFn({ method: "GET" })
   });
 
 export const saveNavMenu = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; menuId?: string; name: string; slug?: string }) =>
     z
       .object({
@@ -130,7 +131,7 @@ export const saveNavMenu = createServerFn({ method: "POST" })
   });
 
 export const deleteNavMenu = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; menuId: string }) =>
     z.object({ companyId: z.string().uuid(), menuId: z.string().uuid() }).parse(d),
   )
@@ -167,7 +168,7 @@ const NavItemInputSchema = z.object({
 });
 
 export const saveNavMenuItems = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; menuId: string; items: unknown[] }) =>
     z
       .object({

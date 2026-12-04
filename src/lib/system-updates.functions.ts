@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 
@@ -46,7 +47,7 @@ async function assertSuper(context: AuthedContext) {
 // Super-admin enqueues a release tag. A host-side daemon (scripts/deploy/deploy-worker.sh)
 // claims the row and runs scripts/deploy/update.sh atomically. The Worker never shells out.
 export const enqueueUpdate = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => TagSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertSuper(context);
@@ -61,7 +62,7 @@ export const enqueueUpdate = createServerFn({ method: "POST" })
   });
 
 export const listUpdates = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuper(context);
     const { data, error } = await context.supabase
@@ -74,7 +75,7 @@ export const listUpdates = createServerFn({ method: "GET" })
   });
 
 export const enqueueRollback = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ tag: z.string().min(1).max(64).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertSuper(context);
@@ -93,7 +94,7 @@ export const enqueueRollback = createServerFn({ method: "POST" })
 
 // Enqueue an ad-hoc backup. Worker runs scripts/backup/backup-sync.sh <label>.
 export const enqueueBackup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z
       .object({
@@ -123,7 +124,7 @@ export const enqueueBackup = createServerFn({ method: "POST" })
 
 // Enqueue a restore from a known snapshot identifier (local path, s3://, rclone:remote).
 export const enqueueRestore = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ source: z.string().min(3).max(512) }).parse(d))
   .handler(async ({ data, context }) => {
     await assertSuper(context);
@@ -142,7 +143,7 @@ export const enqueueRestore = createServerFn({ method: "POST" })
 
 // Recent backup snapshots so admin can pick one to restore.
 export const listBackups = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuper(context);
     const { data, error } = await context.supabase
@@ -158,7 +159,7 @@ export const listBackups = createServerFn({ method: "GET" })
 
 // Fetch a single job — used by the live progress panel (polled every ~2s).
 export const getJob = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertSuper(context);
@@ -175,7 +176,7 @@ export const getJob = createServerFn({ method: "GET" })
 
 // Audit log entries for deploy/rollback/backup/restore — admin visibility.
 export const listDeployAudit = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuper(context);
     const { data, error } = await context.supabase
@@ -200,7 +201,7 @@ export type GithubRelease = {
 
 // List recent GitHub releases for the configured repo (platform_settings.github_releases_repo = "owner/repo").
 export const listGithubReleases = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuper(context);
     const { data: setting } = await context.supabase
@@ -277,7 +278,7 @@ export type PreflightResult = {
 // Dry-run validator: confirms the chosen release exists, migration hook is wired,
 // the app /healthz responds, and a recent successful backup is available.
 export const preflightDeploy = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => TagSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertSuper(context);

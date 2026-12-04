@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "./company-access";
 
 async function myCompanyId(supabase: any, userId: string): Promise<string> {
@@ -15,7 +16,7 @@ async function myCompanyId(supabase: any, userId: string): Promise<string> {
 }
 
 export const listMyServices = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -35,7 +36,7 @@ export const listMyServices = createServerFn({ method: "GET" })
  * or other internal fields.
  */
 export const listServicesForStaff = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await resolveCallerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -107,7 +108,7 @@ export const serviceInput = z
   });
 
 export const upsertMyService = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => serviceInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
@@ -162,7 +163,7 @@ export const upsertMyService = createServerFn({ method: "POST" })
   });
 
 export const deleteMyService = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);

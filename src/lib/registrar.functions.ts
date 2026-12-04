@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 export const registrarStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async () => {
     const { getRegistrar } = await import("@/lib/registrar");
     const r = getRegistrar();
@@ -11,7 +12,7 @@ export const registrarStatus = createServerFn({ method: "GET" })
   });
 
 export const searchDomains = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((raw) => z.object({ query: z.string().trim().min(2).max(63) }).parse(raw))
   .handler(async ({ data }) => {
     const { getRegistrar } = await import("@/lib/registrar");
@@ -21,7 +22,7 @@ export const searchDomains = createServerFn({ method: "POST" })
   });
 
 export const buyDomain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((raw) =>
     z
       .object({
