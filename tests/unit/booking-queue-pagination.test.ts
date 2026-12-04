@@ -217,6 +217,9 @@ describe("booking queue pagination — input contract", () => {
     expect(() =>
       bookingQueueInputSchema.parse({ cursor: { scheduled_at: iso(BASE), id: "not-a-uuid" } }),
     ).toThrow();
+    expect(() =>
+      bookingQueueInputSchema.parse({ cursor: { scheduled_at: "invalid", id: uuid(7) } }),
+    ).toThrow();
   });
 });
 
@@ -260,6 +263,17 @@ describe("booking queue pagination — handler source pins", () => {
     expect(filter).toBe(
       "scheduled_at.gt.2027-01-06T10:44:00.000Z," +
         "and(scheduled_at.eq.2027-01-06T10:44:00.000Z,id.gt.7d0604fc-c903-442f-bd69-3fb87a1af170)",
+    );
+  });
+
+  it("preserves the PostgreSQL microseconds that locate the page boundary", () => {
+    const filter = bookingQueueCursorFilter({
+      scheduled_at: "2027-01-06T12:44:00.123456+02:00",
+      id: uuid(7),
+    });
+    expect(filter).toBe(
+      "scheduled_at.gt.2027-01-06T10:44:00.123456Z," +
+        "and(scheduled_at.eq.2027-01-06T10:44:00.123456Z,id.gt." + uuid(7) + ")",
     );
   });
 
