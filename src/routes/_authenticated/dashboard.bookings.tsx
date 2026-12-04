@@ -865,18 +865,23 @@ function Bookings() {
         <p className="text-xs text-muted-foreground">{timezoneSentence}</p>
       )}
 
-      {!isLocalVisualFixture && hasMoreBookings && (
+      {!isLocalVisualFixture && queueTotal > 0 && (
         <p role="status" className="text-sm text-muted-foreground">
           Showing {rows.length} of {queueTotal} bookings. Search, filters and counts apply to the
-          loaded records.{" "}
-          <button
-            type="button"
-            className="workspace-panel__link"
-            onClick={() => void fetchNextPage()}
-            disabled={isFetchingNextPage}
-          >
-            {isFetchingNextPage ? "Loading more bookings…" : "Load more bookings"}
-          </button>
+          loaded records.
+          {hasMoreBookings && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="workspace-panel__link"
+                onClick={() => void fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? "Loading more bookings…" : "Load more bookings"}
+              </button>
+            </>
+          )}
         </p>
       )}
 
