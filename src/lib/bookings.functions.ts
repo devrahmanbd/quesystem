@@ -218,7 +218,7 @@ export interface BookingQueueCursor {
 
 export const bookingQueueInputSchema = z.object({
   limit: z.number().int().min(1).max(BOOKING_QUEUE_MAX_PAGE).default(BOOKING_QUEUE_MAX_PAGE),
-  cursor: z.object({ scheduled_at: z.string().min(1), id: z.string().uuid() }).optional(),
+  cursor: z.object({ scheduled_at: z.string().datetime({ offset: true }), id: z.string().uuid() }).optional(),
 });
 
 export interface BookingQueuePage {
@@ -266,7 +266,11 @@ export function bookingQueueCursorOf(row: { scheduled_at: string; id: string }):
  * query string and Postgres rejects the timestamp (SQLSTATE 22007),
  * which is exactly how a naive cursor breaks page 2. */
 export function bookingQueueCursorFilter(cursor: BookingQueueCursor): string {
-  const ts = new Date(cursor.scheduled_at).toISOString();
+  const utc = new Date(cursor.scheduled_at).toISOString();
+  // Date normalizes the time zone at millisecond precision. PostgreSQL can
+  // return smaller fractions, which must still participate in the keyset.
+  const subMilliseconds = cursor.scheduled_at.match(/\.\d{3}(\d+)/)?.[1] ?? "";
+  const ts = utc.slice(0, -1) + subMilliseconds + "Z";
   return `scheduled_at.gt.${ts},and(scheduled_at.eq.${ts},id.gt.${cursor.id})`;
 }
 
