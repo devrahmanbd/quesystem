@@ -136,7 +136,7 @@ async function main(): Promise<void> {
   const tenantA = { id: tenant.companyId } as any;
 
   const ownerA = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
-  const staffA = await signIn(env, tenant.staffEmail, SEEDED_PASSWORD);
+  const staffA = await signIn(env, tenant.staffAEmail, SEEDED_PASSWORD);
   await signIn(env, tenant.customerEmail, SEEDED_PASSWORD);
 
   const { data: staffRows } = await admin

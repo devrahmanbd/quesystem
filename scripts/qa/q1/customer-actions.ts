@@ -242,7 +242,7 @@ async function main(): Promise<void> {
 
   const sessionA = await signIn(env, tenant.customerEmail, SEEDED_PASSWORD);
   const sessionOwner = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
-  const sessionStaff = await signIn(env, tenant.staffEmail, SEEDED_PASSWORD);
+  const sessionStaff = await signIn(env, tenant.staffAEmail, SEEDED_PASSWORD);
 
   // ── Fixture bookings ─────────────────────────────────────────────────
   const { data: avail } = await admin
