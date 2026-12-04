@@ -25,6 +25,7 @@ import {
   bookingQueueCursorOf,
   bookingQueueInputSchema,
   compareBookingQueueRows,
+  bookingQueueCursorFilter,
   deriveBookingQueuePage,
   isBookingRowAfterCursor,
 } from "@/lib/bookings.functions";
@@ -236,12 +237,30 @@ describe("booking queue pagination — handler source pins", () => {
   });
 
   it("applies the keyset predicate in the query and fetches one lookahead row", () => {
-    expect(handler).toContain("scheduled_at.gt.");
-    expect(handler).toContain("id.gt.");
+    expect(handler).toContain("bookingQueueCursorFilter(input.cursor)");
     expect(handler).toContain(".limit(input.limit + 1)");
     expect(handler).not.toContain(".limit(input.limit)");
     expect(handler).toContain("deriveBookingQueuePage");
     expect(handler).toContain('count: "exact"');
+    const helper = source.slice(
+      source.indexOf("export function bookingQueueCursorFilter"),
+      source.indexOf("export function deriveBookingQueuePage"),
+    );
+    expect(helper).toContain("scheduled_at.gt.");
+    expect(helper).toContain("id.gt.");
+    expect(helper).toContain("toISOString()");
+  });
+
+  it("cursor filter canonicalizes the timestamp (no raw +offset reaches PostgREST)", () => {
+    const filter = bookingQueueCursorFilter({
+      scheduled_at: "2027-01-06T10:44:00+00:00",
+      id: "7d0604fc-c903-442f-bd69-3fb87a1af170",
+    });
+    expect(filter).not.toContain("+");
+    expect(filter).toBe(
+      "scheduled_at.gt.2027-01-06T10:44:00.000Z," +
+        "and(scheduled_at.eq.2027-01-06T10:44:00.000Z,id.gt.7d0604fc-c903-442f-bd69-3fb87a1af170)",
+    );
   });
 
   it("keeps the permission gate, admin read and D7 mask (preserved behaviors)", () => {
