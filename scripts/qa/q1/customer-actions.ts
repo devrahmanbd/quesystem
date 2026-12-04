@@ -543,6 +543,10 @@ async function main(): Promise<void> {
       customer_email: `q1-waiter-${runId}@test.lovable.dev`,
       preferred_from: new Date(Date.parse((await bookingRow(bkCancel)).scheduled_at) - 30 * 60_000).toISOString(),
       preferred_to: new Date(Date.parse((await bookingRow(bkCancel)).scheduled_at) + 30 * 60_000).toISOString(),
+      // The product join flow (joinWaitlist in workflows.functions.ts)
+      // mints the notify token at entry creation; the sweep only
+      // offers the slot. Mirror that starting state exactly.
+      notify_token: crypto.randomUUID().replace(/-/g, ""),
       status: "waiting",
       party_size: 1,
     })
