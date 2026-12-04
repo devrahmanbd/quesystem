@@ -51,6 +51,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "./company-access";
 import {
   aggregateWorkspaceCustomers,
@@ -58,6 +59,7 @@ import {
   type WorkspaceCustomer,
 } from "./customers";
 import { maskBookingRowsForViewer } from "./bookings.functions";
+import { staffAssignmentOrFilter } from "./booking-assignment";
 
 export const CUSTOMERS_ENDPOINT = "listWorkspaceCustomers" as const;
 
@@ -201,7 +203,7 @@ function toSourceRow(row: Record<string, unknown>): CustomerSourceRow | null {
 }
 
 export const listWorkspaceCustomers = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => listWorkspaceCustomersInput.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<WorkspaceCustomersEnvelope> => {
     const fetchedAt = new Date().toISOString();
@@ -277,7 +279,11 @@ export const listWorkspaceCustomers = createServerFn({ method: "GET" })
         .eq("company_id", companyId)
         .order("scheduled_at", { ascending: false })
         .range(from, from + pageSize - 1);
-      if (scope === "own" && staffId) pageQuery = pageQuery.eq("staff_id", staffId);
+      if (scope === "own" && staffId)
+        // Complete assignment model, matching the mask below: a staff
+        // member's own scope covers bookings they serve as a secondary
+        // assignee too, not only primaries.
+        pageQuery = pageQuery.or(staffAssignmentOrFilter(staffId));
       const { data: pageRows, error, count } = await pageQuery;
       if (error) throw error;
       if (totalBookings === null) totalBookings = count ?? null;

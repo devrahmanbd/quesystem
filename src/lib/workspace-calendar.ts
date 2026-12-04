@@ -1,8 +1,7 @@
 /**
  * Workspace calendar helpers — pure date math for the dashboard month grid.
  *
- * The calendar renders real bookings from `listMyBookings` (at most the 100
- * most recent rows, the sanctioned query bound). All grouping uses the
+ * The calendar renders bookings for the visible range. All grouping uses the
  * COMPANY calendar day: a booking's `scheduled_at` is an absolute
  * timestamp, and the day it lands on is the day in the company timezone —
  * the same company day the Today page reads, so the calendar default, the
@@ -19,6 +18,9 @@ export interface CalendarBookingLike {
   scheduled_at: string;
   status: string;
   customer_name?: string | null;
+  party_size?: number | null;
+  staff_id?: string | null;
+  assigned_staff?: { id: string; display_name: string | null }[];
   service?: { name?: string | null; duration_minutes?: number | null } | null;
   staff?: { display_name?: string | null } | null;
 }
@@ -103,38 +105,45 @@ export function weekTitle(keys: readonly string[]): string {
   return `${firstPart} – ${lastPart}, ${last.getFullYear()}`;
 }
 
+export function bookingStaffNames(row: CalendarBookingLike): string[] {
+  return bookingStaff(row).map(staff => staff.name);
+}
+
+function bookingStaff(row: CalendarBookingLike) {
+  if (row.assigned_staff?.length) {
+    return row.assigned_staff.map(staff => ({
+      key: staff.id,
+      name: staff.display_name?.trim() || "Name unavailable",
+    }));
+  }
+  const name = row.staff?.display_name?.trim();
+  return name ? [{ key: row.staff_id ?? name, name }] : [];
+}
+
 export interface StaffLane<T extends CalendarBookingLike> {
+  staffKey: string;
   staffName: string;
   rows: T[];
 }
 
-/**
- * Group a day's bookings into staff lanes, time-ordered within each lane.
- * Bookings without staff go in an "Unassigned" lane, always last; named
- * lanes sort alphabetically.
- */
-export function staffLanes<T extends CalendarBookingLike>(
-  rows: readonly T[],
-): StaffLane<T>[] {
-  const lanes = new Map<string, T[]>();
+/** Place a shared appointment in every assigned staff lane. */
+export function staffLanes<T extends CalendarBookingLike>(rows: readonly T[]): StaffLane<T>[] {
+  const lanes = new Map<string, StaffLane<T>>();
   for (const row of rows) {
-    const name = row.staff?.display_name?.trim() || "Unassigned";
-    const list = lanes.get(name);
-    if (list) list.push(row);
-    else lanes.set(name, [row]);
+    const assigned = bookingStaff(row);
+    for (const { key, name } of assigned.length ? assigned : [{ key: "unassigned", name: "Unassigned" }]) {
+      const lane = lanes.get(key);
+      if (lane) lane.rows.push(row);
+      else lanes.set(key, { staffKey: key, staffName: name, rows: [row] });
+    }
   }
-  const out = [...lanes.entries()].map(([staffName, laneRows]) => ({
-    staffName,
-    rows: [...laneRows].sort(
-      (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
-    ),
-  }));
-  out.sort(
-    (a, b) =>
-      (a.staffName === "Unassigned" ? 1 : 0) - (b.staffName === "Unassigned" ? 1 : 0) ||
-      a.staffName.localeCompare(b.staffName),
+  for (const lane of lanes.values()) {
+    lane.rows.sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
+  }
+  return [...lanes.values()].sort((a, b) =>
+    Number(a.staffKey === "unassigned") - Number(b.staffKey === "unassigned") ||
+    a.staffName.localeCompare(b.staffName),
   );
-  return out;
 }
 
 /** Shift a {year, month} cursor by delta months (month is 0-based). */

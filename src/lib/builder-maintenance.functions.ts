@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import { type BuilderTree } from "@/cms/blocks/builder-contract";
 
@@ -120,7 +121,7 @@ export function buildDefaultMaintenanceTree(
 }
 
 export const getMaintenanceConfig = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -152,7 +153,7 @@ export const getMaintenanceConfig = createServerFn({ method: "GET" })
   });
 
 export const saveMaintenanceConfig = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: {
     companyId: string;
     enabled: boolean;

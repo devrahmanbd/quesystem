@@ -746,11 +746,13 @@ export function AppointmentDetailDrawer({
   releasedGroup,
   companySlug,
   canCancel,
+  canTransition,
   permissionsLoaded,
   isLocalVisualFixture,
   companyTimezone,
   onClose,
   onMutated,
+  extraActions,
 }: {
   row: DecisionRunSheetRow | null;
   /** An aggregated released slot (several cancellations, one slot). */
@@ -759,6 +761,7 @@ export function AppointmentDetailDrawer({
   companySlug?: string | null;
   /** The operator holds bookings.cancel (the bookings page rule). */
   canCancel: boolean;
+  canTransition: boolean;
   /** Permissions finished loading — the cancel gate is decided, not pending. */
   permissionsLoaded: boolean;
   isLocalVisualFixture: boolean;
@@ -769,6 +772,7 @@ export function AppointmentDetailDrawer({
   onClose: () => void;
   /** Called after a successful action so the caller refreshes the deck. */
   onMutated: () => void;
+  extraActions?: React.ReactNode;
 }) {
   const transition = useServerFn(transitionBookingForOperator);
   const cancelForAuthorizedOperator = useServerFn(cancelBookingForAuthorizedOperator);
@@ -777,8 +781,10 @@ export function AppointmentDetailDrawer({
   const cancelOperationIdRef = useRef<string | null>(null);
 
   const actions = useMemo(
-    () => (row ? drawerActionsFor(row, canCancel) : []),
-    [row, canCancel],
+    () => row && permissionsLoaded
+      ? drawerActionsFor(row, canCancel).filter(action => action.kind === "cancel" || canTransition)
+      : [],
+    [row, canCancel, canTransition, permissionsLoaded],
   );
   const transitionActions = actions.filter(
     (action): action is DrawerTransitionAction => action.kind === "transition",
@@ -788,6 +794,9 @@ export function AppointmentDetailDrawer({
 
   const transitionMutation = useMutation({
     mutationFn: ({ to }: { to: BookingLifecycleStatus }) => {
+      if (!permissionsLoaded || !canTransition) {
+        return Promise.reject(new Error("BOOKING_TRANSITION_FORBIDDEN"));
+      }
       if (!row || typeof row.operationVersion !== "number") {
         return Promise.reject(new Error("BOOKING_OPERATIONS_UNAVAILABLE"));
       }
@@ -825,7 +834,9 @@ export function AppointmentDetailDrawer({
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Close and reopen it to see the latest state.");
+        onMutated();
+        onClose();
+        toast.error("That booking changed elsewhere. Reopen it to review the refreshed state.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot make that lifecycle change.");
       } else if (kind === "invalid") {
@@ -838,6 +849,9 @@ export function AppointmentDetailDrawer({
 
   const cancelMutation = useMutation({
     mutationFn: ({ reason }: { reason: string }) => {
+      if (!permissionsLoaded || !canCancel) {
+        return Promise.reject(new Error("BOOKING_CANCELLATION_FORBIDDEN"));
+      }
       if (!row || typeof row.operationVersion !== "number") {
         return Promise.reject(new Error("BOOKING_CANCELLATION_UNAVAILABLE"));
       }
@@ -864,7 +878,9 @@ export function AppointmentDetailDrawer({
         mutationError instanceof Error ? mutationError.message : undefined,
       );
       if (kind === "conflict") {
-        toast.error("That booking changed elsewhere. Close and reopen it before retrying.");
+        onMutated();
+        onClose();
+        toast.error("That booking changed elsewhere. Reopen it before deciding whether to cancel.");
       } else if (kind === "forbidden") {
         toast.error("Your role cannot cancel this booking.");
       } else if (kind === "invalid") {
@@ -981,6 +997,9 @@ export function AppointmentDetailDrawer({
             <dt>Staff</dt>
             <dd>{row.staffDisplayName ?? "Not assigned"}</dd>
           </div>
+          {row.partySize != null && (
+            <div><dt>Party size</dt><dd>{row.partySize}</dd></div>
+          )}
         </dl>
 
         <div className="workspace-appointment-drawer__actions">
@@ -1066,11 +1085,13 @@ export function AppointmentDetailDrawer({
               </div>
             </div>
           )}
-          {actions.length === 0 && (
+          {actions.length === 0 && !extraActions && (
             <p className="workspace-appointment-drawer__note">
               {typeof row.operationVersion !== "number"
                 ? "This booking can’t be changed from here right now."
-                : `This booking is ${statusLabel.toLowerCase()} — no further actions.`}
+                : !permissionsLoaded ? "Checking available actions…"
+                  : cancellable ? "No booking changes are available with your current access."
+                    : `This booking is ${statusLabel.toLowerCase()} — no further actions.`}
             </p>
           )}
           {cancellable &&
@@ -1082,6 +1103,8 @@ export function AppointmentDetailDrawer({
               </p>
             )}
         </div>
+
+        {extraActions}
 
         <DrawerHistory
           bookingId={row.id}
@@ -1466,6 +1489,7 @@ export function DecisionDeck({ companyName, initialDay }: { companyName: string 
         releasedGroup={selectedReleasedGroup}
         companySlug={deck?.companySlug ?? null}
         canCancel={canCancelDrawerBooking}
+        canTransition={hasPermission("bookings.edit")}
         permissionsLoaded={!permissionsLoading}
         isLocalVisualFixture={isLocalVisualFixture}
         companyTimezone={deck?.companyTimezone ?? null}

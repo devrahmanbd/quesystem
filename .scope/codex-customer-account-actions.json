@@ -1,0 +1,5 @@
+{
+  "base": "bdff7a36a34e0af4b9e6d94beca0388524edaa26",
+  "type": "mixed",
+  "ownerNote": "P0 Phase 01 customer account booking actions, as requested 2026-12-03. Tenant account UI, linked-account authorization and lifecycle RPCs, required regression tests, and review evidence. No deployment, CI, payments or other Phase 01 changes."
+}

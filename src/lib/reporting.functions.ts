@@ -62,6 +62,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { WorkspaceError } from "@/lib/workspace-error.server";
 import {
@@ -541,7 +542,7 @@ const homeReportingInput = z
   .optional();
 
 export const getHomeReporting = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => homeReportingInput.parse(data ?? undefined))
   .handler(async ({ data, context }) => {
     const request = getRequest();

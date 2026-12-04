@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 const EMPTY_TREE = { sections: [] };
 
@@ -54,11 +55,11 @@ async function loadQuota(supabase: any, userId: string): Promise<BuilderQuota> {
 }
 
 export const getBuilderQuota = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => loadQuota(context.supabase, context.userId));
 
 export const listBuilderDocuments = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("builder_documents")
@@ -70,7 +71,7 @@ export const listBuilderDocuments = createServerFn({ method: "GET" })
   });
 
 export const createBuilderDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(
     (data: { name: string; kind: string; site_id?: string | null; slug?: string | null }) => data,
   )
@@ -121,7 +122,7 @@ export const createBuilderDocument = createServerFn({ method: "POST" })
   });
 
 export const getBuilderDocument = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { id: string }) => data)
   .handler(async ({ data, context }) => {
     const { data: doc, error } = await context.supabase
@@ -144,7 +145,7 @@ export const getBuilderDocument = createServerFn({ method: "GET" })
   });
 
 export const saveBuilderDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(
     (data: { id: string; tree: unknown; label?: string; kind?: "auto" | "manual" }) => data,
   )
@@ -189,7 +190,7 @@ export const saveBuilderDocument = createServerFn({ method: "POST" })
   });
 
 export const publishBuilderDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { id: string }) => data)
   .handler(async ({ data, context }) => {
     const { data: doc, error } = await context.supabase
@@ -212,7 +213,7 @@ export const publishBuilderDocument = createServerFn({ method: "POST" })
   });
 
 export const deleteBuilderDocument = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { id: string }) => data)
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase
@@ -225,7 +226,7 @@ export const deleteBuilderDocument = createServerFn({ method: "POST" })
   });
 
 export const listBuilderSites = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("builder_sites")
@@ -237,7 +238,7 @@ export const listBuilderSites = createServerFn({ method: "GET" })
   });
 
 export const createBuilderSite = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { name: string; slug: string }) => data)
   .handler(async ({ data, context }) => {
     const quota = await loadQuota(context.supabase, context.userId);

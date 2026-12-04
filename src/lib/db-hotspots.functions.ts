@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 
 export type Hotspot = {
@@ -16,7 +17,7 @@ export type Hotspot = {
 };
 
 export const listDbHotspots = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(25) }).parse(d),
   )
@@ -32,7 +33,7 @@ export const listDbHotspots = createServerFn({ method: "POST" })
   });
 
 export const resetDbHotspots = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const rpc = context.supabase.rpc as unknown as (
       fn: string,

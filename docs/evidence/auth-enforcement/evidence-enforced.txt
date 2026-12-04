@@ -1,0 +1,164 @@
+CHECK S1 PASS signup A=200 B=200 ids e3432eac…/b4184de3…
+CHECK S2 PASS signin A=200 B=200 tokens eyJhbGciOiJI…(784)/eyJhbGciOiJI…(787)
+CHECK S3 PASS A insert=201; B reads A's notes: count=0 (RLS isolation)
+CHECK R1a PASS logout=204; replay at GoTrue /user → 403 (401/403 = rejected by GoTrue)
+CHECK R1b PASS logged-out token replay rejected at Data API (HTTP 403)
+CHECK R2a PASS session row deleted; replay at GoTrue /user → 403 (401/403 = rejected by GoTrue)
+CHECK R2b PASS session-deleted token replay rejected at Data API (HTTP 403)
+CHECK R3a PASS password update=200; OTHER session at /user → 403 (GoTrue revokes sibling sessions on password change when rejected)
+CHECK R3b PASS other-session token after password change rejected at Data API (HTTP 403)
+CHECK R4a GAP ban=200; existing token at /user → 200; fresh signin → 400
+CHECK R4b PASS banned user's token replay rejected at Data API (HTTP 403)
+CHECK R5a GAP REUSE NOT DETECTED at staging-equivalent config: rotated-away token → 200, successor refresh → 200, access token at /user → 200. A stolen rotated-away refresh token stays exchangeable for the session's lifetime; only explicit logout/session deletion (R5b) kills it. GoTrue v2.189 reuse-interval grace did not escalate to revocation in this configuration.
+CHECK R5c GAP post-reuse access token at Data API → 200: the session was never revoked (see R5a), so the token is legitimately live — the exposure is bounded by session lifetime and closed only by logout/session deletion.
+CHECK R5b PASS refresh after explicit logout → 400 (session deletion kills refresh)
+CHECK M1 PASS TOTP enroll=200 factor b30426e2… secret issued
+CHECK M2 PASS challenge=200 verify=200 → aal=aal2 amr=[{"method":"password","timestamp":1796367431},{"method":"totp","timestamp":1796367431}]
+CHECK M3 PASS AAL2-gated RPC: aal1 token → 403; aal2 token → 200 "aal2-ok"
+CHECK M4 PASS forged-aal token (wrong signing key) at gated RPC → 401
+CHECK M5 PASS unenrolled user at AAL2-gated RPC → 403
+CHECK E1 PASS /recover existing=200 nonexistent=200 (must be indistinguishable)
+CHECK E2 PASS signin wrong-password: existing=400/invalid_credentials ghost=400/invalid_credentials
+CHECK E3 INFO re-signup existing email → 422; identities=n/a (0 = GoTrue obfuscation active)
+CHECK P1 PASS 5-char password signup → 422 weak_password (below GoTrue default minimum 6)
+CHECK P2 INFO 6-char letters-only password signup → 200 (composition NOT enforced at GoTrue defaults)
+CHECK L1 INFO 45 rapid password grants: first 429 at attempt never; statuses seen: 400
+CHECK L2 INFO 35 rapid recovery requests: first 429 at attempt 2; statuses seen: 200,429
+{
+ "phase": "enforced",
+ "total": 26,
+ "fails": 0,
+ "gaps": 3,
+ "results": [
+  {
+   "id": "S1",
+   "status": "PASS",
+   "detail": "signup A=200 B=200 ids e3432eac…/b4184de3…"
+  },
+  {
+   "id": "S2",
+   "status": "PASS",
+   "detail": "signin A=200 B=200 tokens eyJhbGciOiJI…(784)/eyJhbGciOiJI…(787)"
+  },
+  {
+   "id": "S3",
+   "status": "PASS",
+   "detail": "A insert=201; B reads A's notes: count=0 (RLS isolation)"
+  },
+  {
+   "id": "R1a",
+   "status": "PASS",
+   "detail": "logout=204; replay at GoTrue /user → 403 (401/403 = rejected by GoTrue)"
+  },
+  {
+   "id": "R1b",
+   "status": "PASS",
+   "detail": "logged-out token replay rejected at Data API (HTTP 403)"
+  },
+  {
+   "id": "R2a",
+   "status": "PASS",
+   "detail": "session row deleted; replay at GoTrue /user → 403 (401/403 = rejected by GoTrue)"
+  },
+  {
+   "id": "R2b",
+   "status": "PASS",
+   "detail": "session-deleted token replay rejected at Data API (HTTP 403)"
+  },
+  {
+   "id": "R3a",
+   "status": "PASS",
+   "detail": "password update=200; OTHER session at /user → 403 (GoTrue revokes sibling sessions on password change when rejected)"
+  },
+  {
+   "id": "R3b",
+   "status": "PASS",
+   "detail": "other-session token after password change rejected at Data API (HTTP 403)"
+  },
+  {
+   "id": "R4a",
+   "status": "GAP",
+   "detail": "ban=200; existing token at /user → 200; fresh signin → 400"
+  },
+  {
+   "id": "R4b",
+   "status": "PASS",
+   "detail": "banned user's token replay rejected at Data API (HTTP 403)"
+  },
+  {
+   "id": "R5a",
+   "status": "GAP",
+   "detail": "REUSE NOT DETECTED at staging-equivalent config: rotated-away token → 200, successor refresh → 200, access token at /user → 200. A stolen rotated-away refresh token stays exchangeable for the session's lifetime; only explicit logout/session deletion (R5b) kills it. GoTrue v2.189 reuse-interval grace did not escalate to revocation in this configuration."
+  },
+  {
+   "id": "R5c",
+   "status": "GAP",
+   "detail": "post-reuse access token at Data API → 200: the session was never revoked (see R5a), so the token is legitimately live — the exposure is bounded by session lifetime and closed only by logout/session deletion."
+  },
+  {
+   "id": "R5b",
+   "status": "PASS",
+   "detail": "refresh after explicit logout → 400 (session deletion kills refresh)"
+  },
+  {
+   "id": "M1",
+   "status": "PASS",
+   "detail": "TOTP enroll=200 factor b30426e2… secret issued"
+  },
+  {
+   "id": "M2",
+   "status": "PASS",
+   "detail": "challenge=200 verify=200 → aal=aal2 amr=[{\"method\":\"password\",\"timestamp\":1796367431},{\"method\":\"totp\",\"timestamp\":1796367431}]"
+  },
+  {
+   "id": "M3",
+   "status": "PASS",
+   "detail": "AAL2-gated RPC: aal1 token → 403; aal2 token → 200 \"aal2-ok\""
+  },
+  {
+   "id": "M4",
+   "status": "PASS",
+   "detail": "forged-aal token (wrong signing key) at gated RPC → 401"
+  },
+  {
+   "id": "M5",
+   "status": "PASS",
+   "detail": "unenrolled user at AAL2-gated RPC → 403"
+  },
+  {
+   "id": "E1",
+   "status": "PASS",
+   "detail": "/recover existing=200 nonexistent=200 (must be indistinguishable)"
+  },
+  {
+   "id": "E2",
+   "status": "PASS",
+   "detail": "signin wrong-password: existing=400/invalid_credentials ghost=400/invalid_credentials"
+  },
+  {
+   "id": "E3",
+   "status": "INFO",
+   "detail": "re-signup existing email → 422; identities=n/a (0 = GoTrue obfuscation active)"
+  },
+  {
+   "id": "P1",
+   "status": "PASS",
+   "detail": "5-char password signup → 422 weak_password (below GoTrue default minimum 6)"
+  },
+  {
+   "id": "P2",
+   "status": "INFO",
+   "detail": "6-char letters-only password signup → 200 (composition NOT enforced at GoTrue defaults)"
+  },
+  {
+   "id": "L1",
+   "status": "INFO",
+   "detail": "45 rapid password grants: first 429 at attempt never; statuses seen: 400"
+  },
+  {
+   "id": "L2",
+   "status": "INFO",
+   "detail": "35 rapid recovery requests: first 429 at attempt 2; statuses seen: 200,429"
+  }
+ ]
+}

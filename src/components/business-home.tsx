@@ -13,7 +13,8 @@ import {
 } from "@/lib/capability-registry";
 import { AgendaInsights, OwnerPerformance } from "@/components/owner-performance";
 import { getOwnerDecisionDeck } from "@/lib/decision-deck.functions";
-import { DECISION_QUERY_KEY, formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
+import { formatCompanyDay, formatCompanyWhen, RUN_SHEET_STATUS_LABELS, type DecisionRunSheetRow } from "@/lib/decision-deck";
+import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import "./business-home.css";
 
 const destinations = {
@@ -59,6 +60,7 @@ export function BusinessHome() {
     schedule.data.isToday === deck?.isToday ? schedule.data : null;
   const available = deck && !day.isError && !deck.primaryFailed;
   const rows = deck && !deck.sheetFailed ? deck.runSheet.slice(0, 5) : [];
+  const agendaReady = Boolean(deck && !deck.sheetFailed && !day.isError);
   const pending = available ? deck.awaitingCount : 0;
   const released = available ? deck.releasedCount : 0;
   const link = (path: (typeof destinations)[keyof typeof destinations], label: string) =>
@@ -102,11 +104,8 @@ export function BusinessHome() {
                 )}
               </summary>
               <div className="home-panel-body home-activity-body">
-                <AgendaInsights schedule={feed} loading={schedule.isPending && canViewSchedule}
-                  counts={day.isError ? null : deck?.dayStatusCounts}
-                  onOpenBooking={canOpen(destinations.bookings) ? block => setSelectedBooking(scheduleBlockToBookingRow(block)) : undefined} />
                 {day.isPending && <p role="status">Loading appointments…</p>}
-                {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <p>Appointments for this day are unavailable.</p>}
+                {!day.isPending && (!deck || deck.sheetFailed || day.isError) && <div role="status"><p>Appointments for this day are unavailable.</p><button type="button" className="home-action" onClick={() => void day.refetch()}>Retry appointments</button></div>}
                 {deck && !deck.sheetFailed && !day.isError && (
                   rows.length ? (
                     <ol className="home-agenda">
@@ -138,21 +137,30 @@ export function BusinessHome() {
                     </div>
                   )
                 )}
+                {agendaReady && (canViewSchedule || deck?.dayStatusCounts) && (
+                  <details className="home-agenda-context home-disclosure">
+                    <summary>Staff schedule and booking status</summary>
+                <AgendaInsights schedule={feed} loading={schedule.isPending && canViewSchedule}
+                  counts={deck?.dayStatusCounts}
+                  showSchedule={canViewSchedule}
+                  onOpenBooking={canOpen(destinations.bookings) ? block => setSelectedBooking(scheduleBlockToBookingRow(block)) : undefined} />
+                  </details>
+                )}
               </div>
 
             </details>
           </OwnerPerformance>
 
         </div>
-        <aside className="home-context-rail" aria-label="Your day at a glance">
+        <aside hidden={day.isPending || (!agendaReady && !available)} className="home-context-rail" aria-label="Your day at a glance">
           <div className="home-context-inner">
             <h2 className="home-context-title">Your day at a glance</h2>
           <section className="home-panel home-panel--decisions" data-attention={available && attention.length > 0 ? "needed" : undefined} aria-labelledby="home-decisions">
             <header className="home-section-heading">
               <h3 id="home-decisions">Needs your attention</h3>
             </header>
-            {day.isPending && <p className="home-panel-body" role="status">Checking bookings for this day…</p>}
-            {!day.isPending && !available && (
+
+            {agendaReady && !available && (
               <div className="home-panel-body" role="status">
                 <p>Booking decisions are temporarily unavailable.</p>
                 <button className="home-action" type="button" onClick={() => void day.refetch()}>Try again</button>
@@ -185,17 +193,14 @@ export function BusinessHome() {
         <AppointmentDetailDrawer
           row={selectedBooking}
           canCancel={access.has("bookings.cancel")}
+          canTransition={access.has("bookings.edit")}
           permissionsLoaded={!access.loading && !access.error}
           isLocalVisualFixture={false}
           companyTimezone={deck?.companyTimezone}
           onClose={() => setSelectedBooking(null)}
           onMutated={() => {
             setSelectedBooking(null);
-            void Promise.all([
-              queryClient.invalidateQueries({ queryKey: ["business-home", "owner-day"] }),
-              queryClient.invalidateQueries({ queryKey: [DECISION_QUERY_KEY] }),
-              queryClient.invalidateQueries({ queryKey: [TODAY_SCHEDULE_QUERY_KEY] }),
-            ]);
+            void refreshBookingWorkspaces(queryClient);
           }}
         />
       )}

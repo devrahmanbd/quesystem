@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 async function assertSuperAdmin(context: { supabase: any; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
@@ -35,7 +36,7 @@ export const submitSupportTicket = createServerFn({ method: "POST" })
 /* ---------------- Super-admin support inbox ---------------- */
 
 export const listSupportTickets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ status: z.string().default("open") }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -52,7 +53,7 @@ export const listSupportTickets = createServerFn({ method: "POST" })
   });
 
 export const updateSupportTicket = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z
       .object({
@@ -71,7 +72,7 @@ export const updateSupportTicket = createServerFn({ method: "POST" })
   });
 
 export const sendSupportRecoveryEmail = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z.object({ ticketId: z.string().uuid(), redirectTo: z.string().url() }).parse(d),
   )
@@ -94,7 +95,7 @@ export const sendSupportRecoveryEmail = createServerFn({ method: "POST" })
 /* ---------------- Owner / tenant tickets ---------------- */
 
 export const getMyPrimaryCompany = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: owned } = await context.supabase
       .from("companies")
@@ -114,7 +115,7 @@ export const getMyPrimaryCompany = createServerFn({ method: "GET" })
   });
 
 export const listTenantTickets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const { data: staff } = await context.supabase
@@ -132,7 +133,7 @@ export const listTenantTickets = createServerFn({ method: "POST" })
   });
 
 export const createTenantTicket = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z
       .object({
@@ -157,7 +158,7 @@ export const createTenantTicket = createServerFn({ method: "POST" })
   });
 
 export const updateTenantTicket = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z
       .object({

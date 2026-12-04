@@ -63,7 +63,6 @@ export interface SensitiveAction {
 
 const DEFAULT_INVITE_TTL_SEC = 72 * 3600; // 72 hours
 const DEFAULT_DAILY_INVITE_CEILING = 20;
-const STEP_UP_TTL_SEC = 15 * 60; // 15 minutes
 
 // ── Invite token generation ──
 
@@ -80,35 +79,6 @@ export function hashInviteToken(token: string): string {
 }
 
 // ── Step-up reauthentication ──
-
-/**
- * Verify a user's step-up credential. Records the timestamp of successful
- * step-up in the `step_up_confirmations` table. Returns true if the
- * step-up is still valid (within 15 min TTL).
- */
-export async function verifyStepUp(
-  supabase: SupabaseClient,
-  opts: {
-    userId: string;
-    passwordHash: string;
-  },
-): Promise<{ ok: boolean; reason?: string }> {
-  // In production this would compare against Supabase auth stored hash.
-  // For now we record the step-up confirmation.
-  const { error } = await (supabase as any)
-    .from("step_up_confirmations")
-    .insert({
-      user_id: opts.userId,
-      confirmed_at: new Date().toISOString(),
-      expires_at: new Date(Date.now() + STEP_UP_TTL_SEC * 1000).toISOString(),
-    });
-
-  if (error) {
-    return { ok: false, reason: error.message };
-  }
-
-  return { ok: true };
-}
 
 /**
  * Check if a user has a valid step-up confirmation (within TTL).
@@ -212,112 +182,17 @@ export async function issueInviteToken(
   return { token: rawToken };
 }
 
-/**
- * Accept an invite token. Validates:
- *  - Token exists and is not consumed/revoked
- *  - Token is not expired
- *  - Global email validation: email must NOT already exist on the platform
- *  - Single-use enforcement
- */
+/** Accept through the verified user's client. PostgreSQL owns identity and consumption. */
 export async function acceptInviteToken(
   supabase: SupabaseClient,
-  opts: {
-    rawToken: string;
-    acceptingUserId: string;
-    acceptingEmail: string;
-  },
+  opts: { rawToken: string },
 ): Promise<{ ok: boolean; reason?: string }> {
-  const tokenHash = hashInviteToken(opts.rawToken);
-
-  // Find the token
-  const { data: token, error: findError } = await (supabase as any)
-    .from("invite_tokens")
-    .select("*")
-    .eq("token_hash", tokenHash)
-    .maybeSingle();
-
-  if (findError || !token) {
-    return { ok: false, reason: "Invalid or expired invite link." };
-  }
-
-  // Check consumed
-  if (token.consumed) {
-    return { ok: false, reason: "This invite link has already been used." };
-  }
-
-  // Check revoked
-  if (token.revoked) {
-    return { ok: false, reason: "This invite link has been revoked." };
-  }
-
-  // Check expiry
-  if (new Date(token.expires_at) < new Date()) {
-    return { ok: false, reason: "This invite link has expired." };
-  }
-
-  // Global email validation: the accepting user's email must match
-  const acceptingEmail = opts.acceptingEmail.toLowerCase().trim();
-  if (token.email.toLowerCase().trim() !== acceptingEmail) {
-    void logSecurityEvent(supabase, {
-      tenantId: token.company_id,
-      event: SECURITY_EVENTS.INVITE_EMAIL_MISMATCH,
-      severity: SECURITY_SEVERITY.HIGH,
-      actor: { user_id: opts.acceptingUserId, email: acceptingEmail },
-      payload: { expectedEmail: token.email },
-    });
-    return { ok: false, reason: "This invite was issued to a different email address." };
-  }
-
-  // Check the user isn't already a member of this company
-  const { data: existingMember } = await (supabase as any)
-    .from("company_members")
-    .select("id")
-    .eq("company_id", token.company_id)
-    .eq("user_id", opts.acceptingUserId)
-    .maybeSingle();
-
-  if (existingMember) {
-    return { ok: false, reason: "You are already a member of this workspace." };
-  }
-
-  // Mark consumed (single-use)
-  const { error: consumeError } = await (supabase as any)
-    .from("invite_tokens")
-    .update({ consumed: true, consumed_at: new Date().toISOString() })
-    .eq("token_hash", tokenHash);
-
-  if (consumeError) {
-    return { ok: false, reason: "Failed to complete invite acceptance." };
-  }
-
-  // Add the member
-  const { error: memberError } = await (supabase as any)
-    .from("company_members")
-    .insert({
-      company_id: token.company_id,
-      user_id: opts.acceptingUserId,
-      role: token.role,
-      added_by: token.issued_by,
-      invite_token_id: token.id,
-    });
-
-  if (memberError) {
-    // Rollback: un-mark consumed so a fresh attempt can succeed
-    void (supabase as any)
-      .from("invite_tokens")
-      .update({ consumed: false, consumed_at: null })
-      .eq("token_hash", tokenHash);
-    return { ok: false, reason: "Failed to add you to the workspace." };
-  }
-
-  void logSecurityEvent(supabase, {
-    tenantId: token.company_id,
-    event: SECURITY_EVENTS.INVITE_ACCEPTED,
-    severity: SECURITY_SEVERITY.INFO,
-    actor: { user_id: opts.acceptingUserId, email: acceptingEmail },
-    payload: { role: token.role },
+  const { data, error } = await supabase.rpc("accept_account_invitation", {
+    _hash: hashInviteToken(opts.rawToken),
   });
-
+  if (error || data !== true) {
+    return { ok: false, reason: "This invitation could not be accepted." };
+  }
   return { ok: true };
 }
 

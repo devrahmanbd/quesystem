@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import { z } from "zod";
 
@@ -19,7 +20,7 @@ export interface BrandDriftReport {
 }
 
 export const detectBrandDrift = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }): Promise<BrandDriftReport> => {
     const { supabase, userId } = context;
@@ -79,7 +80,7 @@ export const detectBrandDrift = createServerFn({ method: "GET" })
  * builder render and the marketing chrome never drift apart.
  */
 export const syncBuilderThemeFromCompany = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { siteId?: string; companyId?: string }) =>
     z
       .object({ siteId: z.string().uuid().optional(), companyId: z.string().uuid().optional() })

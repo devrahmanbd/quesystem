@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyAccess, requireCompanyOwner } from "./company-access";
 import { mergeCustomerBookingRows } from "./customer.functions";
 import { resolveVerifiedEmail } from "./verified-email";
@@ -66,7 +67,7 @@ type ReviewableBookingRow = {
 // nothing, so a fresh sign-up cannot see (or review) someone else's
 // bookings.
 export const listMyReviewableBookings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const claims = context.claims as { email?: string } | null;
     // Verified email comes from the user record, not the JWT (the JWT
@@ -124,7 +125,7 @@ export const listMyReviewableBookings = createServerFn({ method: "GET" })
 
 // --- AUTHENTICATED: customer creates a review ---
 export const createReview = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -157,7 +158,7 @@ export const createReview = createServerFn({ method: "POST" })
 // (the page itself is owner-gated today via getMyCompany); only the
 // mutation below is owner-only.
 export const listCompanyReviews = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
@@ -180,7 +181,7 @@ export const listCompanyReviews = createServerFn({ method: "GET" })
 // scoped to that company, so a review id from another tenant cannot
 // be touched even if the lookup were bypassed.
 export const updateReview = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({

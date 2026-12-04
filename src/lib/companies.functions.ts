@@ -3,6 +3,7 @@ import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 const slugSchema = z
   .string()
@@ -146,7 +147,7 @@ export const checkSlugAvailable = createServerFn({ method: "GET" })
   });
 
 export const getMyCompany = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("companies")
@@ -178,7 +179,7 @@ export const getMyCompany = createServerFn({ method: "GET" })
 
 /** Retryable owner-bootstrap repair (audit F17) — the explicit repair path behind getMyCompany's self-heal. */
 export const repairMyCompanyAccess = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("companies")
@@ -198,7 +199,7 @@ export const repairMyCompanyAccess = createServerFn({ method: "POST" })
  * any staff member of the caller's company.
  */
 export const getOnboardingReadiness = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: company } = await context.supabase
       .from("companies")
@@ -240,7 +241,7 @@ export const getOnboardingReadiness = createServerFn({ method: "GET" })
   });
 
 export const createMyCompany = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -296,7 +297,7 @@ export const createMyCompany = createServerFn({ method: "POST" })
 const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export const updateMyCompany = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -369,7 +370,7 @@ export const updateMyCompany = createServerFn({ method: "POST" })
 /* ---------------- Company secrets (private credentials) ---------------- */
 
 export const getMyCompanySecrets = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async () => {
     throw new Response("Legacy communication credential retrieval is disabled.", {
       status: 410,
@@ -378,7 +379,7 @@ export const getMyCompanySecrets = createServerFn({ method: "GET" })
   });
 
 export const updateMyCompanySecrets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async () => {
     throw new Response("Legacy communication credential configuration is disabled.", {
       status: 410,

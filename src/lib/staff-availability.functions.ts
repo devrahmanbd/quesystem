@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { companyForStaff } from "./staff-overrides.functions";
 import { assertTimeRange, windowsOverlap } from "./time-window";
 
@@ -51,7 +52,7 @@ export async function assertNoAvailabilityOverlap(
 }
 
 export const listStaffAvailabilityForOwner = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await companyForStaff(context.supabase, context.userId, data.staffId);
@@ -66,7 +67,7 @@ export const listStaffAvailabilityForOwner = createServerFn({ method: "GET" })
   });
 
 export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => availInput.parse(data))
   .handler(async ({ data, context }) => {
     await companyForStaff(context.supabase, context.userId, data.staffId);
@@ -113,7 +114,7 @@ export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" }
   });
 
 export const deleteStaffAvailabilityForOwner = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ id: z.string().uuid(), staffId: z.string().uuid() }).parse(d),
   )

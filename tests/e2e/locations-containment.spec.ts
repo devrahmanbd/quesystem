@@ -57,7 +57,7 @@ async function expectNoPageOverflow(page: Page) {
 test.describe("locations containment (F-1)", () => {
   test("long unbroken content stays contained and the editor is keyboard-reachable at five viewports", async ({
     page,
-  }) => {
+  }, testInfo) => {
     await signIn(page, TENANT_A.ownerEmail, PASSWORD);
 
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -72,7 +72,13 @@ test.describe("locations containment (F-1)", () => {
     await page.getByRole("button", { name: "Add location" }).first().click();
     await page.getByLabel(/location name/i).fill(LONG_NAME);
     await page.getByLabel(/^address/i).fill(LONG_ADDRESS);
-    await page.getByRole("button", { name: "Save location" }).click();
+    const timezone = page.getByLabel("Time zone");
+    const save = page.getByRole("button", { name: "Save location" });
+    await timezone.fill("Invalid/TimeZone");
+    await expect(timezone).toHaveAttribute("aria-invalid", "true");
+    await expect(save).toBeDisabled();
+    await timezone.fill("Asia/Dhaka");
+    await save.click();
 
     const row = page.locator(".business-location-row", { hasText: NAME_PROBE }).first();
     await expect(row).toBeVisible({ timeout: 30_000 });
@@ -90,6 +96,9 @@ test.describe("locations containment (F-1)", () => {
         `row right edge within viewport at ${vp.name}`,
       ).toBeLessThanOrEqual(vp.width + 1);
       await expectNoPageOverflow(page);
+      if (vp.width === 1440 || vp.width === 390) {
+        await page.screenshot({ path: testInfo.outputPath(`locations-${vp.width}.png`) });
+      }
     }
 
     // Keyboard reachability at the narrowest viewport: the row is a
@@ -99,16 +108,34 @@ test.describe("locations containment (F-1)", () => {
     await expect(row).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByText("Edit location")).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("button", { name: "Cancel" }).click();
-    await expect(page.getByText("Edit location")).toBeHidden({ timeout: 15_000 });
-
-    // Cleanup: remove the probe location through the same editor.
+    await page.getByLabel("Active location").uncheck();
+    await save.click();
+    await expect(row).toContainText("Inactive", { timeout: 15_000 });
+    await page.reload();
+    await expect(row).toContainText("Inactive", { timeout: 15_000 });
+    await page.getByLabel("Location status").selectOption("inactive");
     await row.click();
-    await expect(page.getByText("Edit location")).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("button", { name: "Remove location" }).click();
-    await page.getByRole("button", { name: "Confirm removal" }).click();
-    await expect(
-      page.locator(".business-location-row", { hasText: NAME_PROBE }),
-    ).toHaveCount(0, { timeout: 30_000 });
+    await page.getByLabel("Active location").check();
+    await save.click();
+    await expect(row).toHaveCount(0, { timeout: 15_000 });
+    await page.getByLabel("Location status").selectOption("active");
+    await expect(row).toContainText("Active", { timeout: 15_000 });
+
+    // Delete the test location in another tab, then try the stale editor.
+    await row.click();
+    const otherTab = await page.context().newPage();
+    try {
+      await otherTab.goto("/dashboard/locations");
+      await otherTab.locator(".business-location-row", { hasText: NAME_PROBE }).first().click();
+      await otherTab.getByRole("button", { name: "Remove location" }).click();
+      await otherTab.getByRole("button", { name: "Confirm removal" }).click();
+      await expect(otherTab.locator(".business-location-row", { hasText: NAME_PROBE })).toHaveCount(0, { timeout: 30_000 });
+
+      await save.click();
+      await expect(page.getByRole("dialog").getByRole("alert")).toContainText("This location was removed");
+      await expect(row).toHaveCount(0);
+    } finally {
+      await otherTab.close();
+    }
   });
 });

@@ -1,0 +1,103 @@
+{
+  "runId": "rmx7zfzgc40af1e",
+  "label": "before",
+  "identity": "staging (staging-supabase.qubickle.com / server-local Kong 8011 stack)",
+  "checks": [
+    {
+      "area": "1a",
+      "name": "staff cannot read notify_token",
+      "ok": false,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "1a",
+      "name": "staff cannot read customer contacts",
+      "ok": false,
+      "detail": "HTTP 200"
+    },
+    {
+      "area": "1a",
+      "name": "staff wildcard select carries no token/contacts",
+      "ok": false,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "staff six-field projection still works",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "owner six-field projection still works",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "anon reads no waitlist row",
+      "ok": true,
+      "detail": "HTTP 200, 0 row(s)"
+    },
+    {
+      "area": "1a",
+      "name": "token intact in DB for the service-role sweep",
+      "ok": true,
+      "detail": "admin readback matches the minted token"
+    },
+    {
+      "area": "1b",
+      "name": "staff cannot modify another staff member's time-off",
+      "ok": false,
+      "detail": "PATCH HTTP 200; DB reason now \"SEC rmx7zfzgc40af1e HIJACKED\""
+    },
+    {
+      "area": "1b",
+      "name": "staff can still modify their own time-off",
+      "ok": true,
+      "detail": "PATCH HTTP 200"
+    },
+    {
+      "area": "1b",
+      "name": "owner can still manage any staff time-off",
+      "ok": true,
+      "detail": "PATCH HTTP 200"
+    },
+    {
+      "area": "1b",
+      "name": "staff cannot delete another staff member's time-off",
+      "ok": false,
+      "detail": "DELETE HTTP 200; row GONE"
+    },
+    {
+      "area": "1c",
+      "name": "unrelated staff cannot read company follow-ups",
+      "ok": false,
+      "detail": "HTTP 200, 16 row(s) visible"
+    },
+    {
+      "area": "1c",
+      "name": "unrelated staff cannot create follow-ups",
+      "ok": false,
+      "detail": "POST HTTP 201"
+    },
+    {
+      "area": "1c",
+      "name": "owner can read company follow-ups",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1c",
+      "name": "assigned staff can read their assigned task",
+      "ok": true,
+      "detail": "HTTP 200, 1 row(s)"
+    },
+    {
+      "area": "1c",
+      "name": "assigned staff can update their assigned task",
+      "ok": true,
+      "detail": "PATCH HTTP 200; DB status \"in_progress\""
+    }
+  ]
+}

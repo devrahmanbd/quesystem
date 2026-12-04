@@ -32,6 +32,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   SIGNAL_CLASSES,
   SIGNAL_OBJECT_KINDS,
@@ -71,7 +72,7 @@ export interface FeedbackResult {
  * a status affordance must never block the booking action it responds to.
  */
 export const reportSignal = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => InputSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     const startedAt = Date.now();
@@ -143,7 +144,7 @@ export const reportSignal = createServerFn({ method: "POST" })
  * same way as every other workspace data endpoint.
  */
 export const getSignals = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const request = getRequest();
     if (request) {

@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { subscribeToRecoveryCallback } from "@/integrations/supabase/shared-client";
 import { QueLogo } from "@/components/que-logo";
 
 export const Route = createFileRoute("/reset-password")({
@@ -20,17 +21,11 @@ function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // Supabase places the recovery session in the URL hash and auto-applies it.
-    // Confirm we have a session before showing the form.
-    const sub = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") setReady(true);
-    });
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setReady(true);
-    });
-    return () => {
-      sub.data.subscription.unsubscribe();
-    };
+    const unsubscribe = subscribeToRecoveryCallback(setReady);
+    // Trigger the singleton's URL callback processing if the root has
+    // not initialized it yet.
+    void supabase.auth;
+    return unsubscribe;
   }, []);
 
   async function submit(e: React.FormEvent) {
@@ -41,8 +36,16 @@ function ResetPasswordPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-      toast.success("Password updated. Redirecting…");
-      navigate({ to: "/dashboard" });
+      setReady(false);
+      setPassword("");
+      setConfirm("");
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "global" });
+      if (signOutError) {
+        toast.error("Password updated. Session sign-out could not be verified.");
+        return;
+      }
+      toast.success("Password updated. Sign in with your new password.");
+      navigate({ to: "/auth" });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update password");
     } finally {

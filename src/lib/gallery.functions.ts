@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 async function myCompanyId(supabase: any, userId: string): Promise<string> {
   const { data, error } = await supabase
@@ -14,7 +15,7 @@ async function myCompanyId(supabase: any, userId: string): Promise<string> {
 }
 
 export const listMyGallery = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -35,7 +36,7 @@ const galleryInput = z.object({
 });
 
 export const upsertMyGalleryItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => galleryInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
@@ -73,7 +74,7 @@ export const upsertMyGalleryItem = createServerFn({ method: "POST" })
   });
 
 export const deleteMyGalleryItem = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
@@ -93,7 +94,7 @@ export function filterPathsToCompany(paths: readonly string[], companyId: string
 
 /** Sign a list of storage paths so the dashboard can preview them. */
 export const signMediaPaths = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ paths: z.array(z.string()).max(100) }).parse(data))
   .handler(async ({ data, context }) => {
     if (data.paths.length === 0) return {} as Record<string, string>;

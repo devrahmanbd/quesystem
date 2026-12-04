@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId, resolveOwnedCompanyId } from "./company-access";
 
 /**
@@ -11,7 +12,7 @@ import { resolveCallerCompanyId, resolveOwnedCompanyId } from "./company-access"
  * for scoping. Deletes are owner-only and company-scoped (audit F1).
  */
 export const listLocations = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z
       .object({ companyId: z.string().uuid().optional() })
@@ -29,7 +30,7 @@ export const listLocations = createServerFn({ method: "GET" })
   });
 
 export const upsertLocation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
     z
       .object({
@@ -90,7 +91,7 @@ export const upsertLocation = createServerFn({ method: "POST" })
   });
 
 export const deleteLocation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     const companyId = await resolveOwnedCompanyId(context.supabase, context.userId);

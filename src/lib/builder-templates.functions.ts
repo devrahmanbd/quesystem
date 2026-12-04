@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { STARTER_TEMPLATES, getStarterTemplate } from "./builder-templates";
 import { BuilderTreeSchema, type BuilderTree } from "@/cms/blocks/builder-contract";
@@ -25,7 +26,7 @@ export const listStarterTemplates = createServerFn({ method: "GET" }).handler(as
 });
 
 export const listCompanyTemplates = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -49,7 +50,7 @@ export const listCompanyTemplates = createServerFn({ method: "GET" })
   });
 
 export const saveAsCompanyTemplate = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: {
     companyId: string;
     name: string;
@@ -116,7 +117,7 @@ export const saveAsCompanyTemplate = createServerFn({ method: "POST" })
   });
 
 export const getCompanyTemplateTree = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; templateId: string }) =>
     z
       .object({

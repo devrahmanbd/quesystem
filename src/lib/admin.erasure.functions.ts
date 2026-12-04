@@ -12,6 +12,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 import {
   createErasureRequest,
@@ -45,7 +46,7 @@ async function assertSuperAdmin(supabase: any, userId: string) {
 // ── Get erasure overview (stats + recent requests) ──
 
 export const getErasureOverview = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -70,7 +71,7 @@ export const getErasureOverview = createServerFn({ method: "GET" })
 // ── Create a new erasure request ──
 
 export const createAdminErasureRequest = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -102,7 +103,7 @@ export const createAdminErasureRequest = createServerFn({ method: "POST" })
 // ── Confirm an erasure request ──
 
 export const confirmAdminErasureRequest = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -123,7 +124,7 @@ export const confirmAdminErasureRequest = createServerFn({ method: "POST" })
 // ── Execute a confirmed erasure ──
 
 export const executeAdminErasure = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({

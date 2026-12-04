@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 import {
   listPartners,
@@ -31,7 +32,7 @@ async function assertSuperAdmin(supabase: any, userId: string) {
 // ── Partner list ───────────────────────────────────────────────────────────
 
 export const listAllPartners = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
@@ -44,7 +45,7 @@ export const listAllPartners = createServerFn({ method: "GET" })
 // ── Partner apps ───────────────────────────────────────────────────────────
 
 export const listAllPartnerApps = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
@@ -57,7 +58,7 @@ export const listAllPartnerApps = createServerFn({ method: "GET" })
 // ── Abuse reviews ──────────────────────────────────────────────────────────
 
 export const listAllAbuseReviews = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
@@ -68,7 +69,7 @@ export const listAllAbuseReviews = createServerFn({ method: "GET" })
   });
 
 export const resolvePartnerAbuseReview = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -91,7 +92,7 @@ export const resolvePartnerAbuseReview = createServerFn({ method: "POST" })
   });
 
 export const getPartnerAbuseStats = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     return getAbuseStats(context.supabase);
@@ -100,7 +101,7 @@ export const getPartnerAbuseStats = createServerFn({ method: "GET" })
 // ── App directory ──────────────────────────────────────────────────────────
 
 export const getAppDirectory = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     const entries = await listAppDirectoryEntries(context.supabase);
@@ -108,7 +109,7 @@ export const getAppDirectory = createServerFn({ method: "GET" })
   });
 
 export const getAppDirectorySummaryFn = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context.supabase, context.userId);
     return (await getAppDirectorySummary(context.supabase)) as AppDirectorySummary;

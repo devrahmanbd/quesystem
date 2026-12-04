@@ -1,0 +1,93 @@
+import { expect, test } from "@playwright/test";
+import { signIn } from "./fixtures/auth";
+import { TENANT_A } from "./fixtures/tenants";
+
+test.use({ deviceScaleFactor: 2, timezoneId: "Pacific/Honolulu" });
+
+test("staff can reach their scheduling controls and read their queue in company time", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page, TENANT_A.staffEmail!);
+  for (const [width, height] of [[1440, 900], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: "My profile and availability" }).click();
+    await expect(page).toHaveURL(/\/staff$/);
+    await expect(page.getByRole("heading", { name: "My queue", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Weekly availability" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My time off" })).toBeVisible();
+    const timeOffTimezone = await page.getByText(/Enter dates and times in the company time zone/).innerText();
+    const timezone = timeOffTimezone.match(/\(([^)]+)\)/)?.[1];
+    expect(timezone).toBeTruthy();
+    expect(timezone).not.toBe("Pacific/Honolulu");
+    await expect(page.getByText(`Times shown in ${timezone}`, { exact: true })).toBeVisible();
+    const queue = page.locator("section").filter({
+      has: page.getByRole("heading", { name: "My queue", exact: true }),
+    });
+    const appointment = queue.locator("time[datetime]").first();
+    await expect(appointment).toBeVisible();
+    const { apparentTime, expectedTime } = await appointment.evaluate((element, businessTimezone) => {
+      const scheduledAt = new Date(element.getAttribute("datetime")!);
+      const formatter = new Intl.DateTimeFormat(undefined, {
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: businessTimezone,
+      });
+      return { apparentTime: element.textContent, expectedTime: formatter.format(scheduledAt) };
+    }, timezone);
+    expect(apparentTime).toContain(expectedTime);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`staff-self-service-${width}.png`),
+      mask: [page.getByRole("heading", { level: 1 }), page.locator("li"), page.locator("input")],
+    });
+  }
+});
+
+test("assigned staff sees saved terminal statuses and can manage their own time off", async ({ page }) => {
+  const tag = process.env.QUE_E2E_OPERATOR_BOOKING_TAG;
+  test.skip(!tag, "Requires the disposable owner lifecycle fixtures after their transitions.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, TENANT_A.staffEmail!);
+  await page.goto("/staff");
+  const queue = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "My queue", exact: true }),
+  });
+  const completed = queue.getByRole("listitem").filter({ hasText: `${tag} 0` });
+  const noShow = queue.getByRole("listitem").filter({ hasText: `${tag} 1` });
+  await expect(completed.getByText("completed", { exact: true })).toBeVisible();
+  await expect(noShow.getByText("no show", { exact: true })).toBeVisible();
+  await expect(completed.getByRole("button")).toHaveCount(0);
+  await expect(noShow.getByRole("button")).toHaveCount(0);
+
+  const panel = page.locator("section").filter({
+    has: page.getByRole("heading", { name: "My time off", exact: true }),
+  });
+  const marker = `QA self time off ${Date.now()}`;
+  await panel.getByRole("button", { name: "Add entry" }).click();
+  await panel.getByLabel("Starts").fill("2027-01-15T14:02");
+  await panel.getByLabel("Ends").fill("2027-01-15T14:24");
+  await panel.getByLabel("Reason").fill(marker);
+  await panel.getByRole("button", { name: "Save entry" }).click();
+  const record = panel.getByRole("listitem").filter({ hasText: marker });
+  await expect(record).toContainText("2027-01-15 14:02");
+  await page.reload();
+  await expect(record).toContainText("2027-01-15 14:24");
+  await record.getByRole("button", { name: "Remove", exact: true }).click();
+  await record.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(record).toHaveCount(0);
+  await page.reload();
+  await expect(panel.getByRole("button", { name: "Add entry" })).toBeVisible();
+  await expect(record).toHaveCount(0);
+});
+
+test("assigned staff confirms a booking and reads the persisted status", async ({ page }) => {
+  const marker = process.env.QUE_E2E_STAFF_PENDING_BOOKING;
+  test.skip(!marker, "Requires an assigned pending staging fixture and the test staff's booking edit grant.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page, TENANT_A.staffEmail!);
+  await page.goto("/staff");
+  const row = page.getByRole("listitem").filter({ hasText: marker });
+  await row.getByRole("button", { name: "Confirm appointment", exact: true }).click();
+  await expect(row.getByRole("status")).toHaveText("Appointment updated.");
+  await page.reload();
+  await expect(row.getByText("confirmed", { exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Confirm appointment", exact: true })).toHaveCount(0);
+});

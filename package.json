@@ -27,6 +27,7 @@
     "test:spec": "bash specs/booking-admission/check.sh",
     "test:bombadil": "bombadil browser test --headless --no-sandbox --time-limit 2m --output-path /tmp/que-bombadil-run.trace --output-path-overwrite --allow-url 'https://staging.qubickle.com/' --allow-url 'https://staging.qubickle.com/about' --allow-url 'https://staging.qubickle.com/pricing' --allow-url 'https://staging.qubickle.com/features' --allow-url 'https://staging.qubickle.com/why-que' --allow-url 'https://staging.qubickle.com/status' --allow-url 'https://staging.qubickle.com/compare/*' --allow-url 'https://staging.qubickle.com/blog/*' --allow-url 'https://staging.qubickle.com/docs/*' https://staging.qubickle.com bombadil/specification.ts",
     "test:e2e:release-smoke": "bunx playwright test tests/e2e/release-smoke.spec.ts --project=chromium",
+    "test:e2e:phase01": "bun scripts/qa/phase01/run.ts",
     "test:e2e:security": "bunx playwright test tests/e2e/rls-regression.spec.ts tests/e2e/cross-tenant.spec.ts tests/e2e/rbac.spec.ts --project=chromium",
     "test:security:booking-operations-local": "bash scripts/run-p1-booking-operations-rls-local.sh",
     "test:security:booking-lifecycle-local": "bash scripts/run-p2-booking-lifecycle-authority-local.sh",
@@ -46,7 +47,13 @@
     "test:qa:workspace-a11y": "node scripts/qa-workspace-a11y-audit.mjs",
     "test:qa:workspace-contrast": "node scripts/qa-workspace-contrast-audit.mjs",
     "test:release:gate": "bun run test:release:contracts && bun run build:production && git diff --check",
-    "test:hardening": "vitest run tests/hardening-gate.test.ts"
+    "test:hardening": "vitest run tests/hardening-gate.test.ts",
+    "test:qa:q1": "bun scripts/qa/q1/customer-actions.ts",
+    "test:qa:q2": "bun scripts/qa/q2/locations-permissions.ts",
+    "test:qa:security": "bun scripts/qa/security/api-probes.ts",
+    "test:qa:unlink": "bun scripts/qa/security/unlink-privacy.ts",
+    "test:qa:sweep": "bun scripts/qa/security/sweep-probes.ts",
+    "test:qa:concurrency": "bun scripts/qa/security/concurrency.ts"
   },
   "dependencies": {
     "@animate-ui/react": "^2.4.6",

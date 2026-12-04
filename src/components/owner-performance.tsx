@@ -100,6 +100,7 @@ export function OwnerPerformance({
   const previous = reportDays === 7 ? windows?.previous7 : windows?.previous30;
   return (
     <>
+      {children}
       {canReadReporting && <section className="home-performance" aria-labelledby="home-performance-title">
         <div className="home-report-controls">
           <h2 id="home-performance-title">Business performance</h2>
@@ -108,11 +109,11 @@ export function OwnerPerformance({
             <option value={30}>Last 30 days</option>
           </select>
         </div>
+        {reporting.isPending ? <p role="status">Loading business performance…</p> : (
         <div className="home-content-insights" aria-live="polite">
           <section className="home-chart-empty">
             <h3>Booking trends</h3>
-            {reporting.isPending ? <p role="status">Loading booking reports…</p> :
-              report?.bookings.status === "ok" && !report.bookings.capped && current?.daily?.length === reportDays && previous?.daily?.length === reportDays ? (
+            {report?.bookings.status === "ok" && !report.bookings.capped && current?.daily?.length === reportDays && previous?.daily?.length === reportDays ? (
                 <BookingComparison key={reportDays} current={current} previous={previous} />
               ) : (
                 <p>Booking comparisons are unavailable for this period.</p>
@@ -123,8 +124,7 @@ export function OwnerPerformance({
           {canReadRevenue && (
             <section className="home-chart-empty">
               <h3>Collected revenue</h3>
-              {reporting.isPending ? <p role="status">Checking payment reporting…</p> :
-                report?.revenue.status === "ok" && current ? (
+              {report?.revenue.status === "ok" && current ? (
                   report.revenue.byCurrency.length ? (
                     <ul className="home-decision-list">
                       {report.revenue.byCurrency.map(({ currency, days }) => (
@@ -146,8 +146,8 @@ export function OwnerPerformance({
             </section>
           )}
         </div>
+        )}
       </section>}
-      {children}
       {canReadWebsite && (
         <details className="home-disclosure">
           <summary>Website activity</summary>
@@ -265,9 +265,10 @@ function ScheduleTimeline({ schedule, onOpenBooking }: { schedule: ScheduleFeed;
   );
 }
 
-export function AgendaInsights({ schedule, loading, counts, onOpenBooking }: {
+export function AgendaInsights({ schedule, loading, counts, showSchedule, onOpenBooking }: {
   schedule: ScheduleFeed | null;
   loading: boolean;
+  showSchedule: boolean;
   counts?: StatusBreakdown | null;
   onOpenBooking?: (block: ScheduleBlock) => void;
 }) {
@@ -278,30 +279,32 @@ export function AgendaInsights({ schedule, loading, counts, onOpenBooking }: {
   const percent = (value: number) => new Intl.NumberFormat(undefined, { style: "percent", maximumFractionDigits: 1 }).format(value / total);
   return (
     <div className="home-agenda-insights">
-      <figure aria-label="Staff schedule timeline">
+      {showSchedule && <figure aria-label="Staff schedule timeline">
         <figcaption>Staff schedule</figcaption>
         {loading ? <p role="status">Loading the staff schedule…</p> : !schedule ? (
           <p>The staff schedule is unavailable for this day.</p>
         ) : schedule.lanes.length === 0 ? <p>No staff lanes for this day.</p> : <ScheduleTimeline schedule={schedule} onOpenBooking={onOpenBooking} />}
-      </figure>
-      <figure className="home-status-visual" aria-label="Selected-day booking status">
-        <figcaption>Booking status {total > 0 && <small>{total} booking records</small>}</figcaption>
-        {total > 0 && <p><small>All statuses for this day. The agenda list shows active appointments.</small></p>}
-        {!counts ? <p>Complete status counts are unavailable for this day.</p> : !total ? (
-          <p>No appointments on this day.</p>
-        ) : (
-          <>
-            <div className="home-status-stack" aria-hidden="true">
-              {statuses.map(status => <span key={status.key} data-tone={status.key} style={{ flexGrow: status.count }} />)}
-            </div>
-            <ul className="home-status-legend">
-              {statuses.map(status => <li key={status.key} data-tone={status.key}>
-                {status.label} <strong>{status.count}</strong> · {percent(status.count)}
-              </li>)}
-            </ul>
-          </>
-        )}
-      </figure>
+      </figure>}
+      {counts == null ? <p>Complete status counts are unavailable for this day.</p> : (
+        <figure className="home-status-visual" aria-label="Selected-day booking status">
+          <figcaption>Booking status {total > 0 && <small>{total} booking records</small>}</figcaption>
+          {total > 0 && <p><small>All statuses for this day. The agenda list shows active appointments.</small></p>}
+          {!total ? (
+            <p>No appointments on this day.</p>
+          ) : (
+            <>
+              <div className="home-status-stack" aria-hidden="true">
+                {statuses.map(status => <span key={status.key} data-tone={status.key} style={{ flexGrow: status.count }} />)}
+              </div>
+              <ul className="home-status-legend">
+                {statuses.map(status => <li key={status.key} data-tone={status.key}>
+                  {status.label} <strong>{status.count}</strong> · {percent(status.count)}
+                </li>)}
+              </ul>
+            </>
+          )}
+        </figure>
+      )}
     </div>
   );
 }

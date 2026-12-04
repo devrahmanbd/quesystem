@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z as Zod } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   GovernedCommunicationIntentListSchema,
   classifyGovernedCommunicationIntentError,
@@ -64,7 +65,7 @@ async function assertCommunicationsManager(
 }
 
 export const listGovernedCommunicationIntents = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertCommunicationsManager(context, data.companyId);

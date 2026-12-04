@@ -79,7 +79,10 @@ describe("bookings rows are distinguishable, cancelled rows retired not hidden",
     // on every row. The label is the one shared human-readable sentence
     // (businessTimezoneSentence), not the raw "Times in {zone}" form.
     expect(bookings).toContain("Booked {formatBookedAt(r.created_at, companyTimezone)}");
-    expect(bookings).toContain("timeZone: companyTimezone ?? undefined");
+    // Updated (muse-frontend, 2026-12-02): the inline options object became
+    // the formatBookedAt helper - same contract, explicit timezone with a
+    // UTC fallback, never the viewer's local zone.
+    expect(bookings).toContain('timeZone: timezone ?? "UTC"');
     expect(bookings).toContain("businessTimezoneSentence(companyTimezone)");
     expect(bookings).toContain("workspace-booking-ref");
     // The reference is the first 6 of the id, the form the public

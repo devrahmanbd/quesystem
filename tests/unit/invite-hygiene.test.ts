@@ -97,164 +97,24 @@ describe("issueInviteToken", () => {
 });
 
 describe("acceptInviteToken", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  it("delegates the hashed token and derives identity in the database", async () => {
+    const { acceptInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
+    const client = { rpc: vi.fn().mockResolvedValue({ data: true, error: null }) };
+    await expect(acceptInviteToken(client as any, { rawToken: "test-token" })).resolves.toEqual({ ok: true });
+    expect(client.rpc).toHaveBeenCalledWith("accept_account_invitation", {
+      _hash: hashInviteToken("test-token"),
+    });
   });
 
-  it("accepts a valid token", async () => {
-    const { acceptInviteToken, generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
-    const rawToken = generateInviteToken();
-    const tokenHash = hashInviteToken(rawToken);
-
-    // Find token
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: "tok-1", company_id: "co-1", email: "test@example.com", role: "member", single_use: true, consumed: false, revoked: false, expires_at: new Date(Date.now() + 3600000).toISOString(), issued_by: "admin-1" }, error: null }) }) }),
+  it.each([
+    { data: false, error: null },
+    { data: null, error: { message: "internal detail" } },
+  ])("fails closed without disclosing invitation details", async (response) => {
+    const { acceptInviteToken } = await import("@/lib/invite-hygiene.server");
+    const client = { rpc: vi.fn().mockResolvedValue(response) };
+    await expect(acceptInviteToken(client as any, { rawToken: "test-token" })).resolves.toEqual({
+      ok: false, reason: "This invitation could not be accepted.",
     });
-    // Check existing member
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: null, error: null }) }) }) }),
-    });
-    // Mark consumed
-    mockSupabase.from.mockReturnValueOnce({
-      update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
-    });
-    // Add member
-    mockSupabase.from.mockReturnValueOnce({
-      insert: vi.fn().mockResolvedValueOnce({ error: null }),
-    });
-
-    const result = await acceptInviteToken(mockSupabase as any, {
-      rawToken,
-      acceptingUserId: "user-uuid",
-      acceptingEmail: "test@example.com",
-    });
-
-    expect(result.ok).toBe(true);
-    expect(result.reason).toBeUndefined();
-  });
-
-  it("rejects consumed token", async () => {
-    const { acceptInviteToken, generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
-    const rawToken = generateInviteToken();
-
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { consumed: true, revoked: false, expires_at: new Date(Date.now() + 3600000).toISOString() }, error: null }) }) }),
-    });
-
-    const result = await acceptInviteToken(mockSupabase as any, {
-      rawToken,
-      acceptingUserId: "user-uuid",
-      acceptingEmail: "test@example.com",
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.reason).toContain("already been used");
-  });
-
-  it("rejects expired token", async () => {
-    const { acceptInviteToken, generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
-    const rawToken = generateInviteToken();
-
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { consumed: false, revoked: false, expires_at: new Date(Date.now() - 3600000).toISOString() }, error: null }) }) }),
-    });
-
-    const result = await acceptInviteToken(mockSupabase as any, {
-      rawToken,
-      acceptingUserId: "user-uuid",
-      acceptingEmail: "test@example.com",
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.reason).toContain("expired");
-  });
-
-  it("rejects revoked token", async () => {
-    const { acceptInviteToken, generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
-    const rawToken = generateInviteToken();
-
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { consumed: false, revoked: true, expires_at: new Date(Date.now() + 3600000).toISOString() }, error: null }) }) }),
-    });
-
-    const result = await acceptInviteToken(mockSupabase as any, {
-      rawToken,
-      acceptingUserId: "user-uuid",
-      acceptingEmail: "test@example.com",
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.reason).toContain("revoked");
-  });
-
-  it("rejects email mismatch", async () => {
-    const { acceptInviteToken, generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
-    const rawToken = generateInviteToken();
-
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { company_id: "co-1", email: "correct@example.com", consumed: false, revoked: false, expires_at: new Date(Date.now() + 3600000).toISOString() }, error: null }) }) }),
-    });
-
-    const result = await acceptInviteToken(mockSupabase as any, {
-      rawToken,
-      acceptingUserId: "user-uuid",
-      acceptingEmail: "wrong@example.com",
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.reason).toContain("different email");
-  });
-
-  it("rejects if already a member", async () => {
-    const { acceptInviteToken, generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
-    const rawToken = generateInviteToken();
-
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { company_id: "co-1", email: "test@example.com", consumed: false, revoked: false, expires_at: new Date(Date.now() + 3600000).toISOString() }, error: null }) }) }),
-    });
-    mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: "member-1" }, error: null }) }) }) }),
-    });
-
-    const result = await acceptInviteToken(mockSupabase as any, {
-      rawToken,
-      acceptingUserId: "user-uuid",
-      acceptingEmail: "test@example.com",
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.reason).toContain("already a member");
-  });
-
-  it("rolls back consumed flag if member insert fails", async () => {
-    const { acceptInviteToken, generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
-    const rawToken = generateInviteToken();
-
-    mockSupabase.from
-      .mockReturnValueOnce({
-        select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { id: "tok-1", company_id: "co-1", email: "test@example.com", role: "member", consumed: false, revoked: false, expires_at: new Date(Date.now() + 3600000).toISOString(), issued_by: "admin-1" }, error: null }) }) }),
-      })
-      .mockReturnValueOnce({
-        select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: null, error: null }) }) }) }),
-      })
-      .mockReturnValueOnce({
-        update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
-      })
-      .mockReturnValueOnce({
-        insert: vi.fn().mockResolvedValueOnce({ error: { message: "member insert failed" } }),
-      })
-      .mockReturnValueOnce({
-        update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
-      });
-
-    const result = await acceptInviteToken(mockSupabase as any, {
-      rawToken,
-      acceptingUserId: "user-uuid",
-      acceptingEmail: "test@example.com",
-    });
-
-    expect(result.ok).toBe(false);
-    expect(result.reason).toContain("Failed to add");
   });
 });
 

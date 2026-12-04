@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 const appRoles = ["super_admin", "owner", "staff"] as const;
 export type WorkspaceRole = (typeof appRoles)[number];
@@ -76,7 +77,7 @@ export function classifyWorkspaceAccess(input: {
  * as proof that an account has no workspace.
  */
 export const getMyWorkspaceAccess = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;

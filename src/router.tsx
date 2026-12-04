@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { NotFoundComponent } from "@/components/not-found";
 
 // Browser-singleton QueryClient: stable across HMR/navigation so caches
 // aren't blown away. On the server we still create a fresh client per
@@ -36,6 +37,11 @@ export const getRouter = () => {
     // DashboardPending is the skeleton; routes without a pending component
     // keep the previous behaviour.
     defaultPendingMs: 0,
+    // Global not-found parity with SSR: the root route's
+    // notFoundComponent is what the server renders for an unmatched
+    // path; without this the client hydrates with the built-in plain
+    // "Not Found" paragraph instead (hydration error #418).
+    defaultNotFoundComponent: NotFoundComponent,
   });
 
   return router;

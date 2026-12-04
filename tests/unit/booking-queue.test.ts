@@ -11,7 +11,8 @@
  * helper makes the shared-source rule explicit and testable.
  */
 import { describe, expect, it } from "vitest";
-import { summarizeBookingQueue } from "@/lib/booking-queue";
+import { QueryClient } from "@tanstack/react-query";
+import { refreshBookingWorkspaces, summarizeBookingQueue } from "@/lib/booking-queue";
 
 const row = (overrides: { status: string; scheduled_at: string }) => ({
   id: "x",
@@ -62,4 +63,41 @@ describe("summarizeBookingQueue", () => {
     );
     expect(summary).toEqual({ pending: 0, noShow: 0, confirmedToday: 0 });
   });
+});
+
+it("counts confirmed bookings by company day across a UTC midnight boundary", () => {
+  const bookings = [
+    row({ status: "confirmed", scheduled_at: "2026-11-20T18:30:00Z" }),
+    row({ status: "confirmed", scheduled_at: "2026-11-21T18:30:00Z" }),
+    row({ status: "confirmed", scheduled_at: "2026-11-21T19:30:00Z" }),
+  ];
+  expect(summarizeBookingQueue(bookings, "2026-11-21", "Asia/Dhaka").confirmedToday).toBe(1);
+  expect(summarizeBookingQueue(bookings, "2026-11-21", "UTC").confirmedToday).toBe(2);
+});
+
+it("invalidates cached booking views after an operator changes a booking", async () => {
+  const client = new QueryClient();
+  const affected = [
+    ["my-bookings"],
+    ["my-bookings", "calendar-range", "Asia/Dhaka", "2026-11-01", "2026-11-30"],
+    ["booking-operations"],
+    ["booking-history", "fixture-booking"],
+    ["business-home", "owner-day", "2026-11-30"],
+    ["decision-deck"],
+    ["today-schedule", "home-rail"],
+    ["staff-flow-view"],
+    ["staff-today-schedule", "2026-11-30"],
+    ["my-assigned-bookings"],
+    ["recovery-queue"],
+  ];
+  for (const key of [...affected, ["my-permissions"]]) {
+    client.setQueryData(key, "cached");
+  }
+
+  await refreshBookingWorkspaces(client);
+
+  for (const key of affected) {
+    expect(client.getQueryState(key)?.isInvalidated, key.join("/")).toBe(true);
+  }
+  expect(client.getQueryState(["my-permissions"])?.isInvalidated).toBe(false);
 });

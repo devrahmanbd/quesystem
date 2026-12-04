@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 /**
  * Phase 7 compatibility retirement boundary.
@@ -47,16 +48,16 @@ export async function dispatchBookingNotification(
  * redacted, read-only governed intent console.
  */
 export const listMyTemplates = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async () => [] as const);
 
 export const upsertMyTemplate = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({}).passthrough().parse(input))
   .handler(async () => {
     throw new Error("Notification templates are unavailable while outbound delivery is disabled.");
   });
 
 export const listMyNotificationLog = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async () => [] as const);

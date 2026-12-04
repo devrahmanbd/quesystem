@@ -43,9 +43,11 @@
  * @module src/lib/flow-view.functions
  */
 
+import { staffAssignmentOrFilter } from "./booking-assignment";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   WorkspaceError,
   classifySupabaseError,
@@ -256,7 +258,7 @@ export function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | n
  * booking the owner deck still shows.
  */
 export const getStaffFlowView = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({ day: CompanyLocalDateSchema.optional() })
@@ -351,6 +353,12 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
     }
 
     if (!staffId) return unlinkedEnvelope();
+    // Every booking read below is scoped by the complete assignment
+    // model (primary staff_id OR secondary assigned_staff_ids
+    // membership), never the primary alone: this queue is the staff
+    // member's own work, and secondary assignments are their work too.
+    // The staff_availability read further down stays own-row only —
+    // availability records belong to exactly one staff member.
 
     // The viewed day: the requested company-local date, or the company's
     // today. Every read below uses these same bounds (the owner deck's
@@ -405,21 +413,21 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
               supabaseAdmin
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
-                .eq("staff_id", staffId as string)
+                .or(staffAssignmentOrFilter(staffId as string))
                 .eq("status", "confirmed")
                 .gte("scheduled_at", nowIso)
                 .lt("scheduled_at", day.endIso),
               supabaseAdmin
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
-                .eq("staff_id", staffId as string)
+                .or(staffAssignmentOrFilter(staffId as string))
                 .eq("status", "pending")
                 .gte("scheduled_at", day.startIso)
                 .lt("scheduled_at", day.endIso),
               supabaseAdmin
                 .from("bookings")
                 .select("updated_at")
-                .eq("staff_id", staffId as string)
+                .or(staffAssignmentOrFilter(staffId as string))
                 .eq("status", "pending")
                 .gte("scheduled_at", day.startIso)
                 .lt("scheduled_at", day.endIso)
@@ -429,7 +437,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
               supabaseAdmin
                 .from("bookings")
                 .select("id", { count: "exact", head: true })
-                .eq("staff_id", staffId as string)
+                .or(staffAssignmentOrFilter(staffId as string))
                 .gte("scheduled_at", day.startIso)
                 .lt("scheduled_at", day.endIso)
                 .in("status", FLOW_ACTIVE_STATUSES),
@@ -438,7 +446,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
                 .select(
                   "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
                 )
-                .eq("staff_id", staffId as string)
+                .or(staffAssignmentOrFilter(staffId as string))
                 .gte("scheduled_at", day.startIso)
                 .lt("scheduled_at", day.endIso)
                 .in("status", FLOW_ACTIVE_STATUSES)
@@ -540,7 +548,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
           const { data, error } = await supabaseAdmin
             .from("bookings")
             .select("id, scheduled_at, status, service:services(duration_minutes)")
-            .eq("staff_id", staffId as string)
+            .or(staffAssignmentOrFilter(staffId as string))
             .eq("status", "confirmed")
             .gte("scheduled_at", new Date(Date.now() - 60 * 60 * 1000).toISOString())
             .lte("scheduled_at", nowIso)
@@ -598,7 +606,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
             .select(
               "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
             )
-            .eq("staff_id", staffId as string)
+            .or(staffAssignmentOrFilter(staffId as string))
             .eq("status", "cancelled")
             .gte("scheduled_at", day.startIso)
             .lt("scheduled_at", day.endIso)
@@ -618,7 +626,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
           const { data: dayIds, error: dayIdsError } = await supabaseAdmin
             .from("bookings")
             .select("id, scheduled_at")
-            .eq("staff_id", staffId as string)
+            .or(staffAssignmentOrFilter(staffId as string))
             .gte("scheduled_at", day.startIso)
             .lt("scheduled_at", day.endIso)
             .limit(200);
@@ -823,7 +831,7 @@ function emptyStaffScheduleFeed(
  * partial: true, never a 500.
  */
 export const getStaffTodaySchedule = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({ day: CompanyLocalDateSchema.optional() })

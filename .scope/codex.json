@@ -1,0 +1,5 @@
+{
+  "base": "933a9cee09a342232c94de1c1b43c5614c08fc63",
+  "type": "mixed",
+  "ownerNote": "Owner-authorized QUE Core consolidation of seven pinned snapshots, backend audit fixes, and verification evidence. The inherited frontend is included only as source-branch history. No deployment."
+}

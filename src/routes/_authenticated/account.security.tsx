@@ -4,130 +4,83 @@
  * Allows users to:
  * - View all active sessions across devices
  * - Revoke individual sessions or all other sessions
- * - Toggle MFA enforcement (org admins)
- * - Enroll in TOTP-based 2FA
- * - Manage recovery codes
- * - See step-up authentication status
+ * - Enroll and remove the QUE authenticator factor
+ * - Receive recovery codes during enrollment
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
 import { CustomerShell } from "@/components/customer-shell";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { checkIsAdmin } from "@/lib/admin.functions";
+import type { ActiveSession } from "@/lib/invite-hygiene.server";
 import {
-  listSessions,
-  revokeSession,
-  revokeAllOtherSessions,
-  setMfaEnforcement,
-  isMfaEnforced,
-  type ActiveSession,
-} from "@/lib/invite-hygiene.server";
-import {
-  startMfaEnrollment,
-  completeMfaEnrollment,
-  disableMfa,
-  isMfaEnabled,
-  getRemainingRecoveryCodes,
-} from "@/lib/mfa-enrollment.server";
-import { useState } from "react";
+  requireFreshAccountPassword,
+  requireLiveAccountSession,
+  revokeVerifiedAccountSessions,
+} from "@/lib/account-credential.server";
+import { applyMfaCode, readMfaStatus, startMfaEnrollment } from "@/lib/mfa-enrollment.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 // ── Server Functions ──
 
+const passwordSchema = z.string().min(1).max(1024);
+const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
+
 const listSessionsServerFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    return listSessions(context.supabase, { userId: context.userId });
+    await requireLiveAccountSession(context.supabase);
+    const { data, error } = await (context.supabase as SupabaseClient)
+      .rpc("list_my_account_auth_sessions");
+    if (error || !Array.isArray(data)) throw new Error("Sessions could not be loaded.");
+    return data as ActiveSession[];
   });
 
-const revokeSessionServerFn = createServerFn({ method: "POST" })
+const revokeSessionsServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ sessionId: z.string().uuid() }).parse(d))
+  .inputValidator((input: unknown) => z.object({
+    sessionId: z.string().uuid().nullable(),
+    password: passwordSchema,
+  }).parse(input))
   .handler(async ({ context, data }) => {
-    return revokeSession(context.supabase, {
-      sessionId: data.sessionId,
-      requestingUserId: context.userId,
-    });
+    const session = z.string().uuid().safeParse(context.claims.session_id);
+    if (!session.success || data.sessionId === session.data) {
+      throw new Error("Use Sign out to end the current session.");
+    }
+    await requireFreshAccountPassword(context.supabase, context.userId, data.password);
+    return revokeVerifiedAccountSessions(context.userId, session.data, data.sessionId);
   });
-
-const revokeAllOtherSessionsServerFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const sessions = await listSessions(context.supabase, { userId: context.userId });
-    if (sessions.length === 0) return 0;
-    const currentSession = sessions[0];
-    return revokeAllOtherSessions(context.supabase, {
-      userId: context.userId,
-      keepSessionId: currentSession.id,
-    });
-  });
-
-const toggleMfaServerFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ companyId: z.string().uuid(), enabled: z.boolean() }).parse(d),
-  )
-  .handler(async ({ context, data }) => {
-    const isAdmin = await checkIsAdmin();
-    if (!isAdmin) throw new Response("Admin access required", { status: 403 });
-    return setMfaEnforcement(context.supabase, {
-      companyId: data.companyId,
-      enabled: data.enabled,
-      toggledBy: context.userId,
-    });
-  });
-
-const checkMfaServerFn = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid() }).parse(d))
-  .handler(async ({ context, data }) => {
-    return isMfaEnforced(context.supabase, { companyId: data.companyId });
-  });
-
-// Phase 27: TOTP MFA server functions
 
 const startEnrollmentServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    // Get user email from profiles or auth
-    const { data: profile } = await (context.supabase as any)
-      .from("profiles")
-      .select("email")
-      .eq("id", context.userId)
-      .maybeSingle();
-    const email = profile?.email ?? context.claims?.email ?? "";
-    return startMfaEnrollment(context.supabase, {
-      userId: context.userId,
-      email,
-    });
+  .inputValidator((input: unknown) => z.object({ password: passwordSchema }).parse(input))
+  .handler(async ({ context, data }) => {
+    const email = await requireFreshAccountPassword(context.supabase, context.userId, data.password);
+    return startMfaEnrollment({ userId: context.userId, email });
   });
 
 const completeEnrollmentServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ code: z.string().min(6).max(6) }).parse(d))
+  .inputValidator((input: unknown) => codeSchema.parse(input))
   .handler(async ({ context, data }) => {
-    return completeMfaEnrollment(context.supabase, {
-      userId: context.userId,
-      code: data.code,
-      companyId: "platform",
-    });
+    await requireLiveAccountSession(context.supabase);
+    return applyMfaCode(context.userId, data.code, "activate");
   });
 
 const disableMfaServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    return disableMfa(context.supabase, {
-      userId: context.userId,
-      companyId: "platform",
-    });
+  .inputValidator((input: unknown) => codeSchema.parse(input))
+  .handler(async ({ context, data }) => {
+    await requireLiveAccountSession(context.supabase);
+    return applyMfaCode(context.userId, data.code, "disable");
   });
 
 const checkMfaEnabledServerFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const enabled = await isMfaEnabled(context.supabase, { userId: context.userId });
-    const remaining = await getRemainingRecoveryCodes(context.supabase, { userId: context.userId });
-    return { enabled, remaining };
+    await requireLiveAccountSession(context.supabase);
+    return readMfaStatus(context.userId);
   });
 
 export const Route = createFileRoute("/_authenticated/account/security")({
@@ -183,7 +136,9 @@ function AccountSecurityContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [mfaEnforced, setMfaEnforcedState] = useState<boolean | null>(null);
+  const [password, setPassword] = useState("");
+  const [mfaStatusUnavailable, setMfaStatusUnavailable] = useState(false);
+  const [mfaStatusLoaded, setMfaStatusLoaded] = useState(false);
 
   // Phase 27: TOTP state
   const [mfaEnabled, setMfaEnabled] = useState(false);
@@ -195,9 +150,7 @@ function AccountSecurityContent() {
   const [enrollmentLoading, setEnrollmentLoading] = useState(false);
 
   const listSessionsFn = useServerFn(listSessionsServerFn);
-  const revokeSessionFn = useServerFn(revokeSessionServerFn);
-  const revokeAllOthersFn = useServerFn(revokeAllOtherSessionsServerFn);
-  const toggleMfaFn = useServerFn(toggleMfaServerFn);
+  const revokeSessionsFn = useServerFn(revokeSessionsServerFn);
   const startEnrollmentFn = useServerFn(startEnrollmentServerFn);
   const completeEnrollmentFn = useServerFn(completeEnrollmentServerFn);
   const disableMfaFn = useServerFn(disableMfaServerFn);
@@ -219,48 +172,41 @@ function AccountSecurityContent() {
   const loadMfaStatus = async () => {
     try {
       const { enabled, remaining } = await checkMfaEnabledFn();
+      setMfaStatusUnavailable(false);
       setMfaEnabled(enabled);
       setMfaRemainingCodes(remaining);
     } catch {
-      // Non-critical — don't block the page
+      setMfaStatusUnavailable(true);
+    } finally {
+      setMfaStatusLoaded(true);
     }
   };
 
-  const handleRevokeSession = async (sessionId: string) => {
+  useEffect(() => {
+    void loadSessions();
+    void loadMfaStatus();
+  }, []);
+
+  const handleRevokeSession = async (sessionId: string | null) => {
+    if (!password) {
+      setError("Enter your current password to revoke a session.");
+      return;
+    }
+    setError(null);
+    setSuccess(null);
+    const credential = password;
+    setPassword("");
     try {
-      const result = await revokeSessionFn({ data: { sessionId } });
-      if (result.ok) {
-        setSuccess("Session revoked successfully.");
-        loadSessions();
+      const count = await revokeSessionsFn({ data: { sessionId, password: credential } });
+      if (sessionId && count !== 1) {
+        setError("The session was not found or already ended.");
+        return;
       } else {
-        setError(result.reason ?? "Failed to revoke session.");
+        setSuccess(sessionId ? "Session revoked." : `Revoked ${count} other session(s).`);
       }
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to revoke session.");
-    }
-  };
-
-  const handleRevokeAllOthers = async () => {
-    try {
-      const count = await revokeAllOthersFn();
-      setSuccess(`Revoked ${count} other session(s).`);
-      loadSessions();
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to revoke sessions.");
-    }
-  };
-
-  const handleToggleMfa = async (companyId: string, enabled: boolean) => {
-    try {
-      const result = await toggleMfaFn({ data: { companyId, enabled } });
-      if (result.ok) {
-        setMfaEnforcedState(enabled);
-        setSuccess(`MFA enforcement ${enabled ? "enabled" : "disabled"}.`);
-      } else {
-        setError(result.reason ?? "Failed to toggle MFA.");
-      }
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to toggle MFA.");
+      void loadSessions();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Failed to revoke sessions.");
     }
   };
 
@@ -268,7 +214,13 @@ function AccountSecurityContent() {
     setEnrollmentLoading(true);
     setError(null);
     try {
-      const result = await startEnrollmentFn();
+      if (!password) {
+        setError("Enter your current password to start enrollment.");
+        return;
+      }
+      const credential = password;
+      setPassword("");
+      const result = await startEnrollmentFn({ data: { password: credential } });
       if (result.success && result.totpSecret && result.totpUri && result.recoveryCodes) {
         setEnrollmentSecret(result.totpSecret);
         setEnrollmentUri(result.totpUri);
@@ -308,7 +260,13 @@ function AccountSecurityContent() {
   const handleDisableMfa = async () => {
     setError(null);
     try {
-      const result = await disableMfaFn();
+      const code = verifyCode;
+      setVerifyCode("");
+      if (!/^\d{6}$/.test(code)) {
+        setError("Enter a fresh 6-digit authenticator code to disable the factor.");
+        return;
+      }
+      const result = await disableMfaFn({ data: { code } });
       if (result.success) {
         setMfaEnabled(false);
         setMfaRemainingCodes(0);
@@ -342,6 +300,17 @@ function AccountSecurityContent() {
           </div>
         )}
 
+        <label className="block max-w-sm text-sm">
+          Current password for session revocation or authenticator setup
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+          />
+        </label>
+
         {/* Active Sessions */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
@@ -355,7 +324,7 @@ function AccountSecurityContent() {
               </button>
               {sessions.length > 1 && (
                 <button
-                  onClick={handleRevokeAllOthers}
+                  onClick={() => void handleRevokeSession(null)}
                   className="text-sm px-3 py-1.5 rounded-md bg-[var(--qf-ink)] text-white hover:bg-[var(--qf-ink)]/90 transition-colors"
                 >
                   Revoke All Others
@@ -415,38 +384,6 @@ function AccountSecurityContent() {
           )}
         </div>
 
-        {/* MFA Settings (org admins) */}
-        <div className="border-t border-[var(--qf-ink)]/10 pt-6">
-          <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-4">
-            Multi-Factor Authentication
-          </h2>
-          <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
-            <p className="text-sm text-[var(--qf-ink)]/70 mb-3">
-              Require all workspace members to use multi-factor authentication. This protects
-              against account takeover even if a member's password is compromised.
-            </p>
-            <div className="flex items-center gap-3">
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={mfaEnforced ?? false}
-                  onChange={(e) =>
-                    handleToggleMfa("00000000-0000-0000-0000-000000000000", e.target.checked)
-                  }
-                  className="sr-only peer"
-                />
-                <div className="w-11 h-6 bg-[var(--qf-ink)]/60 peer-focus:ring-2 peer-focus:ring-[var(--qf-acid)]/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-[var(--qf-ink)]/40 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--qf-acid)]"></div>
-              </label>
-              <span className="text-sm font-medium text-[var(--qf-ink)]">
-                {mfaEnforced ? "Enforced" : "Not enforced"}
-              </span>
-            </div>
-            <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-              Requires admin access to toggle. Changes are logged to the security audit trail.
-            </p>
-          </div>
-        </div>
-
         {/* Phase 27: Two-Factor Authentication (2FA) Enrollment */}
         <div className="border-t border-[var(--qf-ink)]/10 pt-6 mt-6">
           <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-4">
@@ -454,12 +391,17 @@ function AccountSecurityContent() {
           </h2>
           <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
             <p className="text-sm text-[var(--qf-ink)]/70 mb-4">
-              Protect your account with a time-based one-time password (TOTP). After enabling,
-              you'll need to enter a 6-digit code from your authenticator app (Google Authenticator,
-              Authy, 1Password, etc.) each time you sign in.
+              Manage the QUE authenticator factor and its backup codes. Sign-in verification is managed by the authentication provider.
             </p>
 
-            {mfaEnabled ? (
+            {!mfaStatusLoaded ? (
+              <p role="status">Loading authenticator status…</p>
+            ) : mfaStatusUnavailable ? (
+              <div role="alert">
+                <p>Authenticator status could not be verified.</p>
+                <button type="button" className="underline" onClick={() => void loadMfaStatus()}>Try again</button>
+              </div>
+            ) : mfaEnabled ? (
               /* MFA is active */
               <div>
                 <div className="flex items-center gap-2 mb-3">
@@ -470,6 +412,17 @@ function AccountSecurityContent() {
                     {mfaRemainingCodes} recovery code(s) remaining
                   </span>
                 </div>
+                <label className="mb-3 block max-w-xs text-sm">
+                  Fresh authenticator code
+                  <input
+                    value={verifyCode}
+                    onChange={(event) => setVerifyCode(event.target.value)}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    className="mt-1 w-full rounded-md border bg-background px-3 py-2"
+                  />
+                </label>
                 <button
                   onClick={handleDisableMfa}
                   className="text-sm px-4 py-2 rounded-md border border-red-500/30 text-red-300 hover:bg-red-500/10 transition-colors"
@@ -477,8 +430,7 @@ function AccountSecurityContent() {
                   Disable 2FA
                 </button>
                 <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-                  Disabling 2FA removes your TOTP secret and all recovery codes. If your
-                  organization enforces MFA, you may be unable to re-enable it.
+                  Removing this factor also removes its recovery codes.
                 </p>
               </div>
             ) : enrollmentSecret ? (
@@ -565,15 +517,6 @@ function AccountSecurityContent() {
           </div>
         </div>
 
-        {/* Step-up status */}
-        <div className="border-t border-[var(--qf-ink)]/10 pt-6 mt-6">
-          <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-2">Sensitive Actions</h2>
-          <p className="text-sm text-[var(--qf-ink)]/60">
-            Changing your password, adding workspace members, disconnecting calendar integrations,
-            and modifying billing require re-authentication within the last 15 minutes. This
-            prevents unauthorized changes from a compromised session.
-          </p>
-        </div>
       </div>
     </div>
   );

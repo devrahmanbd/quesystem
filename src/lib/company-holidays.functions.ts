@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { CompanyLocalDateSchema } from "./availability-contract";
 
 /**
@@ -25,7 +26,7 @@ async function myCompanyId(supabase: any, userId: string): Promise<string> {
 }
 
 export const listCompanyHolidays = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -38,7 +39,7 @@ export const listCompanyHolidays = createServerFn({ method: "GET" })
   });
 
 export const createCompanyHoliday = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -66,7 +67,7 @@ export const createCompanyHoliday = createServerFn({ method: "POST" })
   });
 
 export const deleteCompanyHoliday = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);

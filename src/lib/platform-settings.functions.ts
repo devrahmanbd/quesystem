@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
   const { data, error } = await ctx.supabase.rpc("has_role", {
@@ -11,7 +12,7 @@ async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
 }
 
 export const listPlatformSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -30,7 +31,7 @@ export const listPlatformSettings = createServerFn({ method: "GET" })
   });
 
 export const upsertPlatformSetting = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(
     (input: {
       key: string;
@@ -65,7 +66,7 @@ export const upsertPlatformSetting = createServerFn({ method: "POST" })
   });
 
 export const deletePlatformSetting = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: { key: string }) => input)
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
@@ -358,7 +359,7 @@ export const PLATFORM_SETTINGS_CATALOG: Array<{
 ];
 
 export const seedPlatformSettings = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -387,7 +388,7 @@ export const seedPlatformSettings = createServerFn({ method: "POST" })
   });
 
 export const testAiProviderConnection = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     const { testAiConnection } = await import("@/lib/ai/gateway-client.server");

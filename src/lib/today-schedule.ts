@@ -843,13 +843,19 @@ export function scheduleCustomerNameForRow(args: {
   includeCustomerNames: boolean;
   viewerStaffId?: string | null;
   rowStaffId?: string | null;
+  rowAssignedStaffIds?: string[] | null;
   customerName?: string | null;
 }): string | null {
   if (args.includeCustomerNames) return args.customerName ?? null;
+  if (args.viewerStaffId != null && args.rowStaffId != null && args.viewerStaffId === args.rowStaffId) {
+    return args.customerName ?? null;
+  }
+  // Complete assignment model (D7 / WS33 parity): a secondary assignee
+  // is an assignee — the name rule matches on assigned_staff_ids too.
   if (
     args.viewerStaffId != null &&
-    args.rowStaffId != null &&
-    args.viewerStaffId === args.rowStaffId
+    Array.isArray(args.rowAssignedStaffIds) &&
+    args.rowAssignedStaffIds.includes(args.viewerStaffId)
   ) {
     return args.customerName ?? null;
   }

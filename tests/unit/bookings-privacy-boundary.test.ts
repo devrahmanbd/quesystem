@@ -69,8 +69,13 @@ describe("staff status update reroute (A20)", () => {
 
   it("verifies own-assignment before calling either RPC", () => {
     const source = read("src/lib/staff-portal.functions.ts");
-    expect(source).toMatch(/\.from\("bookings"\)\s*\n\s*\.select\("id"\)/);
-    expect(source).toContain('.eq("staff_id", staff.id)');
+    // muse-frontend Slice B (2026-12-02): the pre-check now selects the
+    // assignment columns and applies the complete assignment model
+    // (primary staff_id OR membership in assigned_staff_ids) via
+    // isBookingAssignedToStaff. The primary-only select/eq shape is
+    // superseded: it denied secondary assignees the RPC path entirely.
+    expect(source).toMatch(/\.from\("bookings"\)\s*\n\s*\.select\("id, staff_id, assigned_staff_ids"\)/);
+    expect(source).toContain("isBookingAssignedToStaff(owned, staff.id)");
   });
 
   it("the staff page passes each row's operation_version to the update", () => {
@@ -83,7 +88,8 @@ describe("staff status update reroute (A20)", () => {
 describe("customer portal booking list", () => {
   it("selects an explicit display-only projection, never * or the token", () => {
     const page = read("src/routes/u.$slug.account.tsx");
-    expect(page).toContain('.select("id, scheduled_at, status, services(name)")');
+    expect(page).toContain("readCustomerBookingHistory(supabase, slug");
+    expect(page).not.toContain('.from("bookings")');
     expect(page).not.toContain("b.management_token");
     expect(page).not.toMatch(/\.from\("bookings"\)\s*\n\s*\.select\("\*"/);
   });
@@ -203,7 +209,11 @@ describe("which client each bookings read uses", () => {
   it("listWorkspaceCustomers reads bookings through the service-role D7 projection (Phase 01)", () => {
     const source = read("src/lib/customers.functions.ts");
     expect(source).toContain("can_view_booking_queue");
-    expect(source).toContain('.eq("staff_id", staffId)');
+    // muse-frontend Slice B (2026-12-02): the own-scope page query uses
+    // the complete assignment model via staffAssignmentOrFilter (primary
+    // staff_id OR assigned_staff_ids), matching the D7 mask it feeds.
+    // The primary-only eq filter is superseded.
+    expect(source).toContain(".or(staffAssignmentOrFilter(staffId))");
     // Phase 01 (2026-11-24): the bookings read mirrors listMyBookings —
     // service-role client, then the D7 mask, never the user client.
     expect(source).toContain("supabaseAdmin");

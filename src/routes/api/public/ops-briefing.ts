@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   buildOpsBriefing,
   OPS_BRIEFING_CONTRACT_VERSION,
@@ -71,7 +72,7 @@ const ManualFollowUpSchema = z.object({
  * Daily ops briefing — Now / Next / At-risk view of live fleet data.
  */
 export const getOpsBriefing = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await resolveCompany(context);
     if (!companyId) return NoCompanyError();
@@ -85,7 +86,7 @@ export const getOpsBriefing = createServerFn({ method: "GET" })
   });
 
 export const getMyFollowUpTasks = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -109,7 +110,7 @@ export const getMyFollowUpTasks = createServerFn({ method: "GET" })
   });
 
 export const closeFollowUpTask = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => StatusUpdateSchema.parse(d))
   .handler(async ({ context, data }) => {
     const companyId = await resolveCompany(context);
@@ -128,7 +129,7 @@ export const closeFollowUpTask = createServerFn({ method: "POST" })
  * first_completed_visit); this surface lets an operator file a task by hand.
  */
 export const createManualFollowUp = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => ManualFollowUpSchema.parse(d))
   .handler(async ({ context, data }) => {
     const companyId = await resolveCompany(context);
@@ -177,7 +178,7 @@ export const createManualFollowUp = createServerFn({ method: "POST" })
  * active booking would be noise, and noise is not productivity.
  */
 export const reactToNoShow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ bookingId: z.string().uuid() }).parse(d ?? {}),
   )

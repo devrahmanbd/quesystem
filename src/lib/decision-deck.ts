@@ -818,6 +818,7 @@ export const RUN_SHEET_MAX_ROWS = 10;
  * name. The row also carries the booking's operation version, so the detail
  * drawer can offer only version-checked actions. */
 export interface DecisionRunSheetRow {
+  partySize?: number | null;
   id: string;
   /** Real customer name from bookings.customer_name; null when the booking carries none. */
   customerName: string | null;
@@ -1016,6 +1017,19 @@ function tzOffsetMs(timezone: string, date: Date): number {
     get("second"),
   );
   return asUtc - date.getTime();
+}
+
+/** Convert company-local input to an instant, refusing gaps and repeated times. */
+export function companyWallTimeInstant(wallTime: string, timezone: string): string {
+  const wall = Date.parse(`${wallTime}:00Z`);
+  if (!Number.isFinite(wall)) throw new Error("Enter a valid date and time.");
+  const day = 24 * 60 * 60 * 1000;
+  const offsets = new Set([-day, 0, day].map(delta => tzOffsetMs(timezone, new Date(wall + delta))));
+  const matches = [...offsets].map(offset => wall - offset).filter(instant =>
+    instant + tzOffsetMs(timezone, new Date(instant)) === wall,
+  );
+  if (matches.length !== 1) throw new Error("Choose a time outside the daylight saving clock change.");
+  return new Date(matches[0]!).toISOString();
 }
 
 /**

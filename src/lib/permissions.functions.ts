@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
 
 export type Permission = { key: string; category: string; description: string };
 
 export const listPermissions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("permissions")
@@ -18,7 +19,7 @@ export const listPermissions = createServerFn({ method: "GET" })
   });
 
 export const getMyPermissions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [
@@ -57,7 +58,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
   });
 
 export const listRolePermissions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -72,7 +73,7 @@ export const listRolePermissions = createServerFn({ method: "GET" })
   });
 
 export const setRolePermission = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -151,7 +152,7 @@ export async function requireCustomRoleOwner(
 }
 
 export const listCustomRoles = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ company_id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireCompanyOwner(context.supabase, context.userId, data.company_id);
@@ -170,7 +171,7 @@ export const listCustomRoles = createServerFn({ method: "GET" })
   });
 
 export const createCustomRole = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { company_id: string; name: string; description?: string }) => d)
   .handler(async ({ data, context }) => {
     await assertCustomRolesEnabled(context.supabase, context.userId, data.company_id);
@@ -189,7 +190,7 @@ export const createCustomRole = createServerFn({ method: "POST" })
   });
 
 export const setCustomRolePermission = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -218,7 +219,7 @@ export const setCustomRolePermission = createServerFn({ method: "POST" })
   });
 
 export const deleteCustomRole = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireCustomRoleOwner(context.supabase, context.userId, data.id);
@@ -228,7 +229,7 @@ export const deleteCustomRole = createServerFn({ method: "POST" })
   });
 
 export const assignCustomRole = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({

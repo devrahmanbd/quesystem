@@ -1,0 +1,200 @@
+{
+  "runId": "accept4",
+  "commit": "92a3f31fb53ab989d65870336d4bcd4dbdd52ba6",
+  "identity": "staging (staging-supabase.qubickle.com / server-local Kong 8011 stack)",
+  "baseUrl": "http://127.0.0.1:3227",
+  "preview": {
+    "built": false,
+    "reused": true
+  },
+  "startedAt": "2026-12-03T15:14:56.769Z",
+  "finishedAt": "2026-12-03T15:17:19.810Z",
+  "commands": [
+    "bun run test:e2e:phase01",
+    "bunx playwright test tests/e2e/operator-booking-lifecycle.spec.ts --project=chromium --workers=1 --retries=0 --reporter=json",
+    "bunx playwright test tests/e2e/staff-self-service.spec.ts --project=chromium --workers=1 --retries=0 --reporter=json",
+    "bunx playwright test tests/e2e/customer-booking-lifecycle.spec.ts --project=chromium --workers=1 --retries=0 --reporter=json",
+    "bunx playwright test tests/e2e/recovery-waitlist-staging.spec.ts --project=chromium --workers=1 --retries=0 --reporter=json",
+    "bunx playwright test tests/e2e/team-access-staging.spec.ts --project=chromium --workers=1 --retries=0 --reporter=json",
+    "bunx playwright test tests/e2e/owner-availability.spec.ts --project=chromium --workers=1 --retries=0 --reporter=json"
+  ],
+  "fixtures": {
+    "tag": "QA01 accept4",
+    "companyId": "96e7b67e-fa39-4396-854d-4126dcb31781",
+    "bookings": {
+      "ops0": "4e3fb78b-bee4-40b3-88b6-3e8e07ff48aa",
+      "ops1": "a3ed1c5d-da5d-4346-a7b9-c1e3c3e71f72",
+      "staffPending": "4f3b2bc4-cc63-458d-8b4f-e327617fd717",
+      "customer": "df0c2d7b-3cf6-4ab4-8e17-f26abba63900",
+      "donor": "816347ae-2849-4a39-8607-ed3db57cd4b5"
+    },
+    "waitlistEntryId": "bc5645f9-cbd7-4708-8d86-4d5d04147acf",
+    "followupTaskId": "d9504654-1311-40bc-93fb-5347d564e76f",
+    "releasedSlotId": "f731905b-9764-46a0-9600-198cd4faeef2",
+    "availabilityStaffId": "dd08c26f-ec81-4f52-994f-60aba372132f",
+    "disposableStaffEmail": "qa01-accept4@test.lovable.dev",
+    "rescheduleDay": "2026-12-11"
+  },
+  "specs": [
+    {
+      "file": "tests/e2e/operator-booking-lifecycle.spec.ts",
+      "label": "operator booking lifecycle",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "title": "owner decisions refresh booking history and Calendar",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/staff-self-service.spec.ts",
+      "label": "staff self-service",
+      "exitCode": 1,
+      "passed": 1,
+      "failed": 2,
+      "skipped": 0,
+      "tests": [
+        {
+          "title": "staff can reach their scheduling controls and read their queue in company time",
+          "status": "passed"
+        },
+        {
+          "title": "assigned staff sees saved terminal statuses and can manage their own time off",
+          "status": "failed"
+        },
+        {
+          "title": "assigned staff confirms a booking and reads the persisted status",
+          "status": "timedOut"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/customer-booking-lifecycle.spec.ts",
+      "label": "customer booking lifecycle",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "title": "customer changes a disposable booking and sees authoritative status after reload",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/recovery-waitlist-staging.spec.ts",
+      "label": "recovery + waitlist",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "title": "owner sees recorded recovery and waitlist items while staff lacks those workspace surfaces",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/team-access-staging.spec.ts",
+      "label": "team access",
+      "exitCode": 0,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "tests": [
+        {
+          "title": "owner links a persisted profile and unlink removes staff portal access",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/owner-availability.spec.ts",
+      "label": "owner availability",
+      "exitCode": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "tests": [
+        {
+          "title": "owner can add, change and remove staff time off in the company time zone",
+          "status": "timedOut"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "passed": 5,
+    "failed": 3,
+    "skipped": 0
+  },
+  "dbChecks": [
+    {
+      "name": "operator lifecycle: booking 0 confirm + complete persisted",
+      "ok": true,
+      "detail": "status=completed version=3; events exact (2 transitions, +1 version each, actor=operator)"
+    },
+    {
+      "name": "operator lifecycle: booking 1 no-show persisted",
+      "ok": true,
+      "detail": "status=no_show version=2; events exact (1 transition, actor=operator)"
+    },
+    {
+      "name": "staff lifecycle: assigned pending booking confirmed by staff",
+      "ok": false,
+      "detail": "status=pending version=1; events: expected 1 event(s), found 0: []"
+    },
+    {
+      "name": "customer lifecycle: confirm + reschedule + cancel persisted via token",
+      "ok": true,
+      "detail": "status=cancelled version=4; final slot 2026-12-11T09:00:00+00:00 on 2026-12-11 (chosen day 2026-12-11, offered=true); events exact (3 transitions, actor=customer_token)"
+    },
+    {
+      "name": "token isolation: control booking untouched by token actions",
+      "ok": true,
+      "detail": "donor status=cancelled version=1 events=0 (expected cancelled / 1 / 0)"
+    },
+    {
+      "name": "assignment model: staff_id + assigned_staff_ids persisted",
+      "ok": true,
+      "detail": "4e3fb78b: staff_id=A, assigned={2}; a3ed1c5d: staff_id=A, assigned={2}; 4f3b2bc4: staff_id=A, assigned={2}"
+    },
+    {
+      "name": "recovery + waitlist: rows tenant-scoped, offer recorded in DB only",
+      "ok": true,
+      "detail": "waitlist/followup/released-slot company match=true; notify_token present in DB=true (the spec asserts it never appears in the dashboard projection)"
+    },
+    {
+      "name": "team access: unlink persisted, no residual profile or link",
+      "ok": true,
+      "detail": "disposable account staff links=0 (expected 0); leftover QA team profiles=0 (expected 0; the spec removes its own profile)"
+    },
+    {
+      "name": "availability: time-off add/edit/remove cycles left no residue",
+      "ok": false,
+      "detail": "time-off rows for the disposable staff profile=0; staff self-service rows=1 (both expected 0 after the specs' own removals; persistence during the run is asserted by the specs' reload checks)"
+    },
+    {
+      "name": "foreign tenant (beam-co) unchanged",
+      "ok": true,
+      "detail": "before bookings=2 waitlist=0 staff=1 followup=0 versionSum=4; after bookings=2 waitlist=0 staff=1 followup=0 versionSum=4"
+    }
+  ],
+  "browserEvidence": [
+    "tests/.artifacts/phase01/accept4/browser-evidence/staff-self-service-390.png",
+    "tests/.artifacts/phase01/accept4/browser-evidence/staff-self-service-1440.png"
+  ],
+  "failures": [
+    "tests/e2e/staff-self-service.spec.ts: 2 test(s) not passed",
+    "tests/e2e/owner-availability.spec.ts: 1 test(s) not passed",
+    "db check failed: staff lifecycle: assigned pending booking confirmed by staff — status=pending version=1; events: expected 1 event(s), found 0: []",
+    "db check failed: availability: time-off add/edit/remove cycles left no residue — time-off rows for the disposable staff profile=0; staff self-service rows=1 (both expected 0 after the specs' own removals; persistence during the run is asserted by the specs' reload checks)"
+  ],
+  "verdict": "FAIL"
+}

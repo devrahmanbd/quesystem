@@ -43,6 +43,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   WorkspaceError,
   classifySupabaseError,
@@ -174,7 +175,7 @@ function isActiveStatus(status: string): status is (typeof DECISION_ACTIVE_STATU
  * viewed day; without it the deck renders the company's today.
  */
 export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({ day: CompanyLocalDateSchema.optional() })

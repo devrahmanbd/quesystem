@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 import { requireCompanyAccess } from "./company-access";
 
@@ -55,7 +56,7 @@ export async function hasFeatureFor(supabase: any, companyId: string, key: Featu
 }
 
 export const hasFeature = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; key: string }) =>
     z.object({ companyId: z.string().uuid(), key: z.string() }).parse(d),
   )
@@ -66,7 +67,7 @@ export const hasFeature = createServerFn({ method: "GET" })
   });
 
 export const getCompanyPlanStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);

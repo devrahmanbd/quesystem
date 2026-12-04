@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z as Zod } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   GovernedDeveloperKeySchema,
   IssueGovernedDeveloperKeyInputSchema,
@@ -82,7 +83,7 @@ function createOpaqueCredential() {
 }
 
 export const listGovernedDeveloperKeys = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertDeveloperKeyManager(context, data.companyId);
@@ -94,7 +95,7 @@ export const listGovernedDeveloperKeys = createServerFn({ method: "GET" })
   });
 
 export const issueGovernedDeveloperKey = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => IssueGovernedDeveloperKeyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertDeveloperKeyManager(context, data.companyId);
@@ -109,7 +110,7 @@ export const issueGovernedDeveloperKey = createServerFn({ method: "POST" })
   });
 
 export const revokeGovernedDeveloperKey = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => RevokeGovernedDeveloperKeyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertDeveloperKeyManager(context, data.companyId);

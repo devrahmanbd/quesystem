@@ -346,7 +346,11 @@ describe("design contract — type roles as authored", () => {
     expect(lib).toContain('hourCycle: "h23"');
     expect(lib).not.toContain('hour: "numeric"');
     const cal = read("src/components/workspace-calendar.tsx");
-    expect(cal).toContain("formatBookingTime(row.scheduled_at, companyTimezone)");
+    // Updated (muse-frontend, 2026-12-02): chips format with the viewed
+    // range's timezone - rangeTimezone = data?.timezone ?? companyTimezone -
+    // which is the company timezone for the range on screen. The contract
+    // (always an explicit company-local zone, never a bare call) is unchanged.
+    expect(cal).toContain("formatBookingTime(row.scheduled_at, rangeTimezone)");
     expect(cal).not.toMatch(/formatBookingTime\(row\.scheduled_at\)/);
     const fixes = read("src/styles/dashboard-fixes.css");
     // The base .ws-cal-chip__service rule carries only overflow/ellipsis;

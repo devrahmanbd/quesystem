@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { BUILDER_THEMES, getBuilderTheme } from "./builder-themes";
 
 export const listBuilderThemes = createServerFn({ method: "GET" }).handler(async () =>
@@ -13,7 +14,7 @@ export const listBuilderThemes = createServerFn({ method: "GET" }).handler(async
 );
 
 export const createBuilderFromTheme = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { themeKey: string; name?: string }) => data)
   .handler(async ({ data, context }) => {
     const theme = getBuilderTheme(data.themeKey);

@@ -1,0 +1,192 @@
+{
+  "runId": "q1a",
+  "identity": "staging (staging-supabase.qubickle.com / server-local Kong 8011 stack)",
+  "migration": "20261203210000_customer_session_booking_actions.sql (applied to STAGING only)",
+  "checks": [
+    {
+      "property": "a",
+      "name": "session confirm on another customer's booking is refused as not found",
+      "ok": true,
+      "detail": "error=Booking not found.; foreign booking still pending v1"
+    },
+    {
+      "property": "a",
+      "name": "email-matched but UNLINKED booking is not session-actionable (linked identity only)",
+      "ok": true,
+      "detail": "error=Booking not found."
+    },
+    {
+      "property": "a",
+      "name": "staff session (no customer identity) cannot session-confirm",
+      "ok": true,
+      "detail": "error=Booking not found."
+    },
+    {
+      "property": "a",
+      "name": "anonymous callers hold no EXECUTE on the session RPCs",
+      "ok": true,
+      "detail": "HTTP 401; booking untouched"
+    },
+    {
+      "property": "b",
+      "name": "tenant A customer cannot act on a tenant B booking",
+      "ok": true,
+      "detail": "error=Booking not found."
+    },
+    {
+      "property": "b",
+      "name": "tenant B customer CAN act on their own tenant B booking (control)",
+      "ok": true,
+      "detail": "HTTP 200; status=confirmed"
+    },
+    {
+      "property": "a",
+      "name": "session read resolves the customer's own linked bookings",
+      "ok": true,
+      "detail": "25 bookings visible to customer A"
+    },
+    {
+      "property": "b",
+      "name": "session read never exposes another customer's bookings",
+      "ok": true,
+      "detail": "foreign + tenant-B bookings absent from customer A's read set"
+    },
+    {
+      "property": "c",
+      "name": "second customer's read set contains only their own bookings",
+      "ok": true,
+      "detail": "2 bookings visible to customer B"
+    },
+    {
+      "property": "d",
+      "name": "session confirm succeeds with the current version",
+      "ok": true,
+      "detail": "HTTP 200; status=confirmed v2"
+    },
+    {
+      "property": "e",
+      "name": "session confirm writes a customer_session event attributed to the user",
+      "ok": true,
+      "detail": "[\"customer_session/pending->confirmed\"]"
+    },
+    {
+      "property": "d",
+      "name": "session confirm replay is idempotent (already_confirmed, no second event)",
+      "ok": true,
+      "detail": "HTTP 200; events=1"
+    },
+    {
+      "property": "d",
+      "name": "session confirm past the confirm deadline is rejected by policy",
+      "ok": true,
+      "detail": "error=Confirmation deadline has passed."
+    },
+    {
+      "property": "d",
+      "name": "session actions require an expected version (no legacy NULL skip)",
+      "ok": true,
+      "detail": "error=expected_version_required"
+    },
+    {
+      "property": "d",
+      "name": "session offered-slots read returns genuine offered slots for an owned booking",
+      "ok": true,
+      "detail": "23 slots on 2026-12-11"
+    },
+    {
+      "property": "a",
+      "name": "session offered-slots read on another customer's booking returns empty (no oracle)",
+      "ok": true,
+      "detail": "HTTP 200; rows=0"
+    },
+    {
+      "property": "d",
+      "name": "session reschedule lands exactly on an offered slot and demotes confirmed -> pending",
+      "ok": true,
+      "detail": "HTTP 200; at=2026-12-11T09:30:00+00:00 status=pending v2"
+    },
+    {
+      "property": "e",
+      "name": "session reschedule writes a customer_session event",
+      "ok": true,
+      "detail": "[\"customer_session/confirmed->pending\"]"
+    },
+    {
+      "property": "d",
+      "name": "session reschedule to a non-offered instant is refused by strict admission",
+      "ok": true,
+      "detail": "error=That time is no longer available.; booking unmoved"
+    },
+    {
+      "property": "d",
+      "name": "session cancel succeeds with the current version and records the reason",
+      "ok": true,
+      "detail": "HTTP 200; status=cancelled v2"
+    },
+    {
+      "property": "e",
+      "name": "session cancel writes a customer_session event",
+      "ok": true,
+      "detail": "[\"customer_session/confirmed->cancelled\"]"
+    },
+    {
+      "property": "f",
+      "name": "session cancellation releases the slot (released_slots row, open)",
+      "ok": true,
+      "detail": "released rows=1 status=open"
+    },
+    {
+      "property": "f",
+      "name": "the confirm-release sweep offers the session-released slot to the waitlist (same recovery path)",
+      "ok": false,
+      "detail": "sweep HTTP 200; slot=closed waitlist=waiting"
+    },
+    {
+      "property": "g",
+      "name": "operator transition lands first (control)",
+      "ok": true,
+      "detail": "HTTP 200; v2"
+    },
+    {
+      "property": "g",
+      "name": "stale session action (old version) is rejected PT409 and changes nothing",
+      "ok": false,
+      "detail": "code=null msg=null; v2; events=1"
+    },
+    {
+      "property": "g",
+      "name": "concurrent operator + session confirms: exactly one lands, the loser gets PT409, version advances once, one event",
+      "ok": true,
+      "detail": "customer HTTP 200/null; operator HTTP 409/PT409; v2; events=1 (customer_session)"
+    },
+    {
+      "property": "c",
+      "name": "unlink steps execute (links cleared, account row deleted)",
+      "ok": true,
+      "detail": "clear=ok delete=ok"
+    },
+    {
+      "property": "c",
+      "name": "after unlink, the account branch no longer resolves the booking (row retained, unlinked)",
+      "ok": true,
+      "detail": "booking retained with account link = null"
+    },
+    {
+      "property": "c",
+      "name": "history reads never expose another customer's data (before or after unlink)",
+      "ok": true,
+      "detail": "customer A's bookings absent from customer B's post-unlink read set"
+    },
+    {
+      "property": "c",
+      "name": "documented divergence: verified-email fallback still surfaces the customer's OWN unlinked bookings",
+      "ok": true,
+      "detail": "email branch resolves own booking after unlink — recorded as owner-decision finding F-Q1-1"
+    }
+  ],
+  "totals": {
+    "passed": 28,
+    "failed": 2
+  },
+  "verdict": "FAIL"
+}

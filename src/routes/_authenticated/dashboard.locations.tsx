@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ChevronRight } from "@/components/icons";
 import { useRoles } from "@/hooks/use-roles";
+import { isValidTimezone } from "@/lib/companies.functions";
 import { listLocations, upsertLocation, deleteLocation } from "@/lib/locations.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/locations")({
@@ -15,39 +16,70 @@ export const Route = createFileRoute("/_authenticated/dashboard/locations")({
 });
 
 const emptyLocation = { name: "", address: "", phone: "", timezone: "", isActive: true };
-type LocationDraft = typeof emptyLocation & { id?: string };
+type LocationDraft = typeof emptyLocation & { id?: string; updatedAt?: string };
 type Location = Awaited<ReturnType<typeof listLocations>>[number];
+const locationsKey = ["workspace-locations"];
 
 function LocationsPage() {
   const list = useServerFn(listLocations);
   const save = useServerFn(upsertLocation);
   const remove = useServerFn(deleteLocation);
-  const { isOwner, loading: roleLoading, error: roleError } = useRoles();
-  const canManage = isOwner && !roleLoading && !roleError;
+  const { isOwner, loading: roleLoading, error: roleError, accessUnavailable, retry: retryRoles } = useRoles();
+  const canManage = isOwner && !roleLoading && !roleError && !accessUnavailable;
   const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: ["workspace-locations"], queryFn: () => list({ data: {} }) });
+  const readLocations = () => list({ data: {} });
+  const query = useQuery({ queryKey: locationsKey, queryFn: readLocations });
   const [draft, setDraft] = useState<LocationDraft | null>(null);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["workspace-locations"] });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: locationsKey });
+
+  async function checkCurrentLocation(input: LocationDraft) {
+    if (!input.id) return;
+    // The upsert contract creates a new row if its supplied ID no longer exists.
+    // Check the current directory before treating a stale editor as an update.
+    const latest = await queryClient.fetchQuery({
+      queryKey: locationsKey,
+      queryFn: readLocations,
+      staleTime: 0,
+    });
+    const row = latest.find(location => location.id === input.id);
+    if (!row) {
+      throw new Error("This location was removed. Close the editor to return to the current list.");
+    }
+    if (row.updated_at !== input.updatedAt) {
+      throw new Error("This location changed. Close the editor and reopen it to see the latest details.");
+    }
+  }
+
   const saved = useMutation({
-    mutationFn: (input: LocationDraft) => save({ data: {
-      id: input.id,
-      name: input.name.trim(),
-      address: input.address.trim() || null,
-      phone: input.phone.trim() || null,
-      timezone: input.timezone.trim() || null,
-      isActive: input.isActive,
-    } }),
-    onSuccess: async (_, value) => {
+    mutationFn: async (input: LocationDraft) => {
+      await checkCurrentLocation(input);
+      return save({ data: {
+        id: input.id,
+        name: input.name.trim(),
+        address: input.address.trim() || null,
+        phone: input.phone.trim() || null,
+        timezone: input.timezone.trim() || null,
+        isActive: input.isActive,
+      } });
+    },
+    onSuccess: async (result, input) => {
       await refresh();
       setDraft(null);
-      toast.success(value.id ? "Location updated" : "Location added");
+      if (input.id && result.id !== input.id) {
+        toast.error("A new location was added after the original was removed. Review the current list.");
+        return;
+      }
+      toast.success(input.id ? "Location updated" : "Location added");
     },
   });
   const deleted = useMutation({
-    mutationFn: (id: string) => remove({ data: { id } }),
+    mutationFn: async (input: LocationDraft & { id: string }) => {
+      await checkCurrentLocation(input);
+      return remove({ data: { id: input.id } });
+    },
     onSuccess: async () => {
       await refresh();
       setDraft(null);
@@ -55,12 +87,14 @@ function LocationsPage() {
     },
   });
   const pending = saved.isPending || deleted.isPending;
+  const timezone = draft?.timezone.trim();
+  const invalidTimezone = Boolean(timezone && !isValidTimezone(timezone));
   const open = (row?: Location) => {
     saved.reset();
     deleted.reset();
     setConfirmDelete(false);
     setDraft(row ? {
-      id: row.id, name: row.name, address: row.address ?? "", phone: row.phone ?? "",
+      id: row.id, updatedAt: row.updated_at, name: row.name, address: row.address ?? "", phone: row.phone ?? "",
       timezone: row.timezone ?? "", isActive: row.is_active,
     } : { ...emptyLocation });
   };
@@ -80,6 +114,16 @@ function LocationsPage() {
           <div><dt>Active</dt><dd>{active}</dd></div>
           <div><dt>Inactive</dt><dd>{rows.length - active}</dd></div>
         </>} />
+      {(roleError || accessUnavailable) ? (
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p>Location permissions could not be verified.</p>
+          <button type="button" className="workspace-button workspace-button--secondary" onClick={() => void retryRoles()}>
+            Retry permissions
+          </button>
+        </div>
+      ) : !roleLoading && !canManage && (
+        <p className="text-sm text-muted-foreground">Only the workspace owner can change locations.</p>
+      )}
       {rows.length > 0 && <div className="business-location-toolbar">
         <Input aria-label="Search locations" placeholder="Search locations" value={search} onChange={event => setSearch(event.target.value)} />
         <select aria-label="Location status" value={status} onChange={event => setStatus(event.target.value)}>
@@ -117,22 +161,33 @@ function LocationsPage() {
           </SheetHeader>
           {draft && <form className="business-location-form" onSubmit={event => {
             event.preventDefault();
-            if (!pending && canManage && draft.name.trim()) saved.mutate(draft);
+            if (!pending && !confirmDelete && canManage && draft.name.trim() && !invalidTimezone) saved.mutate(draft);
           }}>
             <label>Location name<Input required maxLength={120} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} /></label>
             <label>Address<Input maxLength={500} value={draft.address} onChange={event => setDraft({ ...draft, address: event.target.value })} /></label>
             <label>Phone<Input type="tel" maxLength={60} value={draft.phone} onChange={event => setDraft({ ...draft, phone: event.target.value })} /></label>
-            <label>Time zone<Input maxLength={80} placeholder="Use workspace time zone" value={draft.timezone} onChange={event => setDraft({ ...draft, timezone: event.target.value })} /></label>
+            <label>
+              Time zone
+              <Input
+                maxLength={80}
+                placeholder="Use workspace time zone"
+                value={draft.timezone}
+                aria-invalid={invalidTimezone || undefined}
+                aria-describedby={invalidTimezone ? "location-timezone-error" : undefined}
+                onChange={event => setDraft({ ...draft, timezone: event.target.value })}
+              />
+              {invalidTimezone && <small id="location-timezone-error">Enter a valid time zone, such as Asia/Dhaka.</small>}
+            </label>
             <label className="business-location-active"><input type="checkbox" checked={draft.isActive} onChange={event => setDraft({ ...draft, isActive: event.target.checked })} /> Active location</label>
             {(saved.error || deleted.error) && <p role="alert">{(saved.error ?? deleted.error)?.message}</p>}
             <div className="business-location-actions">
-              <button className="workspace-button workspace-button--primary" type="submit" disabled={pending || !draft.name.trim()}>{saved.isPending ? "Saving…" : "Save location"}</button>
+              <button className="workspace-button workspace-button--primary" type="submit" disabled={pending || confirmDelete || !draft.name.trim() || invalidTimezone}>{saved.isPending ? "Saving…" : "Save location"}</button>
               <button className="workspace-button workspace-button--secondary" type="button" disabled={pending} onClick={() => setDraft(null)}>Cancel</button>
               {draft.id && !confirmDelete && <button className="workspace-button workspace-button--danger" type="button" disabled={pending} onClick={() => setConfirmDelete(true)}>Remove location</button>}
             </div>
             {confirmDelete && draft.id && <div role="group" aria-label="Confirm removal">
               <p>Remove {draft.name}?</p>
-              <button className="workspace-button workspace-button--danger" type="button" disabled={pending} onClick={() => deleted.mutate(draft.id!)}>Confirm removal</button>
+              <button className="workspace-button workspace-button--danger" type="button" disabled={pending} onClick={() => { if (draft.id) deleted.mutate({ ...draft, id: draft.id }); }}>Confirm removal</button>
               <button className="workspace-button workspace-button--secondary" type="button" disabled={pending} onClick={() => setConfirmDelete(false)}>Keep location</button>
             </div>}
           </form>}

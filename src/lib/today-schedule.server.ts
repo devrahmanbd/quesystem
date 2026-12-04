@@ -139,14 +139,22 @@ export async function composeTodaySchedule(
         let query = supabase
           .from("bookings")
           .select(
-            "id, customer_name, scheduled_at, status, operation_version, staff_id, service_id, confirm_deadline, updated_at, cancel_reason, cancelled_at, service:services(name, duration_minutes, buffer_before_min, buffer_after_min), staff:staff_members(display_name)",
+            "id, customer_name, scheduled_at, status, operation_version, staff_id, assigned_staff_ids, service_id, confirm_deadline, updated_at, cancel_reason, cancelled_at, service:services(name, duration_minutes, buffer_before_min, buffer_after_min), staff:staff_members(display_name)",
           )
           .eq("company_id", options.companyId)
           .gte("scheduled_at", day.startIso)
           .lt("scheduled_at", day.endIso)
           .order("scheduled_at", { ascending: true })
           .limit(200);
-        if (options.staffIds && options.staffIds.length > 0) {
+        if (options.viewerStaffId != null) {
+          // Staff self view: the complete assignment model — the
+          // viewer's primaries AND the bookings they serve as a
+          // secondary assignee. The staffIds lane filter alone
+          // (primary only) silently dropped secondary assignments.
+          query = query.or(
+            `staff_id.eq.${options.viewerStaffId},assigned_staff_ids.cs.{${options.viewerStaffId}}`,
+          );
+        } else if (options.staffIds && options.staffIds.length > 0) {
           query = query.in("staff_id", options.staffIds);
         }
         const { data, error } = await query;
@@ -323,7 +331,10 @@ export async function composeTodaySchedule(
   let reminderFailures: { id: string; bookingId: string; channel: string; waveKey: string; error: string | null }[] = [];
   const canSeeCustomer = (record: Record<string, unknown>) =>
     options.includeCustomerNames ||
-    (options.viewerStaffId != null && options.viewerStaffId === record.staff_id);
+    (options.viewerStaffId != null && options.viewerStaffId === record.staff_id) ||
+    (options.viewerStaffId != null &&
+      Array.isArray(record.assigned_staff_ids) &&
+      (record.assigned_staff_ids as unknown[]).includes(options.viewerStaffId));
   const bookingIds = bookingRows
     .filter((row) => canSeeCustomer(asRecord(row)))
     .map((row) => String(asRecord(row).id ?? ""))
@@ -375,14 +386,18 @@ export async function composeTodaySchedule(
         let query = supabase
           .from("bookings")
           .select(
-            "id, customer_name, scheduled_at, status, staff_id, service:services(name), staff:staff_members(display_name)",
+            "id, customer_name, scheduled_at, status, staff_id, assigned_staff_ids, service:services(name), staff:staff_members(display_name)",
           )
           .eq("company_id", options.companyId)
           .in("status", ["pending", "confirmed"])
           .gte("scheduled_at", nowIso)
           .order("scheduled_at", { ascending: true })
           .limit(1);
-        if (staffIds && staffIds.length > 0) query = query.in("staff_id", staffIds);
+        if (options.viewerStaffId != null) {
+          query = query.or(
+            `staff_id.eq.${options.viewerStaffId},assigned_staff_ids.cs.{${options.viewerStaffId}}`,
+          );
+        } else if (staffIds && staffIds.length > 0) query = query.in("staff_id", staffIds);
         const { data, error } = await query.maybeSingle();
         if (error) throw error;
         return data as Record<string, unknown> | null;
@@ -403,6 +418,9 @@ export async function composeTodaySchedule(
             includeCustomerNames: options.includeCustomerNames,
             viewerStaffId: options.viewerStaffId,
             rowStaffId: asString(record.staff_id),
+            rowAssignedStaffIds: Array.isArray(record.assigned_staff_ids)
+              ? (record.assigned_staff_ids as string[])
+              : null,
             customerName: asString(record.customer_name),
           }),
           serviceName: asString(service.name),
@@ -550,6 +568,9 @@ export async function composeTodaySchedule(
           includeCustomerNames: options.includeCustomerNames,
           viewerStaffId: options.viewerStaffId,
           rowStaffId: asString(record.staff_id),
+          rowAssignedStaffIds: Array.isArray(record.assigned_staff_ids)
+            ? (record.assigned_staff_ids as string[])
+            : null,
           customerName: asString(record.customer_name),
         }),
         scheduledAt: asString(record.scheduled_at) ?? "",

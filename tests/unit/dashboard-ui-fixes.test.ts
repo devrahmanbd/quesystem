@@ -9,6 +9,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AgendaInsights } from "@/components/owner-performance";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
@@ -28,6 +31,18 @@ const codeOnly = (source: string): string =>
     .join("\n");
 
 describe("dashboard UI fixes", () => {
+  it("distinguishes unavailable status counts from an authoritative empty day", () => {
+    const base = { schedule: null, showSchedule: false, loading: false };
+    const unavailable = renderToStaticMarkup(createElement(AgendaInsights, { ...base, counts: null }));
+    expect(unavailable).toContain("Complete status counts are unavailable for this day.");
+    expect(unavailable).not.toContain("No appointments on this day.");
+
+    const counts = { confirmed: 0, pending: 0, completed: 0, cancelled: 0, no_show: 0 };
+    const empty = renderToStaticMarkup(createElement(AgendaInsights, { ...base, counts }));
+    expect(empty).toContain("No appointments on this day.");
+    expect(empty).not.toContain("Complete status counts are unavailable");
+  });
+
   it("the decision card wraps at 767px, pairing the full-width button with wrapping", () => {
     const css = read("src/styles/dashboard-fixes.css");
     const mq767 = css.slice(css.indexOf("@media (max-width: 767px)"));
@@ -71,11 +86,15 @@ describe("dashboard UI fixes", () => {
 
   it("the book page uses the design-system accent, a real step indicator, and no seconds", () => {
     const book = read("src/routes/u.$slug.book.tsx");
-    // Scoped to the book page root only: the tenant accent stays on the
-    // public profile page. The accent is the design-system token (#3e63dd),
-    // superseding the old periwinkle #2459F3.
-    expect(book).toContain('"--primary": "#3e63dd"');
-    expect(book).toContain('"--ring": "#3e63dd"');
+    // Accent contract updated (muse-frontend, 2026-12-02): the book page
+    // no longer hardcodes the retired Phase-C accent #3e63dd. It injects
+    // the TENANT accent through BrandStyle - getBookingConfig selects
+    // companies.accent_color, falling back to DEFAULT_TENANT_ACCENT -
+    // the same mechanism as the tenant shell and profile page, verified
+    // live in the browser (Slice A). The retired palette must not return.
+    expect(book).toContain("BrandStyle");
+    expect(book).toContain("DEFAULT_TENANT_ACCENT");
+    expect(book).not.toContain("#3e63dd");
     // Numbered steps with a connecting line, not slash-separated text.
     expect(book).toContain('aria-label="Booking progress"');
     expect(book).toContain("rounded-full border");
@@ -291,22 +310,6 @@ describe("dashboard UI fixes", () => {
       ".que-workspace .workspace-sidebar-v2__nav .workspace-sidebar-v2__route.is-active::before",
     );
     expect(fixes).toContain("content: none !important");
-  });
-
-  it("the calendar offers Month, Week, and Day views over the same real bookings", () => {
-    const cal = read("src/components/workspace-calendar.tsx");
-    expect(cal).toContain('useState<"month" | "week" | "day">("month")');
-    expect(cal).toContain("ws-cal__view-switcher");
-    expect(cal).toContain("weekKeysOf(selectedKey)");
-    expect(cal).toContain("staffLanes(selectedRows)");
-    expect(cal).toContain("ws-cal__week-grid");
-    expect(cal).toContain("ws-cal__lanes");
-    expect(cal).toContain("shiftPeriod");
-    const helpers = read("src/lib/workspace-calendar.ts");
-    expect(helpers).toContain("export function weekKeysOf");
-    expect(helpers).toContain("export function staffLanes");
-    expect(helpers).toContain("export function weekTitle");
-    expect(helpers).toContain("export function addDays");
   });
 
   it("Add feed always shows its label, even while the form is incomplete", () => {

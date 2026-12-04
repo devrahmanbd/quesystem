@@ -22,6 +22,18 @@ export const PASSWORD = "Test1234!";
 // 2026-11-27).
 export const SUPER_EMAIL = "admin@test.local";
 
+// The platform console (/root, reached via the /admin redirect) applies a
+// second, deliberate gate on top of the role: checkIsAdmin requires the
+// super_admin role AND an email in ADMIN_EMAIL_WHITELIST
+// (src/lib/admin.functions.ts: admin@qubickle.com, devrahmanbd@gmail.com).
+// admin@test.local holds the role but is not whitelisted, so it lands on
+// the console's "Restricted area" state by design. This staging fixture
+// (created 2026-12-03, PR #30 pre-merge closure; password = PASSWORD)
+// satisfies both halves and is the persona for console-reachability
+// assertions. Staging only — no such account is provisioned in
+// production by the test programme.
+export const SUPER_ADMIN_CONSOLE_EMAIL = "admin@qubickle.com";
+
 export interface SeededTenant {
   slug: string;
   ownerEmail: string;

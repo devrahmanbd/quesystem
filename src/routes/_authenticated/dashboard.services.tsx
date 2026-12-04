@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { getMyCompany } from "@/lib/companies.functions";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -144,6 +144,7 @@ function ServicesSkeleton() {
 }
 
 function Services() {
+  const router = useRouter();
   const list = useServerFn(listMyServices);
   const getCompany = useServerFn(getMyCompany);
   const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getCompany(), staleTime: 60_000 });
@@ -155,6 +156,7 @@ function Services() {
     data: rows = [],
     error,
     isLoading,
+    refetch: refetchServices,
   } = useQuery({
     queryKey: ["my-services"],
     queryFn: () => list(),
@@ -168,23 +170,47 @@ function Services() {
   const [searchQuery, setSearchQuery] = useState("");
   const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLowerCase());
 
+  async function refreshServiceViews() {
+    const [catalog] = await Promise.all([
+      refetchServices(),
+      qc.invalidateQueries({ queryKey: ["slots"] }),
+      qc.invalidateQueries({ queryKey: ["operator-reschedule-slots"] }),
+      router.invalidate(),
+    ]);
+    return catalog;
+  }
+
   const save = useMutation({
     mutationFn: (row: Row) => upsert({ data: row }),
-    onSuccess: (_result, row) => {
-      toast.success(row.id ? "Service updated" : "Service created");
-      void qc.invalidateQueries({ queryKey: ["my-services"] });
+    onSuccess: async (result, row) => {
+      const catalog = await refreshServiceViews();
+      const stored = catalog.data?.find(service => service.id === result.id);
+      if (catalog.isError || !stored || stored.name !== result.name ||
+          stored.is_active !== result.is_active || stored.duration_minutes !== result.duration_minutes ||
+          stored.price_cents !== result.price_cents) {
+        toast.error("Could not verify the saved service. Reload the catalogue before trying again.");
+      } else {
+        toast.success(row.id ? "Service updated" : "Service created");
+      }
       if (!row.id) {
         setDraft(emptyRow);
         setIsCreating(false);
       }
     },
-    onError: () => toast.error("We couldn’t save that service. Please try again."),
+    onError: (error) => {
+      const quota = error instanceof Error && /Plan limit reached for services/.test(error.message);
+      toast.error(quota ? "Your plan’s service limit has been reached." : "We couldn’t save that service. Please try again.");
+    },
   });
   const remove = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
-    onSuccess: () => {
-      toast.success("Service deleted");
-      void qc.invalidateQueries({ queryKey: ["my-services"] });
+    onSuccess: async (_, id) => {
+      const catalog = await refreshServiceViews();
+      if (catalog.isError || catalog.data?.some(service => service.id === id)) {
+        toast.error("Could not verify deletion. Reload the catalogue before trying again.");
+      } else {
+        toast.success("Service deleted");
+      }
     },
     onError: () => toast.error("We couldn’t delete that service. Please try again."),
   });
@@ -496,6 +522,7 @@ function ServiceForm({
           </ul>
         </div>
       )}
+      <h3 className="font-semibold sm:col-span-2">Service identity</h3>
       <label className="sm:col-span-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Name</span>
         <input
@@ -514,6 +541,7 @@ function ServiceForm({
           onChange={(e) => onChange({ ...value, description: e.target.value })}
         />
       </label>
+      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">Price and duration</h3>
       <label>
         <span className="text-xs uppercase tracking-widest text-muted-foreground">
           Duration (min)
@@ -541,6 +569,7 @@ function ServiceForm({
           onChange={(e) => onChange({ ...value, price_cents: Number(e.target.value) })}
         />
       </label>
+      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">Visibility and order</h3>
       <label>
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Sort</span>
         <input

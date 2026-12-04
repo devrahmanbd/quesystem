@@ -188,3 +188,40 @@ describe("company-day grouping (follow-up-3)", () => {
     expect(todayCells[0].key).toBe("2026-11-21");
   });
 });
+
+describe("workspace calendar range wiring", () => {
+  it("groups every returned row by company day even past the old 100-row cap", () => {
+    const rows = Array.from({ length: 500 }, (_, id) => ({
+      id: String(id),
+      status: "confirmed",
+      scheduled_at: "2026-11-30T20:15:00Z",
+    }));
+
+    const days = groupBookingsByDayInTimezone(rows, "Asia/Dhaka");
+    expect(days.get("2026-12-01")).toHaveLength(500);
+    expect(days.has("2026-11-30")).toBe(false);
+  });
+
+  it("requests the visible dates and uses the range metadata for partial days", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync("src/components/workspace-calendar.tsx", "utf8");
+    expect(source).toContain("useServerFn(listBookingsInRange)");
+    expect(source).not.toContain("listMyBookings");
+    expect(source).toContain("week.map((cell) => cell.key)");
+    expect(source).toContain('"my-bookings", "calendar-range", companyTimezone, from, to');
+    expect(source).toContain("list({ data: { from, to } })");
+    expect(source).toContain("data.truncatedDays");
+    expect(source).toContain("Showing {data.returned} of {data.total} bookings");
+    expect(source).toContain("dayRows.length === 0 && !isIncomplete(key)");
+  });
+});
+
+it("puts a shared booking in each distinct assigned staff lane", () => {
+  const shared = {
+    id: "shared", scheduled_at: "2026-11-28T10:00:00Z", status: "confirmed",
+    assigned_staff: [{ id: "staff-a", display_name: "Sam" }, { id: "staff-b", display_name: "Sam" }],
+  };
+  const lanes = staffLanes([shared]);
+  expect(lanes.map(lane => lane.staffKey)).toEqual(["staff-a", "staff-b"]);
+  expect(lanes.map(lane => lane.rows)).toEqual([[shared], [shared]]);
+});

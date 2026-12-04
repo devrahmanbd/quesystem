@@ -1,7 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { classifyBookingCancellationFailure } from "./booking-cancellation";
+import {
+  isBookingAssignedToStaff,
+  staffAssignmentOrFilter,
+} from "./booking-assignment";
 import { assertNoAvailabilityOverlap } from "./staff-availability.functions";
 import { assertTimeRange } from "./time-window";
 
@@ -50,7 +55,7 @@ export {
 
 // Get the staff_members row tied to the signed-in user (any company they're staff at)
 export const getMyStaffProfile = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("staff_members")
@@ -62,7 +67,7 @@ export const getMyStaffProfile = createServerFn({ method: "GET" })
   });
 
 export const updateMyStaffProfile = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -95,7 +100,7 @@ export const STAFF_ASSIGNED_BOOKING_SELECT =
   "id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version, service:services(name, duration_minutes)";
 
 export const listMyAssignedBookings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: staff } = await context.supabase
       .from("staff_members")
@@ -106,7 +111,10 @@ export const listMyAssignedBookings = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("bookings")
       .select(STAFF_ASSIGNED_BOOKING_SELECT)
-      .eq("staff_id", staff.id)
+      // Complete assignment model: primary staff_id OR secondary
+      // membership in assigned_staff_ids (D7 / WS33 parity). A
+      // primary-only filter silently dropped secondary assignments.
+      .or(staffAssignmentOrFilter(staff.id))
       .order("scheduled_at", { ascending: false })
       .limit(500);
     if (error) throw error;
@@ -122,7 +130,7 @@ export const STAFF_PORTAL_DEFAULT_CANCEL_REASON =
   "Cancelled by assigned staff from the staff portal.";
 
 export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -144,13 +152,16 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
     // D7 assignment check: this user-client read returns a row only for
     // the caller's own assigned appointments (surviving "bookings staff
     // read" policy). Anything else fails closed before any RPC is called.
+    // The assignment test itself uses the complete model — primary
+    // staff_id OR secondary membership in assigned_staff_ids — matching
+    // the policy and the WS33 mask parity rule.
     const { data: owned } = await context.supabase
       .from("bookings")
-      .select("id")
+      .select("id, staff_id, assigned_staff_ids")
       .eq("id", data.id)
-      .eq("staff_id", staff.id)
       .maybeSingle();
-    if (!owned) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+    if (!isBookingAssignedToStaff(owned, staff.id))
+      throw new Error("BOOKING_TRANSITION_FORBIDDEN");
     const operationId = data.operationId ?? crypto.randomUUID();
     if (data.status === "cancelled") {
       const { data: updated, error } = await (context.supabase as any).rpc(
@@ -195,7 +206,7 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
 
 // Availability
 export const listMyAvailability = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: staff } = await context.supabase
       .from("staff_members")
@@ -221,7 +232,7 @@ const availInput = z.object({
 });
 
 export const upsertMyAvailability = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => availInput.parse(data))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase
@@ -274,7 +285,7 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
   });
 
 export const deleteMyAvailability = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase

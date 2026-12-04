@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
   const { data, error } = await ctx.supabase.rpc("has_role", {
@@ -44,7 +45,7 @@ const SSO_KEYS = [
 ];
 
 export const getSsoConfig = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -66,7 +67,7 @@ export const getSsoConfig = createServerFn({ method: "GET" })
   });
 
 export const setSsoConfig = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: { key: string; value: string }) => input)
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
@@ -90,7 +91,7 @@ export const setSsoConfig = createServerFn({ method: "POST" })
   });
 
 export const generateScimToken = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     const bytes = new Uint8Array(32);

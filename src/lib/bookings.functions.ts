@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import type { Json } from "@/integrations/supabase/types";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
 import { resolveCallerCompanyId } from "./company-access";
@@ -189,7 +190,7 @@ export async function resolveBookingNameScope(
 }
 
 export const listMyBookings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z.object({ limit: z.number().int().min(1).max(100).default(100) }).parse(data ?? {}),
   )
@@ -376,7 +377,7 @@ const bookingRangeInput = z.object({
 });
 
 export const listBookingsInRange = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => bookingRangeInput.parse(data))
   .handler(async ({ data: input, context }): Promise<BookingRangeResult> => {
     assertBookingRange(input.from, input.to);
@@ -467,7 +468,7 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
  * company resolution listMyBookings uses.
  */
 export const getMyCompanyTimezone = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -496,7 +497,7 @@ const transitionInput = z.object({
  * customer/provider side effects.
  */
 export const transitionBookingForOperator = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => transitionInput.parse(data))
   .handler(async ({ data, context }) => {
     await myCompanyId(context.supabase, context.userId);
@@ -545,7 +546,7 @@ const rescheduleInput = z.object({
  * and writes the immutable audit event. No UI path is added here.
  */
 export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => rescheduleInput.parse(data))
   .handler(async ({ data, context }) => {
     await myCompanyId(context.supabase, context.userId);
@@ -701,7 +702,7 @@ export async function resolveRescheduleOfferedSlots(
  * evaluator failed — fail closed, never a guessed slot).
  */
 export const getRescheduleOfferedSlots = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => rescheduleOfferedSlotsInputSchema.parse(data))
   .handler(async ({ data, context }) => {
     return resolveRescheduleOfferedSlots(context.supabase, context.userId, data);

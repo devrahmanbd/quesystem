@@ -7,7 +7,13 @@ import { lovable } from "@/integrations/lovable";
 import { bindCustomerAccount } from "@/lib/customer.functions";
 
 export const Route = createFileRoute("/u/$slug/login")({
-  ssr: false,
+  // SSR like every sibling tenant route (account, book, token). This
+  // route was the tenant tree's only ssr:false exception: nested under
+  // the SSR tenant layout, the server flushed the outlet boundary as
+  // complete-but-empty and the client filled it with the form during
+  // hydration - React #418 on every direct entry (muse-frontend,
+  // 2026-12-02). The component is SSR-safe: every browser API use is
+  // inside an effect or an event handler.
   head: ({ params }) => ({
     meta: [{ title: `Sign in — ${params.slug}` }, { name: "robots", content: "noindex, nofollow, noarchive" }],
   }),

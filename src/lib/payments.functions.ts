@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyAccess, requireCompanyOwner } from "./company-access";
 import { computeWalletBalance } from "./wallet-balance.server";
 import { getRequestHost } from "@tanstack/react-start/server";
@@ -51,7 +52,7 @@ export const validateCoupon = createServerFn({ method: "POST" })
  * customer caller); do not just delete the throw.
  */
 export const createBookingCheckout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -170,7 +171,7 @@ export const createBookingCheckout = createServerFn({ method: "POST" })
  * while serving a booking; coupon *management* stays owner-only.
  */
 export const redeemCoupon = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -202,7 +203,7 @@ export const redeemCoupon = createServerFn({ method: "POST" })
 /* ---------------- Dashboard: coupons CRUD ---------------- */
 
 export const listCoupons = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ companyId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     // H-6: coupon management is owner-only (was: any company member).
@@ -217,7 +218,7 @@ export const listCoupons = createServerFn({ method: "POST" })
   });
 
 export const upsertCoupon = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -268,7 +269,7 @@ export const upsertCoupon = createServerFn({ method: "POST" })
   });
 
 export const deleteCoupon = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     // H-6: owner-only. The id carries no company, so resolve the owning
@@ -289,7 +290,7 @@ export const deleteCoupon = createServerFn({ method: "POST" })
 /* ---------------- Dashboard: wallet ledger ---------------- */
 
 export const listWalletLedger = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ companyId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     // H-6 + home reporting (2026-11-25): the wallet ledger is

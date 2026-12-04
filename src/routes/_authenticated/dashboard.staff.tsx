@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -162,6 +162,10 @@ function Staff() {
           <div><dt>Account linked</dt><dd>{rows.filter(member => member.user_id).length}</dd></div>
           <div><dt>Unlinked</dt><dd>{rows.filter(member => !member.user_id).length}</dd></div>
         </>} />
+      {company && <div className="space-y-1">
+        <Link className="workspace-panel__link" to="/dashboard/staff-overrides">Manage staff availability</Link>
+        <p className="text-sm text-muted-foreground">Set weekly hours for new team members before they can take bookings.</p>
+      </div>}
       <section className="workspace-staff-controls" aria-label="Find staff">
         <label className="workspace-booking-search">
           <Search size={17} strokeWidth={1.9} aria-hidden="true" />
@@ -325,12 +329,24 @@ function EditableRow({
       .toUpperCase() || "?";
   const linkMut = useMutation({
     mutationFn: (nextEmail: string | null) => link({ data: { id: row.id!, email: nextEmail } }),
-    onSuccess: (_result, nextEmail) => {
+    onSuccess: async (result, nextEmail) => {
+      await qc.invalidateQueries({ queryKey: ["my-staff"] });
+      const stored = qc.getQueryData<Row[]>(["my-staff"])?.find(profile => profile.id === row.id);
+      if (qc.getQueryState(["my-staff"])?.status !== "success" || !stored ||
+          stored.user_id !== result.user_id || Boolean(stored.user_id) !== Boolean(nextEmail)) {
+        toast.error("Could not verify the account link. Reload Team before trying again.");
+        return;
+      }
       toast.success(nextEmail ? "Portal access linked" : "Portal access unlinked");
-      void qc.invalidateQueries({ queryKey: ["my-staff"] });
       setEmail("");
     },
-    onError: () => toast.error("We couldn’t update portal access. Please try again."),
+    onError: (error) => {
+      void qc.invalidateQueries({ queryKey: ["my-staff"] });
+      const message = error instanceof Error ? error.message : "";
+      toast.error(message.includes("already linked to another staff member")
+        ? "This account is already linked to another team member."
+        : "Could not verify the account access change. Reload Team before trying again.");
+    },
   });
 
   return (

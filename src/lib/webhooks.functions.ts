@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyAccess, ForbiddenError } from "./company-access";
 
 /** Loads a webhook's owning company and verifies the caller belongs to it. */
@@ -26,7 +27,7 @@ async function assertWebhookInCompany(supabase: any, webhookId: string, companyI
 const KINDS = ["generic", "zapier", "make", "n8n", "hubspot", "salesforce", "slack"] as const;
 
 export const listWebhooks = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => d)
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
@@ -40,7 +41,7 @@ export const listWebhooks = createServerFn({ method: "POST" })
   });
 
 export const upsertWebhook = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(
     (d: {
       id?: string;
@@ -85,7 +86,7 @@ export const upsertWebhook = createServerFn({ method: "POST" })
   });
 
 export const deleteWebhook = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await assertWebhookAccess(context.supabase, context.userId, data.id);
@@ -95,7 +96,7 @@ export const deleteWebhook = createServerFn({ method: "POST" })
   });
 
 export const testWebhook = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     await assertWebhookAccess(context.supabase, context.userId, data.id);
@@ -122,7 +123,7 @@ export const testWebhook = createServerFn({ method: "POST" })
   });
 
 export const listDeliveries = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { webhookId: string }) => d)
   .handler(async ({ data, context }) => {
     await assertWebhookAccess(context.supabase, context.userId, data.webhookId);

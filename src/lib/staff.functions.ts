@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "./company-access";
 
 async function myCompanyId(supabase: any, userId: string): Promise<string> {
@@ -15,7 +16,7 @@ async function myCompanyId(supabase: any, userId: string): Promise<string> {
 }
 
 export const listMyStaff = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -34,7 +35,7 @@ export const listMyStaff = createServerFn({ method: "GET" })
  * (auth UUIDs) or other sensitive columns.
  */
 export const listStaffForStaff = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await resolveCallerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -56,7 +57,7 @@ const staffInput = z.object({
 });
 
 export const upsertMyStaff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => staffInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
@@ -97,7 +98,7 @@ export const upsertMyStaff = createServerFn({ method: "POST" })
   });
 
 export const deleteMyStaff = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
@@ -159,7 +160,7 @@ export const deleteMyStaff = createServerFn({ method: "POST" })
   });
 
 export const linkStaffByEmail = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z.object({ id: z.string().uuid(), email: z.string().email().nullable() }).parse(data),
   )
