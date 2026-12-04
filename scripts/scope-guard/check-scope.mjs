@@ -132,6 +132,23 @@ export function evaluatePaths(config, declaration, entries, options = {}) {
 
   for (const entry of entries) {
     const p = entry.path;
+    // The owner authorized removing the tracked root environment file.
+    // Check both sides of a rename before handling declaration metadata.
+    if (entry.status === "D" && p === ".env" && entry.sourcePath === undefined) {
+      inScope.push(p);
+      continue;
+    }
+    if (entry.sourcePath && entry.status === "R") {
+      const forbiddenSource = firstMatch(alwaysForbidden, entry.sourcePath);
+      if (forbiddenSource >= 0) {
+        violations.push({
+          path: entry.sourcePath,
+          rule: `alwaysForbidden[${forbiddenSource}]`,
+          detail: "renaming a forbidden source path is forbidden",
+        });
+        continue;
+      }
+    }
     if (p === declarationPath) {
       inScope.push(p);
       continue;
@@ -330,17 +347,20 @@ function git(args, cwd) {
 
 function collectEntries(root, base) {
   const entries = [];
-  const diff = git(["diff", "--name-status", `${base}...HEAD`], root);
-  for (const line of diff.split("\n")) {
-    if (!line.trim()) continue;
-    const parts = line.split("\t");
-    const status = parts[0].charAt(0);
-    const p = status === "R" || status === "C" ? parts[2] : parts[1];
-    if (p) entries.push({ status, path: p });
+  const fields = git(["diff", "--name-status", "-z", "--find-renames", `${base}...HEAD`], root)
+    .split("\0");
+  for (let index = 0; index < fields.length - 1;) {
+    const status = fields[index++].charAt(0);
+    const firstPath = fields[index++];
+    if (status === "R" || status === "C") {
+      entries.push({ status, path: fields[index++], sourcePath: firstPath });
+    } else {
+      entries.push({ status, path: firstPath });
+    }
   }
-  const untracked = git(["ls-files", "--others", "--exclude-standard"], root);
-  for (const line of untracked.split("\n")) {
-    if (line.trim()) entries.push({ status: "A", path: line.trim() });
+  const untracked = git(["ls-files", "-z", "--others", "--exclude-standard"], root);
+  for (const path of untracked.split("\0")) {
+    if (path) entries.push({ status: "A", path });
   }
   return entries;
 }

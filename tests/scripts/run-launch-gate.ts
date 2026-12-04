@@ -39,8 +39,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
 
-import { evaluateVerdict } from "./launch-gate-evaluator.ts";
-import type { LaunchGateResult } from "./launch-gate-evaluator.ts";
+import { evaluateVerdict, isGateApplicable } from "./launch-gate-evaluator.ts";
+import type { LaunchGateResult, ReleaseProfile } from "./launch-gate-evaluator.ts";
 
 type LaunchGateCategory = "hardening" | "e2e" | "visual" | "dr" | "compliance" | "infrastructure";
 
@@ -232,7 +232,13 @@ function runVitest(
       timeout: timeoutMs,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    return { passed: true, durationMs: Date.now() - start, tail: "" };
+    const { stats } = JSON.parse(stdout);
+    const passed = stats.expected > 0 && stats.skipped === 0 && stats.unexpected === 0 && stats.flaky === 0;
+    return {
+      passed,
+      durationMs: Date.now() - start,
+      tail: passed ? "" : `Playwright ran ${stats.expected} expected, ${stats.unexpected} unexpected and ${stats.skipped} skipped tests.`,
+    };
   } catch (err) {
     return { passed: false, durationMs: Date.now() - start, tail: captureTail(err) };
   }
@@ -291,7 +297,7 @@ function runPlaywright(
 ): { passed: boolean; durationMs: number; tail: string } {
   const start = Date.now();
   try {
-    execSync(`npx playwright test ${args.join(" ")}`, {
+    const stdout = execSync(`npx playwright test ${args.join(" ")} --reporter=json`, {
       cwd: root,
       encoding: "utf8",
       timeout: timeoutMs,
@@ -1051,7 +1057,7 @@ function checkFormalSpec(root: string): LaunchGateResult {
   const start = Date.now();
   const checkPath = path.join(root, "specs", "booking-admission", "check.sh");
   if (!fs.existsSync(checkPath)) {
-    return makeResult("formal-spec", "skipped", "Formal spec check script not found", 0);
+    return makeResult("formal-spec", "blocked", "Formal spec check script not found", 0);
   }
   try {
     execSync(`bash ${checkPath}`, {
@@ -1071,7 +1077,7 @@ function checkFormalSpec(root: string): LaunchGateResult {
     if (e.status === 2) {
       return makeResult(
         "formal-spec",
-        "skipped",
+        "blocked",
         "Formal-spec toolchain (Java + TLA+) not available",
         Date.now() - start,
       );
@@ -1138,6 +1144,11 @@ function main(): void {
     process.exit(1);
   }
 
+  const profile: ReleaseProfile = (() => {
+    const selected = process.env.QUE_RELEASE_PROFILE ?? "phase03";
+    if (selected === "phase01-core" || selected === "phase03") return selected;
+    throw new Error("Unknown QUE_RELEASE_PROFILE.");
+  })();
   const results: LaunchGateResult[] = [];
 
   // ── Section 1: hardening suites (per-gate execution) ───────────────────
@@ -1186,7 +1197,7 @@ function main(): void {
   results.push(
     makeResult(
       "e2e-webhook-ssrf",
-      "blocked",
+      isGateApplicable("e2e-webhook-ssrf", profile) ? "blocked" : "not_applicable",
       "Webhook delivery is not implemented: deliverWebhook is an inert containment stub that makes no network requests and never calls the outbound-URL validator; the validator is unit-verified for the webhook purpose (tests/unit/webhook-ssrf.test.ts) but no end-to-end delivery evidence can exist until delivery is built",
       0,
     ),
@@ -1230,12 +1241,12 @@ function main(): void {
   // ── Evaluation ─────────────────────────────────────────────────────────
   // No deduplication, no silent repair: the evaluator rejects missing,
   // duplicate, unknown, and contradictory results as integrity errors.
-  const verdict = evaluateVerdict(CONTRACT_VERSION, LAUNCH_GATES, results, commit);
+  const verdict = evaluateVerdict(CONTRACT_VERSION, LAUNCH_GATES, results, commit, { profile });
   fs.writeFileSync(artifactPath, JSON.stringify(verdict, null, 2));
 
   log(
     "verdict",
-    `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked, ${verdict.integrityErrors.length} integrity errors (pass rate: ${verdict.passRate.toFixed(3)})`,
+    `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked, ${verdict.notApplicable} not applicable, ${verdict.integrityErrors.length} integrity errors (pass rate: ${verdict.passRate.toFixed(3)})`,
   );
 
   if (verdict.overall === "fail") {
@@ -1243,7 +1254,7 @@ function main(): void {
       `🚫 LAUNCH GATE: FAIL — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked.`,
     );
     for (const r of verdict.results) {
-      if (r.status !== "passed") {
+      if (r.status !== "passed" && r.status !== "not_applicable") {
         const gate = LAUNCH_GATES.find((g) => g.id === r.id);
         console.error(
           `   [${r.status}] ${r.id} (${gate?.category ?? "?"}, ${gate?.required ? "required" : "optional"}): ${r.reason}`,

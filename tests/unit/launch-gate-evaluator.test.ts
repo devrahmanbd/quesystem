@@ -497,3 +497,38 @@ describe("evaluateVerdict — properties", () => {
     );
   });
 });
+
+describe("release profile applicability", () => {
+  const contract = [
+    { id: "e2e-webhook-ssrf", required: true },
+    { id: "formal-spec", required: true },
+  ];
+
+  it("records the Core webhook exclusion separately from executed passes", () => {
+    const verdict = evaluateVerdict(VERSION, contract, [
+      result("e2e-webhook-ssrf", "not_applicable"),
+      result("formal-spec", "passed"),
+    ], COMMIT, { profile: "phase01-core" });
+    expect(verdict).toMatchObject({ overall: "pass", passed: 1, notApplicable: 1 });
+  });
+
+  it("keeps the webhook gate required in Phase 03", () => {
+    const verdict = evaluateVerdict(VERSION, contract, [
+      result("e2e-webhook-ssrf", "blocked"),
+      result("formal-spec", "passed"),
+    ], COMMIT, { profile: "phase03" });
+    expect(verdict.requiredBlocked).toEqual(["e2e-webhook-ssrf"]);
+    expect(verdict.overall).toBe("fail");
+  });
+
+  it("rejects claiming non-applicability for a required or Phase 03 gate", () => {
+    const results = [
+      result("e2e-webhook-ssrf", "not_applicable"),
+      result("formal-spec", "not_applicable"),
+    ];
+    expect(evaluateVerdict(VERSION, contract, results, COMMIT, { profile: "phase01-core" }).overall)
+      .toBe("fail");
+    expect(evaluateVerdict(VERSION, contract, results, COMMIT, { profile: "phase03" }).overall)
+      .toBe("fail");
+  });
+});
