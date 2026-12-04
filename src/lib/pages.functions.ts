@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { BlocksSchema, SeoSchema, blockRegistry } from "@/cms/blocks/registry";
 
 // -----------------------------------------------------------------------------
@@ -17,7 +18,7 @@ const slugSchema = z
   .refine((s) => !["api", "auth", "book"].includes(s), "Reserved slug.");
 
 export const listMyPages = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: ok, error: rErr } = await context.supabase.rpc("is_company_member", {
@@ -36,7 +37,7 @@ export const listMyPages = createServerFn({ method: "GET" })
   });
 
 export const getPageDraft = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
@@ -65,7 +66,7 @@ export const getPageDraft = createServerFn({ method: "GET" })
   });
 
 export const createPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -118,7 +119,7 @@ export const createPage = createServerFn({ method: "POST" })
   });
 
 export const saveDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -178,7 +179,7 @@ export const saveDraft = createServerFn({ method: "POST" })
   });
 
 export const publishPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z.object({ pageId: z.string().uuid(), versionId: z.string().uuid() }).parse(input),
   )
@@ -218,7 +219,7 @@ export const publishPage = createServerFn({ method: "POST" })
   });
 
 export const unpublishPage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
@@ -241,7 +242,7 @@ export const unpublishPage = createServerFn({ method: "POST" })
   });
 
 export const deletePage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: page, error } = await context.supabase
@@ -284,7 +285,7 @@ async function loadAuthorizedPage(
 }
 
 export const schedulePage = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -321,7 +322,7 @@ export const schedulePage = createServerFn({ method: "POST" })
   });
 
 export const cancelSchedule = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const page = await loadAuthorizedPage(context, data.pageId);
@@ -340,7 +341,7 @@ export const cancelSchedule = createServerFn({ method: "POST" })
   });
 
 export const listVersions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ pageId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await loadAuthorizedPage(context, data.pageId);
@@ -355,7 +356,7 @@ export const listVersions = createServerFn({ method: "GET" })
   });
 
 export const revertToVersion = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z.object({ pageId: z.string().uuid(), versionId: z.string().uuid() }).parse(input),
   )

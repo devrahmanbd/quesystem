@@ -18,6 +18,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 export const COMMUNICATION_CHANNELS_CONTRACT_VERSION = "1.0.0";
 
@@ -100,7 +101,7 @@ function present(value: unknown): boolean {
 }
 
 export const getCommunicationChannelStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => CompanyInputSchema.parse(input))
   .handler(async ({ data, context }): Promise<CommunicationChannelStatus> => {
     await assertCommunicationsManager(context, data.companyId);

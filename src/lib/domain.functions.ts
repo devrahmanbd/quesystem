@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyAccess } from "./company-access";
 import { promises as dns } from "node:dns";
 import crypto from "node:crypto";
@@ -38,7 +39,7 @@ async function logAudit(
 }
 
 export const requestCustomDomain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => HostInput.parse(input))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
@@ -93,7 +94,7 @@ async function probeDomain(domain: string, token: string) {
 }
 
 export const verifyCustomDomain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
@@ -124,7 +125,7 @@ export const verifyCustomDomain = createServerFn({ method: "POST" })
   });
 
 export const getCustomDomainStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
@@ -140,7 +141,7 @@ export const getCustomDomainStatus = createServerFn({ method: "GET" })
   });
 
 export const listDomainAuditLog = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({ companyId: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() })

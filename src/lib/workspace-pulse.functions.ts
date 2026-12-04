@@ -34,6 +34,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   WorkspaceError,
   classifySupabaseError,
@@ -230,7 +231,7 @@ export interface OwnerWorkspacePulse {
  * described at the top of this file.
  */
 export const getOwnerWorkspacePulse = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const startedAt = Date.now();
     const meta: PulseCallMeta = {
@@ -411,7 +412,7 @@ export interface StaffWorkspacePulse {
  * open all day on the shop floor).
  */
 export const getStaffWorkspacePulse = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const startedAt = Date.now();
     const meta: PulseCallMeta = {
@@ -569,7 +570,7 @@ export interface WorkspaceWorkline {
  * count with `next: null` rather than dropping the whole strip.
  */
 export const getWorkspaceWorkline = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const startedAt = Date.now();
     const meta: PulseCallMeta = { bucket: "workspace.workline", endpoint: "getWorkspaceWorkline" };

@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { logSecurityEvent, SECURITY_EVENTS } from "./security-events.server";
 
 export async function requireLiveAccountSession(supabase: SupabaseClient): Promise<void> {
-  const { data, error } = await supabase.rpc("account_auth_session_is_live");
+  const { data, error } = await supabase.rpc("current_session_active");
   if (error || data !== true) throw new Error("Sign in again to manage account security.");
 }
 

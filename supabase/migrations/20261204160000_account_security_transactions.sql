@@ -1,3 +1,31 @@
+-- Keep the already-applied PR #35 migration intact. The platform guard and
+-- the account credential and invitation paths share this session predicate.
+CREATE OR REPLACE FUNCTION public.current_session_active()
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM auth.sessions s JOIN auth.users u ON u.id = s.user_id
+    WHERE s.user_id = auth.uid() AND s.id::text = auth.jwt()->>'session_id'
+      AND (s.not_after IS NULL OR s.not_after > statement_timestamp())
+      AND (u.banned_until IS NULL OR u.banned_until <= statement_timestamp())
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.enforce_active_session()
+RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE
+  claims jsonb := coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb);
+BEGIN
+  IF (claims->>'role' = 'authenticated' OR claims ? 'session_id')
+    AND NOT public.current_session_active() THEN
+    RAISE EXCEPTION 'session is no longer active' USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+
 -- Account credentials remain accessible only to the trusted server.
 REVOKE ALL ON public.mfa_secrets, public.recovery_codes FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.mfa_secrets, public.recovery_codes TO service_role;
@@ -89,7 +117,7 @@ DECLARE
   invite public.invite_tokens;
   verified_email text;
 BEGIN
-  IF actor IS NULL OR _hash IS NULL OR NOT public.account_auth_session_is_live() THEN RETURN false; END IF;
+  IF actor IS NULL OR _hash IS NULL OR NOT public.current_session_active() THEN RETURN false; END IF;
   SELECT email INTO verified_email FROM auth.users
     WHERE id = actor AND email_confirmed_at IS NOT NULL FOR SHARE;
   IF verified_email IS NULL THEN RETURN false; END IF;
@@ -123,15 +151,6 @@ $$;
 REVOKE ALL ON FUNCTION public.accept_account_invitation(text) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.accept_account_invitation(text) TO authenticated;
 
-CREATE FUNCTION public.account_auth_session_is_live()
-RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM auth.sessions s
-    WHERE s.user_id = auth.uid() AND s.id::text = auth.jwt()->>'session_id'
-      AND (s.not_after IS NULL OR s.not_after > statement_timestamp())
-  );
-$$;
-
 CREATE FUNCTION public.list_my_account_auth_sessions()
 RETURNS TABLE (id uuid, user_id uuid, company_id uuid, ip text, user_agent text,
   created_at timestamptz, last_active_at timestamptz, is_current boolean)
@@ -139,7 +158,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
   SELECT s.id, s.user_id, NULL::uuid, s.ip::text, s.user_agent, s.created_at,
     s.updated_at, (s.id::text = auth.jwt()->>'session_id') AS is_current
   FROM auth.sessions s
-  WHERE public.account_auth_session_is_live() AND s.user_id = auth.uid()
+  WHERE public.current_session_active() AND s.user_id = auth.uid()
     AND (s.not_after IS NULL OR s.not_after > statement_timestamp())
   ORDER BY is_current DESC, s.created_at DESC;
 $$;
@@ -167,9 +186,9 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.account_auth_session_is_live(), public.list_my_account_auth_sessions()
+REVOKE ALL ON FUNCTION public.list_my_account_auth_sessions()
   FROM PUBLIC, anon, service_role;
-GRANT EXECUTE ON FUNCTION public.account_auth_session_is_live(), public.list_my_account_auth_sessions()
+GRANT EXECUTE ON FUNCTION public.list_my_account_auth_sessions()
   TO authenticated;
 REVOKE ALL ON FUNCTION public.revoke_account_auth_sessions(uuid, uuid, uuid)
   FROM PUBLIC, anon, authenticated;

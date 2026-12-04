@@ -51,7 +51,7 @@ SET LOCAL request.jwt.claim.sub = 'a3100000-0000-4000-8000-000000000002';
 SET LOCAL request.jwt.claims = '{"session_id":"a3300000-0000-4000-8000-000000000002"}';
 DO $$
 BEGIN
-  IF public.account_auth_session_is_live()
+  IF public.current_session_active()
      OR EXISTS (SELECT 1 FROM public.list_my_account_auth_sessions()) THEN
     RAISE EXCEPTION 'Revoked session retained account-security access';
   END IF;

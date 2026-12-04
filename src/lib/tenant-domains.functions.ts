@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import {
@@ -32,7 +33,7 @@ function randomToken(): string {
 
 /** Add (or return the existing) tenant domain in `pending` state. */
 export const addTenantDomain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((raw) => addInput.parse(raw))
   .handler(async ({ data, context }) => {
     // Phase 20: Rate-limit domain requests (AUTHENTICATED tier, 5 per hour per IP)
@@ -78,7 +79,7 @@ export const addTenantDomain = createServerFn({ method: "POST" })
 const listInput = z.object({ companyId: z.string().uuid() });
 
 export const listTenantDomains = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((raw) => listInput.parse(raw))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
@@ -93,7 +94,7 @@ export const listTenantDomains = createServerFn({ method: "POST" })
 const removeInput = z.object({ id: z.string().uuid() });
 
 export const removeTenantDomain = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((raw) => removeInput.parse(raw))
   .handler(async ({ data, context }) => {
     const { data: existing } = await context.supabase
@@ -129,7 +130,7 @@ const quotaInput = z.object({ companyId: z.string().uuid() });
 
 /** Plan allowance for the domains UI (used / included / add-on price). */
 export const getTenantDomainQuota = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((raw) => quotaInput.parse(raw))
   .handler(async ({ data, context }) => {
     const { getDomainQuota } = await import("@/lib/tenant-domain-billing.server");
@@ -145,7 +146,7 @@ const verifyInput = z.object({ id: z.string().uuid() });
  * lookup + Redis allow-list sync (`tls:allowed_domains`).
  */
 export const requestTenantDomainVerification = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((raw) => verifyInput.parse(raw))
   .handler(async ({ data, context }) => {
     // Authorize: caller must own/belong to the company that owns this row.

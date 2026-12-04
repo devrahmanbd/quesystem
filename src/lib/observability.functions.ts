@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 async function assertAdmin(context: { supabase: any; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
@@ -11,7 +12,7 @@ async function assertAdmin(context: { supabase: any; userId: string }) {
 }
 
 export const getObservability = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -39,7 +40,7 @@ const settingsSchema = z.object({
 });
 
 export const saveObservability = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => settingsSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
@@ -52,7 +53,7 @@ export const saveObservability = createServerFn({ method: "POST" })
   });
 
 export const listPlatformErrors = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -65,7 +66,7 @@ export const listPlatformErrors = createServerFn({ method: "GET" })
   });
 
 export const getErrorMetrics = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

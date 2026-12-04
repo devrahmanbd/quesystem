@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { assertTimeRange, TIME_RE } from "./time-window";
 
 export async function companyForStaff(supabase: any, userId: string, staffId: string) {
@@ -39,7 +40,7 @@ export function validateOverrideTimes(input: {
 }
 
 export const listStaffOverrides = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await companyForStaff(context.supabase, context.userId, data.staffId);
@@ -53,7 +54,7 @@ export const listStaffOverrides = createServerFn({ method: "GET" })
   });
 
 export const upsertStaffOverride = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -120,7 +121,7 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
   });
 
 export const deleteStaffOverride = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     // Audit F2: the override's staff member resolves the owner check —

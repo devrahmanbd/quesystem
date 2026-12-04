@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 async function myCompany(supabase: any, userId: string) {
   const { data } = await supabase
@@ -20,7 +21,7 @@ async function myCompany(supabase: any, userId: string) {
 }
 
 export const listSubscribers = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await myCompany(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -34,7 +35,7 @@ export const listSubscribers = createServerFn({ method: "GET" })
   });
 
 export const updateSubscriber = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z
       .object({
@@ -60,7 +61,7 @@ export const updateSubscriber = createServerFn({ method: "POST" })
   });
 
 export const deleteSubscriber = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase

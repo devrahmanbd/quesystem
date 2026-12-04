@@ -1,0 +1,9 @@
+STAGING PASS anon-passthrough — anon GET services → 200
+STAGING PASS service-role-passthrough — service_role GET services → 200
+STAGING PASS probe-user-created — admin create → 200
+STAGING PASS probe-signin — signin → 200
+STAGING PASS live-session-rest — live token GET services → 200
+STAGING PASS live-session-rpc — current_session_active → 200 True
+STAGING PASS revoked-replay-rejected — after logout=204, replay GET services → 403 body={"code": "42501", "details": "The session bound to this token has been revoked or the account is banned.", "hi
+STAGING PASS banned-replay-rejected — ban=200, live-session replay → 403
+cleanup: probe user deleted → 200
