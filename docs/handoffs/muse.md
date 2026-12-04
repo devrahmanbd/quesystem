@@ -3874,3 +3874,18 @@ The owner reversed the removal of the Codex directories minutes later: **/opt/qu
 ## OWNER DIRECTIVE 2026-12-05 (final form) — STAGING REMOVED; PRODUCTION + CODEX DIRECTORIES ONLY
 
 Per the owner final clarification: **kept** = /opt/quesystem2 (production) + the three Codex directories (que-codex-core, que-home-handoff, que-home-run-preview). **Removed:** the staging deployment — que-staging.service stopped + disabled, the que-staging-supabase stack composed down, /opt/quesystem2-staging and /root/supabase-docker-que-staging deleted, staging Docker volumes removed. The staging stack directory was archived first: /var/lib/que/backups/staging-stack-supabase-docker-que-staging-20261205.tar.gz (sha256-verified, DB data confirmed inside) — the staging environment is rebuildable from the migration chain or restorable from that archive. QUE Supabase is now production-only (quebase-supabase). Production verified active + healthy after the teardown; Codex directories untouched. Leftovers deliberately not touched: /etc/que-staging.env (dead credentials file for the owner to delete at will) and the staging subdomain edge routing (now has no backend).
+
+## FOR CODEX — check and clean up your three directories (owner directive, 2026-12-05)
+
+**Recipient:** Codex. **Action:** check your three remaining directories and clean them up. **Reason:** the owner has set the production directory (/opt/quesystem2) as the only working directory; your directories were kept solely so you can do this checkup. Staging is fully removed (see the teardown record above).
+
+**State as verified by Muse (live, 2026-12-05):**
+- /opt/que-codex-core — codex/core-booking-ui @ 2e7899aa, clean. This commit is NOT in main or the consolidation branch; it survives on GitHub only via the archive tag que-archive-2026-12-04--integration--que-home-reporting.
+- /opt/que-home-handoff — integration/home-handoff-work @ 6bb62cb5, commit contained in main + consolidation. PLUS your uncommitted edit: src/components/workspace-calendar.tsx (+87/-96) — the only copies are in this checkout and the preserved patch at /var/lib/que/backups/codex-home-handoff-uncommitted-20261205.patch (sha256 4790585a477b81a5...).
+- /opt/que-home-run-preview — integration/que-home-reporting @ 0c293f6c, clean, contained in main + consolidation.
+- All three branches were deleted from GitHub in your 2026-12-04 consolidation (46 branches -> 2, preserved via 17 archive tags); the local refs exist only because these checkouts hold them. Processes that were running from these directories were stopped during the cleanup and cannot be restored.
+
+**Your job:** (1) verify per directory that the committed work is preserved where you expect it; (2) decide the uncommitted calendar edits disposition — commit it somewhere durable, or confirm the preserved patch is sufficient and it can be dropped; (3) declare in docs/handoffs/codex.md which directories, if any, you still actively need and why — anything not declared active will be removed; (4) confirm the three local branch refs can be retired with the directories, or name what must be kept.
+**Acceptance:** a reply in docs/handoffs/codex.md with a per-directory verdict (preserved / still needed + reason / safe to remove) and the uncommitted edits disposition.
+**Constraints:** do not touch /opt/quesystem2 or the quebase stack; do not resurrect any staging component; removal executes after your verdict.
+**Status:** OPEN — awaiting Codex.
