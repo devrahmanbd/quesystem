@@ -75,9 +75,16 @@ VALUES
   ('98000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'rc-delegate@example.invalid', '{}', '{}', now(), now()),
   ('98000000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'rc-member@example.invalid', '{}', '{}', now(), now()),
   ('98000000-0000-0000-0000-000000000004', 'authenticated', 'authenticated', 'rc-outsider@example.invalid', '{}', '{}', now(), now()),
-  ('98000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'admin@test.local', '{}', '{}', now(), now()),
   ('98000000-0000-0000-0000-000000000006', 'authenticated', 'authenticated', 'rc-staffuser@example.invalid', '{}', '{}', now(), now()),
   ('98000000-0000-0000-0000-000000000007', 'authenticated', 'authenticated', 'rc-owner-tor@example.invalid', '{}', '{}', now(), now());
+
+-- The clean chain historically seeds this whitelisted test identity.
+-- Reuse it when present and keep the authorization assertion independent of its UUID.
+INSERT INTO auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
+SELECT '98000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'admin@test.local', '{}', '{}'
+WHERE NOT EXISTS (SELECT 1 FROM auth.users WHERE email = 'admin@test.local');
+SELECT set_config('rc.super_admin_id', id::text, true)
+FROM auth.users WHERE email = 'admin@test.local';
 
 INSERT INTO public.companies (id, owner_id, slug, name, timezone, is_published)
 VALUES
@@ -90,9 +97,11 @@ VALUES
   ('98000000-0000-0000-0000-000000000001', 'owner'),
   ('98000000-0000-0000-0000-000000000002', 'staff'),
   ('98000000-0000-0000-0000-000000000004', 'owner'),
-  ('98000000-0000-0000-0000-000000000005', 'super_admin'),
   ('98000000-0000-0000-0000-000000000006', 'staff'),
   ('98000000-0000-0000-0000-000000000007', 'owner')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.user_roles (user_id, role)
+VALUES (current_setting('rc.super_admin_id')::uuid, 'super_admin')
 ON CONFLICT DO NOTHING;
 
 -- The delegate and the plain member belong to tenant D through
@@ -262,7 +271,7 @@ BEGIN
   END IF;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub', '98000000-0000-0000-0000-000000000005', true);
+SELECT set_config('request.jwt.claim.sub', current_setting('rc.super_admin_id'), true);
 DO $$
 DECLARE
   bk uuid := current_setting('rc.bk')::uuid;
