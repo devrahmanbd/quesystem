@@ -7,6 +7,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { getDomainHealthSummary, type DomainHealthSummary } from "./domain-health.server";
 import { recheckVerifiedDomains, type RecheckOutcome } from "./domain-health.server";
 
@@ -33,14 +34,14 @@ async function assertAdminEmail(context: { supabase: any; userId: string }) {
 }
 
 export const getAdminDomainHealth = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }): Promise<DomainHealthSummary> => {
     await assertAdminEmail(context);
     return getDomainHealthSummary();
   });
 
 export const triggerAdminDomainRecheck = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }): Promise<RecheckOutcome> => {
     await assertAdminEmail(context);
     return recheckVerifiedDomains();

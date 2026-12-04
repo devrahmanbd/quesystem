@@ -4,6 +4,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "./company-access";
 import {
   classifyBookingCancellationFailure,
@@ -11,7 +12,7 @@ import {
 } from "./booking-cancellation";
 
 export const cancelBookingForAuthorizedOperator = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => authorizedOperatorBookingCancellationInput.parse(data))
   .handler(async ({ data, context }) => {
     // Resolve membership before the RPC so an unlinked session fails closed even

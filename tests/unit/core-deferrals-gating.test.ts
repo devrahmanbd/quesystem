@@ -73,8 +73,8 @@ describe("createBookingCheckout is auth-gated and fail-closed", () => {
   );
 
   it("requires authentication like its neighbours", () => {
-    expect(fn).toContain(".middleware([requireSupabaseAuth])");
-    expect(fn.indexOf(".middleware([requireSupabaseAuth])")).toBeLessThan(
+    expect(fn).toContain(".middleware([requireSupabaseAuth, requireActiveSession])");
+    expect(fn.indexOf(".middleware([requireSupabaseAuth, requireActiveSession])")).toBeLessThan(
       fn.indexOf(".handler("),
     );
   });

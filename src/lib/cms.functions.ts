@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
 import type { ContentAuditAction } from "@/lib/audit.server";
 
@@ -16,7 +17,7 @@ async function assertCmsAccess(context: { supabase: any; userId: string }) {
 }
 
 export const checkCmsAccess = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data } = await context.supabase.rpc("can_edit_cms", {
       _user_id: context.userId,
@@ -28,7 +29,7 @@ const KindSchema = z.enum(["blog", "doc", "legal"]);
 
 // ---- Posts -----------------------------------------------------------------
 export const adminListPosts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) => z.object({ kind: KindSchema.optional() }).parse(i ?? {}))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
@@ -43,7 +44,7 @@ export const adminListPosts = createServerFn({ method: "GET" })
   });
 
 export const adminGetPost = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
@@ -76,7 +77,7 @@ const UpsertSchema = z.object({
 });
 
 export const adminUpsertPost = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => UpsertSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
@@ -206,7 +207,7 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
   });
 
 export const adminDeletePost = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ id: z.string().uuid(), operationId: z.string().uuid().optional() }).parse(d),
   )
@@ -330,7 +331,7 @@ async function runRegen(
 }
 
 export const adminListRegenJobs = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertCmsAccess(context);
     const { data, error } = await context.supabase
@@ -343,7 +344,7 @@ export const adminListRegenJobs = createServerFn({ method: "GET" })
   });
 
 export const adminTriggerRegen = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertCmsAccess(context);
     await runRegen(context, "manual", null);
@@ -352,7 +353,7 @@ export const adminTriggerRegen = createServerFn({ method: "POST" })
 
 // ---- Version history -------------------------------------------------------
 export const adminListVersions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ postId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
@@ -367,7 +368,7 @@ export const adminListVersions = createServerFn({ method: "GET" })
   });
 
 export const adminRestoreVersion = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ versionId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
@@ -400,7 +401,7 @@ export const adminRestoreVersion = createServerFn({ method: "POST" })
 
 // ---- Audit log -------------------------------------------------------------
 export const adminListCmsAudit = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ postId: z.string().uuid().optional() }).parse(d ?? {}))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);
@@ -428,7 +429,7 @@ const UploadSchema = z.object({
 });
 
 export const adminUploadCmsMedia = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => UploadSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertCmsAccess(context);

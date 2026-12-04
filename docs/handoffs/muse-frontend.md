@@ -1337,3 +1337,250 @@ Final tree (after the last code commit, `35c9e384` + this handoff):
 - Production application of 20261203210000 (Q1) and this round's
   20261204090000 / 100000 / 110000 / 120000 / 130000 remains
   owner-authorized-only; nothing in this round touched production.
+
+---
+
+## PLATFORM AUTH & SESSION ENFORCEMENT — 2026-12-04 (Muse, backend lane)
+
+Branch `muse/auth-session-enforcement` @ 58cc43b3 (pre-handoff head) (descends from
+`muse/backend-security-hardening` @ 1164b96e). Draft PR into
+`muse/backend-security-hardening`. Production NEVER touched. Staging changes:
+two migrations applied + two recorded config corrections (below). All proofs
+ran against a disposable GoTrue/PostgreSQL/PostgREST lab at staging-identical
+versions (gotrue v2.189.0, postgres 17.6.1.136, postgrest v14.12) plus a live
+staging probe — evidence in `docs/evidence/auth-enforcement/`, reproducible
+via `scripts/qa/auth/run.sh`.
+
+### Item 1 — Revoked-session rejection: FIXED + PROVEN
+
+Definitions covered: logout, refresh revocation/reuse, password change,
+admin ban, session-row deletion. Audit of the "before" state (lab baseline
+phase, staging-equivalent config):
+
+- Server functions: `requireSupabaseAuth` validates signature+expiry via
+  `getClaims` only — no revocation or ban visibility. A revoked token passed
+  every protected function until expiry (staging `GOTRUE_JWT_EXP=3600`).
+- Data API (PostgREST): signature+expiry only. Baseline lab: logged-out,
+  session-deleted, password-changed-sibling and banned tokens ALL still read
+  data (HTTP 200).
+- GoTrue's own `/user` DOES reject after logout / session deletion /
+  password change (403), but does NOT reject a banned user's live token
+  (200) — ban only blocks fresh sign-in (400).
+
+Fix (two layers, one source of truth):
+- Migration `20261204140000_session_revocation_enforcement.sql`
+  (**staging-applied; production-pending**): `public.current_session_active()`
+  — no-arg SECURITY DEFINER probe deriving session+user from the caller's own
+  verified JWT (cannot probe anyone else); a session is inactive when its
+  `auth.sessions` row is gone or the user is banned.
+  `public.enforce_active_session()` — PostgREST `db_pre_request` hook
+  rejecting any session-bound token whose session is inactive (42501 →
+  HTTP 403). Non-session tokens (anon, service_role) pass untouched.
+- Server functions: `requireActiveSession` middleware
+  (`src/lib/session-guard.server.ts`, fail-closed) added after
+  `requireSupabaseAuth` at **all 375 protected sites across 89 files**
+  (`src/lib/*.functions.ts` + `ops-briefing.ts`). Route-file server functions
+  (frontend lane, e.g. `account.security.tsx`) are not in this lane's scope;
+  their data access is still covered by the DB hook, and the guard is
+  available for adoption.
+- Staging wiring (reversible, recorded): staging compose backup taken, then
+  `PGRST_DB_PRE_REQUEST: public.enforce_active_session` added to the rest
+  service and rest recreated. Live staging probe (fresh disposable user,
+  deleted after): anon 200, service_role 200, live session 200 + RPC true,
+  post-logout replay **403**, banned live-session replay **403**, staging
+  healthz ok.
+- Lab enforced phase: R1b/R2b/R3b/R4b all PASS (403). Residual limitation,
+  stated precisely: **refresh-token reuse is NOT detected by GoTrue v2.189
+  in this configuration** — a rotated-away refresh token stayed exchangeable
+  past the reuse grace (tested at 0s and 13s), and reuse does not revoke the
+  family (lab R5a/R5c GAP). Bound: explicit logout/session deletion kills
+  refresh immediately (R5b PASS, 400) and — with this round's hook — kills
+  the access token at the Data API + server functions at once. Compensating
+  controls: 3600s access-token expiry; session deletion is now effective
+  platform-wide. Closing the refresh-reuse gap itself is a GoTrue
+  configuration/version question — **OD-AUTH-3**.
+
+### Item 2 — GoTrue MFA + assurance: MACHINERY ESTABLISHED, mandate = owner decision
+
+Inventory: **two parallel MFA systems, neither enforced anywhere.**
+(a) Legacy custom "Phase 27": hand-rolled TOTP + `mfa_secrets` table storing
+**plaintext Base32 secrets** (the migration comment claiming Vault encryption
+is false) + hashed recovery codes; enrollment-only wiring; its verify /
+recovery-consume / required-check functions have zero production callers.
+(b) Native GoTrue MFA: `auth.mfa_factors` exists, **0 factors enrolled** on
+staging; client-side enrollment pages exist; nothing reads AAL afterwards.
+No `aal`/`amr` check existed anywhere in the codebase.
+
+Established this round:
+- Native GoTrue TOTP proven end-to-end in the lab: enroll → challenge →
+  verify → token carries `aal2` + `amr [password, totp]` (M1/M2 PASS);
+  an AAL2-gated RPC accepts AAL2 and rejects AAL1, unenrolled users, and a
+  forged-`aal` token signed with a wrong key (M3/M4/M5 PASS).
+- Server-side machinery: `requireAal2` / `assertAal2`
+  (`src/lib/session-guard.server.ts`, +8 unit tests) reading the `aal` claim
+  from the signature-verified token, ready to compose into any protected
+  function's middleware chain; the DB-layer pattern (claims-checking RPC) is
+  proven by the lab probe.
+- **OD-AUTH-1 (owner decision): mandatory-MFA scope.** The surfaces that
+  should require AAL2 once the owner rules (from the audit, all currently
+  AAL1): super-admin console (`admin.functions.ts` assertAdmin family,
+  `platform-settings.functions.ts` incl. provider/SMTP settings via
+  service-role client, `sso-scim.functions.ts` incl. SCIM token issuance),
+  company-secret writes (`integrations.functions.ts saveCompanySecrets`),
+  subscription/plan changes (`setTenantPlan`, `upsertPlan`, `deletePlan`),
+  role management (`permissions.functions.ts`). Recommended default: require
+  AAL2 for the super-admin family first (the platform's own keys to the
+  kingdom), owners next. NOT applied unilaterally: gating the owner's own
+  console before they have a GoTrue factor enrolled would lock them out —
+  enrollment must come first, and "who must enroll" is product policy.
+
+### Item 3 — Auth entry-point audit: COMPLETE (inventory)
+
+- Business login (`auth.tsx`): GoTrue email+password, email OTP code, magic
+  link, sign-up — all AAL1 sessions; app-level rate-limit guard present
+  (5/email+IP, 50/IP per 15 min via `auth-protection.functions.ts`).
+- Customer login (`u.$slug.login.tsx`): same mechanisms + tenant binding;
+  **no app-level rate-limit guard on this route** (cross-lane fix: call the
+  existing `checkAuthRateLimit` — route file is frontend lane; recorded for
+  Codex) — provider posture is Item 4.
+- Lovable OAuth (Google, customer login only): token exchange happens inside
+  the external `@lovable.dev/cloud-auth-js` package — **not auditable from
+  this repo**; result installed via `setSession`. No OAuth provider is
+  configured in staging GoTrue itself. **OD-AUTH-4**: the production auth
+  path for Google sign-in depends on an external hosted broker; owner to
+  confirm that's the intended long-term posture vs native GoTrue OAuth.
+- Management tokens: bearer capabilities by design (not sessions) — one
+  booking each, DB-side rate caps + policy in the RPCs (prior rounds).
+- API v1 / developer keys: `authenticateApiV1` is a permanent 410;
+  `admin.api-keys.functions.ts` delegates to retired stubs (enabled-but-dead
+  surface — can only produce unusable keys); governed developer keys can be
+  *issued* but no code path *verifies* them (containment state, Phase 03).
+- SCIM bearer: live machine auth, super-admin-minted, constant-time
+  compare — classified as designed.
+- SSO/SAML: config storage only; no login flow exists (nothing to enforce).
+- Phone auth: **was enabled in staging GoTrue with autoconfirm and no SMS
+  provider and zero code usage** — corrected on staging (below).
+- Test-access codes: HMAC-gated mechanism, fail-closed — as designed.
+
+### Item 4 — Provider-side protections: VERIFIED (lab, staging-equivalent config)
+
+Staging GoTrue sets NO `RATE_LIMIT_*`, `PASSWORD_*` or `SECURITY_*` keys —
+v2.189 built-in defaults are the effective posture. Lab probes:
+- **Password grants: no 429 in 45 rapid attempts** (L1) — provider-side
+  password-guessing throttling does not fire at defaults at this volume;
+  the app-level guard (business login only) is the current compensating
+  control. **OD-AUTH-2**: set explicit `GOTRUE_RATE_LIMIT_*` values (and a
+  password policy, below) on staging + production — values are a policy
+  pick, so not set unilaterally.
+- Recovery (`/recover`): aggressively limited by default (429 from the 2nd
+  rapid request in sequence, L2 PASS-as-observed).
+- Enumeration: `/recover` existing vs nonexistent indistinguishable (200/200,
+  E1 PASS); sign-in wrong-password errors identical (E2 PASS); **re-signup
+  of an existing email returns 422 under `GOTRUE_MAILER_AUTOCONFIRM=true`**
+  (E3) — an enumeration signal that exists *because* autoconfirm is on;
+  changing autoconfirm changes the signup product flow → part of OD-AUTH-2.
+- Password policy: GoTrue default minimum length **6**, no composition —
+  5-char rejected (P1 PASS), 6-char letters-only accepted (P2). Email
+  change: GoTrue default requires confirmation via the mailer paths
+  (secure email change is NOT enabled in staging config — single
+  confirmation); recorded under OD-AUTH-2.
+- Staging correction applied (reversible, recorded): `ENABLE_PHONE_SIGNUP`
+  true→false in the staging stack `.env` (backup taken), auth service
+  recreated, full staging probe re-run green. Rationale: no code path uses
+  GoTrue phone auth and no SMS provider is configured — an enabled-but-
+  unintended public signup surface. Production untouched (same template
+  default likely; owner's call under OD-AUTH-2).
+
+### Item 5 — Invitations + recovery: CLASSIFIED, two defects fixed
+
+- **Team invitations: the feature is NOT wired in production.** A complete
+  library exists (`invite-hygiene.server.ts`: 256-bit tokens, SHA-256 at
+  rest, 72h expiry, service-role-only table) with **zero production
+  callers**, no acceptance route, and no server function writes
+  `company_members` anywhere in `src/lib/*.functions.ts`. Wiring it needs a
+  route (frontend lane) + a product decision → **DEFERRED with reason**
+  (OD-AUTH-5), not silently half-built here.
+- Fixed within backend scope anyway (the library must not be a trap when
+  wired): **invite consumption is now atomic** — conditional update
+  (`consumed=false, revoked=false, expires_at>now`) + row check closes the
+  two-accept race; regression test added (32/32 invite+guard tests green).
+  Migration `20261204150000` (**staging-applied; production-pending**) fixes
+  `cleanup_expired_invite_tokens()` — it referenced a non-existent
+  `expired_at` column and would have errored on every call.
+- Recorded defects NOT fixed (design-level, owner-visible):
+  `verifyStepUp()` records a step-up confirmation **without verifying any
+  credential** (its own comment admits it) — must never be wired as an auth
+  control in this state; the custom `user_sessions` registry in the same
+  module does not reflect GoTrue sessions (revoking a row there terminates
+  nothing — Item 1's hook is now the real session-revocation path);
+  `email_exists_globally()` is never called; the claimed global-email rule
+  is unimplemented.
+- **Password recovery: COMPLETE as designed** — pure GoTrue recover flow
+  (issuance/expiry/single-use are GoTrue's), triggers in both login routes +
+  a service-role support trigger. One frontend-lane observation: the
+  reset-password page gates on *any* session rather than specifically a
+  recovery session (recorded for Codex). **MFA recovery codes: DEFERRED**
+  — GoTrue has none natively; see the plan (§6 of
+  `docs/auth-mfa-key-rotation-plan.md`).
+
+### Item 6 — Legacy MFA migration + key-rotation plan: DELIVERED (plan only)
+
+`docs/auth-mfa-key-rotation-plan.md`: inventory (plaintext legacy secrets,
+0 enrollments on staging, Vault-encryption comment false), the retirement
+path (census → freeze → re-enroll into GoTrue MFA → drop tables as the
+point of no return), and the rotation plan with honest blast radii —
+**JWT-secret rotation signs out every user and makes all TOTP factors
+unreadable**; anon/service_role re-issuance must land in the same window.
+Nothing executed; the standing owner deferral on rotation is respected.
+
+### Item 7 — Adversarial proof environment: DELIVERED
+
+`scripts/qa/auth/` — disposable compose stack (placeholder secrets, loopback
+ports), `setup.sql` fixtures, `enforcement.sql` (byte-identical to the
+migration), the `adversarial.ts` harness (30 checks: S/R/M/E/P/L families),
+`run.sh` orchestration, README with recorded deviations. Final run:
+**baseline phase** — 4 Data-API GAPs (the Item 1 problem), GoTrue-layer
+behaviour mapped; **enforced phase** — all revocation replays rejected,
+MFA suite green, harness exit 0. Known GAPs carried openly: R4a (GoTrue
+`/user` ignores ban — covered by the DB layer instead), R5a/R5c (refresh
+reuse, above). Lab containers torn down after the run; the definition is
+committed for reproduction.
+
+### Battery
+
+Canonical suite **3982 passed / 0 failed / 9 skipped** (base 3973/0/9 —
+delta exactly the +9 new tests: 8 session-guard + 1 invite-race). tsc
+**176 sites = baseline** with per-file+code diff 0 and 0 sites in new files
+(baseline recomputed independently at 1164b96e in a scratch worktree).
+`build:staging` exit 0 (SSR verified). Scope guard
+(`SCOPE_DECLARATION=.scope/muse.json`, backend, base 1164b96e): **110
+changed paths, 110 in scope, 0 human review, 0 violations**. Note: the
+mechanical middleware change initially broke 3 payments auth pins
+(`core-deferrals-gating`, `payments-owner-guards`) that string-match the
+middleware array; the pins were updated to the session-guarded chain with
+their intent (auth-gated, fail-closed, middleware before handler)
+preserved — commit `58cc43b3`.
+
+### Staging changes made by this round (all recorded, all reversible)
+
+1. Migration `20261204140000` applied (functions + grants; catalog-verified).
+2. Migration `20261204150000` applied (cleanup function recreation).
+3. Staging rest service: `PGRST_DB_PRE_REQUEST` added (compose backup at
+   `/var/tmp/staging-compose-backup-*`); rest recreated.
+4. Staging auth: `ENABLE_PHONE_SIGNUP=false` (`.env` backup at
+   `/var/tmp/staging-env-backup-*`); auth recreated; probe re-run green.
+   Both migrations are **production-pending**; production config untouched.
+
+### Owner decisions outstanding from this round
+
+- **OD-AUTH-1** — mandatory-MFA scope (recommended: super-admin family first).
+- **OD-AUTH-2** — explicit GoTrue rate-limit + password-policy values;
+  secure email change; autoconfirm posture; production phone-signup flag.
+- **OD-AUTH-3** — refresh-token reuse posture (accept the documented bound,
+  or fund a GoTrue config/version investigation).
+- **OD-AUTH-4** — Google sign-in via the external Lovable broker vs native
+  GoTrue OAuth.
+- **OD-AUTH-5** — wire the team-invitation feature (route + this library,
+  with the step-up module redesigned or excluded) or retire the library.
+- Production application of migrations `20261204140000` + `20261204150000`
+  and the production `PGRST_DB_PRE_REQUEST` wiring.

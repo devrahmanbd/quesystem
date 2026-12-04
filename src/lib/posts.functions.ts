@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
 import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
@@ -152,7 +153,7 @@ const CreatePostSchema = z.object({
 });
 
 export const createPost = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => CreatePostSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.create");
@@ -228,7 +229,7 @@ const SaveDraftSchema = z.object({
 });
 
 export const savePostDraft = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => SaveDraftSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.edit");
@@ -343,7 +344,7 @@ const GetPostForEditorSchema = z.object({
 });
 
 export const getPostForEditor = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => GetPostForEditorSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.read");
@@ -455,7 +456,7 @@ const CreatePostCategorySchema = z.object({
 });
 
 export const createPostCategory = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => CreatePostCategorySchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.edit");
@@ -485,7 +486,7 @@ const GetPostRevisionSchema = z.object({
 });
 
 export const getPostRevision = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => GetPostRevisionSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.read");
@@ -507,7 +508,7 @@ const RevertPostRevisionSchema = z.object({
 });
 
 export const revertPostRevision = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => RevertPostRevisionSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.edit");
@@ -603,7 +604,7 @@ const CreatePostTagSchema = z.object({
 });
 
 export const createPostTag = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => CreatePostTagSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.edit");
@@ -649,7 +650,7 @@ const TransitionSchema = z.object({
 });
 
 export const transitionPost = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => TransitionSchema.parse(d))
   .handler(async ({ context, data }) => {
     await rateLimitOrThrow(
@@ -745,7 +746,7 @@ const AutosaveSchema = z.object({
  * A duplicate of the newest autosave is a no-op (returns unchanged).
  */
 export const savePostAutosave = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => AutosaveSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.edit");
@@ -807,7 +808,7 @@ export const savePostAutosave = createServerFn({ method: "POST" })
 const ListRevisionsSchema = z.object({ postId: z.string().uuid(), companyId: z.string().uuid() });
 
 export const listPostRevisions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => ListRevisionsSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.read");
@@ -834,7 +835,7 @@ const ListPostsV2Schema = z.object({
 });
 
 export const listPostsV2 = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => ListPostsV2Schema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.read");
@@ -984,7 +985,7 @@ export const listPostsV2 = createServerFn({ method: "GET" })
   });
 
 export const listPostCategories = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.read");
@@ -1012,7 +1013,7 @@ const QuickEditPostSchema = z.object({
 });
 
 export const quickEditPost = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => QuickEditPostSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertPostsCapability(context, data.companyId, "posts.edit");
@@ -1116,7 +1117,7 @@ const BulkTransitionPostsSchema = z.object({
 });
 
 export const bulkTransitionPosts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => BulkTransitionPostsSchema.parse(d))
   .handler(async ({ context, data }) => {
     const requiredCap =

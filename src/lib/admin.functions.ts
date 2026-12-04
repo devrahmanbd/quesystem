@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 /**
  * CRITICAL SECURITY: Email whitelist for super_admin access.
@@ -43,7 +44,7 @@ async function assertAdmin(context: { supabase: any; userId: string }) {
 }
 
 export const checkIsAdmin = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: roleData } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -62,7 +63,7 @@ export const checkIsAdmin = createServerFn({ method: "GET" })
   });
 
 export const listTenants = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -76,7 +77,7 @@ export const listTenants = createServerFn({ method: "GET" })
   });
 
 export const setTenantSuspension = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z
       .object({
@@ -120,7 +121,7 @@ export const listPlans = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 export const setTenantPlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(d),
   )
@@ -144,7 +145,7 @@ export const setTenantPlan = createServerFn({ method: "POST" })
   });
 
 export const listAuditLog = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -157,7 +158,7 @@ export const listAuditLog = createServerFn({ method: "GET" })
   });
 
 export const getMySubscription = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: member } = await context.supabase
       .from("company_members")
@@ -179,7 +180,7 @@ export const getMySubscription = createServerFn({ method: "GET" })
  * STRIPE_SECRET_KEY and that the user has previously checked out.
  */
 export const openBillingPortal = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ returnUrl: z.string().url() }).parse(d))
   .handler(async ({ context, data }) => {
     const claims = context.claims as { email?: string } | null;
@@ -220,7 +221,7 @@ export const openBillingPortal = createServerFn({ method: "POST" })
   });
 
 export const listAllPlans = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase.from("plans").select("*").order("sort_order");
@@ -268,7 +269,7 @@ const planSchema = z.object({
 });
 
 export const upsertPlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => planSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
@@ -288,7 +289,7 @@ export const upsertPlan = createServerFn({ method: "POST" })
   });
 
 export const deletePlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { classifyBookingCancellationFailure } from "./booking-cancellation";
 import {
   isBookingAssignedToStaff,
@@ -54,7 +55,7 @@ export {
 
 // Get the staff_members row tied to the signed-in user (any company they're staff at)
 export const getMyStaffProfile = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("staff_members")
@@ -66,7 +67,7 @@ export const getMyStaffProfile = createServerFn({ method: "GET" })
   });
 
 export const updateMyStaffProfile = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -99,7 +100,7 @@ export const STAFF_ASSIGNED_BOOKING_SELECT =
   "id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version, service:services(name, duration_minutes)";
 
 export const listMyAssignedBookings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: staff } = await context.supabase
       .from("staff_members")
@@ -129,7 +130,7 @@ export const STAFF_PORTAL_DEFAULT_CANCEL_REASON =
   "Cancelled by assigned staff from the staff portal.";
 
 export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
     z
       .object({
@@ -205,7 +206,7 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
 
 // Availability
 export const listMyAvailability = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: staff } = await context.supabase
       .from("staff_members")
@@ -231,7 +232,7 @@ const availInput = z.object({
 });
 
 export const upsertMyAvailability = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => availInput.parse(data))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase
@@ -284,7 +285,7 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
   });
 
 export const deleteMyAvailability = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: staff } = await context.supabase

@@ -38,6 +38,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   WorkspaceError,
   classifySupabaseError,
@@ -70,7 +71,7 @@ const PERSONA_CHECK_ENDPOINT = "getPersonaContextCheck";
  *     proof keeps `authorized: false` — never a guessed persona.
  */
 export const getPersonaContextCheck = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const request = getRequest();
     const userId = context.userId;
@@ -269,7 +270,7 @@ export const getPersonaContextCheck = createServerFn({ method: "GET" })
  * separately so the two personas never share a cache entry.
  */
 export const getPersonaWorkline = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ persona: z.enum(["manage", "customer"] as const) }).parse(d),
   )

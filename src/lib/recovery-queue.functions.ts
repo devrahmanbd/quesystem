@@ -6,6 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   FOLLOWUP_TASK_KINDS,
   type FollowUpTaskKind,
@@ -59,7 +60,7 @@ function isPriority(value: unknown): value is 0 | 1 | 2 | 3 {
  * concurrency evidence. Direct route navigation cannot bypass this function.
  */
 export const getRecoveryQueue = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }): Promise<RecoveryQueueSnapshot> => {
     const request = getRequest();
     const rate = await checkWorkspaceBucket(request, "workspace.recovery", context.userId);
