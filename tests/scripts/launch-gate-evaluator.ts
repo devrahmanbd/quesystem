@@ -35,13 +35,20 @@
  * parameter properties here.
  */
 
-export type GateStatus = "passed" | "failed" | "skipped" | "blocked";
+export type ReleaseProfile = "phase01-core" | "phase03";
+
+export function isGateApplicable(id: string, profile: ReleaseProfile): boolean {
+  return profile !== "phase01-core" || id !== "e2e-webhook-ssrf";
+}
+
+export type GateStatus = "passed" | "failed" | "skipped" | "blocked" | "not_applicable";
 
 export const GATE_STATUSES: readonly GateStatus[] = [
   "passed",
   "failed",
   "skipped",
   "blocked",
+  "not_applicable",
 ];
 
 export interface GateContract {
@@ -58,6 +65,7 @@ export interface LaunchGateResult {
 
 export interface LaunchVerdict {
   contractVersion: string;
+  profile: ReleaseProfile;
   timestamp: string;
   commit: string;
   overall: "pass" | "fail";
@@ -68,6 +76,7 @@ export interface LaunchVerdict {
   failed: number;
   skipped: number;
   blocked: number;
+  notApplicable: number;
   requiredFailed: string[];
   requiredSkipped: string[];
   requiredBlocked: string[];
@@ -79,6 +88,7 @@ export interface LaunchVerdict {
 }
 
 export interface EvaluateOptions {
+  profile?: ReleaseProfile;
   timestamp?: string;
   extraIntegrityErrors?: readonly string[];
 }
@@ -94,6 +104,7 @@ export function evaluateVerdict(
   commit: string,
   options: EvaluateOptions = {},
 ): LaunchVerdict {
+  const profile = options.profile ?? "phase03";
   const integrityErrors: string[] = [...(options.extraIntegrityErrors ?? [])];
 
   if (typeof commit !== "string" || commit.trim() === "") {
@@ -179,6 +190,9 @@ export function evaluateVerdict(
         integrityErrors.push(`duplicate result for gate: ${id}`);
         continue;
       }
+      if ((raw.status === "not_applicable") === isGateApplicable(id, profile)) {
+        integrityErrors.push(`gate ${id} has incompatible applicability for ${profile}`);
+      }
       seen.add(id);
       valid.push({
         id,
@@ -204,6 +218,8 @@ export function evaluateVerdict(
   const failed = ordered.filter((r) => r.status === "failed").length;
   const skipped = ordered.filter((r) => r.status === "skipped").length;
   const blocked = ordered.filter((r) => r.status === "blocked").length;
+  const notApplicable = ordered.filter((r) => r.status === "not_applicable").length;
+  const applicable = validContract.filter(({ id }) => isGateApplicable(id, profile)).length;
   const requiredFailed = ordered
     .filter((r) => r.status === "failed" && requiredById.get(r.id) === true)
     .map((r) => r.id);
@@ -225,6 +241,7 @@ export function evaluateVerdict(
 
   return {
     contractVersion,
+    profile,
     timestamp: options.timestamp ?? new Date().toISOString(),
     commit,
     overall,
@@ -233,11 +250,12 @@ export function evaluateVerdict(
     failed,
     skipped,
     blocked,
+    notApplicable,
     requiredFailed,
     requiredSkipped,
     requiredBlocked,
     integrityErrors,
     durationMs,
-    passRate: validContract.length > 0 ? passed / validContract.length : 0,
+    passRate: applicable > 0 ? passed / applicable : 0,
   };
 }

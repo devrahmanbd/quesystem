@@ -1,34 +1,10 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { config as loadEnvironment } from "dotenv";
+import { loadPublicBuildEnvironment } from "./build-env.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const requiredPublicValues = [
-  "VITE_SUPABASE_URL",
-  "VITE_SUPABASE_PUBLISHABLE_KEY",
-  "VITE_SUPABASE_PROJECT_ID",
-];
-
-// The verifier runs before Vite and can prove configuration exists, but shell
-// process boundaries otherwise discard values it loaded from a local .env.
-// Populate only browser-public values for this controlled local build. CI and
-// Docker remain fail-closed because absent values are rejected by the verifier.
-if (existsSync(path.join(root, ".env"))) {
-  const { parsed } = loadEnvironment({
-    path: path.join(root, ".env"),
-    processEnv: {},
-    quiet: true,
-  });
-  // Explicit environment wins over .env defaults (owner decision 2026-11-19,
-  // Option A): a caller that sets VITE_* (e.g. the staging build) must not
-  // have its values overwritten by the tracked production .env.
-  for (const name of requiredPublicValues) {
-    const value = parsed?.[name]?.trim();
-    if (value && !process.env[name]?.trim()) process.env[name] = value;
-  }
-}
+loadPublicBuildEnvironment(root);
 
 // Staging isolation guard (owner decision 2026-11-19, Option A): a staging
 // build must never resolve to the production Supabase host. The check is on

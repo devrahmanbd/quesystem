@@ -112,6 +112,25 @@ describe("scope guard evaluation — backend type", () => {
     }
   });
 
+  it("permits the tracked root .env deletion only", () => {
+    const result = evaluatePaths(config, backend, [{ status: "D", path: ".env" }]);
+    expect(result.violations).toEqual([]);
+    expect(result.inScope).toEqual([".env"]);
+  });
+
+  it.each([
+    { status: "A", path: ".env" },
+    { status: "M", path: ".env" },
+    { status: "R", path: ".env", sourcePath: "public.txt" },
+    { status: "R", path: "public.txt", sourcePath: ".env" },
+    { status: "C", path: ".env", sourcePath: "public.txt" },
+    { status: "D", path: "nested/.env" },
+    { status: "D", path: "nested/.env.local" },
+    { status: "D", path: ".env.local" },
+  ])("continues to forbid $status $path", (entry) => {
+    expect(evaluatePaths(config, backend, [entry]).violations[0].rule).toMatch(/^alwaysForbidden/);
+  });
+
   it("an edited applied migration is human review; a new one is in scope", () => {
     const edited = evaluatePaths(
       config,

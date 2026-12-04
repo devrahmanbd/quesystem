@@ -9,17 +9,14 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      VITE_SUPABASE_PROJECT_ID: ${{ secrets.VITE_SUPABASE_PROJECT_ID }}
-      SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      PORT: 8080
-      BASE_URL: http://localhost:8080
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -28,21 +25,22 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Typecheck
-        run: bunx tsc --noEmit || true
+        run: bash scripts/check-tsc-baseline.sh
 
       - name: Lint
         run: bunx eslint .
 
       - name: Unit tests
-        run: bun run test || true
+        run: bun run test
 
       - name: Dependency audit
         run: bun pm audit
 
-      - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install pinned Gitleaks
+        run: bash scripts/ci/install-gitleaks.sh
+
+      - name: Secret scan
+        run: gitleaks git --redact=100 --no-banner
 
       - name: SAST (semgrep)
         uses: returntocorp/semgrep-action@v1
@@ -52,18 +50,13 @@ jobs:
       - name: Install Playwright
         run: bunx playwright install --with-deps chromium
 
-      - name: Seed multi-tenant test data
-        env:
-          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: bun run test || trues/scripts/seed-test-data.ts
+      - name: Provision and verify disposable QUE
+        uses: ./.github/actions/disposable-que
 
-      - name: Playwright E2E (via smoke.sh)
-        env:
-          CI: "true"
-          PORT: 8080
-          BASE_URL: http://localhost:8080
-        run: bash scripts/ops/smoke.sh --reporter=list
+      - name: Run Playwright
+        run: |
+          bunx playwright test
+          bun scripts/ci/playwright-report.mjs
 
       - name: Upload HTML report
         if: always()
@@ -91,10 +84,10 @@ jobs:
           path: tests/.artifacts/results
           retention-days: 14
 
-      - name: Publish JUnit test summary
-        if: always()
-        uses: mikepenz/action-junit-report@v4
-        with:
-          report_paths: tests/.artifacts/junit.xml
-          require_tests: false
+      - name: Publish test job summary
+        if: always() && hashFiles('tests/.artifacts/results.json') != ''
+        run: bun scripts/ci/playwright-report.mjs --summary
 
+      - name: Destroy disposable QUE
+        if: always()
+        run: bash scripts/ci/stop-disposable-que.sh
