@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
 import {
   mergeCredentialUpdate,
@@ -13,7 +14,7 @@ import { STRIPE_BYO_REJECTED_MESSAGE } from "./payments.server";
 const ProviderEnum = z.enum(["stripe", "paypal", "twocheckout", "authorizenet"]);
 
 export const listPaymentAccounts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     // H-6: payment accounts are owner-only (was: any company member).
@@ -34,7 +35,7 @@ export const listPaymentAccounts = createServerFn({ method: "POST" })
   });
 
 export const upsertPaymentAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -114,7 +115,7 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
   });
 
 export const deletePaymentAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     // H-6: owner-only. Resolve the owning company from the row first;
@@ -136,7 +137,7 @@ export const deletePaymentAccount = createServerFn({ method: "POST" })
 
 /** Start onboarding (Stripe Connect Express / PayPal Partner). */
 export const startOnboarding = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -189,7 +190,7 @@ export const startOnboarding = createServerFn({ method: "POST" })
 /* ---------- Super admin: commission settings ---------- */
 
 export const listCommissionSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {
       _user_id: context.userId,
@@ -205,7 +206,7 @@ export const listCommissionSettings = createServerFn({ method: "GET" })
   });
 
 export const updateCommissionSetting = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -235,7 +236,7 @@ export const updateCommissionSetting = createServerFn({ method: "POST" })
 /* ---------- Payouts ---------- */
 
 export const listPayouts = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     // H-6: payouts are financial records. With a companyId, only that
@@ -263,7 +264,7 @@ export const listPayouts = createServerFn({ method: "POST" })
   });
 
 export const recordPayout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z
       .object({

@@ -201,7 +201,10 @@ describe("customers contract + registry", () => {
 
   it("scopes staff to their own appointments and keeps the unlinked state", () => {
     const fn = read("src/lib/customers.functions.ts");
-    expect(fn).toContain('.eq("staff_id", staffId)');
+    // muse-frontend Slice B (2026-12-02): staff scoping uses the
+    // complete assignment model via staffAssignmentOrFilter (primary
+    // staff_id OR assigned_staff_ids); the primary-only eq is superseded.
+    expect(fn).toContain(".or(staffAssignmentOrFilter(staffId))");
     expect(fn).toContain('scope: "unlinked"');
     expect(fn).toContain('scope = "own"');
   });

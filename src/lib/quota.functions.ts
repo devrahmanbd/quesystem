@@ -1,12 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 import { requireCompanyAccess } from "./company-access";
 import { COUNT_QUERY, LIMIT_COLUMN, type QuotaKey } from "./quota-shared";
 export type { QuotaKey };
 
 export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
@@ -39,7 +40,7 @@ export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
   });
 
 export const assertQuota = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; key: QuotaKey }) =>
     z.object({ companyId: z.string().uuid(), key: z.string() }).parse(d),
   )

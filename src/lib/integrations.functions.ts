@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 
 async function getOwnedCompanyId(supabase: any, userId: string): Promise<string | null> {
@@ -71,7 +72,7 @@ async function audit(
 }
 
 export const getIntegrationStatus = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
     const companyId = await getViewerCompanyId(supabase, userId);
@@ -132,7 +133,7 @@ const SecretsSchema = z.object({
 }).strict();
 
 export const saveCompanySecrets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => SecretsSchema.parse(d))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
@@ -157,7 +158,7 @@ export const saveCompanySecrets = createServerFn({ method: "POST" })
   });
 
 export const disconnectStaffCalendar = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
@@ -271,7 +272,7 @@ export async function withGuards<T>(opts: {
 }
 
 export const testIntegrationWebhook = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async () => {
     throw new Response("Webhook testing is disabled pending governed delivery controls.", {
@@ -281,7 +282,7 @@ export const testIntegrationWebhook = createServerFn({ method: "POST" })
   });
 
 export const triggerIntegrationSync = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) =>
     z.object({ kind: z.enum(["calendar", "feed"]), id: z.string().uuid() }).parse(d),
   )

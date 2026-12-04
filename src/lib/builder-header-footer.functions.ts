@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import { BuilderTreeSchema, type BuilderTree } from "@/cms/blocks/builder-contract";
 import { buildDefaultHeaderTree, buildDefaultFooterTree } from "./builder-header-footer";
@@ -47,7 +48,7 @@ export const getGlobalHeaderFooter = createServerFn({ method: "GET" })
   });
 
 export const saveGlobalHeaderFooter = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: {
     companyId: string;
     target: "header" | "footer";

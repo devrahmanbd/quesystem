@@ -44,7 +44,7 @@ describe("Defect 1 — listMyCustomerBookings select", () => {
 
   it("the handler uses the pinned select const, not the old broken literal", () => {
     const source = read("src/lib/customer.functions.ts");
-    expect(source).toContain("const select = MY_CUSTOMER_BOOKINGS_SELECT;");
+    expect(source).toContain(".select(MY_CUSTOMER_BOOKINGS_SELECT)");
     expect(source).not.toContain('"id, scheduled_at, duration_minutes, status');
   });
 

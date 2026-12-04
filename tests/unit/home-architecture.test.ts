@@ -25,8 +25,11 @@ describe("owner Home acceptance", () => {
   });
 
   it("uses the agreed typography levels", () => {
-    expect(homeCss).toContain("--home-display-size: 46px");
-    expect(homeCss).toContain("--home-heading-size: 23px");
+    // Updated (muse-frontend, 2026-12-02): WORKSPACE-DESIGN contract
+    // (typography.ts v2.3) sets the page title at 30px and H2 at 18px,
+    // superseding the earlier 46/23 display scale.
+    expect(homeCss).toContain("--home-display-size: 30px");
+    expect(homeCss).toContain("--home-heading-size: 18px");
     expect(homeCss).toContain("--home-subheading-size: 16px");
     expect(homeCss).toContain("--home-body-size: 14px");
     expect(homeCss).toContain("--home-support-size: 12px");

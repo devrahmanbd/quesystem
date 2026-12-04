@@ -5,7 +5,6 @@
  * "half collapsed" state.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type RefObject } from "react";
 import { CalendarDays, PanelLeftClose, PanelLeftOpen, Settings2 } from "./icons";
 import { QueLogo } from "./que-logo";
 import {
@@ -22,7 +21,6 @@ type WorkspaceSidebarV2Props = {
   collapsed: boolean;
   onToggleCollapse: () => void;
   companyIdentityLabel: string;
-  dialogRef: RefObject<HTMLDivElement | null>;
   groups: readonly NavGroupId[];
   isManager: boolean;
   links: TeamLink[];
@@ -112,7 +110,6 @@ export function WorkspaceSidebarV2({
   collapsed,
   onToggleCollapse,
   companyIdentityLabel,
-  dialogRef,
   groups,
   isManager,
   links,
@@ -153,7 +150,7 @@ export function WorkspaceSidebarV2({
         navigate({ to: utilityRoute as "/dashboard" });
       }}
     >
-      <UtilityIcon className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+      <UtilityIcon className="workspace-sidebar-v2__utility-icon shrink-0" size={18} strokeWidth={1.8} aria-hidden="true" />
       <span>{utilityLabel}</span>
     </a>
   );
@@ -225,7 +222,6 @@ export function WorkspaceSidebarV2({
       <Sheet open={navigationOpen} onOpenChange={onNavigationOpenChange}>
         <SheetContent
           id="workspace-sidebar-v2-mobile"
-          ref={dialogRef}
           side="left"
           className="workspace-sidebar-v2__sheet w-[min(22rem,calc(100vw-1.25rem))] max-w-none border-r-0 p-0"
           aria-label="Workspace navigation"

@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { rateLimit, trustedClientIp } from "@/lib/rate-limit.server";
 
 export const listWorkflows = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => d)
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
@@ -16,7 +17,7 @@ export const listWorkflows = createServerFn({ method: "POST" })
   });
 
 export const upsertWorkflow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(
     (d: {
       id?: string;
@@ -58,7 +59,7 @@ export const upsertWorkflow = createServerFn({ method: "POST" })
   });
 
 export const deleteWorkflow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { id: string }) => d)
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("workflows").delete().eq("id", data.id);
@@ -67,7 +68,7 @@ export const deleteWorkflow = createServerFn({ method: "POST" })
   });
 
 export const listWaitlist = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => d)
   .handler(async ({ data, context }) => {
     // Explicit projection — the dashboard contract, settled by the
@@ -268,7 +269,7 @@ export const joinWaitlist = createServerFn({ method: "POST" })
   });
 
 export const listRoutingForms = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => d)
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
@@ -281,7 +282,7 @@ export const listRoutingForms = createServerFn({ method: "POST" })
   });
 
 export const upsertRoutingForm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator(
     (d: {
       id?: string;

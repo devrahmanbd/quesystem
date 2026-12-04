@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 
 const FieldSchema = z.object({
   id: z.string().min(1),
@@ -58,7 +59,7 @@ async function planQuota(supabase: any, companyId: string) {
 }
 
 export const listForms = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await myCompany(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -72,7 +73,7 @@ export const listForms = createServerFn({ method: "GET" })
   });
 
 export const getForm = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const companyId = await myCompany(context.supabase, context.userId);
@@ -87,7 +88,7 @@ export const getForm = createServerFn({ method: "GET" })
   });
 
 export const saveForm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) =>
     z
       .object({
@@ -154,7 +155,7 @@ export const saveForm = createServerFn({ method: "POST" })
   });
 
 export const deleteForm = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     const companyId = await myCompany(context.supabase, context.userId);
@@ -168,7 +169,7 @@ export const deleteForm = createServerFn({ method: "POST" })
   });
 
 export const listLeads = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ formId: z.string().uuid().optional() }).parse(d))
   .handler(async ({ context, data }) => {
     const companyId = await myCompany(context.supabase, context.userId);

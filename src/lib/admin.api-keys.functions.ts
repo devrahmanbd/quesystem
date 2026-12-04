@@ -9,6 +9,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import {
   createApiKey,
   revokeApiKey,
@@ -19,7 +20,7 @@ import { requireCompanyAccess } from "./company-access";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export const createKey = createServerFn()
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { companyId: string; name: string; scopes: string[]; environment: "live" | "test" }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;
@@ -28,7 +29,7 @@ export const createKey = createServerFn()
   });
 
 export const revokeKey = createServerFn()
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { keyId: string; companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;
@@ -37,7 +38,7 @@ export const revokeKey = createServerFn()
   });
 
 export const listKeys = createServerFn()
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;
@@ -46,7 +47,7 @@ export const listKeys = createServerFn()
   });
 
 export const getUsage = createServerFn()
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: { companyId: string }) => data)
   .handler(async ({ data, context }) => {
     const { userId } = context;

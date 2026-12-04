@@ -41,7 +41,7 @@ describe("H-1: createBookingCheckout is authenticated and authorized", () => {
   const block = fnBlock(paymentsFn, "createBookingCheckout");
 
   it("has the auth middleware (it used to have none)", () => {
-    expect(block).toContain(".middleware([requireSupabaseAuth])");
+    expect(block).toContain(".middleware([requireSupabaseAuth, requireActiveSession])");
   });
 
   it("checks the caller may act on the booking's company before anything else", () => {
@@ -128,7 +128,7 @@ describe("H-3: credentials are encrypted and never returned in plaintext", () =>
 describe("M-1: coupon redemption primitive", () => {
   it("redeemCoupon exists, is authenticated, and calls the atomic RPC", () => {
     const block = fnBlock(paymentsFn, "redeemCoupon");
-    expect(block).toContain(".middleware([requireSupabaseAuth])");
+    expect(block).toContain(".middleware([requireSupabaseAuth, requireActiveSession])");
     expect(block).toContain('.rpc("redeem_coupon", {');
     expect(block).toContain("p_company_id: data.companyId");
     expect(block).toContain("p_booking_id: data.bookingId");

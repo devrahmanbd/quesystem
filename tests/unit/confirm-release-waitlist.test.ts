@@ -632,6 +632,12 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       if (!e) throw new Error("Waitlist entry not found.");
       Object.assign(e, patch);
     },
+    async setMissingWaitlistToken(id, token) {
+      const entry = state.entries.find((row) => row.id === id);
+      if (!entry || entry.status !== "waiting" || entry.notify_token !== null) return false;
+      await this.updateWaitlistEntry(id, { notify_token: token });
+      return true;
+    },
     async listRecentCancellations(sinceIso, limit) {
       return state.bookings
         .filter((b) => b.status === "cancelled" && b.updated_at >= sinceIso)
@@ -1042,6 +1048,112 @@ describe("2.2 sweep (fake store)", () => {
     expect(offer?.channel).toBe("sms");
     expect(offer?.payload.accept_url).toBe("https://que.qubickle.com/waitlist/wl-e-1");
     expect(offer?.payload.customer_name).toBe("Walt");
+  });
+
+  it("mints a notify token for a tokenless waiter so the offer is never born dead", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      scheduled_at: hoursAhead(48),
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    // An entry holding no notify_token (a row that predates join-time
+    // minting, or one created outside joinWaitlist). Before the fix the
+    // sweep claimed the offer anyway and queued accept_url: "" — a
+    // `notified` offer whose link the token lookup could never match.
+    const waiter = entry({ id: "e-legacy", created_at: hoursAgo(3), notify_token: null });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersMade).toBe(1);
+    expect(waiter.status).toBe("notified");
+    expect(waiter.notify_token).toMatch(/^[0-9a-f]{32}$/);
+    const offer = state.reminders.find((r) => r.wave === "waitlist_offer");
+    expect(offer).toBeDefined();
+    expect(offer?.payload.accept_url).toBe(
+      `https://que.qubickle.com/waitlist/${waiter.notify_token}`,
+    );
+    // The minted link actually resolves end to end: the accept path
+    // finds the entry by the persisted token and completes the refill.
+    const accepted = await acceptWaitlistOffer(waiter.notify_token as string, store, NOW);
+    expect(accepted.ok).toBe(true);
+    expect(waiter.status).toBe("booked");
+  });
+
+  it("skips the offer when the notify-token persist fails instead of claiming a dead offer", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      scheduled_at: hoursAhead(48),
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-legacy", created_at: hoursAgo(3), notify_token: null });
+    const { store, state } = makeFakeStore({
+      bookings: [freed],
+      entries: [waiter],
+      failEntryUpdateCount: 1,
+    });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersMade).toBe(0);
+    expect(waiter.status).toBe("waiting");
+    expect(state.reminders.find((r) => r.wave === "waitlist_offer")).toBeUndefined();
+    expect(outcome.errors.some((e) => e.includes("mint notify token"))).toBe(true);
+  });
+
+  it("cannot replace another sweep's persisted waitlist token", async () => {
+    const freed = booking({
+      id: "b-freed",
+      status: "cancelled",
+      scheduled_at: hoursAhead(48),
+      updated_at: iso(NOW.getTime() - 5 * 60_000),
+    });
+    const waiter = entry({ id: "e-legacy", created_at: hoursAgo(3), notify_token: null });
+    const { store, state } = makeFakeStore({ bookings: [freed], entries: [waiter] });
+    const setMissingToken = store.setMissingWaitlistToken.bind(store);
+    store.setMissingWaitlistToken = async (id, token) => {
+      waiter.notify_token = "winning-sweep-token";
+      return setMissingToken(id, token);
+    };
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(waiter.notify_token).toBe("winning-sweep-token");
+    expect(outcome.offersMade).toBe(0);
+    expect(state.reminders.some((row) => row.wave === "waitlist_offer")).toBe(false);
+  });
+
+  it("expiry re-opens the released slot alongside the entry transition", async () => {
+    const stale = entry({
+      id: "e-stale",
+      status: "notified",
+      notified_at: hoursAgo(1),
+      offer_expires_at: hoursAgo(0.5),
+      offered_booking_id: "b-freed",
+      // Window excludes the slot, so the same pass cannot re-offer it:
+      // this test pins the transition itself, not the re-offer cycle.
+      preferred_from: hoursAgo(3),
+      preferred_to: hoursAgo(1),
+    });
+    const slot = releasedSlot({
+      booking_id: "b-freed",
+      status: "offered",
+      offered_waitlist_entry_id: "e-stale",
+      offered_at: hoursAgo(1),
+    });
+    const { store } = makeFakeStore({ entries: [stale], releasedSlots: [slot] });
+
+    const outcome = await runConfirmReleaseSweep(NOW, store);
+
+    expect(outcome.offersExpired).toBe(1);
+    expect(stale.status).toBe("waiting");
+    expect(stale.offer_expires_at).toBeNull();
+    expect(stale.offered_booking_id).toBeNull();
+    expect(slot.status).toBe("open");
+    expect(slot.offered_waitlist_entry_id).toBeNull();
+    expect(slot.offered_at).toBeNull();
   });
 
   it("A13: offering a party-4 waiter checks the slot for 4 seats, not 1", async () => {

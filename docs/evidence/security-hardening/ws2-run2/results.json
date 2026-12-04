@@ -1,0 +1,71 @@
+{
+  "runId": "rmx8085a6d44a6f",
+  "label": "run2",
+  "tenantSlug": "ws2-rmx8085a6d44a6f",
+  "checks": [
+    {
+      "id": "T1",
+      "name": "8 parallel admissions for one slot admit exactly one booking",
+      "pass": true,
+      "detail": "successes=1 rows=1 failures=7 sample={\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"That time is no longer available.\"}"
+    },
+    {
+      "id": "T2",
+      "name": "6 parallel admissions with one idempotency key produce exactly one booking",
+      "pass": true,
+      "detail": "rows=1 distinctIdsReturned=1 statuses=200,200,200,200,200,200"
+    },
+    {
+      "id": "T3",
+      "name": "lifecycle race: exactly one transition lands, version +1, exactly one event",
+      "pass": true,
+      "detail": "finalStatus=confirmed v 1->2 events 0->1 http200s=2 racerStatuses=200,200,403,409,400"
+    },
+    {
+      "id": "T3x",
+      "name": "cross-tenant racer never lands (not found)",
+      "pass": true,
+      "detail": "crossTenantStatus=400"
+    },
+    {
+      "id": "T4",
+      "name": "stale versions are rejected on session, token and operator surfaces",
+      "pass": true,
+      "detail": "statuses=409,409,403 tokenBody={\"code\":\"PT409\",\"details\":null,\"hint\":null,\"message\":\"booking_reschedule_conflict\"} version=2"
+    },
+    {
+      "id": "T4b",
+      "name": "token confirm on an already-confirmed booking is an idempotent no-op (no transition, no event)",
+      "pass": true,
+      "detail": "status=200 body={\"ok\": true, \"booking_id\": \"86397155-bc14-4f9a-a49b-76850c77e354\", \"already_confirmed\": true} version=2"
+    },
+    {
+      "id": "T5a",
+      "name": "cancel lands and the slot release is visible in the same commit (no held+offered intermediate)",
+      "pass": true,
+      "detail": "cancelHttp=200 booking=cancelled releasedSlot=83ced503-8dba-4749-8b1f-c128549e7489:open"
+    },
+    {
+      "id": "T5b",
+      "name": "sweep offers the released slot to the waitlist with a persisted notify_token",
+      "pass": true,
+      "detail": "sweepHttp=200 waitlist=notified token=present"
+    },
+    {
+      "id": "T6",
+      "name": "lifecycle events cannot be updated or deleted under owner/staff JWTs",
+      "pass": true,
+      "detail": "patchHttp=403 patchBody={\"code\":\"42501\",\"details\":null,\"hint\":\"Grant the required privileges to the curr deleteHttp=403 next_status=confirmed"
+    },
+    {
+      "id": "T7",
+      "name": "admission with another tenant's service is refused",
+      "pass": true,
+      "detail": "status=400 body={\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"Service not available.\"}"
+    }
+  ],
+  "summary": {
+    "passed": 10,
+    "total": 10
+  }
+}

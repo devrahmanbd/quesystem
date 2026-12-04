@@ -1,0 +1,158 @@
+{
+  "runId": "rmx8015tc19b035",
+  "label": "after",
+  "checks": [
+    {
+      "id": "secrets",
+      "name": "staff cannot read company secrets (plaintext or encrypted columns)",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=0 markerLeaked=false"
+    },
+    {
+      "id": "secrets",
+      "name": "owner can still read company secrets",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=1"
+    },
+    {
+      "id": "ai-settings",
+      "name": "staff cannot read company AI settings (gateway key material)",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=0 markerLeaked=false"
+    },
+    {
+      "id": "ai-settings",
+      "name": "owner can still read company AI settings",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=1"
+    },
+    {
+      "id": "subs",
+      "name": "staff cannot UPDATE the company subscription",
+      "pass": true,
+      "finding": false,
+      "detail": "patchStatus=200 original=false persisted=false"
+    },
+    {
+      "id": "payments",
+      "name": "staff cannot read payment account credentials",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 markerLeaked=false"
+    },
+    {
+      "id": "payments",
+      "name": "owner can still read payment accounts",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=1"
+    },
+    {
+      "id": "webhooks",
+      "name": "staff cannot read webhook signing secrets",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 markerLeaked=false"
+    },
+    {
+      "id": "webhooks",
+      "name": "owner can still read webhooks",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=1"
+    },
+    {
+      "id": "phones",
+      "name": "staff cannot read another person's phone registry entry",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=0"
+    },
+    {
+      "id": "phones",
+      "name": "a person can still read their OWN phone registry entry",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=1"
+    },
+    {
+      "id": "phones",
+      "name": "owner can still read phone numbers",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=2"
+    },
+    {
+      "id": "feeds",
+      "name": "staff cannot read ANOTHER staff member's calendar feed credentials",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 markerLeaked=false"
+    },
+    {
+      "id": "feeds",
+      "name": "a staff member can still read their OWN feed row",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=1"
+    },
+    {
+      "id": "feeds",
+      "name": "owner can still read company feeds",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=2"
+    },
+    {
+      "id": "domains",
+      "name": "staff cannot read domain verification tokens",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=0"
+    },
+    {
+      "id": "accounts",
+      "name": "staff cannot bulk-read the company's customer accounts (D7 model)",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=0"
+    },
+    {
+      "id": "accounts",
+      "name": "owner can still read the company's customer accounts",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rows=1"
+    },
+    {
+      "id": "safe",
+      "name": "anon profile reads expose no email/PII columns",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 columns=avatar_url,created_at,display_name,id,updated_at"
+    },
+    {
+      "id": "safe",
+      "name": "staff cannot read API keys (role-scoped policy holds)",
+      "pass": true,
+      "finding": false,
+      "detail": "status=403 rows=err"
+    },
+    {
+      "id": "safe",
+      "name": "anon read of decoupled (company_id NULL) conversation messages — existence recorded for classification",
+      "pass": true,
+      "finding": false,
+      "detail": "status=200 rowsVisible=0 (classification in handoff: owner decision)"
+    }
+  ],
+  "summary": {
+    "passed": 21,
+    "findings": 0,
+    "total": 21
+  }
+}

@@ -12,7 +12,11 @@ VALUES
   ('10000000-0000-0000-0000-000000000002', 'authenticated', 'authenticated', 'p1-owner-b@example.invalid', '{}', '{}', now(), now()),
   ('10000000-0000-0000-0000-000000000003', 'authenticated', 'authenticated', 'p1-delegated-owner-a@example.invalid', '{}', '{}', now(), now()),
   ('10000000-0000-0000-0000-000000000004', 'authenticated', 'authenticated', 'p1-staff-a@example.invalid', '{}', '{}', now(), now()),
-  ('10000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'p1-outsider@example.invalid', '{}', '{}', now(), now());
+  ('10000000-0000-0000-0000-000000000005', 'authenticated', 'authenticated', 'p1-outsider@example.invalid', '{}', '{}', now(), now()),
+  ('10000000-0000-0000-0000-000000000006', 'authenticated', 'authenticated', 'p1-content-member@example.invalid', '{}', '{}', now(), now());
+
+INSERT INTO auth.sessions (id, user_id, created_at, updated_at)
+SELECT id, id, now(), now() FROM auth.users WHERE email LIKE 'p1-%@example.invalid';
 
 INSERT INTO public.companies (id, owner_id, slug, name, is_published)
 VALUES
@@ -22,7 +26,8 @@ VALUES
 INSERT INTO public.company_members (company_id, user_id, role)
 VALUES
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000003', 'owner'),
-  ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'staff');
+  ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'staff'),
+  ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000006', 'content_editor');
 
 -- The bookings operator-read policy requires has_permission('bookings.view'),
 -- which consults user_roles + role_permissions. Every real user carries a
@@ -52,6 +57,7 @@ VALUES
 -- tenant A data, and the P1-safe aggregate cannot contain seeded raw values.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000001', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"10000000-0000-0000-0000-000000000001","session_id":"10000000-0000-0000-0000-000000000001"}', true);
 DO $$
 DECLARE
   resolved_company uuid;
@@ -97,6 +103,11 @@ BEGIN
     RAISE EXCEPTION 'tenant A aggregate did not remain tenant-scoped: %', snapshot;
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.booking_operations_followup_summary(resolved_company, 100)
+    WHERE kind = 'confirm_pending' AND total = 1 AND urgent = 1 AND overdue = 1
+  ) THEN RAISE EXCEPTION 'Direct owner summary is incorrect'; END IF;
+
   IF snapshot::text ~ '(P1 Customer|p1-customer-a@example.invalid|15550100001|private-provider-a|p1-private-key-a|private task description|30000000|40000000|50000000)' THEN
     RAISE EXCEPTION 'redacted aggregate exposed seeded raw operational data: %', snapshot;
   END IF;
@@ -107,6 +118,7 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000003', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"10000000-0000-0000-0000-000000000003","session_id":"10000000-0000-0000-0000-000000000003"}', true);
 DO $$
 DECLARE
   resolved_company uuid;
@@ -121,9 +133,20 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM public.reminders WHERE company_id = resolved_company) <> 1
-    OR (SELECT count(*) FROM public.followup_tasks WHERE company_id = resolved_company) <> 1 THEN
-    RAISE EXCEPTION 'delegated owner cannot see the expected tenant A P1 sources';
+    OR NOT EXISTS (
+      SELECT 1 FROM public.booking_operations_followup_summary(resolved_company, 100)
+      WHERE kind = 'confirm_pending' AND total = 1 AND urgent = 1 AND overdue = 1
+    ) THEN RAISE EXCEPTION 'delegated owner cannot see the expected tenant A P1 summary'; END IF;
+
+  IF EXISTS (SELECT 1 FROM public.followup_tasks WHERE company_id = resolved_company) THEN
+    RAISE EXCEPTION 'delegated owner can directly read raw follow-up tasks';
   END IF;
+
+  BEGIN
+    PERFORM public.booking_operations_followup_summary('20000000-0000-0000-0000-000000000002', 100);
+    RAISE EXCEPTION 'delegated owner can read a foreign tenant summary';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END $$;
 
 -- Staff belongs to tenant A but cannot resolve P1 authority: the owner-only
@@ -131,12 +154,18 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000004', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"10000000-0000-0000-0000-000000000004","session_id":"10000000-0000-0000-0000-000000000004"}', true);
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.companies WHERE owner_id = auth.uid())
     OR EXISTS (SELECT 1 FROM public.company_members WHERE user_id = auth.uid() AND role IN ('owner')) THEN
     RAISE EXCEPTION 'staff unexpectedly passed the P1 owner-only resolver';
   END IF;
+  BEGIN
+    PERFORM public.booking_operations_followup_summary('20000000-0000-0000-0000-000000000001', 100);
+    RAISE EXCEPTION 'staff can directly read tenant follow-up summary';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END $$;
 
 -- A foreign owner resolves only their own company; a generic non-member does
@@ -144,6 +173,7 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000002', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"10000000-0000-0000-0000-000000000002","session_id":"10000000-0000-0000-0000-000000000002"}', true);
 DO $$
 DECLARE
   resolved_company uuid;
@@ -159,17 +189,41 @@ BEGIN
     OR (SELECT count(*) FROM public.followup_tasks WHERE company_id = resolved_company) <> 1 THEN
     RAISE EXCEPTION 'foreign owner did not remain isolated to tenant B';
   END IF;
+  BEGIN
+    PERFORM public.booking_operations_followup_summary('20000000-0000-0000-0000-000000000001', 100);
+    RAISE EXCEPTION 'foreign owner can read tenant A follow-up summary';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 END $$;
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000005', true);
+SELECT set_config('request.jwt.claims', '{"role":"authenticated","sub":"10000000-0000-0000-0000-000000000005","session_id":"10000000-0000-0000-0000-000000000005"}', true);
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM public.companies WHERE owner_id = auth.uid())
     OR EXISTS (SELECT 1 FROM public.company_members WHERE user_id = auth.uid() AND role IN ('owner')) THEN
     RAISE EXCEPTION 'non-member unexpectedly passed the P1 owner-only resolver';
   END IF;
+  BEGIN
+    PERFORM public.booking_operations_followup_summary('20000000-0000-0000-0000-000000000001', 100);
+    RAISE EXCEPTION 'non-member can read tenant follow-up summary';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $$;
+
+SELECT set_config('request.jwt.claim.sub', '10000000-0000-0000-0000-000000000006', true);
+SELECT set_config('request.jwt.claims',
+  '{"role":"authenticated","sub":"10000000-0000-0000-0000-000000000006","session_id":"10000000-0000-0000-0000-000000000006"}', true);
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.followup_tasks WHERE company_id = '20000000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'ordinary member can read raw follow-up tasks';
+  END IF;
+  PERFORM public.booking_operations_followup_summary('20000000-0000-0000-0000-000000000001', 100);
+  RAISE EXCEPTION 'ordinary member can read tenant follow-up summary';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
 END $$;
 
 RESET ROLE;

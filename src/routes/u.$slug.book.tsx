@@ -4,6 +4,7 @@ import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
+import { bookingSuccessCopy } from "@/lib/booking-success-copy";
 import { resolveGovernedBookingEmbedFramePolicy } from "@/lib/governed-booking-embeds.functions";
 import { track } from "@/lib/analytics";
 import { makeT, resolveLocale, BOOKER_LOCALES, type BookerLocale } from "@/lib/i18n-booker";
@@ -325,9 +326,12 @@ function BookingPage() {
   const [repeatCount, setRepeatCount] = useState(0);
   const [repeatIntervalDays, setRepeatIntervalDays] = useState(7);
   const [submitting, setSubmitting] = useState(false);
-  const [confirmation, setConfirmation] = useState<{ id: string; scheduled_at: string } | null>(
-    null,
-  );
+  const [confirmation, setConfirmation] = useState<{
+    id: string;
+    scheduled_at: string;
+    status?: string;
+    confirm_deadline?: string | null;
+  } | null>(null);
   const [timezone, setTimezone] = useState<string>(() =>
     typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
   );
@@ -360,6 +364,16 @@ function BookingPage() {
       dateStyle: "medium",
       timeStyle: "short",
     });
+
+  // The success copy follows the booking's persisted status (returned
+  // by createPublicBooking): `pending` renders the awaiting-confirmation
+  // copy, never a fixed "Confirmed".
+  const successCopy = confirmation
+    ? bookingSuccessCopy(
+        confirmation.status,
+        confirmation.confirm_deadline ? fmtDateTime(confirmation.confirm_deadline) : null,
+      )
+    : null;
 
   const startedRef = useRef(false);
   function setStep(next: Step) {
@@ -994,16 +1008,21 @@ function BookingPage() {
             </section>
           )}
 
-          {step === "done" && confirmation && (
+          {step === "done" && confirmation && successCopy && (
             <section className="text-center">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-                Confirmed
+                {successCopy.eyebrow}
               </p>
-              <h2 className="mt-3 font-display text-3xl">You're booked.</h2>
+              <h2 className="mt-3 font-display text-3xl">{successCopy.heading}</h2>
               <p className="mt-3 text-sm text-muted-foreground">
                 {fmtDateTime(confirmation.scheduled_at)} ({timezone}) · {service?.name}
                 {staffName ? ` · ${staffName}` : ""}
               </p>
+              {successCopy.body && (
+                <p className="mx-auto mt-3 max-w-md text-sm text-muted-foreground">
+                  {successCopy.body}
+                </p>
+              )}
               <p className="mt-2 text-xs text-muted-foreground">
                 Reference: {confirmation.id.slice(0, 6)}
               </p>

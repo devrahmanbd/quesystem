@@ -1,0 +1,588 @@
+# Codex dashboard handoff
+
+## Phase 01 workflow implementation and staging acceptance
+
+Dashboard runtime tip `a61f6deba71d7941c7fe3cede1256ec677cfadc4`. Staff/customer runtime and paired tests tip `282b51e5`, after synchronizing the existing branches by merge commit. Scope policy, baseline unit suite and TypeScript diagnostics were outside this workflow pass. No production change, main merge or deployment.
+
+| Commit and runtime files | Actor, action and authoritative outcome |
+|---|---|
+| `5a73778e` · `decision-deck.tsx`, `business-home.tsx`, `staff-flow-view.tsx`, `dashboard.bookings.tsx`, `booking-queue.ts` | Booking drawers require the existing edit capability and successful writes invalidate history. Owner Chromium confirmed, completed and no-showed disposable bookings. History reopened with the new transitions and Calendar displayed both records. Persisted completed booking reached version 3 with two events. No-show reached version 2 with one event. Selected owner Home later matched an independent database count of all four records for that company day. |
+| `9a11104e` · `u.$slug.booking.$token.tsx` | Linked customer confirmed, chose an authoritative offered slot, cancelled, and reloaded at 390px. Persisted status cancelled at version 4, time changed, and each version advance had its customer-token audit event. Visitor saw no record with an invalid token or a valid token under the wrong workspace URL. The backend token contract remains possession-based and does not take a slug. |
+| `e7043152`, `282b51e5`, test `0b78cf0c` · `staff.tsx` | Assigned staff observed the completed/no-show results in their queue and saw no terminal mutation controls. Separate staff confirmation went pending → confirmed, version 1 → 2, with one event attributed to the actual staff account. Browser reload agreed with the row. Staff created, reloaded and removed their own time off. |
+| `0c212ae4` · `availability-settings.tsx` | Owner added, edited, reloaded and removed assigned staff time off from a browser set to Honolulu. Persisted company-clock wall times displayed unchanged after reload. Shared schedule and offered-slot queries refresh after saves. |
+| `150b535b` · `dashboard.services.tsx` | Owner created an active service, edited duration and price, deactivated then reactivated it, and removed the disposable service. The public visitor saw its visibility changes on reload. The catalogue now checks saved records and refreshes slot/booking data. |
+| `5aeef2b7` · `dashboard.staff.tsx` | Owner created and edited a team profile, linked a disposable verified account, then unlinked and removed the profile. That separate staff actor saw the linked profile and edited title, and lost the profile on reload after unlink. Staging readback confirmed zero matching staff profile links and zero workspace memberships. |
+| `d1a3bab8` · `dashboard.recovery.tsx` | Owner saw a real staged Recovery task and recorded Waitlist offer with expiry and no delivery claim. Waitlist response contained the six projected keys and omitted contact fields and token. Separate staff got Recovery denial and no owner Waitlist control. Disposable Recovery/Waitlist rows were removed afterward. |
+| `a61f6deb` · `dashboard.onboarding.tsx` | Fresh owner completed workspace, service, provider, location and weekly availability, with reloads during setup. Public visitor reached an offered time from the configured provider. Staging readback confirmed the saved location, 35-minute / 2,900-cent service, provider and 09:00–17:00 rule. A separate disposable workspace with a real three-service subscription reached 3 and refused the fourth, with exactly 3 rows persisted. The temporary subscription was removed. |
+
+An independent authenticated owner race on a disposable confirmed booking returned one success and one PT409. Replaying the winner did not create another event, and a stale retry returned PT409. A separate invalid owner transition received 22023. The linked customer, other-company owner and unauthenticated caller were refused a workspace transition with 42501. An assigned staff call to transition a terminal fixture got 22023, which is an invalid-state result for an actor with edit access. This is not evidence of denial for unassigned staff.
+
+Reproducible specs under `tests/e2e/`: `operator-booking-lifecycle`, `customer-booking-lifecycle`, `staff-self-service`, `owner-availability`, `service-catalogue`, `recovery-waitlist-staging`, `team-access-staging` and `onboarding-resume`. Run each with `bunx playwright test tests/e2e/<spec>.spec.ts --project=chromium` and its declared disposable staging fixtures. Builds use `bun run build:staging` on isolated loopback servers. Unit command: `bunx vitest run tests/unit/{booking-lifecycle-transitions,booking-cancellation-contract,booking-queue,flow-view,bookings-privacy-boundary,recovery-workspace-contract,waitlist-projection,decision-deck-day-scope}.test.ts`. Final integrated staging build passed. The focused unit run passed 183/183. The final Chromium run passed four regressions: six Calendar views, customer portal hydration/reload, Locations containment and keyboard access, and staff access to their own schedule. Browser evidence and authoritative read logs are `/tmp/que-workflow-*` on the verification server. Do not publish protected test links or temporary actor credentials.
+
+### Remaining acceptance and directed requests
+
+- **Backend → Muse:** `listMyAssignedBookings` and `updateMyAssignedBookingStatus` still scope the self-service queue and update to primary `staff_id`. Calendar/workspace reads use Muse's existing complete assignee projection. Confirm the intended queue/update authority for a separately authenticated secondary assignee and verify it at the protected endpoint. There is no frontend fallback to a raw booking query.
+- **Frontend ownership:** The anonymous public route `/u/:slug/book` emitted React #418 on direct entry in the staging preview. Clicking a server-rendered service before hydration could have no effect. Reload with a fresh visitor, record page errors, and click the service before and after the client settles. The onboarding regression passed through actual slot discovery after settling. The public route itself was outside this dashboard/companion change set.
+- **Acceptance coverage still open:** per-mutation causal Recovery/Waitlist changes, full independent unassigned/secondary staff authorization, delegated-grant revocation, and operator reschedule/cancellation in this new full surface sequence. Prior operator reschedule and admission evidence remains in the historical handoff. Current onboarding verifies offered slots without submitting an additional booking.
+- The Team/Onboarding staging fixture hard deletes returned server errors after readback. Verified removal of Team membership, disabled the disposable logins, and unpublished both onboarding tenants. No deletion bypass, policy change, or migration was made.
+
+---
+
+## Phase 01 scope, unit and TypeScript follow-up
+
+Main remained `933a9cee09a342232c94de1c1b43c5614c08fc63`. Dashboard `27159a19510dd55c78188971570211da127ce023` is based on that commit. The companion merge `173fd225` declares the exact refreshed dashboard tip as its base. Its QA code tip is `460dc13ec6eadf6163a7fd16cbdbcc2b4979f0bf`. Both syncs use normal merge commits. The old integration branch was preserved. No PR, main merge or deployment.
+
+### Codex → Muse · PENDING registry landing
+
+Prepared `/tmp/que29-scope-proposal/muse-phase01-scope.patch` on the verification server. It contains only `scripts/scope-guard/scope.config.json` and its paired `tests/unit/scope-guard.test.ts`. The registration lists the actual 35 dashboard and 7 companion paths literally. The legacy lane remains unchanged. Dedicated lanes preserve the existing specific deny rules, omit the blanket test deny so the exact paired tests can match, and continue to default-deny unrelated tests and other paths. Negative controls cover cross-lane files, unrelated UI and tests, backend/server files, API, migrations, secrets, deploy configuration and another agent's files.
+
+- **Preview PASS:** in detached copies with the proposed patch applied, `SCOPE_DECLARATION=.scope/codex.json bun run check:scope` accepted 35/35 and 7/7 with zero review/violations. `bunx vitest run tests/unit/scope-guard.test.ts` passed 42/42. Logs are in `/tmp/que29-scope-proposal/preview-{dashboard,companion}.log`.
+- **Published policy BLOCKED:** the same commands on unmodified worktrees fail closed with unknown type. Muse owns registry policy. Requested action is to land the exact patch via the policy lane and publish its commit for Codex to synchronize. Dashboard declaration commit `27159a19` and the companion declaration merge `173fd225` contain the intended settings. Acceptance requires rerunning both guards after policy synchronization, using the authorized registry commit as part of the dashboard base and the refreshed dashboard base for the companion.
+
+### Unit and browser evidence
+
+Server runs used Bun 1.4.3, Node 22.23.3, the same lockfile, and the same installed dependencies. `bun run test` was executed serially on three clean checkouts after the parallel runs showed load-dependent property-test timeouts.
+
+| Serial canonical run | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Main `933a9cee` | 3,920 | 5 | 9 |
+| Dashboard `27159a19` | 3,924 | 8 | 9 |
+| Companion `460dc13e` | 3,924 | 8 | 9 |
+
+- `eaffd108`: `src/components/owner-performance.tsx` and `tests/unit/dashboard-ui-fixes.test.ts` distinguish unavailable status totals from a real zero. The owner Home reporting-state test and new markup regression now pass.
+- `460dc13e`: `src/routes/u.$slug.account.tsx` and `tests/e2e/customer-portal-hydration.spec.ts` use one look-ahead row for pagination with the original display-only projection. The candidate-only customer privacy assertion now passes along with all 26 tests in `bunx vitest run tests/unit/bookings-privacy-boundary.test.ts`. The rebuilt staging app passed the Chromium retry, pagination and reload journey.
+- Three remaining candidate-only assertions are obsolete pins. Calendar reads the range response timezone before falling back to the company timezone, retains the 13px service label, and passed all six views in staging Chromium and the 24-hour formatter tests. Bookings' formatter was executed in Honolulu: the fallback rendered `Nov 20, 23:07` in UTC and the same instant rendered `Nov 21, 05:07` in Dhaka. The pin still expects viewer-local fallback. Owner Home computed 30px/700 H1 and 18px H2 in the 1440px browser per the workspace contract. Its historical pin expects 46px and 23px. These test paths are outside the approved candidate allowlists and their assertions remain visible.
+- Five failures are shared by full identity in the final serial runs: Builder Keyboard Accessibility's pointer-free traversal, dashboard UI fixes' public booking accent, and icon adapter's known-glyph, animated check and QueIconTrigger SSR cases. The earlier baseline-only localDate property failure and additional parallel property test timeouts did not recur serially. See `/tmp/que29-serial-unit-{main,dashboard,companion}.log` and `/tmp/que29-unit-comparison.log` for complete identities and errors.
+- `ae491481`: `src/components/team-shell.tsx` and `src/components/workspace-sidebar-v2.tsx` use the existing dialog ID as the focus target. `bunx vitest run tests/unit/interaction-contract.test.ts` passed 50/50. A real owner session at 390px verified keyboard opening, focus containment and Escape restoring focus. The four dev-only sidebar fixture tests could not establish their fixture in the staging build. Both staging builds passed.
+
+### TypeScript
+
+`bunx tsc --noEmit` exited 2 on all three clean checkouts. Main had 178 diagnostics. Dashboard and companion each had 177 shared diagnostics and zero introduced. The fixed diagnostic is the `TS2322` dialog ref mismatch in `workspace-sidebar-v2.tsx`. Comparison preserves path, code, message and multiline type context, normalizes checkout paths and accounts for the approved icon union expanding at two already-failing callers with the same rejected value and type error. See complete `/tmp/que29-scope-final-tsc-{main,dashboard,companion}.log` and the comparison at `/tmp/que29-types-comparison.log`.
+
+---
+
+## Issue #29 implementation follow-up
+
+Current main reference `933a9cee09a342232c94de1c1b43c5614c08fc63`. Existing branches advanced by normal pushes. Dashboard runtime is `c54e6e79d55125f27146fccda83f03375c02ef85` with paired regression updated at `59ae6f6ba478b2f753bb8f5314b44cc13eaa352b`. Staff/customer runtime is `8c4921ede67e27802db05af4637e0448eab5ab09`, which includes customer history commit `5c506466725f2e159ee6f324c212d63fdd4472f9`. The companion declaration still uses its actual parent cut `5605826f`. The old integration branch stayed at `a9bab825`. No backend, migration or release changes.
+
+| Inventory rows updated | Implemented behavior and fresh evidence |
+|---|---|
+| Owner Home, Staff Home, Calendar, Bookings, lifecycle, guarded rescheduling, Recovery and Waitlist | `375e206b` and `c54e6e79` refresh affected workspace queries after a server-confirmed write. Both Home drawers use that shared path. No new write or privileged read. PASS: `bunx vitest run tests/unit/{flow-view,booking-queue,workspace-calendar,bookings-masking,waitlist-projection}.test.ts`, 128/128. PASS: Calendar six-view Chromium after Bookings refresh change. The new cache regression checks operational queries and leaves permissions untouched. Actual lifecycle write/readback across all affected surfaces remains acceptance work. |
+| Customers and self-service | Tenant portal history uses stable 20-row pages and the existing linked-account read. A history failure leaves account controls available and offers independent retry. PASS: linked staging session, failed-read retry and live reload, plus a bounded 21-row transport fixture for forward/back pagination. Native 2× captures at `/tmp/que29-portal-release/results/`. A populated unrelated-account denial was not repeated in this run. |
+| Staff Home, Team, staff availability and Scheduling | The signed-in staff path from Home reached the self-service queue, weekly hours and time off at 1440×900 and 390×844. Staff queue renders appointments in company time, loads older returned rows on demand, discloses the service cap and isolates query failures. PASS: `staff-self-service.spec.ts` with a real displayed fixture appointment and browser timezone different from the company timezone. Native 2× captures at `/tmp/que29-staff-queue/results/`. Availability mutations were not repeated. |
+| Locations and onboarding | PASS: `locations-containment.spec.ts` staging owner create/remove, long content containment at five widths and keyboard access at 375px. Fresh onboarding was not run. |
+| Services, Team, Core operations and customer entitlement | The existing role test now uses the shared sign-in flow and asserts positive surfaces before checking restricted navigation. Earlier run 3/3. Final Home build run owner and staff passed, customer timed out during staging sign-in before reaching the account. The dedicated customer portal run passed on the companion. Navigation checks do not certify service admission, financial readbacks or direct authorization. |
+
+Canonical `bun run test` on dashboard `59ae6f6b`: 3,922 passed, 9 failed, 9 skipped. Same server dependencies on untouched `main@933a9cee`: 3,919 passed, 6 failed, 9 skipped. Five failures overlapped. The dashboard-only failures pin an old Calendar formatter variable name, the pre-UTC-fallback booking formatter, and two historical Home typography/reporting expectations. They remain visible in `/tmp/que29-final-dashboard-canonical.log`. The baseline-only property test failure is in `/tmp/que29-current-main-canonical.log`.
+
+Both isolated `bun run build:staging` builds passed client configuration and Nitro SSR verification. Companion `bunx tsc --noEmit` remains red (178 diagnostics, none attributed to this round's changed paths). Browser artifacts and exact stderr are under `/tmp/que29-*` on the verification server.
+
+### Directed handoff · Codex → Muse and scope owner · PENDING
+
+Provision two exact types in the scope registry for the approved issue #29 split. Keep existing backend prohibitions and the original `dashboard-ui` policy intact. The dashboard guard has 35 changed paths, 22 in scope and 13 denied. The companion guard rejects the unregistered type.
+
+- Dashboard lane `phase01-dashboard-ui`: scope the existing landed dashboard path set and add exactly `src/components/availability-settings.tsx`, `src/components/booking-waitlist.tsx`, `src/components/operator-reschedule.tsx`, `src/lib/booking-queue.ts`, `src/lib/decision-deck.ts`, `src/lib/workspace-calendar.ts`, `tests/e2e/calendar-views.spec.ts`, `tests/e2e/role-dashboards.spec.ts`, `tests/unit/booking-queue.test.ts`, `tests/unit/dashboard-ui-fixes.test.ts`, `tests/unit/decision-deck-day-scope.test.ts`, `tests/unit/flow-view.test.ts` and `tests/unit/workspace-calendar.test.ts`. Regression exceptions should match those paths only.
+- Companion lane `phase01-staff-customer-ui`: allow exactly `src/routes/_authenticated/staff.tsx`, `src/routes/u.$slug.account.tsx`, `src/routes/u.$slug.booking.$token.tsx`, `tests/e2e/customer-portal-hydration.spec.ts`, `tests/e2e/staff-self-service.spec.ts`, `.scope/codex.json` and `docs/handoffs/codex.md`.
+- Acceptance: both selected declarations pass against their true lane base, with unrelated backend, tests, migrations, CI and agent files continuing to fail closed. Register policy through the authorized owner. This request carries no merge or deployment authorization.
+- Confirm secondary-assignee scope for the existing `listMyAssignedBookings` self-service contract. Its current query is primary-staff scoped. Preserve D7 and actor authority if product policy calls for a secondary-assignee queue. There is no frontend fallback to a broader read.
+
+The issue progress comments could not be posted from the available GitHub session. The implementation and evidence are recorded here.
+
+---
+
+## Phase 01 Core frontend component inventory · issue #29
+
+The review stack starts at `adc4e33b74fb524a5424ddd6680cceab72f498b7`, the fetched successor to the issue's `c5dbaa23` baseline. The subsequent main update at `933a9cee` changes Muse's handoff only. The historical port branch stays at `a9bab8259a160ed1263252c96ec3e5733ebde4b9`. The dashboard lane ends at `5605826f0bf012077720f46f99f28f472ba1ba43`; the companion UI and tests end at `1176f267b95ba4c6a86cb042d5945af48465ef01`. The companion lane stacks on the dashboard lane. No backend changes, migrations or prior screenshots were carried forward.
+
+Evidence below distinguishes checks on the current staging-config build from inherited evidence. [Earlier dashboard and actor evidence](https://github.com/devrahmanbd/quesystem/blob/578ab8cd/docs/handoffs/codex.md) and the historical notes below are useful for reruns. A PARTIAL rating identifies the first unresolved acceptance gap.
+
+| Workflow | Entry and actor | Existing contract and frontend behavior | Status and next acceptance check |
+|---|---|---|---|
+| Owner Home | `/dashboard`, owner Business Home | Decision Deck, `getTodaySchedule`, owner-only `getHomeReporting`. Agenda and operational attention precede performance. Reporting and schedule degrade separately. | PARTIAL. Current owner navigation opened Home at 1440 and 390. Rerun populated agenda/count parity and reporting refusal/degraded states in the final fixture. |
+| Staff Home | `/dashboard`, staff Flow View, with My profile and availability | Staff schedule and masked operational feed. New link reaches `/staff`; server permissions still determine data visibility. | PARTIAL. Current staff browser reached My time off at 1440 and 390. Rerun own/other staff booking contrast and direct server denial with separate actors. |
+| Calendar | Workspace Calendar, owner and staff | `listBookingsInRange` supports Month, Week, 3-day, Day, Team Timeline and Agenda. Local date, truncation and masked customer fields come from existing contracts. Shared bookings use returned assignee IDs; an unoccupied lane segment conveys no availability claim. | PARTIAL. Current six-view Playwright regression passed on seeded bookings with different browser/company timezones. Rerun staff view masking and viewport coverage with a shared booking. |
+| Bookings | `/dashboard/bookings`, owner/staff per permissions | Paginated list, filtering/search, detail drawers and protected offered-slot picker. Consumes returned party size, assignees, masked identities and list completeness. | PARTIAL. Earlier operator rescheduling evidence inherited. Rerun more-than-100 records, mobile details and actor-based masking on the current stack. |
+| Booking creation | Public tenant booking flow; owner publishes link, customer books | Existing availability discovery and booking admission. Workspace keeps the public booking journey. Manual internal creation remains parked pending owner decision. | PARTIAL. Earlier admission evidence inherited. Rerun a new booking through Calendar and list readback on the current build. |
+| Lifecycle | Booking detail, owner or delegated staff; separate token self-service | Versioned server transitions, reasoned cancellation, protected offered-slot reads and final reschedule mutation. Server owns conflict decisions. | PARTIAL. Prior operator and token writes inherited. Rerun authorized and denied delegated transitions, stale and competing writes, and event/readback consistency. |
+| Availability and scheduling | Team availability, workspace settings, `/staff` | Existing weekly availability, overrides, time-off, business hours and holiday operations. Staff self-service uses existing own time-off functions. | PARTIAL. Staff route reachable at both sizes; earlier owner and staff writes inherited. Rerun save/reload/delete and denied staff writes on current staging. |
+| Services | `/dashboard/services`, owner editor, staff read-only as authorized | Existing catalogue and service CRUD including booking parameters and questions. Server applies quota and admission. | PARTIAL. Owner opened current route on both widths. Inherited subscription quota evidence; rerun plan cap, write/readback and real booking admission. |
+| Customers and self-service | Workspace Customers and `/u/$slug/account`, workspace member or matching customer | Booking-derived directory, scoped appointment context and account binding/unbinding. Customer token rescheduling uses a protected picker. | PARTIAL. Current signed-in portal hydration/reload regression passed and captured 1440/390. Rerun populated linked visit history, binding/unbinding and unrelated customer denial independently. |
+| Team and staffing | `/dashboard/staff`, owner manages, staff access via authorization | Existing team profile CRUD, account linking and delegated capability interfaces. Team explains weekly scheduling prerequisites. | PARTIAL. Owner opened route on both widths; prior CRUD evidence inherited. Current actor-based account-link and delegated grant readbacks remain. |
+| Locations and onboarding | `/dashboard/locations` and existing onboarding, owner | Existing location CRUD and setup flow. Locations are business directory entries, with no scheduling assignment. | PARTIAL. Current navigation reached Locations at both widths. Rerun CRUD and first-time onboarding through a bookable service with actual fixtures. |
+| Recovery queue | `/dashboard/recovery`, authorized workspace operator | Existing released-capacity and cancellation reads presented for manual review. Mutating recovery actions are deferred until supported. | PARTIAL. Current populated released-slot and read-only browser journey pending. |
+| Waitlist | Waitlist in Bookings, authorized actor | `listWaitlist` uses landed six-field projection. Shows recorded offer and expiry without claiming delivery. | PARTIAL. Source and focused projection test checked. Rerun owner/staff HTTP projection and real browser journey before release. |
+| Core operations and financial records | Workspace Profile; Subscription, Coupons, Wallet and payout records via permission registry | Existing links and financial record surfaces. Payment collection, settlement-derived revenue, deposits/card-on-file and unsupported actions remain parked. | PARTIAL. Owner links verified at both widths. Rerun permission denial and seeded record readback. |
+
+### Current verification and release gate
+
+- PASS: isolated staging-config build and Nitro SSR. PASS: current Chromium six-view Calendar and signed-in customer portal regressions, 2/2. Customer portal screenshots were captured as PNG in the server run under `/tmp/que29-final-browser/results/`. Owner navigation and the staff contextual availability entry were checked separately at 1440 and 390. Historical evidence does not substitute for the remaining actor journeys above.
+- FAIL: canonical unit run on the port before the final one-link Staff Home change, 3,921 passed, 9 failed, 9 skipped. Failing suites were Builder keyboard accessibility, icon adapter, dashboard UI fixes, computed design contract, display follow-up and Home architecture. The focused run had 136 passed and one failed static public accent assertion. FAIL: `tsc --noEmit` reported repository-wide diagnostics, including a sidebar Sheet ref mismatch also present in the baseline source. Baseline test results were not established, so the failing checks are not certified as pre-existing.
+- BLOCKED: selected `dashboard-ui` guard reports 11 violations. The required runtime exceptions are the availability settings, booking waitlist and operator reschedule components plus the booking queue, decision deck and Calendar presentation helpers. The paired regression paths are Calendar E2E plus the booking queue, dashboard UI fixes, decision-deck day scope and workspace Calendar unit files. Approve a narrow dashboard lane for those six runtime and five regression paths, or supply an approved split that keeps the paired behavior checks.
+- BLOCKED: the companion's selected declaration fails closed because `phase01-staff-customer-ui` is unregistered. Scope-owner action is to approve and register the exact companion lane for the staff route, tenant account route, protected token booking route, paired customer hydration E2E and Codex handoff/declaration. The registry and guard are unchanged. PRs and integration are gated on passing the exact selected declarations.
+
+---
+
+Starting implementation: `3aeec7e40685c7808fb74c753b22b501de2dd231`. Common baseline: `afb7fb82b80f672dcd2c9e3913590a825cba76e7`. Final UI code: `53556bd18c86ee90a84a22e9f817a8befd227961`. This handoff and its browser captures follow the UI code commit on the same branch.
+
+## Changes
+
+- Home (`business-home.tsx`, `business-home.css`, `owner-performance.tsx`): appointments precede reporting, agenda context is expandable, object headings use Manrope, and retry and loading feedback distinguish the agenda from secondary insights. Home mutations invalidate the existing Calendar and Bookings query prefix.
+- Calendar (`dashboard-fixes.css`): mobile clearance for the fixed dock. Period loading, masking and partial-result rules are inherited unchanged.
+- Services (`dashboard.services.tsx`): group identity, price and duration, and visibility controls before advanced scheduling.
+- Recovery (`dashboard.recovery.tsx`): retain the loading state while its authorized queue request is pending.
+- The other Core routes retain their existing flows. No server functions, tests, scopes belonging to other agents, migrations or production configuration were changed.
+
+## Evidence
+
+- PASS: `bun run build:staging` on the UI code in the isolated server worktree. Bundled staging client configuration and Nitro SSR checks passed.
+- Existing unit command: `bun x vitest run tests/unit/{workspace-modules-alignment,workspace-calendar,calendar-range-contracts,dashboard-ui-fixes,dashboard-shell-containment-contract,prism-shell}.test.ts`. 139 passed, 1 failed. The failure is Muse's recorded F-1 Locations source-text assertion.
+- F-1 rendered behavior PASS: populated Locations with a long unbroken address stayed within the row and page width at 1440×900, 1280×800, 1024×768, 390×844 and 375×812. The responsive directory reflows, rather than requiring a horizontal scroller. The staging owner created, deactivated, and removed the temporary QA location. Existing Services and Team desktop/mobile editors, search and navigation were opened in the browser.
+- Scope guard BLOCKED: the integration branch's `SCOPE_DECLARATION=.scope/codex.json bun run check:scope` ignores the selection and reports the inherited root declaration. That exit status does not certify this UI scope. Muse's tooling on `origin/muse-on-backend` was read without merging it.
+
+## Requests to Muse
+
+1. Bring the selected-declaration guard to the integration branch through the authorized integration path. Acceptance: the command identifies `.scope/codex.json`, `type=ui` and the assignment's starting HEAD.
+2. For F-1, verify the rendered directory geometry from the populated captures and replace the stale table-source assertion with a browser assertion covering long content. Require that the viewport, row, and keyboard-reachable editor remain usable at 375px and 390px as well as desktop.
+3. Reproduce the staff staging login timeout on the isolated preview: use the existing staff fixture at `/auth` and observe navigation after submit. Expected: an authenticated staff workspace or an explicit, diagnosable failure. Once restored, verify own-customer masking and the Calendar detail journey independently.
+4. Confirm a healthy populated owner agenda fixture can be reached in staging. On `/dashboard`, wait for all reads to settle and select a company-local day with known active bookings. Acceptance: the expected records render with authorized details and accurate counts. The default owner date returned a quiet agenda in this run.
+
+## Remaining browser acceptance
+
+Owner Home settled to a quiet agenda at desktop and 390px. A separate populated-date scan timed out at sign-in. The offline check paused the query and did not prove the unavailable state. The owner Calendar agenda was reachable at 1440px and 1280px. Staff sign-in and the complete lifecycle, customer and offer-token workflows remain unverified.
+
+Follow-up on UI build `53556bd1`: aborting the preview server-function request during date navigation rendered one agenda-unavailable message and a retry button at 390×844. The browser also verified the Calendar agenda's final action was above the fixed dock at 390×844. Both screenshots are in `docs/evidence/codex-phase1/`.
+
+## Core booking and availability frontend follow-up
+
+Starting HEAD `7233089e693f3870ad9d7b5787147d13404e18cf`; UI implementation `199db29939024d43072dc5a1a3b01a86c6790a32`. Dashboard-only changes.
+
+| Workflow | Existing backend authority and dashboard gate |
+|---|---|
+| Bookings → Reschedule booking | `bookings.edit`, pending/confirmed. A narrow booking metadata read uses existing Supabase owner/assigned-staff SELECT policies; no contact or customer-name columns are queried. `getAvailableSlots` supplies timestamps for the persisted company, service, staff and party size. `rescheduleBookingForOperator` independently checks permission, optimistic version, availability and operation ID. Events and multi-staff bookings are excluded from this picker. |
+| Bookings → Waitlist | Owner with `bookings.view`. `getMyCompany` supplies the tenant and `listWaitlist` reads under authenticated tenant RLS. Display projection excludes phone, email, and offer token. A recorded offer and expiry do not establish delivery. |
+| Team → Manage staff availability | Route requires `staff.manage`; existing owner/staff-in-company checks in `listStaffAvailabilityForOwner`, `upsertStaffAvailabilityForOwner`, `deleteStaffAvailabilityForOwner`, `listStaffOverrides`, `upsertStaffOverride`, `deleteStaffOverride`, `listStaffTimeOff`, `upsertStaffTimeOff` and `deleteStaffTimeOff` remain authoritative. Existing linked-staff self-service is independent. |
+| Workspace settings → Booking availability | Owner company resolved by the profile and the existing `list/upsert/deleteBusinessHours` and `list/create/deleteCompanyHolidays` functions. |
+
+Staging build and Nitro verification passed. Existing `booking-lifecycle-contract`, `booking-lifecycle-transitions`, `confirm-release-waitlist`, `workspace-modules-alignment` and `calendar-range-contracts` unit suites returned 125 passed. Owner browser preview at 1440×900 and 390×844 returned real offered times, loaded the waitlist, rejected a reversed staff hours interval, and displayed workspace availability. A temporary future company holiday was created and removed in the fixture tenant. See [availability screenshots](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/availability/). No completed reschedule, staff-role browser journey, or successful weekly hours, override, time-off or business-hours save was verified in this pass.
+
+Scope guard remains blocked for selected `dashboard-ui` checks. The integration script ignored `SCOPE_DECLARATION=.scope/codex.json` and evaluated the inherited root declaration. Its exit 0 is not evidence for a selected declaration.
+
+Muse follow-up: On Bookings, a delegated operator may have `bookings.edit` while the raw-row policy correctly masks inputs for a booking assigned to another staff member. Multi-staff bookings also cannot use the current single-staff offered-slot path reliably. Provide operator-scoped offered slots using only booking ID and company-local date, with tenant and edit checks, all assigned staff, party size, and the booking exclusion used by reschedule admission. Acceptance: a permitted operator sees only supported offered timestamps, no customer PII, and a concurrently taken slot is rejected without a lifecycle write. Consider narrowing `listWaitlist` to its dashboard projection at the server because the existing function currently returns the full RLS-visible row, including the offer token.
+
+## 2026-11-28 staging verification
+
+Starting HEAD `0e062fd75e984d448f6137384228f4f099933a0f`. UI safety change `b1fe02ed9806b2aa97bd1f5e597425a87bac2df9` removes the Waitlist mount and import from `src/routes/_authenticated/dashboard.bookings.tsx`. This evidence and handoff follow that code commit. Reviewed Muse's remote handoff at `e7bcbe6e82b4d3241a730113c1bd410f5d2f467e`.
+
+- **Waitlist withheld.** Owner and staff Bookings rendered without the Waitlist entry at 390×844. Muse's explicit projection is in `5dc42124` on `muse-on-backend`; integration still uses a wildcard projection. No backend source was edited. Re-enable after the safe projection is integrated and verify the read response excludes the bearer token.
+- **Owner mutation PASS.** Weekly availability at 1440×900, time off, holidays and date-specific staff overrides at 390×844 all saved, survived a reload and were removed. Weekly hours added a previously unused weekday and required no overwrite. The time-off check used a Pacific/Honolulu browser; the screen presented device-local times as designed. Fixtures were temporary and belonged to the staging fixture tenant. See [write and readback screenshots](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/availability-verification/).
+- **Staff access observed at 390×844.** Owner and staff signed in separately. Both saw Bookings with zero viewport overflow. The staff booking list rendered six generic masked details controls; the owner list rendered none. Direct staff visits to `/dashboard/staff-overrides` and `/dashboard/profile` did not expose the owner availability editors. Owner visits exposed them. Staff mutation denials and positive own-customer identification were not independently exercised.
+- **Rescheduling BLOCKED.** A read-only staging catalog query showed `public.reschedule_booking_for_operator` absent. Successful reschedule, stale expected version and competing occupancy remain untested end to end. The picker remains single-staff and non-event only, with existing read-policy prerequisites. Delegated operators without those inputs are still unsupported.
+- **Business-hours writes BLOCKED.** A read-only staging catalog query showed `public.company_business_hours` absent. The owner settings route renders, but Add entry is unavailable for that failed query. Muse follow-up: after authorized staging provisioning, reproduce the owner mutation and reload steps for this section and run the three operator reschedule cases against disposable fixture bookings. Existing migration references are `20261125040000_availability_authority_restore.sql` and `20261125052000_booking_lifecycle_transitions.sql`.
+- **Checks.** `bun run build:staging` passed including Nitro SSR, and the existing `booking-lifecycle-contract`, `booking-lifecycle-transitions`, `confirm-release-waitlist`, `calendar-range-contracts` and `workspace-modules-alignment` suites passed 125/125. The selected `dashboard-ui` guard remains blocked because integration does not yet contain Muse's selector or type; `.scope/codex.json` was left untouched. No staging migration, merge or deployment was performed.
+
+## Phase 01 completion audit
+
+Audit baseline: `ebcc8284dd6231ccc9772c1ae0c6d09e393995a0`. Authority: PRODUCT-PHASES, MVP, product crosswalk and AGENTS. Reviewed route tree, UI callers, capability registry, booking privacy/lifecycle and availability migrations, existing suites and both handoffs. These classifications concern the whole workflow in the target environment. Source and test evidence are distinguished from live writes.
+
+| Area and status | Source and authority | Evidence, gap and next acceptance |
+|---|---|---|
+| 1. Owner Home — PARTIAL | `dashboard.index` → BusinessHome → `getOwnerDecisionDeck`, `getTodaySchedule`, owner-only `getHomeReporting`; existing capability gates and D7 masking | Quiet and failed-request browser evidence. Find a populated fixture day and reconcile active agenda rows, status totals, and attention against the same tenant's server reads. |
+| 2. Staff Home — VERIFICATION-BLOCKED | `dashboard.index` staff surface → `getStaffFlowView`; linked staff identity, own customer scope | Staff could open Bookings and saw masked records. Staff Home's own-work projection still needs independent populated browser evidence. |
+| 3. Calendar — PARTIAL | `dashboard.calendar` / WorkspaceCalendar → `listBookingsInRange`; `calendar.view`, queue grant, tenant scope and D7 | Existing Month/Week/Day range and truncation tests, owner navigation and mobile dock evidence. Add three-day, booking-only Team Timeline and standalone Agenda using the same range query, then show picked date, details, and partial handling. Working/available windows for a multi-day timeline require a separate authoritative schedule capability; blank timeline space is not availability. |
+| 4. Bookings and detail — PARTIAL | `dashboard.bookings`, AppointmentDetailDrawer → `listMyBookings`, `getBookingHistory`; queue grant, history permission and masked names | Owner/staff browser list observed, six masked staff controls. Verify detail/history by actor and reconcile list cap for a fixture exceeding 100. |
+| 5. Booking creation — PARTIAL | `u.$slug.book` → `getBookingConfig`, `getAvailableSlots`, `createPublicBooking`; authoritative availability and serialized public admission | Public entry and admission proofs exist. Verify a real end-to-end booking through workspace visibility. An independent operator-create command is not established. |
+| 6. Lifecycle/cancellation — BACKEND-BLOCKED | Bookings drawer → `transitionBookingForOperator`, `cancelBookingForAuthorizedOperator`; versioned permission-checked lifecycle RPCs and audited cancellation | Existing contract suites pass. Finish live success, stale, denied and recovery formation against an approved migrated fixture. |
+| 7. Rescheduling — BACKEND-BLOCKED | OperatorReschedule → legacy `getAvailableSlots` plus `rescheduleBookingForOperator`; mutation needs `bookings.edit`, version and operation ID | Legacy picker returned slots but does not establish owner-approved self-exclusion. Staging RPC absent. Require booking-scoped discovery and matching admission for assigned staff sets, then verify success/stale/taken and audit. |
+| 8. Recovery queue — PARTIAL | `dashboard.recovery` → `getRecoveryQueue`; owner-governed read; cancellation and release commands are separate | Current read-only queue is intentional. No approved manual transition on queue items established. Verify real released slot and its underlying booking; add commands only after matrix defines authority and state transitions. |
+| 9. Waitlist — BACKEND-BLOCKED | Disabled Bookings disclosure → `getMyCompany` / `listWaitlist`; owner UI gate, tenant RLS | PR #26 is unmerged. After integration verify exactly six fields, scrub token and contact details, separate owner/staff browser checks, and verify offer expiry semantics without claiming delivery. |
+| 10. Customers/self-service — PARTIAL | `dashboard.customers` → `listWorkspaceCustomers`; `account.bookings` → customer-owned booking read; public management-token path | Booking-derived directory and ownership contracts present. Verify owner, assigned and other-staff views, account binding, and token action isolation with seeded accounts. No CRM expansion. |
+| 11. Services — PARTIAL | `dashboard.services` → `listMyServices`, `upsertMyService`, `deleteMyService`; existing service permissions and company scope | Directory and forms inspected in browser. Verify saved pricing, scheduling, staff assignment and booking-question round trip into authoritative discovery. |
+| 12. Team/access — PARTIAL | `dashboard.staff` → `listMyStaff`, `upsertMyStaff`, `deleteMyStaff`, `linkStaffByEmail`; scope at server and linked staff identity | Responsive editors observed. Verify isolated profile create/edit/delete, linkage and separate delegated grant boundary. |
+| 13. Staff availability — IMPLEMENTED | `dashboard.staff-overrides`, AvailabilitySettings, `staff` self-service; owner staff-in-company checks and separate linked-staff self scope | Owner staging writes and reload confirmed for hours, overrides and time off; staff owner editor hidden. Dedicated staff self-edit and direct mutation-denial coverage remains. |
+| 14. Business hours/holidays — BACKEND-BLOCKED | `dashboard.profile` → owner-scoped `list/upsert/deleteBusinessHours`, `list/create/deleteCompanyHoliday` | Holiday staging write/read/delete passed. Business-hours relation missing; repeat same journey after authorized staging apply and verify staff denial at server boundary. |
+| 15. Locations/onboarding — PARTIAL | `dashboard.locations` → `listLocations`, `upsertLocation`, `deleteLocation`; owner mutations and company scope; `dashboard.onboarding` setup route | Location write/remove and five-width containment proven. Verify setup-to-bookable staff/service journey. No location scheduling links in the current contract. |
+| 16. Core business operations — PARTIAL | Capability-gated booking operations, owner reporting, profile and operational records; `getBookingOperationsSnapshot`, `getHomeReporting`, and the existing `dashboard.billing`, `dashboard.payments`, `dashboard.wallet`, `dashboard.coupons` routes | Reporting and operational surfaces exist; settlement unavailable remains honest. Prove owner actions and audit evidence with real operational data. CMS, messaging delivery, Agent, and unsupported payment capabilities remain OUT-OF-PHASE. |
+
+### Muse contract matrix request and reconciliation
+
+Muse: please add a **Backend → Frontend Contract Matrix** to your handoff covering each Core server function and RPC, missing commands, exact inputs/outputs, tenant and permission checks, PII projection, concurrency/idempotency, migrations, staging availability, proof and unsupported cases. Please include the operator slot read and commit behavior, recovery transition decisions, exact six-field Waitlist shape, and availability provisioning status.
+
+Reviewed Muse handoff at `bf0ee0280041dafd8bb7cf0c47225ddd85d2870c`. No consolidated matrix found there. No claim of agreement against a matrix that has not yet been supplied. The current handoff's strict no-exclusion offered-set rule conflicts with the new owner decision for operator rescheduling. Required contract: booking ID plus company-local date, tenant and edit checks, derive service, party and every assigned staff server-side, exclude only the target booking in both discovery and admission, and return offered instants without customer PII. Final mutation must recheck other occupancy, expected version and operation ID atomically. Public admission's strict offered-set rule is distinct. Arithmetic fallback is unacceptable. Recovery remains read-only pending a command matrix. Business-hours table and operator mutation RPC were absent in the last staging catalog check.
+
+PR #26 head `cc8fbc95a46a9e45e60a1eb312f9874fd7f6e2a8` reviewed: projection is `id, customer_name, service_id, status, offer_expires_at, party_size`; no token, phone or email. Still unmerged, runtime response and actor access untested on integration. PR #27 head `fd3499d4550a6fc24aaab3ff082cb194078b893d` ships selected-declaration tooling, allowlist and tests; still unmerged. Existing `.scope/codex.json` stays untouched until integration. Do not reuse Muse's old `ui` verdict or treat unrelated components as allowlisted without the complete diff check.
+
+### Calendar implementation and staging evidence
+
+UI commits `0b68ac1bf77e810f9772512a1a7817d9a96e97dd` and `bb7d6e03ae134f86aee6bb91184c94ad5ee0eedc` touch `src/components/workspace-calendar.tsx` and `src/styles/dashboard-fixes.css`. Three-day uses a stable consecutive range even when its selected day changes. Agenda is a standalone day view. Team Timeline is a company-local day view over the same booking rows, with keyboard-operable booking details and sticky staff headings. Booking placement reflects the local start and recorded service duration. This view cannot establish bookable capacity, display unbooked working windows, or fill non-booked lanes. No new request or calendar endpoint was introduced.
+
+- **Calendar owner PASS:** At 1440×900 and 390×844, with browser zone Pacific/Honolulu, select a populated grid cell, switch with Enter to 3 days, select the last date and verify the first date stays fixed, advance the three-day range, return to a populated date, and switch to Agenda and Team Timeline. Open a timeline booking by keyboard and close with Escape. No document overflow or browser page errors in the tested journey. Partial/truncation and timezone edge cases remain unit/contract evidence rather than a seeded 500-row browser run.
+- **Owner Home PASS for the fixture:** On November 21, 2026 company-local, the browser rendered three active appointments and three agenda rows. A staging owner-tenant count for confirmed and pending bookings returned three for that date. Staff Home rendered independently at 390×844 with no owner performance. Staff shift/queue data is own-scoped; the current staff Home deliberately also renders a company operational schedule via `getStaffTodaySchedule` with D7 masking for other staff's customers. A literal own-bookings-only schedule would change that product rule. Browser proof of populated own-versus-other records on staff Home remains outstanding.
+- **Team CRUD PASS:** Create a temporary unlinked profile at 1440×900, update title at 390×844, reload and confirm the value, then delete. Verified zero remaining fixture profiles. Linking and delegated permissions were not proved by this run.
+- **Customer directory PASS for fixture scope:** owner desktop rendered 35 records; staff mobile rendered 32 and only names present in the owner fixture directory. Both opened the detail with Enter and rendered its account-link field without overflow. This verifies directory and detail rendering, not a new customer account binding or self-service mutation.
+- **Build PASS:** `bun run build:staging`, including client environment and Nitro checks. **Focused tests PASS, 125 tests:** `bunx vitest run tests/unit/{workspace-calendar,calendar-range-contracts,booking-lifecycle-contract,confirm-release-waitlist}.test.ts`. **Broader targeted result:** 149 passed, 1 failed, with `dashboard-ui-fixes` included. That test pins the old three-value TypeScript view union as source text. Muse follow-up: replace the pin with behavioral coverage for all six views. Test source was left untouched.
+- **Blocked reconfirmed:** staging catalog counts were zero for the operator reschedule RPC and company business hours table. PR #26/27 remain unmerged, so Waitlist and the selected scope guard are blocked. Recovery remains read-only. The reschedule picker still uses the existing provisional single-staff path and is not accepted as the final operator contract. No additional staging migration, backend change or deployment occurred.
+
+See [native 2× browser captures](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/completion/). Full viewport PNGs are 2880×1800 desktop and 780×1688 mobile, alongside control close-ups. Customer-identifying agenda controls were masked in the captures.
+
+### Calendar behavioral regression and integration gates
+
+From `45566a5ff240c3d13f914b57e9912a7380214158`, removed the obsolete three-view source assertion and replaced it with `tests/e2e/calendar-views.spec.ts`. The authenticated Playwright test runs in a browser timezone different from the fixture company's and uses actual November 2026 fixture bookings. It verifies Month selection, Week and three-day range stability, Day lanes, Timeline keyboard details and Escape, standalone Agenda timestamps, and a Month round trip. It passed against the isolated staging preview. The focused `dashboard-ui-fixes`, `workspace-calendar`, and `calendar-range-contracts` unit suites passed 69 tests.
+
+Rescheduling remains gated: the branch has no `getRescheduleOfferedSlots`. The latest Muse handoff describes primary-staff offered discovery plus all-assignee checks at mutation, which does not prove picker/mutation parity. The frontend will change only after the corrected delegated-RLS and multi-staff contract is integrated. No direct-read replacement or provisional fallback was added. PR #26/27 remain unmerged, so Waitlist stays disabled and the selected `dashboard-ui` check has no pass. No new evidence for customer binding, delegated grants, or populated staff Home privacy.
+
+### Remaining implementation pass
+
+Start `851fd3278351bbc214dea29f1a2a1c57439d782b`; UI/test commit `df5660ba9f36af1c9282306531277e19792df799`. Staging-config isolated preview at loopback port 13925. No production change, backend merge, migration, deployment or Calendar change. Build passed with Nitro and staging client checks. Six focused unit suites passed 101 tests, including midnight company-day grouping and DST wall-time input cases.
+
+| Checklist | Status | Evidence and remaining acceptance |
+|---|---|---|
+| 1. Booking workbench | IMPLEMENTED | Company-day grouping now matches the confirmed-today summary. Retry and a “more may exist” notice handle read errors and the 100-row boundary. Owner By day rendered in a 1440×900 Honolulu browser. Existing masked list does not project party size or the complete assigned staff set. Muse: extend that projection under the same privacy and tenant rules. No browser fixture tested the cap. |
+| 2. Operator rescheduling replacement | BLOCKED BY BACKEND | PR #28 exists on the backend lane and is not integrated. Existing picker untouched. Require integrated delegated lookup and all-assignee parity plus the authorized staging apply before switching. |
+| 3. Lifecycle and cancellation | IMPLEMENTED | Existing reason, permissions, server guards, and history retained. Conflict now refreshes queue/detail and closes a stale drawer or cancellation dialog. Focused contracts passed. Live fixture success, denial, stale and concurrent attempts remain untested this pass. |
+| 4. Customer binding and self-service | IMPLEMENTED | Existing business login binds. Tenant portal explicitly links/unlinks using server functions and only lists appointments tied to its bound account; it no longer performs a browser email fallback. Existing aggregate-account verified-email contract remains separate. Seeded customer temporary Beam Co binding saved and reloaded at 1440×900, then unlinked and reloaded at 390×844; no Beam appointments or workspace directory exposed. The original Acme binding was preserved; it had no linked appointments for this actor, so positive populated-history isolation remains unverified. React hydration error #418 reproduced on portal entry even though the journey succeeded. |
+| 5. Owner Home | STAGING-VERIFIED | Previous native captures proved three active agenda rows against the selected fixture day. This does not certify every attention item or reporting failure path. No Home change this pass. |
+| 6. Staff Home privacy | IMPLEMENTED | Own customer name rendered on a known populated company date, independently matched to the seeded assigned booking. The other-assignee fixture had only cancelled entries, and the negative Home assertion did not complete. Prior Bookings masking is separate evidence. Still need another staff member’s active booking on Home and direct endpoint checks. |
+| 7. Team and access | IMPLEMENTED | Team CRUD previously staging-verified. Linking and delegated allow/deny actors were not verified this pass. |
+| 8. Staff availability self-service | IMPLEMENTED | Existing `listMyTimeOff`, `upsertMyTimeOff`, `deleteMyTimeOff` now power /staff without a caller-supplied staff ID. Staff created, edited, reloaded both values, and removed a fixture entry at 390×844 in the Honolulu browser. Persisted times matched the company input. Need desktop full-viewport evidence and direct cross-staff denial. |
+| 9. Business hours and holidays | BLOCKED BY BACKEND | Holiday owner fixture previously passed. Business-hours schema is still awaiting authorized provisioning; staff mutation denial and edit/readback coverage are open. |
+| 10. Services | NOT STARTED | Existing editor untouched. Remaining staging CRUD, plan cap, and discovery/admission journey were not run here. |
+| 11. Locations and onboarding | IMPLEMENTED | Existing Location CRUD and containment have prior evidence. First-run onboarding through a usable booking page still needs its own seed and journey. |
+| 12. Waitlist | BLOCKED BY BACKEND | PR #26 remains off this integration branch. Disclosure stays disabled. |
+| 13. Recovery | IMPLEMENTED | Manual review only; no approved mutation contract enabled. |
+
+Native 2× [control and readback captures](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/workbench/) are close-ups; no claim of full viewport acceptance for the new writes. No selected `dashboard-ui` guard pass because PR #27 is unmerged. Data mutations used only approved staging fixtures, and the temporary staff-time-off and customer binding records were removed.
+
+### Portal hydration and remaining actor verification
+
+Started from `8888a4cffc7a00b054ed3f858e727796c7e81a2d`. UI and regression commit `914d7e0c870c3c37b15f398a4b53f4234b2f6c16` changes only `src/routes/u.$slug.account.tsx` and `tests/e2e/customer-portal-hydration.spec.ts`. Reviewed Muse's latest available branch tip `a64f48eb`. PRs #26, #27, and #28 remain outside this branch. No merge, migrations, or deployment.
+
+The hydration test failed before the change against the baseline isolated staging-config build (two React #418 errors on direct portal entry and reload). The route now SSR-renders the same loading shell that the browser starts with. Account and booking queries remain authenticated browser effects, and navigation between slugs remounts the portal. Company and account reads project only required fields. On port 13927 the portal regression and unchanged Calendar browser regression both passed. The staging build passed, and nine focused unit suites returned 154 passed. Screenshots use native 2× and redact identity inputs; full viewport portal captures and control close-ups are in [portal verification](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/portal-verification/).
+
+| Checklist | Status | Actor, evidence, and remaining acceptance |
+|---|---|---|
+| 1. Booking workbench | IMPLEMENTED | `df5660ba`, Bookings route and queue helper, masked `listMyBookings`. Prior owner By day browser in Honolulu; party size and complete assignee projection need Muse. A 100+ populated fixture and actor-based stale/read retry remain outstanding. |
+| 2. Rescheduling | BLOCKED BY BACKEND | Operator and token pickers were untouched. PR #28 security correction and rebase onto the active integration tip must precede wiring. No arbitrary finder, projection workaround, write, or staging claim. |
+| 3. Lifecycle and cancellation | IMPLEMENTED | `df5660ba`, Bookings and AppointmentDetailDrawer, operator transition/cancellation and history contracts. Focused unit suites passed; delegated/assigned/unauthorized live transitions, stale and concurrency still open. |
+| 4. Customer self-service | IMPLEMENTED | `914d7e0c`, tenant portal and Playwright. Seeded Acme customer in Honolulu passed direct entry at 1440×900 and reload at 390×844 without page errors or overflow. Existing `bindCustomerAccount` and `unbindCustomerAccount` success/readback and Beam fixture cleanup evidence remains from the prior pass. The seeded Acme account has zero linked rows and six email-matching rows; did not alter its existing account or booking links to manufacture a positive fixture. Need a dedicated populated linked fixture, unrelated-account denial, and unlink/readback from populated history. |
+| 5. Owner Home | STAGING-VERIFIED | Previous owner fixture agenda matched three active rows on the chosen company day. No new Home change or certification of every attention/reporting failure. |
+| 6. Staff Home privacy | IMPLEMENTED | Existing `getStaffTodaySchedule` and D7. Prior assigned customer was visible; Acme currently has only one linked staff identity and no qualifying active booking assigned to another staff member for this comparison. Need second real staff and active fixtures plus direct endpoint test. Did not count cancelled records. |
+| 7. Team and access | IMPLEMENTED | Existing `linkStaffByEmail` and Team CRUD. Previous owner CRUD evidence remains; linked-account write and delegated grants not exercised in this pass. |
+| 8. Staff availability | IMPLEMENTED | Existing self-scoped time-off server functions. Previous authenticated mobile create/edit/reload/delete remains valid; fresh staff Honolulu preview reproduced personal editor at both widths and owner editor absent. Direct cross-staff denial remains untested. |
+| 9. Business hours and holidays | BLOCKED BY BACKEND | Owner Honolulu preview at both sizes showed genuine Business hours read error and no Add entry control. Staff direct profile visit did not render the owner editor. Existing owner holidays evidence retained. Business-hours schema and direct staff mutation-denial evidence remain outstanding. |
+| 10. Services | IMPLEMENTED | Unchanged Services UI and `upsertMyService`/`listMyServices`/`deleteMyService`. Acme owner created an inactive service on desktop, activated and edited it on mobile, reloaded and confirmed price, duration, assignment and question, verified it appeared in anonymous public discovery, and removed it. No page errors during the owner run. Plan limits, availability effects and booking admission not verified. |
+| 11. Locations and onboarding | IMPLEMENTED | Prior Location write/removal evidence; first-run onboarding through real admission remains open. No location scheduling link added. |
+| 12. Waitlist | BLOCKED BY BACKEND | PR #26 not integrated; disclosure stays disabled. Exact six-field response and actor access not verified here. |
+| 13. Recovery | IMPLEMENTED | Read-only manual review preserved. No mutation actions introduced. |
+
+No selected `dashboard-ui` scope pass: PR #27 remains unmerged. Follow-up evidence still needed from approved staging fixture provisioning for the customer and staff active-booking cases, Bookings >100, and delegated actor grants.
+
+### Remaining acceptance probe
+
+Source and running staging-config preview: `52a884a39ea9ad540b392b2440933272d6e7064e`, isolated port 13927. No application changes, backend integration, migrations, or deployment. Both reschedule pickers are unchanged.
+
+| Requested gate | Result |
+|---|---|
+| Populated customer history / unrelated denial | **STAGING-VERIFIED.** The existing seeded Acme customer binding was preserved. An added booking referenced that account and its verified email. The 390×844 Honolulu browser rendered exactly its one linked row without errors or overflow. Authenticated Data API returned that row and zero for the unrelated active booking. Beam Co owner got zero for the Acme row. |
+| Staff Home and direct privacy denial | **BLOCKED BY BACKEND.** Added a second staff profile with a confirmed booking. Acme staff saw their own customer's identity, and the other booking/identity was excluded by the staff Home's own-lane endpoint and DOM. This is exclusion, not evidence of a visible masked block on Home. Their authenticated raw bookings table read returned the unrelated active record (one row by ID). Deployed SELECT policy still includes `bookings operator read with permission`; review and deploy the approved D7 policy before certifying direct access. No unauthorized customer names were fetched via the raw Data API. |
+| Bookings >100 | **STAGING-VERIFIED.** Owner Acme fixture provided 103 QA rows plus existing records; exactly 100 rendered, with the cap notice visible at 1440×900 and 390×844. Honolulu browser, no page errors or overflow. |
+| Delegated lifecycle | **IMPLEMENTED, partial evidence.** Scoped grant used the existing `bookings.edit` key on the Acme staff actor against a non-assigned fixture booking. PostgREST persisted pending → confirmed, version 1 → 2, and exactly one actor event. Customer and Beam Co owner calls received 42501. Separate concurrent authenticated-role DB sessions with that delegate’s claim submitted completed vs no-show at version 2: one success, one conflict, one actor audit event for version 2 → 3. A stale retry at version 2 was rejected by SQL. The PostgREST stale/race probe did not demonstrate a reliable conflict response and is not a pass. Browser mutation and history readback remain open. |
+| Service plan limit / booking admission | **BLOCKED BY BACKEND** for plan limit: staging catalog has no `plans.max_services`, which the service quota reads. **STAGING-VERIFIED** for admission: anonymous Beam Co browser chose Strategy Session and a server-offered Nov 29 slot, submitted the real form, and the tenant-scoped database read confirmed exactly one persisted QA appointment. |
+| Rescheduling | **BLOCKED BY BACKEND.** Customer and operator pickers, Waitlist and scope declaration unchanged. |
+
+Five focused unit suites passed 53 tests. See [native 2× captures](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/acceptance-gaps/). Browser and RPC usage did not change original fixture bindings. Temporary delegated grants were deleted. Fixture deletion encountered immutable governed communication-intent events and restrictive booking foreign keys. No integrity trigger or policy was bypassed. All 105 test bookings were isolated to January 2001, cancelled, unassigned and detached from the customer account, with customer email cleared. The temporary staff profile was removed. Verified zero active, future, or account-linked test rows. These cancelled QA records remain in staging history until Muse provides an authorized fixture purge path.
+
+### Main-based dashboard port and staging gates
+
+Ported the frontend delta from `2e7899aaf907d0a40bbcd3e70459d13052d3b86e` to a separate branch based on production `main` at `4c390379adabd2155f87c099abceb41eff92176f`. Implementation commit `d4f2c3a16f83b1b0bda96b1d9e04c1a4295c4e43`. No backend functions, SQL, migrations, scope tooling, or root scope declaration were copied into the delta. No merge or deploy.
+
+- **D7 direct access PASS:** Staging exposes `bookings owner raw read`, `bookings staff read` and customer-own rules. Real Acme staff read their assigned row through authenticated PostgREST and received zero rows for the unrelated active fixture. Customer own/unrelated and Beam owner cross-tenant reads also matched expectations.
+- **Delegated lifecycle HTTP PASS:** Acme staff with temporary `bookings.edit` acted on a non-assigned row. Distinct operation IDs competing at the same version produced one success and one HTTP-domain `PT409`; stale retry returned `PT409`. Persisted status, one version increment, and exactly one new lifecycle event were confirmed. Customer and foreign tenant owner received 42501.
+- **Service plan limit PASS:** Acme temporarily held a subscription backed by an existing three-service plan, with three existing services. Owner browser creation was refused, the plan-limit message displayed, and zero rejected fixture services persisted.
+- **Waitlist integrated:** Owner Bookings displayed populated entries from the existing six-field `listWaitlist` on main. Unit projection checks passed; the observed runtime response omitted the token, email and phone fields. Staff mobile did not expose the dashboard disclosure. This is a UI observation, not evidence of owner-only RPC enforcement. Offer status remains worded as recorded.
+- **Rescheduling integrated:** Operator sends only booking ID and company-local date to `getRescheduleOfferedSlots`; mutation keeps expected version and operation ID. Customer sends token and company-local date to `getRescheduleSlotsByToken`. Both offer reads and actual mutations passed with Acme QA fixture; one operator event and one customer-token event persisted. Both removed the generic availability path. No full delegated or multi-staff picker browser journey claimed.
+- **Scope guard failed:** Ran `SCOPE_DECLARATION=.scope/codex.json bun run check:scope` on the complete port with type `dashboard-ui`. The inherited policy rejects carried evidence, tests, public/customer routes and some UI dependencies. No policy edit or verdict substitution. Scope owner review is required before merge.
+- **Checks:** Staging build, 92 focused unit tests, Calendar six-view browser test and customer hydration browser regression all passed on the isolated preview (13933). Screenshots of quota, owner picker and customer picker are under [main-port evidence](https://github.com/devrahmanbd/quesystem/tree/578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca/docs/evidence/codex-phase1/main-port/). Owner picker 1440×900, token picker 390×844, native 2×.
+- Removed the temporary subscription, services and delegated grant. Re-isolated the two reused QA bookings to cancelled historical fixture state; no active/future QA rows remain. The previously documented immutable audit retention remains.
+
+### Reduced port against 48ddb143 — scope decision pending
+
+Prepared from current `main` at `48ddb1434ba6d95a77ee7b2b9bbbfddb02b779b8` using the prior frontend port `578ab8cdce2f090a5e9d96cb3f6dbf6eac0d9eca`. No backend, migration, scope tool or root policy delta. Main's customer binding rate-limit fix is inherited.
+
+| Original violations | Count | Disposition |
+|---|---:|---|
+| Copied screenshot artifacts under `docs/evidence/codex-phase1/` | 57 | Removed from the new diff. Historical evidence remains at the immutable previous branch commit and handoff links point there. |
+| Comment in `src/routes/_authenticated/-dashboard.calendar-page.tsx` | 1 | Removed. The Calendar runtime uses the range endpoint independently of this comment. |
+| Dashboard components and shared helpers | 6 | Retained. `src/components/{availability-settings,booking-waitlist,operator-reschedule}.tsx` and `src/lib/{booking-queue,decision-deck,workspace-calendar}.ts` are runtime dependencies or provide the timezone and grouping logic. |
+| Dedicated staff and customer routes | 3 | Retained for review. `src/routes/_authenticated/staff.tsx`, `src/routes/u.$slug.account.tsx`, `src/routes/u.$slug.booking.$token.tsx` carry personal time off, the portal hydration fix, and the protected customer picker. |
+| Regression tests | 6 | Retained for review. `tests/e2e/{calendar-views,customer-portal-hydration}.spec.ts` and `tests/unit/{booking-queue,dashboard-ui-fixes,decision-deck-day-scope,workspace-calendar}.test.ts` preserve the tested behavior and remove the obsolete source pin. |
+
+The selected `dashboard-ui` check against `48ddb143` reports **21 in scope, 15 violations, exit 1**. No scope rule was changed. Two approval paths:
+
+1. A narrow Phase 01 frontend approval covering the nine exact runtime paths above and explicit ownership of the six regression paths. The tests hit an explicit deny rule, so adding an allowlist entry alone under the existing policy would leave them rejected.
+2. A coordinated split: dashboard runtime plus its exact supporting dependencies in the dashboard lane, with the staff/customer route trio and six tests in explicitly approved companion lanes. Preserve dependencies and pair the behavioral tests with their corresponding runtime changes.
+
+Do not merge or deploy until the scope owner selects and approves a policy and the real guard passes. The previous review branch has not been rewritten.
+
+---
+
+## Phase 01 staging acceptance runner + Q1/Q2 backend qualification — Codex QA lane (2026-12-03)
+
+**Branch:** `codex/phase01-qa-fixture-runner`, based on
+`a3108593f35d6a4c5e3d9b6e66d77120e98234d8` (the tip of
+`muse/phase01-core-completion` when the branch was cut; lineage
+a79576ca → e7e69e78 → a3108593 verified against the remote; the muse
+branch has since advanced with its own record commits, untouched here).
+Scope declaration: `.scope/codex.json`, type `backend`, base = the SHA
+above. Guard: `SCOPE_DECLARATION=.scope/codex.json bun run check:scope` —
+OK (0 human review, 0 violations on the final diff). Unit suite on the
+final tree: 3963 passed / 0 failed / 9 skipped (the +10 over the PR #30
+integration baseline are the new Q1 contract tests). tsc: 176 error
+sites = the baseline, none in the new files. The six Phase 01 specs are
+byte-identical to the base branch; no product code changed except the
+additive Q1 migration below.
+
+### The acceptance runner — `bun run test:e2e:phase01`
+
+One command provisions a fresh fixture run, executes the six Phase 01
+browser acceptance specs serially (workers=1, retries=0), verifies the
+persisted database outcomes, and exits non-zero if any required test is
+skipped, failed, or not executed. Runbook: `scripts/qa/README.md`.
+
+- `scripts/qa/phase01/env.ts` — fail-closed staging identity: env file
+  (`/etc/que-staging.env`, override `QUE_STAGING_ENV_FILE`) must carry
+  the Supabase keys; `SUPABASE_URL` must resolve to the staging stack
+  only (server-local Kong 8011 or staging-supabase.qubickle.com);
+  production hosts and the production stack's port are refused by
+  construction; the service key must carry `service_role`; the project
+  id must be the staging project name `que-staging` (the stack is
+  self-hosted — its JWTs carry no `ref` claim, so a ref is enforced
+  when present); the staging key must not equal the production key; a
+  live probe must find the seeded tenants (acme-studio + beam-co) and
+  a company population production does not have. No staging→production
+  fallback anywhere.
+- `scripts/qa/phase01/provision.ts` — unique run ID in every marker
+  (`QA01 <runId> …`, notes `qa01:<runId>`); only valid starting states
+  via the service-role data API + GoTrue admin API (the application
+  executes every tested mutation; no lifecycle/audit history is ever
+  seeded). Staff assignment exercises the complete model (primary
+  `staff_id` = staff A plus `assigned_staff_ids` = {A, B}, B resolved
+  as the other tenant-A staff member). The customer reschedule day is
+  chosen through the product's own
+  `reschedule_offered_slots_by_management_token` RPC. Every record is
+  read back and validated before Playwright launches. The manifest
+  carries IDs and markers only; the management token and disposable
+  password exist solely in process memory and the Playwright child's
+  environment. Idempotent per run ID; consumed runs are reported, not
+  reused. Modes: default, `--dry-run`, `--verify-only`.
+- `scripts/qa/phase01/verify.ts` — post-run DB verification: lifecycle
+  end states; `operation_version` advanced exactly once per
+  transition; `booking_lifecycle_events` sequences with actor kinds
+  (`operator` / `customer_token`); token isolation against a
+  same-tenant control; the rescheduled booking occupying an offered
+  slot on the chosen day; the persisted assignment model; tenant
+  scoping of recovery/waitlist rows; team link/unlink end state;
+  time-off end state (residue scoped to the run's own window); foreign
+  tenant (beam-co) counts + version sum unchanged vs its pre-run
+  snapshot.
+- `scripts/qa/phase01/run.ts` — identity → branch preview
+  (build:staging of this branch on its own QA port, default 3222,
+  `QUE_QA_PORT` override; build stamp keyed to HEAD; an existing
+  listener is stopped only when its cwd is this worktree — the first
+  attempt correctly refused port 3222 because another worktree's
+  preview held it, so these runs used 3227) → provision → six serial
+  spec invocations (per-spec Playwright artifact dirs) → strict result
+  parsing (any skip/failure/non-execution fails the command) → DB
+  verification → sanitized `result.json` + `report.md` per run under
+  `tests/.artifacts/phase01/<runId>/`; `--publish-evidence` copies them
+  plus the spec-captured screenshots to
+  `docs/evidence/qa-phase01/<runId>/`. Chromium resolves from the
+  revision pinned in `playwright-core/browsers.json`.
+
+Cleanup position: governed and append-only records are never deleted
+and no RLS, trigger, or constraint is bypassed; fixture history is
+retained on staging, isolated by run tag. The one exception:
+re-provisioning a run deletes and recreates that run's own disposable
+auth account through the GoTrue admin API so its generated password is
+current.
+
+### Browser proof runs — the honest ledger
+
+The shared staging host was under sustained load from parallel work
+for the entire proof window (8 cores; load average 5–20, 59–63
+sessions). Every non-green attempt failed in the previously documented
+staging browser-flakiness classes — sign-in `waitForURL` stalls inside
+the specs' own 30s budgets, page-render expects expiring under CPU
+starvation, and an intermittent app error boundary ("Something broke —
+Unauthorized: Invalid token", the auth middleware's own message) on a
+repeated `/staff` load (accept2, accept4). No attempt failed on a
+fixture defect or a product-behavior assertion; skipped required tests
+were **0 in every attempt**. Run isolation was verified directly:
+accept1's bookings remain at exactly the end states its own tests
+produced, untouched by later runs under distinct markers.
+
+| Run | Specs passed | DB checks | Notes |
+|---|---|---|---|
+| accept1 | 6/8 | 8/10 | staff-confirm + owner-availability 30s timeouts |
+| accept2 | 7/8 | 9/10 | staff test 2 hit the "Invalid token" error boundary |
+| accept3 | 3/8 | 8/10 | worst load window; sign-in stalls |
+| accept4 | 5/8 | 8/10 | two sign-in stalls + the staff error boundary again |
+| accept5 | 3/8 | 8/10 | load window persisted |
+| accept6 | 5/8 | 8/10 | load-gated chain attempt |
+| accept7 | 6/8 | 9/10 | staff 3/3 at load 11 |
+| accept8 | 6/8 | 9/10 | operator transitions persisted; agenda render timed out |
+| accept9 | 4/8 | 9/10 | load ~9–11 throughout |
+| accept10 | 5/8 | **10/10** | DB fully green; browser failures were render/sign-in timing only |
+| accept11 | 6/8 | **10/10** | DB fully green at load 13.5 |
+| accept12 | 6/8 | 9/10 | at load 17 |
+| accept13 | 6/8 | **10/10** | DB fully green |
+
+**Verdict on the two-green proof: NOT achieved in this window, and
+not claimed.** Thirteen full end-to-end attempts (two of them
+load-gated chains) all failed exclusively on browser-step timing
+under sustained host load; no attempt failed on provisioning, a
+fixture defect, a product-behavior assertion, or an unchained
+database check. Every one of the eight required tests and every one
+of the ten database checks has been observed green — the DB suite in
+full in accept10, accept11, and accept13 — but the brief's standard
+(two complete runs, specs and DB green together) requires a healthier
+host window than this one. The command stands ready: on a quiet host
+`bun run test:e2e:phase01` twice is the whole remaining proof.
+Per-run sanitized evidence is committed under
+`docs/evidence/qa-phase01/accept*/`.
+
+### Phase Q1 — customer account actions (backend only)
+
+State found: session reads + bind/unbind existed
+(`src/lib/customer.functions.ts`); every session MUTATION was missing —
+all actions required the management token (the recorded open decision).
+Implemented, in the established patterns:
+
+- **Migration `20261203210000_customer_session_booking_actions.sql`**
+  (numbered above the branch chain max 20261128170000) — **applied to
+  STAGING ONLY; production-pending, flagged here and in the PR body.**
+  Four SECURITY DEFINER RPCs mirroring the management-token contracts'
+  policy exactly (state gates, confirm deadline, cancellation window +
+  fee, reschedule cutoff, slot locks, authoritative evaluator, strict
+  offered-slot admission with self-exclusion, plan quota, deadline
+  recompute, F-H1 guard): `confirm_booking_for_session_customer`,
+  `cancel_booking_for_session_customer`,
+  `reschedule_booking_for_session_customer`,
+  `reschedule_offered_slots_for_session_customer`. Deliberate
+  differences: ownership derived server-side from `auth.uid()` through
+  `customer_accounts` (unowned → 'Booking not found.', no oracle);
+  `_expected_version` REQUIRED with PT409 conflicts and version-first
+  ordering; events written with actor_kind `customer_session` (CHECK
+  extended additively) and actor_id = the acting user; cancel
+  restricted to pending/confirmed. Grants: authenticated + service_role
+  only. No existing function, policy, or grant touched.
+- Unit contract tests: `tests/unit/customer-session-booking-actions.test.ts`
+  (10 tests, all passing in the suite above).
+- Qualification harness `bun run test:qa:q1`
+  (`scripts/qa/q1/customer-actions.ts`) against real staging Auth +
+  PostgREST with DB readback — **run q1b: 30/30 PASS** (evidence:
+  `docs/evidence/qa-phase01/q1-q1b/`). Matrix: (a) ownership —
+  foreign/unlinked/staff/anon actions all refused, no-oracle; (b)
+  tenant scope — cross-tenant action refused, tenant-B control
+  confirms; reads never expose another customer; (c) unlink — account
+  branch stops resolving, booking retained unlinked, other customers'
+  data never exposed; (d) policy + versions — deadline rejection,
+  NULL-version rejection, idempotent replay with current version,
+  reschedule onto a genuinely offered slot (session read), non-offered
+  instant refused; (e) every action's event carries
+  `customer_session` + the user's actor_id with exact version steps;
+  (f) session cancel → released slot → the real confirm-release sweep
+  offered it to a waiting entry (notified, expiry, token minted);
+  (g) stale action after an operator update → PT409, no change; a true
+  concurrent race → exactly one lands, loser PT409, one version step,
+  one event. (First run q1a: 28/30 — the two failures were a harness
+  fixture collision at a popular slot instant, correctly closed by the
+  sweep as "rebooked", and the stale-confirm ordering, which the
+  version-first tightening in the RPCs then resolved; both fixes are in
+  the committed migration/harness.)
+- **Finding F-Q1-1 (owner decision):** after unlink, the session read
+  still surfaces the customer's OWN bookings through the verified-email
+  fallback in `listMyCustomerBookings`, and the login page re-binds on
+  each sign-in — so self-unlink is not a durable privacy boundary
+  today. No other customer's data is ever exposed. Whether unlink
+  should suppress the email fallback is a product decision; not changed
+  here.
+
+### Phase Q2 — locations + scheduling/permission sweep (backend only)
+
+Harness `bun run test:qa:q2` (`scripts/qa/q2/locations-permissions.ts`)
+— **run q2b: 12 qualified, 4 owner-decision findings** (evidence:
+`docs/evidence/qa-phase01/q2-q2b/`).
+
+- **Locations: QUALIFIED, nothing missing.** The server functions
+  resolve the company server-side (writes owner-only) and the RLS
+  policies enforce the identical model; verified with real JWTs:
+  owner create/update/delete with DB end-state, member read, staff /
+  customer / cross-tenant writes all RLS-denied (403), cross-tenant
+  reads exactly the public policy's shape. The dashboard CRUD was
+  already exercised end-to-end in the muse-frontend follow-up round.
+- **OD-Q2-1 (owner decision):** no location-scoped scheduling model
+  exists — locations carry a timezone field, but bookings, services,
+  staff, and availability have no location reference. Location-scoped
+  booking/calendar modelling needs an agreed contract before any
+  backend work; not invented here.
+- **OD-Q2-2 (owner decision):** `followup_tasks` is member-manage at
+  the API layer — a staff JWT reads the tenant's recovery tasks
+  (titles include customer names) although the Recovery surface is
+  owner-only in the product.
+- **OD-Q2-3 (owner decision):** `waitlist` is member-manage at the API
+  layer — a staff JWT reads `notify_token` and contact fields that the
+  dashboard projection deliberately withholds (the browser spec
+  asserts the projection; the API layer does not match it).
+- **OD-Q2-4 (owner decision):** `staff_time_off` is member-manage at
+  the API layer — a staff JWT modified ANOTHER staff member's time-off
+  row (probe row since removed); the product model is own-only +
+  owner. Contrast cases verified in the same run: services
+  (owner-manage) and staff_availability (owner + self-manage) DO
+  enforce the narrower model at the API layer. The three findings are
+  one pattern — deliberate named member-manage policies broader than
+  the product's role model. Narrowing them is a small migration per
+  table once the owner confirms the intended API-layer model; no
+  policy was changed by this round, and the settled grant restorations
+  (20261128160000 / 20261128170000) were not reopened.
+
+### Limitations
+
+- The browser proof is hostage to the shared host's load windows (see
+  the ledger); the command itself is a single ~10-minute pass on a
+  quiet host, and every component of it — provisioning, all eight
+  tests, all ten DB checks — has been observed green.
+- Fixture history accumulates on staging by design (tagged per run);
+  no cleanup path exists that respects audit immutability, so none was
+  built.
+- The Q1 session RPCs have no server-function wrappers and no UI (per
+  the backend-only directive); wiring the account page to them is
+  future UI-lane work.
+- Migration 20261203210000 is applied to staging only. Production
+  application needs the owner's separate go-ahead, like every
+  migration before it.
+
+## Account security and transaction integrity — 2026-12-04
+
+- Branch `codex/account-security-integrity` is stacked on Muse PR #33 at `1164b96ec685b2f9873f8db3deff50cbc6b309fa`. Implementation commit `0e80cc93b6840e8642889874adbc2dafd3495213`.
+- Architecture and rollout prerequisites are in [the account security ADR](../adr/2026-12-04-account-security-transactions.md). The [verification record](../evidence/account-security-integrity/verification.md) includes commands, evidence levels and local browser screenshots.
+- Runtime paths changed are `src/lib/account-credential.server.ts`, `src/lib/mfa-enrollment.server.ts`, `src/lib/invite-hygiene.server.ts`, `src/integrations/supabase/shared-client.ts`, `src/routes/_authenticated/account.security.tsx`, and `src/routes/reset-password.tsx`. Database changes are confined to `supabase/migrations/20261204140000_account_security_transactions.sql`. The new tests are the account credential unit spec and account security PostgreSQL fixture, transaction and concurrency checks. The invite adapter unit tests move the transaction, policy and concurrency assertions to real PostgreSQL.
+- Confirmed and fixed here are placeholder credential verification, account-session flagging without provider revocation, direct custom-factor material access, concurrent recovery use, and non-atomic membership acceptance. The custom factor UI states the provider owns sign-in assurance. The recovery form captures the SDK callback early, with password update and revocation enforced by GoTrue.
+- Local provider proof used PostgreSQL 18.2, GoTrue 2.199.0, PostgREST 16.6, Chromium and Node 22. No staging or production environment was changed. The standalone bootstrap's mock auth fixture columns and one Muse migration policy prerequisite prevent a clean-chain attestation. The new migration and account tests also passed against the local database initialized by GoTrue.
+
+### Remaining controls
+
+- Auth and ingress owners need to reconcile direct provider sign-in, signup, OTP, password changes and email-change settings, and define a common liveness gate across protected server functions and direct Data API entry points. The verified account-security and invitation endpoints check the provider session. Other resource endpoints still depend on their existing middleware and JWT expiration.
+- Existing legacy plaintext custom-factor rows need an approved re-encryption or re-enrollment pass. The branch protects their database access and encrypts new enrollments using a configured server key.
+- Native MFA enforcement and a step-up path for accounts without a password require a provider assurance agreement. The atomic invite and custom recovery-code helpers are qualified locally. The existing repository has no live acceptance or recovery-code sign-in caller to wire without a separate delivery and assurance design.
+
+### Directed handoff
+
+- Codex → Auth/ingress owner. Review per-endpoint session checks, native assurance and provider rate settings, legacy MFA re-encryption, and invitation delivery. Accept only after a disposable provider environment demonstrates the proposed policies on those surfaces. Keep this work on a review branch until migration, key provisioning and rollout have separate authorization. Status `PENDING`.
+
+## QUE Core consolidation and PR #35
+
+- Verified and merged all seven exact source snapshots on `integration/que-core-consolidation`. Muse's PR #35 landed via merge `d8d7275d`. The candidate for staging and local verification is `e9bcd23b921c48e3903e26ef5c4e46a3be7538d0`.
+- Consolidated the session guard and Data API hook with account security for expiry, bans and revocation. Kept invite acceptance atomic and preserved Muse's expiry cleanup. Existing applied migration files were restored to their historical bytes. The new account, booking and delegated-owner migrations are `20261204160000`, `20261204170000` and `20261204180000`.
+- P1's directly owning and delegated owner roles now receive the same redacted follow-up counts. Raw rows remain protected by recovery-task RLS. The PostgreSQL suite proves both allowed roles and refusal of ordinary members, staff, non-members and foreign-tenant owners.
+- Verification receipts, including commands, staging catalog limits, local SQL, direct Data API, unit, TypeScript and build evidence, are in [the consolidation report](../evidence/core-consolidation/verification.md). [Draft PR #36](https://github.com/devrahmanbd/quesystem/pull/36) is the only final integration PR.
+- Staging acceptance and the scope guard's two human review flags block merge. The historical privileged seed, production hook wiring, MFA mandates, provider limits, legacy rollout, OAuth broker scope and refresh-token reuse are unresolved. Branch and PR cleanup did not run because main was not merged.

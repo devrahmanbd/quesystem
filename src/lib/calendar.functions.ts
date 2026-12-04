@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { companyDayBoundsForDate } from "./decision-deck";
 
 /**
@@ -69,7 +70,7 @@ async function ownerCompanyId(supabase: any, userId: string): Promise<string> {
 }
 
 export const startGoogleCalendarConnect = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
@@ -94,7 +95,7 @@ export const startGoogleCalendarConnect = createServerFn({ method: "POST" })
   });
 
 export const disconnectGoogleCalendar = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
@@ -108,7 +109,7 @@ export const disconnectGoogleCalendar = createServerFn({ method: "POST" })
   });
 
 export const listStaffCalendarConnections = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -124,7 +125,7 @@ export const listStaffCalendarConnections = createServerFn({ method: "GET" })
 // ─── External (iCal / CalDAV) feeds — pull only ───────────────────────────────
 
 export const listExternalFeeds = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
@@ -150,7 +151,7 @@ const feedInput = z.object({
 });
 
 export const addExternalFeed = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => feedInput.parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
@@ -174,7 +175,7 @@ export const addExternalFeed = createServerFn({ method: "POST" })
   });
 
 export const removeExternalFeed = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
@@ -188,7 +189,7 @@ export const removeExternalFeed = createServerFn({ method: "POST" })
   });
 
 export const syncExternalFeed = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
@@ -310,7 +311,7 @@ export function googleEventToBusyBlock(
 }
 
 export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
@@ -448,7 +449,7 @@ export function microsoftEventToBusyBlock(
  * manual owner action until an owner-approved timer/worker exists.
  */
 export const syncMicrosoftCalendarNow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => z.object({ staffId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);

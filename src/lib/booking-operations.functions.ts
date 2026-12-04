@@ -24,6 +24,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { WorkspaceError } from "@/lib/workspace-error.server";
 
@@ -159,7 +160,7 @@ export async function resolveBookingOperationsCompanyId(
 }
 
 export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const request = getRequest();
     const rate = await checkWorkspaceBucket(
@@ -316,21 +317,17 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
     }
 
     try {
-      const { data, error } = await supabase
-        .from("followup_tasks")
-        .select("kind, priority, status, due_at")
-        .eq("company_id", companyId)
-        .in("status", ["open", "in_progress"])
-        .order("due_at", { ascending: true, nullsFirst: false })
-        .limit(BOOKING_OPERATIONS_FOLLOW_UP_LIMIT);
-      if (error) throw error;
-      for (const row of (Array.isArray(data) ? data : []) as Array<Record<string, unknown>>) {
-        snapshot.followUps.open += 1;
-        if (typeof row.priority === "number" && row.priority <= 1) snapshot.followUps.urgent += 1;
-        if (typeof row.due_at === "string" && new Date(row.due_at).getTime() < now.getTime()) {
-          snapshot.followUps.overdue += 1;
-        }
-        if (isFollowUpKind(row.kind)) snapshot.followUps.byKind[row.kind] += 1;
+      const { data, error } = await supabase.rpc("booking_operations_followup_summary", {
+        _company_id: companyId,
+        _limit: BOOKING_OPERATIONS_FOLLOW_UP_LIMIT,
+      });
+      if (error || !Array.isArray(data)) throw error ?? new Error("Invalid follow-up summary");
+      for (const row of data) {
+        snapshot.followUps.open += row.total;
+        snapshot.followUps.urgent += row.urgent;
+        snapshot.followUps.overdue += row.overdue;
+        const kind: unknown = row.kind;
+        if (isFollowUpKind(kind)) snapshot.followUps.byKind[kind] += row.total;
       }
     } catch {
       snapshot.followUps.status = "unavailable";

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
 import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
@@ -52,7 +53,7 @@ async function assertMediaCapability(
 }
 
 export const listMedia = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -127,7 +128,7 @@ export const listMedia = createServerFn({ method: "GET" })
   });
 
 export const registerMediaAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -194,7 +195,7 @@ export const registerMediaAsset = createServerFn({ method: "POST" })
   });
 
 export const deleteMediaAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ assetId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: asset, error } = await context.supabase
@@ -237,7 +238,7 @@ export const deleteMediaAsset = createServerFn({ method: "POST" })
   });
 
 export const updateMediaMetadata = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -266,7 +267,7 @@ export const updateMediaMetadata = createServerFn({ method: "POST" })
   });
 
 export const attachMediaAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -307,7 +308,7 @@ export const attachMediaAsset = createServerFn({ method: "POST" })
   });
 
 export const detachMediaAsset = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -335,7 +336,7 @@ export const detachMediaAsset = createServerFn({ method: "POST" })
   });
 
 export const listAttachablePosts = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertMediaCapability(context, data.companyId, "media.read");
@@ -350,7 +351,7 @@ export const listAttachablePosts = createServerFn({ method: "GET" })
   });
 
 export const checkMediaReferences = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -399,7 +400,7 @@ export const checkMediaReferences = createServerFn({ method: "POST" })
   });
 
 export const bulkDeleteMediaAssets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -454,7 +455,7 @@ export const bulkDeleteMediaAssets = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 
 export const listMediaFolders = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertMediaCapability(context, data.companyId, "media.read");
@@ -493,7 +494,7 @@ export const listMediaFolders = createServerFn({ method: "GET" })
   });
 
 export const createMediaFolder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -522,7 +523,7 @@ export const createMediaFolder = createServerFn({ method: "POST" })
   });
 
 export const renameMediaFolder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -548,7 +549,7 @@ export const renameMediaFolder = createServerFn({ method: "POST" })
   });
 
 export const deleteMediaFolder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -578,7 +579,7 @@ export const deleteMediaFolder = createServerFn({ method: "POST" })
   });
 
 export const moveMediaToFolder = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -606,7 +607,7 @@ export const moveMediaToFolder = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 
 export const updateMediaFocalPoint = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -640,7 +641,7 @@ export const updateMediaFocalPoint = createServerFn({ method: "POST" })
   });
 
 export const updateMediaFileAttributes = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -679,7 +680,7 @@ export const updateMediaFileAttributes = createServerFn({ method: "POST" })
 // -----------------------------------------------------------------------------
 
 export const createSignedMediaUrl = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
@@ -706,7 +707,7 @@ export const createSignedMediaUrl = createServerFn({ method: "POST" })
   });
 
 export const signMediaPaths = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({

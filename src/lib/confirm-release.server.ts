@@ -249,6 +249,7 @@ export interface ConfirmReleaseStore {
   listStaleOffers(nowIso: string, limit: number): Promise<WaitlistEntryRow[]>;
   listStrandedOffers(limit: number): Promise<WaitlistEntryRow[]>;
   updateWaitlistEntry(id: string, patch: Partial<WaitlistEntryRow>): Promise<void>;
+  setMissingWaitlistToken(id: string, token: string): Promise<boolean>;
   listRecentCancellations(sinceIso: string, limit: number): Promise<SweepBookingRow[]>;
   listLiveOffersForSlot(args: {
     companyId: string;
@@ -462,6 +463,18 @@ export function serviceStore(): ConfirmReleaseStore {
     async updateWaitlistEntry(id, patch) {
       const { error } = await s.from("waitlist").update(patch as never).eq("id", id);
       if (error) throw error;
+    },
+    async setMissingWaitlistToken(id, token) {
+      const { data, error } = await s
+        .from("waitlist")
+        .update({ notify_token: token })
+        .eq("id", id)
+        .eq("status", "waiting")
+        .is("notify_token", null)
+        .select("id")
+        .maybeSingle();
+      if (error) throw error;
+      return data !== null;
     },
     async listRecentCancellations(sinceIso, limit) {
       const { data, error } = await s
@@ -1393,9 +1406,22 @@ export async function runConfirmReleaseSweep(
       const expiresAt = computeOfferExpiry(now, config.waitlistHoldMinutes);
       const secrets = await loadSecretsCached(slot.company_id);
       const channel = pickChannel(company, secrets, match.customer_phone, match.customer_email);
-      const acceptUrl = match.notify_token
-        ? waitlistOfferUrl(resolvePublicBaseUrl(), match.notify_token)
-        : "";
+      // A concurrent sweep may already have minted a token for this
+      // legacy entry. Only the sweep that persisted its token may use it.
+      let notifyToken = match.notify_token;
+      if (!notifyToken) {
+        notifyToken = crypto.randomUUID().replace(/-/g, "");
+        try {
+          if (!(await store.setMissingWaitlistToken(match.id, notifyToken))) continue;
+        } catch (e) {
+          outcome.errors.push(
+            `mint notify token ${match.id}: ${e instanceof Error ? e.message : String(e)}`,
+          );
+          continue;
+        }
+        match.notify_token = notifyToken;
+      }
+      const acceptUrl = waitlistOfferUrl(resolvePublicBaseUrl(), notifyToken);
       // F2/F5/F8: one atomic RPC claims the entry AND queues its
       // notification. F3: the reminder key is scoped to this OFFER
       // (entry + expiry), so a re-offer — to a second waiter, or to
