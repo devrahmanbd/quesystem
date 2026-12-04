@@ -33,6 +33,7 @@ import {
   type QaEnv,
 } from "../phase01/env";
 import { REPO_ROOT, generateRunId } from "../phase01/provision";
+import { ensureIsolatedTenant } from "../phase01/tenant";
 
 const SEEDED_PASSWORD = "Test1234!";
 
@@ -127,13 +128,16 @@ async function main(): Promise<void> {
   const tag = `SEC ${runId}`;
   console.log(`[sec] run ${runId} (${label}): identity ok (${STAGING_IDENTITY_LABEL})`);
 
-  const { data: companies } = await admin.from("companies").select("id, slug");
-  const tenantA = (companies ?? []).find((c: any) => c.slug === "acme-studio") as any;
-  if (!tenantA) throw new Error("seeded tenant acme-studio not found");
+  // Probes run against an ISOLATED per-run fixture tenant (own
+  // personas, Premium plan) from the shared scaffolding — the probes
+  // create their own waitlist/time-off/follow-up fixtures, so they no
+  // longer depend on, or add to, the shared seeded tenant's history.
+  const tenant = await ensureIsolatedTenant(admin, { slug: `qa01-sec-${runId}`, label: tag });
+  const tenantA = { id: tenant.companyId } as any;
 
-  const ownerA = await signIn(env, "owner-a@test.lovable.dev", SEEDED_PASSWORD);
-  const staffA = await signIn(env, "staff-a@test.lovable.dev", SEEDED_PASSWORD);
-  await signIn(env, "customer-a@test.lovable.dev", SEEDED_PASSWORD);
+  const ownerA = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
+  const staffA = await signIn(env, tenant.staffEmail, SEEDED_PASSWORD);
+  await signIn(env, tenant.customerEmail, SEEDED_PASSWORD);
 
   const { data: staffRows } = await admin
     .from("staff_members")

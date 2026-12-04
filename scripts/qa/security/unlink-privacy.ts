@@ -22,6 +22,7 @@ import { createClient } from "@supabase/supabase-js";
 import { chromium, type Page, type Request } from "playwright";
 import { resolveQaEnv, assertStagingIdentity } from "../phase01/env";
 import { generateRunId, REPO_ROOT } from "../phase01/provision";
+import { ensureIsolatedTenant } from "../phase01/tenant";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -54,6 +55,7 @@ let userId = "";
 let bookingId = "";
 let companyId = "";
 let serviceName = "";
+let tenantSlug = "";
 
 async function dbState() {
   const { data: acct } = await admin
@@ -72,7 +74,7 @@ async function dbState() {
 }
 
 async function signIn(page: Page) {
-  await page.goto(`${base}/u/acme-studio/login`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${base}/u/${tenantSlug}/login`, { waitUntil: "domcontentloaded" });
   // The tab click is inert until the page hydrates; retry until the
   // password field actually appears.
   const pwField = page.locator('input[type="password"]').first();
@@ -88,7 +90,7 @@ async function signIn(page: Page) {
     .filter({ hasText: /sign in|log in|continue/i }).first();
   if (await submit.count()) await submit.click();
   else await page.locator('input[type="password"]').first().press("Enter");
-  await page.waitForURL(/\/u\/acme-studio\/account/, { timeout: 30_000 });
+  await page.waitForURL(new RegExp(`/u/${tenantSlug}/account`), { timeout: 30_000 });
   // The bind fires on SIGNED_IN / session restore; give it a beat, then
   // reload so the account page reflects the bound state.
   await page.waitForTimeout(2500);
@@ -98,8 +100,14 @@ async function signIn(page: Page) {
 
 async function main() {
   // ── Fixtures ──────────────────────────────────────────────────────
-  const { data: acme } = await admin.from("companies").select("id").eq("slug", "acme-studio").single();
-  companyId = (acme as any).id;
+  // Isolated per-run fixture tenant (published, own service) from
+  // the shared scaffolding — the proof no longer books into the
+  // shared seeded tenant.
+  const tenant = await ensureIsolatedTenant(admin as any, {
+    slug: `qa01-unlink-${runId}`, label: `Unlink Proof ${runId}`,
+  });
+  companyId = tenant.companyId;
+  tenantSlug = tenant.slug;
   const { data: svc } = await admin.from("services").select("id,name")
     .eq("company_id", companyId).eq("is_active", true).limit(1).single();
   serviceName = (svc as any).name;
@@ -136,7 +144,7 @@ async function main() {
     });
     page.on("request", (req: Request) => {
       const body = req.postData() ?? "";
-      if (req.url().includes("_serverFn") && body.includes("acme-studio")) {
+      if (req.url().includes("_serverFn") && body.includes(tenantSlug)) {
         bindRequests.push({ url: req.url(), headers: req.headers(), body });
       }
     });
@@ -186,7 +194,7 @@ async function main() {
   await page.route("**/_serverFn/**", async (route) => {
     const req = route.request();
     const body = req.postData() ?? "";
-    if (!intercepted && body.includes('"slug"') && body.includes("acme-studio")) {
+    if (!intercepted && body.includes('"slug"') && body.includes(tenantSlug)) {
       try {
         const parsed = JSON.parse(body);
         const dataNode = parsed?.t?.p?.v?.[0];

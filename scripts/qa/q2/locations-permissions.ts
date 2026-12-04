@@ -33,6 +33,7 @@ import {
   type QaEnv,
 } from "../phase01/env";
 import { REPO_ROOT, generateRunId } from "../phase01/provision";
+import { ensureIsolatedTenant } from "../phase01/tenant";
 
 const SEEDED_PASSWORD = "Test1234!";
 
@@ -116,14 +117,19 @@ async function main(): Promise<void> {
   const tag = `Q2 ${runId}`;
   console.log(`[q2] run ${runId}: identity ok (${STAGING_IDENTITY_LABEL})`);
 
+  // Tenant A is an ISOLATED per-run fixture tenant (own personas,
+  // Premium plan) from the shared scaffolding — never the shared
+  // seeded tenant, so location counts and probe fixtures start from
+  // a known state every run. Tenant B stays the seeded beam-co.
+  const tenant = await ensureIsolatedTenant(admin, { slug: `qa01-q2-${runId}`, label: tag });
+  const tenantA = { id: tenant.companyId, slug: tenant.slug, is_published: true } as any;
   const { data: companies } = await admin.from("companies").select("id, slug, is_published");
-  const tenantA = (companies ?? []).find((c) => c.slug === "acme-studio") as any;
   const tenantB = (companies ?? []).find((c) => c.slug === "beam-co") as any;
-  if (!tenantA || !tenantB) throw new Error("seeded tenants not found");
+  if (!tenantB) throw new Error("seeded tenant B not found");
 
-  const ownerA = await signIn(env, "owner-a@test.lovable.dev", SEEDED_PASSWORD);
-  const staffA = await signIn(env, "staff-a@test.lovable.dev", SEEDED_PASSWORD);
-  const customerA = await signIn(env, "customer-a@test.lovable.dev", SEEDED_PASSWORD);
+  const ownerA = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
+  const staffA = await signIn(env, tenant.staffEmail, SEEDED_PASSWORD);
+  const customerA = await signIn(env, tenant.customerEmail, SEEDED_PASSWORD);
 
   const { data: staffRows } = await admin
     .from("staff_members")
@@ -132,6 +138,27 @@ async function main(): Promise<void> {
   const staffAProfile = (staffRows ?? []).find((s: any) => s.user_id === staffA.userId) as any;
   const otherProfile = (staffRows ?? []).find((s: any) => s.user_id !== staffA.userId) as any;
   if (!staffAProfile || !otherProfile) throw new Error("staff profiles for probes not found");
+
+  // Sweep-probe fixtures: the probes below read an existing
+  // followup_tasks row, a waitlist row, and a booking row in tenant A.
+  // The seeded tenant supplied them from accumulated history; the
+  // isolated tenant seeds its own so the same assertions run every run.
+  await admin.from("followup_tasks").insert({
+    company_id: tenantA.id, kind: "noshow_recovery", title: `${tag} Probe Task`,
+    status: "open", created_by_role: "system",
+  });
+  await admin.from("waitlist").insert({
+    company_id: tenantA.id, service_id: tenant.serviceId,
+    customer_name: `${tag} Probe Waiter`, customer_email: `q2-${runId}@example.invalid`,
+    notify_token: `q2-token-${runId}`, status: "waiting", party_size: 1,
+  });
+  await admin.from("bookings").insert({
+    company_id: tenantA.id, service_id: tenant.serviceId, staff_id: tenant.staffAId,
+    assigned_staff_ids: [tenant.staffAId], customer_name: `${tag} Probe Booking`,
+    customer_email: tenant.customerEmail,
+    scheduled_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+    status: "confirmed", party_size: 1, notes: `q2:${runId}`,
+  });
 
   // ── Locations: owner CRUD at the enforcement layer ───────────────────
   const created = await pg(env, ownerA.accessToken, "POST", "locations", {
