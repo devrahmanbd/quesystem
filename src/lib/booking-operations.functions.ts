@@ -326,7 +326,8 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
         snapshot.followUps.open += row.total;
         snapshot.followUps.urgent += row.urgent;
         snapshot.followUps.overdue += row.overdue;
-        if (isFollowUpKind(row.kind)) snapshot.followUps.byKind[row.kind] += row.total;
+        const kind: unknown = row.kind;
+        if (isFollowUpKind(kind)) snapshot.followUps.byKind[kind] += row.total;
       }
     } catch {
       snapshot.followUps.status = "unavailable";

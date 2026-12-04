@@ -74,6 +74,66 @@ BEGIN
 END;
 $$;
 
+-- The PostgREST hook must deny a revoked, missing, expired or banned
+-- authenticated session while preserving the anon and service-role paths.
+SET LOCAL request.jwt.claims = '{"role":"authenticated","session_id":"a3300000-0000-4000-8000-000000000002"}';
+DO $$
+BEGIN
+  PERFORM public.enforce_active_session();
+  RAISE EXCEPTION 'Data API hook accepted a revoked session';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END;
+$$;
+
+SET LOCAL request.jwt.claims = '{"role":"authenticated"}';
+DO $$
+BEGIN
+  PERFORM public.enforce_active_session();
+  RAISE EXCEPTION 'Data API hook accepted an authenticated token without a session';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END;
+$$;
+
+RESET ROLE;
+UPDATE auth.sessions SET not_after = now() - interval '1 minute'
+WHERE id = 'a3300000-0000-4000-8000-000000000001';
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{"role":"authenticated","session_id":"a3300000-0000-4000-8000-000000000001"}';
+DO $$
+BEGIN
+  PERFORM public.enforce_active_session();
+  RAISE EXCEPTION 'Data API hook accepted an expired session';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END;
+$$;
+
+RESET ROLE;
+UPDATE auth.sessions SET not_after = NULL WHERE id = 'a3300000-0000-4000-8000-000000000001';
+UPDATE auth.users SET banned_until = now() + interval '1 minute'
+WHERE id = 'a3100000-0000-4000-8000-000000000002';
+SET LOCAL ROLE authenticated;
+DO $$
+BEGIN
+  PERFORM public.enforce_active_session();
+  RAISE EXCEPTION 'Data API hook accepted a banned account';
+EXCEPTION WHEN insufficient_privilege THEN NULL;
+END;
+$$;
+
+RESET ROLE;
+UPDATE auth.users SET banned_until = NULL WHERE id = 'a3100000-0000-4000-8000-000000000002';
+SET LOCAL ROLE anon;
+SET LOCAL request.jwt.claims = '{"role":"anon"}';
+SELECT public.enforce_active_session();
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SET LOCAL request.jwt.claims = '{"role":"service_role"}';
+SELECT public.enforce_active_session();
+RESET ROLE;
+SET LOCAL request.jwt.claims = '{"role":"authenticated","session_id":"a3300000-0000-4000-8000-000000000001"}';
+SET LOCAL ROLE authenticated;
+SELECT public.enforce_active_session();
+
 RESET ROLE;
 UPDATE public.invite_tokens SET expires_at = now() - interval '1 minute'
   WHERE token_hash = repeat('a',64);
