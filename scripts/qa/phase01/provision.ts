@@ -1,8 +1,9 @@
 /**
  * Phase 01 staging acceptance — fixture provisioner.
  *
- * Creates one isolated, uniquely tagged fixture run on the staging tenant
- * (acme-studio) through the service-role admin client — the same supported
+ * Creates one isolated, uniquely tagged fixture run on the run's OWN
+ * isolated fixture tenant (tenant.ts — created per run, never the shared
+ * seeded acme-studio) through the service-role admin client — the same supported
  * contract the existing e2e cleanup helpers use. Only valid STARTING states
  * are seeded; every mutation under test is executed by the application
  * through the browser specs. No lifecycle/audit history is fabricated:
@@ -40,6 +41,7 @@ import {
   resolveQaEnv,
   type QaEnv,
 } from "./env";
+import { ensureIsolatedTenant } from "./tenant";
 
 export const TENANT_A_SLUG = "acme-studio";
 export const TENANT_B_SLUG = "beam-co";
@@ -65,7 +67,12 @@ export interface FixtureManifest {
   tag: string;
   createdAt: string;
   companyId: string;
+  tenantSlug: string;
+  ownerEmail: string;
+  staffEmail: string;
+  customerEmail: string;
   serviceId: string;
+  bulkBookingCount: number;
   staffAId: string;
   staffBId: string;
   customerAccountId: string;
@@ -256,15 +263,17 @@ export function fixtureNames(runId: string) {
 export function planOperations(runId: string): string[] {
   const n = fixtureNames(runId);
   return [
+    `tenant: create (or reuse) the isolated fixture company qa01-${runId} — own owner/staff/customer users, Premium plan subscription, service, staff availability, customer account (never the shared seeded tenant)`,
+    `bookings: insert 150 bulk future bookings "${n.tag} Bulk NNN" (staff B) — realistic queue volume above the 100-record page size`,
     `bookings: insert pending "${n.ops0}" (staff_id = staff A, assigned_staff_ids = {A, B}, confirm deadline +72h)`,
     `bookings: insert confirmed "${n.ops1}" (staff_id = staff A, assigned_staff_ids = {A, B})`,
     `bookings: insert pending "${n.staffPending}" (staff_id = staff A, assigned_staff_ids = {A, B}, confirm deadline +72h)`,
-    `bookings: insert pending "${n.customer}" linked to the seeded customer-a account (staff A), then choose a reschedule day via reschedule_offered_slots_by_management_token`,
+    `bookings: insert pending "${n.customer}" linked to the run tenant own customer account (staff A), then choose a reschedule day via reschedule_offered_slots_by_management_token`,
     `bookings: insert cancelled donor "${n.donor}" (valid starting state for the recovery chain)`,
     `released_slots: insert the donor's slot as offered to the run's waitlist entry`,
     `waitlist: insert entry "${n.recoveryMarker}" status=notified with offer expiry +48h and a minted notify token (token never persisted outside the database)`,
     `followup_tasks: insert kind=noshow_recovery titled "${n.recoveryMarker}" referencing the donor booking`,
-    `staff_members: insert unlinked profile "${n.availabilityStaff}" in tenant A (owner-availability spec target)`,
+    `staff_members: insert unlinked profile "${n.availabilityStaff}" in the run tenant (owner-availability spec target)`,
     `auth: create verified disposable account ${n.disposableEmail} with no team access (password generated in-process, never written to disk or logs)`,
     `read back every created record and validate tenant ownership + initial state`,
   ];
@@ -280,72 +289,24 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
   const tag = names.tag;
   const notes = `qa01:${runId}`;
 
-  // Resolve the seeded staging context (never mutate any of it).
-  const companyA = await must(
-    "resolve tenant A",
-    sb.from("companies").select("id, timezone").eq("slug", TENANT_A_SLUG).single(),
-  );
+  // Resolve the run's ISOLATED fixture tenant (fixture-reliability
+  // fix, 2026-12-04): every run gets its own company, personas,
+  // service and customer account on a plan tier whose limits fit the
+  // fixture volume, instead of accumulating records in the shared
+  // seeded tenant (acme-studio, Free plan) until unrelated plan-limit
+  // failures appear. Tenant B (beam-co) remains the seeded foreign
+  // tenant for the cross-tenant snapshot; it is never mutated.
   const companyB = await must(
     "resolve tenant B",
     sb.from("companies").select("id").eq("slug", TENANT_B_SLUG).single(),
   );
-  const companyId = companyA.id as string;
-  const tz = (companyA.timezone as string) || "UTC";
-  const service = await must(
-    "resolve tenant A service",
-    sb
-      .from("services")
-      .select("id, name")
-      .eq("company_id", companyId)
-      .eq("is_active", true)
-      .order("sort_order")
-      .limit(1)
-      .single(),
-  );
-  const ownerAId = await findAuthUserId(sb, "owner-a@test.lovable.dev");
-  const staffAUserId = await findAuthUserId(sb, "staff-a@test.lovable.dev");
-  const customerAUserId = await findAuthUserId(sb, "customer-a@test.lovable.dev");
-  if (!ownerAId || !staffAUserId || !customerAUserId) {
-    throw new Error("Seeded staging personas (owner-a / staff-a / customer-a) not found. Refusing.");
-  }
-  const staffA = await must(
-    "resolve staff A member",
-    sb.from("staff_members").select("id").eq("company_id", companyId).eq("user_id", staffAUserId).single(),
-  );
-  const staffB = await must(
-    "resolve second staff member",
-    sb
-      .from("staff_members")
-      .select("id")
-      .eq("company_id", companyId)
-      .neq("id", staffA.id as string)
-      .not("user_id", "is", null)
-      .limit(1)
-      .maybeSingle()
-      .then(async (r) => {
-        if (r.data) return r;
-        return sb
-          .from("staff_members")
-          .select("id")
-          .eq("company_id", companyId)
-          .neq("id", staffA.id as string)
-          .order("created_at")
-          .limit(1)
-          .single();
-      }),
-  );
-  const customerAccount = await must(
-    "resolve customer-a account",
-    sb
-      .from("customer_accounts")
-      .select("id")
-      .eq("company_id", companyId)
-      .eq("user_id", customerAUserId)
-      .single(),
-  );
-  const staffAId = staffA.id as string;
-  const staffBId = staffB.id as string;
-  const customerAccountId = customerAccount.id as string;
+  const tenant = await ensureIsolatedTenant(sb, { slug: `qa01-${runId}`, label: tag });
+  const companyId = tenant.companyId;
+  const tz = tenant.timezone;
+  const service = { id: tenant.serviceId as string };
+  const staffAId = tenant.staffAId;
+  const staffBId = tenant.staffBId;
+  const customerAccountId = tenant.customerAccountId;
 
   // Idempotency: an existing run must be complete and unconsumed.
   const bookingNames = [names.ops0, names.ops1, names.staffPending, names.customer, names.donor];
@@ -381,13 +342,19 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
     }
     const customerRow = byName.get(names.customer)!;
     customerToken = customerRow.management_token as string;
+    const bulkBookingCount = await ensureBulkBookings(sb, { companyId, serviceId: service.id as string, staffBId, tag, notes, tz });
     const resched = await chooseRescheduleDay(sb, customerToken, customerRow.scheduled_at as string, tz);
     manifest = {
       runId,
       tag,
       createdAt: new Date().toISOString(),
       companyId,
+      tenantSlug: tenant.slug,
+      ownerEmail: tenant.ownerEmail,
+      staffEmail: tenant.staffAEmail,
+      customerEmail: tenant.customerEmail,
       serviceId: service.id as string,
+      bulkBookingCount,
       staffAId,
       staffBId,
       customerAccountId,
@@ -569,13 +536,19 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
         .single(),
     );
 
+    const bulkBookingCount = await ensureBulkBookings(sb, { companyId, serviceId: service.id as string, staffBId, tag, notes, tz });
     const resched = await chooseRescheduleDay(sb, customerToken, customer.scheduled_at as string, tz);
     manifest = {
       runId,
       tag,
       createdAt: now.toISOString(),
       companyId,
+      tenantSlug: tenant.slug,
+      ownerEmail: tenant.ownerEmail,
+      staffEmail: tenant.staffAEmail,
+      customerEmail: tenant.customerEmail,
       serviceId: service.id as string,
+      bulkBookingCount,
       staffAId,
       staffBId,
       customerAccountId,
@@ -628,6 +601,10 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
 
   const specEnv: Record<string, string> = {
     QUE_E2E_OPERATOR_BOOKING_TAG: tag,
+    QUE_E2E_TENANT_A_SLUG: tenant.slug,
+    QUE_E2E_TENANT_A_OWNER_EMAIL: tenant.ownerEmail,
+    QUE_E2E_TENANT_A_STAFF_EMAIL: tenant.staffAEmail,
+    QUE_E2E_TENANT_A_CUSTOMER_EMAIL: tenant.customerEmail,
     QUE_E2E_CUSTOMER_BOOKING_TOKEN: customerToken,
     QUE_E2E_CUSTOMER_RESCHEDULE_DAY: manifest.rescheduleDay,
     QUE_E2E_STAFF_PENDING_BOOKING: names.staffPending,
@@ -637,6 +614,59 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
     QUE_E2E_AVAILABILITY_STAFF_ID: manifest.availabilityStaffId,
   };
   return { manifest, specEnv };
+}
+
+/**
+ * Bulk future bookings (fixture-reliability fix, 2026-12-04): 150
+ * valid starting-state bookings spread over the next 60 days, assigned
+ * to staff B so the staff-A lanes stay readable. They give the run's
+ * tenant realistic queue volume ABOVE the 100-record page size — the
+ * condition under which the old DESC+cap queue read silently dropped
+ * the near-term fixture bookings — and they are direct inserts (valid
+ * starting states), never fabricated lifecycle history. Idempotent
+ * per run: existing indexes are detected by name and only the missing
+ * ones are inserted.
+ */
+export const BULK_BOOKING_COUNT = 150;
+
+async function ensureBulkBookings(
+  sb: SupabaseClient,
+  args: { companyId: string; serviceId: string; staffBId: string; tag: string; notes: string; tz: string },
+): Promise<number> {
+  const { data: existing } = await sb
+    .from("bookings")
+    .select("customer_name")
+    .eq("company_id", args.companyId)
+    .like("customer_name", `${args.tag} Bulk %`);
+  const have = new Set((existing ?? []).map((r) => r.customer_name as string));
+  const now = new Date();
+  const lp = localParts(args.tz, now);
+  const today = { y: Number(lp.year), mo: Number(lp.month), d: Number(lp.day) };
+  const deadline = new Date(now.getTime() + 72 * 3600_000).toISOString();
+  const rows: Record<string, unknown>[] = [];
+  for (let i = 0; i < BULK_BOOKING_COUNT; i++) {
+    const name = `${args.tag} Bulk ${String(i).padStart(3, "0")}`;
+    if (have.has(name)) continue;
+    const day = addDays(today.y, today.mo, today.d, 1 + (i % 60));
+    rows.push({
+      company_id: args.companyId,
+      service_id: args.serviceId,
+      staff_id: args.staffBId,
+      assigned_staff_ids: [args.staffBId],
+      notes: args.notes,
+      party_size: 1,
+      customer_name: name,
+      customer_email: `qa01-bulk-${i}@example.com`,
+      status: i % 5 === 4 ? "pending" : "confirmed",
+      scheduled_at: zonedTimeToUtc(args.tz, day.y, day.mo, day.d, 8 + (i % 10), (i * 7) % 60).toISOString(),
+      confirm_deadline: deadline,
+    });
+  }
+  for (let c = 0; c < rows.length; c += 50) {
+    const { error } = await sb.from("bookings").insert(rows.slice(c, c + 50));
+    if (error) throw new Error(`bulk fixture insert: ${error.message}`);
+  }
+  return have.size + rows.length;
 }
 
 function refOf(row: Record<string, unknown>): BookingRef {
@@ -708,6 +738,15 @@ export async function validateFixtures(
   await expectBooking(manifest.bookings.staffPending, "pending");
   await expectBooking(manifest.bookings.customer, "pending");
   await expectBooking(manifest.bookings.donor, "cancelled");
+  if (typeof manifest.bulkBookingCount === "number") {
+    const { count: bulkCount } = await sb
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", manifest.companyId)
+      .like("customer_name", `${manifest.tag} Bulk %`);
+    if ((bulkCount ?? 0) !== manifest.bulkBookingCount)
+      problems.push(`bulk fixtures: ${bulkCount ?? 0} rows, expected ${manifest.bulkBookingCount}`);
+  }
   const { data: cust } = await sb
     .from("bookings")
     .select("assigned_staff_ids")

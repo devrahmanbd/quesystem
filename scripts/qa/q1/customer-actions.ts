@@ -40,6 +40,7 @@ import {
   type QaEnv,
 } from "../phase01/env";
 import { REPO_ROOT, generateRunId } from "../phase01/provision";
+import { ensureIsolatedTenant } from "../phase01/tenant";
 
 const SEEDED_PASSWORD = "Test1234!";
 
@@ -181,52 +182,35 @@ async function main(): Promise<void> {
   const notes = `q1:${runId}`;
   console.log(`[q1] run ${runId}: identity ok (${STAGING_IDENTITY_LABEL})`);
 
-  // ── Resolve tenants, service, staff, seeded customer ─────────────────
+  // ── Resolve tenants, service, staff, customer ──────────────────────
+  // Tenant A is an ISOLATED per-run fixture tenant (own personas,
+  // Premium plan) from the shared scaffolding — never the shared
+  // seeded tenant, whose accumulated history produced unrelated
+  // plan-limit (P0001) failures in this harness (accumulated December
+  // fixtures pushed acme-studio past its 50/month Free cap). Tenant B
+  // stays the seeded beam-co for the cross-tenant control checks.
+  const tenant = await ensureIsolatedTenant(admin, { slug: `qa01-q1-${runId}`, label: tag });
+  const tenantA = { id: tenant.companyId, timezone: tenant.timezone };
   const { data: companies } = await admin.from("companies").select("id, slug, timezone");
-  const tenantA = (companies ?? []).find((c) => c.slug === "acme-studio");
   const tenantB = (companies ?? []).find((c) => c.slug === "beam-co");
-  if (!tenantA || !tenantB) throw new Error("seeded tenants not found");
-  const tzA = (tenantA as any).timezone as string;
-  const { data: svcA } = await admin
-    .from("services")
-    .select("id")
-    .eq("company_id", tenantA.id)
-    .eq("is_active", true)
-    .limit(1)
-    .single();
+  if (!tenantB) throw new Error("seeded tenant B not found");
+  const tzA = tenantA.timezone;
+  const svcA = { id: tenant.serviceId };
   const { data: svcB } = await admin
     .from("services")
     .select("id")
     .eq("company_id", tenantB.id)
     .limit(1)
     .maybeSingle();
-  const { data: staffRows } = await admin
-    .from("staff_members")
-    .select("id, user_id")
-    .eq("company_id", tenantA.id)
-    .not("user_id", "is", null)
-    .limit(1);
-  const staffAId = (staffRows ?? [])[0]?.id as string;
+  const staffAId = tenant.staffAId;
   const { data: staffBRow } = await admin
     .from("staff_members")
     .select("id")
     .eq("company_id", tenantB.id)
     .limit(1)
     .maybeSingle();
-
-  const { data: usersPage } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
-  const userByEmail = new Map((usersPage?.users ?? []).map((u) => [u.email, u]));
-  const customerAUser = userByEmail.get("customer-a@test.lovable.dev");
-  const ownerAUser = userByEmail.get("owner-a@test.lovable.dev");
-  const staffAUser = userByEmail.get("staff-a@test.lovable.dev");
-  if (!customerAUser || !ownerAUser || !staffAUser) throw new Error("seeded personas missing");
-  const { data: acctA } = await admin
-    .from("customer_accounts")
-    .select("id")
-    .eq("user_id", customerAUser.id)
-    .eq("company_id", tenantA.id)
-    .single();
-  const customerAAccountId = (acctA as any).id as string;
+  const customerAAccountId = tenant.customerAccountId;
+  const customerAEmail = tenant.customerEmail;
 
   // ── Disposable customers: B (tenant A), C (tenant B) ─────────────────
   const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -256,9 +240,9 @@ async function main(): Promise<void> {
   const custB = await makeCustomer("b", tenantA.id);
   const custC = svcB && staffBRow ? await makeCustomer("c", tenantB.id) : null;
 
-  const sessionA = await signIn(env, "customer-a@test.lovable.dev", SEEDED_PASSWORD);
-  const sessionOwner = await signIn(env, "owner-a@test.lovable.dev", SEEDED_PASSWORD);
-  const sessionStaff = await signIn(env, "staff-a@test.lovable.dev", SEEDED_PASSWORD);
+  const sessionA = await signIn(env, tenant.customerEmail, SEEDED_PASSWORD);
+  const sessionOwner = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
+  const sessionStaff = await signIn(env, tenant.staffEmail, SEEDED_PASSWORD);
 
   // ── Fixture bookings ─────────────────────────────────────────────────
   const { data: avail } = await admin
@@ -314,16 +298,16 @@ async function main(): Promise<void> {
   const in72h = new Date(Date.now() + 72 * 3_600_000);
   const bkConfirm = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: "customer-a@test.lovable.dev", name: "Confirm", when: workingDay(3, 9), status: "pending", confirmDeadline: in72h,
+    email: customerAEmail, name: "Confirm", when: workingDay(3, 9), status: "pending", confirmDeadline: in72h,
   });
   const bkDeadline = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: "customer-a@test.lovable.dev", name: "Deadline", when: workingDay(3, 10), status: "pending",
+    email: customerAEmail, name: "Deadline", when: workingDay(3, 10), status: "pending",
     confirmDeadline: new Date(Date.now() - 3_600_000),
   });
   const bkReschedule = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: "customer-a@test.lovable.dev", name: "Reschedule", when: workingDay(3, 11), status: "confirmed",
+    email: customerAEmail, name: "Reschedule", when: workingDay(3, 11), status: "confirmed",
   });
   // The cancel fixture needs an instant no other live booking holds for
   // staff A: the sweep closes a released slot as "rebooked" when the
@@ -348,15 +332,15 @@ async function main(): Promise<void> {
   }
   const bkCancel = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: "customer-a@test.lovable.dev", name: "Cancel", when: await freeInstant(), status: "confirmed",
+    email: customerAEmail, name: "Cancel", when: await freeInstant(), status: "confirmed",
   });
   const bkStale = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: "customer-a@test.lovable.dev", name: "Stale", when: workingDay(4, 10), status: "pending", confirmDeadline: in72h,
+    email: customerAEmail, name: "Stale", when: workingDay(4, 10), status: "pending", confirmDeadline: in72h,
   });
   const bkRace = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: "customer-a@test.lovable.dev", name: "Race", when: workingDay(4, 11), status: "pending", confirmDeadline: in72h,
+    email: customerAEmail, name: "Race", when: workingDay(4, 11), status: "pending", confirmDeadline: in72h,
   });
   const bkForeign = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: custB.accountId,
@@ -364,7 +348,7 @@ async function main(): Promise<void> {
   });
   const bkUnlinked = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: null,
-    email: "customer-a@test.lovable.dev", name: "Unlinked", when: workingDay(5, 10), status: "pending", confirmDeadline: in72h,
+    email: customerAEmail, name: "Unlinked", when: workingDay(5, 10), status: "pending", confirmDeadline: in72h,
   });
   const bkB = await makeBooking({
     companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: custB.accountId,
