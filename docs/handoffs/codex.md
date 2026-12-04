@@ -578,3 +578,11 @@ Harness `bun run test:qa:q2` (`scripts/qa/q2/locations-permissions.ts`)
 ### Directed handoff
 
 - Codex → Auth/ingress owner. Review per-endpoint session checks, native assurance and provider rate settings, legacy MFA re-encryption, and invitation delivery. Accept only after a disposable provider environment demonstrates the proposed policies on those surfaces. Keep this work on a review branch until migration, key provisioning and rollout have separate authorization. Status `PENDING`.
+
+## QUE Core consolidation and PR #35
+
+- Verified and merged all seven exact source snapshots on `integration/que-core-consolidation`. Muse's PR #35 landed via merge `d8d7275d`. The candidate for staging and local verification is `e9bcd23b921c48e3903e26ef5c4e46a3be7538d0`.
+- Consolidated the session guard and Data API hook with account security for expiry, bans and revocation. Kept invite acceptance atomic and preserved Muse's expiry cleanup. Existing applied migration files were restored to their historical bytes. The new account, booking and delegated-owner migrations are `20261204160000`, `20261204170000` and `20261204180000`.
+- P1's directly owning and delegated owner roles now receive the same redacted follow-up counts. Raw rows remain protected by recovery-task RLS. The PostgreSQL suite proves both allowed roles and refusal of ordinary members, staff, non-members and foreign-tenant owners.
+- Verification receipts, including commands, staging catalog limits, local SQL, direct Data API, unit, TypeScript and build evidence, are in [the consolidation report](../evidence/core-consolidation/verification.md). [Draft PR #36](https://github.com/devrahmanbd/quesystem/pull/36) is the only final integration PR.
+- Staging acceptance and the scope guard's two human review flags block merge. The historical privileged seed, production hook wiring, MFA mandates, provider limits, legacy rollout, OAuth broker scope and refresh-token reuse are unresolved. Branch and PR cleanup did not run because main was not merged.
