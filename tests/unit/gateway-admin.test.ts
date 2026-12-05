@@ -20,14 +20,28 @@ import {
 const ENV = {
   AI_GATEWAY_URL: "http://gw:4000",
   LITELLM_MASTER_KEY: "sk-master-test",
-} as any;
+};
 
-function stubFetch(handler: (url: string, init: any) => any): {
-  fetchImpl: any;
-  calls: Array<{ url: string; init: any }>;
+interface FetchInit {
+  method?: string;
+  headers: Record<string, string>;
+  body?: string;
+}
+
+interface StubResponse {
+  status: number;
+  json: unknown;
+  statusText?: string;
+}
+
+function stubFetch(
+  handler: (url: string, init: FetchInit) => StubResponse | Promise<StubResponse>,
+): {
+  fetchImpl: typeof fetch;
+  calls: Array<{ url: string; init: FetchInit }>;
 } {
-  const calls: Array<{ url: string; init: any }> = [];
-  const fetchImpl = vi.fn(async (url: string, init: any) => {
+  const calls: Array<{ url: string; init: FetchInit }> = [];
+  const fetchImpl = vi.fn(async (url: string, init: FetchInit) => {
     calls.push({ url, init });
     const res = await handler(url, init);
     return {
@@ -38,7 +52,7 @@ function stubFetch(handler: (url: string, init: any) => any): {
       text: async () => (typeof res.json === "string" ? res.json : JSON.stringify(res.json)),
     };
   });
-  return { fetchImpl, calls };
+  return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
 }
 
 describe("listGatewayModels", () => {
@@ -100,7 +114,7 @@ describe("model CRUD", () => {
     );
     expect(res.id).toBe("m9");
     expect(calls[0].url).toBe("http://gw:4000/model/new");
-    const body = JSON.parse(calls[0].init.body);
+    const body = JSON.parse(calls[0].init.body ?? "");
     expect(body).toEqual({
       model_name: "byo-c1-anthropic",
       litellm_params: {
@@ -115,7 +129,7 @@ describe("model CRUD", () => {
     const { fetchImpl, calls } = stubFetch(() => ({ status: 200, json: {} }));
     await deleteGatewayModel("m9", { env: ENV, fetchImpl });
     expect(calls[0].url).toBe("http://gw:4000/model/delete");
-    expect(JSON.parse(calls[0].init.body)).toEqual({ id: "m9" });
+    expect(JSON.parse(calls[0].init.body ?? "")).toEqual({ id: "m9" });
   });
 });
 
@@ -130,7 +144,7 @@ describe("virtual keys", () => {
       { env: ENV, fetchImpl },
     );
     expect(res.key).toBe("sk-new-key");
-    const body = JSON.parse(calls[0].init.body);
+    const body = JSON.parse(calls[0].init.body ?? "");
     expect(body.max_budget).toBe(10);
     expect(body.metadata).toEqual({ company_id: "c1" });
     expect(body.key_alias).toBe("que-company-abc");
@@ -147,14 +161,14 @@ describe("virtual keys", () => {
     const { fetchImpl, calls } = stubFetch(() => ({ status: 200, json: {} }));
     await deleteVirtualKey("sk-old", { env: ENV, fetchImpl });
     expect(calls[0].url).toBe("http://gw:4000/key/delete");
-    expect(JSON.parse(calls[0].init.body)).toEqual({ keys: ["sk-old"] });
+    expect(JSON.parse(calls[0].init.body ?? "")).toEqual({ keys: ["sk-old"] });
   });
 
   it("updates the budget", async () => {
     const { fetchImpl, calls } = stubFetch(() => ({ status: 200, json: {} }));
     await updateVirtualKeyBudget("sk-k", 25, { env: ENV, fetchImpl });
     expect(calls[0].url).toBe("http://gw:4000/key/update");
-    expect(JSON.parse(calls[0].init.body)).toEqual({
+    expect(JSON.parse(calls[0].init.body ?? "")).toEqual({
       key: "sk-k",
       max_budget: 25,
     });
@@ -235,16 +249,14 @@ describe("getVirtualKeyInfo", () => {
 describe("gateway env + liveliness", () => {
   it("throws a clear error when the gateway URL is missing", async () => {
     const { fetchImpl } = stubFetch(() => ({ status: 200, json: {} }));
-    await expect(listGatewayModels({ env: {} as any, fetchImpl })).rejects.toThrow(
-      /AI_GATEWAY_URL/,
-    );
+    await expect(listGatewayModels({ env: {}, fetchImpl })).rejects.toThrow(/AI_GATEWAY_URL/);
   });
 
   it("throws a clear error when the master key is missing", async () => {
     const { fetchImpl } = stubFetch(() => ({ status: 200, json: {} }));
     await expect(
       listGatewayModels({
-        env: { AI_GATEWAY_URL: "http://gw:4000" } as any,
+        env: { AI_GATEWAY_URL: "http://gw:4000" },
         fetchImpl,
       }),
     ).rejects.toThrow(/LITELLM_MASTER_KEY/);
@@ -263,6 +275,6 @@ describe("gateway env + liveliness", () => {
     expect(await getGatewayLiveliness({ env: ENV, fetchImpl: ok.fetchImpl })).toBe(true);
     const down = stubFetch(() => ({ status: 500, json: {} }));
     expect(await getGatewayLiveliness({ env: ENV, fetchImpl: down.fetchImpl })).toBe(false);
-    expect(await getGatewayLiveliness({ env: {} as any })).toBe(false);
+    expect(await getGatewayLiveliness({ env: {} })).toBe(false);
   });
 });
