@@ -21,19 +21,14 @@ import {
   pageWorkspaceCustomers,
   searchWorkspaceCustomers,
 } from "@/lib/customers.functions";
-import {
-  mergeCustomerBookingRows,
-  unbindModeForInput,
-} from "@/lib/customer.functions";
+import { mergeCustomerBookingRows, unbindModeForInput } from "@/lib/customer.functions";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
 
 const NOW = new Date("2026-11-25T12:00:00.000Z");
 
-function row(
-  partial: Partial<CustomerSourceRow> & { scheduled_at: string },
-): CustomerSourceRow {
+function row(partial: Partial<CustomerSourceRow> & { scheduled_at: string }): CustomerSourceRow {
   return {
     id: `booking-${partial.scheduled_at}-${partial.customer_email ?? partial.customer_name ?? "x"}`,
     customer_name: null,
@@ -50,11 +45,32 @@ function row(
 function fiveCustomers(): WorkspaceCustomer[] {
   return aggregateWorkspaceCustomers(
     [
-      row({ customer_name: "Mara Haddad", customer_email: "mara@example.com", customer_phone: "+1 555 0100", scheduled_at: "2026-11-20T14:00:00.000Z" }),
-      row({ customer_name: "Ruth Alvarez", customer_email: "ruth@example.com", scheduled_at: "2026-11-21T15:00:00.000Z" }),
-      row({ customer_name: "Felix Andrade", customer_email: "felix@example.com", scheduled_at: "2026-11-22T15:00:00.000Z" }),
-      row({ customer_name: "Noor Patel", customer_email: "noor@example.com", scheduled_at: "2026-11-23T15:00:00.000Z" }),
-      row({ customer_name: "Iris Chen", customer_email: "iris@example.com", scheduled_at: "2026-11-24T15:00:00.000Z" }),
+      row({
+        customer_name: "Mara Haddad",
+        customer_email: "mara@example.com",
+        customer_phone: "+1 555 0100",
+        scheduled_at: "2026-11-20T14:00:00.000Z",
+      }),
+      row({
+        customer_name: "Ruth Alvarez",
+        customer_email: "ruth@example.com",
+        scheduled_at: "2026-11-21T15:00:00.000Z",
+      }),
+      row({
+        customer_name: "Felix Andrade",
+        customer_email: "felix@example.com",
+        scheduled_at: "2026-11-22T15:00:00.000Z",
+      }),
+      row({
+        customer_name: "Noor Patel",
+        customer_email: "noor@example.com",
+        scheduled_at: "2026-11-23T15:00:00.000Z",
+      }),
+      row({
+        customer_name: "Iris Chen",
+        customer_email: "iris@example.com",
+        scheduled_at: "2026-11-24T15:00:00.000Z",
+      }),
     ],
     NOW,
   );
@@ -177,7 +193,9 @@ describe("G2 — unbindCustomerAccount contract", () => {
     expect(unbindModeForInput({ accountId: "00000000-0000-0000-0000-000000000001" })).toBe("owner");
     expect(unbindModeForInput({ email: "mara@example.com" })).toBe("owner");
     // accountId/email win over slug: self-unbind is by slug only.
-    expect(unbindModeForInput({ slug: "salon-a", accountId: "00000000-0000-0000-0000-000000000001" })).toBe("owner");
+    expect(
+      unbindModeForInput({ slug: "salon-a", accountId: "00000000-0000-0000-0000-000000000001" }),
+    ).toBe("owner");
     expect(unbindModeForInput({})).toBeNull();
     expect(unbindModeForInput({ slug: null, accountId: null, email: null })).toBeNull();
   });
@@ -223,7 +241,7 @@ describe("G3 — booking-time auto-link requires a verified email", () => {
     expect(block).toContain("resolveVerifiedEmail");
     expect(block).not.toContain("email_verified");
     expect(block).toContain(
-      "if (userEmail && emailVerified && userEmail.toLowerCase() === data.customerEmail.toLowerCase())",
+      "if (\n          userEmail &&\n          emailVerified &&\n          userEmail.toLowerCase() === data.customerEmail.toLowerCase()\n        ) {",
     );
     expect(block).not.toContain(
       "if (userEmail && userEmail.toLowerCase() === data.customerEmail.toLowerCase())",
@@ -285,7 +303,9 @@ describe("G5 — review mutation is owner-only; public list stays public", () =>
       source.indexOf("export const listCompanyReviews"),
       source.indexOf("export const updateReview"),
     );
-    expect(list).toContain("requireCompanyAccess(context.supabase, context.userId, data.companyId)");
+    expect(list).toContain(
+      "requireCompanyAccess(context.supabase, context.userId, data.companyId)",
+    );
     const pub = source.slice(
       source.indexOf("export const listPublicReviews"),
       source.indexOf("export const listMyReviewableBookings"),
@@ -302,7 +322,9 @@ describe("G8 — no string-interpolated .or() filters in the identity lookups", 
     expect(source).not.toContain("query.or(");
     expect(source).not.toContain("customer_account_id.in.(");
     expect(source).not.toContain("customer_email.eq.${");
-    expect(source).toContain('.in("customer_account_id", accounts.map(');
+    expect(source).toContain(
+      '.in(\n        "customer_account_id",\n        accounts.map((account) => account.id),\n      )',
+    );
     expect(source).not.toContain('.ilike("customer_email"');
   });
 

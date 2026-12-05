@@ -52,7 +52,7 @@ describe("bookings status is a colour-coded badge, not a plain select", () => {
 
   it("no longer renders the status as a native select showing the current status", () => {
     expect(bookings).not.toContain("workspace-status-select--");
-    expect(bookings).not.toContain('value={booking.status}');
+    expect(bookings).not.toContain("value={booking.status}");
   });
 
   it("gives each badge a design-token soft tint (never flat grey, never colour alone)", () => {
@@ -78,7 +78,9 @@ describe("bookings rows are distinguishable, cancelled rows retired not hidden",
     // labelled on the page — the reference + created time still render
     // on every row. The label is the one shared human-readable sentence
     // (businessTimezoneSentence), not the raw "Times in {zone}" form.
-    expect(bookings).toContain("Booked {formatBookedAt(r.created_at, companyTimezone)}");
+    expect(bookings).toContain(
+      'Booked{" "}\n                    {formatBookedAt(r.created_at, companyTimezone)}',
+    );
     // Updated (muse-frontend, 2026-12-02): the inline options object became
     // the formatBookedAt helper - same contract, explicit timezone with a
     // UTC fallback, never the viewer's local zone.
@@ -89,8 +91,8 @@ describe("bookings rows are distinguishable, cancelled rows retired not hidden",
     // confirmation page already shows ("Reference: f3dedd"). Search
     // still indexes the first 8, so an older 8-char reference still
     // matches what the owner types.
-    expect(bookings).toContain('slice(0, 6)');
-    expect(bookings).toContain('slice(0, 8)');
+    expect(bookings).toContain("slice(0, 6)");
+    expect(bookings).toContain("slice(0, 8)");
   });
 
   it("marks cancelled rows muted/struck in the table, mobile cards, and by-day list", () => {
@@ -154,14 +156,14 @@ describe("book summary is spaced and names the provider", () => {
   const book = read("src/routes/u.$slug.book.tsx");
 
   it("shows service, provider, and time with explicit spacing", () => {
-    expect(book).toContain("Service:</span>{\" \"}");
-    expect(book).toContain("Provider:</span>{\" \"}");
+    expect(book).toContain('Service:</span>{" "}');
+    expect(book).toContain('Provider:</span>{" "}');
     expect(book).toContain("{staffName}");
-    expect(book).toContain("When:</span>{\" \"}");
+    expect(book).toContain('When:</span>{" "}');
   });
 
   it("names the provider on the confirmation line too", () => {
-    expect(book).toContain("{staffName ? ` · ${staffName}` : \"\"}");
+    expect(book).toContain('{staffName ? ` · ${staffName}` : ""}');
   });
 });
 

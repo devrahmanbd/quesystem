@@ -319,7 +319,9 @@ describe("header cluster", () => {
 
   it("binds company identity to the authorized envelope without a generic name", () => {
     expect(teamShell).toContain('envelope?.companyName?.trim() ?? ""');
-    expect(teamShell).toMatch(/workspace-topbar__mobile-identity[^>]*>\{companyIdentityLabel\}/);
+    expect(teamShell).toMatch(
+      /workspace-topbar__mobile-identity[^>]*>\s*\{companyIdentityLabel\}\s*<\/span>/,
+    );
     expect(teamShell).toContain("companyIdentityLabel={companyIdentityLabel}");
   });
 
