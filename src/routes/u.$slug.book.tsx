@@ -965,11 +965,13 @@ function BookingPage() {
             </div>
             <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
               <p>
-                <span className="text-muted-foreground">Service:</span> {service?.name}
+                <span className="text-muted-foreground">Service:</span>{" "}
+                {service?.name}
               </p>
               {staffName && (
                 <p>
-                  <span className="text-muted-foreground">Provider:</span> {staffName}
+                  <span className="text-muted-foreground">Provider:</span>{" "}
+                  {staffName}
                 </p>
               )}
               <p>
