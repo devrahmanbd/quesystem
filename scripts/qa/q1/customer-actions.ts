@@ -76,9 +76,14 @@ async function signIn(env: QaEnv, email: string, password: string): Promise<Sess
 
 interface RpcResult {
   status: number;
-  body: any;
+  body: unknown;
   errorCode: string | null;
   errorMessage: string | null;
+}
+
+/** Narrow an RPC body to a record for single-field reads. */
+function bodyRecord(body: unknown): Record<string, unknown> | null {
+  return body !== null && typeof body === "object" ? (body as Record<string, unknown>) : null;
 }
 
 async function rpc(
@@ -98,7 +103,7 @@ async function rpc(
     body: JSON.stringify(args),
   });
   const text = await res.text();
-  let body: any = null;
+  let body: unknown = null;
   try {
     body = JSON.parse(text);
   } catch {
@@ -107,18 +112,22 @@ async function rpc(
   return {
     status: res.status,
     body,
-    errorCode: body && typeof body === "object" ? (body.code ?? null) : null,
-    errorMessage: body && typeof body === "object" ? (body.message ?? null) : null,
+    errorCode: (bodyRecord(body)?.code ?? null) as string | null,
+    errorMessage: (bodyRecord(body)?.message ?? null) as string | null,
   };
 }
 
-async function restGet(env: QaEnv, token: string, query: string): Promise<any[]> {
+async function restGet(
+  env: QaEnv,
+  token: string,
+  query: string,
+): Promise<Array<Record<string, unknown>>> {
   const res = await fetch(`${env.supabaseUrl}/rest/v1/${query}`, {
     headers: { apikey: env.publishableKey, Authorization: `Bearer ${token}` },
   });
   if (!res.ok)
     throw new Error(`PostgREST read failed (HTTP ${res.status}) for ${query.split("?")[0]}`);
-  return (await res.json()) as any[];
+  return (await res.json()) as Array<Record<string, unknown>>;
 }
 
 /** The listMyCustomerBookings handler's two lookups, via the caller's JWT. */
@@ -136,14 +145,14 @@ async function sessionVisibleBookingIds(env: QaEnv, s: Session): Promise<Set<str
       s.accessToken,
       `bookings?select=id&customer_account_id=in.(${inList})`,
     );
-    for (const r of byAccount) ids.add(r.id);
+    for (const r of byAccount) ids.add(r.id as string);
   }
   const byEmail = await restGet(
     env,
     s.accessToken,
     `bookings?select=id&customer_email=ilike.${encodeURIComponent(s.email)}`,
   );
-  for (const r of byEmail) ids.add(r.id);
+  for (const r of byEmail) ids.add(r.id as string);
   return ids;
 }
 
@@ -260,7 +269,7 @@ async function main(): Promise<void> {
       .single();
     if (acctErr || !acct) throw new Error(`disposable account link failed: ${acctErr?.message}`);
     const session = await signIn(env, email, password);
-    return { session, accountId: (acct as any).id as string };
+    return { session, accountId: acct.id as string };
   }
   const custB = await makeCustomer("b", tenantA.id);
   const custC = svcB && staffBRow ? await makeCustomer("c", tenantB.id) : null;
@@ -274,7 +283,7 @@ async function main(): Promise<void> {
     .from("staff_availability")
     .select("weekday")
     .eq("staff_id", staffAId);
-  const workdays = new Set((avail ?? []).map((a: any) => a.weekday as number));
+  const workdays = new Set((avail ?? []).map((a: { weekday: number }) => a.weekday));
   function workingDay(daysAhead: number, hour: number): Date {
     for (let i = daysAhead; i < daysAhead + 14; i++) {
       const probe = new Date(Date.now() + i * 86_400_000);
@@ -318,7 +327,7 @@ async function main(): Promise<void> {
       .select("id")
       .single();
     if (error || !data) throw new Error(`fixture booking failed: ${error?.message}`);
-    return (data as any).id as string;
+    return data.id as string;
   }
 
   const in72h = new Date(Date.now() + 72 * 3_600_000);
@@ -450,8 +459,8 @@ async function main(): Promise<void> {
   if (custC && svcB && staffBRow) {
     bkTenantB = await makeBooking({
       companyId: tenantB.id,
-      serviceId: (svcB as any).id,
-      staffId: (staffBRow as any).id,
+      serviceId: svcB.id,
+      staffId: staffBRow.id,
       accountId: custC.accountId,
       email: custC.session.email,
       name: "TenantB",
@@ -461,11 +470,31 @@ async function main(): Promise<void> {
     });
   }
 
-  async function bookingRow(id: string): Promise<any> {
-    const { data } = await admin.from("bookings").select("*").eq("id", id).single();
-    return data;
+  /** Booking row fields this harness reads back from the database. */
+  interface BookingRow {
+    id: string;
+    status: string;
+    operation_version: number;
+    scheduled_at: string;
+    customer_account_id: string | null;
+    cancel_reason?: string | null;
   }
-  async function eventsOf(id: string): Promise<any[]> {
+
+  async function bookingRow(id: string): Promise<BookingRow> {
+    const { data } = await admin.from("bookings").select("*").eq("id", id).single();
+    return data as BookingRow;
+  }
+  /** Lifecycle event fields this harness asserts on. */
+  interface LifecycleEventRow {
+    actor_kind?: string;
+    actor_id?: string;
+    previous_status?: string;
+    next_status?: string;
+    previous_version?: number;
+    next_version?: number;
+  }
+
+  async function eventsOf(id: string): Promise<LifecycleEventRow[]> {
     const { data } = await admin
       .from("booking_lifecycle_events")
       .select("*")
@@ -632,7 +661,7 @@ async function main(): Promise<void> {
     "d",
     "session confirm replay with the current version is idempotent (already_confirmed, no second event)",
     replayRes.status === 200 &&
-      replayRes.body?.already_confirmed === true &&
+      bodyRecord(replayRes.body)?.already_confirmed === true &&
       (await eventsOf(bkConfirm)).length === 1,
     `HTTP ${replayRes.status}; events=${(await eventsOf(bkConfirm)).length}`,
   );
@@ -667,7 +696,7 @@ async function main(): Promise<void> {
 
   // ── (d)/(e) reschedule via the session offered-slots read ────────────
   const beforeResched = await bookingRow(bkReschedule);
-  let offered: any[] = [];
+  let offered: Array<Record<string, unknown>> = [];
   let offeredDay = "";
   for (let i = 1; i <= 14 && offered.length === 0; i++) {
     const day = new Date(Date.parse(beforeResched.scheduled_at) + i * 86_400_000);
@@ -783,7 +812,7 @@ async function main(): Promise<void> {
     })
     .select("id")
     .single();
-  const waitlistId = (waitRow as any).id as string;
+  const waitlistId = waitRow.id as string;
   const cancelVersion = (await bookingRow(bkCancel)).operation_version as number;
   const cancelRes = await rpc(env, sessionA.accessToken, "cancel_booking_for_session_customer", {
     _booking_id: bkCancel,
@@ -819,8 +848,8 @@ async function main(): Promise<void> {
   check(
     "f",
     "session cancellation releases the slot (released_slots row, open)",
-    (released ?? []).length === 1 && (released as any)[0].status === "open",
-    `released rows=${(released ?? []).length} status=${(released as any)?.[0]?.status}`,
+    (released ?? []).length === 1 && released[0].status === "open",
+    `released rows=${(released ?? []).length} status=${released?.[0]?.status}`,
   );
   const cronSecret = env.fileEnv.NOTIFICATIONS_CRON_SECRET;
   if (cronSecret && (released ?? []).length === 1) {
@@ -842,12 +871,12 @@ async function main(): Promise<void> {
       "f",
       "the confirm-release sweep offers the session-released slot to the waitlist (same recovery path)",
       sweep.status === 200 &&
-        (slotAfter as any)?.status === "offered" &&
-        (waitAfter as any)?.status === "notified" &&
-        Boolean((waitAfter as any)?.offer_expires_at) &&
-        Boolean((waitAfter as any)?.notify_token) &&
-        (waitAfter as any)?.offered_booking_id === bkCancel,
-      `sweep HTTP ${sweep.status}; slot=${(slotAfter as any)?.status} waitlist=${(waitAfter as any)?.status}`,
+        slotAfter?.status === "offered" &&
+        waitAfter?.status === "notified" &&
+        Boolean(waitAfter?.offer_expires_at) &&
+        Boolean(waitAfter?.notify_token) &&
+        waitAfter?.offered_booking_id === bkCancel,
+      `sweep HTTP ${sweep.status}; slot=${slotAfter?.status} waitlist=${waitAfter?.status}`,
     );
   } else {
     check(
