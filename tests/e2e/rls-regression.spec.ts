@@ -27,7 +27,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const { error } = await sb.from("analytics_events").insert({
       event_name: "evil",
       user_id: "00000000-0000-0000-0000-000000000001",
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -39,7 +39,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
       message: "spoof attempt — must be rejected",
       category: "other",
       user_id: "00000000-0000-0000-0000-000000000001",
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -68,7 +68,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const { error } = await sb.from("marketing_leads").insert({
       email: LEAD_TAG,
       source: "rls-regression",
-    } as any);
+    });
     expect(error).toBeNull();
   });
 
@@ -76,7 +76,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const sb = anon();
     const { error } = await sb.from("marketing_leads").insert({
       email: "not-an-email",
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -84,7 +84,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const sb = anon();
     const { error } = await sb.from("marketing_leads").insert({
       email: `${"a".repeat(310)}@example.com`,
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -92,7 +92,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const sb = anon();
     const { error } = await sb.from("marketing_leads").insert({
       name: "no email supplied",
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -106,7 +106,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const sb = anon();
     const upd = await sb
       .from("marketing_leads")
-      .update({ name: "tampered" } as any)
+      .update({ name: "tampered" })
       .eq("email", LEAD_TAG)
       .select();
     if (!upd.error) expect(upd.data ?? []).toEqual([]);
@@ -119,7 +119,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const { error } = await sb.from("form_submissions").insert({
       form_id: "00000000-0000-0000-0000-000000000000",
       payload: {},
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -147,7 +147,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const { error } = await sb.from("platform_errors").insert({
       message: "fake",
       level: "error",
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -161,7 +161,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const sb = anon();
     const upd = await sb
       .from("platform_errors")
-      .update({ message: "tampered" } as any)
+      .update({ message: "tampered" })
       .eq("message", "fake")
       .select();
     if (!upd.error) expect(upd.data ?? []).toEqual([]);
@@ -174,7 +174,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const { error } = await sb.from("routing_submissions").insert({
       form_id: "00000000-0000-0000-0000-000000000000",
       answers: {},
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 
@@ -182,7 +182,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
     const sb = anon();
     const { error } = await sb.from("newsletter_subscribers").insert({
       email: "not-an-email",
-    } as any);
+    });
     expect(error).not.toBeNull();
   });
 });
@@ -205,7 +205,7 @@ test.describe("SECURITY DEFINER — anon EXECUTE must be revoked", () => {
   for (const [fn, args] of FORBIDDEN_RPCS) {
     test(`anon cannot call ${fn}()`, async () => {
       const sb = anon();
-      const { error } = await sb.rpc(fn as any, args as any);
+      const { error } = await sb.rpc(fn, args);
       // Either PostgREST returns an explicit permission error, or the RPC
       // is hidden entirely from the anon schema cache. Both are acceptable.
       expect(error).not.toBeNull();
@@ -245,7 +245,7 @@ test.describe("SECURITY DEFINER — deliberate anon EXECUTE grants (BE-1)", () =
   for (const [fn, args] of GRANTED_RPCS) {
     test(`anon can call ${fn}() — deliberate grant, answers false`, async () => {
       const sb = anon();
-      const { data, error } = await sb.rpc(fn as any, args as any);
+      const { data, error } = await sb.rpc(fn, args);
       expect(error).toBeNull();
       expect(data).toBe(false);
     });
@@ -265,10 +265,7 @@ test.describe("RLS — anon SELECT on sensitive tables", () => {
   for (const table of FORBIDDEN_READS) {
     test(`anon cannot read ${table}`, async () => {
       const sb = anon();
-      const { data, error } = await sb
-        .from(table as any)
-        .select("*")
-        .limit(1);
+      const { data, error } = await sb.from(table).select("*").limit(1);
       // RLS returns empty array OR explicit error — both prove no leakage.
       if (!error) expect(data ?? []).toEqual([]);
     });
