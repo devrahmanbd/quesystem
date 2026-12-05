@@ -69,9 +69,25 @@ async function signIn(env: QaEnv, email: string, password: string): Promise<Sess
 
 interface PgResult {
   status: number;
-  rows: any[];
+  rows: Array<Record<string, unknown>>;
   raw: string;
   error: string | null;
+}
+
+/** Narrow a parsed PostgREST body to a record for error reads. */
+function parsedRecord(parsed: unknown): Record<string, unknown> | null {
+  return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : null;
+}
+
+/** PostgREST bodies are row arrays, or a single entity (carries an id), or an error object. */
+function parsedRows(parsed: unknown): Array<Record<string, unknown>> {
+  if (Array.isArray(parsed)) return parsed as Array<Record<string, unknown>>;
+  if (parsed !== null && typeof parsed === "object" && "id" in parsed) {
+    return [parsed as Record<string, unknown>];
+  }
+  return [];
 }
 
 async function pg(
@@ -93,7 +109,7 @@ async function pg(
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  let parsed: any = null;
+  let parsed: unknown = null;
   try {
     parsed = JSON.parse(text);
   } catch {
@@ -103,13 +119,9 @@ async function pg(
     status: res.status,
     // PostgREST error bodies are single objects with code+message; they
     // are not rows. A returned entity carries an id.
-    rows: Array.isArray(parsed)
-      ? parsed
-      : parsed && typeof parsed === "object" && "id" in parsed
-        ? [parsed]
-        : [],
+    rows: parsedRows(parsed),
     raw: text,
-    error: parsed && !Array.isArray(parsed) ? (parsed.message ?? null) : null,
+    error: (parsedRecord(parsed)?.message ?? null) as string | null,
   };
 }
 
@@ -133,7 +145,7 @@ async function main(): Promise<void> {
   // create their own waitlist/time-off/follow-up fixtures, so they no
   // longer depend on, or add to, the shared seeded tenant's history.
   const tenant = await ensureIsolatedTenant(admin, { slug: `qa01-sec-${runId}`, label: tag });
-  const tenantA = { id: tenant.companyId } as any;
+  const tenantA = { id: tenant.companyId };
 
   const ownerA = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
   const staffA = await signIn(env, tenant.staffAEmail, SEEDED_PASSWORD);
@@ -143,8 +155,12 @@ async function main(): Promise<void> {
     .from("staff_members")
     .select("id, user_id, display_name")
     .eq("company_id", tenantA.id);
-  const staffAProfile = (staffRows ?? []).find((s: any) => s.user_id === staffA.userId) as any;
-  const otherProfile = (staffRows ?? []).find((s: any) => s.user_id !== staffA.userId) as any;
+  const staffAProfile = (staffRows ?? []).find(
+    (s: { id: string; user_id: string; display_name: string }) => s.user_id === staffA.userId,
+  );
+  const otherProfile = (staffRows ?? []).find(
+    (s: { id: string; user_id: string; display_name: string }) => s.user_id !== staffA.userId,
+  );
   if (!staffAProfile || !otherProfile) throw new Error("staff profiles for probes not found");
 
   // ── 1a. waitlist token/contact exposure ─────────────────────────────
@@ -161,7 +177,7 @@ async function main(): Promise<void> {
       .from("waitlist")
       .insert({
         company_id: tenantA.id,
-        service_id: (svc as any).id,
+        service_id: svc.id,
         customer_name: `${tag} Waiter`,
         customer_email: `sec-${runId}@example.invalid`,
         customer_phone: "+1-555-0100",
@@ -171,7 +187,7 @@ async function main(): Promise<void> {
       .select("id")
       .single();
     if (cErr || !created) throw new Error(`waitlist fixture failed: ${cErr?.message}`);
-    const entryId = (created as any).id as string;
+    const entryId = created.id as string;
     try {
       const byToken = await pg(
         env,
@@ -250,7 +266,7 @@ async function main(): Promise<void> {
       check(
         "1a",
         "token intact in DB for the service-role sweep",
-        (dbRow as any)?.notify_token === `sec-token-${runId}`,
+        dbRow?.notify_token === `sec-token-${runId}`,
         "admin readback matches the minted token",
       );
     } finally {
@@ -272,7 +288,7 @@ async function main(): Promise<void> {
         .select("id")
         .single();
       if (error || !data) throw new Error(`time-off fixture failed: ${error?.message}`);
-      return (data as any).id as string;
+      return data.id as string;
     };
     const otherRow = await mkRow(otherProfile.id, `${tag} victim`);
     const ownRow = await mkRow(staffAProfile.id, `${tag} own`);
@@ -288,8 +304,8 @@ async function main(): Promise<void> {
       check(
         "1b",
         "staff cannot modify another staff member's time-off",
-        (victim as any)?.reason === `${tag} victim`,
-        `PATCH HTTP ${cross.status}; DB reason now "${(victim as any)?.reason}"`,
+        victim?.reason === `${tag} victim`,
+        `PATCH HTTP ${cross.status}; DB reason now "${victim?.reason}"`,
       );
       const own = await pg(env, staffA.accessToken, "PATCH", `staff_time_off?id=eq.${ownRow}`, {
         reason: `${tag} own updated`,
@@ -302,7 +318,7 @@ async function main(): Promise<void> {
       check(
         "1b",
         "staff can still modify their own time-off",
-        own.status === 200 && (ownDb as any)?.reason === `${tag} own updated`,
+        own.status === 200 && ownDb?.reason === `${tag} own updated`,
         `PATCH HTTP ${own.status}`,
       );
       const ownerEdit = await pg(
@@ -320,7 +336,7 @@ async function main(): Promise<void> {
       check(
         "1b",
         "owner can still manage any staff time-off",
-        ownerEdit.status === 200 && (victim2 as any)?.reason === `${tag} owner managed`,
+        ownerEdit.status === 200 && victim2?.reason === `${tag} owner managed`,
         `PATCH HTTP ${ownerEdit.status}`,
       );
       const crossDel = await pg(
@@ -360,7 +376,7 @@ async function main(): Promise<void> {
       .select("id")
       .single();
     if (cErr || !created) throw new Error(`followup fixture failed: ${cErr?.message}`);
-    const taskId = (created as any).id as string;
+    const taskId = created.id as string;
     let staffCreatedId: string | null = null;
     try {
       const staffRead = await pg(
@@ -372,7 +388,7 @@ async function main(): Promise<void> {
       check(
         "1c",
         "unrelated staff cannot read company follow-ups",
-        !staffRead.rows.some((r: any) => r.id === taskId),
+        !staffRead.rows.some((r) => r.id === taskId),
         `HTTP ${staffRead.status}, ${staffRead.rows.length} row(s) visible`,
       );
       const staffCreate = await pg(env, staffA.accessToken, "POST", "followup_tasks", {
@@ -433,8 +449,8 @@ async function main(): Promise<void> {
       check(
         "1c",
         "assigned staff can update their assigned task",
-        (dbTask as any)?.status === "in_progress",
-        `PATCH HTTP ${assigneeUpdate.status}; DB status "${(dbTask as any)?.status}"`,
+        dbTask?.status === "in_progress",
+        `PATCH HTTP ${assigneeUpdate.status}; DB status "${dbTask?.status}"`,
       );
     } finally {
       await admin.from("followup_tasks").delete().eq("id", taskId);
