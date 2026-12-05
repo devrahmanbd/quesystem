@@ -23,6 +23,9 @@ export type EntityType =
   | "post"
   | "page";
 
+// DB enum: the "post"/"page" aliases map to cms_post/tenant_page.
+type DbEntityType = Exclude<EntityType, "post" | "page">;
+
 interface Props {
   entityType: EntityType;
   entityId: string;
@@ -84,11 +87,11 @@ export function SeoPanel({
     setLoading(true);
 
     // Map entityType to db allowed enum if needed
-    const dbEntityType: any =
+    const dbEntityType: DbEntityType =
       entityType === "post" ? "cms_post" : entityType === "page" ? "tenant_page" : entityType;
 
     fetchMeta({ data: { entity_type: dbEntityType, entity_id: entityId } })
-      .then((row: any) => {
+      .then((row) => {
         if (!alive || !row) {
           setLoading(false);
           return;
@@ -200,7 +203,7 @@ export function SeoPanel({
   const onSave = async () => {
     setSaving(true);
     try {
-      let parsedJson: any = null;
+      let parsedJson: unknown = null;
       if (state.schema_json.trim()) {
         try {
           parsedJson = JSON.parse(state.schema_json);
@@ -211,7 +214,7 @@ export function SeoPanel({
         }
       }
 
-      const dbEntityType: any =
+      const dbEntityType: DbEntityType =
         entityType === "post" ? "cms_post" : entityType === "page" ? "tenant_page" : entityType;
 
       await persist({
@@ -240,8 +243,8 @@ export function SeoPanel({
         },
       });
       toast.success("SEO saved successfully");
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to save SEO settings");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to save SEO settings");
     } finally {
       setSaving(false);
     }
@@ -409,7 +412,7 @@ export function SeoPanel({
               slug={liveSlug ?? ""}
               siteName={siteName}
               ogImage={state.og_image}
-              twitterCard={state.twitter_card as any}
+              twitterCard={state.twitter_card as "summary" | "summary_large_image"}
             />
 
             {/* §U6 Grouped Checklist */}
@@ -477,7 +480,7 @@ export function SeoPanel({
               slug={liveSlug ?? ""}
               siteName={siteName}
               ogImage={state.og_image}
-              twitterCard={state.twitter_card as any}
+              twitterCard={state.twitter_card as "summary" | "summary_large_image"}
               readOnly={true}
             />
           </div>

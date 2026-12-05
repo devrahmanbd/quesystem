@@ -29,8 +29,8 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
   const fetch404Logs = useServerFn(listNotFoundLogs);
 
   const [activeTab, setActiveTab] = useState<"redirects" | "404s">("redirects");
-  const [redirects, setRedirects] = useState<any[]>([]);
-  const [notFoundLogs, setNotFoundLogs] = useState<any[]>([]);
+  const [redirects, setRedirects] = useState<Awaited<ReturnType<typeof fetchRedirects>>>([]);
+  const [notFoundLogs, setNotFoundLogs] = useState<Awaited<ReturnType<typeof fetch404Logs>>>([]);
   const [loading, setLoading] = useState(true);
 
   // Modal dialog state
@@ -53,8 +53,8 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
       ]);
       setRedirects(rRows || []);
       setNotFoundLogs(nRows || []);
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to load SEO redirect data");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to load SEO redirect data");
     } finally {
       setLoading(false);
     }
@@ -80,7 +80,7 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
     setModalOpen(true);
   };
 
-  const handleOpenEdit = (item: any) => {
+  const handleOpenEdit = (item: Awaited<ReturnType<typeof fetchRedirects>>[number]) => {
     setEditingId(item.id);
     setFormData({
       from_path: item.from_path,
@@ -112,8 +112,8 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
       toast.success(editingId ? "Redirect updated" : "Redirect created");
       setModalOpen(false);
       loadData();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to save redirect");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to save redirect");
     } finally {
       setSubmitting(false);
     }
@@ -125,12 +125,12 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
       await removeRedirect({ data: { id } });
       toast.success("Redirect deleted");
       loadData();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to delete redirect");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to delete redirect");
     }
   };
 
-  const handleToggleActive = async (item: any) => {
+  const handleToggleActive = async (item: Awaited<ReturnType<typeof fetchRedirects>>[number]) => {
     try {
       await persistRedirect({
         data: {
@@ -143,8 +143,8 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
         },
       });
       loadData();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to toggle status");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to toggle status");
     }
   };
 

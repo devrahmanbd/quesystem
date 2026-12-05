@@ -46,8 +46,8 @@ export function SeoSettingsCenter({
 
   const [formData, setFormData] = useState({
     site_name: "",
-    title_template: DEFAULT_SEO_TEMPLATES.post.title,
-    page_title_template: DEFAULT_SEO_TEMPLATES.page.title,
+    title_template: DEFAULT_SEO_TEMPLATES.post.title as string,
+    page_title_template: DEFAULT_SEO_TEMPLATES.page.title as string,
     default_og_image: "",
     twitter_handle: "",
     enable_breadcrumbs: true,
@@ -65,10 +65,16 @@ export function SeoSettingsCenter({
     try {
       const row = await fetchSettings({ data: { company_id: companyId ?? null } });
       if (row) {
+        // page_title_template is in no migration and not in the generated
+        // seo_settings Row; select(*) never carries it today, so this
+        // always falls back to the default — the read is kept so a future
+        // column would be picked up.
+        const pageTitleTemplate = (row as typeof row & { page_title_template?: string | null })
+          .page_title_template;
         setFormData({
           site_name: row.site_name || companyName,
           title_template: row.title_template || DEFAULT_SEO_TEMPLATES.post.title,
-          page_title_template: (row as any).page_title_template || DEFAULT_SEO_TEMPLATES.page.title,
+          page_title_template: pageTitleTemplate || DEFAULT_SEO_TEMPLATES.page.title,
           default_og_image: row.default_og_image || "",
           twitter_handle: row.twitter_handle || "",
           enable_breadcrumbs: row.enable_breadcrumbs !== false,
@@ -117,8 +123,8 @@ export function SeoSettingsCenter({
         },
       });
       toast.success("SEO settings saved successfully");
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to save SEO settings");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to save SEO settings");
     } finally {
       setSaving(false);
     }
@@ -256,7 +262,11 @@ export function SeoSettingsCenter({
           <button
             key={t.id}
             type="button"
-            onClick={() => setActiveTab(t.id as any)}
+            onClick={() =>
+              setActiveTab(
+                t.id as "titles" | "social" | "sitemaps" | "redirects" | "advanced" | "audit",
+              )
+            }
             className={`whitespace-nowrap border-b-2 px-4 py-2.5 transition-colors ${
               activeTab === t.id
                 ? "border-primary font-semibold text-foreground"
