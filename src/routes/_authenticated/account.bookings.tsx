@@ -169,7 +169,7 @@ function AccountBookings() {
           </div>
         ) : (
           <ul className="mt-10 space-y-3" aria-label="Appointments">
-            {(rows as any[]).map((row) => (
+            {rows.map((row) => (
               <li key={row.id} className="rounded-xl border border-border bg-card p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>

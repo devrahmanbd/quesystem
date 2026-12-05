@@ -171,8 +171,8 @@ function AccountSecurityContent() {
     try {
       const data = await listSessionsFn();
       setSessions(data);
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to load sessions");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to load sessions");
     } finally {
       setLoading(false);
     }
@@ -247,8 +247,8 @@ function AccountSecurityContent() {
       } else {
         setError(result.reason ?? "Failed to start enrollment.");
       }
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to start enrollment.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to start enrollment.");
     } finally {
       setEnrollmentLoading(false);
     }
@@ -268,8 +268,8 @@ function AccountSecurityContent() {
       } else {
         setError(result.reason ?? "Failed to verify code.");
       }
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to verify code.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to verify code.");
     }
   };
 
@@ -290,8 +290,8 @@ function AccountSecurityContent() {
       } else {
         setError(result.reason ?? "Failed to disable MFA.");
       }
-    } catch (e: any) {
-      setError(e?.message ?? "Failed to disable MFA.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to disable MFA.");
     }
   };
 

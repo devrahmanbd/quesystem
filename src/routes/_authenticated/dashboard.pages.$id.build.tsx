@@ -16,6 +16,7 @@ import { BuilderShell } from "@/components/builder/builder-shell";
 import { buildInitialTree } from "@/components/builder/build-initial-tree";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { TenantData } from "@/cms/renderer";
+import type { Json } from "@/integrations/supabase/types";
 
 // TODO.md steps 80–82 — the §U4 builder takeover for a governed page.
 //
@@ -36,8 +37,8 @@ type BuilderContext = {
     status: string;
     operationVersion: number;
   };
-  blocks: any;
-  seo: any;
+  blocks: Json;
+  seo: Json;
   tenant: TenantData;
 };
 

@@ -30,9 +30,7 @@ function SeoDashboardPage() {
   });
 
   const canManage =
-    hasPermission("seo.manage") ||
-    hasPermission("pages.publish") ||
-    hasPermission("company.owner" as any);
+    hasPermission("seo.manage") || hasPermission("pages.publish") || hasPermission("company.owner");
 
   if (isCompanyLoading || isPermissionsLoading) {
     return (

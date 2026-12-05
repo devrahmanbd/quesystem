@@ -23,7 +23,7 @@ function NewsletterPage() {
 
   const filtered = useMemo(() => {
     const s = q.toLowerCase().trim();
-    return subs.filter((r: any) => {
+    return subs.filter((r) => {
       if (statusFilter !== "all" && r.status !== statusFilter) return false;
       if (!s) return true;
       return [r.email, r.name, (r.tags ?? []).join(",")]
@@ -37,8 +37,8 @@ function NewsletterPage() {
   const stats = useMemo(
     () => ({
       total: subs.length,
-      active: subs.filter((s: any) => s.status === "subscribed").length,
-      unsub: subs.filter((s: any) => s.status === "unsubscribed").length,
+      active: subs.filter((s) => s.status === "subscribed").length,
+      unsub: subs.filter((s) => s.status === "unsubscribed").length,
     }),
     [subs],
   );
@@ -48,7 +48,7 @@ function NewsletterPage() {
     const header = ["email", "name", "status", "source", "tags", "created_at"];
     const csv = [header.join(",")]
       .concat(
-        filtered.map((r: any) =>
+        filtered.map((r) =>
           [r.email, r.name ?? "", r.status, r.source ?? "", (r.tags ?? []).join("|"), r.created_at]
             .map((v) => `"${String(v).replace(/"/g, '""')}"`)
             .join(","),
@@ -152,7 +152,7 @@ function NewsletterPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((r: any) => (
+                  {filtered.map((r) => (
                     <tr key={r.id} className="border-t border-border">
                       <td className="p-3 font-mono">{r.email}</td>
                       <td className="p-3">{r.name ?? "—"}</td>

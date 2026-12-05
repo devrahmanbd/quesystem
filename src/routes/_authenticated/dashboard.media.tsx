@@ -29,9 +29,7 @@ function MediaPage() {
   });
 
   const canManage =
-    hasPermission("pages.manage") ||
-    hasPermission("cms.manage") ||
-    hasPermission("company.owner" as any);
+    hasPermission("pages.manage") || hasPermission("cms.manage") || hasPermission("company.owner");
 
   if (isCompanyLoading) {
     return (

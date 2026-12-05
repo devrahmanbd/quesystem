@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/onboarding")({
 const STEPS = ["Workspace", "First service", "First staff", "Booking setup"] as const;
 
 function OnboardingWizard() {
-  const navigate = useNavigate();
+  const navigate = useNavigate({ from: "/dashboard/onboarding" });
   const [skipService, setSkipService] = useState(false);
   const [skipStaff, setSkipStaff] = useState(false);
   const [company, setCompany] = useState({ name: "", slug: "" });
@@ -78,7 +78,7 @@ function OnboardingWizard() {
           is_event: false,
           allow_group: false,
           max_party_size: 1,
-        } as any,
+        },
       }),
     onSuccess: async (result) => {
       const saved = await services.refetch();
@@ -95,7 +95,7 @@ function OnboardingWizard() {
           display_name: staff.display_name,
           title: staff.title || null,
           sort_order: 0,
-        } as any,
+        },
       }),
     onSuccess: async (result) => {
       const saved = await roster.refetch();
@@ -332,11 +332,17 @@ function OnboardingWizard() {
             <Button
               variant="default"
               className="bg-primary text-primary-foreground font-medium"
-              onClick={() => navigate({ to: "/u/$slug/book" as any, params: { slug } as any })}
+              onClick={() =>
+                navigate({
+                  to: "/u/$slug/book",
+                  params: { slug },
+                  search: { embed: undefined, publication: undefined },
+                })
+              }
             >
               Check booking page
             </Button>
-            <Button variant="outline" onClick={() => navigate({ to: "/dashboard" as any })}>
+            <Button variant="outline" onClick={() => navigate({ to: "/dashboard" })}>
               Go to Dashboard
             </Button>
           </div>

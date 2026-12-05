@@ -119,7 +119,7 @@ function DashboardSupportPage() {
     refetchInterval: 5_000,
   });
 
-  const activeSession = sessions.find((s: any) => s.id === selectedSessionId) || sessions[0];
+  const activeSession = sessions.find((s) => s.id === selectedSessionId) || sessions[0];
 
   const { data: messages = [], isLoading: msgsLoading } = useQuery({
     queryKey: ["session-messages", activeSession?.id],
@@ -146,8 +146,9 @@ function DashboardSupportPage() {
   });
 
   const triageMut = useMutation({
-    mutationFn: (payload: any) =>
-      updateTriage({ data: { sessionId: activeSession.id, ...payload } }),
+    mutationFn: (
+      payload: Omit<NonNullable<Parameters<typeof updateTriage>[0]>["data"], "sessionId">,
+    ) => updateTriage({ data: { sessionId: activeSession.id, ...payload } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["merchant-support-sessions"] });
     },
@@ -185,12 +186,12 @@ function DashboardSupportPage() {
   useEffect(() => {
     if (!activeSession || msgsLoading) return;
     if (primedSessionRef.current !== activeSession.id) {
-      for (const m of messages as any[]) seenMessageIds.current.add(m.id);
+      for (const m of messages) seenMessageIds.current.add(m.id);
       primedSessionRef.current = activeSession.id;
       return;
     }
     handleIncomingMessages(
-      (messages as any[]).map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
+      messages.map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
     );
   }, [messages, activeSession, msgsLoading, handleIncomingMessages]);
 
@@ -223,7 +224,7 @@ function DashboardSupportPage() {
           </div>
 
           <div className="flex-1 overflow-y-auto divide-y divide-border">
-            {sessions.map((s: any) => {
+            {sessions.map((s) => {
               const isSelected = s.id === activeSession?.id;
               const isUrgent = s.priority === "urgent";
 
@@ -365,7 +366,7 @@ function DashboardSupportPage() {
 
             {/* Messages Transcript */}
             <div className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs bg-muted/5">
-              {messages.map((m: any) => {
+              {messages.map((m) => {
                 const isUser = m.role === "user";
                 const isHumanAgent = m.role === "human_agent";
 

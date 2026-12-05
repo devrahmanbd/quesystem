@@ -39,7 +39,7 @@ function PermissionsAdmin() {
 
   const lookup = useMemo(() => {
     const m = new Map<string, Set<string>>();
-    (rp.data ?? []).forEach((r: any) => {
+    (rp.data ?? []).forEach((r) => {
       if (!m.has(r.role)) m.set(r.role, new Set());
       m.get(r.role)!.add(r.permission_key);
     });

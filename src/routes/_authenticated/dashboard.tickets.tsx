@@ -15,6 +15,18 @@ export const Route = createFileRoute("/_authenticated/dashboard/tickets")({
 });
 
 const STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
+
+// Staff as the assignee dropdowns read it. listTenantTickets selects
+// profiles(display_name), but no company_members -> profiles FK exists
+// in the schema (company_members.user_id references auth.users), so the
+// generated types report the join as SelectQueryError and the embed
+// fails at runtime too — staff resolves to [] and the dropdowns show
+// only "Unassigned". Fixing the query is a src/lib change, out of scope;
+// this cast states the shape the select requests.
+type TicketStaffMember = {
+  user_id: string;
+  profiles: { display_name: string | null } | null;
+};
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
 function TenantTicketsPage() {
@@ -23,9 +35,12 @@ function TenantTicketsPage() {
   const createFn = useServerFn(createTenantTicket);
   const updateFn = useServerFn(updateTenantTicket);
 
-  const [company, setCompany] = useState<any>(null);
-  const [staff, setStaff] = useState<any[]>([]);
-  const [tickets, setTickets] = useState<any[]>([]);
+  const [company, setCompany] =
+    useState<Awaited<ReturnType<typeof getMyPrimaryCompany>>["company"]>(null);
+  const [staff, setStaff] = useState<TicketStaffMember[]>([]);
+  const [tickets, setTickets] = useState<Awaited<ReturnType<typeof listTenantTickets>>["tickets"]>(
+    [],
+  );
   const [form, setForm] = useState({
     subject: "",
     body: "",
@@ -40,7 +55,7 @@ function TenantTicketsPage() {
       if (!c) return;
       setCompany(c);
       const { staff: s, tickets: t } = await listFn({ data: { companyId: c.id } });
-      setStaff(s ?? []);
+      setStaff((s ?? []) as unknown as TicketStaffMember[]);
       setTickets(t ?? []);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to load");
@@ -72,7 +87,10 @@ function TenantTicketsPage() {
     }
   }
 
-  async function update(id: string, patch: any) {
+  async function update(
+    id: string,
+    patch: Omit<NonNullable<Parameters<typeof updateFn>[0]>["data"], "id">,
+  ) {
     try {
       await updateFn({ data: { id, ...patch } });
       load();
@@ -156,7 +174,9 @@ function TenantTicketsPage() {
               <div className="flex gap-2">
                 <select
                   value={t.status}
-                  onChange={(e) => update(t.id, { status: e.target.value })}
+                  onChange={(e) =>
+                    update(t.id, { status: e.target.value as (typeof STATUSES)[number] })
+                  }
                   className="rounded-md border bg-background px-2 py-1 text-xs"
                 >
                   {STATUSES.map((s) => (
@@ -167,7 +187,9 @@ function TenantTicketsPage() {
                 </select>
                 <select
                   value={t.priority}
-                  onChange={(e) => update(t.id, { priority: e.target.value })}
+                  onChange={(e) =>
+                    update(t.id, { priority: e.target.value as (typeof PRIORITIES)[number] })
+                  }
                   className="rounded-md border bg-background px-2 py-1 text-xs"
                 >
                   {PRIORITIES.map((p) => (

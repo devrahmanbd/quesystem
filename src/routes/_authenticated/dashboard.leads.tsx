@@ -3,6 +3,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { listLeads, listForms } from "@/lib/forms-builder.functions";
+import type { Json } from "@/integrations/supabase/types";
+
+// form_submissions.fields is a Json column; the CSV export reads the
+// submitted values out of it. A non-object value narrows to no fields,
+// exactly as the old optional-chaining reads did.
+function fieldsRecord(fields: Json): Record<string, unknown> {
+  return fields && typeof fields === "object" && !Array.isArray(fields) ? fields : {};
+}
 
 export const Route = createFileRoute("/_authenticated/dashboard/leads")({
   component: LeadsPage,
@@ -23,7 +31,7 @@ function LeadsPage() {
   const filtered = useMemo(() => {
     const s = q.toLowerCase().trim();
     if (!s) return leads ?? [];
-    return (leads ?? []).filter((l: any) =>
+    return (leads ?? []).filter((l) =>
       [l.name, l.email, l.phone, l.subject, l.message, JSON.stringify(l.fields)]
         .filter(Boolean)
         .join(" ")
@@ -35,11 +43,19 @@ function LeadsPage() {
   function exportCsv() {
     const rows = filtered;
     if (!rows.length) return;
-    const keys = Array.from(new Set(rows.flatMap((r: any) => Object.keys(r.fields ?? {}))));
+    const keys = Array.from(
+      new Set(
+        rows.flatMap((r) =>
+          r.fields && typeof r.fields === "object" && !Array.isArray(r.fields)
+            ? Object.keys(r.fields)
+            : [],
+        ),
+      ),
+    );
     const header = ["created_at", "form", "name", "email", "phone", "status", ...keys];
     const csv = [header.join(",")]
       .concat(
-        rows.map((r: any) =>
+        rows.map((r) =>
           [
             r.created_at,
             r.forms?.name ?? "",
@@ -47,7 +63,7 @@ function LeadsPage() {
             r.email ?? "",
             r.phone ?? "",
             r.status,
-            ...keys.map((k) => JSON.stringify(r.fields?.[k] ?? "")),
+            ...keys.map((k) => JSON.stringify(fieldsRecord(r.fields)[k] ?? "")),
           ]
             .map((v) => `"${String(v).replace(/"/g, '""')}"`)
             .join(","),
@@ -77,7 +93,7 @@ function LeadsPage() {
             className="rounded border border-border bg-background px-2 py-1.5 text-sm"
           >
             <option value="">All forms</option>
-            {forms?.forms?.map((f: any) => (
+            {forms?.forms?.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
               </option>
@@ -111,7 +127,7 @@ function LeadsPage() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((l: any) => (
+            {filtered.map((l) => (
               <tr key={l.id} className="border-b border-border last:border-0 align-top">
                 <td className="px-4 py-3 text-xs text-muted-foreground">
                   {new Date(l.created_at).toLocaleString()}

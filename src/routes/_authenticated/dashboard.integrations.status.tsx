@@ -138,7 +138,7 @@ function StatusPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.calendars.map((calendar: any) => (
+                  {data.calendars.map((calendar) => (
                     <tr key={calendar.id} className="border-t border-border">
                       <td className="p-3 capitalize">{calendar.provider}</td>
                       <td className="p-3 text-muted-foreground">{calendar.google_email ?? "—"}</td>
@@ -195,7 +195,7 @@ function StatusPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.feeds.map((feed: any) => (
+                  {data.feeds.map((feed) => (
                     <tr key={feed.id} className="border-t border-border">
                       <td className="p-3">{feed.label}</td>
                       <td className="p-3 text-muted-foreground uppercase">{feed.kind}</td>

@@ -43,7 +43,7 @@ const getHealthStatusFn = createServerFn({ method: "GET" })
 
     // Get the user's company
     const { data: company } = await supabase
-      .from("companies" as never)
+      .from("companies")
       .select("id")
       .eq("owner_id", userId)
       .maybeSingle();
@@ -52,18 +52,18 @@ const getHealthStatusFn = createServerFn({ method: "GET" })
       return { health: [], circuits: [] };
     }
 
-    const companyId = (company as any).id as string;
+    const companyId = company.id;
 
     const { data: health } = await supabase
-      .from("integration_health_status" as never)
+      .from("integration_health_status")
       .select("*")
       .eq("company_id", companyId)
       .order("updated_at", { ascending: false });
 
-    const healthRows = (health ?? []) as any[];
+    const healthRows = health ?? [];
 
     return {
-      health: healthRows.map((h: any) => ({
+      health: healthRows.map((h) => ({
         integration_id: h.integration_id as string,
         status: h.status as string,
         circuit_state: h.circuit_state as string,
@@ -71,8 +71,8 @@ const getHealthStatusFn = createServerFn({ method: "GET" })
         updated_at: h.updated_at as string,
       })),
       circuits: healthRows
-        .filter((h: any) => h.circuit_state !== "closed")
-        .map((h: any) => ({
+        .filter((h) => h.circuit_state !== "closed")
+        .map((h) => ({
           integration: h.integration_id as string,
           state: h.circuit_state as CircuitState,
           consecutiveFailures: h.consecutive_failures as number,

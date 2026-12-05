@@ -4,10 +4,18 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getMyCompany } from "@/lib/companies.functions";
 import { getPostForEditor } from "@/lib/posts.functions";
+import type { Json } from "@/integrations/supabase/types";
 import { PostEditorShell } from "@/components/editor/post-editor-shell";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ArrowLeft } from "@/components/icons";
 import { usePermissions } from "@/hooks/use-permissions";
+
+// The posts row carries seo as Json; the editor shell's post prop wants a
+// record (or null). The shell never reads post.seo (SeoPanel loads its own
+// data by entity id), so a non-object value narrows to null.
+function asSeoRecord(value: Json): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null;
+}
 
 export const Route = createFileRoute("/_authenticated/dashboard/cms/$id")({
   head: () => ({
@@ -74,7 +82,7 @@ function PostEditorPage() {
           </p>
           <button
             type="button"
-            onClick={() => void navigate({ to: "/dashboard/cms" as any })}
+            onClick={() => void navigate({ to: "/dashboard/cms" })}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -87,10 +95,10 @@ function PostEditorPage() {
 
   return (
     <PostEditorShell
-      post={editorData.post as any}
-      categories={editorData.categories as any}
+      post={{ ...editorData.post, seo: asSeoRecord(editorData.post.seo) }}
+      categories={editorData.categories}
       assignedCategoryIds={editorData.assignedCategoryIds}
-      tags={editorData.tags as any}
+      tags={editorData.tags}
       assignedTagIds={editorData.assignedTagIds}
       authors={editorData.authors || []}
       revisionsCount={editorData.revisionsCount || 0}
@@ -99,7 +107,7 @@ function PostEditorPage() {
       companySlug={myCompany?.slug || "my-org"}
       canPublish={canPublish}
       canEditOthers={canEditOthers}
-      onBack={() => void navigate({ to: "/dashboard/cms" as any })}
+      onBack={() => void navigate({ to: "/dashboard/cms" })}
     />
   );
 }

@@ -74,7 +74,7 @@ function CouponManager({ companyId }: { companyId: string }) {
       setForm({ code: "", discountType: "percent", discountValue: 10, maxUses: "", expiresAt: "" });
       qc.invalidateQueries({ queryKey: ["coupons", companyId] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
   const delMut = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
@@ -100,7 +100,9 @@ function CouponManager({ companyId }: { companyId: string }) {
           <select
             className="h-10 w-full rounded-md border bg-background px-3 text-sm"
             value={form.discountType}
-            onChange={(e) => setForm({ ...form, discountType: e.target.value as any })}
+            onChange={(e) =>
+              setForm({ ...form, discountType: e.target.value as "percent" | "fixed" })
+            }
           >
             <option value="percent">% off</option>
             <option value="fixed">Fixed (cents)</option>
@@ -150,7 +152,7 @@ function CouponManager({ companyId }: { companyId: string }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((c: any) => (
+            {rows.map((c) => (
               <tr key={c.id} className="border-t">
                 <td className="p-3 font-mono">{c.code}</td>
                 <td className="p-3">

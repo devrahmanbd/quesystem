@@ -309,7 +309,7 @@ function BookingsPanel() {
             Upcoming
           </h3>
           <ul className="space-y-2">
-            {upcoming.map((b: any) => (
+            {upcoming.map((b) => (
               <BookingRow
                 key={b.id}
                 b={b}
@@ -338,7 +338,7 @@ function BookingsPanel() {
             Past
           </h3>
           <ul className="space-y-2 opacity-80">
-            {past.slice(0, pastLimit).map((b: any) => (
+            {past.slice(0, pastLimit).map((b) => (
               <BookingRow
                 key={b.id}
                 b={b}
@@ -402,7 +402,7 @@ function BookingRow({
   canCancel,
   feedback,
 }: {
-  b: any;
+  b: Awaited<ReturnType<typeof listMyAssignedBookings>>[number];
   timezone: string;
   onStatus: (status: Status, reason?: string) => Promise<void>;
   disabled: boolean;
@@ -570,7 +570,7 @@ function AvailabilityPanel() {
           <p className="text-xs text-muted-foreground">No weekly hours set yet.</p>
         ) : (
           <ul>
-            {slots.map((slot: any) => (
+            {slots.map((slot) => (
               <li key={slot.id}>
                 <span>
                   <strong>{WEEKDAYS[slot.weekday]}</strong> · {slot.start_time.slice(0, 5)} –{" "}
