@@ -9,6 +9,7 @@ import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { AuthUser } from "@supabase/supabase-js";
 
 export const Route = createFileRoute("/u/$slug/account")({
   // Render the same loading shell on the server and during hydration.
@@ -29,6 +30,13 @@ function TenantAccountRoute() {
 
 const HISTORY_PAGE_SIZE = 20;
 
+// MFA factors as returned by supabase.auth.mfa.listFactors(). Factor is not
+// re-exported by @supabase/supabase-js, so the element type is derived from
+// the client's own method instead of importing @supabase/auth-js directly.
+type TotpFactor = NonNullable<
+  Awaited<ReturnType<typeof supabase.auth.mfa.listFactors>>["data"]
+>["totp"][number];
+
 function CustomerPortal({ slug }: { slug: string }) {
   const navigate = useNavigate();
   const cache = useQueryClient();
@@ -41,11 +49,11 @@ function CustomerPortal({ slug }: { slug: string }) {
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [accountError, setAccountError] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [user, setUser] = useState<any>(null);
-  const [company, setCompany] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [company, setCompany] = useState<{ id: string; name: string } | null>(null);
   const [historyPage, setHistoryPage] = useState(0);
   const [profile, setProfile] = useState({ display_name: "", phone: "" });
-  const [factors, setFactors] = useState<any[]>([]);
+  const [factors, setFactors] = useState<TotpFactor[]>([]);
   const [enrolling, setEnrolling] = useState<{ id: string; qr: string; secret: string } | null>(
     null,
   );

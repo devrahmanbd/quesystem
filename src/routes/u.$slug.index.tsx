@@ -23,6 +23,13 @@ type Fetcher = (args: {
   data: { slug: string; pageSlug?: string; previewToken?: string };
 }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
 
+// The query cache is seeded by the loader with {...page, navItems}, but the
+// query function itself returns only getTenantPage's result, so navItems is
+// absent from the query data type and optional here.
+type TenantHomeData = Awaited<ReturnType<typeof getTenantPage>> & {
+  navItems?: PublicNavItem[];
+};
+
 const tenantHomeQuery = (slug: string, fetcher: Fetcher) =>
   queryOptions({
     queryKey: ["tenant-page", slug, "home"],
@@ -42,9 +49,9 @@ export const Route = createFileRoute("/u/$slug/")({
     return { ...data, navItems: navItems ?? [] };
   },
   head: (ctx) => {
-    const { loaderData, params } = ctx as any;
+    const { loaderData, params } = ctx;
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page, seoMeta, seoSettings, origin, isMaintenanceMode } = loaderData as any;
+    const { company, page, seoMeta, seoSettings, origin, isMaintenanceMode } = loaderData;
     const baseTitle = page?.seoTitle ?? `${company.name} — Que`;
     const tpl = seoSettings?.title_template ?? null;
     const title = tpl
@@ -151,9 +158,9 @@ function TenantHome() {
   const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(tenantHomeQuery(slug, fetcher));
   if (!data) return null;
-  const { company, blocks, services, staff, gallery, hasPage, navItems } = data as any;
+  const { company, blocks, services, staff, gallery, hasPage, navItems } = data as TenantHomeData;
   const accent = company.accent_color || "#af3003";
-  const c = company as any;
+  const c = company;
 
   const tenantData = {
     company: {
@@ -205,12 +212,12 @@ function TenantHome() {
           name: company.name,
           logo_url: company.logo_url,
           accent_color: company.accent_color,
-          phone: (company as any).phone,
-          email: (company as any).email,
-          address: (company as any).address,
+          phone: company.phone,
+          email: company.email,
+          address: company.address,
         }}
         navItems={navItems ?? []}
-        seoSettings={(data as any).seoSettings}
+        seoSettings={data.seoSettings}
         customHeader={
           customHeaderBlocks ? (
             <BlockRenderer blocks={customHeaderBlocks} tenant={tenantData} />
@@ -350,28 +357,28 @@ function TenantHome() {
                 </p>
                 <h2 className="mt-3 font-display text-4xl">{company.name}</h2>
                 <div className="mt-6 grid gap-6 md:grid-cols-3 text-sm">
-                  {(company as any).phone && (
+                  {company.phone && (
                     <p>
                       <span className="block text-white/70 text-xs uppercase tracking-widest">
                         Phone
                       </span>
-                      {(company as any).phone}
+                      {company.phone}
                     </p>
                   )}
-                  {(company as any).email && (
+                  {company.email && (
                     <p>
                       <span className="block text-white/70 text-xs uppercase tracking-widest">
                         Email
                       </span>
-                      {(company as any).email}
+                      {company.email}
                     </p>
                   )}
-                  {(company as any).address && (
+                  {company.address && (
                     <p>
                       <span className="block text-white/70 text-xs uppercase tracking-widest">
                         Address
                       </span>
-                      {(company as any).address}
+                      {company.address}
                     </p>
                   )}
                 </div>

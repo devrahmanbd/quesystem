@@ -120,7 +120,7 @@ function TenantBlogIndexPage() {
 
   const [searchInput, setSearchInput] = useState(search.search || "");
 
-  const { data } = useQuery<PublicTenantBlogIndexData>({
+  const { data } = useQuery<PublicTenantBlogIndexData & { navItems?: PublicNavItem[] }>({
     queryKey: [
       "tenant-blog-index",
       slug,
@@ -166,13 +166,13 @@ function TenantBlogIndexPage() {
   return (
     <TenantPublicShell
       company={{
-        id: (company as any).id ?? "",
+        id: company.id ?? "",
         slug: company.slug,
         name: company.name,
         logo_url: company.logoUrl ?? null,
         accent_color: (company as any).accent_color,
       }}
-      navItems={(data as any).navItems ?? []}
+      navItems={data.navItems ?? []}
       seoSettings={(data as any).seoSettings}
     >
       <div className="bg-background text-foreground">

@@ -34,7 +34,7 @@ function WaitlistOffer() {
     queryKey: ["waitlist-offer", token],
     queryFn: () => fetchOffer({ data: { token } }),
   });
-  const offer: any = q.data;
+  const offer = q.data;
 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -70,7 +70,7 @@ function WaitlistOffer() {
     setBusy(true);
     setMsg(null);
     try {
-      const r: any = await doAccept({ data: { token } });
+      const r = await doAccept({ data: { token } });
       if (r?.ok) {
         setAccepted(true);
       } else {
@@ -79,8 +79,8 @@ function WaitlistOffer() {
         );
         await q.refetch();
       }
-    } catch (e: any) {
-      setMsg(e?.message ?? "Could not accept the offer.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not accept the offer.");
     } finally {
       setBusy(false);
     }
@@ -93,8 +93,8 @@ function WaitlistOffer() {
     try {
       await doDecline({ data: { token } });
       setDeclined(true);
-    } catch (e: any) {
-      setMsg(e?.message ?? "Could not decline the offer.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not decline the offer.");
     } finally {
       setBusy(false);
     }

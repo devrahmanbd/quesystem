@@ -44,9 +44,12 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
     return { ...data, navItems: navItems ?? [] };
   },
   head: (ctx) => {
-    const { loaderData, params } = ctx as any;
+    const { loaderData, params } = ctx;
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page, seoMeta, seoSettings, origin, is404 } = loaderData as any;
+    const { company, page, seoMeta, seoSettings, origin } = loaderData;
+    // is404 / canonicalPath exist on the page + 404 variants only;
+    // the maintenance variant carries neither.
+    const is404 = (loaderData as { is404?: boolean }).is404;
     const baseTitle = page?.seoTitle ?? `${page?.title ?? "Page"} — ${company.name}`;
     const tpl = seoSettings?.title_template ?? null;
     const title = is404
@@ -68,7 +71,7 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
       origin: base,
     });
     const rawUrl =
-      (loaderData as any).canonicalPath ??
+      (loaderData as { canonicalPath?: string | null }).canonicalPath ??
       seoMeta?.canonical ??
       `/u/${params.slug}/${params.pageSlug}`;
     const url = normalizeCanonicalUrl(base, rawUrl);
@@ -170,9 +173,9 @@ function ChildPage() {
           name: company.name,
           logo_url: company.logo_url,
           accent_color: company.accent_color,
-          phone: (company as any).phone,
-          email: (company as any).email,
-          address: (company as any).address,
+          phone: company.phone,
+          email: company.email,
+          address: company.address,
         }}
         navItems={navItems ?? []}
         seoSettings={seoSettings}

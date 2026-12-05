@@ -68,8 +68,8 @@ function TenantLogin() {
           await supabase.auth.signOut();
           return;
         }
-      } catch (e: any) {
-        toast.error(e.message ?? "Could not link account");
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Could not link account");
       }
     });
     return () => {
@@ -81,8 +81,8 @@ function TenantLogin() {
     setBusy(true);
     try {
       await fn();
-    } catch (e: any) {
-      toast.error(e.message ?? "Failed");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
     } finally {
       setBusy(false);
     }

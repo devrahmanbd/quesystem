@@ -5,7 +5,10 @@ import { getTenantTheme } from "@/lib/tenant-theme.functions";
 import { BrandStyle } from "@/components/brand-style";
 import { SupportChatWidget } from "@/components/ai/support-chat-widget";
 
-const themeQuery = (slug: string, fetcher: (a: { data: { slug: string } }) => Promise<any>) =>
+const themeQuery = (
+  slug: string,
+  fetcher: (a: { data: { slug: string } }) => Promise<Awaited<ReturnType<typeof getTenantTheme>>>,
+) =>
   queryOptions({
     queryKey: ["tenant-theme", slug],
     queryFn: () => fetcher({ data: { slug } }),
@@ -52,7 +55,7 @@ function TenantLayout() {
   };
   const fetcher = useServerFn(getTenantTheme);
   const { data: theme } = useQuery({
-    ...themeQuery(slug, fetcher as any),
+    ...themeQuery(slug, fetcher),
     // Hydration-deterministic first render: until the client query
     // resolves, both server and client render from the loader theme.
     initialData: loaderTheme ?? undefined,

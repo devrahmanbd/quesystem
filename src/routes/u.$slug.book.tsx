@@ -26,6 +26,16 @@ import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.serv
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
 
+// Booking-question shape, mirroring the local interface validated
+// server-side in booking.functions.ts (createPublicBooking); the services
+// row carries booking_questions as Json.
+type BookingQuestion = {
+  id: string;
+  label: string;
+  required?: boolean;
+  visibleIf?: { questionId: string; equals: unknown };
+};
+
 /**
  * The client branch deliberately does nothing. During SSR the server branch
  * writes the per-publication CSP returned by the database resolver.
@@ -338,7 +348,7 @@ function BookingPage() {
   const [timezone, setTimezone] = useState<string>(() =>
     typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC",
   );
-  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
 
   // Capture UTM + referrer once on mount so we ship them to the booking row
   // via question_answers.__utm. No schema change required.
@@ -404,7 +414,7 @@ function BookingPage() {
   }, [config.company.id, slug, isEmbed]);
 
   const service = useMemo(
-    () => config.services.find((s) => s.id === serviceId) as any,
+    () => config.services.find((s) => s.id === serviceId),
     [config.services, serviceId],
   );
   const staffWithAvail = useMemo(() => {
@@ -460,7 +470,7 @@ function BookingPage() {
     }
   }, [availableSlots, slot]);
 
-  function pickService(s: any) {
+  function pickService(s: Config["services"][number]) {
     setServiceId(s.id);
     setPartySize(1);
     // For events, lock the slot to the event time and jump straight to staff → details.
@@ -496,7 +506,7 @@ function BookingPage() {
           repeatIntervalDays:
             !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
           questionAnswers: (() => {
-            const merged: Record<string, any> = { ...answers };
+            const merged: Record<string, unknown> = { ...answers };
             if (utmRef.current) merged.__utm = utmRef.current;
             return Object.keys(merged).length ? merged : undefined;
           })(),
@@ -516,8 +526,8 @@ function BookingPage() {
           amount_cents: service?.price_cents,
         });
       }
-    } catch (e: any) {
-      const message = e?.message ?? "Could not create booking.";
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not create booking.";
       if (!service?.is_event && /available|slot|capacity|full/i.test(message)) {
         setSlot("");
         setStepState("slot");
@@ -531,7 +541,7 @@ function BookingPage() {
     }
   }
 
-  const stepOrder: Step[] = ["service", "staff", "slot", "details"];
+  const stepOrder: Exclude<Step, "done">[] = ["service", "staff", "slot", "details"];
   const stepIndex = step === "done" ? stepOrder.length : stepOrder.indexOf(step);
 
   const bookingContent = (
@@ -582,7 +592,7 @@ function BookingPage() {
                   current ? "font-semibold text-foreground" : "text-muted-foreground"
                 }`}
               >
-                {t(`book.step.${s}` as any)}
+                {t(`book.step.${s}`)}
               </span>
               {i < 3 && (
                 <span
@@ -603,7 +613,7 @@ function BookingPage() {
               <p className="mt-4 text-sm text-muted-foreground">No services available.</p>
             ) : (
               <ul className="mt-6 grid gap-4">
-                {config.services.map((s: any) => (
+                {config.services.map((s) => (
                   <li key={s.id}>
                     <button
                       onClick={() => pickService(s)}
@@ -907,12 +917,12 @@ function BookingPage() {
                 service.booking_questions.length > 0 && (
                   <div className="grid gap-4 border-t border-border pt-4">
                     <p className="text-sm font-medium">A few questions</p>
-                    {service.booking_questions.map((q: any) => {
+                    {service.booking_questions.map((q: BookingQuestion) => {
                       const visible =
                         !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
                       if (!visible) return null;
                       const val = answers[q.id] ?? "";
-                      const set = (v: any) => setAnswers((a) => ({ ...a, [q.id]: v }));
+                      const set = (v: unknown) => setAnswers((a) => ({ ...a, [q.id]: v }));
                       return (
                         <div key={q.id}>
                           <Label htmlFor={`q-${q.id}`}>

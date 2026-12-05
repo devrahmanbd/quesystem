@@ -135,7 +135,7 @@ function TenantBlogPostDetailPage() {
   const fetchBlogPostFn = useServerFn(getPublicTenantBlogPost);
   const [copied, setCopied] = useState(false);
 
-  const { data } = useQuery<PublicTenantBlogPostDetail>({
+  const { data } = useQuery<PublicTenantBlogPostDetail & { navItems?: PublicNavItem[] }>({
     queryKey: ["tenant-blog-post", slug, postSlug],
     queryFn: () =>
       fetchBlogPostFn({
@@ -170,13 +170,13 @@ function TenantBlogPostDetailPage() {
   return (
     <TenantPublicShell
       company={{
-        id: (company as any).id ?? "",
+        id: company.id ?? "",
         slug: company.slug,
         name: company.name,
         logo_url: company.logoUrl ?? null,
         accent_color: (company as any).accent_color,
       }}
-      navItems={(data as any).navItems ?? []}
+      navItems={data.navItems ?? []}
       seoSettings={(data as any).seoSettings}
     >
       <div className="bg-background text-foreground">
