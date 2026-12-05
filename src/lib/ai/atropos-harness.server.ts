@@ -333,7 +333,7 @@ export function sanitizeOutput(output: string): string {
         "[REDACTED_SECURITY_TOKEN]",
       )
       // Mask potential leaked OpenRouter, OpenAI or Stripe keys (sk-..., sk_live_..., sk_test_...)
-      .replace(/sk[-_][a-zA-Z0-9_\-]{15,}/g, "[REDACTED_KEY]")
+      .replace(/sk[-_][a-zA-Z0-9_-]{15,}/g, "[REDACTED_KEY]")
       .trim()
   );
 }

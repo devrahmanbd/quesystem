@@ -273,7 +273,7 @@ export function parseVideoEmbed(
   // - youtube-nocookie.com/embed/ID
   // - youtube.com/shorts/ID
   const ytMatch = trimmed.match(
-    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/i,
+    /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?/ ]{11})/i,
   );
   if (ytMatch && ytMatch[1]) {
     const id = ytMatch[1];

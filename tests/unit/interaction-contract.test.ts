@@ -473,9 +473,7 @@ describe("current release-governance evidence", () => {
     expect(ledger).toContain(
       "A database table, route, service function, or dashboard card is a **foundation**, not a production capability",
     );
-    expect(contract).toContain(
-      `INTERACTION_CONTRACT_VERSION = \"${INTERACTION_CONTRACT_VERSION}\"`,
-    );
+    expect(contract).toContain(`INTERACTION_CONTRACT_VERSION = "${INTERACTION_CONTRACT_VERSION}"`);
   });
 
   it("retains a fail-closed final evidence requirement", () => {
@@ -544,9 +542,7 @@ describe("Phase 5.3 source-of-truth release evidence", () => {
   it("ships a source-of-truth document aligned with the interaction contract", () => {
     const document = read("docs/interaction-contract-source-of-truth.md");
     expect(document).toContain("Recovery Plan Phase 5.3");
-    expect(document).toContain(
-      `INTERACTION_CONTRACT_VERSION = \"${INTERACTION_CONTRACT_VERSION}\"`,
-    );
+    expect(document).toContain(`INTERACTION_CONTRACT_VERSION = "${INTERACTION_CONTRACT_VERSION}"`);
     expect(document).toContain("Motion Must Not Conceal Truth");
     expect(document).toContain("reduced motion, increased contrast, reduced transparency");
   });

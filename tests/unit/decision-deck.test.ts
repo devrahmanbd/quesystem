@@ -1164,7 +1164,7 @@ describe("source-of-truth release evidence", () => {
     const document = read("docs/decision-deck-source-of-truth.md");
     expect(document).toContain("Recovery Plan Phase 5.1");
     expect(document).toContain(
-      `DECISION_DECK_CONTRACT_VERSION = \"${DECISION_DECK_CONTRACT_VERSION}\"`,
+      `DECISION_DECK_CONTRACT_VERSION = "${DECISION_DECK_CONTRACT_VERSION}"`,
     );
     expect(document).toContain("run sheet + attention queue");
     expect(document).toContain("name-carrying run sheet");
