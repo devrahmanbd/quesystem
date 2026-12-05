@@ -9,6 +9,14 @@ import { buildArticleJsonLd } from "@/lib/seo/schema-builder";
 import { redirectForSlugChange } from "@/lib/slug";
 import { SERP_LIMITS } from "@/lib/seo-suite-contract";
 
+interface JsonLdNamedEntity {
+  name?: unknown;
+}
+
+interface JsonLdNamedEntity {
+  name?: unknown;
+}
+
 describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () => {
   const companySlug = "que-clinic";
   const baseUrl = `https://${companySlug}.qubickle.com`;
@@ -139,8 +147,8 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
     expect(jsonLd.datePublished).toBe("2026-09-08T12:00:00.000Z");
     expect(jsonLd.dateModified).toBe("2026-09-08T14:30:00.000Z");
     expect(jsonLd.articleSection).toBe("Aesthetic Medicine");
-    expect((jsonLd.author as any).name).toBe("Dr. Elena Rostova");
-    expect((jsonLd.publisher as any).name).toBe("QUE Clinic");
+    expect((jsonLd.author as JsonLdNamedEntity).name).toBe("Dr. Elena Rostova");
+    expect((jsonLd.publisher as JsonLdNamedEntity).name).toBe("QUE Clinic");
   });
 
   it("4. Asserts SERP and social preview budget constraints", () => {
