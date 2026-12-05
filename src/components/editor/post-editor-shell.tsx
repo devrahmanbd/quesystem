@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Editor, Node, mergeAttributes } from "@tiptap/core";
+
+type EditorContent = NonNullable<NonNullable<ConstructorParameters<typeof Editor>[0]>["content"]>;
 import StarterKit from "@tiptap/starter-kit";
 import LinkExtension from "@tiptap/extension-link";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,7 +58,7 @@ import {
 } from "@/components/editor/featured-image-panel";
 import { ExcerptPanel } from "@/components/editor/excerpt-panel";
 import { SlugPermalinkEditor } from "@/components/editor/slug-permalink-editor";
-import { PostRevisionsDialog } from "@/components/editor/post-revisions-dialog";
+import { PostRevisionsDialog, type RevertedPost } from "@/components/editor/post-revisions-dialog";
 import { savePostDraft, savePostAutosave, transitionPost } from "@/lib/posts.functions";
 
 export const CustomImageNode = Node.create({
@@ -159,7 +161,17 @@ export function PostEditorShell({
   const [authorId, setAuthorId] = useState<string | null>(post.author_id || null);
 
   // Stored in content_json meta
-  const postContentMeta = (post.content_json as any)?._meta || {};
+  const contentMeta =
+    post.content_json && typeof post.content_json === "object"
+      ? (post.content_json as { _meta?: unknown })._meta
+      : undefined;
+  const postContentMeta =
+    contentMeta && typeof contentMeta === "object"
+      ? (contentMeta as {
+          visibility?: "public" | "unlisted" | "private";
+          is_sticky?: boolean;
+        })
+      : {};
   const [visibility, setVisibility] = useState<"public" | "unlisted" | "private">(
     postContentMeta.visibility || "public",
   );
@@ -227,9 +239,10 @@ export function PostEditorShell({
   useEffect(() => {
     if (!editorContainerRef.current) return;
 
-    let initialContent: any = "<p></p>";
+    let initialContent: EditorContent = "<p></p>";
     if (postRef.current.content_json) {
-      initialContent = (postRef.current.content_json as any).tree || postRef.current.content_json;
+      const tree = (postRef.current.content_json as { tree?: EditorContent } | null)?.tree;
+      initialContent = tree || (postRef.current.content_json as EditorContent);
     } else if (postRef.current.content_text) {
       initialContent = postRef.current.content_text;
     }
@@ -398,8 +411,10 @@ export function PostEditorShell({
       void qc.invalidateQueries({ queryKey: ["post-editor", post.id] });
       void qc.invalidateQueries({ queryKey: ["post-revisions", post.id] });
     },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to save draft");
+    onError: (err) => {
+      toast.error(
+        err instanceof Error ? err.message || "Failed to save draft" : "Failed to save draft",
+      );
     },
   });
 
@@ -419,7 +434,7 @@ export function PostEditorShell({
         },
       });
     },
-    onSuccess: (res: any) => {
+    onSuccess: (res) => {
       setStatus(res.status);
       if (res.status === "scheduled") {
         toast.success("Post scheduled successfully");
@@ -431,8 +446,10 @@ export function PostEditorShell({
       void qc.invalidateQueries({ queryKey: ["posts-list-v2"] });
       void qc.invalidateQueries({ queryKey: ["post-editor", post.id] });
     },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to update status");
+    onError: (err) => {
+      toast.error(
+        err instanceof Error ? err.message || "Failed to update status" : "Failed to update status",
+      );
     },
   });
 
@@ -503,7 +520,7 @@ export function PostEditorShell({
       editor.commands.setContent(recoveryBanner.content);
       setEditorHtml(recoveryBanner.content);
     } else {
-      editor.commands.setContent(recoveryBanner.content as any);
+      editor.commands.setContent(recoveryBanner.content as EditorContent);
       setEditorHtml(editor.getHTML());
     }
     setIsDirty(true);
@@ -512,14 +529,15 @@ export function PostEditorShell({
   };
 
   // Revert revision callback (Step 155)
-  const handleRevisionRestored = (updatedPost: any) => {
+  const handleRevisionRestored = (updatedPost: RevertedPost) => {
     if (updatedPost.title) setTitle(updatedPost.title);
     if (updatedPost.slug) setSlug(updatedPost.slug);
     if (editor) {
       if (updatedPost.content_text) {
         editor.commands.setContent(updatedPost.content_text);
       } else if (updatedPost.content_json) {
-        editor.commands.setContent(updatedPost.content_json.tree || updatedPost.content_json);
+        const tree = (updatedPost.content_json as { tree?: EditorContent } | null)?.tree;
+        editor.commands.setContent(tree || (updatedPost.content_json as EditorContent));
       }
       setEditorHtml(editor.getHTML());
     }

@@ -51,18 +51,26 @@ export function CategoriesBox({
         },
       });
     },
-    onSuccess: (newCat: any) => {
-      toast.success(`Category "${newCat.name}" created`);
-      setLocalCategories((prev) => [...prev, newCat]);
-      onChange([...selectedCategoryIds, newCat.id]);
+    onSuccess: (newCat) => {
+      // The createPostCategory client stub carries no return type (unknown);
+      // the handler returns the inserted row (select
+      // id/name/slug/parent_id/is_default) = CategoryItem.
+      const cat = newCat as CategoryItem;
+      toast.success(`Category "${cat.name}" created`);
+      setLocalCategories((prev) => [...prev, cat]);
+      onChange([...selectedCategoryIds, cat.id]);
       setNewCatName("");
       setNewCatParentId("");
       setIsAddingNew(false);
       void qc.invalidateQueries({ queryKey: ["posts-list-v2"] });
       void qc.invalidateQueries({ queryKey: ["post-categories", companyId] });
     },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to create category");
+    onError: (err) => {
+      toast.error(
+        err instanceof Error
+          ? err.message || "Failed to create category"
+          : "Failed to create category",
+      );
     },
   });
 

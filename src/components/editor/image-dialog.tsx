@@ -12,6 +12,19 @@ export interface ImageInsertData {
   size: "thumbnail" | "medium" | "large" | "full";
 }
 
+/**
+ * Item the dialog reads from the media list. listMedia returns snake_case
+ * rows (no publicUrl/storagePath) — the camelCase fields are legacy reads
+ * kept verbatim; they are always undefined today.
+ */
+type ImageDialogMediaItem = {
+  id: string;
+  alt?: string | null;
+  caption?: string | null;
+  publicUrl?: string;
+  storagePath?: string;
+};
+
 export interface ImageDialogProps {
   isOpen: boolean;
   companyId: string;
@@ -37,8 +50,11 @@ export function ImageDialog({ isOpen, companyId, onInsert, onClose }: ImageDialo
 
   if (!isOpen) return null;
 
-  const handleSelectMedia = (asset: any) => {
-    setSrc(asset.publicUrl || asset.storagePath);
+  const handleSelectMedia = (asset: ImageDialogMediaItem) => {
+    // Legacy camelCase fields are always undefined today (listMedia returns
+    // snake_case rows); the cast keeps this call verbatim — src is set to
+    // undefined exactly as the old `any` code did.
+    setSrc((asset.publicUrl || asset.storagePath) as string);
     if (!alt && asset.alt) setAlt(asset.alt);
     if (!caption && asset.caption) setCaption(asset.caption);
     setError(null);
@@ -131,7 +147,7 @@ export function ImageDialog({ isOpen, companyId, onInsert, onClose }: ImageDialo
                     No images found in workspace media.
                   </div>
                 ) : (
-                  (mediaData?.items ?? []).map((item: any) => {
+                  (mediaData?.items ?? []).map((item: ImageDialogMediaItem) => {
                     const isChosen = src === (item.publicUrl || item.storagePath);
                     return (
                       <button

@@ -7,6 +7,21 @@ import { History, RotateCcw, FileCode, GitCompare } from "./editor-glyphs";
 import { listPostRevisions, getPostRevision, revertPostRevision } from "@/lib/posts.functions";
 import { computeTextDiff } from "./text-diff";
 
+/**
+ * The post row revertPostRevision returns (select id/slug/title/status/updated_at).
+ * content_text/content_json are NOT returned by the RPC today, so they stay
+ * optional; the editor reads them only if a future payload carries them.
+ */
+export interface RevertedPost {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  updated_at: string;
+  content_text?: string | null;
+  content_json?: unknown;
+}
+
 export interface PostRevisionsDialogProps {
   isOpen: boolean;
   postId: string;
@@ -14,7 +29,7 @@ export interface PostRevisionsDialogProps {
   currentTitle: string;
   currentContentHtml: string;
   currentSlug: string;
-  onRestore: (revertedPost: any) => void;
+  onRestore: (revertedPost: RevertedPost) => void;
   onClose: () => void;
   canRestore?: boolean;
 }
@@ -71,16 +86,20 @@ export function PostRevisionsDialog({
         },
       });
     },
-    onSuccess: (updatedPost: any) => {
+    onSuccess: (updatedPost) => {
       toast.success(`Restored to version ${selectedRevision?.version_no ?? ""}`);
       setArmedRestoreId(null);
       void qc.invalidateQueries({ queryKey: ["post-revisions", postId] });
       void qc.invalidateQueries({ queryKey: ["post-editor", postId] });
-      onRestore(updatedPost);
+      onRestore(updatedPost as RevertedPost);
       onClose();
     },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to restore revision");
+    onError: (err) => {
+      toast.error(
+        err instanceof Error
+          ? err.message || "Failed to restore revision"
+          : "Failed to restore revision",
+      );
       setArmedRestoreId(null);
     },
   });

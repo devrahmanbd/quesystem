@@ -95,8 +95,10 @@ export function PostPublishBox({
       await onSchedule(targetDate.toISOString());
       setShowScheduleForm(false);
       toast.success(`Post scheduled for ${targetDate.toLocaleString()}`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to schedule post");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message || "Failed to schedule post" : "Failed to schedule post",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -108,8 +110,10 @@ export function PostPublishBox({
       await onPublishNow();
       setShowConfirmPublishModal(false);
       toast.success("Post published successfully!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to publish post");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message || "Failed to publish post" : "Failed to publish post",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -166,7 +170,9 @@ export function PostPublishBox({
             )}
             <select
               value={visibility}
-              onChange={(e) => onVisibilityChange(e.target.value as any)}
+              onChange={(e) =>
+                onVisibilityChange(e.target.value as "public" | "unlisted" | "private")
+              }
               className="rounded border border-border bg-background px-1.5 py-0.5 text-xs text-foreground font-medium"
             >
               <option value="public">Public</option>

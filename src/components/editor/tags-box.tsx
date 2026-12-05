@@ -104,8 +104,10 @@ export function TagsBox({
       onChange([...selectedTagIds, tag.id]);
       setInputVal("");
       setHighlightIndex(0);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to create tag");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message || "Failed to create tag" : "Failed to create tag",
+      );
     }
   };
 
