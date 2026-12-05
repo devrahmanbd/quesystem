@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getSeoSettings, saveSeoSettings } from "@/lib/seo.functions";
 import { runTenantCrawlAudit, type CrawlAuditResult } from "@/lib/seo/crawl-audit";
@@ -88,8 +88,13 @@ export function SeoSettingsCenter({
     }
   };
 
+  // The load effect keeps its companyId trigger; the loader is read
+  // through a ref so its per-render identity can't re-trigger it.
+  const loadSettingsRef = useRef(loadSettings);
+  loadSettingsRef.current = loadSettings;
+
   useEffect(() => {
-    loadSettings();
+    loadSettingsRef.current();
   }, [companyId]);
 
   const handleSave = async (e?: React.FormEvent) => {

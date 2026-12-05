@@ -124,7 +124,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
     () => groupBookingsByDayInTimezone(data?.rows ?? [], rangeTimezone),
     [data, rangeTimezone],
   );
-  const selectedRows = byDay.get(selectedKey) ?? [];
+  const selectedRows = useMemo(() => byDay.get(selectedKey) ?? [], [byDay, selectedKey]);
   const incompleteDays = new Set(data?.truncated ? data.truncatedDays : []);
   const isIncomplete = (key: string) =>
     Boolean(data?.truncated && (incompleteDays.size === 0 || incompleteDays.has(key)));

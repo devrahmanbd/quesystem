@@ -215,14 +215,22 @@ export function PostEditorShell({
   const stats = useMemo(() => calculateEditorStats(editorHtml), [editorHtml]);
 
   // Initialize Tiptap
+  // The editor is created once per post id; its initial content is read
+  // through a ref so content-only prop updates don't recreate the instance
+  // (and wipe focus / undo history).
+  const postRef = useRef(post);
+  postRef.current = post;
+  const editorHtmlRef = useRef(editorHtml);
+  editorHtmlRef.current = editorHtml;
+
   useEffect(() => {
     if (!editorContainerRef.current) return;
 
     let initialContent: any = "<p></p>";
-    if (post.content_json) {
-      initialContent = (post.content_json as any).tree || post.content_json;
-    } else if (post.content_text) {
-      initialContent = post.content_text;
+    if (postRef.current.content_json) {
+      initialContent = (postRef.current.content_json as any).tree || postRef.current.content_json;
+    } else if (postRef.current.content_text) {
+      initialContent = postRef.current.content_text;
     }
 
     const instance = new Editor({
@@ -275,7 +283,7 @@ export function PostEditorShell({
       local &&
       local.timestamp > postUpdatedAt + 10000 &&
       local.html &&
-      local.html !== editorHtml
+      local.html !== editorHtmlRef.current
     ) {
       setRecoveryBanner({
         type: "local",
@@ -292,7 +300,7 @@ export function PostEditorShell({
         setRecoveryBanner({
           type: "server",
           timestamp: new Date(latestAutosave.createdAt).toLocaleTimeString(),
-          title: (latestAutosave.snapshot.title as string) || post.title,
+          title: (latestAutosave.snapshot.title as string) || postRef.current.title,
           content: latestAutosave.snapshot.content_json,
         });
       }
@@ -327,7 +335,17 @@ export function PostEditorShell({
       clearTimeout(localTimer);
       clearTimeout(serverTimer);
     };
-  }, [isDirty, title, editor, editorHtml, post.id, post.company_id, visibility, isSticky]);
+  }, [
+    isDirty,
+    title,
+    editor,
+    editorHtml,
+    post.id,
+    post.company_id,
+    visibility,
+    isSticky,
+    saveAutosaveFn,
+  ]);
 
   // Save draft mutation
   const saveMutation = useMutation({
@@ -507,11 +525,14 @@ export function PostEditorShell({
     setIsDirty(false);
   };
 
-  // Document Outline extractor
+  // Document Outline extractor. The doc object is read during render so
+  // the memo tracks it (the editor instance itself is stable; its doc
+  // changes on every transaction).
+  const doc = editor?.state.doc;
   const headings = useMemo(() => {
-    if (!editor) return [];
+    if (!editor || !doc) return [];
     const items: Array<{ level: number; text: string }> = [];
-    editor.state.doc.descendants((node) => {
+    doc.descendants((node) => {
       if (node.type.name === "heading") {
         items.push({
           level: node.attrs.level,
@@ -520,18 +541,21 @@ export function PostEditorShell({
       }
     });
     return items;
-  }, [editor, editorHtml]);
+  }, [editor, doc]);
 
-  // Step 161: Live SEO report from Phase J analyzer
+  // Step 161: Live SEO report from Phase J analyzer. The editor text is
+  // read during render (a pure read) so the memo tracks content changes;
+  // the editor instance itself is stable.
+  const editorText = editor?.getText() ?? "";
   const seoReport = useMemo(() => {
     return analyzeSeo({
       title,
       slug,
       description: excerpt,
-      content: editor?.getText() || post.content_text || "",
+      content: editorText || post.content_text || "",
       ogImage: featuredMedia?.storage_path,
     });
-  }, [title, slug, excerpt, editor?.state.doc, post.content_text, featuredMedia?.storage_path]);
+  }, [title, slug, excerpt, editorText, post.content_text, featuredMedia?.storage_path]);
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground overflow-hidden">

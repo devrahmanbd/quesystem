@@ -401,7 +401,7 @@ function BookingPage() {
       tenant_id: config.company.id,
       tenant_slug: slug,
     });
-  }, [config.company.id, slug]);
+  }, [config.company.id, slug, isEmbed]);
 
   const service = useMemo(
     () => config.services.find((s) => s.id === serviceId) as any,
@@ -423,7 +423,7 @@ function BookingPage() {
       slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date, partySize } }),
     enabled: step === "slot" && !!serviceId && !!staffId && !!date && !service?.is_event,
   });
-  const availableSlots = slotsQuery.data?.slots ?? [];
+  const availableSlots = useMemo(() => slotsQuery.data?.slots ?? [], [slotsQuery.data?.slots]);
   const scheduleVersion = slotsQuery.data?.scheduleVersion ?? null;
   const priorScheduleVersionRef = useRef<number | null>(null);
 
@@ -965,13 +965,11 @@ function BookingPage() {
             </div>
             <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
               <p>
-                <span className="text-muted-foreground">Service:</span>{" "}
-                {service?.name}
+                <span className="text-muted-foreground">Service:</span> {service?.name}
               </p>
               {staffName && (
                 <p>
-                  <span className="text-muted-foreground">Provider:</span>{" "}
-                  {staffName}
+                  <span className="text-muted-foreground">Provider:</span> {staffName}
                 </p>
               )}
               <p>
