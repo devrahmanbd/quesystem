@@ -26,9 +26,7 @@ describe("hero demo Schedule card badges are never sliced", () => {
   const css = read("src/styles/marketing-v3.css");
 
   it("gives the demo Schedule panel a flat paper surface (no ruled lines)", () => {
-    const block = css.match(
-      /\.mkt-demo\.que-workspace \.workspace-panel--schedule \{[^}]*\}/,
-    );
+    const block = css.match(/\.mkt-demo\.que-workspace \.workspace-panel--schedule \{[^}]*\}/);
     expect(block).not.toBeNull();
     expect(block![0]).toContain("background-image: none !important");
     expect(block![0]).toContain("background-color: var(--dr-workspace-paper, #fffefa) !important");
@@ -43,9 +41,7 @@ describe("hero demo Schedule card badges are never sliced", () => {
   });
 
   it("keeps the 1025-1200 band to workline wrap + atlas stack only", () => {
-    const band = css.match(
-      /@media \(min-width: 1025px\) and \(max-width: 1200px\) \{[\s\S]*?\n\}/,
-    );
+    const band = css.match(/@media \(min-width: 1025px\) and \(max-width: 1200px\) \{[\s\S]*?\n\}/);
     expect(band).not.toBeNull();
     expect(band![0]).toContain(".workspace-workline");
     expect(band![0]).toContain(".workspace-deck__atlas");
@@ -58,9 +54,7 @@ describe("hero demo Schedule card badges are never sliced", () => {
     // beside it was unpill'd plain text. In the demo the action takes
     // the same pill geometry on a quiet surface. Scoped to .mkt-demo
     // so the product's run-sheet rows are untouched.
-    const block = css.match(
-      /\.mkt-demo \.workspace-run-sheet-row__action \{[^}]*\}/,
-    );
+    const block = css.match(/\.mkt-demo \.workspace-run-sheet-row__action \{[^}]*\}/);
     expect(block).not.toBeNull();
     expect(block![0]).toContain("border-radius: 999px");
     expect(block![0]).toContain("min-height: 1.75rem");

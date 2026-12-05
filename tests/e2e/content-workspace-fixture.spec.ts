@@ -34,9 +34,9 @@ test.describe("content workspace populated fixture", () => {
     // with a heading (no content data exists in the deck payload to give it
     // substance, so it stays a quiet footer line). The heading assertion
     // predates the follow-up-5 demotion and no longer matches the render.
-    await expect(
-      page.getByText("Posts, pages, forms, and booking touchpoints"),
-    ).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Posts, pages, forms, and booking touchpoints")).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.getByRole("link", { name: "Open content", exact: true })).toHaveAttribute(
       "href",
       "/dashboard/content",

@@ -29,10 +29,7 @@ import { createMiddleware } from "@tanstack/react-start";
 
 type GuardContext = {
   supabase?: {
-    rpc: (
-      fn: string,
-      args?: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: unknown }>;
+    rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
   };
   claims?: { session_id?: string; aal?: string; role?: string } | null;
 };

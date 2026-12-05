@@ -62,16 +62,8 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
         staffId: z.string().uuid(),
         override_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         is_closed: z.boolean().default(false),
-        start_time: z
-          .string()
-          .regex(TIME_RE, "Start time must be HH:MM.")
-          .nullable()
-          .optional(),
-        end_time: z
-          .string()
-          .regex(TIME_RE, "End time must be HH:MM.")
-          .nullable()
-          .optional(),
+        start_time: z.string().regex(TIME_RE, "Start time must be HH:MM.").nullable().optional(),
+        end_time: z.string().regex(TIME_RE, "End time must be HH:MM.").nullable().optional(),
         note: z.string().max(300).nullable().optional(),
       })
       .parse(d),

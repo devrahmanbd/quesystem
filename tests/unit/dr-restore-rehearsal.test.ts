@@ -62,11 +62,14 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
     try {
       // Generate a test snapshot first (stub pg_dump: a real dump file,
       // but bytes that restore to nothing measurable).
-      execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-snapshot.sh")}" "sha_rehearsal_test"`, {
-        cwd: projectRoot,
-        env,
-        encoding: "utf8",
-      });
+      execSync(
+        `bash "${path.join(projectRoot, "scripts/ops/time-machine-snapshot.sh")}" "sha_rehearsal_test"`,
+        {
+          cwd: projectRoot,
+          env,
+          encoding: "utf8",
+        },
+      );
 
       // Run the rehearsal drill: it must exit 1 (nothing measurable restored)
       // and still write its evidence.
@@ -85,7 +88,9 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
       // Verify evidence directory has JSON and Markdown outputs
       expect(fs.existsSync(tmpEvidenceDir)).toBe(true);
       const evidenceFiles = fs.readdirSync(tmpEvidenceDir);
-      const jsonFiles = evidenceFiles.filter((f) => f.startsWith("rehearsal_") && f.endsWith(".json"));
+      const jsonFiles = evidenceFiles.filter(
+        (f) => f.startsWith("rehearsal_") && f.endsWith(".json"),
+      );
       const mdFiles = evidenceFiles.filter((f) => f.startsWith("rehearsal_") && f.endsWith(".md"));
 
       expect(jsonFiles.length).toBeGreaterThan(0);
@@ -168,7 +173,8 @@ describe("Phase 17.2: Super-Admin Time-Machine Server Functions Contract", () =>
     };
 
     // Execute server function handler directly with mocked context
-    const handler = (getVaultPreservationMetrics as any).__handler || (getVaultPreservationMetrics as any);
+    const handler =
+      (getVaultPreservationMetrics as any).__handler || (getVaultPreservationMetrics as any);
     if (typeof handler === "function") {
       try {
         const result = await handler({ context });

@@ -7,16 +7,8 @@
  * resolution, and determinism.
  */
 import { describe, expect, it } from "vitest";
-import {
-  pairRlhfRecords,
-  type RlhfSourceMessage,
-} from "@/lib/ai/rlhf-pairing";
-import {
-  checkProperty,
-  genFloat,
-  genInt,
-  genOneOf,
-} from "./property-harness";
+import { pairRlhfRecords, type RlhfSourceMessage } from "@/lib/ai/rlhf-pairing";
+import { checkProperty, genFloat, genInt, genOneOf } from "./property-harness";
 
 interface UniverseMessage {
   sessionId: string;
@@ -54,10 +46,7 @@ function universeGen(rand: () => number): Universe {
     .map((m) => {
       const earlier = messages
         .filter(
-          (u) =>
-            u.sessionId === m.sessionId &&
-            u.role === "user" &&
-            u.createdAt < m.createdAt,
+          (u) => u.sessionId === m.sessionId && u.role === "user" && u.createdAt < m.createdAt,
         )
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
       return {
@@ -106,9 +95,7 @@ describe("pairRlhfRecords properties", () => {
         expect(record.chosen.length).toBeGreaterThan(0);
         const promptMsg = universe.messages.find(
           (m) =>
-            m.sessionId === record.sessionId &&
-            m.role === "user" &&
-            m.content === record.prompt,
+            m.sessionId === record.sessionId && m.role === "user" && m.content === record.prompt,
         );
         const chosenMsg = universe.messages.find(
           (m) =>

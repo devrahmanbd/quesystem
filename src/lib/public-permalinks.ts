@@ -113,9 +113,7 @@ export function buildPagePermalink(
  * Computes the full parent-nested permalinks map for a list of pages.
  * Returns a map of `pageId -> fullPermalinkPath` (e.g. "services/massage").
  */
-export function buildAllPagePermalinks(
-  pages: PageHierarchyItem[],
-): Map<string, string> {
+export function buildAllPagePermalinks(pages: PageHierarchyItem[]): Map<string, string> {
   const pagesById = new Map<string, PageHierarchyItem>();
   for (const page of pages) {
     pagesById.set(page.id, page);

@@ -33,7 +33,10 @@ export interface ScrubPanelProps {
  * Resolve the scrub factors for a scroll position. Linear mapping across
  * the range; values outside the range clamp to the end states.
  */
-export function scrubFactors(scrollY: number, range: readonly [number, number]): {
+export function scrubFactors(
+  scrollY: number,
+  range: readonly [number, number],
+): {
   scale: number;
   blurPx: number;
   progress: number;
@@ -42,9 +45,11 @@ export function scrubFactors(scrollY: number, range: readonly [number, number]):
   const progress = Math.min(Math.max((scrollY - start) / (end - start), 0), 1);
   return {
     scale:
-      MOTION_BUDGETS.scrubScale[0] + progress * (MOTION_BUDGETS.scrubScale[1] - MOTION_BUDGETS.scrubScale[0]),
+      MOTION_BUDGETS.scrubScale[0] +
+      progress * (MOTION_BUDGETS.scrubScale[1] - MOTION_BUDGETS.scrubScale[0]),
     blurPx:
-      MOTION_BUDGETS.scrubBlurPx[1] - progress * (MOTION_BUDGETS.scrubBlurPx[1] - MOTION_BUDGETS.scrubBlurPx[0]),
+      MOTION_BUDGETS.scrubBlurPx[1] -
+      progress * (MOTION_BUDGETS.scrubBlurPx[1] - MOTION_BUDGETS.scrubBlurPx[0]),
     progress,
   };
 }

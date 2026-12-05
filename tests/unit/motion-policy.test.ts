@@ -53,7 +53,9 @@ describe("motion-policy.ts contract integrity", () => {
     expect(classes.length).toBe(8);
     for (const cls of classes) {
       const spec = MOTION_VOCABULARY[cls];
-      expect(["information", "hero-moment", "response-feedback", "suppressed"]).toContain(spec.purpose);
+      expect(["information", "hero-moment", "response-feedback", "suppressed"]).toContain(
+        spec.purpose,
+      );
       // Suppressed classes (page-transition) are the ONLY lawful zeros —
       // a spec with times 0 that is not suppressed is drift.
       if (spec.purpose === "suppressed") {
@@ -174,11 +176,7 @@ describe("motion-policy.ts contract integrity", () => {
 
 describe("styles.css implements the motion contract", () => {
   it("carries the full keyframe inventory without loops", () => {
-    for (const name of [
-      "que-glass-tile--mount",
-      "que-lottie-play",
-      "que-shine-sweep",
-    ]) {
+    for (const name of ["que-glass-tile--mount", "que-lottie-play", "que-shine-sweep"]) {
       expect(cssNoComments, `missing @keyframes ${name}`).toContain(`@keyframes ${name}`);
     }
     // R16-invented scopes never loop — information, hero-moment, and
@@ -192,7 +190,10 @@ describe("styles.css implements the motion contract", () => {
 
   it("gates every marketed animation under prefers-reduced-motion", () => {
     const gates = cssNoComments.split("prefers-reduced-motion: reduce");
-    expect(gates.length - 1, "stylesheet has fewer than 2 reduced-motion gates").toBeGreaterThanOrEqual(2);
+    expect(
+      gates.length - 1,
+      "stylesheet has fewer than 2 reduced-motion gates",
+    ).toBeGreaterThanOrEqual(2);
   });
 
   it("declares the choreography-facing reveal/count-up/scrub scopes", () => {
@@ -219,7 +220,7 @@ describe("R16 §4 components honor the motion contract", () => {
     expect(code).toContain("io.disconnect()");
     expect(code).toContain("prefers-reduced-motion: reduce");
     expect(code).not.toContain("requestAnimationFrame");
-    expect(code).toContain("data-reveal=\"once\"");
+    expect(code).toContain('data-reveal="once"');
   });
 
   it("count-up.tsx fires once on first entry and renders final value under reduced motion", () => {

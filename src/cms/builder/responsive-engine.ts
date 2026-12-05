@@ -94,11 +94,7 @@ export function resolveResponsiveStyle(
   return result;
 }
 
-export type OverrideOrigin =
-  | "local"
-  | "inherited-tablet"
-  | "inherited-desktop"
-  | "default";
+export type OverrideOrigin = "local" | "inherited-tablet" | "inherited-desktop" | "default";
 
 /**
  * Determine where a given style key's effective value comes from for the active device.
@@ -237,7 +233,12 @@ export function validateLink(raw: string): {
     lower.startsWith("data:") ||
     lower.startsWith("vbscript:")
   ) {
-    return { ok: false, type: "invalid", sanitized: "", error: "Dangerous link protocol rejected." };
+    return {
+      ok: false,
+      type: "invalid",
+      sanitized: "",
+      error: "Dangerous link protocol rejected.",
+    };
   }
 
   if (trimmed.startsWith("/") || trimmed.startsWith("#")) {
@@ -270,7 +271,9 @@ export function validateVideoUrl(raw: string): {
   if (!trimmed) return { ok: true, provider: "unknown" };
 
   // YouTube match: youtube.com/watch?v=ID or youtu.be/ID
-  const ytMatch = trimmed.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+  const ytMatch = trimmed.match(
+    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/,
+  );
   if (ytMatch) {
     return {
       ok: true,
@@ -280,7 +283,9 @@ export function validateVideoUrl(raw: string): {
   }
 
   // Vimeo match: vimeo.com/ID
-  const vimeoMatch = trimmed.match(/vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/);
+  const vimeoMatch = trimmed.match(
+    /vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/,
+  );
   if (vimeoMatch) {
     return {
       ok: true,
@@ -298,5 +303,9 @@ export function validateVideoUrl(raw: string): {
     return { ok: true, provider: "unknown", embedUrl: trimmed };
   }
 
-  return { ok: false, provider: "unknown", error: "Please enter a valid YouTube, Vimeo, or video URL." };
+  return {
+    ok: false,
+    provider: "unknown",
+    error: "Please enter a valid YouTube, Vimeo, or video URL.",
+  };
 }

@@ -1,11 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import {
-  SUPPORT_CHIME_URL,
-  findNewUserMessages,
-  playSupportChime,
-} from "@/lib/support-chime";
+import { SUPPORT_CHIME_URL, findNewUserMessages, playSupportChime } from "@/lib/support-chime";
 
 describe("playSupportChime", () => {
   it("plays through the injected audio factory", () => {
@@ -52,7 +48,9 @@ describe("findNewUserMessages", () => {
   });
 
   it("returns an empty list when nothing is new", () => {
-    expect(findNewUserMessages(new Set(["m1"]), [{ id: "m1", role: "user", sessionId: "s1" }])).toEqual([]);
+    expect(
+      findNewUserMessages(new Set(["m1"]), [{ id: "m1", role: "user", sessionId: "s1" }]),
+    ).toEqual([]);
     expect(findNewUserMessages(new Set(), [])).toEqual([]);
   });
 });

@@ -23,7 +23,11 @@ export const BookingEmbedExpectedVersionSchema = z.number().int().min(1).max(2_1
 
 export const CreateBookingEmbedPublicationInputSchema = z.object({
   companyId: z.string().uuid(),
-  bookingSlug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,64}$/),
+  bookingSlug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]{1,64}$/),
   origin: BookingEmbedOriginSchema,
   operationId: BookingEmbedOperationIdSchema,
 });
@@ -56,12 +60,7 @@ export const BookingEmbedPublicationEnvelopeSchema = z.object({
 export type BookingEmbedPublicationEnvelope = z.infer<typeof BookingEmbedPublicationEnvelopeSchema>;
 
 export type GovernedBookingEmbedError =
-  | "unauthenticated"
-  | "forbidden"
-  | "not_found"
-  | "conflict"
-  | "invalid"
-  | "unavailable";
+  "unauthenticated" | "forbidden" | "not_found" | "conflict" | "invalid" | "unavailable";
 
 export function classifyGovernedBookingEmbedError(error: unknown): GovernedBookingEmbedError {
   const candidate = error as { code?: string; message?: string } | null;

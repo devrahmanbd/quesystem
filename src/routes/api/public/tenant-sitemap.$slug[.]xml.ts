@@ -33,9 +33,9 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
         if (!company) return new Response("not found", { status: 404 });
 
         const onOwnHost = false; //
-          // company.custom_domain_status === "verified" &&
-          // company.custom_domain &&
-          // host.toLowerCase().includes(company.custom_domain.toLowerCase());
+        // company.custom_domain_status === "verified" &&
+        // company.custom_domain &&
+        // host.toLowerCase().includes(company.custom_domain.toLowerCase());
         const prefix = onOwnHost ? "" : `/u/${company.slug}`;
 
         // Fetch pages and posts plus per-object SEO exclusion directives
@@ -66,7 +66,11 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
 
         for (const p of pages ?? []) {
           if (!noindexSet.has(p.id)) {
-            items.push({ loc: `${base}${prefix}/${p.slug}`, lastmod: p.updated_at, changefreq: "weekly" });
+            items.push({
+              loc: `${base}${prefix}/${p.slug}`,
+              lastmod: p.updated_at,
+              changefreq: "weekly",
+            });
           }
         }
 

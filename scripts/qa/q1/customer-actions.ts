@@ -81,7 +81,12 @@ interface RpcResult {
   errorMessage: string | null;
 }
 
-async function rpc(env: QaEnv, token: string | null, fn: string, args: Record<string, unknown>): Promise<RpcResult> {
+async function rpc(
+  env: QaEnv,
+  token: string | null,
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<RpcResult> {
   const headers: Record<string, string> = {
     apikey: env.publishableKey,
     "Content-Type": "application/json",
@@ -111,7 +116,8 @@ async function restGet(env: QaEnv, token: string, query: string): Promise<any[]>
   const res = await fetch(`${env.supabaseUrl}/rest/v1/${query}`, {
     headers: { apikey: env.publishableKey, Authorization: `Bearer ${token}` },
   });
-  if (!res.ok) throw new Error(`PostgREST read failed (HTTP ${res.status}) for ${query.split("?")[0]}`);
+  if (!res.ok)
+    throw new Error(`PostgREST read failed (HTTP ${res.status}) for ${query.split("?")[0]}`);
   return (await res.json()) as any[];
 }
 
@@ -154,7 +160,15 @@ function zonedParts(tz: string, d: Date): Record<string, number> {
     weekday: "short",
   }).formatToParts(d);
   const map: Record<string, number> = {};
-  const weekdayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const weekdayMap: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+  };
   for (const p of parts) {
     if (p.type === "weekday") map.weekday = weekdayMap[p.value];
     else if (p.type !== "literal") map[p.type] = Number(p.value);
@@ -165,7 +179,14 @@ function zonedParts(tz: string, d: Date): Record<string, number> {
 function zonedTimeToUtc(tz: string, y: number, mo: number, d: number, h: number, mi: number): Date {
   const guess = Date.UTC(y, mo - 1, d, h, mi, 0);
   const actual = zonedParts(tz, new Date(guess));
-  const actualUtc = Date.UTC(actual.year, actual.month - 1, actual.day, actual.hour, actual.minute, actual.second);
+  const actualUtc = Date.UTC(
+    actual.year,
+    actual.month - 1,
+    actual.day,
+    actual.hour,
+    actual.minute,
+    actual.second,
+  );
   return new Date(guess + (guess - actualUtc));
 }
 
@@ -219,7 +240,10 @@ async function main(): Promise<void> {
     for (let i = 0; i < 18; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
     return out;
   };
-  async function makeCustomer(label: string, companyId: string): Promise<{ session: Session; accountId: string }> {
+  async function makeCustomer(
+    label: string,
+    companyId: string,
+  ): Promise<{ session: Session; accountId: string }> {
     const email = `q1-${label}-${runId}@test.lovable.dev`;
     const password = genPassword();
     const { data: created, error } = await admin.auth.admin.createUser({
@@ -227,7 +251,8 @@ async function main(): Promise<void> {
       password,
       email_confirm: true,
     });
-    if (error || !created?.user) throw new Error(`disposable customer create failed: ${error?.message}`);
+    if (error || !created?.user)
+      throw new Error(`disposable customer create failed: ${error?.message}`);
     const { data: acct, error: acctErr } = await admin
       .from("customer_accounts")
       .insert({ user_id: created.user.id, company_id: companyId, email })
@@ -285,7 +310,8 @@ async function main(): Promise<void> {
         customer_email: opts.email,
         scheduled_at: opts.when.toISOString(),
         status: opts.status,
-        confirm_deadline: opts.confirmDeadline === undefined ? null : opts.confirmDeadline?.toISOString() ?? null,
+        confirm_deadline:
+          opts.confirmDeadline === undefined ? null : (opts.confirmDeadline?.toISOString() ?? null),
         party_size: 1,
         notes,
       })
@@ -297,17 +323,36 @@ async function main(): Promise<void> {
 
   const in72h = new Date(Date.now() + 72 * 3_600_000);
   const bkConfirm = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: customerAEmail, name: "Confirm", when: workingDay(3, 9), status: "pending", confirmDeadline: in72h,
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: customerAAccountId,
+    email: customerAEmail,
+    name: "Confirm",
+    when: workingDay(3, 9),
+    status: "pending",
+    confirmDeadline: in72h,
   });
   const bkDeadline = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: customerAEmail, name: "Deadline", when: workingDay(3, 10), status: "pending",
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: customerAAccountId,
+    email: customerAEmail,
+    name: "Deadline",
+    when: workingDay(3, 10),
+    status: "pending",
     confirmDeadline: new Date(Date.now() - 3_600_000),
   });
   const bkReschedule = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: customerAEmail, name: "Reschedule", when: workingDay(3, 11), status: "confirmed",
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: customerAAccountId,
+    email: customerAEmail,
+    name: "Reschedule",
+    when: workingDay(3, 11),
+    status: "confirmed",
   });
   // The cancel fixture needs an instant no other live booking holds for
   // staff A: the sweep closes a released slot as "rebooked" when the
@@ -315,7 +360,13 @@ async function main(): Promise<void> {
   // late-afternoon instant on a working day and verify it is unheld.
   async function freeInstant(): Promise<Date> {
     for (let dayOff = 4; dayOff < 18; dayOff++) {
-      for (const [h, m] of [[15, 30], [16, 0], [15, 0], [16, 30], [14, 30]] as const) {
+      for (const [h, m] of [
+        [15, 30],
+        [16, 0],
+        [15, 0],
+        [16, 30],
+        [14, 30],
+      ] as const) {
         const candidate = workingDay(dayOff, h);
         candidate.setUTCMinutes(m === 0 ? candidate.getUTCMinutes() : m);
         const { data: clash } = await admin
@@ -331,34 +382,81 @@ async function main(): Promise<void> {
     throw new Error("no free fixture instant found");
   }
   const bkCancel = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: customerAEmail, name: "Cancel", when: await freeInstant(), status: "confirmed",
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: customerAAccountId,
+    email: customerAEmail,
+    name: "Cancel",
+    when: await freeInstant(),
+    status: "confirmed",
   });
   const bkStale = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: customerAEmail, name: "Stale", when: workingDay(4, 10), status: "pending", confirmDeadline: in72h,
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: customerAAccountId,
+    email: customerAEmail,
+    name: "Stale",
+    when: workingDay(4, 10),
+    status: "pending",
+    confirmDeadline: in72h,
   });
   const bkRace = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: customerAAccountId,
-    email: customerAEmail, name: "Race", when: workingDay(4, 11), status: "pending", confirmDeadline: in72h,
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: customerAAccountId,
+    email: customerAEmail,
+    name: "Race",
+    when: workingDay(4, 11),
+    status: "pending",
+    confirmDeadline: in72h,
   });
   const bkForeign = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: custB.accountId,
-    email: custB.session.email, name: "Foreign", when: workingDay(5, 9), status: "pending", confirmDeadline: in72h,
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: custB.accountId,
+    email: custB.session.email,
+    name: "Foreign",
+    when: workingDay(5, 9),
+    status: "pending",
+    confirmDeadline: in72h,
   });
   const bkUnlinked = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: null,
-    email: customerAEmail, name: "Unlinked", when: workingDay(5, 10), status: "pending", confirmDeadline: in72h,
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: null,
+    email: customerAEmail,
+    name: "Unlinked",
+    when: workingDay(5, 10),
+    status: "pending",
+    confirmDeadline: in72h,
   });
   const bkB = await makeBooking({
-    companyId: tenantA.id, serviceId: svcA!.id, staffId: staffAId, accountId: custB.accountId,
-    email: custB.session.email, name: "Bee", when: workingDay(5, 11), status: "pending", confirmDeadline: in72h,
+    companyId: tenantA.id,
+    serviceId: svcA!.id,
+    staffId: staffAId,
+    accountId: custB.accountId,
+    email: custB.session.email,
+    name: "Bee",
+    when: workingDay(5, 11),
+    status: "pending",
+    confirmDeadline: in72h,
   });
   let bkTenantB: string | null = null;
   if (custC && svcB && staffBRow) {
     bkTenantB = await makeBooking({
-      companyId: tenantB.id, serviceId: (svcB as any).id, staffId: (staffBRow as any).id, accountId: custC.accountId,
-      email: custC.session.email, name: "TenantB", when: new Date(Date.now() + 4 * 86_400_000), status: "pending",
+      companyId: tenantB.id,
+      serviceId: (svcB as any).id,
+      staffId: (staffBRow as any).id,
+      accountId: custC.accountId,
+      email: custC.session.email,
+      name: "TenantB",
+      when: new Date(Date.now() + 4 * 86_400_000),
+      status: "pending",
       confirmDeadline: in72h,
     });
   }
@@ -377,67 +475,124 @@ async function main(): Promise<void> {
   }
 
   // ── (a)/(b) ownership + tenant scope on actions ──────────────────────
-  const foreignAttempt = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
-    _booking_id: bkForeign,
-    _expected_version: 1,
-  });
-  check("a", "session confirm on another customer's booking is refused as not found",
-    foreignAttempt.errorMessage === "Booking not found." && (await bookingRow(bkForeign)).status === "pending",
-    `error=${foreignAttempt.errorMessage}; foreign booking still pending v${(await bookingRow(bkForeign)).operation_version}`);
+  const foreignAttempt = await rpc(
+    env,
+    sessionA.accessToken,
+    "confirm_booking_for_session_customer",
+    {
+      _booking_id: bkForeign,
+      _expected_version: 1,
+    },
+  );
+  check(
+    "a",
+    "session confirm on another customer's booking is refused as not found",
+    foreignAttempt.errorMessage === "Booking not found." &&
+      (await bookingRow(bkForeign)).status === "pending",
+    `error=${foreignAttempt.errorMessage}; foreign booking still pending v${(await bookingRow(bkForeign)).operation_version}`,
+  );
 
-  const unlinkedAttempt = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
-    _booking_id: bkUnlinked,
-    _expected_version: 1,
-  });
-  check("a", "email-matched but UNLINKED booking is not session-actionable (linked identity only)",
-    unlinkedAttempt.errorMessage === "Booking not found." && (await bookingRow(bkUnlinked)).status === "pending",
-    `error=${unlinkedAttempt.errorMessage}`);
+  const unlinkedAttempt = await rpc(
+    env,
+    sessionA.accessToken,
+    "confirm_booking_for_session_customer",
+    {
+      _booking_id: bkUnlinked,
+      _expected_version: 1,
+    },
+  );
+  check(
+    "a",
+    "email-matched but UNLINKED booking is not session-actionable (linked identity only)",
+    unlinkedAttempt.errorMessage === "Booking not found." &&
+      (await bookingRow(bkUnlinked)).status === "pending",
+    `error=${unlinkedAttempt.errorMessage}`,
+  );
 
-  const staffAttempt = await rpc(env, sessionStaff.accessToken, "confirm_booking_for_session_customer", {
-    _booking_id: bkConfirm,
-    _expected_version: 1,
-  });
-  check("a", "staff session (no customer identity) cannot session-confirm",
-    staffAttempt.errorMessage === "Booking not found.", `error=${staffAttempt.errorMessage}`);
+  const staffAttempt = await rpc(
+    env,
+    sessionStaff.accessToken,
+    "confirm_booking_for_session_customer",
+    {
+      _booking_id: bkConfirm,
+      _expected_version: 1,
+    },
+  );
+  check(
+    "a",
+    "staff session (no customer identity) cannot session-confirm",
+    staffAttempt.errorMessage === "Booking not found.",
+    `error=${staffAttempt.errorMessage}`,
+  );
 
   const anonAttempt = await rpc(env, null, "confirm_booking_for_session_customer", {
     _booking_id: bkConfirm,
     _expected_version: 1,
   });
-  check("a", "anonymous callers hold no EXECUTE on the session RPCs",
+  check(
+    "a",
+    "anonymous callers hold no EXECUTE on the session RPCs",
     anonAttempt.status >= 400 && (await bookingRow(bkConfirm)).status === "pending",
-    `HTTP ${anonAttempt.status}; booking untouched`);
+    `HTTP ${anonAttempt.status}; booking untouched`,
+  );
 
   if (bkTenantB && custC) {
-    const crossAttempt = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
-      _booking_id: bkTenantB,
-      _expected_version: 1,
-    });
-    check("b", "tenant A customer cannot act on a tenant B booking",
-      crossAttempt.errorMessage === "Booking not found." && (await bookingRow(bkTenantB)).status === "pending",
-      `error=${crossAttempt.errorMessage}`);
+    const crossAttempt = await rpc(
+      env,
+      sessionA.accessToken,
+      "confirm_booking_for_session_customer",
+      {
+        _booking_id: bkTenantB,
+        _expected_version: 1,
+      },
+    );
+    check(
+      "b",
+      "tenant A customer cannot act on a tenant B booking",
+      crossAttempt.errorMessage === "Booking not found." &&
+        (await bookingRow(bkTenantB)).status === "pending",
+      `error=${crossAttempt.errorMessage}`,
+    );
     const ownB = await rpc(env, custC.session.accessToken, "confirm_booking_for_session_customer", {
       _booking_id: bkTenantB,
       _expected_version: 1,
     });
-    check("b", "tenant B customer CAN act on their own tenant B booking (control)",
+    check(
+      "b",
+      "tenant B customer CAN act on their own tenant B booking (control)",
       ownB.status === 200 && (await bookingRow(bkTenantB)).status === "confirmed",
-      `HTTP ${ownB.status}; status=${(await bookingRow(bkTenantB)).status}`);
+      `HTTP ${ownB.status}; status=${(await bookingRow(bkTenantB)).status}`,
+    );
   } else {
-    check("b", "tenant B control fixtures available", false, "tenant B lacks a service or staff row to seed the control booking");
+    check(
+      "b",
+      "tenant B control fixtures available",
+      false,
+      "tenant B lacks a service or staff row to seed the control booking",
+    );
   }
 
   // ── (a)/(b)/(c) session reads ────────────────────────────────────────
   const visibleA = await sessionVisibleBookingIds(env, sessionA);
-  check("a", "session read resolves the customer's own linked bookings",
-    visibleA.has(bkConfirm) && visibleA.has(bkReschedule), `${visibleA.size} bookings visible to customer A`);
-  check("b", "session read never exposes another customer's bookings",
+  check(
+    "a",
+    "session read resolves the customer's own linked bookings",
+    visibleA.has(bkConfirm) && visibleA.has(bkReschedule),
+    `${visibleA.size} bookings visible to customer A`,
+  );
+  check(
+    "b",
+    "session read never exposes another customer's bookings",
     !visibleA.has(bkForeign) && !visibleA.has(bkB) && (bkTenantB ? !visibleA.has(bkTenantB) : true),
-    "foreign + tenant-B bookings absent from customer A's read set");
+    "foreign + tenant-B bookings absent from customer A's read set",
+  );
   const visibleB = await sessionVisibleBookingIds(env, custB.session);
-  check("c", "second customer's read set contains only their own bookings",
+  check(
+    "c",
+    "second customer's read set contains only their own bookings",
     visibleB.has(bkB) && !visibleB.has(bkConfirm) && !visibleB.has(bkReschedule),
-    `${visibleB.size} bookings visible to customer B`);
+    `${visibleB.size} bookings visible to customer B`,
+  );
 
   // ── (d)/(e) confirm: happy path, version + audit ─────────────────────
   const confirmRes = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
@@ -446,10 +601,17 @@ async function main(): Promise<void> {
   });
   const afterConfirm = await bookingRow(bkConfirm);
   const confirmEvents = await eventsOf(bkConfirm);
-  check("d", "session confirm succeeds with the current version",
-    confirmRes.status === 200 && afterConfirm.status === "confirmed" && afterConfirm.operation_version === 2,
-    `HTTP ${confirmRes.status}; status=${afterConfirm.status} v${afterConfirm.operation_version}`);
-  check("e", "session confirm writes a customer_session event attributed to the user",
+  check(
+    "d",
+    "session confirm succeeds with the current version",
+    confirmRes.status === 200 &&
+      afterConfirm.status === "confirmed" &&
+      afterConfirm.operation_version === 2,
+    `HTTP ${confirmRes.status}; status=${afterConfirm.status} v${afterConfirm.operation_version}`,
+  );
+  check(
+    "e",
+    "session confirm writes a customer_session event attributed to the user",
     confirmEvents.length === 1 &&
       confirmEvents[0].actor_kind === "customer_session" &&
       confirmEvents[0].actor_id === sessionA.userId &&
@@ -457,30 +619,51 @@ async function main(): Promise<void> {
       confirmEvents[0].next_status === "confirmed" &&
       confirmEvents[0].previous_version === 1 &&
       confirmEvents[0].next_version === 2,
-    JSON.stringify(confirmEvents.map((e) => `${e.actor_kind}/${e.previous_status}->${e.next_status}`)));
+    JSON.stringify(
+      confirmEvents.map((e) => `${e.actor_kind}/${e.previous_status}->${e.next_status}`),
+    ),
+  );
 
   const replayRes = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
     _booking_id: bkConfirm,
     _expected_version: afterConfirm.operation_version,
   });
-  check("d", "session confirm replay with the current version is idempotent (already_confirmed, no second event)",
-    replayRes.status === 200 && replayRes.body?.already_confirmed === true && (await eventsOf(bkConfirm)).length === 1,
-    `HTTP ${replayRes.status}; events=${(await eventsOf(bkConfirm)).length}`);
+  check(
+    "d",
+    "session confirm replay with the current version is idempotent (already_confirmed, no second event)",
+    replayRes.status === 200 &&
+      replayRes.body?.already_confirmed === true &&
+      (await eventsOf(bkConfirm)).length === 1,
+    `HTTP ${replayRes.status}; events=${(await eventsOf(bkConfirm)).length}`,
+  );
 
   const deadlineRes = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
     _booking_id: bkDeadline,
     _expected_version: 1,
   });
-  check("d", "session confirm past the confirm deadline is rejected by policy",
-    deadlineRes.errorMessage === "Confirmation deadline has passed." && (await bookingRow(bkDeadline)).status === "pending",
-    `error=${deadlineRes.errorMessage}`);
+  check(
+    "d",
+    "session confirm past the confirm deadline is rejected by policy",
+    deadlineRes.errorMessage === "Confirmation deadline has passed." &&
+      (await bookingRow(bkDeadline)).status === "pending",
+    `error=${deadlineRes.errorMessage}`,
+  );
 
-  const nullVersionRes = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
-    _booking_id: bkStale,
-    _expected_version: null,
-  });
-  check("d", "session actions require an expected version (no legacy NULL skip)",
-    nullVersionRes.errorMessage === "expected_version_required", `error=${nullVersionRes.errorMessage}`);
+  const nullVersionRes = await rpc(
+    env,
+    sessionA.accessToken,
+    "confirm_booking_for_session_customer",
+    {
+      _booking_id: bkStale,
+      _expected_version: null,
+    },
+  );
+  check(
+    "d",
+    "session actions require an expected version (no legacy NULL skip)",
+    nullVersionRes.errorMessage === "expected_version_required",
+    `error=${nullVersionRes.errorMessage}`,
+  );
 
   // ── (d)/(e) reschedule via the session offered-slots read ────────────
   const beforeResched = await bookingRow(bkReschedule);
@@ -489,47 +672,91 @@ async function main(): Promise<void> {
   for (let i = 1; i <= 14 && offered.length === 0; i++) {
     const day = new Date(Date.parse(beforeResched.scheduled_at) + i * 86_400_000);
     offeredDay = day.toISOString().slice(0, 10);
-    const res = await rpc(env, sessionA.accessToken, "reschedule_offered_slots_for_session_customer", {
-      _booking_id: bkReschedule,
-      _local_date: offeredDay,
-    });
+    const res = await rpc(
+      env,
+      sessionA.accessToken,
+      "reschedule_offered_slots_for_session_customer",
+      {
+        _booking_id: bkReschedule,
+        _local_date: offeredDay,
+      },
+    );
     if (res.status === 200 && Array.isArray(res.body) && res.body.length > 0) offered = res.body;
   }
-  check("d", "session offered-slots read returns genuine offered slots for an owned booking",
-    offered.length > 0, `${offered.length} slots on ${offeredDay}`);
-  const foreignSlots = await rpc(env, sessionA.accessToken, "reschedule_offered_slots_for_session_customer", {
-    _booking_id: bkForeign,
-    _local_date: offeredDay,
-  });
-  check("a", "session offered-slots read on another customer's booking returns empty (no oracle)",
-    foreignSlots.status === 200 && Array.isArray(foreignSlots.body) && foreignSlots.body.length === 0,
-    `HTTP ${foreignSlots.status}; rows=${Array.isArray(foreignSlots.body) ? foreignSlots.body.length : "?"}`);
+  check(
+    "d",
+    "session offered-slots read returns genuine offered slots for an owned booking",
+    offered.length > 0,
+    `${offered.length} slots on ${offeredDay}`,
+  );
+  const foreignSlots = await rpc(
+    env,
+    sessionA.accessToken,
+    "reschedule_offered_slots_for_session_customer",
+    {
+      _booking_id: bkForeign,
+      _local_date: offeredDay,
+    },
+  );
+  check(
+    "a",
+    "session offered-slots read on another customer's booking returns empty (no oracle)",
+    foreignSlots.status === 200 &&
+      Array.isArray(foreignSlots.body) &&
+      foreignSlots.body.length === 0,
+    `HTTP ${foreignSlots.status}; rows=${Array.isArray(foreignSlots.body) ? foreignSlots.body.length : "?"}`,
+  );
   if (offered.length > 0) {
     const target = offered[0].start_at as string;
-    const reschedRes = await rpc(env, sessionA.accessToken, "reschedule_booking_for_session_customer", {
-      _booking_id: bkReschedule,
-      _expected_version: beforeResched.operation_version,
-      _scheduled_at: target,
-    });
+    const reschedRes = await rpc(
+      env,
+      sessionA.accessToken,
+      "reschedule_booking_for_session_customer",
+      {
+        _booking_id: bkReschedule,
+        _expected_version: beforeResched.operation_version,
+        _scheduled_at: target,
+      },
+    );
     const afterResched = await bookingRow(bkReschedule);
     const reschedEvents = await eventsOf(bkReschedule);
-    check("d", "session reschedule lands exactly on an offered slot and demotes confirmed -> pending",
-      reschedRes.status === 200 && afterResched.scheduled_at === target && afterResched.status === "pending" &&
+    check(
+      "d",
+      "session reschedule lands exactly on an offered slot and demotes confirmed -> pending",
+      reschedRes.status === 200 &&
+        afterResched.scheduled_at === target &&
+        afterResched.status === "pending" &&
         afterResched.operation_version === beforeResched.operation_version + 1,
-      `HTTP ${reschedRes.status}; at=${afterResched.scheduled_at} status=${afterResched.status} v${afterResched.operation_version}`);
-    check("e", "session reschedule writes a customer_session event",
-      reschedEvents.length === 1 && reschedEvents[0].actor_kind === "customer_session" &&
-        reschedEvents[0].actor_id === sessionA.userId && reschedEvents[0].next_status === "pending",
-      JSON.stringify(reschedEvents.map((e) => `${e.actor_kind}/${e.previous_status}->${e.next_status}`)));
+      `HTTP ${reschedRes.status}; at=${afterResched.scheduled_at} status=${afterResched.status} v${afterResched.operation_version}`,
+    );
+    check(
+      "e",
+      "session reschedule writes a customer_session event",
+      reschedEvents.length === 1 &&
+        reschedEvents[0].actor_kind === "customer_session" &&
+        reschedEvents[0].actor_id === sessionA.userId &&
+        reschedEvents[0].next_status === "pending",
+      JSON.stringify(
+        reschedEvents.map((e) => `${e.actor_kind}/${e.previous_status}->${e.next_status}`),
+      ),
+    );
     const notOffered = new Date(Date.parse(afterResched.scheduled_at) + 47 * 60_000).toISOString();
-    const badSlotRes = await rpc(env, sessionA.accessToken, "reschedule_booking_for_session_customer", {
-      _booking_id: bkReschedule,
-      _expected_version: afterResched.operation_version,
-      _scheduled_at: notOffered,
-    });
-    check("d", "session reschedule to a non-offered instant is refused by strict admission",
+    const badSlotRes = await rpc(
+      env,
+      sessionA.accessToken,
+      "reschedule_booking_for_session_customer",
+      {
+        _booking_id: bkReschedule,
+        _expected_version: afterResched.operation_version,
+        _scheduled_at: notOffered,
+      },
+    );
+    check(
+      "d",
+      "session reschedule to a non-offered instant is refused by strict admission",
       badSlotRes.status >= 400 && (await bookingRow(bkReschedule)).scheduled_at === target,
-      `error=${badSlotRes.errorMessage}; booking unmoved`);
+      `error=${badSlotRes.errorMessage}; booking unmoved`,
+    );
   }
 
   // ── (f) cancel: slot release + recovery sweep ────────────────────────
@@ -541,8 +768,12 @@ async function main(): Promise<void> {
       staff_id: staffAId,
       customer_name: `${tag} Waiter`,
       customer_email: `q1-waiter-${runId}@test.lovable.dev`,
-      preferred_from: new Date(Date.parse((await bookingRow(bkCancel)).scheduled_at) - 30 * 60_000).toISOString(),
-      preferred_to: new Date(Date.parse((await bookingRow(bkCancel)).scheduled_at) + 30 * 60_000).toISOString(),
+      preferred_from: new Date(
+        Date.parse((await bookingRow(bkCancel)).scheduled_at) - 30 * 60_000,
+      ).toISOString(),
+      preferred_to: new Date(
+        Date.parse((await bookingRow(bkCancel)).scheduled_at) + 30 * 60_000,
+      ).toISOString(),
       // The product join flow (joinWaitlist in workflows.functions.ts)
       // mints the notify token at entry creation; the sweep only
       // offers the slot. Mirror that starting state exactly.
@@ -561,37 +792,72 @@ async function main(): Promise<void> {
   });
   const afterCancel = await bookingRow(bkCancel);
   const cancelEvents = await eventsOf(bkCancel);
-  check("d", "session cancel succeeds with the current version and records the reason",
-    cancelRes.status === 200 && afterCancel.status === "cancelled" && afterCancel.cancel_reason === "Q1 session cancel" &&
+  check(
+    "d",
+    "session cancel succeeds with the current version and records the reason",
+    cancelRes.status === 200 &&
+      afterCancel.status === "cancelled" &&
+      afterCancel.cancel_reason === "Q1 session cancel" &&
       afterCancel.operation_version === cancelVersion + 1,
-    `HTTP ${cancelRes.status}; status=${afterCancel.status} v${afterCancel.operation_version}`);
-  check("e", "session cancel writes a customer_session event",
-    cancelEvents.length === 1 && cancelEvents[0].actor_kind === "customer_session" &&
-      cancelEvents[0].actor_id === sessionA.userId && cancelEvents[0].next_status === "cancelled",
-    JSON.stringify(cancelEvents.map((e) => `${e.actor_kind}/${e.previous_status}->${e.next_status}`)));
+    `HTTP ${cancelRes.status}; status=${afterCancel.status} v${afterCancel.operation_version}`,
+  );
+  check(
+    "e",
+    "session cancel writes a customer_session event",
+    cancelEvents.length === 1 &&
+      cancelEvents[0].actor_kind === "customer_session" &&
+      cancelEvents[0].actor_id === sessionA.userId &&
+      cancelEvents[0].next_status === "cancelled",
+    JSON.stringify(
+      cancelEvents.map((e) => `${e.actor_kind}/${e.previous_status}->${e.next_status}`),
+    ),
+  );
   const { data: released } = await admin
     .from("released_slots")
     .select("*")
     .eq("booking_id", bkCancel);
-  check("f", "session cancellation releases the slot (released_slots row, open)",
+  check(
+    "f",
+    "session cancellation releases the slot (released_slots row, open)",
     (released ?? []).length === 1 && (released as any)[0].status === "open",
-    `released rows=${(released ?? []).length} status=${(released as any)?.[0]?.status}`);
+    `released rows=${(released ?? []).length} status=${(released as any)?.[0]?.status}`,
+  );
   const cronSecret = env.fileEnv.NOTIFICATIONS_CRON_SECRET;
   if (cronSecret && (released ?? []).length === 1) {
     const sweep = await fetch(`${env.baseUrl}/api/public/cron/confirm-release`, {
       method: "POST",
       headers: { Authorization: `Bearer ${cronSecret}` },
     });
-    const { data: slotAfter } = await admin.from("released_slots").select("*").eq("booking_id", bkCancel).single();
-    const { data: waitAfter } = await admin.from("waitlist").select("*").eq("id", waitlistId).single();
-    check("f", "the confirm-release sweep offers the session-released slot to the waitlist (same recovery path)",
-      sweep.status === 200 && (slotAfter as any)?.status === "offered" &&
-        (waitAfter as any)?.status === "notified" && Boolean((waitAfter as any)?.offer_expires_at) &&
-        Boolean((waitAfter as any)?.notify_token) && (waitAfter as any)?.offered_booking_id === bkCancel,
-      `sweep HTTP ${sweep.status}; slot=${(slotAfter as any)?.status} waitlist=${(waitAfter as any)?.status}`);
+    const { data: slotAfter } = await admin
+      .from("released_slots")
+      .select("*")
+      .eq("booking_id", bkCancel)
+      .single();
+    const { data: waitAfter } = await admin
+      .from("waitlist")
+      .select("*")
+      .eq("id", waitlistId)
+      .single();
+    check(
+      "f",
+      "the confirm-release sweep offers the session-released slot to the waitlist (same recovery path)",
+      sweep.status === 200 &&
+        (slotAfter as any)?.status === "offered" &&
+        (waitAfter as any)?.status === "notified" &&
+        Boolean((waitAfter as any)?.offer_expires_at) &&
+        Boolean((waitAfter as any)?.notify_token) &&
+        (waitAfter as any)?.offered_booking_id === bkCancel,
+      `sweep HTTP ${sweep.status}; slot=${(slotAfter as any)?.status} waitlist=${(waitAfter as any)?.status}`,
+    );
   } else {
-    check("f", "the confirm-release sweep offers the session-released slot to the waitlist (same recovery path)",
-      false, cronSecret ? "no released slot to sweep" : "NOTIFICATIONS_CRON_SECRET unavailable to the harness");
+    check(
+      "f",
+      "the confirm-release sweep offers the session-released slot to the waitlist (same recovery path)",
+      false,
+      cronSecret
+        ? "no released slot to sweep"
+        : "NOTIFICATIONS_CRON_SECRET unavailable to the harness",
+    );
   }
 
   // ── (g) concurrency: stale version + a true race ─────────────────────
@@ -602,19 +868,27 @@ async function main(): Promise<void> {
     _next_status: "confirmed",
     _operation_id: opId,
   });
-  check("g", "operator transition lands first (control)",
+  check(
+    "g",
+    "operator transition lands first (control)",
     opRes.status === 200 && (await bookingRow(bkStale)).operation_version === 2,
-    `HTTP ${opRes.status}; v${(await bookingRow(bkStale)).operation_version}`);
+    `HTTP ${opRes.status}; v${(await bookingRow(bkStale)).operation_version}`,
+  );
   const staleRes = await rpc(env, sessionA.accessToken, "confirm_booking_for_session_customer", {
     _booking_id: bkStale,
     _expected_version: 1,
   });
   const staleRow = await bookingRow(bkStale);
   const staleEvents = await eventsOf(bkStale);
-  check("g", "stale session action (old version) is rejected PT409 and changes nothing",
-    staleRes.errorCode === "PT409" && staleRow.operation_version === 2 &&
-      staleEvents.length === 1 && staleEvents[0].actor_kind === "operator",
-    `code=${staleRes.errorCode} msg=${staleRes.errorMessage}; v${staleRow.operation_version}; events=${staleEvents.length}`);
+  check(
+    "g",
+    "stale session action (old version) is rejected PT409 and changes nothing",
+    staleRes.errorCode === "PT409" &&
+      staleRow.operation_version === 2 &&
+      staleEvents.length === 1 &&
+      staleEvents[0].actor_kind === "operator",
+    `code=${staleRes.errorCode} msg=${staleRes.errorMessage}; v${staleRow.operation_version}; events=${staleEvents.length}`,
+  );
 
   const raceOpId = crypto.randomUUID();
   const [raceCustomer, raceOperator] = await Promise.all([
@@ -633,10 +907,16 @@ async function main(): Promise<void> {
   const raceEvents = await eventsOf(bkRace);
   const successes = [raceCustomer, raceOperator].filter((r) => r.status === 200).length;
   const conflicts = [raceCustomer, raceOperator].filter((r) => r.errorCode === "PT409").length;
-  check("g", "concurrent operator + session confirms: exactly one lands, the loser gets PT409, version advances once, one event",
-    successes === 1 && conflicts === 1 && raceRow.operation_version === 2 && raceRow.status === "confirmed" &&
+  check(
+    "g",
+    "concurrent operator + session confirms: exactly one lands, the loser gets PT409, version advances once, one event",
+    successes === 1 &&
+      conflicts === 1 &&
+      raceRow.operation_version === 2 &&
+      raceRow.status === "confirmed" &&
       raceEvents.length === 1,
-    `customer HTTP ${raceCustomer.status}/${raceCustomer.errorCode}; operator HTTP ${raceOperator.status}/${raceOperator.errorCode}; v${raceRow.operation_version}; events=${raceEvents.length} (${raceEvents[0]?.actor_kind})`);
+    `customer HTTP ${raceCustomer.status}/${raceCustomer.errorCode}; operator HTTP ${raceOperator.status}/${raceOperator.errorCode}; v${raceRow.operation_version}; events=${raceEvents.length} (${raceEvents[0]?.actor_kind})`,
+  );
 
   // ── (c) unlink + history privacy (disposable customer B) ─────────────
   const { error: clearErr } = await admin
@@ -654,21 +934,36 @@ async function main(): Promise<void> {
   // handler itself was qualified end-to-end in the muse-frontend
   // Slice C round. What is qualified HERE is the post-unlink
   // resolution + privacy contract at the data layer.
-  check("c", "unlink steps execute (links cleared, account row deleted)",
-    !clearErr && !delErr, `clear=${clearErr?.message ?? "ok"} delete=${delErr?.message ?? "ok"}`);
+  check(
+    "c",
+    "unlink steps execute (links cleared, account row deleted)",
+    !clearErr && !delErr,
+    `clear=${clearErr?.message ?? "ok"} delete=${delErr?.message ?? "ok"}`,
+  );
   const visibleBAfter = await sessionVisibleBookingIds(env, custB.session);
   const bkBRow = await bookingRow(bkB);
-  check("c", "after unlink, the account branch no longer resolves the booking (row retained, unlinked)",
+  check(
+    "c",
+    "after unlink, the account branch no longer resolves the booking (row retained, unlinked)",
     bkBRow.customer_account_id === null && bkBRow.status === "pending",
-    `booking retained with account link = ${bkBRow.customer_account_id}`);
-  check("c", "history reads never expose another customer's data (before or after unlink)",
-    !visibleBAfter.has(bkConfirm) && !visibleBAfter.has(bkReschedule) && !visibleBAfter.has(bkCancel),
-    "customer A's bookings absent from customer B's post-unlink read set");
-  check("c", "documented divergence: verified-email fallback still surfaces the customer's OWN unlinked bookings",
+    `booking retained with account link = ${bkBRow.customer_account_id}`,
+  );
+  check(
+    "c",
+    "history reads never expose another customer's data (before or after unlink)",
+    !visibleBAfter.has(bkConfirm) &&
+      !visibleBAfter.has(bkReschedule) &&
+      !visibleBAfter.has(bkCancel),
+    "customer A's bookings absent from customer B's post-unlink read set",
+  );
+  check(
+    "c",
+    "documented divergence: verified-email fallback still surfaces the customer's OWN unlinked bookings",
     visibleBAfter.has(bkB),
     visibleBAfter.has(bkB)
       ? "email branch resolves own booking after unlink — recorded as owner-decision finding F-Q1-1"
-      : "email branch no longer resolves it (behavior differs from the code read — investigate)");
+      : "email branch no longer resolves it (behavior differs from the code read — investigate)",
+  );
 
   // ── Report ───────────────────────────────────────────────────────────
   const failed = checks.filter((c) => !c.ok);
@@ -682,7 +977,9 @@ async function main(): Promise<void> {
     totals: { passed: checks.length - failed.length, failed: failed.length },
     verdict: failed.length === 0 ? "PASS" : "FAIL",
   };
-  fs.writeFileSync(path.join(outDir, "result.json"), JSON.stringify(result, null, 2), { mode: 0o600 });
+  fs.writeFileSync(path.join(outDir, "result.json"), JSON.stringify(result, null, 2), {
+    mode: 0o600,
+  });
   const md = [
     `# Phase Q1 customer account actions — run ${runId}`,
     "",
@@ -703,7 +1000,9 @@ async function main(): Promise<void> {
     fs.writeFileSync(path.join(dest, "report.md"), md);
     console.log(`[q1] evidence published to docs/evidence/qa-phase01/q1-${runId}/`);
   }
-  console.log(`[q1] run ${runId}: ${result.verdict} — ${result.totals.passed}/${checks.length} checks passed`);
+  console.log(
+    `[q1] run ${runId}: ${result.verdict} — ${result.totals.passed}/${checks.length} checks passed`,
+  );
   if (failed.length > 0) process.exit(1);
 }
 

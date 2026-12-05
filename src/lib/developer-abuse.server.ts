@@ -46,9 +46,7 @@ export async function checkDeveloperAbuse(
   apiKeyId: string,
   companyId: string,
 ): Promise<AbuseCheckResult> {
-  const windowStart = new Date(
-    Date.now() - ABUSE_CONFIG.reviewWindowSec * 1000,
-  ).toISOString();
+  const windowStart = new Date(Date.now() - ABUSE_CONFIG.reviewWindowSec * 1000).toISOString();
 
   // Count 429 hits (rate limited)
   const { count: rateLimitHits } = await supabaseAdmin
@@ -77,9 +75,7 @@ export async function checkDeveloperAbuse(
     (rateLimitHits ?? 0) >= ABUSE_CONFIG.rateLimitHitsThreshold ||
     (scopeDeniedHits ?? 0) >= ABUSE_CONFIG.scopeDeniedHitsThreshold;
 
-  const shouldSuspend =
-    suspensionCount !== null &&
-    suspensionCount >= ABUSE_CONFIG.maxSuspensions;
+  const shouldSuspend = suspensionCount !== null && suspensionCount >= ABUSE_CONFIG.maxSuspensions;
 
   // Determine current status
   let status: AbuseStatus = "clean";
@@ -111,9 +107,10 @@ export async function checkDeveloperAbuse(
     suspensionCount: suspensionCount ?? 0,
     shouldReview,
     shouldSuspend,
-    suspensionExpiresAt: (suspensionRows && suspensionRows.length > 0)
-      ? (suspensionRows[0] as { expires_at: string | null }).expires_at
-      : null,
+    suspensionExpiresAt:
+      suspensionRows && suspensionRows.length > 0
+        ? (suspensionRows[0] as { expires_at: string | null }).expires_at
+        : null,
   };
 }
 
@@ -125,15 +122,13 @@ export async function enterReviewQueue(
   companyId: string,
   reason: string,
 ): Promise<void> {
-  await supabaseAdmin
-    .from("api_key_abuse_log" as never)
-    .insert({
-      api_key_id: apiKeyId,
-      company_id: companyId,
-      action: "review",
-      reason,
-      created_at: new Date().toISOString(),
-    } as never);
+  await supabaseAdmin.from("api_key_abuse_log" as never).insert({
+    api_key_id: apiKeyId,
+    company_id: companyId,
+    action: "review",
+    reason,
+    created_at: new Date().toISOString(),
+  } as never);
 
   // Log security event
   void logSecurityEvent(supabaseAdmin, {
@@ -153,9 +148,7 @@ export async function suspendApiKey(
   companyId: string,
   reason: string,
 ): Promise<{ expiresAt: string }> {
-  const expiresAt = new Date(
-    Date.now() + ABUSE_CONFIG.suspensionDurationSec * 1000,
-  ).toISOString();
+  const expiresAt = new Date(Date.now() + ABUSE_CONFIG.suspensionDurationSec * 1000).toISOString();
 
   // Update key status
   await supabaseAdmin
@@ -165,16 +158,14 @@ export async function suspendApiKey(
     .eq("company_id" as never, companyId);
 
   // Log suspension
-  await supabaseAdmin
-    .from("api_key_abuse_log" as never)
-    .insert({
-      api_key_id: apiKeyId,
-      company_id: companyId,
-      action: "suspended",
-      reason,
-      expires_at: expiresAt,
-      created_at: new Date().toISOString(),
-    } as never);
+  await supabaseAdmin.from("api_key_abuse_log" as never).insert({
+    api_key_id: apiKeyId,
+    company_id: companyId,
+    action: "suspended",
+    reason,
+    expires_at: expiresAt,
+    created_at: new Date().toISOString(),
+  } as never);
 
   // Log security event
   void logSecurityEvent(supabaseAdmin, {
@@ -235,15 +226,13 @@ export async function banApiKey(
     .eq("id" as never, apiKeyId)
     .eq("company_id" as never, companyId);
 
-  await supabaseAdmin
-    .from("api_key_abuse_log" as never)
-    .insert({
-      api_key_id: apiKeyId,
-      company_id: companyId,
-      action: "banned",
-      reason,
-      created_at: new Date().toISOString(),
-    } as never);
+  await supabaseAdmin.from("api_key_abuse_log" as never).insert({
+    api_key_id: apiKeyId,
+    company_id: companyId,
+    action: "banned",
+    reason,
+    created_at: new Date().toISOString(),
+  } as never);
 
   void logSecurityEvent(supabaseAdmin, {
     tenantId: companyId,
@@ -257,19 +246,19 @@ export async function banApiKey(
 /**
  * List keys in review/suspended state for admin dashboard.
  */
-export async function listAbuseReviewQueue(
-  companyId: string,
-): Promise<unknown[]> {
+export async function listAbuseReviewQueue(companyId: string): Promise<unknown[]> {
   const { data } = await supabaseAdmin
     .from("api_key_abuse_log" as never)
-    .select(`
+    .select(
+      `
       id,
       api_key_id,
       action,
       reason,
       expires_at,
       created_at
-    `)
+    `,
+    )
     .eq("company_id" as never, companyId)
     .in("action" as never, ["review", "suspended"])
     .order("created_at" as never, { ascending: false });

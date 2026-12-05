@@ -19,7 +19,11 @@ import {
 
 const CompanyInputSchema = z.object({ companyId: z.string().uuid() });
 const PublicPolicyInputSchema = z.object({
-  bookingSlug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{1,64}$/),
+  bookingSlug: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9-]{1,64}$/),
   publicationId: z.string().uuid().optional(),
 });
 
@@ -31,7 +35,8 @@ function operationError(error: unknown): never {
     not_found: "This booking embed publication is no longer available.",
     conflict: "This embed changed elsewhere. Refresh before retrying.",
     invalid: "This embed action or origin is not valid in its current state.",
-    unavailable: "The embed action could not be verified. No success was assumed; retry after refreshing.",
+    unavailable:
+      "The embed action could not be verified. No success was assumed; retry after refreshing.",
   };
   throw new Error(message[code]);
 }
@@ -176,10 +181,13 @@ export const resolveGovernedBookingEmbedFramePolicy = createServerFn({ method: "
   .inputValidator((input: unknown) => PublicPolicyInputSchema.parse(input))
   .handler(async ({ data, context }) => {
     if (!data.publicationId) return { frameAncestors: "frame-ancestors 'none'", isActive: false };
-    const { data: result, error } = await context.supabase.rpc("resolve_booking_embed_frame_policy", {
-      _booking_slug: data.bookingSlug,
-      _publication_id: data.publicationId,
-    });
+    const { data: result, error } = await context.supabase.rpc(
+      "resolve_booking_embed_frame_policy",
+      {
+        _booking_slug: data.bookingSlug,
+        _publication_id: data.publicationId,
+      },
+    );
     if (error) return { frameAncestors: "frame-ancestors 'none'", isActive: false };
     const row = Array.isArray(result) ? result[0] : result;
     const frameAncestors = typeof row?.frame_ancestors === "string" ? row.frame_ancestors : null;

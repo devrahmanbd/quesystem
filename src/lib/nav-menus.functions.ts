@@ -228,11 +228,7 @@ export const saveNavMenuItems = createServerFn({ method: "POST" })
 /**
  * Public resolver for active navigation menu by company slug.
  */
-export async function getPublicNavMenu(
-  supabaseClient: any,
-  companyId: string,
-  menuSlug = "main",
-) {
+export async function getPublicNavMenu(supabaseClient: any, companyId: string, menuSlug = "main") {
   const { data: menu } = await supabaseClient
     .from("nav_menus")
     .select("id, name, slug")

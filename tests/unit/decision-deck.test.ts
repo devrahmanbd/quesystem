@@ -390,107 +390,107 @@ describe("attention model", () => {
     expect(
       waitingDurationLabel("2026-11-18T10:00:00.000Z", Date.parse("2026-11-21T09:00:00.000Z")),
     ).toBe("2 days");
-    expect(waitingDurationLabel("2026-11-20T10:00:00.000Z", Date.parse("2026-11-20T10:30:00.000Z"))).toBe(
-      "less than an hour",
-    );
+    expect(
+      waitingDurationLabel("2026-11-20T10:00:00.000Z", Date.parse("2026-11-20T10:30:00.000Z")),
+    ).toBe("less than an hour");
     expect(waitingDurationLabel(null, Date.now())).toBeNull();
   });
 
-describe("released slot counting — distinct slots, not cancelled rows", () => {
-  const slot = (overrides: {
-    scheduledAt: string;
-    durationMinutes?: number | null;
-    staffKey?: string | null;
-  }) => ({
-    scheduledAt: overrides.scheduledAt,
-    durationMinutes: overrides.durationMinutes ?? 30,
-    staffKey: overrides.staffKey ?? "staff-a",
-  });
+  describe("released slot counting — distinct slots, not cancelled rows", () => {
+    const slot = (overrides: {
+      scheduledAt: string;
+      durationMinutes?: number | null;
+      staffKey?: string | null;
+    }) => ({
+      scheduledAt: overrides.scheduledAt,
+      durationMinutes: overrides.durationMinutes ?? 30,
+      staffKey: overrides.staffKey ?? "staff-a",
+    });
 
-  it("counts one slot for four cancellations of the same slot", () => {
-    const cancelled = [
-      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
-      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
-      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
-      slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
-    ];
-    expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
-  });
+    it("counts one slot for four cancellations of the same slot", () => {
+      const cancelled = [
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+        slot({ scheduledAt: "2026-11-28T09:00:00.000Z" }),
+      ];
+      expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
+    });
 
-  it("counts two slots for the Nov 27 shape (09:00 x3, 09:30 x1)", () => {
-    const cancelled = [
-      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
-      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
-      slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
-      slot({ scheduledAt: "2026-11-27T09:30:00.000Z" }),
-    ];
-    expect(countDistinctReleasedSlots(cancelled, [])).toBe(2);
-  });
+    it("counts two slots for the Nov 27 shape (09:00 x3, 09:30 x1)", () => {
+      const cancelled = [
+        slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+        slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+        slot({ scheduledAt: "2026-11-27T09:00:00.000Z" }),
+        slot({ scheduledAt: "2026-11-27T09:30:00.000Z" }),
+      ];
+      expect(countDistinctReleasedSlots(cancelled, [])).toBe(2);
+    });
 
-  it("does not count a slot a live booking already refilled", () => {
-    const cancelled = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
-    const live = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
-    expect(countDistinctReleasedSlots(cancelled, live)).toBe(0);
-    expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
-  });
+    it("does not count a slot a live booking already refilled", () => {
+      const cancelled = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
+      const live = [slot({ scheduledAt: "2026-11-28T09:00:00.000Z" })];
+      expect(countDistinctReleasedSlots(cancelled, live)).toBe(0);
+      expect(countDistinctReleasedSlots(cancelled, [])).toBe(1);
+    });
 
-  it("groups cancelled rows by staff, start, and duration", () => {
-    const rows = [
-      {
-        id: "r1",
-        customerName: "Olivia Martin",
+    it("groups cancelled rows by staff, start, and duration", () => {
+      const rows = [
+        {
+          id: "r1",
+          customerName: "Olivia Martin",
+          scheduledAt: "2026-11-28T09:00:00.000Z",
+          status: "cancelled" as const,
+          serviceName: "Consultation",
+          durationMinutes: 30,
+          staffDisplayName: "Rachel Kim",
+        },
+        {
+          id: "r2",
+          customerName: "Sophia Turner",
+          scheduledAt: "2026-11-28T09:00:00.000Z",
+          status: "cancelled" as const,
+          serviceName: "Consultation",
+          durationMinutes: 30,
+          staffDisplayName: "Rachel Kim",
+        },
+        {
+          id: "r3",
+          customerName: "Ethan Wright",
+          scheduledAt: "2026-11-28T09:30:00.000Z",
+          status: "cancelled" as const,
+          serviceName: "Consultation",
+          durationMinutes: 30,
+          staffDisplayName: "Rachel Kim",
+        },
+      ];
+      const groups = groupReleasedRows(rows);
+      expect(groups).toHaveLength(2);
+      expect(groups[0]?.rows).toHaveLength(2);
+      expect(groups[1]?.rows).toHaveLength(1);
+    });
+
+    it("states a grouped release as one slot with its cancellation count", () => {
+      const rows = [1, 2, 3, 4].map((n) => ({
+        id: `r${n}`,
+        customerName: `Customer ${n}`,
         scheduledAt: "2026-11-28T09:00:00.000Z",
         status: "cancelled" as const,
         serviceName: "Consultation",
         durationMinutes: 30,
         staffDisplayName: "Rachel Kim",
-      },
-      {
-        id: "r2",
-        customerName: "Sophia Turner",
-        scheduledAt: "2026-11-28T09:00:00.000Z",
-        status: "cancelled" as const,
-        serviceName: "Consultation",
-        durationMinutes: 30,
-        staffDisplayName: "Rachel Kim",
-      },
-      {
-        id: "r3",
-        customerName: "Ethan Wright",
-        scheduledAt: "2026-11-28T09:30:00.000Z",
-        status: "cancelled" as const,
-        serviceName: "Consultation",
-        durationMinutes: 30,
-        staffDisplayName: "Rachel Kim",
-      },
-    ];
-    const groups = groupReleasedRows(rows);
-    expect(groups).toHaveLength(2);
-    expect(groups[0]?.rows).toHaveLength(2);
-    expect(groups[1]?.rows).toHaveLength(1);
+      }));
+      const items = buildAttentionItems(
+        { ...emptyInput, releasedCount: 1, releasedRows: rows },
+        Date.now(),
+      );
+      expect(items).toHaveLength(1);
+      expect(items[0]?.kind).toBe("released-slots");
+      expect(items[0]?.title).toBe("1 slot released");
+      expect(items[0]?.detail).toContain("4 cancellations");
+      expect(items[0]?.detail).toContain("open again");
+    });
   });
-
-  it("states a grouped release as one slot with its cancellation count", () => {
-    const rows = [1, 2, 3, 4].map((n) => ({
-      id: `r${n}`,
-      customerName: `Customer ${n}`,
-      scheduledAt: "2026-11-28T09:00:00.000Z",
-      status: "cancelled" as const,
-      serviceName: "Consultation",
-      durationMinutes: 30,
-      staffDisplayName: "Rachel Kim",
-    }));
-    const items = buildAttentionItems(
-      { ...emptyInput, releasedCount: 1, releasedRows: rows },
-      Date.now(),
-    );
-    expect(items).toHaveLength(1);
-    expect(items[0]?.kind).toBe("released-slots");
-    expect(items[0]?.title).toBe("1 slot released");
-    expect(items[0]?.detail).toContain("4 cancellations");
-    expect(items[0]?.detail).toContain("open again");
-  });
-});
 
   it("a released slot never invents a waitlist offer — the offer is automatic", () => {
     // The released item names what happened (who cancelled, slot open
@@ -753,9 +753,7 @@ describe("appointment detail drawer (6.1.0)", () => {
   });
 
   it("a confirmed row offers complete and no-show plus cancel when permitted", () => {
-    expect(
-      drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, true),
-    ).toEqual([
+    expect(drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, true)).toEqual([
       { kind: "transition", to: "completed", label: "Mark completed" },
       { kind: "transition", to: "no_show", label: "Mark no show" },
       { kind: "cancel", label: "Cancel booking" },
@@ -763,9 +761,7 @@ describe("appointment detail drawer (6.1.0)", () => {
   });
 
   it("a confirmed row offers complete and no-show only when the operator may not cancel", () => {
-    expect(
-      drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, false),
-    ).toEqual([
+    expect(drawerActionsFor({ ...baseDrawerRow, status: "confirmed" }, false)).toEqual([
       { kind: "transition", to: "completed", label: "Mark completed" },
       { kind: "transition", to: "no_show", label: "Mark no show" },
     ]);
@@ -778,14 +774,9 @@ describe("appointment detail drawer (6.1.0)", () => {
   });
 
   it("a row without an operation version offers nothing \u2014 fail closed, never a guessed version", () => {
+    expect(drawerActionsFor({ ...baseDrawerRow, operationVersion: null }, true)).toEqual([]);
     expect(
-      drawerActionsFor({ ...baseDrawerRow, operationVersion: null }, true),
-    ).toEqual([]);
-    expect(
-      drawerActionsFor(
-        { ...baseDrawerRow, status: "confirmed", operationVersion: null },
-        true,
-      ),
+      drawerActionsFor({ ...baseDrawerRow, status: "confirmed", operationVersion: null }, true),
     ).toEqual([]);
   });
 
@@ -805,9 +796,7 @@ describe("appointment detail drawer (6.1.0)", () => {
     expect(
       (server.match(/status, staff_id, operation_version, service:services/g) ?? []).length,
     ).toBe(2);
-    expect(
-      (server.match(/staff_id, operation_version, service:services/g) ?? []).length,
-    ).toBe(3);
+    expect((server.match(/staff_id, operation_version, service:services/g) ?? []).length).toBe(3);
     // Each of the three shaping sites maps it onto the row.
     expect((server.match(/operationVersion:/g) ?? []).length).toBe(3);
   });
@@ -833,9 +822,7 @@ describe("appointment detail drawer (6.1.0)", () => {
 
   it("Review booking is a real button opening the same drawer, not decorative text", () => {
     const component = read("src/components/decision-deck.tsx");
-    expect(component).not.toContain(
-      '<span className="workspace-run-sheet-row__action">',
-    );
+    expect(component).not.toContain('<span className="workspace-run-sheet-row__action">');
     expect(component).toContain('className="workspace-run-sheet-row__action"');
     expect(component).toContain("{!isDone && safeAction !== null && (");
     // The button stops propagation so the row handler does not fire twice.
@@ -847,9 +834,7 @@ describe("appointment detail drawer (6.1.0)", () => {
     expect(component).toContain("transitionBookingForOperator");
     expect(component).toContain("cancelBookingForAuthorizedOperator");
     expect(component).toContain("drawerActionsFor(row, canCancel)");
-    expect(component).toContain(
-      "invalidateQueries({ queryKey: [DECISION_QUERY_KEY] })",
-    );
+    expect(component).toContain("invalidateQueries({ queryKey: [DECISION_QUERY_KEY] })");
   });
 
   it("cancelling from the drawer requires a reason, as on the bookings page", () => {
@@ -857,16 +842,12 @@ describe("appointment detail drawer (6.1.0)", () => {
     expect(component).toContain("Cancel this appointment?");
     expect(component).toContain('id="drawer-cancellation-reason"');
     expect(component).toContain("!cancelReason.trim()");
-    expect(component).toContain(
-      "It does not notify the customer, change a calendar, or trigger a",
-    );
+    expect(component).toContain("It does not notify the customer, change a calendar, or trigger a");
   });
 
   it("the day-summary separator trails the preceding segment, never leading a wrapped line", () => {
     const css = read("src/styles/dashboard-fixes.css");
-    expect(css).toContain(
-      ".today-summary-line__segment:not(:last-child)::after",
-    );
+    expect(css).toContain(".today-summary-line__segment:not(:last-child)::after");
     expect(css).not.toContain("+ .today-summary-line__segment::before");
     // The old comment claimed the ::before separator could never dangle;
     // the fix-up corrects that claim where it was written.
@@ -874,7 +855,6 @@ describe("appointment detail drawer (6.1.0)", () => {
     expect(component).not.toContain("so it can never dangle at a line break");
   });
 });
-
 
 /* ---------------------------------------------------------------------------
  * 6b. Follow-up-2 — name-carrying rows, done as a state, no freshness pill.
@@ -1179,12 +1159,13 @@ describe("cross-file wiring", () => {
   });
 });
 
-
 describe("source-of-truth release evidence", () => {
   it("ships the Phase 5.1 source-of-truth document with the current contract version", () => {
     const document = read("docs/decision-deck-source-of-truth.md");
     expect(document).toContain("Recovery Plan Phase 5.1");
-    expect(document).toContain(`DECISION_DECK_CONTRACT_VERSION = \"${DECISION_DECK_CONTRACT_VERSION}\"`);
+    expect(document).toContain(
+      `DECISION_DECK_CONTRACT_VERSION = \"${DECISION_DECK_CONTRACT_VERSION}\"`,
+    );
     expect(document).toContain("run sheet + attention queue");
     expect(document).toContain("name-carrying run sheet");
   });
@@ -1287,9 +1268,7 @@ describe("day navigation (step 2)", () => {
     });
     // A named zone shifts the wall time; the returned zone names itself.
     expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").time).toBe("20:00");
-    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").timezone).toBe(
-      "Asia/Dhaka",
-    );
+    expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Asia/Dhaka").timezone).toBe("Asia/Dhaka");
     // Unknown zone falls back to UTC, never to the viewer's zone.
     expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", "Not/AZone").timezone).toBe("UTC");
     expect(formatCompanyWhen("2026-11-28T14:00:00.000Z", null).timezone).toBe("UTC");
@@ -1505,7 +1484,6 @@ describe("step 2 today composition", () => {
     const headRule = css.slice(headStart, css.indexOf("}", headStart));
     expect(headRule).toContain("white-space: nowrap");
   });
-
 });
 
 /* ---------------------------------------------------------------------------
@@ -1528,9 +1506,7 @@ describe("follow-up-5 iteration 2", () => {
     expect(refRule).toContain("color: var(--que-ink-muted)");
     // The v1 faintness was the base layer's past-row opacity (0.62), not
     // the meta colour: the fixes layer lifts it to 0.8.
-    const pastStart = css.lastIndexOf(
-      ".que-workspace .workspace-run-sheet-row--past {",
-    );
+    const pastStart = css.lastIndexOf(".que-workspace .workspace-run-sheet-row--past {");
     expect(pastStart).toBeGreaterThan(-1);
     const pastRule = css.slice(pastStart, css.indexOf("}", pastStart));
     expect(pastRule).toContain("opacity: 0.8");
@@ -1538,7 +1514,10 @@ describe("follow-up-5 iteration 2", () => {
 
   it("the schedule header wraps to its own left-aligned line at narrow widths", () => {
     const css = read("src/styles/dashboard-fixes.css");
-    const media = css.indexOf("@media (max-width: 640px)", css.indexOf("workspace-panel__header-actions"));
+    const media = css.indexOf(
+      "@media (max-width: 640px)",
+      css.indexOf("workspace-panel__header-actions"),
+    );
     expect(media).toBeGreaterThan(-1);
     const block = css.slice(media, media + 600);
     expect(block).toContain(".workspace-panel--schedule .workspace-panel__header {");
@@ -1569,9 +1548,7 @@ describe("follow-up-6 schedule rows", () => {
     // Derivation: the run sheet carries only pending + confirmed rows, so
     // "On track" beside every CONFIRMED pill restated the status.
     expect(nextSafeActionFor(confirmedRow)).toBeNull();
-    expect(nextSafeActionFor({ ...confirmedRow, status: "pending" })).toBe(
-      "Review booking",
-    );
+    expect(nextSafeActionFor({ ...confirmedRow, status: "pending" })).toBe("Review booking");
   });
 
   it("no 'On track' label remains in the run-sheet code path", () => {
@@ -1716,27 +1693,17 @@ describe("step 2 contract tokens and mono", () => {
 
 describe("isDeckDayEmpty — the server's empty-day rule", () => {
   it("is empty only when nothing is on the day", () => {
-    expect(
-      isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 0, rowCount: 0 }),
-    ).toBe(true);
+    expect(isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 0, rowCount: 0 })).toBe(true);
   });
 
   it("a day with awaiting work is never empty — the deriveTopDecision guard cannot fire from server inputs", () => {
-    expect(
-      isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 1, rowCount: 0 }),
-    ).toBe(false);
-    expect(
-      isDeckDayEmpty({ appointmentsCount: 1, awaitingCount: 0, rowCount: 1 }),
-    ).toBe(false);
-    expect(
-      isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 0, rowCount: 1 }),
-    ).toBe(false);
+    expect(isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 1, rowCount: 0 })).toBe(false);
+    expect(isDeckDayEmpty({ appointmentsCount: 1, awaitingCount: 0, rowCount: 1 })).toBe(false);
+    expect(isDeckDayEmpty({ appointmentsCount: 0, awaitingCount: 0, rowCount: 1 })).toBe(false);
   });
 
   it("deriveTopDecision still suppresses awaiting for an inconsistent empty input (defence in depth)", () => {
-    expect(deriveTopDecision({ awaitingCount: 3, hasConflict: false, isEmpty: true })).toBe(
-      "calm",
-    );
+    expect(deriveTopDecision({ awaitingCount: 3, hasConflict: false, isEmpty: true })).toBe("calm");
   });
 });
 

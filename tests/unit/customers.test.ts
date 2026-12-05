@@ -47,8 +47,17 @@ describe("aggregateWorkspaceCustomers", () => {
   it("groups by lower-cased email across bookings", () => {
     const customers = aggregateWorkspaceCustomers(
       [
-        row({ customer_name: "Mara Haddad", customer_email: "Mara@Example.com", scheduled_at: "2026-11-20T14:00:00.000Z" }),
-        row({ customer_name: "Mara Haddad", customer_email: "mara@example.com", scheduled_at: "2026-11-28T14:00:00.000Z", status: "pending" }),
+        row({
+          customer_name: "Mara Haddad",
+          customer_email: "Mara@Example.com",
+          scheduled_at: "2026-11-20T14:00:00.000Z",
+        }),
+        row({
+          customer_name: "Mara Haddad",
+          customer_email: "mara@example.com",
+          scheduled_at: "2026-11-28T14:00:00.000Z",
+          status: "pending",
+        }),
       ],
       NOW,
     );
@@ -67,7 +76,11 @@ describe("aggregateWorkspaceCustomers", () => {
     const customers = aggregateWorkspaceCustomers(
       [
         row({ customer_name: "Felix Andrade", scheduled_at: "2026-11-21T15:00:00.000Z" }),
-        row({ customer_name: "Felix Andrade", scheduled_at: "2026-11-22T15:00:00.000Z", status: "cancelled" }),
+        row({
+          customer_name: "Felix Andrade",
+          scheduled_at: "2026-11-22T15:00:00.000Z",
+          status: "cancelled",
+        }),
       ],
       NOW,
     );
@@ -80,7 +93,11 @@ describe("aggregateWorkspaceCustomers", () => {
   it("keeps email and name-only rows for the same name apart", () => {
     const customers = aggregateWorkspaceCustomers(
       [
-        row({ customer_name: "Sam Lee", customer_email: "sam@example.com", scheduled_at: "2026-11-21T10:00:00.000Z" }),
+        row({
+          customer_name: "Sam Lee",
+          customer_email: "sam@example.com",
+          scheduled_at: "2026-11-21T10:00:00.000Z",
+        }),
         row({ customer_name: "Sam Lee", scheduled_at: "2026-11-21T11:00:00.000Z" }),
       ],
       NOW,
@@ -108,7 +125,11 @@ describe("aggregateWorkspaceCustomers", () => {
   it("skips rows with no identity and rows with unparseable dates", () => {
     const customers = aggregateWorkspaceCustomers(
       [
-        row({ customer_name: null, customer_email: null, scheduled_at: "2026-11-21T10:00:00.000Z" }),
+        row({
+          customer_name: null,
+          customer_email: null,
+          scheduled_at: "2026-11-21T10:00:00.000Z",
+        }),
         row({ customer_name: "Ghost", scheduled_at: "not-a-date" }),
         row({ customer_name: "Real Person", scheduled_at: "2026-11-21T10:00:00.000Z" }),
       ],
@@ -133,8 +154,16 @@ describe("aggregateWorkspaceCustomers", () => {
     const [customer] = aggregateWorkspaceCustomers(
       [
         row({ customer_name: "Pat", scheduled_at: "2026-11-20T10:00:00.000Z", status: "pending" }),
-        row({ customer_name: "Pat", scheduled_at: "2026-11-25T10:00:00.000Z", status: "cancelled" }),
-        row({ customer_name: "Pat", scheduled_at: "2026-11-26T10:00:00.000Z", status: "confirmed" }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-25T10:00:00.000Z",
+          status: "cancelled",
+        }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-26T10:00:00.000Z",
+          status: "confirmed",
+        }),
       ],
       NOW,
     );
@@ -147,7 +176,12 @@ describe("aggregateWorkspaceCustomers", () => {
     // a "last visit" — the old label read "Last visit Nov 28, 2026".
     const [mara] = aggregateWorkspaceCustomers(
       [
-        row({ customer_name: "Mara Haddad", customer_email: "mara@example.com", scheduled_at: "2026-11-28T14:00:00.000Z", status: "pending" }),
+        row({
+          customer_name: "Mara Haddad",
+          customer_email: "mara@example.com",
+          scheduled_at: "2026-11-28T14:00:00.000Z",
+          status: "pending",
+        }),
       ],
       NOW,
     );
@@ -161,9 +195,21 @@ describe("aggregateWorkspaceCustomers", () => {
     // the two held past appointments are visits.
     const [pat] = aggregateWorkspaceCustomers(
       [
-        row({ customer_name: "Pat", scheduled_at: "2026-11-20T10:00:00.000Z", status: "completed" }),
-        row({ customer_name: "Pat", scheduled_at: "2026-11-21T10:00:00.000Z", status: "confirmed" }),
-        row({ customer_name: "Pat", scheduled_at: "2026-11-21T11:00:00.000Z", status: "cancelled" }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-20T10:00:00.000Z",
+          status: "completed",
+        }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-21T10:00:00.000Z",
+          status: "confirmed",
+        }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-21T11:00:00.000Z",
+          status: "cancelled",
+        }),
         row({ customer_name: "Pat", scheduled_at: "2026-11-22T11:00:00.000Z", status: "pending" }),
         row({ customer_name: "Pat", scheduled_at: "2026-11-22T13:00:00.000Z", status: "no_show" }),
       ],
@@ -174,9 +220,9 @@ describe("aggregateWorkspaceCustomers", () => {
   });
 
   it("derives the grouping key by email first, name otherwise", () => {
-    expect(
-      customerKeyForRow({ customer_email: "  Ada@Example.com ", customer_name: "Ada" }),
-    ).toBe("email:ada@example.com");
+    expect(customerKeyForRow({ customer_email: "  Ada@Example.com ", customer_name: "Ada" })).toBe(
+      "email:ada@example.com",
+    );
     expect(customerKeyForRow({ customer_email: null, customer_name: "  Bo  " })).toBe("name:bo");
   });
 });

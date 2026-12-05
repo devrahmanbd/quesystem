@@ -174,8 +174,7 @@ export function CategoriesBox({
               onClick={() => setIsAddingNew(true)}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
             >
-              <Plus className="h-3 w-3" />
-              + Add New Category
+              <Plus className="h-3 w-3" />+ Add New Category
             </button>
           ) : (
             <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-2.5 text-xs animate-in fade-in duration-150">

@@ -1,5 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createPublicClient, resolvePublishableConfig } from "@/integrations/supabase/shared-client";
+import {
+  createPublicClient,
+  resolvePublishableConfig,
+} from "@/integrations/supabase/shared-client";
 
 export type MarketingPlan = {
   id: string;

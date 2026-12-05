@@ -14,7 +14,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/seo")({
       { title: "SEO Settings Center — Que workspace" },
       {
         name: "description",
-        content: "Manage search engine optimization, meta templates, sitemaps, redirects, and robots configuration.",
+        content:
+          "Manage search engine optimization, meta templates, sitemaps, redirects, and robots configuration.",
       },
     ],
   }),
@@ -78,7 +79,8 @@ function SeoDashboardPage() {
             Search Engine Optimization
           </h1>
           <p className="text-sm text-muted-foreground">
-            Configure site-wide metadata templates, XML sitemaps, URL redirects, and search engine directives.
+            Configure site-wide metadata templates, XML sitemaps, URL redirects, and search engine
+            directives.
           </p>
         </div>
 

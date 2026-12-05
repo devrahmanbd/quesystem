@@ -58,8 +58,8 @@ function FeaturesPage() {
               <div className="mkt-ruled__row">
                 <h3 className="mkt-ruled__title">Real-time sync</h3>
                 <p className="mkt-ruled__body">
-                  Calendar sync with Google Calendar and Outlook. Busy time blocks availability,
-                  so the same slot cannot be booked twice.
+                  Calendar sync with Google Calendar and Outlook. Busy time blocks availability, so
+                  the same slot cannot be booked twice.
                 </p>
               </div>
               <div className="mkt-ruled__row">
@@ -132,8 +132,8 @@ function FeaturesPage() {
               <div className="mkt-ruled__row">
                 <h3 className="mkt-ruled__title">Built-in CMS</h3>
                 <p className="mkt-ruled__body">
-                  Publish blog posts, service menus, and staff profiles that automatically
-                  generate the right SEO tags for Google.
+                  Publish blog posts, service menus, and staff profiles that automatically generate
+                  the right SEO tags for Google.
                 </p>
               </div>
             </div>

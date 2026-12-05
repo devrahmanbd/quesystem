@@ -68,11 +68,13 @@ export function PostPublishBox({
   const isScheduled = status === "scheduled" && scheduledFor;
 
   const currentAuthor = useMemo(() => {
-    return authors.find((a) => a.id === authorId) || {
-      id: authorId || "",
-      name: "Current User",
-      role: "author",
-    };
+    return (
+      authors.find((a) => a.id === authorId) || {
+        id: authorId || "",
+        name: "Current User",
+        role: "author",
+      }
+    );
   }, [authorId, authors]);
 
   const handleScheduleSubmit = async (e: React.FormEvent) => {
@@ -128,7 +130,9 @@ export function PostPublishBox({
           title="Open revision history"
         >
           <History className="h-3 w-3 text-primary" />
-          <span>{revisionsCount} {revisionsCount === 1 ? "Revision" : "Revisions"}</span>
+          <span>
+            {revisionsCount} {revisionsCount === 1 ? "Revision" : "Revisions"}
+          </span>
         </button>
       </div>
 
@@ -182,7 +186,10 @@ export function PostPublishBox({
 
       {/* Sticky Post Toggle (Step 150) */}
       <div className="flex items-center justify-between py-1 border-t border-border/50">
-        <label htmlFor="sticky-post-checkbox" className="flex items-center gap-1.5 text-muted-foreground cursor-pointer select-none">
+        <label
+          htmlFor="sticky-post-checkbox"
+          className="flex items-center gap-1.5 text-muted-foreground cursor-pointer select-none"
+        >
           <Pin className={`h-3.5 w-3.5 ${isSticky ? "text-primary" : "text-muted-foreground"}`} />
           <span>Stick to top of blog</span>
         </label>
@@ -224,7 +231,10 @@ export function PostPublishBox({
         </div>
 
         {showScheduleForm && !isScheduled && (
-          <form onSubmit={handleScheduleSubmit} className="space-y-2 rounded-lg bg-muted/30 p-2.5 border border-border mt-1">
+          <form
+            onSubmit={handleScheduleSubmit}
+            className="space-y-2 rounded-lg bg-muted/30 p-2.5 border border-border mt-1"
+          >
             <div className="text-[10px] text-muted-foreground">
               Timezone: <span className="font-mono text-foreground">{companyTimezone}</span>
             </div>

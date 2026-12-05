@@ -24,11 +24,15 @@ describe("Phase 5 AI Database Schema & Migration Invariants", () => {
 
   it("guarantees ML immortality invariants with decoupled personas and ON DELETE SET NULL", () => {
     // Visitor personas decoupled from auth.users (no user FK)
-    expect(sql).toMatch(/visitor_personas\s*\([\s\S]*?company_id UUID NOT NULL REFERENCES public\.companies/);
+    expect(sql).toMatch(
+      /visitor_personas\s*\([\s\S]*?company_id UUID NOT NULL REFERENCES public\.companies/,
+    );
     expect(sql).not.toMatch(/visitor_personas\s*\([\s\S]*?user_id UUID REFERENCES auth\.users/);
 
     // Customer foreign key on conversation_sessions uses ON DELETE SET NULL
-    expect(sql).toContain("customer_id UUID REFERENCES public.customer_accounts(id) ON DELETE SET NULL");
+    expect(sql).toContain(
+      "customer_id UUID REFERENCES public.customer_accounts(id) ON DELETE SET NULL",
+    );
 
     // Takeover user FK on conversation_sessions uses ON DELETE SET NULL
     expect(sql).toContain("takeover_by UUID REFERENCES auth.users(id) ON DELETE SET NULL");
@@ -39,7 +43,9 @@ describe("Phase 5 AI Database Schema & Migration Invariants", () => {
 
   it("enforces human takeover and triage columns on conversation_sessions", () => {
     expect(sql).toContain("agent_paused BOOLEAN NOT NULL DEFAULT false");
-    expect(sql).toContain("CHECK (status IN ('active', 'human_takeover', 'escalated', 'waiting_customer', 'resolved', 'closed'))");
+    expect(sql).toContain(
+      "CHECK (status IN ('active', 'human_takeover', 'escalated', 'waiting_customer', 'resolved', 'closed'))",
+    );
     expect(sql).toContain("CHECK (priority IN ('low', 'medium', 'high', 'urgent'))");
     expect(sql).toContain("internal_notes TEXT");
     expect(sql).toContain("unread_staff_messages INT NOT NULL DEFAULT 0");
@@ -51,7 +57,9 @@ describe("Phase 5 AI Database Schema & Migration Invariants", () => {
 
   it("includes automated triggers for timestamp maintenance and turn counting", () => {
     expect(sql).toContain("CREATE OR REPLACE FUNCTION public.set_updated_at_ai()");
-    expect(sql).toContain("CREATE OR REPLACE FUNCTION public.track_conversation_message_activity()");
+    expect(sql).toContain(
+      "CREATE OR REPLACE FUNCTION public.track_conversation_message_activity()",
+    );
     expect(sql).toContain("trg_conv_messages_activity");
   });
 

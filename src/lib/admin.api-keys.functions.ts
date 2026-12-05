@@ -10,18 +10,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
-import {
-  createApiKey,
-  revokeApiKey,
-  listApiKeys,
-  getApiKeyUsage,
-} from "./api-keys.server";
+import { createApiKey, revokeApiKey, listApiKeys, getApiKeyUsage } from "./api-keys.server";
 import { requireCompanyAccess } from "./company-access";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export const createKey = createServerFn()
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((data: { companyId: string; name: string; scopes: string[]; environment: "live" | "test" }) => data)
+  .inputValidator(
+    (data: { companyId: string; name: string; scopes: string[]; environment: "live" | "test" }) =>
+      data,
+  )
   .handler(async ({ data, context }) => {
     const { userId } = context;
     await requireCompanyAccess(supabaseAdmin, userId, data.companyId);

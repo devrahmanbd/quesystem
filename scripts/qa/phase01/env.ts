@@ -93,7 +93,16 @@ export function resolveQaEnv(): QaEnv {
     throw new QaIdentityError(`QUE_QA_PORT is not a valid port: ${process.env.QUE_QA_PORT}`);
   }
   const baseUrl = (process.env.QUE_QA_BASE_URL || `http://127.0.0.1:${qaPort}`).replace(/\/$/, "");
-  return { envFile, supabaseUrl, serviceRoleKey, publishableKey, projectId, qaPort, baseUrl, fileEnv };
+  return {
+    envFile,
+    supabaseUrl,
+    serviceRoleKey,
+    publishableKey,
+    projectId,
+    qaPort,
+    baseUrl,
+    fileEnv,
+  };
 }
 
 /** Static identity checks (no network). Throws QaIdentityError on any doubt. */
@@ -121,7 +130,9 @@ export function assertStagingIdentity(env: QaEnv): void {
     throw new QaIdentityError("SUPABASE_SERVICE_ROLE_KEY is not a decodable JWT. Refusing.");
   }
   if (payload.role !== "service_role") {
-    throw new QaIdentityError("SUPABASE_SERVICE_ROLE_KEY does not carry the service_role role. Refusing.");
+    throw new QaIdentityError(
+      "SUPABASE_SERVICE_ROLE_KEY does not carry the service_role role. Refusing.",
+    );
   }
   // The staging stack is self-hosted: its keys carry iss=supabase and no
   // ref claim. When a ref claim IS present it must match the configured

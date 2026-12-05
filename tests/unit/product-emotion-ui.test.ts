@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("../../src/styles.css", import.meta.url), "utf8");
-const component = readFileSync(new URL("../../src/components/product-moment.tsx", import.meta.url), "utf8");
+const component = readFileSync(
+  new URL("../../src/components/product-moment.tsx", import.meta.url),
+  "utf8",
+);
 
 describe("product emotion UI integration", () => {
   it("declares the governed product-moment scopes and stable attributes", () => {
@@ -22,7 +25,9 @@ describe("product emotion UI integration", () => {
 
   it("provides reduced-motion and reduced-transparency fallbacks", () => {
     expect(css).toContain("@media (prefers-reduced-motion: no-preference)");
-    expect(css).toContain("@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)");
+    expect(css).toContain(
+      "@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)",
+    );
     expect(css).toContain("animation: none;");
     expect(css).toContain("box-shadow: none;");
   });

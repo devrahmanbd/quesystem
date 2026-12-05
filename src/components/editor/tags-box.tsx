@@ -57,9 +57,7 @@ export function TagsBox({
 
   // Popular unselected tags (up to 5 most common)
   const popularUnselected = useMemo(() => {
-    return localAllTags
-      .filter((t) => !selectedTagIds.includes(t.id))
-      .slice(0, 5);
+    return localAllTags.filter((t) => !selectedTagIds.includes(t.id)).slice(0, 5);
   }, [localAllTags, selectedTagIds]);
 
   const addTagById = (id: string) => {
@@ -127,7 +125,9 @@ export function TagsBox({
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
       if (matchingSuggestions.length > 0) {
-        setHighlightIndex((prev) => (prev - 1 + matchingSuggestions.length) % matchingSuggestions.length);
+        setHighlightIndex(
+          (prev) => (prev - 1 + matchingSuggestions.length) % matchingSuggestions.length,
+        );
       }
     } else if (e.key === "Escape") {
       setIsFocused(false);
@@ -143,9 +143,7 @@ export function TagsBox({
             Tags
           </h3>
         </div>
-        <span className="text-[10px] text-muted-foreground">
-          {selectedTagIds.length} tags
-        </span>
+        <span className="text-[10px] text-muted-foreground">{selectedTagIds.length} tags</span>
       </div>
 
       {/* Selected Tags Chips */}

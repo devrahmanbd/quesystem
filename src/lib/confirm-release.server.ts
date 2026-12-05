@@ -260,9 +260,7 @@ export interface ConfirmReleaseStore {
   }): Promise<WaitlistEntryRow[]>;
   listWaitingEntries(companyId: string, serviceId: string): Promise<WaitlistEntryRow[]>;
   loadCompany(companyId: string): Promise<SweepCompanyRow | null>;
-  loadSecrets(
-    companyId: string,
-  ): Promise<{
+  loadSecrets(companyId: string): Promise<{
     twilio_account_sid: string | null;
     ultramsg_instance_id: string | null;
     resend_api_key: string | null;
@@ -423,8 +421,7 @@ export function serviceStore(): ConfirmReleaseStore {
         }))
         .filter((row) => {
           const endMs =
-            new Date(row.scheduled_at).getTime() +
-            (row.service_duration_minutes ?? 30) * 60_000;
+            new Date(row.scheduled_at).getTime() + (row.service_duration_minutes ?? 30) * 60_000;
           return nowMs >= endMs + NO_SHOW_GRACE_MINUTES * 60_000;
         });
     },
@@ -461,7 +458,10 @@ export function serviceStore(): ConfirmReleaseStore {
       return (data ?? []) as unknown as WaitlistEntryRow[];
     },
     async updateWaitlistEntry(id, patch) {
-      const { error } = await s.from("waitlist").update(patch as never).eq("id", id);
+      const { error } = await s
+        .from("waitlist")
+        .update(patch as never)
+        .eq("id", id);
       if (error) throw error;
     },
     async setMissingWaitlistToken(id, token) {
@@ -509,9 +509,14 @@ export function serviceStore(): ConfirmReleaseStore {
         .in("id", ids);
       if (bookingsError) throw bookingsError;
       const byId = new Map(
-        ((bookings ?? []) as Array<{ id: string; service_id: string; staff_id: string | null; scheduled_at: string }>).map(
-          (b) => [b.id, b],
-        ),
+        (
+          (bookings ?? []) as Array<{
+            id: string;
+            service_id: string;
+            staff_id: string | null;
+            scheduled_at: string;
+          }>
+        ).map((b) => [b.id, b]),
       );
       return withBooking.filter((r) => {
         const b = byId.get(r.offered_booking_id as string);
@@ -561,9 +566,7 @@ export function serviceStore(): ConfirmReleaseStore {
     async loadBooking(bookingId) {
       const { data, error } = await s
         .from("bookings")
-        .select(
-          `${BOOKING_SELECT}, service:services(name), staff:staff_members(display_name)`,
-        )
+        .select(`${BOOKING_SELECT}, service:services(name), staff:staff_members(display_name)`)
         .eq("id", bookingId)
         .maybeSingle();
       if (error) throw error;
@@ -955,7 +958,11 @@ export async function runConfirmReleaseSweep(
   const companyCache = new Map<string, SweepCompanyRow | null>();
   const secretsCache = new Map<
     string,
-    { twilio_account_sid: string | null; ultramsg_instance_id: string | null; resend_api_key: string | null } | null
+    {
+      twilio_account_sid: string | null;
+      ultramsg_instance_id: string | null;
+      resend_api_key: string | null;
+    } | null
   >();
   const loadCompanyCached = async (id: string): Promise<SweepCompanyRow | null> => {
     if (!companyCache.has(id)) companyCache.set(id, await store.loadCompany(id));
@@ -982,9 +989,7 @@ export async function runConfirmReleaseSweep(
     slotsAvailable = false;
     outcome.releasedSlotsFallback = true;
     if (!isMissingRelationError(e)) {
-      outcome.errors.push(
-        `released_slots probe: ${e instanceof Error ? e.message : String(e)}`,
-      );
+      outcome.errors.push(`released_slots probe: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
@@ -1017,15 +1022,11 @@ export async function runConfirmReleaseSweep(
         }
       } catch (e) {
         doNotRelease.add(b.id);
-        outcome.errors.push(
-          `accept repair ${b.id}: ${e instanceof Error ? e.message : String(e)}`,
-        );
+        outcome.errors.push(`accept repair ${b.id}: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
   } catch (e) {
-    outcome.errors.push(
-      `accept reconciliation: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    outcome.errors.push(`accept reconciliation: ${e instanceof Error ? e.message : String(e)}`);
   }
 
   // 1. Release overdue bookings + queue the release notice.
@@ -1119,7 +1120,12 @@ export async function runConfirmReleaseSweep(
               companyId: booking.company_id,
               bookingId: booking.id,
               role: "customer",
-              channel: pickChannel(company, secrets, booking.customer_phone, booking.customer_email),
+              channel: pickChannel(
+                company,
+                secrets,
+                booking.customer_phone,
+                booking.customer_email,
+              ),
               wave: "release_notice",
               recipientPhone: booking.customer_phone,
               recipientEmail: booking.customer_email,
@@ -1179,7 +1185,9 @@ export async function runConfirmReleaseSweep(
         }
       }
     } catch (e) {
-      outcome.errors.push(`expire offer ${entry.id}: ${e instanceof Error ? e.message : String(e)}`);
+      outcome.errors.push(
+        `expire offer ${entry.id}: ${e instanceof Error ? e.message : String(e)}`,
+      );
     }
   }
 
@@ -1218,9 +1226,7 @@ export async function runConfirmReleaseSweep(
       }
     }
   } catch (e) {
-    outcome.errors.push(
-      `stranded-offer scan: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    outcome.errors.push(`stranded-offer scan: ${e instanceof Error ? e.message : String(e)}`);
   }
 
   // 5. Record freed slots from recent cancellations (F1 fallback behind
@@ -1231,9 +1237,7 @@ export async function runConfirmReleaseSweep(
     cancelled = await store.listRecentCancellations(sinceIso, 200);
     if (cancelled.length >= 200) outcome.truncated = true;
   } catch (e) {
-    outcome.errors.push(
-      `recent cancellations: ${e instanceof Error ? e.message : String(e)}`,
-    );
+    outcome.errors.push(`recent cancellations: ${e instanceof Error ? e.message : String(e)}`);
   }
   let slots: ReleasedSlotRow[] = [];
   if (slotsAvailable) {
@@ -1286,9 +1290,7 @@ export async function runConfirmReleaseSweep(
           }
         }
       } catch (e) {
-        outcome.errors.push(
-          `released-slot reclaim: ${e instanceof Error ? e.message : String(e)}`,
-        );
+        outcome.errors.push(`released-slot reclaim: ${e instanceof Error ? e.message : String(e)}`);
       }
       slots = await store.listOpenReleasedSlots(nowIso, 200);
       if (slots.length >= 200) outcome.truncated = true;
@@ -1296,9 +1298,7 @@ export async function runConfirmReleaseSweep(
       slotsAvailable = false;
       outcome.releasedSlotsFallback = true;
       if (!isMissingRelationError(e)) {
-        outcome.errors.push(
-          `released_slots: ${e instanceof Error ? e.message : String(e)}`,
-        );
+        outcome.errors.push(`released_slots: ${e instanceof Error ? e.message : String(e)}`);
       }
       slots = cancelled
         .filter((b) => b.service_id && b.staff_id)
@@ -1455,7 +1455,9 @@ export async function runConfirmReleaseSweep(
       offeredSlots.add(slotKey);
       outcome.offersMade += 1;
     } catch (e) {
-      outcome.errors.push(`offer ${slot.booking_id}: ${e instanceof Error ? e.message : String(e)}`);
+      outcome.errors.push(
+        `offer ${slot.booking_id}: ${e instanceof Error ? e.message : String(e)}`,
+      );
     }
   }
 
@@ -1525,10 +1527,7 @@ export async function acceptWaitlistOffer(
     // F7 replay: a prior accept admitted the booking but the entry flip
     // failed (or a double-click arrived after success). A live booking
     // for `waitlist:<entry>` proves the waiter holds the slot.
-    const prior = await store.findBookingByIdempotencyKey(
-      entry.company_id,
-      `waitlist:${entry.id}`,
-    );
+    const prior = await store.findBookingByIdempotencyKey(entry.company_id, `waitlist:${entry.id}`);
     if (prior) {
       const live = await store.loadBooking(prior.id);
       if (live && live.status !== "cancelled") {

@@ -88,11 +88,14 @@ export function MediaDetailsModal({
   } | null>(null);
   const [armedConfirmDelete, setArmedConfirmDelete] = useState(false);
 
-  const isImage = asset.mime_type?.startsWith("image/") || asset.storage_path.match(/\.(png|jpe?g|webp|svg|gif)$/i);
+  const isImage =
+    asset.mime_type?.startsWith("image/") ||
+    asset.storage_path.match(/\.(png|jpe?g|webp|svg|gif)$/i);
   const isPdf = asset.mime_type === "application/pdf" || asset.storage_path.endsWith(".pdf");
 
   const altCheck = validateAltText(alt);
-  const aspectInfo = asset.width && asset.height ? determineAspectRatio(asset.width, asset.height) : null;
+  const aspectInfo =
+    asset.width && asset.height ? determineAspectRatio(asset.width, asset.height) : null;
 
   // Handle Focal Point click
   const handleImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
@@ -158,10 +161,12 @@ export function MediaDetailsModal({
     setIsReplacing(true);
     try {
       // 1. Upload to existing storage_path with upsert = true
-      const { error: uploadError } = await supabase.storage.from("media").upload(asset.storage_path, file, {
-        upsert: true,
-        contentType: file.type || undefined,
-      });
+      const { error: uploadError } = await supabase.storage
+        .from("media")
+        .upload(asset.storage_path, file, {
+          upsert: true,
+          contentType: file.type || undefined,
+        });
       if (uploadError) throw uploadError;
 
       // 2. Measure dimensions if image
@@ -195,7 +200,9 @@ export function MediaDetailsModal({
       });
 
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
-      toast.success("File replaced successfully. Existing links and post references are preserved.");
+      toast.success(
+        "File replaced successfully. Existing links and post references are preserved.",
+      );
       onClose();
     } catch (err: any) {
       toast.error(err?.message || "Failed to replace file.");
@@ -327,7 +334,9 @@ export function MediaDetailsModal({
                   <p className="font-semibold text-foreground text-[11px]">
                     Background Focal Point:{" "}
                     <span className="font-mono text-primary">
-                      {focalPoint ? `X: ${Math.round(focalPoint.x * 100)}%, Y: ${Math.round(focalPoint.y * 100)}%` : "Center"}
+                      {focalPoint
+                        ? `X: ${Math.round(focalPoint.x * 100)}%, Y: ${Math.round(focalPoint.y * 100)}%`
+                        : "Center"}
                     </span>
                   </p>
                   <p className="text-[10px] text-muted-foreground">
@@ -409,9 +418,7 @@ export function MediaDetailsModal({
                 placeholder="Describe image purpose for screen readers…"
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-primary focus:outline-none"
               />
-              <p className="text-[10px] text-muted-foreground leading-tight">
-                {altCheck.message}
-              </p>
+              <p className="text-[10px] text-muted-foreground leading-tight">{altCheck.message}</p>
             </div>
 
             {/* Caption */}

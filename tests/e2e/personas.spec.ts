@@ -216,9 +216,7 @@ test.describe("Persona: visitor (anon)", () => {
 // sends no Origin by default, so these specs send the served origin
 // explicitly. The 403s they used to hit were the gate working, not
 // an endpoint defect.
-const SERVED_ORIGIN = new URL(
-  process.env.BASE_URL ?? "https://staging.qubickle.com",
-).origin;
+const SERVED_ORIGIN = new URL(process.env.BASE_URL ?? "https://staging.qubickle.com").origin;
 
 test.describe("Persona: tracker (anonymous POST)", () => {
   test("can POST analytics event without auth", async ({ request }) => {

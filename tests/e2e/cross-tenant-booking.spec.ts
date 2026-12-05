@@ -82,9 +82,7 @@ test.describe("Cross-tenant booking isolation", () => {
     // The name match must be exact: the calendar's "Next month" button
     // also matches /next/i, and clicking it just advances the calendar
     // (measured live — the walk stayed on the time step in December).
-    const continueBtn = bookerPage
-      .getByRole("button", { name: /^continue$/i })
-      .first();
+    const continueBtn = bookerPage.getByRole("button", { name: /^continue$/i }).first();
     await continueBtn.waitFor({ state: "visible", timeout: 10_000 });
     await continueBtn.click();
     // The details form's name field is label-driven (<Label htmlFor="name">

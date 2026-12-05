@@ -73,7 +73,11 @@ interface PersonaSwitcherProps {
  * surface; then it renders a two-choice menu with interpolated company
  * name and the caller's own email as the customer identity line.
  */
-export function PersonaSwitcher({ envelope, activePersona, compact = false }: PersonaSwitcherProps) {
+export function PersonaSwitcher({
+  envelope,
+  activePersona,
+  compact = false,
+}: PersonaSwitcherProps) {
   const [open, setOpen] = useState(false);
   const reportHealth = useServerFn(reportWorkspaceHealth);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -190,7 +194,9 @@ export function PersonaSwitcher({ envelope, activePersona, compact = false }: Pe
         className="workspace-persona__trigger"
       >
         <SwitchView size={18} aria-hidden="true" />
-        <span className="max-w-44 truncate">{compact ? "Switch view" : personaDisplayName(activePersona, envelope)}</span>
+        <span className="max-w-44 truncate">
+          {compact ? "Switch view" : personaDisplayName(activePersona, envelope)}
+        </span>
         <ChevronDown
           className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
           strokeWidth={1.9}
@@ -207,10 +213,7 @@ export function PersonaSwitcher({ envelope, activePersona, compact = false }: Pe
         >
           {options.map((persona, index) => {
             const isActive = persona === activePersona;
-            const targetRoute = routeForPersona(
-              persona,
-              window.location.pathname,
-            );
+            const targetRoute = routeForPersona(persona, window.location.pathname);
             return (
               <Link
                 key={persona}

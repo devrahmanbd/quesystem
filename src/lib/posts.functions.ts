@@ -351,7 +351,9 @@ export const getPostForEditor = createServerFn({ method: "GET" })
 
     const { data: post, error: postErr } = await context.supabase
       .from("posts")
-      .select("id, company_id, slug, title, status, excerpt, content_json, content_text, seo, featured_media_id, published_at, updated_at, scheduled_for, author_id")
+      .select(
+        "id, company_id, slug, title, status, excerpt, content_json, content_text, seo, featured_media_id, published_at, updated_at, scheduled_for, author_id",
+      )
       .eq("id", data.postId)
       .eq("company_id", data.companyId)
       .single();
@@ -366,19 +368,13 @@ export const getPostForEditor = createServerFn({ method: "GET" })
         .select("id, name, slug, parent_id, is_default")
         .eq("company_id", data.companyId)
         .order("name", { ascending: true }),
-      context.supabase
-        .from("post_categories")
-        .select("category_id")
-        .eq("post_id", data.postId),
+      context.supabase.from("post_categories").select("category_id").eq("post_id", data.postId),
       context.supabase
         .from("tags")
         .select("id, name, slug")
         .eq("company_id", data.companyId)
         .order("name", { ascending: true }),
-      context.supabase
-        .from("post_tags")
-        .select("tag_id")
-        .eq("post_id", data.postId),
+      context.supabase.from("post_tags").select("tag_id").eq("post_id", data.postId),
       context.supabase
         .from("post_revisions")
         .select("id, version_no, snapshot, created_at")
@@ -856,7 +852,9 @@ export const listPostsV2 = createServerFn({ method: "GET" })
     // 2. Query posts for company
     let query = context.supabase
       .from("posts")
-      .select("id, company_id, slug, title, status, excerpt, published_at, updated_at, comment_status, author_id")
+      .select(
+        "id, company_id, slug, title, status, excerpt, published_at, updated_at, comment_status, author_id",
+      )
       .eq("company_id", data.companyId);
 
     if (data.status && data.status !== "all") {
@@ -888,10 +886,7 @@ export const listPostsV2 = createServerFn({ method: "GET" })
           .from("post_categories")
           .select("post_id, category_id")
           .in("post_id", postIds),
-        context.supabase
-          .from("post_tags")
-          .select("post_id, tag_id")
-          .in("post_id", postIds),
+        context.supabase.from("post_tags").select("post_id, tag_id").in("post_id", postIds),
       ]);
 
       if (pcRes.data) {

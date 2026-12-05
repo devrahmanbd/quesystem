@@ -179,7 +179,8 @@ export function evaluateCrawlAudit(
         url: item.url,
         title: item.title,
         message: `Title is only ${effectiveTitle.length} characters long.`,
-        suggestion: "Expand your title to at least 30–50 characters for better click-through rates.",
+        suggestion:
+          "Expand your title to at least 30–50 characters for better click-through rates.",
       });
     } else if (effectiveTitle.length > 70) {
       issues.push({
@@ -211,7 +212,8 @@ export function evaluateCrawlAudit(
         url: item.url,
         title: item.title,
         message: "Missing meta description.",
-        suggestion: "Write a compelling meta description between 120–160 characters summarizing the page.",
+        suggestion:
+          "Write a compelling meta description between 120–160 characters summarizing the page.",
       });
     } else if (effectiveDesc.length < 50) {
       issues.push({
@@ -314,7 +316,10 @@ export function evaluateCrawlAudit(
     if (item.slug === "home" || item.slug === "") return;
 
     const shortPath = item.type === "page" ? `/${item.slug}` : `/blog/${item.slug}`;
-    const fullTenantPath = item.type === "page" ? `/u/${companySlug}/${item.slug}` : `/u/${companySlug}/blog/${item.slug}`;
+    const fullTenantPath =
+      item.type === "page"
+        ? `/u/${companySlug}/${item.slug}`
+        : `/u/${companySlug}/blog/${item.slug}`;
 
     const isReferenced =
       internalLinkSet.has(shortPath) ||
@@ -382,7 +387,7 @@ export const runTenantCrawlAudit = createServerFn({ method: "POST" })
       .object({
         companyId: z.string().uuid().nullable().optional(),
       })
-      .parse(input)
+      .parse(input),
   )
   .handler(async ({ input }) => {
     let companyId = input.companyId;
@@ -417,7 +422,9 @@ export const runTenantCrawlAudit = createServerFn({ method: "POST" })
     // 2. Fetch published posts
     const { data: posts } = await supabaseAdmin
       .from("posts")
-      .select("id, slug, title, excerpt, content_html, featured_image, published_at, seo_title, seo_description, is_noindex")
+      .select(
+        "id, slug, title, excerpt, content_html, featured_image, published_at, seo_title, seo_description, is_noindex",
+      )
       .eq("company_id", companyId)
       .eq("status", "published");
 
@@ -431,9 +438,7 @@ export const runTenantCrawlAudit = createServerFn({ method: "POST" })
 
     (pages ?? []).forEach((p) => {
       const blocks = (p.blocks as any[]) || [];
-      const contentText = blocks
-        .map((b) => JSON.stringify(b.props || {}))
-        .join(" ");
+      const contentText = blocks.map((b) => JSON.stringify(b.props || {})).join(" ");
 
       scannableItems.push({
         id: p.id,

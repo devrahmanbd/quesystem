@@ -3,12 +3,7 @@
 // Unsupported blocks are dropped silently so partial themes still render.
 
 import type { Block } from "@/cms/blocks/registry";
-import {
-  BlocksSchema,
-  BlockSchema,
-  SeoSchema,
-  type Seo,
-} from "@/cms/blocks/registry";
+import { BlocksSchema, BlockSchema, SeoSchema, type Seo } from "@/cms/blocks/registry";
 import {
   BUILDER_TREE_SCHEMA_VERSION,
   BuilderTreeSchema,
@@ -270,7 +265,11 @@ export function treeToPersistedBlocks(tree: BuilderTree): { blocks: Block[]; dro
   for (const section of tree.root) {
     for (const column of section.columns) {
       for (const styled of column.blocks) {
-        const parsed = BlockSchema.safeParse({ id: styled.id, type: styled.type, props: styled.props });
+        const parsed = BlockSchema.safeParse({
+          id: styled.id,
+          type: styled.type,
+          props: styled.props,
+        });
         if (parsed.success) blocks.push(parsed.data);
         else dropped.push(styled.id);
       }
@@ -307,7 +306,12 @@ export function normalizeForEditor(raw: unknown): NormalizeResult {
           .join("; "),
       };
     }
-    return { ok: true, tree: dedupeIds(flatBlocksToTree(parsed.data)), source: "flat-blocks", bytes };
+    return {
+      ok: true,
+      tree: dedupeIds(flatBlocksToTree(parsed.data)),
+      source: "flat-blocks",
+      bytes,
+    };
   }
 
   if (!raw || typeof raw !== "object" || !("root" in (raw as Record<string, unknown>))) {

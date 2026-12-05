@@ -49,11 +49,7 @@ export const getGlobalHeaderFooter = createServerFn({ method: "GET" })
 
 export const saveGlobalHeaderFooter = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((d: {
-    companyId: string;
-    target: "header" | "footer";
-    tree: unknown;
-  }) =>
+  .inputValidator((d: { companyId: string; target: "header" | "footer"; tree: unknown }) =>
     z
       .object({
         companyId: z.string().uuid(),

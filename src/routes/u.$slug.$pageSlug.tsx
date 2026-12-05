@@ -9,7 +9,11 @@ import { BlockRenderer } from "@/cms/renderer";
 import { metadataForRoute } from "@/lib/public-seo";
 import { normalizeBuilderTree } from "@/lib/builder-normalize";
 import { BrandStyle } from "@/components/brand-style";
-import { resolveSocialImage, resolveTwitterCard, buildRobotsDirective } from "@/lib/public-rendering";
+import {
+  resolveSocialImage,
+  resolveTwitterCard,
+  buildRobotsDirective,
+} from "@/lib/public-rendering";
 import { TenantPublicShell } from "@/components/public/tenant-public-shell";
 
 import { normalizeCanonicalUrl, isReservedTenantPath } from "@/lib/public-permalinks";
@@ -48,7 +52,9 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
     const title = is404
       ? (page?.seoTitle ?? `Page Not Found (404) — ${company.name}`)
       : tpl
-        ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name)
+        ? tpl
+            .replace("%title%", baseTitle)
+            .replace("%site%", seoSettings?.site_name ?? company.name)
         : baseTitle;
     const description = page?.seoDescription ?? company.tagline ?? `${company.name}`;
     const base = origin || "";
@@ -61,7 +67,10 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
       companySlug: params.slug,
       origin: base,
     });
-    const rawUrl = (loaderData as any).canonicalPath ?? seoMeta?.canonical ?? `/u/${params.slug}/${params.pageSlug}`;
+    const rawUrl =
+      (loaderData as any).canonicalPath ??
+      seoMeta?.canonical ??
+      `/u/${params.slug}/${params.pageSlug}`;
     const url = normalizeCanonicalUrl(base, rawUrl);
     // §194 — Robots: status gate + per-object overrides
     const robots = buildRobotsDirective({
@@ -86,10 +95,7 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
           ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }]
           : []),
       ],
-      links: [
-        { rel: "canonical", href: url },
-        ...buildFaviconChain(),
-      ],
+      links: [{ rel: "canonical", href: url }, ...buildFaviconChain()],
       scripts: schemaLd
         ? [{ type: "application/ld+json", children: JSON.stringify(schemaLd) }]
         : [],
@@ -122,9 +128,10 @@ function ChildPage() {
   const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(childPageQuery(slug, pageSlug, fetcher));
   if (!data) return null;
-  const { company, blocks, services, staff, gallery, navItems, seoSettings } = data as typeof data & {
-    navItems?: PublicNavItem[];
-  };
+  const { company, blocks, services, staff, gallery, navItems, seoSettings } =
+    data as typeof data & {
+      navItems?: PublicNavItem[];
+    };
   const c = company as typeof company & {
     secondary_color?: string | null;
     font_heading?: string | null;

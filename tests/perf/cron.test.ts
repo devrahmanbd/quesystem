@@ -13,24 +13,30 @@ function createMockSupabase(delay: number) {
       select: () => chain,
       eq: () => chain,
       gte: async () => {
-         queryCount++;
-         await new Promise(r => setTimeout(r, delay));
-         // return mock cancels
-         return { data: Array(50).fill({ company_id: "c1", service_id: "s1", scheduled_at: new Date().toISOString() }) };
+        queryCount++;
+        await new Promise((r) => setTimeout(r, delay));
+        // return mock cancels
+        return {
+          data: Array(50).fill({
+            company_id: "c1",
+            service_id: "s1",
+            scheduled_at: new Date().toISOString(),
+          }),
+        };
       },
       order: () => chain,
       limit: () => chain,
       in: () => chain,
       maybeSingle: async () => {
         queryCount++;
-        await new Promise(r => setTimeout(r, delay));
+        await new Promise((r) => setTimeout(r, delay));
         return terminalResult;
       },
       then: (resolve: any, reject: any) => {
         // Resolve promises directly (for terminal calls like .in() or .update())
         queryCount++;
-        new Promise(r => setTimeout(r, delay)).then(() => resolve(terminalResult)).catch(reject);
-      }
+        new Promise((r) => setTimeout(r, delay)).then(() => resolve(terminalResult)).catch(reject);
+      },
     };
     return chain;
   };
@@ -38,7 +44,13 @@ function createMockSupabase(delay: number) {
   const db = {
     from: (table: string) => {
       if (table === "bookings") {
-        return createChain({ data: Array(50).fill({ company_id: "c1", service_id: "s1", scheduled_at: new Date().toISOString() }) });
+        return createChain({
+          data: Array(50).fill({
+            company_id: "c1",
+            service_id: "s1",
+            scheduled_at: new Date().toISOString(),
+          }),
+        });
       } else if (table === "waitlist") {
         return {
           select: () => {
@@ -46,24 +58,37 @@ function createMockSupabase(delay: number) {
               eq: () => chain,
               in: () => chain,
               order: (param: any, options?: any) => {
-                  if (options) { // Optimized approach terminal
-                     return {
-                        then: (resolve: any) => {
-                           queryCount++;
-                           new Promise(r => setTimeout(r, delay)).then(() =>
-                             resolve({ data: Array(50).fill(0).map((_, i) => ({ id: `w${i}`, company_id: "c1", service_id: "s1", customer_email: "test@example.com", notify_token: "tok" })) })
-                           );
-                        }
-                     };
-                  }
-                  return chain; // Sequential approach continues to .limit().maybeSingle()
+                if (options) {
+                  // Optimized approach terminal
+                  return {
+                    then: (resolve: any) => {
+                      queryCount++;
+                      new Promise((r) => setTimeout(r, delay)).then(() =>
+                        resolve({
+                          data: Array(50)
+                            .fill(0)
+                            .map((_, i) => ({
+                              id: `w${i}`,
+                              company_id: "c1",
+                              service_id: "s1",
+                              customer_email: "test@example.com",
+                              notify_token: "tok",
+                            })),
+                        }),
+                      );
+                    },
+                  };
+                }
+                return chain; // Sequential approach continues to .limit().maybeSingle()
               },
               limit: () => chain,
               maybeSingle: async () => {
-                  queryCount++;
-                  await new Promise(r => setTimeout(r, delay));
-                  return { data: { id: "w1", customer_email: "test@example.com", notify_token: "tok" } };
-              }
+                queryCount++;
+                await new Promise((r) => setTimeout(r, delay));
+                return {
+                  data: { id: "w1", customer_email: "test@example.com", notify_token: "tok" },
+                };
+              },
             };
             return chain;
           },
@@ -71,24 +96,24 @@ function createMockSupabase(delay: number) {
             const chain: any = {
               eq: async () => {
                 queryCount++;
-                await new Promise(r => setTimeout(r, delay));
+                await new Promise((r) => setTimeout(r, delay));
               },
               in: async () => {
                 queryCount++;
-                await new Promise(r => setTimeout(r, delay));
-              }
+                await new Promise((r) => setTimeout(r, delay));
+              },
             };
             return chain;
-          }
+          },
         };
       }
-    }
+    },
   };
   return { db, getQueryCount: () => queryCount };
 }
 
 const sendMock = async () => {
-  await new Promise(r => setTimeout(r, 10)); // simulated 10ms delay for sending email
+  await new Promise((r) => setTimeout(r, 10)); // simulated 10ms delay for sending email
 };
 
 test("Cron Waitlist Promotion Performance", async () => {
@@ -96,10 +121,22 @@ test("Cron Waitlist Promotion Performance", async () => {
   const { db: dbSeq, getQueryCount: getQueryCountSeq } = createMockSupabase(5); // 5ms per DB query
 
   const startSeq = performance.now();
-  const cancelsSeqObj = await dbSeq.from("bookings").select("*").eq("status", "cancelled").gte("updated_at", "since");
+  const cancelsSeqObj = await dbSeq
+    .from("bookings")
+    .select("*")
+    .eq("status", "cancelled")
+    .gte("updated_at", "since");
   const cancelsSeq = (cancelsSeqObj as any).data;
   for (const c of cancelsSeq ?? []) {
-    const waiterObj = await (dbSeq as any).from("waitlist").select("*").eq("company_id", c.company_id).eq("service_id", c.service_id).eq("status", "waiting").order("created_at").limit(1).maybeSingle();
+    const waiterObj = await (dbSeq as any)
+      .from("waitlist")
+      .select("*")
+      .eq("company_id", c.company_id)
+      .eq("service_id", c.service_id)
+      .eq("status", "waiting")
+      .order("created_at")
+      .limit(1)
+      .maybeSingle();
     const waiter = waiterObj.data;
     if (!waiter) continue;
     await sendMock();
@@ -113,7 +150,11 @@ test("Cron Waitlist Promotion Performance", async () => {
   const { db: dbOpt, getQueryCount: getQueryCountOpt } = createMockSupabase(5);
 
   const startOpt = performance.now();
-  const cancelsOptObj = await dbOpt.from("bookings").select("*").eq("status", "cancelled").gte("updated_at", "since");
+  const cancelsOptObj = await dbOpt
+    .from("bookings")
+    .select("*")
+    .eq("status", "cancelled")
+    .gte("updated_at", "since");
   const cancelsOpt = (cancelsOptObj as any).data;
   if (cancelsOpt && cancelsOpt.length > 0) {
     const cancelGroups = new Map<string, number>();
@@ -152,13 +193,18 @@ test("Cron Waitlist Promotion Performance", async () => {
       }
 
       if (waitersToNotify.length > 0) {
-        await Promise.allSettled(waitersToNotify.map(async (waiter) => {
-          await sendMock();
-        }));
+        await Promise.allSettled(
+          waitersToNotify.map(async (waiter) => {
+            await sendMock();
+          }),
+        );
 
-        const waiterIds = waitersToNotify.map(w => w.id);
+        const waiterIds = waitersToNotify.map((w) => w.id);
         for (let i = 0; i < waiterIds.length; i += 500) {
-          await (dbOpt as any).from("waitlist").update({ status: "notified" }).in("id", waiterIds.slice(i, i + 500));
+          await (dbOpt as any)
+            .from("waitlist")
+            .update({ status: "notified" })
+            .in("id", waiterIds.slice(i, i + 500));
         }
       }
     }

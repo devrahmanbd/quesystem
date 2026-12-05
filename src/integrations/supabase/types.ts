@@ -1,8 +1,18 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-export type AppRole = "super_admin" | "owner" | "staff" | "workspace_admin" | "content_editor" | "marketing_manager";
+export type AppRole =
+  "super_admin" | "owner" | "staff" | "workspace_admin" | "content_editor" | "marketing_manager";
 export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
-export type SeoEntityType = "landing" | "marketing_page" | "cms_post" | "tenant_home" | "tenant_page" | "service" | "event" | "location" | "blog_post";
+export type SeoEntityType =
+  | "landing"
+  | "marketing_page"
+  | "cms_post"
+  | "tenant_home"
+  | "tenant_page"
+  | "service"
+  | "event"
+  | "location"
+  | "blog_post";
 
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "14.5" };
@@ -9505,10 +9515,25 @@ export type Database = {
       };
     };
     Enums: {
-      app_role: "super_admin" | "owner" | "staff" | "workspace_admin" | "content_editor" | "marketing_manager";
+      app_role:
+        | "super_admin"
+        | "owner"
+        | "staff"
+        | "workspace_admin"
+        | "content_editor"
+        | "marketing_manager";
       booking_status: "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
       cms_kind: "blog" | "doc" | "legal";
-      seo_entity_type: "landing" | "marketing_page" | "cms_post" | "tenant_home" | "tenant_page" | "service" | "event" | "location" | "blog_post";
+      seo_entity_type:
+        | "landing"
+        | "marketing_page"
+        | "cms_post"
+        | "tenant_home"
+        | "tenant_page"
+        | "service"
+        | "event"
+        | "location"
+        | "blog_post";
       support_ticket_category: "account_recovery" | "billing" | "technical" | "other";
       support_ticket_status: "open" | "in_progress" | "resolved" | "closed";
       tenant_domain_cert_status: "none" | "pending" | "issued" | "renew_failed";

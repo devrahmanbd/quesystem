@@ -46,12 +46,7 @@ Object.freeze(RETENTION_CONFIG);
 
 /** Status of an erasure request. */
 export type ErasureRequestStatus =
-  | "requested"
-  | "confirmed"
-  | "processing"
-  | "completed"
-  | "failed"
-  | "expired";
+  "requested" | "confirmed" | "processing" | "completed" | "failed" | "expired";
 
 /** An erasure request record. */
 export interface ErasureRequestRow {

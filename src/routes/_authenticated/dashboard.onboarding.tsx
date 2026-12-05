@@ -29,13 +29,17 @@ function OnboardingWizard() {
   const getStaff = useServerFn(listMyStaff);
   const workspace = useQuery({ queryKey: ["my-company"], queryFn: () => getCompany() });
   const services = useQuery({
-    queryKey: ["my-services"], queryFn: () => getServices(), enabled: Boolean(workspace.data?.id),
+    queryKey: ["my-services"],
+    queryFn: () => getServices(),
+    enabled: Boolean(workspace.data?.id),
   });
   const roster = useQuery({
-    queryKey: ["my-staff"], queryFn: () => getStaff(), enabled: Boolean(workspace.data?.id),
+    queryKey: ["my-staff"],
+    queryFn: () => getStaff(),
+    enabled: Boolean(workspace.data?.id),
   });
   const existing = workspace.data;
-  const activeService = services.data?.some(row => row.is_active) ?? false;
+  const activeService = services.data?.some((row) => row.is_active) ?? false;
   const hasStaff = Boolean(roster.data?.length);
   const step = !existing ? 0 : !activeService && !skipService ? 1 : !hasStaff && !skipStaff ? 2 : 3;
 
@@ -76,9 +80,9 @@ function OnboardingWizard() {
           max_party_size: 1,
         } as any,
       }),
-    onSuccess: async result => {
+    onSuccess: async (result) => {
       const saved = await services.refetch();
-      if (saved.isSuccess && saved.data?.some(row => row.id === result.id && row.is_active)) {
+      if (saved.isSuccess && saved.data?.some((row) => row.id === result.id && row.is_active)) {
         toast.success("Service added");
       } else toast.error("Could not verify the service. Reload to resume setup.");
     },
@@ -93,24 +97,39 @@ function OnboardingWizard() {
           sort_order: 0,
         } as any,
       }),
-    onSuccess: async result => {
+    onSuccess: async (result) => {
       const saved = await roster.refetch();
-      if (saved.isSuccess && saved.data?.some(row => row.id === result.id)) toast.success("Staff added");
+      if (saved.isSuccess && saved.data?.some((row) => row.id === result.id))
+        toast.success("Staff added");
       else toast.error("Could not verify the team member. Reload to resume setup.");
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const failed = workspace.isError ? workspace : services.isError ? services : roster.isError ? roster : null;
+  const failed = workspace.isError
+    ? workspace
+    : services.isError
+      ? services
+      : roster.isError
+        ? roster
+        : null;
   if (failed) {
-    return <section className="space-y-3 p-6">
-      <h1 className="font-display text-3xl">Setup unavailable</h1>
-      <p role="alert">Your saved setup could not be loaded.</p>
-      <Button type="button" onClick={() => void failed.refetch()}>Retry setup</Button>
-    </section>;
+    return (
+      <section className="space-y-3 p-6">
+        <h1 className="font-display text-3xl">Setup unavailable</h1>
+        <p role="alert">Your saved setup could not be loaded.</p>
+        <Button type="button" onClick={() => void failed.refetch()}>
+          Retry setup
+        </Button>
+      </section>
+    );
   }
   if (workspace.isPending || (existing && (services.isPending || roster.isPending))) {
-    return <p className="p-6" role="status">Loading your saved setup…</p>;
+    return (
+      <p className="p-6" role="status">
+        Loading your saved setup…
+      </p>
+    );
   }
 
   const embedHost = typeof window !== "undefined" ? window.location.origin : "";
@@ -120,7 +139,9 @@ function OnboardingWizard() {
     <div className="mx-auto max-w-2xl space-y-6 p-6">
       <header>
         <h1 className="font-display text-3xl">Let's get you live</h1>
-        <p className="text-sm text-muted-foreground">Set up the services and staff your customers can book.</p>
+        <p className="text-sm text-muted-foreground">
+          Set up the services and staff your customers can book.
+        </p>
       </header>
 
       <ol className="flex gap-2 text-xs">
@@ -138,19 +159,26 @@ function OnboardingWizard() {
         <div className="space-y-4 rounded-lg border bg-card p-6">
           <div>
             <Label htmlFor="setup-company">Company name</Label>
-            <Input id="setup-company"
+            <Input
+              id="setup-company"
               value={company.name}
               onChange={(e) => setCompany({ name: e.target.value, slug: makeSlug(e.target.value) })}
             />
           </div>
           <div>
             <Label htmlFor="setup-slug">URL slug</Label>
-            <Input id="setup-slug"
+            <Input
+              id="setup-slug"
               value={slug}
               onChange={(e) => setCompany({ ...company, slug: e.target.value })}
             />
           </div>
-          <Button disabled={!company.name.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || mCompany.isPending} onClick={() => mCompany.mutate()}>
+          <Button
+            disabled={
+              !company.name.trim() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || mCompany.isPending
+            }
+            onClick={() => mCompany.mutate()}
+          >
             {mCompany.isPending ? "Creating…" : "Continue"}
           </Button>
         </div>
@@ -160,7 +188,8 @@ function OnboardingWizard() {
         <div className="space-y-4 rounded-lg border bg-card p-6">
           <div>
             <Label htmlFor="setup-service">Service name</Label>
-            <Input id="setup-service"
+            <Input
+              id="setup-service"
               value={service.name}
               onChange={(e) => setService({ ...service, name: e.target.value })}
               placeholder="30-min consultation"
@@ -169,7 +198,8 @@ function OnboardingWizard() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="setup-duration">Duration (min)</Label>
-              <Input id="setup-duration"
+              <Input
+                id="setup-duration"
                 type="number"
                 value={service.duration_minutes}
                 onChange={(e) =>
@@ -179,7 +209,8 @@ function OnboardingWizard() {
             </div>
             <div>
               <Label htmlFor="setup-price">Price (cents)</Label>
-              <Input id="setup-price"
+              <Input
+                id="setup-price"
                 type="number"
                 value={service.price_cents}
                 onChange={(e) => setService({ ...service, price_cents: Number(e.target.value) })}
@@ -204,14 +235,16 @@ function OnboardingWizard() {
         <div className="space-y-4 rounded-lg border bg-card p-6">
           <div>
             <Label htmlFor="setup-staff">Staff display name</Label>
-            <Input id="setup-staff"
+            <Input
+              id="setup-staff"
               value={staff.display_name}
               onChange={(e) => setStaff({ ...staff, display_name: e.target.value })}
             />
           </div>
           <div>
             <Label htmlFor="setup-title">Title (optional)</Label>
-            <Input id="setup-title"
+            <Input
+              id="setup-title"
               value={staff.title}
               onChange={(e) => setStaff({ ...staff, title: e.target.value })}
             />
@@ -235,7 +268,8 @@ function OnboardingWizard() {
           <div className="space-y-2">
             <h2 className="text-xl font-semibold tracking-tight">Review your booking setup</h2>
             <p className="text-sm text-muted-foreground">
-              Add weekly staff hours and check that your booking page offers times before sharing the link.
+              Add weekly staff hours and check that your booking page offers times before sharing
+              the link.
             </p>
           </div>
 
@@ -244,7 +278,6 @@ function OnboardingWizard() {
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Direct Booking Link (Share on WhatsApp, Bio, SMS)
               </span>
-
             </div>
             <div className="flex items-center gap-2">
               <Input
@@ -268,7 +301,9 @@ function OnboardingWizard() {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Embed on Existing Website (HTML Snippet)
             </span>
-            <pre className="overflow-x-auto rounded bg-muted/40 p-3 font-mono text-xs text-foreground/90">{snippet}</pre>
+            <pre className="overflow-x-auto rounded bg-muted/40 p-3 font-mono text-xs text-foreground/90">
+              {snippet}
+            </pre>
             <Button
               variant="outline"
               size="sm"
@@ -282,9 +317,15 @@ function OnboardingWizard() {
           </div>
 
           <nav className="flex flex-wrap gap-4 text-sm" aria-label="Booking setup">
-            <Link className="workspace-panel__link" to="/dashboard/services">Manage services</Link>
-            <Link className="workspace-panel__link" to="/dashboard/staff-overrides">Set staff availability</Link>
-            <Link className="workspace-panel__link" to="/dashboard/locations">Manage locations</Link>
+            <Link className="workspace-panel__link" to="/dashboard/services">
+              Manage services
+            </Link>
+            <Link className="workspace-panel__link" to="/dashboard/staff-overrides">
+              Set staff availability
+            </Link>
+            <Link className="workspace-panel__link" to="/dashboard/locations">
+              Manage locations
+            </Link>
           </nav>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -295,10 +336,7 @@ function OnboardingWizard() {
             >
               Check booking page
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate({ to: "/dashboard" as any })}
-            >
+            <Button variant="outline" onClick={() => navigate({ to: "/dashboard" as any })}>
               Go to Dashboard
             </Button>
           </div>

@@ -46,7 +46,9 @@ function isFollowUpTaskKind(value: unknown): value is FollowUpTaskKind {
 }
 
 function isRecoveryTaskStatus(value: unknown): value is RecoveryTaskStatus {
-  return typeof value === "string" && ACTIVE_RECOVERY_STATUSES.includes(value as RecoveryTaskStatus);
+  return (
+    typeof value === "string" && ACTIVE_RECOVERY_STATUSES.includes(value as RecoveryTaskStatus)
+  );
 }
 
 function isPriority(value: unknown): value is 0 | 1 | 2 | 3 {

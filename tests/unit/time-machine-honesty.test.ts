@@ -19,29 +19,27 @@ import {
 
 describe("parseSnapshotFilename", () => {
   it("parses a well-formed snapshot name", () => {
-    expect(
-      parseSnapshotFilename("snapshot_abc1234_20261118_042244Z.tar.zst"),
-    ).toEqual({ commitSha: "abc1234", timestamp: "20261118_042244Z" });
+    expect(parseSnapshotFilename("snapshot_abc1234_20261118_042244Z.tar.zst")).toEqual({
+      commitSha: "abc1234",
+      timestamp: "20261118_042244Z",
+    });
   });
 
   it("parses a gzip archive name", () => {
-    expect(
-      parseSnapshotFilename("snapshot_deadbeef_20260101_000000Z.tar.gz"),
-    ).toEqual({ commitSha: "deadbeef", timestamp: "20260101_000000Z" });
+    expect(parseSnapshotFilename("snapshot_deadbeef_20260101_000000Z.tar.gz")).toEqual({
+      commitSha: "deadbeef",
+      timestamp: "20260101_000000Z",
+    });
   });
 
   it("rejects the simulated-test naming shape", () => {
     expect(
-      parseSnapshotFilename(
-        "snapshot_test_sim_sha_12345_20261116_060909Z.tar.zst",
-      ),
+      parseSnapshotFilename("snapshot_test_sim_sha_12345_20261116_060909Z.tar.zst"),
     ).toBeNull();
   });
 
   it("rejects checksum sidecars and unrelated files", () => {
-    expect(
-      parseSnapshotFilename("snapshot_abc1234_20261118_042244Z.tar.zst.sha256"),
-    ).toBeNull();
+    expect(parseSnapshotFilename("snapshot_abc1234_20261118_042244Z.tar.zst.sha256")).toBeNull();
     expect(parseSnapshotFilename("random.txt")).toBeNull();
     expect(parseSnapshotFilename("")).toBeNull();
   });
@@ -54,11 +52,7 @@ describe("byNewestFirst", () => {
       { mtimeMs: 300, name: "new" },
       { mtimeMs: 200, name: "mid" },
     ];
-    expect(records.sort(byNewestFirst).map((r) => r.name)).toEqual([
-      "new",
-      "mid",
-      "old",
-    ]);
+    expect(records.sort(byNewestFirst).map((r) => r.name)).toEqual(["new", "mid", "old"]);
   });
 
   it("does not order by size", () => {
@@ -84,9 +78,9 @@ describe("deriveVaultHealthStatus", () => {
   });
 
   it("is DEGRADED when no drill evidence exists", () => {
-    expect(
-      deriveVaultHealthStatus({ countsAvailable: true, lastDrillEvidence: null }),
-    ).toBe("DEGRADED");
+    expect(deriveVaultHealthStatus({ countsAvailable: true, lastDrillEvidence: null })).toBe(
+      "DEGRADED",
+    );
   });
 
   it("is DEGRADED when the last drill failed", () => {

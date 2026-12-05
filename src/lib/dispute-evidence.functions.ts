@@ -82,8 +82,7 @@ export const exportDisputeEvidence = createServerFn({ method: "GET" })
       },
       policy: {
         versioned: false,
-        note:
-          "QUE does not version policies yet. This is the service's cancellation policy as configured at export time; the last-change timestamp is the service row's updated_at.",
+        note: "QUE does not version policies yet. This is the service's cancellation policy as configured at export time; the last-change timestamp is the service row's updated_at.",
         serviceId: b.service_id,
         cancellationWindowHours: (service as any).cancellation_window_hours ?? null,
         cancellationCutoffHours: (service as any).cancellation_cutoff_hours ?? null,

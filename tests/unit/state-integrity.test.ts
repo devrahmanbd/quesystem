@@ -393,7 +393,6 @@ describe("current release-governance evidence", () => {
   });
 });
 
-
 describe("Phase 6.1 source-of-truth release evidence", () => {
   it("documents the versioned contract and every integrity boundary", () => {
     const document = read("docs/phase-6-1-state-integrity-source-of-truth.md");

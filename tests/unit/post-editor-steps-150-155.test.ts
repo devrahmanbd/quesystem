@@ -47,7 +47,13 @@ describe("Step 151: Hierarchical Categories Box", () => {
     { id: "cat-2", name: "Frontend", slug: "frontend", parent_id: "cat-1", is_default: false },
     { id: "cat-3", name: "React", slug: "react", parent_id: "cat-2", is_default: false },
     { id: "cat-4", name: "Backend", slug: "backend", parent_id: "cat-1", is_default: false },
-    { id: "cat-5", name: "Product Design", slug: "product-design", parent_id: null, is_default: false },
+    {
+      id: "cat-5",
+      name: "Product Design",
+      slug: "product-design",
+      parent_id: null,
+      is_default: false,
+    },
   ];
 
   it("constructs multi-level hierarchy from flat list", () => {
@@ -77,7 +83,13 @@ describe("Step 151: Hierarchical Categories Box", () => {
   it("gracefully puts orphan categories at root if parent_id does not exist", () => {
     const orphanCategories: CategoryItem[] = [
       { id: "cat-1", name: "Root", slug: "root", parent_id: null, is_default: false },
-      { id: "cat-orphan", name: "Orphan Child", slug: "orphan", parent_id: "non-existent-id", is_default: false },
+      {
+        id: "cat-orphan",
+        name: "Orphan Child",
+        slug: "orphan",
+        parent_id: "non-existent-id",
+        is_default: false,
+      },
     ];
     const tree = buildCategoryTree(orphanCategories);
     expect(tree).toHaveLength(2);
@@ -138,7 +150,8 @@ describe("Step 152: Tags Box & Autocomplete", () => {
 
 describe("Step 153: Featured Image, Excerpt Counter & Permalink Editor", () => {
   it("calculates live word count, character count, and reading time for excerpt", () => {
-    const text = "This is a clean excerpt summarizing our breakthrough in queue management systems and distributed operations.";
+    const text =
+      "This is a clean excerpt summarizing our breakthrough in queue management systems and distributed operations.";
     const stats = calculateEditorStats(text);
 
     expect(stats.characters).toBe(text.length);
@@ -187,13 +200,15 @@ describe("Step 153: Featured Image, Excerpt Counter & Permalink Editor", () => {
 describe("Step 154: Author Override & Capability Gates", () => {
   it("allows author override when user has posts.edit_others capability", () => {
     const userCapabilities = ["posts.edit", "posts.edit_others"];
-    const canEditOthers = userCapabilities.includes("posts.edit_others") || userCapabilities.includes("posts.manage");
+    const canEditOthers =
+      userCapabilities.includes("posts.edit_others") || userCapabilities.includes("posts.manage");
     expect(canEditOthers).toBe(true);
   });
 
   it("restricts author override when user only has standard posts.edit", () => {
     const userCapabilities = ["posts.edit"];
-    const canEditOthers = userCapabilities.includes("posts.edit_others") || userCapabilities.includes("posts.manage");
+    const canEditOthers =
+      userCapabilities.includes("posts.edit_others") || userCapabilities.includes("posts.manage");
     expect(canEditOthers).toBe(false);
   });
 });

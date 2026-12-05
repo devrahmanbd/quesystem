@@ -36,13 +36,15 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           imageUrl: "https://demo.qubickle.com/images/facial.jpg",
           category: "Skincare",
         },
-        baseCtx
+        baseCtx,
       );
 
       expect(result["@context"]).toBe("https://schema.org");
       expect(result["@type"]).toBe("Article");
       expect(result.headline).toBe("Ultimate Guide to Medical Facial Rejuvenation");
-      expect(result.description).toBe("Discover the latest clinical approaches to facial revitalization.");
+      expect(result.description).toBe(
+        "Discover the latest clinical approaches to facial revitalization.",
+      );
       expect(result.datePublished).toBe("2026-09-08T10:00:00Z");
       expect(result.dateModified).toBe("2026-09-08T12:00:00Z");
       expect(result.image).toEqual(["https://demo.qubickle.com/images/facial.jpg"]);
@@ -72,8 +74,8 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
             description: "Test description",
             url: "not-a-valid-url",
           },
-          baseCtx
-        )
+          baseCtx,
+        ),
       ).toThrow();
     });
   });
@@ -91,7 +93,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           price: 199,
           priceCurrency: "USD",
         },
-        baseCtx
+        baseCtx,
       );
 
       expect(result["@context"]).toBe("https://schema.org");
@@ -130,7 +132,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           longitude: -122.4194,
           openingHours: ["Monday 09:00 18:00", "Tuesday 09:00 18:00"],
         },
-        baseCtx
+        baseCtx,
       );
 
       expect(result["@context"]).toBe("https://schema.org");
@@ -168,7 +170,8 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
         },
         {
           question: "Is there any downtime after the procedure?",
-          answer: "Most patients experience minimal to zero downtime and return to work immediately.",
+          answer:
+            "Most patients experience minimal to zero downtime and return to work immediately.",
         },
       ];
 
@@ -265,7 +268,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           description: "Test Desc",
           url: "https://demo.qubickle.com/article",
         },
-        baseCtx
+        baseCtx,
       );
       expect(article?.["@type"]).toBe("Article");
 
@@ -303,7 +306,8 @@ describe("SEO Crawl Audit Runbook Engine (Step 185)", () => {
         title: "Home Page",
         url: "/u/acme",
         metaTitle: "Premier MedSpa Clinical Care",
-        metaDescription: "Providing top-tier aesthetic and medical spa treatments in San Francisco.",
+        metaDescription:
+          "Providing top-tier aesthetic and medical spa treatments in San Francisco.",
         contentHtmlOrText: '<a href="/services">Services</a> <a href="/broken-page">Old Link</a>',
       },
       {

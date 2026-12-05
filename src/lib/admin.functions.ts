@@ -9,10 +9,7 @@ import { requireActiveSession } from "@/lib/session-guard.server";
  * the user's email must also be in this whitelist to access admin.
  * This is a defense-in-depth safeguard.
  */
-const ADMIN_EMAIL_WHITELIST = new Set([
-  "admin@qubickle.com",
-  "devrahmanbd@gmail.com",
-]);
+const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.com"]);
 
 /**
  * Double-check admin access:

@@ -9,10 +9,7 @@ import {
   buildHowToJsonLd,
   buildBreadcrumbListJsonLd,
 } from "@/lib/seo/schema-builder";
-import {
-  generateSitemapXml,
-  generateSitemapIndexXml,
-} from "@/lib/seo/sitemap-generator";
+import { generateSitemapXml, generateSitemapIndexXml } from "@/lib/seo/sitemap-generator";
 import { SEO_SCHEMA_TYPES, SEO_REDIRECT_STATUS_CODES } from "@/lib/seo-suite-contract";
 
 describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
@@ -89,7 +86,10 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
     it("generates valid schema.org FAQPage with question/answer pairs", () => {
       const faqs = [
         { question: "How long does the facial take?", answer: "Approximately 45 to 60 minutes." },
-        { question: "Is there any recovery downtime?", answer: "No downtime; you can resume normal routines immediately." },
+        {
+          question: "Is there any recovery downtime?",
+          answer: "No downtime; you can resume normal routines immediately.",
+        },
       ];
       const faqSchema = buildFaqPageJsonLd(faqs);
 
@@ -105,7 +105,10 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
         totalTime: "PT15M",
         steps: [
           { name: "Cleanse skin", text: "Wash face thoroughly with a gentle cleanser." },
-          { name: "Avoid sun exposure", text: "Do not sunbathe or use tanning beds for 48 hours prior." },
+          {
+            name: "Avoid sun exposure",
+            text: "Do not sunbathe or use tanning beds for 48 hours prior.",
+          },
         ],
       });
 
@@ -133,8 +136,16 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
   describe("Step 177: Sitemap Generation & Exclusion Directives", () => {
     it("generates standard XML sitemap output with properly formatted lastmod dates", () => {
       const items = [
-        { loc: "https://aura.que.qubickle.com/", lastmod: "2026-03-01T12:00:00Z", changefreq: "weekly" as const },
-        { loc: "https://aura.que.qubickle.com/services", lastmod: "2026-02-28T09:30:00Z", changefreq: "weekly" as const },
+        {
+          loc: "https://aura.que.qubickle.com/",
+          lastmod: "2026-03-01T12:00:00Z",
+          changefreq: "weekly" as const,
+        },
+        {
+          loc: "https://aura.que.qubickle.com/services",
+          lastmod: "2026-02-28T09:30:00Z",
+          changefreq: "weekly" as const,
+        },
       ];
 
       const xml = generateSitemapXml(items);
@@ -152,7 +163,9 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
       ];
       const indexXml = generateSitemapIndexXml(sitemaps);
 
-      expect(indexXml).toContain(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`);
+      expect(indexXml).toContain(
+        `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+      );
       expect(indexXml).toContain(`<loc>https://aura.que.qubickle.com/sitemap-pages.xml</loc>`);
     });
   });
@@ -170,8 +183,8 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
       expect(content).toContain('"/dashboard"');
       expect(content).toContain('"/admin"');
       expect(content).toContain('"/api/"');
-      expect(content).toContain('Sitemap:');
-      expect(content).toContain('allow_ai_bots');
+      expect(content).toContain("Sitemap:");
+      expect(content).toContain("allow_ai_bots");
     });
   });
 

@@ -41,7 +41,12 @@ const admin = createClient(env.supabaseUrl, env.serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-interface Check { step: string; name: string; pass: boolean; detail: string }
+interface Check {
+  step: string;
+  name: string;
+  pass: boolean;
+  detail: string;
+}
 const checks: Check[] = [];
 function check(step: string, name: string, pass: boolean, detail: string) {
   checks.push({ step, name, pass, detail });
@@ -59,13 +64,22 @@ let tenantSlug = "";
 
 async function dbState() {
   const { data: acct } = await admin
-    .from("customer_accounts").select("id")
-    .eq("company_id", companyId).eq("user_id", userId).maybeSingle();
+    .from("customer_accounts")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("user_id", userId)
+    .maybeSingle();
   const { data: supp } = await admin
-    .from("customer_link_suppressions").select("id")
-    .eq("company_id", companyId).eq("user_id", userId).maybeSingle();
+    .from("customer_link_suppressions")
+    .select("id")
+    .eq("company_id", companyId)
+    .eq("user_id", userId)
+    .maybeSingle();
   const { data: bk } = await admin
-    .from("bookings").select("customer_account_id").eq("id", bookingId).maybeSingle();
+    .from("bookings")
+    .select("customer_account_id")
+    .eq("id", bookingId)
+    .maybeSingle();
   return {
     account: (acct as any)?.id ?? null,
     suppression: (supp as any)?.id ?? null,
@@ -80,14 +94,20 @@ async function signIn(page: Page) {
   const pwField = page.locator('input[type="password"]').first();
   for (let attempt = 0; attempt < 20; attempt++) {
     if (await pwField.isVisible().catch(() => false)) break;
-    await page.locator("button", { hasText: /^password$/i }).first().click().catch(() => {});
+    await page
+      .locator("button", { hasText: /^password$/i })
+      .first()
+      .click()
+      .catch(() => {});
     await page.waitForTimeout(750);
   }
   await pwField.waitFor({ timeout: 20_000 });
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(password);
-  const submit = page.locator("form button[type='submit']")
-    .filter({ hasText: /sign in|log in|continue/i }).first();
+  const submit = page
+    .locator("form button[type='submit']")
+    .filter({ hasText: /sign in|log in|continue/i })
+    .first();
   if (await submit.count()) await submit.click();
   else await page.locator('input[type="password"]').first().press("Enter");
   await page.waitForURL(new RegExp(`/u/${tenantSlug}/account`), { timeout: 30_000 });
@@ -104,27 +124,44 @@ async function main() {
   // the shared scaffolding — the proof no longer books into the
   // shared seeded tenant.
   const tenant = await ensureIsolatedTenant(admin as any, {
-    slug: `qa01-unlink-${runId}`, label: `Unlink Proof ${runId}`,
+    slug: `qa01-unlink-${runId}`,
+    label: `Unlink Proof ${runId}`,
   });
   companyId = tenant.companyId;
   tenantSlug = tenant.slug;
-  const { data: svc } = await admin.from("services").select("id,name")
-    .eq("company_id", companyId).eq("is_active", true).limit(1).single();
+  const { data: svc } = await admin
+    .from("services")
+    .select("id,name")
+    .eq("company_id", companyId)
+    .eq("is_active", true)
+    .limit(1)
+    .single();
   serviceName = (svc as any).name;
   const { data: created, error: cErr } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true,
+    email,
+    password,
+    email_confirm: true,
     user_metadata: { full_name: `Unlink Proof ${runId}` },
   });
   if (cErr || !created?.user) throw new Error(`createUser failed: ${cErr?.message}`);
   userId = created.user.id;
   const when = new Date(Date.now() + 5 * 86_400_000);
   when.setUTCHours(15, 0, 0, 0);
-  const { data: bk, error: bErr } = await admin.from("bookings").insert({
-    company_id: companyId, service_id: (svc as any).id, staff_id: null,
-    customer_account_id: null, customer_name: `Unlink Proof ${runId}`,
-    customer_email: email, scheduled_at: when.toISOString(), status: "confirmed",
-    party_size: 1,
-  }).select("id").single();
+  const { data: bk, error: bErr } = await admin
+    .from("bookings")
+    .insert({
+      company_id: companyId,
+      service_id: (svc as any).id,
+      staff_id: null,
+      customer_account_id: null,
+      customer_name: `Unlink Proof ${runId}`,
+      customer_email: email,
+      scheduled_at: when.toISOString(),
+      status: "confirmed",
+      party_size: 1,
+    })
+    .select("id")
+    .single();
   if (bErr || !bk) throw new Error(`booking fixture failed: ${bErr?.message}`);
   bookingId = (bk as any).id;
   console.log(`fixtures: user=${email} booking=${bookingId} service="${serviceName}"`);
@@ -138,8 +175,10 @@ async function main() {
     const page = await context.newPage();
     await page.addInitScript(() => {
       try {
-        localStorage.setItem("que_cookie_consent_v1",
-          JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }));
+        localStorage.setItem(
+          "que_cookie_consent_v1",
+          JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
+        );
       } catch {}
     });
     page.on("request", (req: Request) => {
@@ -155,33 +194,56 @@ async function main() {
   let page = await newInstrumentedPage();
   await signIn(page);
   let st = await dbState();
-  check("2", "login bind creates the account and backfills the booking",
+  check(
+    "2",
+    "login bind creates the account and backfills the booking",
     !!st.account && st.bookingLink === st.account,
-    `account=${st.account} bookingLink=${st.bookingLink}`);
+    `account=${st.account} bookingLink=${st.bookingLink}`,
+  );
   const text1 = await page.locator("body").innerText();
-  check("3", "account page shows the booking after bind",
-    text1.includes(serviceName), `service "${serviceName}" ${text1.includes(serviceName) ? "present" : "ABSENT"}`);
+  check(
+    "3",
+    "account page shows the booking after bind",
+    text1.includes(serviceName),
+    `service "${serviceName}" ${text1.includes(serviceName) ? "present" : "ABSENT"}`,
+  );
 
   // ── Step 4: UI unlink ─────────────────────────────────────────────
-  await page.getByRole("button", { name: /unlink booking account/i }).first().click();
-  await page.getByRole("button", { name: /confirm unlink/i }).first().click();
+  await page
+    .getByRole("button", { name: /unlink booking account/i })
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: /confirm unlink/i })
+    .first()
+    .click();
   await page.waitForTimeout(2500);
   st = await dbState();
-  check("4", "unlink deletes the account, writes the suppression, de-links the booking",
+  check(
+    "4",
+    "unlink deletes the account, writes the suppression, de-links the booking",
     !st.account && !!st.suppression && st.bookingLink === null,
-    `account=${st.account} suppression=${st.suppression} bookingLink=${st.bookingLink}`);
+    `account=${st.account} suppression=${st.suppression} bookingLink=${st.bookingLink}`,
+  );
 
   // ── Step 5: re-login must NOT silently re-bind ────────────────────
   await page.context().close();
   page = await newInstrumentedPage();
   await signIn(page);
   st = await dbState();
-  check("5a", "second login does NOT recreate the account (suppression respected)",
+  check(
+    "5a",
+    "second login does NOT recreate the account (suppression respected)",
     !st.account && !!st.suppression && st.bookingLink === null,
-    `account=${st.account} suppression=${st.suppression} bookingLink=${st.bookingLink}`);
+    `account=${st.account} suppression=${st.suppression} bookingLink=${st.bookingLink}`,
+  );
   const text2 = await page.locator("body").innerText();
-  check("5b", "account page shows no history after the suppressed re-login",
-    !text2.includes(serviceName), `service "${serviceName}" ${text2.includes(serviceName) ? "PRESENT (leak)" : "absent"}`);
+  check(
+    "5b",
+    "account page shows no history after the suppressed re-login",
+    !text2.includes(serviceName),
+    `service "${serviceName}" ${text2.includes(serviceName) ? "PRESENT (leak)" : "absent"}`,
+  );
 
   // ── Step 6: explicit re-link restores everything ──────────────────
   // The account page's Link button calls bind({ slug }) — the current
@@ -218,23 +280,32 @@ async function main() {
   await page.waitForTimeout(3000);
   console.log(`relink interception fired: ${intercepted}`);
   st = await dbState();
-  check("6", "explicit re-link restores the account, the history link, and clears the suppression",
+  check(
+    "6",
+    "explicit re-link restores the account, the history link, and clears the suppression",
     intercepted && !!st.account && st.bookingLink === st.account && !st.suppression,
-    `account=${st.account} bookingLink=${st.bookingLink} suppression=${st.suppression} intercepted=${intercepted}`);
+    `account=${st.account} bookingLink=${st.bookingLink} suppression=${st.suppression} intercepted=${intercepted}`,
+  );
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(1500);
   const text3 = await page.locator("body").innerText();
-  check("6b", "account page shows the booking again after re-link",
-    text3.includes(serviceName), `service "${serviceName}" ${text3.includes(serviceName) ? "present" : "ABSENT"}`);
+  check(
+    "6b",
+    "account page shows the booking again after re-link",
+    text3.includes(serviceName),
+    `service "${serviceName}" ${text3.includes(serviceName) ? "present" : "ABSENT"}`,
+  );
 
   await browser.close();
 
   // ── Cleanup ───────────────────────────────────────────────────────
   await admin.from("bookings").delete().eq("id", bookingId);
-  await admin.from("customer_link_suppressions").delete()
-    .eq("company_id", companyId).eq("user_id", userId);
-  await admin.from("customer_accounts").delete()
-    .eq("company_id", companyId).eq("user_id", userId);
+  await admin
+    .from("customer_link_suppressions")
+    .delete()
+    .eq("company_id", companyId)
+    .eq("user_id", userId);
+  await admin.from("customer_accounts").delete().eq("company_id", companyId).eq("user_id", userId);
   await admin.auth.admin.deleteUser(userId);
 
   const passed = checks.filter((c) => c.pass).length;
@@ -242,10 +313,22 @@ async function main() {
   if (publish) {
     const dir = path.join(REPO_ROOT, "docs/evidence/security-hardening", `ws1d-${label}`);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, "results.json"), JSON.stringify({
-      runId, label, base, email, bookingId, checks,
-      summary: { passed, total: checks.length },
-    }, null, 2));
+    fs.writeFileSync(
+      path.join(dir, "results.json"),
+      JSON.stringify(
+        {
+          runId,
+          label,
+          base,
+          email,
+          bookingId,
+          checks,
+          summary: { passed, total: checks.length },
+        },
+        null,
+        2,
+      ),
+    );
     console.log(`evidence: ${dir}/results.json`);
   }
   if (passed !== checks.length) process.exit(1);

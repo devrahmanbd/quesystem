@@ -15,11 +15,7 @@ import {
   resolvePageByPermalink,
   type PageHierarchyItem,
 } from "@/lib/public-permalinks";
-import {
-  isPathActive,
-  resolveHref,
-  type NavItem,
-} from "@/components/public/tenant-public-shell";
+import { isPathActive, resolveHref, type NavItem } from "@/components/public/tenant-public-shell";
 import { buildDefault404Tree } from "@/lib/builder-404";
 import { normalizeBuilderTree } from "@/lib/builder-normalize";
 
@@ -165,21 +161,30 @@ describe("Step 190: TenantPublicShell active states and navigation resolution", 
   const companySlug = "aurastudio";
 
   it("resolves various navigation target types correctly", () => {
-    expect(resolveHref({ id: "1", label: "Home", targetType: "page", targetId: "home", position: 1 }, companySlug)).toBe(
-      "/u/aurastudio",
-    );
-    expect(resolveHref({ id: "2", label: "About", targetType: "page", targetId: "about", position: 2 }, companySlug)).toBe(
-      "/u/aurastudio/about",
-    );
-    expect(resolveHref({ id: "3", label: "Blog", targetType: "blog", position: 3 }, companySlug)).toBe(
-      "/u/aurastudio/blog",
-    );
-    expect(resolveHref({ id: "4", label: "Book", targetType: "book", position: 4 }, companySlug)).toBe(
-      "/u/aurastudio/book",
-    );
-    expect(resolveHref({ id: "5", label: "External", targetType: "url", href: "https://example.com", position: 5 }, companySlug)).toBe(
-      "https://example.com",
-    );
+    expect(
+      resolveHref(
+        { id: "1", label: "Home", targetType: "page", targetId: "home", position: 1 },
+        companySlug,
+      ),
+    ).toBe("/u/aurastudio");
+    expect(
+      resolveHref(
+        { id: "2", label: "About", targetType: "page", targetId: "about", position: 2 },
+        companySlug,
+      ),
+    ).toBe("/u/aurastudio/about");
+    expect(
+      resolveHref({ id: "3", label: "Blog", targetType: "blog", position: 3 }, companySlug),
+    ).toBe("/u/aurastudio/blog");
+    expect(
+      resolveHref({ id: "4", label: "Book", targetType: "book", position: 4 }, companySlug),
+    ).toBe("/u/aurastudio/book");
+    expect(
+      resolveHref(
+        { id: "5", label: "External", targetType: "url", href: "https://example.com", position: 5 },
+        companySlug,
+      ),
+    ).toBe("https://example.com");
   });
 
   it("accurately computes active states for home and child routes without false positives", () => {
@@ -188,20 +193,28 @@ describe("Step 190: TenantPublicShell active states and navigation resolution", 
     expect(isPathActive("/u/aurastudio", "/u/aurastudio/", companySlug)).toBe(true);
     // Home link MUST NOT be active on sub-pages!
     expect(isPathActive("/u/aurastudio", "/u/aurastudio/about", companySlug)).toBe(false);
-    expect(isPathActive("/u/aurastudio", "/u/aurastudio/services/massage", companySlug)).toBe(false);
+    expect(isPathActive("/u/aurastudio", "/u/aurastudio/services/massage", companySlug)).toBe(
+      false,
+    );
 
     // Exact sub-page
     expect(isPathActive("/u/aurastudio/about", "/u/aurastudio/about", companySlug)).toBe(true);
     expect(isPathActive("/u/aurastudio/about", "/u/aurastudio/services", companySlug)).toBe(false);
 
     // Parent item in hierarchy: active when on child page
-    expect(isPathActive("/u/aurastudio/services", "/u/aurastudio/services/massage", companySlug)).toBe(true);
+    expect(
+      isPathActive("/u/aurastudio/services", "/u/aurastudio/services/massage", companySlug),
+    ).toBe(true);
     // Sibling item: not active
-    expect(isPathActive("/u/aurastudio/services", "/u/aurastudio/services-overview", companySlug)).toBe(false);
+    expect(
+      isPathActive("/u/aurastudio/services", "/u/aurastudio/services-overview", companySlug),
+    ).toBe(false);
 
     // Blog
     expect(isPathActive("/u/aurastudio/blog", "/u/aurastudio/blog", companySlug)).toBe(true);
-    expect(isPathActive("/u/aurastudio/blog", "/u/aurastudio/blog/how-to-meditate", companySlug)).toBe(true);
+    expect(
+      isPathActive("/u/aurastudio/blog", "/u/aurastudio/blog/how-to-meditate", companySlug),
+    ).toBe(true);
 
     // Book
     expect(isPathActive("/u/aurastudio/book", "/u/aurastudio/book", companySlug)).toBe(true);
@@ -229,7 +242,7 @@ describe("Step 190: Shell integration across all public tenant routes", () => {
   it("TenantPublicShell component provides accessible mobile navigation with keyboard handling", () => {
     const shellSrc = readSource("src/components/public/tenant-public-shell.tsx");
     // ARIA controls & expanded
-    expect(shellSrc).toContain('aria-expanded={mobileOpen}');
+    expect(shellSrc).toContain("aria-expanded={mobileOpen}");
     expect(shellSrc).toContain('aria-controls="mobile-nav"');
     expect(shellSrc).toContain('id="mobile-nav"');
     // Escape key handling

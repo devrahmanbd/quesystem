@@ -38,12 +38,10 @@ async function expectAdminReachable(page: Page) {
   const res = await page.goto("/admin", { waitUntil: "domcontentloaded" });
   expect(res?.status(), "status for /admin").toBeLessThan(500);
   await expect(page).toHaveURL(/\/root($|\?)/, { timeout: 15_000 });
-  await expect(
-    page.getByRole("heading", { name: "Super admin console" }),
-  ).toBeVisible({ timeout: 15_000 });
-  await expect(
-    page.getByRole("navigation", { name: "Platform operations" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Super admin console" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("navigation", { name: "Platform operations" })).toBeVisible();
   const text = (await page.locator("body").innerText()) ?? "";
   expect(text, "no 403 on /admin").not.toMatch(/don't have access|403/i);
 }
@@ -124,9 +122,9 @@ test.describe("Dashboard navigation per role", () => {
     // proves the admin gate resolved and real admin content rendered —
     // the old body-length wait could pass on the "Checking access…"
     // shell and read too early.
-    await expect(
-      page.getByRole("heading", { name: "Super admin console" }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Super admin console" })).toBeVisible({
+      timeout: 15_000,
+    });
     const text = (await page.locator("body").innerText()) ?? "";
     expect(text.toLowerCase()).toMatch(/admin|plans|permissions|retention/);
   });

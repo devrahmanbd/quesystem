@@ -14,9 +14,7 @@ import { resolveCallerCompanyId, resolveOwnedCompanyId } from "./company-access"
 export const listLocations = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((i: unknown) =>
-    z
-      .object({ companyId: z.string().uuid().optional() })
-      .parse(i ?? {}),
+    z.object({ companyId: z.string().uuid().optional() }).parse(i ?? {}),
   )
   .handler(async ({ context }) => {
     const companyId = await resolveCallerCompanyId(context.supabase, context.userId);

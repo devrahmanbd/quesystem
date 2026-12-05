@@ -214,7 +214,10 @@ export const ImageProps = z.object({
 export const ButtonProps = z.object({
   label: z.string().min(1).max(60),
   href: z.string().min(1).max(300),
-  variant: z.enum(["primary", "secondary", "outline", "ghost", "link"]).default("primary").optional(),
+  variant: z
+    .enum(["primary", "secondary", "outline", "ghost", "link"])
+    .default("primary")
+    .optional(),
   size: z.enum(["sm", "md", "lg"]).default("md").optional(),
   icon: z.string().max(40).optional(),
   iconPosition: z.enum(["left", "right"]).default("left").optional(),
@@ -263,7 +266,7 @@ export const SocialIconsProps = z.object({
         platform: SocialPlatformSchema,
         url: z.string().min(1).max(300),
         label: z.string().max(40).optional(),
-      })
+      }),
     )
     .min(1)
     .max(12),
@@ -317,7 +320,17 @@ export type RadiusToken = z.infer<typeof RadiusTokenSchema>;
 export const ShadowTokenSchema = z.enum(["none", "sm", "md", "lg", "xl", "inner"]);
 export type ShadowToken = z.infer<typeof ShadowTokenSchema>;
 
-export const FontSizeTokenSchema = z.enum(["xs", "sm", "base", "lg", "xl", "2xl", "3xl", "4xl", "5xl"]);
+export const FontSizeTokenSchema = z.enum([
+  "xs",
+  "sm",
+  "base",
+  "lg",
+  "xl",
+  "2xl",
+  "3xl",
+  "4xl",
+  "5xl",
+]);
 export type FontSizeToken = z.infer<typeof FontSizeTokenSchema>;
 
 export const FontWeightTokenSchema = z.enum([
@@ -339,10 +352,24 @@ export type FontWeightToken = z.infer<typeof FontWeightTokenSchema>;
 export const FontRoleTokenSchema = z.enum(["display", "body", "mono"]);
 export type FontRoleToken = z.infer<typeof FontRoleTokenSchema>;
 
-export const LineHeightTokenSchema = z.enum(["none", "tight", "snug", "normal", "relaxed", "loose"]);
+export const LineHeightTokenSchema = z.enum([
+  "none",
+  "tight",
+  "snug",
+  "normal",
+  "relaxed",
+  "loose",
+]);
 export type LineHeightToken = z.infer<typeof LineHeightTokenSchema>;
 
-export const LetterSpacingTokenSchema = z.enum(["tighter", "tight", "normal", "wide", "wider", "widest"]);
+export const LetterSpacingTokenSchema = z.enum([
+  "tighter",
+  "tight",
+  "normal",
+  "wide",
+  "wider",
+  "widest",
+]);
 export type LetterSpacingToken = z.infer<typeof LetterSpacingTokenSchema>;
 
 export const BgGradientTokenSchema = z.enum([
@@ -517,28 +544,37 @@ export const blockRegistry = {
   heading: {
     schema: HeadingProps,
     description: "Stand-alone heading (H1–H6) with typography controls.",
-    default: { text: "Heading Text", level: "h2", align: "left" } satisfies z.infer<typeof HeadingProps>,
+    default: { text: "Heading Text", level: "h2", align: "left" } satisfies z.infer<
+      typeof HeadingProps
+    >,
     category: "Basic",
     icon: "file-text",
   },
   image: {
     schema: ImageProps,
     description: "Responsive image with aspect ratio, fit, and caption options.",
-    default: { url: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80", alt: "Image description" } satisfies z.infer<typeof ImageProps>,
+    default: {
+      url: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&q=80",
+      alt: "Image description",
+    } satisfies z.infer<typeof ImageProps>,
     category: "Media",
     icon: "layers",
   },
   button: {
     schema: ButtonProps,
     description: "Interactive button linking to actions or booking routes.",
-    default: { label: "Click here", href: "#", variant: "primary", size: "md" } satisfies z.infer<typeof ButtonProps>,
+    default: { label: "Click here", href: "#", variant: "primary", size: "md" } satisfies z.infer<
+      typeof ButtonProps
+    >,
     category: "Basic",
     icon: "send",
   },
   divider: {
     schema: DividerProps,
     description: "Visual separator line between sections or elements.",
-    default: { style: "solid", weight: 1, width: "full", align: "center" } satisfies z.infer<typeof DividerProps>,
+    default: { style: "solid", weight: 1, width: "full", align: "center" } satisfies z.infer<
+      typeof DividerProps
+    >,
     category: "Layout",
     icon: "minus",
   },
@@ -618,8 +654,16 @@ export const blockRegistry = {
     default: {
       title: "Frequently Asked Questions",
       items: [
-        { id: "item-1", title: "How does online booking work?", content: "Clients pick a service and time slot directly from your schedule." },
-        { id: "item-2", title: "Can I customize the design?", content: "Yes, you have full styling and layout controls powered by Signal Atlas." },
+        {
+          id: "item-1",
+          title: "How does online booking work?",
+          content: "Clients pick a service and time slot directly from your schedule.",
+        },
+        {
+          id: "item-2",
+          title: "Can I customize the design?",
+          content: "Yes, you have full styling and layout controls powered by Signal Atlas.",
+        },
       ],
       allowMultiple: false,
     } satisfies z.infer<typeof AccordionProps>,
@@ -631,8 +675,16 @@ export const blockRegistry = {
     description: "Tabbed content switcher adhering to WAI-ARIA tablist standards.",
     default: {
       items: [
-        { id: "tab-1", label: "Overview", content: "Explore the core features and capabilities of our platform." },
-        { id: "tab-2", label: "Details", content: "In-depth technical specifications, integrations, and guarantees." },
+        {
+          id: "tab-1",
+          label: "Overview",
+          content: "Explore the core features and capabilities of our platform.",
+        },
+        {
+          id: "tab-2",
+          label: "Details",
+          content: "In-depth technical specifications, integrations, and guarantees.",
+        },
       ],
       align: "left",
     } satisfies z.infer<typeof TabsProps>,

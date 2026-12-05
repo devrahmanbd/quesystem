@@ -17,10 +17,7 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 export const LEGACY_NOTIFICATION_DELIVERY_DISABLED = "outbound_delivery_not_enabled" as const;
 
 export type LegacyNotificationEvent =
-  | "booking_confirmed"
-  | "booking_reminder"
-  | "booking_cancelled"
-  | "staff_notify";
+  "booking_confirmed" | "booking_reminder" | "booking_cancelled" | "staff_notify";
 
 export type DisabledNotificationOutcome = {
   bookingId: string;

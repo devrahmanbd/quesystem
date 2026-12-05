@@ -190,9 +190,7 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
           perPage: 200,
         });
         if (error) throw error;
-        const found = list.users.find(
-          (u) => (u.email ?? "").toLowerCase() === wanted,
-        );
+        const found = list.users.find((u) => (u.email ?? "").toLowerCase() === wanted);
         if (found) {
           match = found;
           break;

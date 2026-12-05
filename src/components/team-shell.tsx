@@ -88,7 +88,12 @@ const teamLinks: TeamLink[] = [
  * and MCP are entry-kind routes whose pages carry their own honest state
  * and role notice. */
 const stagedLinks: TeamLink[] = [
-  { to: "/dashboard/communications", label: "Communications", icon: MessageSquareText, group: "System" },
+  {
+    to: "/dashboard/communications",
+    label: "Communications",
+    icon: MessageSquareText,
+    group: "System",
+  },
   { to: "/dashboard/agent", label: "QUE Agent", icon: Sparkles, group: "System" },
   { to: "/dashboard/mcp", label: "MCP", icon: Network, group: "System" },
 ];
@@ -96,7 +101,12 @@ const stagedLinks: TeamLink[] = [
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
  * pinned by the static audit — editing this list without re-running the
  * audit fails the build. */
-const locationLink: TeamLink = { to: "/dashboard/locations", label: "Locations", icon: LocationPin, group: "Business" };
+const locationLink: TeamLink = {
+  to: "/dashboard/locations",
+  label: "Locations",
+  icon: LocationPin,
+  group: "Business",
+};
 const teamLinksOrdered = [...orderNavLinks(teamLinks), locationLink];
 const groups = ["Work", "Business"] as const;
 
@@ -190,7 +200,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
     const policy = routePolicyForPath(to);
     if (!policy || policy.kind === "entry") return Boolean(policy);
     if (localVisualFixture) return true;
-    const required = typeof policy.requirement === "string" ? [policy.requirement] : policy.requirement;
+    const required =
+      typeof policy.requirement === "string" ? [policy.requirement] : policy.requirement;
     const granted = required.filter((capability) => hasPermission(capability));
     return canDiscoverCapabilityRequirement(granted, policy.requirement, policy.mode, isSuperAdmin);
   };
@@ -201,7 +212,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
       ? teamLinksOrdered
           .filter((link) => canNavigateTo(link.to))
-          .map((link) => isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link)
+          .map((link) =>
+            isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link,
+          )
       : [];
   // Staged capabilities surface only for a manager (owner / super admin),
   // and only where the same permission check passes — the section is
@@ -399,14 +412,20 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 </button>
               )}
               {!mobileNavigationOpen && (
-                <span className="workspace-topbar__mobile-identity truncate">{companyIdentityLabel}</span>
+                <span className="workspace-topbar__mobile-identity truncate">
+                  {companyIdentityLabel}
+                </span>
               )}
             </div>
             <div className="workspace-topbar__search">
               <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
-              <Link to="/docs" aria-label="Help" className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center">
+              <Link
+                to="/docs"
+                aria-label="Help"
+                className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center"
+              >
                 <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" />
               </Link>
               {/* Step 2: the shell topbar carries no primary action. The
@@ -527,7 +546,6 @@ export function TeamShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           </header>
-
 
           <main
             id="workspace-main"

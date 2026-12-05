@@ -41,7 +41,13 @@ function StatusBadge({ status, error }: { status?: string | null; error?: string
     : healthy
       ? "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30"
       : "bg-amber-500/15 text-amber-300 ring-amber-500/30";
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ring-1 ${className}`}>{error ? "Error" : (status ?? "—")}</span>;
+  return (
+    <span
+      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ring-1 ${className}`}
+    >
+      {error ? "Error" : (status ?? "—")}
+    </span>
+  );
 }
 
 function StatusPage() {
@@ -62,40 +68,147 @@ function StatusPage() {
     onError: (error: Error) => toast.error(error.message || "Calendar disconnect failed"),
   });
 
-  if (statusQuery.isLoading) return <DashboardShell><p className="text-sm text-muted-foreground">Loading integration status…</p></DashboardShell>;
+  if (statusQuery.isLoading)
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">Loading integration status…</p>
+      </DashboardShell>
+    );
   const data = statusQuery.data;
   if (!data?.companyId) {
-    return <DashboardShell><p className="text-sm text-muted-foreground">You need to own or join a workspace to view integration status. <Link to="/dashboard" className="underline">Back</Link></p></DashboardShell>;
+    return (
+      <DashboardShell>
+        <p className="text-sm text-muted-foreground">
+          You need to own or join a workspace to view integration status.{" "}
+          <Link to="/dashboard" className="underline">
+            Back
+          </Link>
+        </p>
+      </DashboardShell>
+    );
   }
 
   return (
     <DashboardShell>
       <div className="space-y-8">
         <header>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">Integrations</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+            Integrations
+          </p>
           <h1 className="mt-2 font-display text-3xl">Calendar status</h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            View calendar and feed sync state. Communication credentials, webhooks, message delivery, and provider tests are intentionally unavailable.
+            View calendar and feed sync state. Communication credentials, webhooks, message
+            delivery, and provider tests are intentionally unavailable.
           </p>
-          <Link to="/dashboard/integrations" className="mt-3 inline-block text-xs underline text-muted-foreground">← Integrations directory</Link>
+          <Link
+            to="/dashboard/integrations"
+            className="mt-3 inline-block text-xs underline text-muted-foreground"
+          >
+            ← Integrations directory
+          </Link>
         </header>
 
         <section>
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Calendar connections</h2>
-          {data.calendars.length === 0 ? <p className="text-sm text-muted-foreground">No calendars connected. <Link className="underline" to="/dashboard/calendar" search={{ connected: undefined }}>Calendar settings</Link>.</p> : (
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Calendar connections
+          </h2>
+          {data.calendars.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No calendars connected.{" "}
+              <Link
+                className="underline"
+                to="/dashboard/calendar"
+                search={{ connected: undefined }}
+              >
+                Calendar settings
+              </Link>
+              .
+            </p>
+          ) : (
             <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full min-w-[42rem] text-sm">
-                <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground"><tr><th className="p-3">Provider</th><th className="p-3">Account</th><th className="p-3">Status</th><th className="p-3">Last sync</th><th className="p-3">Events</th><th className="p-3" /></tr></thead>
-                <tbody>{data.calendars.map((calendar: any) => <tr key={calendar.id} className="border-t border-border"><td className="p-3 capitalize">{calendar.provider}</td><td className="p-3 text-muted-foreground">{calendar.google_email ?? "—"}</td><td className="p-3"><StatusBadge status={calendar.sync_status} error={calendar.last_sync_error} /></td><td className="p-3 text-muted-foreground">{timeAgo(calendar.last_sync_at)}</td><td className="p-3">{calendar.last_sync_event_count}</td><td className="p-3 text-right">{data.canManage ? <button type="button" onClick={() => { if (window.confirm("Disconnect this calendar?")) disconnectMutation.mutate(calendar.id); }} className="text-xs text-red-600 hover:underline">Disconnect</button> : <span className="text-[10px] text-muted-foreground">view only</span>}</td></tr>)}</tbody>
+                <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th className="p-3">Provider</th>
+                    <th className="p-3">Account</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Last sync</th>
+                    <th className="p-3">Events</th>
+                    <th className="p-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.calendars.map((calendar: any) => (
+                    <tr key={calendar.id} className="border-t border-border">
+                      <td className="p-3 capitalize">{calendar.provider}</td>
+                      <td className="p-3 text-muted-foreground">{calendar.google_email ?? "—"}</td>
+                      <td className="p-3">
+                        <StatusBadge
+                          status={calendar.sync_status}
+                          error={calendar.last_sync_error}
+                        />
+                      </td>
+                      <td className="p-3 text-muted-foreground">
+                        {timeAgo(calendar.last_sync_at)}
+                      </td>
+                      <td className="p-3">{calendar.last_sync_event_count}</td>
+                      <td className="p-3 text-right">
+                        {data.canManage ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (window.confirm("Disconnect this calendar?"))
+                                disconnectMutation.mutate(calendar.id);
+                            }}
+                            className="text-xs text-red-600 hover:underline"
+                          >
+                            Disconnect
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground">view only</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
               </table>
             </div>
           )}
         </section>
 
         <section>
-          <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">External calendar feeds</h2>
-          {data.feeds.length === 0 ? <p className="text-sm text-muted-foreground">No feeds added.</p> : (
-            <div className="overflow-x-auto rounded-xl border border-border"><table className="w-full min-w-[38rem] text-sm"><thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground"><tr><th className="p-3">Label</th><th className="p-3">Kind</th><th className="p-3">Status</th><th className="p-3">Last sync</th><th className="p-3">Events</th></tr></thead><tbody>{data.feeds.map((feed: any) => <tr key={feed.id} className="border-t border-border"><td className="p-3">{feed.label}</td><td className="p-3 text-muted-foreground uppercase">{feed.kind}</td><td className="p-3"><StatusBadge status={feed.sync_status} error={feed.last_sync_error} /></td><td className="p-3 text-muted-foreground">{timeAgo(feed.last_sync_at)}</td><td className="p-3">{feed.last_sync_event_count}</td></tr>)}</tbody></table></div>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            External calendar feeds
+          </h2>
+          {data.feeds.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No feeds added.</p>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-border">
+              <table className="w-full min-w-[38rem] text-sm">
+                <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th className="p-3">Label</th>
+                    <th className="p-3">Kind</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Last sync</th>
+                    <th className="p-3">Events</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.feeds.map((feed: any) => (
+                    <tr key={feed.id} className="border-t border-border">
+                      <td className="p-3">{feed.label}</td>
+                      <td className="p-3 text-muted-foreground uppercase">{feed.kind}</td>
+                      <td className="p-3">
+                        <StatusBadge status={feed.sync_status} error={feed.last_sync_error} />
+                      </td>
+                      <td className="p-3 text-muted-foreground">{timeAgo(feed.last_sync_at)}</td>
+                      <td className="p-3">{feed.last_sync_event_count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
         <AiProviderSection />
@@ -164,8 +277,7 @@ function AiProviderSection() {
     onError: (error: Error) => toast.error(error.message || "Remove failed"),
   });
   const modelMut = useMutation({
-    mutationFn: (value: string | null) =>
-      setModel({ data: { chatModel: value } }),
+    mutationFn: (value: string | null) => setModel({ data: { chatModel: value } }),
     onSuccess: () => {
       toast.success("Chat model saved");
       setChatModel(null);
@@ -175,14 +287,11 @@ function AiProviderSection() {
   });
 
   if (settingsQuery.isLoading)
-    return (
-      <p className="text-sm text-muted-foreground">Loading AI settings…</p>
-    );
+    return <p className="text-sm text-muted-foreground">Loading AI settings…</p>;
   const settings = settingsQuery.data;
   if (!settings?.companyId) return null;
   const models: string[] = modelsQuery.data?.models ?? [];
-  const selectedModel =
-    chatModel ?? (settings.chatModelOverridden ? settings.chatModel : "");
+  const selectedModel = chatModel ?? (settings.chatModelOverridden ? settings.chatModel : "");
 
   return (
     <section>
@@ -194,8 +303,8 @@ function AiProviderSection() {
           {settings.byoProvider ? (
             <>
               Bring your own key is active (
-              <span className="capitalize">{settings.byoProvider}</span>). The
-              support agent chats through your provider key.
+              <span className="capitalize">{settings.byoProvider}</span>). The support agent chats
+              through your provider key.
             </>
           ) : (
             <>
@@ -204,10 +313,7 @@ function AiProviderSection() {
                 <>
                   {" "}
                   with a credit grant (key{" "}
-                  <span className="font-mono text-xs">
-                    {settings.keyPrefix}
-                  </span>
-                  )
+                  <span className="font-mono text-xs">{settings.keyPrefix}</span>)
                 </>
               ) : null}
               . The support agent chats through the platform default models.
@@ -216,16 +322,11 @@ function AiProviderSection() {
         </p>
         <div className="space-y-1 text-xs text-muted-foreground">
           <div>
-            Chat model:{" "}
-            <span className="font-mono text-foreground">
-              {settings.chatModel}
-            </span>
+            Chat model: <span className="font-mono text-foreground">{settings.chatModel}</span>
           </div>
           <div>
             Embedding model:{" "}
-            <span className="font-mono text-foreground">
-              {settings.embeddingModel}
-            </span>
+            <span className="font-mono text-foreground">{settings.embeddingModel}</span>
           </div>
           {settings.creditBudget != null && (
             <div>
@@ -235,8 +336,7 @@ function AiProviderSection() {
           )}
           {!settings.gatewayConfigured && (
             <div>
-              No AI gateway is configured for this deployment; the agent uses
-              direct OpenRouter.
+              No AI gateway is configured for this deployment; the agent uses direct OpenRouter.
             </div>
           )}
         </div>
@@ -248,16 +348,14 @@ function AiProviderSection() {
                 Bring your own key
               </h3>
               <p className="text-xs text-muted-foreground">
-                Your provider key is stored in the AI gateway only, never in
-                QUE. Saving replaces any previous bring-your-own key.
+                Your provider key is stored in the AI gateway only, never in QUE. Saving replaces
+                any previous bring-your-own key.
               </p>
               <div className="flex flex-wrap gap-2">
                 <select
                   className="rounded border border-border bg-background px-2 py-1.5 text-xs"
                   value={byo.provider}
-                  onChange={(e) =>
-                    setByo({ ...byo, provider: e.target.value })
-                  }
+                  onChange={(e) => setByo({ ...byo, provider: e.target.value })}
                 >
                   <option value="openrouter">OpenRouter</option>
                   <option value="openai">OpenAI (ChatGPT)</option>
@@ -282,9 +380,7 @@ function AiProviderSection() {
                     className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
                     placeholder="Base URL, e.g. https://api.example.com/v1"
                     value={byo.baseUrl}
-                    onChange={(e) =>
-                      setByo({ ...byo, baseUrl: e.target.value })
-                    }
+                    onChange={(e) => setByo({ ...byo, baseUrl: e.target.value })}
                   />
                 )}
                 <button
@@ -319,8 +415,8 @@ function AiProviderSection() {
               </h3>
               {settings.byoProvider ? (
                 <p className="text-xs text-muted-foreground">
-                  Remove your bring-your-own key first: while BYO is active
-                  the chat model is your BYO deployment.
+                  Remove your bring-your-own key first: while BYO is active the chat model is your
+                  BYO deployment.
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-2">

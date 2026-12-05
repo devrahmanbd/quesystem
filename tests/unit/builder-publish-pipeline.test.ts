@@ -5,7 +5,11 @@ import {
   validatePublishPayload,
   PublishBuilderPageInputSchema,
 } from "@/lib/builder-publish.server";
-import { BUILDER_TREE_SCHEMA_VERSION, MAX_BUILDER_TREE_BYTES, type BuilderTree } from "@/cms/blocks/builder-contract";
+import {
+  BUILDER_TREE_SCHEMA_VERSION,
+  MAX_BUILDER_TREE_BYTES,
+  type BuilderTree,
+} from "@/cms/blocks/builder-contract";
 
 const root = resolve(__dirname, "../..");
 const migrationSql = readFileSync(
@@ -178,10 +182,7 @@ describe("Step 96: Enterprise publish pipeline validation", () => {
 
   it("rejects malicious custom classes with INVALID_SCHEMA or INVALID_BLOCK", () => {
     const tree = makeValidTree();
-    tree.root[0].columns[0].blocks[0].customClasses = [
-      'valid-class',
-      '<script>alert(1)</script>',
-    ];
+    tree.root[0].columns[0].blocks[0].customClasses = ["valid-class", "<script>alert(1)</script>"];
 
     const result = validatePublishPayload(tree);
     expect(result.ok).toBe(false);
@@ -214,7 +215,9 @@ describe("Step 96: Enterprise publish pipeline validation", () => {
   });
 
   it("verifies the atomic database RPC contract in the migration", () => {
-    expect(migrationSql).toContain("CREATE OR REPLACE FUNCTION public.publish_governed_page_builder_atomic");
+    expect(migrationSql).toContain(
+      "CREATE OR REPLACE FUNCTION public.publish_governed_page_builder_atomic",
+    );
     expect(migrationSql).toContain("PERFORM pg_advisory_xact_lock");
     expect(migrationSql).toContain("page_publish_version_conflict");
     expect(migrationSql).toContain("page_publish_operation_conflict");

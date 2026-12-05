@@ -6,10 +6,7 @@ import { Inspector } from "@/components/builder/inspector";
 import { StructureNavigator } from "@/components/builder/structure-navigator";
 import { BuilderCanvas } from "@/components/builder/canvas";
 import { ContainerPicker } from "@/components/builder/container-picker";
-import {
-  BUILDER_BREAKPOINTS,
-  type BuilderBreakpointId,
-} from "@/lib/builder-contract";
+import { BUILDER_BREAKPOINTS, type BuilderBreakpointId } from "@/lib/builder-contract";
 import type { BuilderTree, GlobalStyles } from "@/cms/blocks/builder-contract";
 import { createDefaultGlobalStyles } from "@/cms/blocks/builder-contract";
 import type { Block, BlockKind, Seo } from "@/cms/blocks/registry";
@@ -233,7 +230,10 @@ export function BuilderShell({
 
   // Step 91: advanced settings update.
   const handleUpdateBlockAdvanced = useCallback(
-    (blockId: string, patch: { anchor?: string; customClasses?: string[]; motionPreset?: string }) => {
+    (
+      blockId: string,
+      patch: { anchor?: string; customClasses?: string[]; motionPreset?: string },
+    ) => {
       const result = opUpdateBlockAdvanced(tree, blockId, patch);
       if (result.ok) markDirty(result.tree);
     },
@@ -486,7 +486,13 @@ export function BuilderShell({
         }
         return;
       }
-      if (meta && e.altKey && e.key.toLowerCase() === "v" && selectedId && styleClipboardRef.current) {
+      if (
+        meta &&
+        e.altKey &&
+        e.key.toLowerCase() === "v" &&
+        selectedId &&
+        styleClipboardRef.current
+      ) {
         e.preventDefault();
         const result = pasteBlockStyle(tree, selectedId, styleClipboardRef.current);
         if (result.ok) {
@@ -699,7 +705,12 @@ export function BuilderShell({
               </div>
             )}
           </div>
-          <TopBarButton disabled label="Design System" icon="layout-panel-top" landingStep="TODO.md Phase G" />
+          <TopBarButton
+            disabled
+            label="Design System"
+            icon="layout-panel-top"
+            landingStep="TODO.md Phase G"
+          />
         </div>
 
         <BarSeparator />
@@ -768,13 +779,14 @@ export function BuilderShell({
 
         {/* Group 4 — review + publish */}
         <div className="flex items-center gap-1" aria-label="Review and publish">
-          <TopBarButton disabled label="Checklist" icon="list-checks" landingStep="TODO.md step 104" />
-          <TopBarButton disabled label="Finder ⌘K" icon="search" landingStep="TODO.md step 104" />
           <TopBarButton
-            onClick={() => setThemesOpen(true)}
-            icon="palette"
-            label="Themes"
+            disabled
+            label="Checklist"
+            icon="list-checks"
+            landingStep="TODO.md step 104"
           />
+          <TopBarButton disabled label="Finder ⌘K" icon="search" landingStep="TODO.md step 104" />
+          <TopBarButton onClick={() => setThemesOpen(true)} icon="palette" label="Themes" />
           <TopBarButton
             onClick={() => setTemplatesOpen(true)}
             icon="layout-panel-top"
@@ -808,7 +820,9 @@ export function BuilderShell({
             disabled={saveState === "saving" || (!canEdit && !canPublish)}
             data-testid="builder-publish"
             className="rounded bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-            title={canPublish ? "Save and publish the reviewed version" : "Save and submit for review"}
+            title={
+              canPublish ? "Save and publish the reviewed version" : "Save and submit for review"
+            }
           >
             Publish
           </button>
@@ -850,7 +864,11 @@ export function BuilderShell({
                     setSaveTemplateOpen(true);
                   }}
                   disabled={!canPublish}
-                  title={canPublish ? "Promote page into company template library" : "Requires publish capability"}
+                  title={
+                    canPublish
+                      ? "Promote page into company template library"
+                      : "Requires publish capability"
+                  }
                   className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
                 >
                   Save as template
@@ -878,7 +896,10 @@ export function BuilderShell({
         >
           <div className="flex items-center gap-2 font-medium">
             <QueIcon name="alert" size={14} />
-            <span>Page version changed in another session. Reload to adopt latest changes or keep editing local draft.</span>
+            <span>
+              Page version changed in another session. Reload to adopt latest changes or keep
+              editing local draft.
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -967,17 +988,11 @@ export function BuilderShell({
 
       {/* Step 85: Container picker modal */}
       {pickerOpen && (
-        <ContainerPicker
-          onConfirm={handlePickerConfirm}
-          onClose={() => setPickerOpen(false)}
-        />
+        <ContainerPicker onConfirm={handlePickerConfirm} onClose={() => setPickerOpen(false)} />
       )}
 
       {/* Step 101: Keyboard shortcuts cheat sheet */}
-      <KeyboardShortcutsDialog
-        open={shortcutsOpen}
-        onClose={() => setShortcutsOpen(false)}
-      />
+      <KeyboardShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
 
       {/* Step 117: Theme presets gallery modal */}
       <ThemeGalleryModal
@@ -1121,13 +1136,15 @@ function BarSeparator() {
 }
 
 /** Load-side adapter: stored JSON → typed editor state (step 80 data flow). */
-export function buildInitialTree(stored: unknown): {
-  ok: true;
-  tree: BuilderTree;
-} | {
-  ok: false;
-  detail: string;
-} {
+export function buildInitialTree(stored: unknown):
+  | {
+      ok: true;
+      tree: BuilderTree;
+    }
+  | {
+      ok: false;
+      detail: string;
+    } {
   const result = normalizeForEditor(stored);
   return result.ok ? { ok: true, tree: result.tree } : { ok: false, detail: result.detail };
 }

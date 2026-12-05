@@ -79,18 +79,15 @@ async function adminFetch(
 }
 
 /** Unauthenticated liveliness probe. Returns false (never throws) when the gateway is down. */
-export async function getGatewayLiveliness(
-  deps?: GatewayAdminDeps,
-): Promise<boolean> {
+export async function getGatewayLiveliness(deps?: GatewayAdminDeps): Promise<boolean> {
   const env = deps?.env ?? process.env;
   const baseUrl = (env.AI_GATEWAY_URL ?? "").trim();
   if (!baseUrl) return false;
   try {
     const fetchImpl = deps?.fetchImpl ?? fetch;
-    const response = await fetchImpl(
-      `${baseUrl.replace(/\/$/, "")}/health/liveliness`,
-      { signal: AbortSignal.timeout(5_000) },
-    );
+    const response = await fetchImpl(`${baseUrl.replace(/\/$/, "")}/health/liveliness`, {
+      signal: AbortSignal.timeout(5_000),
+    });
     return response.ok;
   } catch {
     return false;
@@ -98,18 +95,14 @@ export async function getGatewayLiveliness(
 }
 
 /** Deployments known to the gateway (LiteLLM /model/info). */
-export async function listGatewayModels(
-  deps?: GatewayAdminDeps,
-): Promise<GatewayModel[]> {
+export async function listGatewayModels(deps?: GatewayAdminDeps): Promise<GatewayModel[]> {
   const json = await adminFetch("/model/info", { method: "GET" }, deps);
   const rows = Array.isArray(json?.data) ? json.data : [];
   return rows.map((row: any) => ({
     id: String(row?.model_info?.id ?? row?.model_name ?? ""),
     name: String(row?.model_name ?? ""),
     providerModel: String(row?.litellm_params?.model ?? ""),
-    apiBase: row?.litellm_params?.api_base
-      ? String(row.litellm_params.api_base)
-      : null,
+    apiBase: row?.litellm_params?.api_base ? String(row.litellm_params.api_base) : null,
   }));
 }
 
@@ -142,15 +135,8 @@ export async function addGatewayModel(
   return { id: String(json?.model_info?.id ?? json?.id ?? input.modelName) };
 }
 
-export async function deleteGatewayModel(
-  modelId: string,
-  deps?: GatewayAdminDeps,
-): Promise<void> {
-  await adminFetch(
-    "/model/delete",
-    { method: "POST", body: { id: modelId } },
-    deps,
-  );
+export async function deleteGatewayModel(modelId: string, deps?: GatewayAdminDeps): Promise<void> {
+  await adminFetch("/model/delete", { method: "POST", body: { id: modelId } }, deps);
 }
 
 /** Creates a virtual key. The key value is returned ONCE — callers must store it encrypted immediately. */
@@ -218,26 +204,15 @@ export async function getVirtualKeyInfo(
   deps?: GatewayAdminDeps,
 ): Promise<VirtualKeyInfo> {
   try {
-    const json = await adminFetch(
-      "/key/info",
-      { method: "GET", authKey: key },
-      deps,
-    );
+    const json = await adminFetch("/key/info", { method: "GET", authKey: key }, deps);
     return parseKeyInfo(json);
   } catch {
     return { spend: null, maxBudget: null, keyAlias: null, expires: null };
   }
 }
 
-export async function deleteVirtualKey(
-  key: string,
-  deps?: GatewayAdminDeps,
-): Promise<void> {
-  await adminFetch(
-    "/key/delete",
-    { method: "POST", body: { keys: [key] } },
-    deps,
-  );
+export async function deleteVirtualKey(key: string, deps?: GatewayAdminDeps): Promise<void> {
+  await adminFetch("/key/delete", { method: "POST", body: { keys: [key] } }, deps);
 }
 
 /** Sets a virtual key's budget. Verified against the live gateway during the 4.2 proof run. */
@@ -246,9 +221,5 @@ export async function updateVirtualKeyBudget(
   maxBudget: number,
   deps?: GatewayAdminDeps,
 ): Promise<void> {
-  await adminFetch(
-    "/key/update",
-    { method: "POST", body: { key, max_budget: maxBudget } },
-    deps,
-  );
+  await adminFetch("/key/update", { method: "POST", body: { key, max_budget: maxBudget } }, deps);
 }

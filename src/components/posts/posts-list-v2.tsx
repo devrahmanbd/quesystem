@@ -2,11 +2,7 @@ import { useState, useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  quickEditPost,
-  bulkTransitionPosts,
-  type PostStatus,
-} from "@/lib/posts.functions";
+import { quickEditPost, bulkTransitionPosts, type PostStatus } from "@/lib/posts.functions";
 import type { PostSummary, CategoryNode } from "@/lib/content-row-mappers";
 import {
   ChevronDown,
@@ -120,7 +116,9 @@ export function PostsListV2({
 
   // Bulk action mutation
   const bulkMutation = useMutation({
-    mutationFn: async (command: "move_to_trash" | "restore" | "delete_permanently" | "publish" | "draft") => {
+    mutationFn: async (
+      command: "move_to_trash" | "restore" | "delete_permanently" | "publish" | "draft",
+    ) => {
       return bulkFn({
         data: {
           companyId,
@@ -154,9 +152,7 @@ export function PostsListV2({
   const sortedPosts = useMemo(() => {
     return [...posts].sort((a, b) => {
       if (sortField === "title") {
-        return sortAsc
-          ? a.title.localeCompare(b.title)
-          : b.title.localeCompare(a.title);
+        return sortAsc ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title);
       }
       const timeA = new Date(a.publishedAt || a.updatedAt).getTime();
       const timeB = new Date(b.publishedAt || b.updatedAt).getTime();
@@ -324,7 +320,11 @@ export function PostsListV2({
                   className="rounded border-border text-primary focus:ring-primary"
                 />
               </th>
-              <th scope="col" className="px-3 py-3" aria-sort={sortField === "title" ? (sortAsc ? "ascending" : "descending") : "none"}>
+              <th
+                scope="col"
+                className="px-3 py-3"
+                aria-sort={sortField === "title" ? (sortAsc ? "ascending" : "descending") : "none"}
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -337,18 +337,31 @@ export function PostsListV2({
                   className="inline-flex items-center gap-1 hover:text-foreground font-semibold"
                 >
                   Title
-                  {sortField === "title" && (
-                    sortAsc ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
-                  )}
+                  {sortField === "title" &&
+                    (sortAsc ? (
+                      <ChevronUp className="h-3 w-3" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" />
+                    ))}
                 </button>
               </th>
-              <th scope="col" className="px-3 py-3">Author</th>
-              <th scope="col" className="px-3 py-3">Categories</th>
-              <th scope="col" className="px-3 py-3">Tags</th>
+              <th scope="col" className="px-3 py-3">
+                Author
+              </th>
+              <th scope="col" className="px-3 py-3">
+                Categories
+              </th>
+              <th scope="col" className="px-3 py-3">
+                Tags
+              </th>
               <th scope="col" className="px-3 py-3 text-center">
                 <span title="Comments">💬</span>
               </th>
-              <th scope="col" className="px-3 py-3" aria-sort={sortField === "date" ? (sortAsc ? "ascending" : "descending") : "none"}>
+              <th
+                scope="col"
+                className="px-3 py-3"
+                aria-sort={sortField === "date" ? (sortAsc ? "ascending" : "descending") : "none"}
+              >
                 <button
                   type="button"
                   onClick={() => {
@@ -361,9 +374,12 @@ export function PostsListV2({
                   className="inline-flex items-center gap-1 hover:text-foreground font-semibold"
                 >
                   Date
-                  {sortField === "date" && (
-                    sortAsc ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />
-                  )}
+                  {sortField === "date" &&
+                    (sortAsc ? (
+                      <ChevronUp className="h-3 w-3" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" />
+                    ))}
                 </button>
               </th>
             </tr>
@@ -462,7 +478,9 @@ export function PostsListV2({
                                         checked={checked}
                                         onChange={() => {
                                           if (checked) {
-                                            setQuickEditCatIds(quickEditCatIds.filter((id) => id !== cat.id));
+                                            setQuickEditCatIds(
+                                              quickEditCatIds.filter((id) => id !== cat.id),
+                                            );
                                           } else {
                                             setQuickEditCatIds([...quickEditCatIds, cat.id]);
                                           }
@@ -474,7 +492,9 @@ export function PostsListV2({
                                   );
                                 })}
                                 {categories.length === 0 && (
-                                  <span className="text-muted-foreground text-xs">No categories exist yet.</span>
+                                  <span className="text-muted-foreground text-xs">
+                                    No categories exist yet.
+                                  </span>
                                 )}
                               </div>
                             </div>
@@ -527,7 +547,14 @@ export function PostsListV2({
                         </button>
                         {post.status !== "published" && (
                           <span className="text-muted-foreground text-xs">
-                            — {post.status === "draft" ? "Draft" : post.status === "in_review" ? "In Review" : post.status === "scheduled" ? "Scheduled" : "Trash"}
+                            —{" "}
+                            {post.status === "draft"
+                              ? "Draft"
+                              : post.status === "in_review"
+                                ? "In Review"
+                                : post.status === "scheduled"
+                                  ? "Scheduled"
+                                  : "Trash"}
                           </span>
                         )}
                       </div>
@@ -619,9 +646,7 @@ export function PostsListV2({
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-muted-foreground">
-                      {post.authorName || "You"}
-                    </td>
+                    <td className="px-3 py-3 text-muted-foreground">{post.authorName || "You"}</td>
                     <td className="px-3 py-3">
                       {post.categories && post.categories.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
@@ -661,9 +686,7 @@ export function PostsListV2({
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <div className="text-foreground font-medium">
-                        {post.relativeDate || "—"}
-                      </div>
+                      <div className="text-foreground font-medium">{post.relativeDate || "—"}</div>
                       <div className="text-[10px] text-muted-foreground">
                         {post.status === "published" ? "Published" : "Last Modified"}
                       </div>

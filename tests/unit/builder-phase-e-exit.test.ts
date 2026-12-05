@@ -47,15 +47,26 @@ describe("Step 104: Phase E Exit — End-to-End Fixture Build-and-Publish Test",
 
     // Configure Hero props and styles
     tree = unwrap(updateBlockProp(tree, "blk-hero-1", "title", "Precision Care for Modern Life"));
-    tree = unwrap(updateBlockProp(tree, "blk-hero-1", "subtitle", "Book your consultation with board-certified practitioners."));
+    tree = unwrap(
+      updateBlockProp(
+        tree,
+        "blk-hero-1",
+        "subtitle",
+        "Book your consultation with board-certified practitioners.",
+      ),
+    );
     tree = unwrap(updateBlockProp(tree, "blk-hero-1", "ctaLabel", "Schedule Now"));
-    tree = unwrap(updateBlockProp(tree, "blk-hero-1", "ctaHref", "https://apex.que.qubickle.com/book"));
+    tree = unwrap(
+      updateBlockProp(tree, "blk-hero-1", "ctaHref", "https://apex.que.qubickle.com/book"),
+    );
     tree = unwrap(updateBlockStyle(tree, "blk-hero-1", "padding", "lg"));
-    tree = unwrap(updateBlockAdvanced(tree, "blk-hero-1", {
-      anchor: "hero-intro",
-      customClasses: ["clinic-hero-vip"],
-      motionPreset: "fade-in",
-    }));
+    tree = unwrap(
+      updateBlockAdvanced(tree, "blk-hero-1", {
+        anchor: "hero-intro",
+        customClasses: ["clinic-hero-vip"],
+        motionPreset: "fade-in",
+      }),
+    );
 
     // 4. Insert CTA block in right column
     const ctaBlock = createBlock("cta", "blk-cta-1");
@@ -67,7 +78,9 @@ describe("Step 104: Phase E Exit — End-to-End Fixture Build-and-Publish Test",
     tree = unwrap(updateBlockProp(tree, "blk-cta-1", "title", "Direct Telehealth Access"));
     tree = unwrap(updateBlockProp(tree, "blk-cta-1", "body", "Instant triage within 5 minutes."));
     tree = unwrap(updateBlockProp(tree, "blk-cta-1", "ctaLabel", "Start Visit"));
-    tree = unwrap(updateBlockProp(tree, "blk-cta-1", "ctaHref", "https://apex.que.qubickle.com/telehealth"));
+    tree = unwrap(
+      updateBlockProp(tree, "blk-cta-1", "ctaHref", "https://apex.que.qubickle.com/telehealth"),
+    );
 
     // 5. Attach SEO and Serialize for Save
     tree.seo = {

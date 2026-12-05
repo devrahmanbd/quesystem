@@ -3,10 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
-import {
-  buildOpsBriefing,
-  OPS_BRIEFING_CONTRACT_VERSION,
-} from "@/lib/ops-briefing";
+import { buildOpsBriefing, OPS_BRIEFING_CONTRACT_VERSION } from "@/lib/ops-briefing";
 import {
   FOLLOWUP_TASK_KINDS,
   FOLLOWUP_TASK_STATUSES,
@@ -28,10 +25,7 @@ import {
  * only adapts the wire (validation, company resolution, honest errors).
  */
 
-async function resolveCompany(context: {
-  supabase: any;
-  userId: string;
-}): Promise<string | null> {
+async function resolveCompany(context: { supabase: any; userId: string }): Promise<string | null> {
   const [{ data: owned }, { data: member }] = await Promise.all([
     context.supabase.from("companies").select("id").eq("owner_id", context.userId).maybeSingle(),
     context.supabase
@@ -179,9 +173,7 @@ export const createManualFollowUp = createServerFn({ method: "POST" })
  */
 export const reactToNoShow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((d: unknown) =>
-    z.object({ bookingId: z.string().uuid() }).parse(d ?? {}),
-  )
+  .inputValidator((d: unknown) => z.object({ bookingId: z.string().uuid() }).parse(d ?? {}))
   .handler(async ({ context, data }) => {
     const companyId = await resolveCompany(context);
     if (!companyId) return NoCompanyError();

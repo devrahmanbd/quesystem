@@ -87,9 +87,7 @@ export const listMedia = createServerFn({ method: "GET" })
     if (mediaList.length === 0) return [];
 
     // Fetch author names
-    const creatorIds = Array.from(
-      new Set(mediaList.map((m: any) => m.created_by).filter(Boolean)),
-    );
+    const creatorIds = Array.from(new Set(mediaList.map((m: any) => m.created_by).filter(Boolean)));
     const authorMap = new Map<string, string>();
     if (creatorIds.length > 0) {
       const { data: profs } = await context.supabase
@@ -108,7 +106,10 @@ export const listMedia = createServerFn({ method: "GET" })
       .eq("company_id", data.companyId)
       .not("featured_media_id", "is", null);
 
-    const attachedMap = new Map<string, { type: "post"; id: string; title: string; slug: string }>();
+    const attachedMap = new Map<
+      string,
+      { type: "post"; id: string; title: string; slug: string }
+    >();
     (attachedPosts ?? []).forEach((p: any) => {
       if (p.featured_media_id) {
         attachedMap.set(p.featured_media_id, {
@@ -736,4 +737,3 @@ export const signMediaPaths = createServerFn({ method: "POST" })
 
     return signedMap;
   });
-

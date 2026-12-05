@@ -60,20 +60,12 @@ export function Inspector({
     styleKey: string,
     value: string,
   ) => void;
-  onClearResponsiveOverride?: (
-    blockId: string,
-    device: DeviceMode,
-    styleKey: string,
-  ) => void;
+  onClearResponsiveOverride?: (blockId: string, device: DeviceMode, styleKey: string) => void;
   onUpdateBlockAdvanced?: (
     blockId: string,
     patch: { anchor?: string; customClasses?: string[]; motionPreset?: string },
   ) => void;
-  onUpdateBlockVisibility?: (
-    blockId: string,
-    device: DeviceMode,
-    hidden: boolean,
-  ) => void;
+  onUpdateBlockVisibility?: (blockId: string, device: DeviceMode, hidden: boolean) => void;
   onClearSelection: () => void;
   onUpdateGlobalStyles?: (patch: Partial<GlobalStyles>) => void;
 }) {
@@ -111,7 +103,7 @@ export function Inspector({
 
   const elementLabel =
     selectedKind === "block" && selectedBlock
-      ? BUILDER_WIDGET_LABELS[selectedBlock.type] ?? selectedBlock.type
+      ? (BUILDER_WIDGET_LABELS[selectedBlock.type] ?? selectedBlock.type)
       : selectedKind === "section"
         ? "Section"
         : selectedKind === "column"
@@ -128,7 +120,10 @@ export function Inspector({
               Edit {elementLabel}
             </p>
             {breadcrumbLabel && (
-              <p className="mt-0.5 truncate text-[10px] text-muted-foreground" title={breadcrumbLabel}>
+              <p
+                className="mt-0.5 truncate text-[10px] text-muted-foreground"
+                title={breadcrumbLabel}
+              >
                 {breadcrumbLabel}
               </p>
             )}
@@ -209,15 +204,13 @@ export function Inspector({
                   if (onUpdateBlockAdvanced) onUpdateBlockAdvanced(selectedBlock!.id, patch);
                 }}
                 onUpdateVisibility={(dev, hidden) => {
-                  if (onUpdateBlockVisibility) onUpdateBlockVisibility(selectedBlock!.id, dev, hidden);
+                  if (onUpdateBlockVisibility)
+                    onUpdateBlockVisibility(selectedBlock!.id, dev, hidden);
                 }}
               />
             )}
             {tab === "global" && (
-              <GlobalTab
-                tree={tree}
-                onUpdateGlobalStyles={onUpdateGlobalStyles}
-              />
+              <GlobalTab tree={tree} onUpdateGlobalStyles={onUpdateGlobalStyles} />
             )}
           </>
         )}
@@ -309,7 +302,7 @@ function GeneralTab({
       )}
 
       {/* Subtitle / Description */}
-      {("subtitle" in props) && (
+      {"subtitle" in props && (
         <PropField label="Subtitle" htmlFor={`prop-subtitle-${block.id}`}>
           <input
             id={`prop-subtitle-${block.id}`}
@@ -323,10 +316,15 @@ function GeneralTab({
       )}
 
       {/* Body / Rich text field (Step 90) */}
-      {("body" in props) && (
+      {"body" in props && (
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <label htmlFor={`prop-body-${block.id}`} className="text-[10px] font-medium text-muted-foreground">Body Content</label>
+            <label
+              htmlFor={`prop-body-${block.id}`}
+              className="text-[10px] font-medium text-muted-foreground"
+            >
+              Body Content
+            </label>
             {"format" in props && (
               <select
                 id={`prop-format-${block.id}`}
@@ -361,7 +359,9 @@ function GeneralTab({
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold text-foreground">Image Media</span>
             {Boolean(props.imageUrl) && (
-              <span className="rounded bg-primary/10 px-1 py-0.5 text-[9px] text-primary">Attached</span>
+              <span className="rounded bg-primary/10 px-1 py-0.5 text-[9px] text-primary">
+                Attached
+              </span>
             )}
           </div>
           <PropField label="Image URL" htmlFor={`prop-image-url-${block.id}`}>
@@ -381,7 +381,9 @@ function GeneralTab({
               value={(props.imageAlt as string) ?? ""}
               onChange={(e) => onUpdateProp("imageAlt", e.target.value)}
               placeholder="Describe image for screen readers"
-              aria-describedby={props.imageUrl && !props.imageAlt ? `image-alt-warning-${block.id}` : undefined}
+              aria-describedby={
+                props.imageUrl && !props.imageAlt ? `image-alt-warning-${block.id}` : undefined
+              }
               className={`w-full rounded border px-2 py-1 text-xs focus:outline-none ${
                 props.imageUrl && !props.imageAlt
                   ? "border-warning bg-warning/5"
@@ -390,7 +392,11 @@ function GeneralTab({
             />
           </PropField>
           {Boolean(props.imageUrl && !props.imageAlt) && (
-            <p id={`image-alt-warning-${block.id}`} role="status" className="text-[10px] text-warning">
+            <p
+              id={`image-alt-warning-${block.id}`}
+              role="status"
+              className="text-[10px] text-warning"
+            >
               Alt text is strongly recommended for accessibility.
             </p>
           )}
@@ -398,7 +404,10 @@ function GeneralTab({
       )}
 
       {/* Button / CTA Link with validation (Step 90) */}
-      {("ctaLabel" in props || "ctaHref" in props || block.type === "hero" || block.type === "cta") && (
+      {("ctaLabel" in props ||
+        "ctaHref" in props ||
+        block.type === "hero" ||
+        block.type === "cta") && (
         <div className="space-y-2 rounded-md border border-border p-2">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-semibold text-foreground">Action Button</span>
@@ -412,7 +421,11 @@ function GeneralTab({
                     : "bg-destructive/10 text-destructive"
                 }`}
               >
-                {linkValidation.ok ? (linkValidation.type === "internal" ? "Internal" : "External") : "Invalid"}
+                {linkValidation.ok
+                  ? linkValidation.type === "internal"
+                    ? "Internal"
+                    : "External"
+                  : "Invalid"}
               </span>
             )}
           </div>
@@ -447,7 +460,9 @@ function GeneralTab({
               onChange={(e) => onUpdateProp("ctaHref", e.target.value)}
               placeholder="/services or https://..."
               aria-invalid={linkValidation && !linkValidation.ok ? "true" : undefined}
-              aria-describedby={linkValidation && !linkValidation.ok ? `cta-link-error-${block.id}` : undefined}
+              aria-describedby={
+                linkValidation && !linkValidation.ok ? `cta-link-error-${block.id}` : undefined
+              }
               className={`w-full rounded border px-2 py-1 text-xs focus:outline-none ${
                 linkValidation && !linkValidation.ok
                   ? "border-destructive bg-destructive/5"
@@ -456,7 +471,11 @@ function GeneralTab({
             />
           </PropField>
           {linkValidation && !linkValidation.ok && (
-            <p id={`cta-link-error-${block.id}`} role="alert" className="text-[10px] text-destructive">
+            <p
+              id={`cta-link-error-${block.id}`}
+              role="alert"
+              className="text-[10px] text-destructive"
+            >
               {linkValidation.error}
             </p>
           )}
@@ -490,7 +509,7 @@ function GeneralTab({
       )}
 
       {/* Alignment — hero */}
-      {("align" in props) && (
+      {"align" in props && (
         <PropField label="Alignment">
           <select
             value={(props.align as string) ?? "center"}
@@ -536,7 +555,11 @@ function AdvancedTab({
 }: {
   block: StyledBlock;
   device: DeviceMode;
-  onUpdateAdvanced: (patch: { anchor?: string; customClasses?: string[]; motionPreset?: string }) => void;
+  onUpdateAdvanced: (patch: {
+    anchor?: string;
+    customClasses?: string[];
+    motionPreset?: string;
+  }) => void;
   onUpdateVisibility: (device: DeviceMode, hidden: boolean) => void;
 }) {
   const [newClass, setNewClass] = useState("");
@@ -544,7 +567,10 @@ function AdvancedTab({
   const anchorValidation = validateAnchor(block.anchor ?? "");
 
   const handleAddClass = () => {
-    const trimmed = newClass.trim().toLowerCase().replace(/[^a-z0-9-_]/g, "");
+    const trimmed = newClass
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, "");
     if (!trimmed || classes.includes(trimmed)) return;
     onUpdateAdvanced({ customClasses: [...classes, trimmed] });
     setNewClass("");
@@ -566,7 +592,10 @@ function AdvancedTab({
     <div className="space-y-4 p-3 text-xs">
       {/* Element Anchor / ID */}
       <div className="space-y-1">
-        <label htmlFor={`adv-anchor-${block.id}`} className="block text-[10px] font-semibold text-foreground">
+        <label
+          htmlFor={`adv-anchor-${block.id}`}
+          className="block text-[10px] font-semibold text-foreground"
+        >
           Element ID / Anchor
         </label>
         <div className="flex items-center rounded border border-border bg-background px-2 py-1">
@@ -594,7 +623,10 @@ function AdvancedTab({
 
       {/* Custom CSS Classes allowlist */}
       <div className="space-y-1">
-        <label htmlFor={`adv-class-${block.id}`} className="block text-[10px] font-semibold text-foreground">
+        <label
+          htmlFor={`adv-class-${block.id}`}
+          className="block text-[10px] font-semibold text-foreground"
+        >
           CSS Classes ({classes.length}/10)
         </label>
         <div className="flex gap-1">
@@ -644,9 +676,7 @@ function AdvancedTab({
 
       {/* Per-device visibility */}
       <div className="space-y-2 rounded-md border border-border p-2">
-        <label className="block text-[10px] font-semibold text-foreground">
-          Device Visibility
-        </label>
+        <label className="block text-[10px] font-semibold text-foreground">Device Visibility</label>
         <div className="space-y-1.5">
           {(["desktop", "tablet", "mobile"] as const).map((dev) => (
             <label key={dev} className="flex items-center gap-2 text-xs">
@@ -672,13 +702,18 @@ function AdvancedTab({
 
       {/* Entrance Motion Preset */}
       <div className="space-y-1">
-        <label htmlFor={`adv-motion-${block.id}`} className="block text-[10px] font-semibold text-foreground">
+        <label
+          htmlFor={`adv-motion-${block.id}`}
+          className="block text-[10px] font-semibold text-foreground"
+        >
           Entrance Motion Preset
         </label>
         <select
           id={`adv-motion-${block.id}`}
           value={block.motionPreset ?? "none"}
-          onChange={(e) => onUpdateAdvanced({ motionPreset: e.target.value === "none" ? "" : e.target.value })}
+          onChange={(e) =>
+            onUpdateAdvanced({ motionPreset: e.target.value === "none" ? "" : e.target.value })
+          }
           className="w-full rounded border border-border bg-background px-2 py-1 text-xs focus:border-primary focus:outline-none"
         >
           <option value="none">None (Static)</option>
@@ -687,7 +722,8 @@ function AdvancedTab({
           <option value="scale-in">Scale In (Zoom Entrance)</option>
         </select>
         <p className="text-[9px] text-muted-foreground">
-          Honors REDUCED_MOTION_TOKENS: entrance animations go completely silent under prefers-reduced-motion without layout shift.
+          Honors REDUCED_MOTION_TOKENS: entrance animations go completely silent under
+          prefers-reduced-motion without layout shift.
         </p>
       </div>
     </div>
@@ -759,7 +795,9 @@ function StyleTab({
       {/* Step 122: Quick Style Actions (Copy / Paste Style) */}
       {(onCopyStyle || onPasteStyle) && (
         <div className="flex items-center justify-between border-b border-border bg-card/60 px-3 py-1.5 text-[11px]">
-          <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[9px]">Style Clipboard</span>
+          <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[9px]">
+            Style Clipboard
+          </span>
           <div className="flex items-center gap-1.5">
             {onCopyStyle && (
               <button
@@ -800,7 +838,10 @@ function StyleTab({
                 : "text-muted-foreground hover:bg-background/50 hover:text-foreground"
             }`}
           >
-            <QueIcon name={d === "desktop" ? "laptop" : d === "tablet" ? "tablet" : "smartphone"} size={12} />
+            <QueIcon
+              name={d === "desktop" ? "laptop" : d === "tablet" ? "tablet" : "smartphone"}
+              size={12}
+            />
             <span className="capitalize">{d}</span>
           </button>
         ))}
@@ -810,7 +851,9 @@ function StyleTab({
       {device !== "desktop" && (
         <div className="bg-primary/5 px-3 py-1.5 text-[10px] text-primary flex items-center justify-between">
           <span>Editing {device.toUpperCase()} breakpoint overrides</span>
-          <span className="text-[9px] text-muted-foreground">Inherits from {device === "mobile" ? "Tablet" : "Desktop"}</span>
+          <span className="text-[9px] text-muted-foreground">
+            Inherits from {device === "mobile" ? "Tablet" : "Desktop"}
+          </span>
         </div>
       )}
 
@@ -1162,7 +1205,14 @@ function StyleAccordionContent({
                 value={style.textAlign ?? style.align ?? "left"}
                 onChange={(e) => {
                   onUpdateStyle("textAlign", e.target.value);
-                  onUpdateStyle("align", e.target.value === "left" ? "start" : e.target.value === "right" ? "end" : e.target.value);
+                  onUpdateStyle(
+                    "align",
+                    e.target.value === "left"
+                      ? "start"
+                      : e.target.value === "right"
+                        ? "end"
+                        : e.target.value,
+                  );
                 }}
                 className="w-full rounded border border-border bg-background px-2 py-1 text-xs"
               >
@@ -1192,7 +1242,10 @@ function StyleAccordionContent({
           >
             <div className="flex items-center gap-1 font-mono font-medium">
               <span>{contrast.passes ? "✓" : "⚠️"}</span>
-              <span>{contrast.ratio}:1 {contrast.passes ? (contrast.isLargeText ? "Large AA" : "AA Pass") : "Sub-AA"}</span>
+              <span>
+                {contrast.ratio}:1{" "}
+                {contrast.passes ? (contrast.isLargeText ? "Large AA" : "AA Pass") : "Sub-AA"}
+              </span>
             </div>
             <span className="text-[9px] opacity-75">
               {contrast.passes ? "WCAG 2.1 Compliant" : "Blocks Publish"}
@@ -1221,7 +1274,10 @@ function StyleAccordionContent({
           >
             <div className="flex items-center gap-1 font-mono font-medium">
               <span>{contrast.passes ? "✓" : "⚠️"}</span>
-              <span>{contrast.ratio}:1 {contrast.passes ? (contrast.isLargeText ? "Large AA" : "AA Pass") : "Sub-AA"}</span>
+              <span>
+                {contrast.ratio}:1{" "}
+                {contrast.passes ? (contrast.isLargeText ? "Large AA" : "AA Pass") : "Sub-AA"}
+              </span>
             </div>
             <span className="text-[9px] opacity-75">
               {contrast.passes ? "WCAG 2.1 Compliant" : "Blocks Publish"}
@@ -1286,7 +1342,10 @@ function StyleAccordionContent({
                   </PropField>
                 </div>
 
-                <PropField label={`Overlay Opacity: ${style.bgOverlayOpacity ?? 0}%`} badge={originBadge("bgOverlayOpacity")}>
+                <PropField
+                  label={`Overlay Opacity: ${style.bgOverlayOpacity ?? 0}%`}
+                  badge={originBadge("bgOverlayOpacity")}
+                >
                   <input
                     type="range"
                     min="0"
@@ -1406,19 +1465,55 @@ function StyleAccordionContent({
 
 function accordionStyleKeys(id: StyleAccordionId): string[] {
   switch (id) {
-    case "classes": return [];
-    case "layout": return ["display", "flexDirection", "justifyContent", "alignItems"];
-    case "spacing": return [
-      "padding", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
-      "margin", "marginTop", "marginRight", "marginBottom", "marginLeft"
-    ];
-    case "size": return ["width", "height", "minWidth", "maxWidth"];
-    case "position": return ["position", "zIndex", "top", "left", "right", "bottom"];
-    case "typography": return ["fontRole", "fontSize", "fontWeight", "lineHeight", "letterSpacing", "textAlign", "color", "fg"];
-    case "background": return ["bg", "backgroundColor", "bgGradient", "bgImageUrl", "bgFocalPoint", "bgSize", "bgOverlayOpacity", "bgOverlayColor"];
-    case "border": return ["borderWidth", "borderStyle", "borderColor", "radius", "borderRadius", "shadow"];
-    case "effects": return ["opacity", "shadow"];
-    case "custom-css": return [];
+    case "classes":
+      return [];
+    case "layout":
+      return ["display", "flexDirection", "justifyContent", "alignItems"];
+    case "spacing":
+      return [
+        "padding",
+        "paddingTop",
+        "paddingRight",
+        "paddingBottom",
+        "paddingLeft",
+        "margin",
+        "marginTop",
+        "marginRight",
+        "marginBottom",
+        "marginLeft",
+      ];
+    case "size":
+      return ["width", "height", "minWidth", "maxWidth"];
+    case "position":
+      return ["position", "zIndex", "top", "left", "right", "bottom"];
+    case "typography":
+      return [
+        "fontRole",
+        "fontSize",
+        "fontWeight",
+        "lineHeight",
+        "letterSpacing",
+        "textAlign",
+        "color",
+        "fg",
+      ];
+    case "background":
+      return [
+        "bg",
+        "backgroundColor",
+        "bgGradient",
+        "bgImageUrl",
+        "bgFocalPoint",
+        "bgSize",
+        "bgOverlayOpacity",
+        "bgOverlayColor",
+      ];
+    case "border":
+      return ["borderWidth", "borderStyle", "borderColor", "radius", "borderRadius", "shadow"];
+    case "effects":
+      return ["opacity", "shadow"];
+    case "custom-css":
+      return [];
   }
 }
 
@@ -1469,7 +1564,9 @@ function DimensionWithUnitInput({
 
   return (
     <div>
-      <label htmlFor={inputId} className="block text-[10px] text-muted-foreground">{label}</label>
+      <label htmlFor={inputId} className="block text-[10px] text-muted-foreground">
+        {label}
+      </label>
       <div className="mt-0.5 flex">
         <input
           id={inputId}
@@ -1517,16 +1614,14 @@ const COLOR_PALETTE_SWATCHES: Array<{ token: string; label: string; bgClass: str
   { token: "success", label: "Success Green", bgClass: "bg-green-500" },
   { token: "warning", label: "Warning Amber", bgClass: "bg-amber-500" },
   { token: "danger", label: "Destructive Red", bgClass: "bg-destructive" },
-  { token: "transparent", label: "Transparent", bgClass: "bg-transparent border border-dashed border-border" },
+  {
+    token: "transparent",
+    label: "Transparent",
+    bgClass: "bg-transparent border border-dashed border-border",
+  },
 ];
 
-function ColorTokenSelect({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (val: string) => void;
-}) {
+function ColorTokenSelect({ value, onChange }: { value: string; onChange: (val: string) => void }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center gap-2">
@@ -1555,7 +1650,9 @@ function ColorTokenSelect({
             title={swatch.label}
             onClick={() => onChange(swatch.token)}
             className={`h-4 w-4 rounded-full transition-transform hover:scale-110 ${swatch.bgClass} ${
-              value === swatch.token ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : ""
+              value === swatch.token
+                ? "ring-2 ring-primary ring-offset-1 ring-offset-background"
+                : ""
             }`}
           />
         ))}
@@ -1829,9 +1926,7 @@ function ContainerSettings({
 }) {
   return (
     <div className="space-y-3 p-3 text-xs">
-      <p className="text-muted-foreground">
-        Configure {label} layout properties.
-      </p>
+      <p className="text-muted-foreground">Configure {label} layout properties.</p>
       <PropField label="Background Color">
         <input
           type="text"
@@ -1851,4 +1946,3 @@ function ContainerSettings({
     </div>
   );
 }
-

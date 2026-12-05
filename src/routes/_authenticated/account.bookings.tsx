@@ -79,7 +79,7 @@ function AccountBookingsError({ error, reset }: { error: Error; reset: () => voi
         >
           <AlertTriangle size={22} strokeWidth={1.8} />
         </span>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           Appointments unavailable
         </p>
         <h1
@@ -115,10 +115,7 @@ function AppointmentsSkeleton() {
   return (
     <div className="mt-10 space-y-3" role="status" aria-label="Loading appointment list">
       {[0, 1, 2].map((item) => (
-        <div
-          key={item}
-          className="h-28 animate-pulse rounded-xl border border-border bg-muted"
-        />
+        <div key={item} className="h-28 animate-pulse rounded-xl border border-border bg-muted" />
       ))}
     </div>
   );
@@ -173,10 +170,7 @@ function AccountBookings() {
         ) : (
           <ul className="mt-10 space-y-3" aria-label="Appointments">
             {(rows as any[]).map((row) => (
-              <li
-                key={row.id}
-                className="rounded-xl border border-border bg-card p-5 shadow-sm"
-              >
+              <li key={row.id} className="rounded-xl border border-border bg-card p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <p className="text-lg font-semibold tracking-tight">

@@ -197,11 +197,7 @@ export function DateNav({
         />
       </label>
       {!isToday && (
-        <button
-          type="button"
-          onClick={() => onSelect(null)}
-          className="today-date-nav__today"
-        >
+        <button type="button" onClick={() => onSelect(null)} className="today-date-nav__today">
           Today
         </button>
       )}
@@ -470,8 +466,7 @@ function RunSheet({
             // needs review, so only settled rows (confirmed/completed) read
             // as done — a pending row in the past is overdue, not finished.
             const isPast = Date.parse(row.scheduledAt) < nowMs;
-            const isDone =
-              isPast && (row.status === "confirmed" || row.status === "completed");
+            const isDone = isPast && (row.status === "confirmed" || row.status === "completed");
             const isConflict = conflictIds.has(row.id);
             // Follow-up-6 (b): the action slot renders only when there is
             // a real action. nextSafeActionFor returns null for confirmed
@@ -487,9 +482,7 @@ function RunSheet({
             const metaParts = [
               row.serviceName,
               row.durationMinutes ? `${row.durationMinutes} min` : null,
-            ].filter(
-              (part): part is string => typeof part === "string" && part.length > 0,
-            );
+            ].filter((part): part is string => typeof part === "string" && part.length > 0);
             return (
               <li
                 key={row.id}
@@ -505,15 +498,15 @@ function RunSheet({
                   </p>
                   <p className="workspace-run-sheet-row__meta">
                     {/* Follow-up-6 (h): the meta is flex items with a gap
-                      * and NO literal " · " separators between items, so a
-                      * separator can never dangle at a line break. The
-                      * follow-up-5 iteration-3 symptom was the ref wrapping
-                      * alone ("Staff A ·" / "#f3dedd7a"); iteration 3 fixed
-                      * it with a nowrap group, but the separator before that
-                      * group then dangled at the end of line 1 on 375px
-                      * ("Consultation · 30 min ·"). Items wrap cleanly now;
-                      * the only " · " left lives inside the nowrap
-                      * staff+ref group, where it can never straddle a break. */}
+                     * and NO literal " · " separators between items, so a
+                     * separator can never dangle at a line break. The
+                     * follow-up-5 iteration-3 symptom was the ref wrapping
+                     * alone ("Staff A ·" / "#f3dedd7a"); iteration 3 fixed
+                     * it with a nowrap group, but the separator before that
+                     * group then dangled at the end of line 1 on 375px
+                     * ("Consultation · 30 min ·"). Items wrap cleanly now;
+                     * the only " · " left lives inside the nowrap
+                     * staff+ref group, where it can never straddle a break. */}
                     {metaParts.map((part) => (
                       <span key={part} className="workspace-run-sheet-row__meta-item">
                         {part}
@@ -602,16 +595,16 @@ function ReleasedSlotDrawer({
   onClose: () => void;
 }) {
   const group = block.releasedGroup;
-  const releases = group?.releases ?? [{
-    id: block.id,
-    reference: block.reference,
-    customerName: block.customerName,
-    cancelledAt: block.cancelledAt,
-    cancelReason: block.cancelReason,
-  }];
-  const companyWhen = companyTimezone
-    ? formatCompanyWhen(block.startIso, companyTimezone)
-    : null;
+  const releases = group?.releases ?? [
+    {
+      id: block.id,
+      reference: block.reference,
+      customerName: block.customerName,
+      cancelledAt: block.cancelledAt,
+      cancelReason: block.cancelReason,
+    },
+  ];
+  const companyWhen = companyTimezone ? formatCompanyWhen(block.startIso, companyTimezone) : null;
   const when = companyWhen ?? formatWhen(block.startIso);
   const endMinutes = minutesInTimezone(block.endIso, companyTimezone ?? "UTC");
   const startMinutes = minutesInTimezone(block.startIso, companyTimezone ?? "UTC");
@@ -619,10 +612,7 @@ function ReleasedSlotDrawer({
     startMinutes !== null && endMinutes !== null
       ? `${minutesToClock(startMinutes)}–${minutesToClock(endMinutes)}`
       : when.time;
-  const viewedDay = companyLocalDateString(
-    companyTimezone,
-    new Date(block.startIso),
-  );
+  const viewedDay = companyLocalDateString(companyTimezone, new Date(block.startIso));
   const bookHref =
     companySlug && block.staffId && Date.parse(block.startIso) > Date.now()
       ? `/u/${companySlug}/book?staff=${block.staffId}&date=${viewedDay}&slot=${encodeURIComponent(block.startIso)}`
@@ -639,9 +629,7 @@ function ReleasedSlotDrawer({
         className="workspace-appointment-drawer w-[min(28rem,100vw)] gap-0 overflow-y-auto border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-6 text-[var(--que-ink)] sm:max-w-none"
       >
         <SheetHeader className="text-left">
-          <SheetTitle className="workspace-appointment-drawer__title">
-            Released slot
-          </SheetTitle>
+          <SheetTitle className="workspace-appointment-drawer__title">Released slot</SheetTitle>
           <SheetDescription className="workspace-appointment-drawer__ref">
             {when.day} · {timeRange}
           </SheetDescription>
@@ -673,7 +661,9 @@ function ReleasedSlotDrawer({
           aria-label="Cancellations behind this slot"
         >
           <h3 className="workspace-appointment-drawer__history-title">
-            {releases.length === 1 ? "Cancellation record" : `${releases.length} cancellation records`}
+            {releases.length === 1
+              ? "Cancellation record"
+              : `${releases.length} cancellation records`}
           </h3>
           <ul className="workspace-appointment-drawer__history-list">
             {releases.map((entry) => {
@@ -685,10 +675,20 @@ function ReleasedSlotDrawer({
               return (
                 <li key={entry.id}>
                   <CancellationRecord>
-                    <summary>{entry.customerName || "Customer booking"} · {entry.reference}</summary>
-                    {cancelledWhen && <p>Cancelled {cancelledWhen.day} at {cancelledWhen.time}</p>}
+                    <summary>
+                      {entry.customerName || "Customer booking"} · {entry.reference}
+                    </summary>
+                    {cancelledWhen && (
+                      <p>
+                        Cancelled {cancelledWhen.day} at {cancelledWhen.time}
+                      </p>
+                    )}
                     {entry.cancelReason && <p>{entry.cancelReason}</p>}
-                    <DrawerHistory bookingId={entry.id} companyTimezone={companyTimezone} isLocalVisualFixture={false} />
+                    <DrawerHistory
+                      bookingId={entry.id}
+                      companyTimezone={companyTimezone}
+                      isLocalVisualFixture={false}
+                    />
                   </CancellationRecord>
                 </li>
               );
@@ -697,7 +697,9 @@ function ReleasedSlotDrawer({
         </section>
 
         <p className="workspace-appointment-drawer__recovery">
-          {block.waitlistEligible ? "A matching request is on the waitlist." : "This time was released by a cancellation."}
+          {block.waitlistEligible
+            ? "A matching request is on the waitlist."
+            : "This time was released by a cancellation."}
         </p>
         <div className="workspace-appointment-drawer__actions">
           {bookHref ? (
@@ -781,9 +783,12 @@ export function AppointmentDetailDrawer({
   const cancelOperationIdRef = useRef<string | null>(null);
 
   const actions = useMemo(
-    () => row && permissionsLoaded
-      ? drawerActionsFor(row, canCancel).filter(action => action.kind === "cancel" || canTransition)
-      : [],
+    () =>
+      row && permissionsLoaded
+        ? drawerActionsFor(row, canCancel).filter(
+            (action) => action.kind === "cancel" || canTransition,
+          )
+        : [],
     [row, canCancel, canTransition, permissionsLoaded],
   );
   const transitionActions = actions.filter(
@@ -886,7 +891,9 @@ export function AppointmentDetailDrawer({
       } else if (kind === "invalid") {
         toast.error("Only pending or confirmed bookings can be cancelled here.");
       } else {
-        toast.error("Cancellation was unavailable. No customer message or provider action was sent.");
+        toast.error(
+          "Cancellation was unavailable. No customer message or provider action was sent.",
+        );
       }
     },
   });
@@ -916,9 +923,7 @@ export function AppointmentDetailDrawer({
   // must agree with the schedule axis. Times are the business's local
   // time; the zone code itself is never printed. Without a timezone,
   // the established viewer-local display stands.
-  const companyWhen = companyTimezone
-    ? formatCompanyWhen(row.scheduledAt, companyTimezone)
-    : null;
+  const companyWhen = companyTimezone ? formatCompanyWhen(row.scheduledAt, companyTimezone) : null;
   const when = companyWhen ?? formatWhen(row.scheduledAt);
   const statusLabel =
     RUN_SHEET_STATUS_LABELS[row.status as keyof typeof RUN_SHEET_STATUS_LABELS] ?? row.status;
@@ -983,7 +988,9 @@ export function AppointmentDetailDrawer({
         <dl className="workspace-appointment-drawer__details">
           <div>
             <dt>Booking status</dt>
-            <dd><span className={statusTone}>{statusLabel}</span></dd>
+            <dd>
+              <span className={statusTone}>{statusLabel}</span>
+            </dd>
           </div>
           <div>
             <dt>Service</dt>
@@ -998,7 +1005,10 @@ export function AppointmentDetailDrawer({
             <dd>{row.staffDisplayName ?? "Not assigned"}</dd>
           </div>
           {row.partySize != null && (
-            <div><dt>Party size</dt><dd>{row.partySize}</dd></div>
+            <div>
+              <dt>Party size</dt>
+              <dd>{row.partySize}</dd>
+            </div>
           )}
         </dl>
 
@@ -1034,13 +1044,10 @@ export function AppointmentDetailDrawer({
           )}
           {showCancelForm && (
             <div className="workspace-appointment-drawer__cancel">
-              <p className="workspace-appointment-drawer__cancel-title">
-                Cancel this appointment?
-              </p>
+              <p className="workspace-appointment-drawer__cancel-title">Cancel this appointment?</p>
               <p className="workspace-appointment-drawer__cancel-copy">
-                This changes the booking record and creates an auditable, version-checked
-                operation. It does not notify the customer, change a calendar, or trigger a
-                provider action.
+                This changes the booking record and creates an auditable, version-checked operation.
+                It does not notify the customer, change a calendar, or trigger a provider action.
               </p>
               <label
                 className="workspace-appointment-drawer__reason-label"
@@ -1089,8 +1096,10 @@ export function AppointmentDetailDrawer({
             <p className="workspace-appointment-drawer__note">
               {typeof row.operationVersion !== "number"
                 ? "This booking can’t be changed from here right now."
-                : !permissionsLoaded ? "Checking available actions…"
-                  : cancellable ? "No booking changes are available with your current access."
+                : !permissionsLoaded
+                  ? "Checking available actions…"
+                  : cancellable
+                    ? "No booking changes are available with your current access."
                     : `This booking is ${statusLabel.toLowerCase()} — no further actions.`}
             </p>
           )}
@@ -1123,7 +1132,6 @@ export function AppointmentDetailDrawer({
     </Sheet>
   );
 }
-
 
 /**
  * Booking history inside the appointment detail drawer: lifecycle
@@ -1168,16 +1176,9 @@ function DrawerHistory({
   const historyWhen = (iso: string) =>
     companyTimezone ? formatCompanyWhen(iso, companyTimezone) : formatWhen(iso);
   return (
-    <section
-      className="workspace-appointment-drawer__history"
-      aria-label="Booking history"
-    >
-      <h3 className="workspace-appointment-drawer__history-title">
-        History
-      </h3>
-      {isLoading && (
-        <p className="workspace-appointment-drawer__history-empty">Loading history…</p>
-      )}
+    <section className="workspace-appointment-drawer__history" aria-label="Booking history">
+      <h3 className="workspace-appointment-drawer__history-title">History</h3>
+      {isLoading && <p className="workspace-appointment-drawer__history-empty">Loading history…</p>}
       {!isLoading && error && (
         <p className="workspace-appointment-drawer__history-empty" role="alert">
           History could not be loaded.
@@ -1197,15 +1198,16 @@ function DrawerHistory({
                 event.previousStatus as keyof typeof RUN_SHEET_STATUS_LABELS
               ] ?? event.previousStatus;
             const to =
-              RUN_SHEET_STATUS_LABELS[
-                event.nextStatus as keyof typeof RUN_SHEET_STATUS_LABELS
-              ] ?? event.nextStatus;
+              RUN_SHEET_STATUS_LABELS[event.nextStatus as keyof typeof RUN_SHEET_STATUS_LABELS] ??
+              event.nextStatus;
             return (
               <li key={event.id}>
                 <div className="workspace-appointment-drawer__event">
                   <span>{from ? `${from} → ${to}` : to}</span>
                   <div className="workspace-appointment-drawer__event-context">
-                    <time dateTime={event.createdAt}>{when.day} at {when.time}</time>
+                    <time dateTime={event.createdAt}>
+                      {when.day} at {when.time}
+                    </time>
                     <span>{event.actorLabel}</span>
                   </div>
                 </div>
@@ -1222,9 +1224,13 @@ function DrawerHistory({
               const when = historyWhen(reminder.scheduledAt);
               return (
                 <li key={reminder.id} className="workspace-appointment-drawer__event">
-                  <span>{reminder.channel.toUpperCase()} · {reminder.waveKey.replaceAll("_", " ")}</span>
+                  <span>
+                    {reminder.channel.toUpperCase()} · {reminder.waveKey.replaceAll("_", " ")}
+                  </span>
                   <div className="workspace-appointment-drawer__event-context">
-                    <time dateTime={reminder.scheduledAt}>{when.day} at {when.time}</time>
+                    <time dateTime={reminder.scheduledAt}>
+                      {when.day} at {when.time}
+                    </time>
                     <span>{reminder.status}</span>
                   </div>
                 </li>
@@ -1275,16 +1281,17 @@ function DeckSkeleton() {
   );
 }
 
-export function DecisionDeck({ companyName, initialDay }: { companyName: string | null; initialDay?: string }) {
+export function DecisionDeck({
+  companyName,
+  initialDay,
+}: {
+  companyName: string | null;
+  initialDay?: string;
+}) {
   void companyName;
   const getDeck = useServerFn(getOwnerDecisionDeck);
   const getSchedule = useServerFn(getTodaySchedule);
-  const {
-    observeFailure,
-    state: healthState,
-    refreshWorkspace,
-    refreshing,
-  } = useWorkspaceHealth();
+  const { observeFailure, state: healthState, refreshWorkspace, refreshing } = useWorkspaceHealth();
   const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const [selectedDay, setSelectedDay] = useState<string | null>(initialDay ?? null);
   const [selectedRow, setSelectedRow] = useState<DecisionRunSheetRow | null>(null);
@@ -1368,27 +1375,18 @@ export function DecisionDeck({ companyName, initialDay }: { companyName: string 
     if (error && !isLocalVisualFixture) observeFailure(DECISION_DECK_ENDPOINT, error);
   }, [error, isLocalVisualFixture, observeFailure]);
 
-  const deckReady =
-    (!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed;
+  const deckReady = (!isLoading || isLocalVisualFixture) && !error && deck && !deck.primaryFailed;
 
   return (
     <div className="workspace-deck-root today-workspace">
       <header className="ws-page-header today-header">
         <div className="today-header__title">
           <h1>{deck && !deck.isToday ? "Day schedule" : "Today"}</h1>
-          {headerDate && (
-            <p className="ws-page-header__date">
-              {headerDate}
-            </p>
-          )}
+          {headerDate && <p className="ws-page-header__date">{headerDate}</p>}
         </div>
         <div className="today-header__actions">
           {deck && (
-            <DateNav
-              viewedDay={deck.viewedDay}
-              isToday={deck.isToday}
-              onSelect={setSelectedDay}
-            />
+            <DateNav viewedDay={deck.viewedDay} isToday={deck.isToday} onSelect={setSelectedDay} />
           )}
           {deck?.companySlug ? (
             <QueIconTrigger animateOnHover animateOnTap>
@@ -1464,11 +1462,10 @@ export function DecisionDeck({ companyName, initialDay }: { companyName: string 
         <div className="today-grid">
           {schedule && !schedule.sheetFailed && (
             <details className="daybook-workline">
-              <summary>Workline <span>{worklineBrief(schedule.workline)}</span></summary>
-              <Workline
-            events={schedule?.workline ?? []}
-            onSelectBooking={openWorklineBooking}
-          />
+              <summary>
+                Workline <span>{worklineBrief(schedule.workline)}</span>
+              </summary>
+              <Workline events={schedule?.workline ?? []} onSelectBooking={openWorklineBooking} />
             </details>
           )}
           <TodaySchedule

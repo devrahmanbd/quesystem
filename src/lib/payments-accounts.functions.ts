@@ -3,10 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
-import {
-  mergeCredentialUpdate,
-  redactPaymentCredentials,
-} from "./payment-credentials.server";
+import { mergeCredentialUpdate, redactPaymentCredentials } from "./payment-credentials.server";
 import { getRequestHost } from "@tanstack/react-start/server";
 import type { ProviderId } from "./payments/providers";
 import { STRIPE_BYO_REJECTED_MESSAGE } from "./payments.server";
@@ -311,23 +308,21 @@ export const recordPayout = createServerFn({ method: "POST" })
     // its ledger row and the error is surfaced; making this atomic
     // belongs in an RPC when the payouts workflow gains a UI/caller.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: ledgerError } = await (supabaseAdmin as any)
-      .from("wallet_ledger")
-      .insert({
-        company_id: data.companyId,
-        booking_id: null,
-        kind: "payout",
-        amount_cents: -net,
-        gross_cents: data.amountCents,
-        platform_fee_cents: data.commissionCents,
-        net_to_tenant_cents: -net,
-        provider: data.provider,
-        currency: "usd",
-        description: `Payout ${row.id}`,
-        external_ref: `payout:${row.id}`,
-        payout_id: row.id,
-        payout_status: data.status === "paid" ? "paid" : "unpaid",
-      });
+    const { error: ledgerError } = await (supabaseAdmin as any).from("wallet_ledger").insert({
+      company_id: data.companyId,
+      booking_id: null,
+      kind: "payout",
+      amount_cents: -net,
+      gross_cents: data.amountCents,
+      platform_fee_cents: data.commissionCents,
+      net_to_tenant_cents: -net,
+      provider: data.provider,
+      currency: "usd",
+      description: `Payout ${row.id}`,
+      external_ref: `payout:${row.id}`,
+      payout_id: row.id,
+      payout_status: data.status === "paid" ? "paid" : "unpaid",
+    });
     if (ledgerError) throw ledgerError;
     return row;
   });

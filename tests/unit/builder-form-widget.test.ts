@@ -30,7 +30,12 @@ describe("Step 108: Governed Form Widget", () => {
                       { name: "fullName", label: "Full Name", type: "text", required: true },
                       { name: "email", label: "Email Address", type: "email", required: true },
                       { name: "phone", label: "Phone Number", type: "tel", required: false },
-                      { name: "notes", label: "Treatment Notes", type: "textarea", required: false },
+                      {
+                        name: "notes",
+                        label: "Treatment Notes",
+                        type: "textarea",
+                        required: false,
+                      },
                     ],
                   },
                 },
@@ -124,7 +129,8 @@ describe("Step 108: Governed Form Widget", () => {
                   props: {
                     title: "Medical Intake Consent",
                     consentRequired: true,
-                    consentLabel: "I consent to receiving electronic appointment reminders via SMS.",
+                    consentLabel:
+                      "I consent to receiving electronic appointment reminders via SMS.",
                     fields: [{ name: "phone", label: "Phone", type: "tel", required: true }],
                   },
                 },

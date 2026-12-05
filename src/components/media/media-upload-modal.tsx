@@ -17,11 +17,7 @@ import React, { useState, useRef, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  listMedia,
-  registerMediaAsset,
-  updateMediaMetadata,
-} from "@/lib/media.functions";
+import { listMedia, registerMediaAsset, updateMediaMetadata } from "@/lib/media.functions";
 import { sanitizeSvg } from "@/lib/media/svg-sanitizer";
 import { toast } from "sonner";
 
@@ -62,7 +58,8 @@ interface UploadQueueItem {
   file: File;
   previewUrl: string;
   progress: number;
-  status: "queued" | "sanitizing" | "uploading" | "registering" | "complete" | "error" | "cancelled";
+  status:
+    "queued" | "sanitizing" | "uploading" | "registering" | "complete" | "error" | "cancelled";
   errorMessage?: string;
   uploadedAsset?: any;
   controller?: AbortController;
@@ -140,7 +137,9 @@ export function MediaUploadModal({
 
   // Library filters
   const [librarySearch, setLibrarySearch] = useState("");
-  const [libraryTypeFilter, setLibraryTypeFilter] = useState<"all" | "images" | "pdfs" | "svgs">("all");
+  const [libraryTypeFilter, setLibraryTypeFilter] = useState<"all" | "images" | "pdfs" | "svgs">(
+    "all",
+  );
 
   const filteredLibraryItems = (mediaItems as any[]).filter((item) => {
     if (librarySearch.trim()) {
@@ -261,11 +260,14 @@ export function MediaUploadModal({
       const safeName = item.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const storagePath = `${companyId}/${crypto.randomUUID()}-${safeName}`;
 
-      const { error: uploadError } = await supabase.storage.from("media").upload(storagePath, uploadPayload, {
-        cacheControl: "31536000",
-        contentType: item.file.type || (isSanitizedSvg ? "image/svg+xml" : "application/octet-stream"),
-        upsert: false,
-      });
+      const { error: uploadError } = await supabase.storage
+        .from("media")
+        .upload(storagePath, uploadPayload, {
+          cacheControl: "31536000",
+          contentType:
+            item.file.type || (isSanitizedSvg ? "image/svg+xml" : "application/octet-stream"),
+          upsert: false,
+        });
 
       if (uploadError) throw uploadError;
 
@@ -676,9 +678,7 @@ export function MediaUploadModal({
                     <input
                       type="text"
                       value={editingAsset.alt}
-                      onChange={(e) =>
-                        setEditingAsset({ ...editingAsset, alt: e.target.value })
-                      }
+                      onChange={(e) => setEditingAsset({ ...editingAsset, alt: e.target.value })}
                       placeholder="Describe the purpose of this image…"
                       className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs focus:border-primary focus:outline-none"
                     />
@@ -794,7 +794,8 @@ export function MediaUploadModal({
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {filteredLibraryItems.map((item: any) => {
                       const isSelected = selectedAssetId === item.id;
-                      const isPdf = item.mime_type === "application/pdf" || item.storage_path?.endsWith(".pdf");
+                      const isPdf =
+                        item.mime_type === "application/pdf" || item.storage_path?.endsWith(".pdf");
 
                       return (
                         <div
@@ -895,9 +896,7 @@ export function MediaUploadModal({
                     <input
                       type="text"
                       value={editingAsset.alt}
-                      onChange={(e) =>
-                        setEditingAsset({ ...editingAsset, alt: e.target.value })
-                      }
+                      onChange={(e) => setEditingAsset({ ...editingAsset, alt: e.target.value })}
                       placeholder="Describe image for accessibility…"
                       className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs focus:border-primary focus:outline-none"
                     />

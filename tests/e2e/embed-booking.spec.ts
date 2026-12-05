@@ -58,14 +58,9 @@ test.describe("Embed SDK – retirement contract", () => {
     }
   });
 
-  test("retired loader never reflects script-injection payloads", async ({
-    request,
-    baseURL,
-  }) => {
+  test("retired loader never reflects script-injection payloads", async ({ request, baseURL }) => {
     const payload = "<script>alert(1)</script>";
-    const res = await request.get(
-      `${baseURL}/api/public/embed/${encodeURIComponent(payload)}.js`,
-    );
+    const res = await request.get(`${baseURL}/api/public/embed/${encodeURIComponent(payload)}.js`);
     expect(res.status()).toBe(410);
     const body = await res.text();
     expect(body).not.toMatch(/<script>alert/i);

@@ -21,10 +21,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
 
-import {
-  WORKLOAD_TIERS,
-  assessWalArchiveEvidence,
-} from "../../src/lib/disaster-recovery.server";
+import { WORKLOAD_TIERS, assessWalArchiveEvidence } from "../../src/lib/disaster-recovery.server";
 
 describe("Phase 15: WORKLOAD_TIERS.tier_0 Time-Machine Engine", () => {
   it("registers tier_0 with continuous RPO and 300s RTO", () => {
@@ -220,9 +217,7 @@ exit 0
         );
       }
       expect(failed).toBe(true);
-      expect(
-        fs.readdirSync(emptyDir).filter((f) => f.startsWith("snapshot_")),
-      ).toEqual([]);
+      expect(fs.readdirSync(emptyDir).filter((f) => f.startsWith("snapshot_"))).toEqual([]);
     } finally {
       fs.rmSync(emptyDir, { recursive: true, force: true });
     }
@@ -274,15 +269,12 @@ exit 0
     try {
       let failed = false;
       try {
-        execSync(
-          `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}"`,
-          {
-            cwd: projectRoot,
-            env: { ...stubEnv(), BACKUP_TARGET_DIR: emptyDir },
-            encoding: "utf8",
-            stdio: "pipe",
-          },
-        );
+        execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}"`, {
+          cwd: projectRoot,
+          env: { ...stubEnv(), BACKUP_TARGET_DIR: emptyDir },
+          encoding: "utf8",
+          stdio: "pipe",
+        });
       } catch (err: any) {
         failed = true;
         expect(err.status).toBe(1);

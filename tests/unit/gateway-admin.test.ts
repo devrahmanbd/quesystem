@@ -22,9 +22,10 @@ const ENV = {
   LITELLM_MASTER_KEY: "sk-master-test",
 } as any;
 
-function stubFetch(
-  handler: (url: string, init: any) => any,
-): { fetchImpl: any; calls: Array<{ url: string; init: any }> } {
+function stubFetch(handler: (url: string, init: any) => any): {
+  fetchImpl: any;
+  calls: Array<{ url: string; init: any }>;
+} {
   const calls: Array<{ url: string; init: any }> = [];
   const fetchImpl = vi.fn(async (url: string, init: any) => {
     calls.push({ url, init });
@@ -34,8 +35,7 @@ function stubFetch(
       status: res.status,
       statusText: res.statusText ?? "OK",
       json: async () => res.json,
-      text: async () =>
-        typeof res.json === "string" ? res.json : JSON.stringify(res.json),
+      text: async () => (typeof res.json === "string" ? res.json : JSON.stringify(res.json)),
     };
   });
   return { fetchImpl, calls };
@@ -138,9 +138,9 @@ describe("virtual keys", () => {
 
   it("throws when /key/generate returns no key", async () => {
     const { fetchImpl } = stubFetch(() => ({ status: 200, json: {} }));
-    await expect(
-      generateVirtualKey({ maxBudget: 10 }, { env: ENV, fetchImpl }),
-    ).rejects.toThrow(/returned no key/);
+    await expect(generateVirtualKey({ maxBudget: 10 }, { env: ENV, fetchImpl })).rejects.toThrow(
+      /returned no key/,
+    );
   });
 
   it("deletes by key list", async () => {
@@ -235,9 +235,9 @@ describe("getVirtualKeyInfo", () => {
 describe("gateway env + liveliness", () => {
   it("throws a clear error when the gateway URL is missing", async () => {
     const { fetchImpl } = stubFetch(() => ({ status: 200, json: {} }));
-    await expect(
-      listGatewayModels({ env: {} as any, fetchImpl }),
-    ).rejects.toThrow(/AI_GATEWAY_URL/);
+    await expect(listGatewayModels({ env: {} as any, fetchImpl })).rejects.toThrow(
+      /AI_GATEWAY_URL/,
+    );
   });
 
   it("throws a clear error when the master key is missing", async () => {
@@ -255,18 +255,14 @@ describe("gateway env + liveliness", () => {
       status: 401,
       json: { error: "bad master key" },
     }));
-    await expect(
-      listGatewayModels({ env: ENV, fetchImpl }),
-    ).rejects.toThrow(/401/);
+    await expect(listGatewayModels({ env: ENV, fetchImpl })).rejects.toThrow(/401/);
   });
 
   it("liveliness: true on 200, false on failure or missing URL", async () => {
     const ok = stubFetch(() => ({ status: 200, json: { status: "healthy" } }));
     expect(await getGatewayLiveliness({ env: ENV, fetchImpl: ok.fetchImpl })).toBe(true);
     const down = stubFetch(() => ({ status: 500, json: {} }));
-    expect(
-      await getGatewayLiveliness({ env: ENV, fetchImpl: down.fetchImpl }),
-    ).toBe(false);
+    expect(await getGatewayLiveliness({ env: ENV, fetchImpl: down.fetchImpl })).toBe(false);
     expect(await getGatewayLiveliness({ env: {} as any })).toBe(false);
   });
 });

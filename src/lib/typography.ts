@@ -341,13 +341,7 @@ export const TYPE_SCALE_STEPS: readonly TypeScaleStep[] = [
  * ========================================================================= */
 
 export type TabularRole =
-  | "time"
-  | "id"
-  | "counter"
-  | "timestamp"
-  | "currency"
-  | "percent"
-  | "compact-status";
+  "time" | "id" | "counter" | "timestamp" | "currency" | "percent" | "compact-status";
 
 export const TABULAR_ROLES: readonly TabularRole[] = [
   "time",

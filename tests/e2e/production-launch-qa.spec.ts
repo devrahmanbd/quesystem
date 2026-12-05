@@ -65,8 +65,7 @@ async function assertNoHorizontalOverflow(page: Page): Promise<void> {
       html.scrollWidth,
       body.scrollWidth,
       ...Array.from(document.querySelectorAll("body *")).map(
-        (el) =>
-          (el as HTMLElement).getBoundingClientRect().right + window.scrollX,
+        (el) => (el as HTMLElement).getBoundingClientRect().right + window.scrollX,
       ),
     );
     return Math.max(0, Math.round(docWidth - html.clientWidth));

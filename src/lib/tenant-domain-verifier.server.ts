@@ -294,5 +294,11 @@ export async function reconcileAllowList(): Promise<{
       console.error("[tenant-domain] SREM failed", h, (e as Error).message);
     }
   }
-  return { added: missing.length, removed: extra.length, missing, extra, drift: missing.length + extra.length };
+  return {
+    added: missing.length,
+    removed: extra.length,
+    missing,
+    extra,
+    drift: missing.length + extra.length,
+  };
 }

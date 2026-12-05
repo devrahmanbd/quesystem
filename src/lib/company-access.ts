@@ -1,11 +1,7 @@
 /**
  * Single source of truth for "may this caller act on this company?".
  */
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "./security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 export class ForbiddenError extends Error {
   status = 403;

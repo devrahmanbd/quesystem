@@ -137,9 +137,7 @@ export async function indexTenantCatalog(
   const prepared = await prepareKnowledgeRecords(companyId, chunks);
 
   // Insert into company_knowledge_base
-  const { error: insErr } = await supabaseClient
-    .from("company_knowledge_base")
-    .insert(prepared);
+  const { error: insErr } = await supabaseClient.from("company_knowledge_base").insert(prepared);
 
   if (insErr) throw insErr;
 

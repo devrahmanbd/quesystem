@@ -1,9 +1,5 @@
 import { QueIcon } from "@/components/icon";
-import {
-  elementTrail,
-  flattenStructure,
-  type ElementRef,
-} from "@/cms/builder/tree-ops";
+import { elementTrail, flattenStructure, type ElementRef } from "@/cms/builder/tree-ops";
 import type { BuilderTree } from "@/cms/blocks/builder-contract";
 
 /**
@@ -85,7 +81,13 @@ export function StructureNavigator({
               }`}
             >
               <QueIcon
-                name={ref.kind === "section" ? "layers" : ref.kind === "column" ? "layout-grid" : "corner-down-right"}
+                name={
+                  ref.kind === "section"
+                    ? "layers"
+                    : ref.kind === "column"
+                      ? "layout-grid"
+                      : "corner-down-right"
+                }
                 size={14}
                 className="shrink-0 text-muted-foreground"
               />

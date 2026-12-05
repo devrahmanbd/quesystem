@@ -20,9 +20,7 @@ function nodePath() {
 let _ROOT: string | null = null;
 function root(): string {
   if (_ROOT) return _ROOT;
-  _ROOT = typeof process !== "undefined" && process.versions?.node
-    ? process.cwd()
-    : "";
+  _ROOT = typeof process !== "undefined" && process.versions?.node ? process.cwd() : "";
   return _ROOT;
 }
 
@@ -124,10 +122,7 @@ function words(content: string): number {
  * performed on the inlined markdown string rather than reading the file
  * from disk — this keeps `fs` and `process` out of the client bundle.
  */
-export function validatePhase8Page(
-  page: Phase8Page,
-  content?: string,
-): Phase8ValidationResult {
+export function validatePhase8Page(page: Phase8Page, content?: string): Phase8ValidationResult {
   const contentText = (() => {
     if (content !== undefined) return content;
     if (typeof process === "undefined" || !process.versions?.node) return "";
@@ -139,7 +134,7 @@ export function validatePhase8Page(
   const wordCount = words(contentText);
 
   if (wordCount < 4000) errors.push(`requires at least 4000 words; found ${wordCount}`);
-    for (const term of requiredTerms[page]) {
+  for (const term of requiredTerms[page]) {
     if (!contentText.toLowerCase().includes(term.toLowerCase()))
       errors.push(`missing required term: ${term}`);
   }

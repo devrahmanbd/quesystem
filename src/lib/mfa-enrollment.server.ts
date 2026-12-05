@@ -3,11 +3,22 @@
  * manage the existing QUE authenticator and backup-code records server-side.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { allowAccountCredentialAttempt } from "./account-credential.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
-import { generateTotpCode, generateTotpSecret, generateTotpUri, isValidTotpSecret } from "./totp.server";
+import {
+  generateTotpCode,
+  generateTotpSecret,
+  generateTotpUri,
+  isValidTotpSecret,
+} from "./totp.server";
 
 const factorEvents = {
   activate: SECURITY_EVENTS.MFA_TOTP_ENROLLED,
@@ -46,7 +57,7 @@ function decryptTotp(stored: string, userId: string): string {
 
 function generateRecoveryCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const raw = Array.from(randomBytes(16), byte => chars[byte % chars.length]).join("");
+  const raw = Array.from(randomBytes(16), (byte) => chars[byte % chars.length]).join("");
   return [raw.slice(0, 4), raw.slice(4, 8), raw.slice(8, 12), raw.slice(12)].join("-");
 }
 
@@ -75,7 +86,8 @@ export async function startMfaEnrollment({ userId, email }: { userId: string; em
     _hashes: recoveryCodes.map(hashRecoveryCode),
   });
   if (error) throw new Error("MFA enrollment is temporarily unavailable.");
-  if (data !== true) return { success: false as const, reason: "MFA enrollment could not be started." };
+  if (data !== true)
+    return { success: false as const, reason: "MFA enrollment could not be started." };
   return {
     success: true as const,
     totpSecret,
@@ -89,13 +101,23 @@ export async function applyMfaCode(
   code: string,
   operation: "activate" | "verify" | "disable",
 ): Promise<{ success: boolean; reason?: string }> {
-  const failure = { success: false, reason: "The authenticator code could not be verified. Try a fresh code." };
+  const failure = {
+    success: false,
+    reason: "The authenticator code could not be verified. Try a fresh code.",
+  };
   if (!(await allowAccountCredentialAttempt(userId))) {
-    return { success: false, reason: "Account verification is temporarily unavailable. Try again later." };
+    return {
+      success: false,
+      reason: "Account verification is temporarily unavailable. Try again later.",
+    };
   }
   const client = supabaseAdmin as SupabaseClient;
-  const { data: factor, error } = await client.from("mfa_secrets").select("id,secret")
-    .eq("user_id", userId).eq("active", operation !== "activate").maybeSingle();
+  const { data: factor, error } = await client
+    .from("mfa_secrets")
+    .select("id,secret")
+    .eq("user_id", userId)
+    .eq("active", operation !== "activate")
+    .maybeSingle();
   if (error || !factor) return failure;
   let step: number | null;
   try {
@@ -106,7 +128,10 @@ export async function applyMfaCode(
   if (step === null) return failure;
 
   const applied = await client.rpc("apply_account_totp_step", {
-    _user: userId, _factor: factor.id, _step: step, _operation: operation,
+    _user: userId,
+    _factor: factor.id,
+    _step: step,
+    _operation: operation,
   });
   if (applied.error || applied.data !== true) return failure;
   void logSecurityEvent(client, {
@@ -125,7 +150,8 @@ export async function consumeRecoveryCode(
   if (!(await allowAccountCredentialAttempt(userId))) return { success: false };
   if (!/^(?:[a-z0-9]{4}-){1,3}[a-z0-9]{4}$/i.test(code.trim())) return { success: false };
   const result = await (supabaseAdmin as SupabaseClient).rpc("consume_account_recovery_code", {
-    _user: userId, _hash: hashRecoveryCode(code),
+    _user: userId,
+    _hash: hashRecoveryCode(code),
   });
   if (result.error || result.data !== true) return { success: false };
   void logSecurityEvent(supabaseAdmin, {
@@ -140,10 +166,16 @@ export async function consumeRecoveryCode(
 export async function readMfaStatus(userId: string) {
   const client = supabaseAdmin as SupabaseClient;
   const [factor, codes] = await Promise.all([
-    client.from("mfa_secrets").select("id", { head: true, count: "exact" })
-      .eq("user_id", userId).eq("active", true),
-    client.from("recovery_codes").select("id", { head: true, count: "exact" })
-      .eq("user_id", userId).eq("used", false),
+    client
+      .from("mfa_secrets")
+      .select("id", { head: true, count: "exact" })
+      .eq("user_id", userId)
+      .eq("active", true),
+    client
+      .from("recovery_codes")
+      .select("id", { head: true, count: "exact" })
+      .eq("user_id", userId)
+      .eq("used", false),
   ]);
   if (factor.error || codes.error || factor.count === null || codes.count === null) {
     throw new Error("MFA status is temporarily unavailable.");

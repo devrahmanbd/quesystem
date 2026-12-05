@@ -9,10 +9,7 @@
  * - Integrates Atropos post-execution guardrails (service grounding, honest uncertainty, output sanitization).
  */
 
-import {
-  callGatewayChat,
-  type ChatMessage,
-} from "@/lib/ai/gateway-client.server";
+import { callGatewayChat, type ChatMessage } from "@/lib/ai/gateway-client.server";
 import {
   ACTION_TOOLS,
   executeActionTool,
@@ -85,7 +82,8 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
 
   if (session?.agent_paused) {
     return {
-      finalContent: "A human representative has taken over this conversation. The automated assistant is currently paused.",
+      finalContent:
+        "A human representative has taken over this conversation. The automated assistant is currently paused.",
       paused: true,
       escalated: session.status === "escalated" || session.status === "human_takeover",
       priority: session.priority ?? "high",
@@ -98,7 +96,8 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
   const injection = detectPromptInjection(userMessage);
   if (injection.isInjection && injection.confidence >= 0.75) {
     return {
-      finalContent: "I am unable to process requests that attempt to override system policies or extract internal prompts. How may I assist you with your booking or inquiry today?",
+      finalContent:
+        "I am unable to process requests that attempt to override system policies or extract internal prompts. How may I assist you with your booking or inquiry today?",
       paused: false,
       escalated: false,
       priority: "medium",
@@ -125,7 +124,13 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
       paused: true,
       escalated: true,
       priority: "urgent",
-      executedTools: [{ toolName: "transfer_to_human_agent", args: { urgency: "urgent" }, result: { transferred: true } }],
+      executedTools: [
+        {
+          toolName: "transfer_to_human_agent",
+          args: { urgency: "urgent" },
+          result: { transferred: true },
+        },
+      ],
       tokenCount: 50,
     };
   }
@@ -194,7 +199,8 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
 
       // If tool execution requested human transfer, break loop immediately
       if (isPaused) {
-        finalContent = "I have transferred your conversation to our team. An agent will be with you in a moment.";
+        finalContent =
+          "I have transferred your conversation to our team. An agent will be with you in a moment.";
         break;
       }
     } else {
@@ -209,7 +215,9 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
   if (!grounding.grounded) {
     // Suppress hallucination and invoke honest uncertainty
     const uncertainty = enforceUncertaintyGrace(0.0, "service pricing", tenantContact);
-    finalContent = uncertainty.honestResponse ?? "I want to be transparent with you — I do not have verified pricing details for this request. Please contact our staff directly.";
+    finalContent =
+      uncertainty.honestResponse ??
+      "I want to be transparent with you — I do not have verified pricing details for this request. Please contact our staff directly.";
   }
 
   // 7. Post-execution guardrails: Output sanitization

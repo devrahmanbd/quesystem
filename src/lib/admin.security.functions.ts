@@ -32,7 +32,9 @@ export const listSecurityEvents = createServerFn({ method: "GET" })
 
     const { data: rows, error } = await (supabase as any)
       .from("security_events")
-      .select("id, tenant_id, event, severity, ip, user_agent, payload, created_at, correlation, chain_hash")
+      .select(
+        "id, tenant_id, event, severity, ip, user_agent, payload, created_at, correlation, chain_hash",
+      )
       .order("created_at", { ascending: false })
       .limit(data.limit);
     if (error) {
@@ -50,7 +52,9 @@ export const listSecurityEvents = createServerFn({ method: "GET" })
         ? Object.fromEntries(
             Object.entries(r.payload).map(([k, v]) => [
               k,
-              typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : String(v ?? ""),
+              typeof v === "string" || typeof v === "number" || typeof v === "boolean"
+                ? v
+                : String(v ?? ""),
             ]),
           )
         : null,

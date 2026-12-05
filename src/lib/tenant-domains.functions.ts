@@ -4,11 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "@/lib/security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 // Hostname: RFC 1123, no protocol, no path, no wildcard.
 const hostnameSchema = z
@@ -37,7 +33,11 @@ export const addTenantDomain = createServerFn({ method: "POST" })
   .inputValidator((raw) => addInput.parse(raw))
   .handler(async ({ data, context }) => {
     // Phase 20: Rate-limit domain requests (AUTHENTICATED tier, 5 per hour per IP)
-    const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? getRequestHeader("x-real-ip") ?? "unknown";
+    const ip =
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for") ??
+      getRequestHeader("x-real-ip") ??
+      "unknown";
     const rl = await rateLimit({
       bucket: "domain.request",
       key: ip,

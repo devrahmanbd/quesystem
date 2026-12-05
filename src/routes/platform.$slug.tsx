@@ -1,8 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import {
-  MarketingSolutionPage,
-  type SolutionPageData,
-} from "@/components/marketing-solution-page";
+import { MarketingSolutionPage, type SolutionPageData } from "@/components/marketing-solution-page";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";

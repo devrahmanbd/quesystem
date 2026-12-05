@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { motion, type Variants } from 'motion/react';
+import * as React from "react";
+import { motion, type Variants } from "motion/react";
 
 import {
   getVariants,
   useAnimateIconContext,
   IconWrapper,
   type IconProps,
-} from '@animate-ui/react/icons';
+} from "@animate-ui/react/icons";
 
 type PlusSignProps = IconProps<keyof typeof animations>;
 
@@ -17,16 +17,16 @@ const animations = {
     line1: {
       initial: {
         rotate: 0,
-        transition: { duration: 0.4, ease: 'easeInOut', delay: 0.1 },
+        transition: { duration: 0.4, ease: "easeInOut", delay: 0.1 },
       },
       animate: {
         rotate: 90,
-        transition: { duration: 0.4, ease: 'easeInOut', delay: 0.1 },
+        transition: { duration: 0.4, ease: "easeInOut", delay: 0.1 },
       },
     },
     line2: {
-      initial: { rotate: 0, transition: { duration: 0.4, ease: 'easeInOut' } },
-      animate: { rotate: 90, transition: { duration: 0.4, ease: 'easeInOut' } },
+      initial: { rotate: 0, transition: { duration: 0.4, ease: "easeInOut" } },
+      animate: { rotate: 90, transition: { duration: 0.4, ease: "easeInOut" } },
     },
   } satisfies Record<string, Variants>,
   x: {
@@ -35,7 +35,7 @@ const animations = {
       animate: {
         rotate: 45,
         scale: 1.2,
-        transition: { duration: 0.3, ease: 'easeInOut', delay: 0.1 },
+        transition: { duration: 0.3, ease: "easeInOut", delay: 0.1 },
       },
     },
     line2: {
@@ -43,7 +43,7 @@ const animations = {
       animate: {
         rotate: 45,
         scale: 1.2,
-        transition: { duration: 0.3, ease: 'easeInOut' },
+        transition: { duration: 0.3, ease: "easeInOut" },
       },
     },
   } satisfies Record<string, Variants>,

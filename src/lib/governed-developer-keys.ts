@@ -48,24 +48,18 @@ export const IssuedGovernedDeveloperKeySchema = GovernedDeveloperKeySchema.exten
 
 export type IssuedGovernedDeveloperKey = z.infer<typeof IssuedGovernedDeveloperKeySchema>;
 
-export const GOVERNED_DEVELOPER_KEY_STATUS_LABELS: Record<
-  GovernedDeveloperKey["status"],
-  string
-> = {
-  issuance_disabled: "Issued — API disabled",
-  revoked: "Revoked",
-};
+export const GOVERNED_DEVELOPER_KEY_STATUS_LABELS: Record<GovernedDeveloperKey["status"], string> =
+  {
+    issuance_disabled: "Issued — API disabled",
+    revoked: "Revoked",
+  };
 
 export const GOVERNED_DEVELOPER_KEY_DISABLED_MESSAGE =
   "This credential is recorded for governed lifecycle evidence only. QUE's public API is not enabled, so it cannot authenticate an endpoint or integration.";
 
-export function classifyGovernedDeveloperKeyError(error: unknown):
-  | "unauthenticated"
-  | "forbidden"
-  | "not_found"
-  | "conflict"
-  | "invalid"
-  | "unavailable" {
+export function classifyGovernedDeveloperKeyError(
+  error: unknown,
+): "unauthenticated" | "forbidden" | "not_found" | "conflict" | "invalid" | "unavailable" {
   const code =
     typeof error === "object" && error && "code" in error
       ? String((error as { code?: unknown }).code)

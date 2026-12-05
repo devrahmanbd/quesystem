@@ -20,4 +20,6 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-console.info(`[verify-production-build-env] verified ${requiredPublicBuildVariables.length} required VITE_* build variables`);
+console.info(
+  `[verify-production-build-env] verified ${requiredPublicBuildVariables.length} required VITE_* build variables`,
+);

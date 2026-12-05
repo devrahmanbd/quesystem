@@ -37,7 +37,11 @@ describe("Action Tools Registry", () => {
 
     const res = await executeActionTool(
       "create_support_ticket",
-      { customer_name: "Sarah Connors", subject: "Refund query", description: "Need refund for cancelled session" },
+      {
+        customer_name: "Sarah Connors",
+        subject: "Refund query",
+        description: "Need refund for cancelled session",
+      },
       { companyId: "c1", sessionId: "s1", supabase: mockSupabase },
     );
 
@@ -146,7 +150,9 @@ describe("ReAct Execution Loop", () => {
       supabase: mockSupabase,
     });
 
-    expect(result.finalContent).toContain("unable to process requests that attempt to override system policies");
+    expect(result.finalContent).toContain(
+      "unable to process requests that attempt to override system policies",
+    );
     expect(callGatewayChat).not.toHaveBeenCalled();
   });
 
@@ -162,7 +168,11 @@ describe("ReAct Execution Loop", () => {
       })),
       rpc: vi.fn().mockResolvedValue({
         data: [
-          { start_at: "2026-09-15T14:00:00.000Z", end_at: "2026-09-15T14:45:00.000Z", schedule_version: 3 },
+          {
+            start_at: "2026-09-15T14:00:00.000Z",
+            end_at: "2026-09-15T14:45:00.000Z",
+            schedule_version: 3,
+          },
         ],
         error: null,
       }),
@@ -183,7 +193,11 @@ describe("ReAct Execution Loop", () => {
                   type: "function",
                   function: {
                     name: "check_availability_slots",
-                    arguments: JSON.stringify({ date: "2026-09-15", service_id: "11111111-1111-4111-8111-111111111111", staff_id: "22222222-2222-4222-8222-222222222222" }),
+                    arguments: JSON.stringify({
+                      date: "2026-09-15",
+                      service_id: "11111111-1111-4111-8111-111111111111",
+                      staff_id: "22222222-2222-4222-8222-222222222222",
+                    }),
                   },
                 },
               ],

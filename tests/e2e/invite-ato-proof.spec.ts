@@ -17,31 +17,38 @@ test.describe("Invite-ATO Proof", () => {
     await page.goto("/auth?mode=signup");
     await page.locator('input[type="email"]').first().fill(EXISTING_EMAIL);
     await page.locator('input[type="password"]').first().fill("Hacker1234!");
-    await page.getByRole("button", { name: /create account/i }).first().click();
+    await page
+      .getByRole("button", { name: /create account/i })
+      .first()
+      .click();
 
     // Supabase signUp for an existing user returns data.user but data.session = null.
     // It must NOT log the user in immediately.
     await expect(page.locator("text=Check your inbox")).toBeVisible();
     await expect(page).not.toHaveURL(/\/dashboard/);
-    
+
     // Verify we cannot sign in with the new password
     await page.goto("/auth?mode=signin");
     await page.locator('input[type="email"]').first().fill(EXISTING_EMAIL);
     await page.locator('input[type="password"]').first().fill("Hacker1234!");
-    await page.getByRole("button", { name: /^sign in$/i }).first().click();
+    await page
+      .getByRole("button", { name: /^sign in$/i })
+      .first()
+      .click();
     await expect(page.locator("text=Auth failed")).toBeVisible();
   });
 
-  test("Signin with wrong password 3x triggers security UX (nudge to OTP)", async ({
-    page,
-  }) => {
+  test("Signin with wrong password 3x triggers security UX (nudge to OTP)", async ({ page }) => {
     const EMAIL = TENANT_A.ownerEmail;
     await page.goto("/auth?mode=signin");
-    
+
     for (let i = 0; i < 3; i++) {
       await page.locator('input[type="email"]').first().fill(EMAIL);
       await page.locator('input[type="password"]').first().fill("WrongPassword123!");
-      await page.getByRole("button", { name: /^sign in$/i }).first().click();
+      await page
+        .getByRole("button", { name: /^sign in$/i })
+        .first()
+        .click();
       await page.waitForTimeout(500);
     }
 
@@ -49,12 +56,10 @@ test.describe("Invite-ATO Proof", () => {
     await expect(page.locator("text=Sign in with an email code instead")).toBeVisible();
   });
 
-  test("OTP path requires inbox access", async ({
-    page,
-  }) => {
+  test("OTP path requires inbox access", async ({ page }) => {
     const EMAIL = TENANT_A.ownerEmail;
     await page.goto("/auth?mode=signin");
-    
+
     await page.locator('input[type="email"]').first().fill(EMAIL);
     const otpButton = page.locator('button:has-text("email code")');
     if (await otpButton.isVisible()) {

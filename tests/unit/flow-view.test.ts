@@ -382,9 +382,7 @@ describe("appointment times — company-local 24-hour (D2)", () => {
   it("falls back safely for bad input", () => {
     expect(formatAppointmentTime("not-a-date", "UTC")).toBe("");
     // Invalid zone falls back to the viewer-local 24-hour form, never a throw.
-    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "Not/AZone")).toMatch(
-      /^\d{2}:\d{2}$/,
-    );
+    expect(formatAppointmentTime("2026-11-28T14:00:00.000Z", "Not/AZone")).toMatch(/^\d{2}:\d{2}$/);
   });
 });
 
@@ -768,7 +766,6 @@ describe("cross-file wiring", () => {
   });
 });
 
-
 /* ---------------------------------------------------------------------------
  * 14. Staff appointment detail drawer (5.4.0) — the same drawer as the
  *     owner run sheet, with only the actions the staff role permits.
@@ -816,10 +813,7 @@ describe("staff appointment detail drawer (5.4.0)", () => {
   it("a staff row without an operation version offers nothing — fail closed", () => {
     expect(drawerActionsFor({ ...staffDrawerRow, operationVersion: null }, false)).toEqual([]);
     expect(
-      drawerActionsFor(
-        { ...staffDrawerRow, status: "confirmed", operationVersion: null },
-        false,
-      ),
+      drawerActionsFor({ ...staffDrawerRow, status: "confirmed", operationVersion: null }, false),
     ).toEqual([]);
   });
 
@@ -836,9 +830,7 @@ describe("staff appointment detail drawer (5.4.0)", () => {
     // The team calendar opens each selected booking in the shared drawer.
     expect(component).toContain("<TodaySchedule");
     expect(component).toContain("onSelectBlock={openScheduleBlock}");
-    expect(component).toContain(
-      "row={selectedRow}",
-    );
+    expect(component).toContain("row={selectedRow}");
     // One drawer, shared with the owner deck — not a second divergent one.
     expect(component).not.toContain("function StaffAppointmentDrawer");
     expect(component).not.toContain("function AppointmentDetailDrawer");
@@ -888,7 +880,9 @@ describe("Phase 5.2 release evidence", () => {
     expect(document).toContain("What do I do next?");
     expect(document).toContain("FLOW_QUEUE_MAX_ROWS");
     expect(document).toContain("FLOW_VIEW_ACTION_PATHS");
-    expect(document).toContain("never contain email addresses, phone numbers, notes, or question answers");
+    expect(document).toContain(
+      "never contain email addresses, phone numbers, notes, or question answers",
+    );
     expect(document).toContain("TODO.md`, section `5.2 Staff home: Flow View");
   });
 });

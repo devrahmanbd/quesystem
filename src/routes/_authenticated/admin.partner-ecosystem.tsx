@@ -95,7 +95,8 @@ function AdminPartnerEcosystemPage() {
       <div className="p-6 max-w-6xl mx-auto">
         <h1 className="text-2xl font-bold text-foreground mb-1">Partner Ecosystem</h1>
         <p className="text-sm text-muted-foreground mb-6">
-          Manage partner onboarding, app registrations, abuse controls, and the internal app directory.
+          Manage partner onboarding, app registrations, abuse controls, and the internal app
+          directory.
         </p>
 
         {/* Tabs */}
@@ -121,11 +122,15 @@ function AdminPartnerEcosystemPage() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               <div className="bg-card border border-border rounded-lg p-4">
                 <p className="text-xs text-muted-foreground mb-1">Total Partners</p>
-                <p className="text-2xl font-bold text-foreground">{directorySummary?.totalPartners ?? 0}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {directorySummary?.totalPartners ?? 0}
+                </p>
               </div>
               <div className="bg-card border border-border rounded-lg p-4">
                 <p className="text-xs text-muted-foreground mb-1">Active Apps</p>
-                <p className="text-2xl font-bold text-foreground">{directorySummary?.activeApps ?? 0}</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {directorySummary?.activeApps ?? 0}
+                </p>
               </div>
               <div className="bg-card border border-border rounded-lg p-4">
                 <p className="text-xs text-muted-foreground mb-1">Open Abuse Reviews</p>
@@ -133,7 +138,9 @@ function AdminPartnerEcosystemPage() {
               </div>
               <div className="bg-card border border-border rounded-lg p-4">
                 <p className="text-xs text-muted-foreground mb-1">Avg Quota Utilization</p>
-                <p className="text-2xl font-bold text-foreground">{directorySummary?.averageQuotaUtilization ?? 0}%</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {directorySummary?.averageQuotaUtilization ?? 0}%
+                </p>
               </div>
             </div>
 
@@ -155,11 +162,21 @@ function AdminPartnerEcosystemPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Name</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Slug</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Tier</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Status</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Created</th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Name
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Slug
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Tier
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Status
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Created
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -181,7 +198,9 @@ function AdminPartnerEcosystemPage() {
                             {p.status}
                           </span>
                         </td>
-                        <td className="py-2 px-3 text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</td>
+                        <td className="py-2 px-3 text-muted-foreground">
+                          {new Date(p.created_at).toLocaleDateString()}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -201,23 +220,40 @@ function AdminPartnerEcosystemPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">App Name</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Partner ID</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Client ID</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Scopes</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Quota Used</th>
-                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">Status</th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        App Name
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Partner ID
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Client ID
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Scopes
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Quota Used
+                      </th>
+                      <th className="text-left py-2 px-3 text-muted-foreground font-medium">
+                        Status
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {apps.map((app) => (
                       <tr key={app.id} className="border-b border-border/50 hover:bg-muted/30">
                         <td className="py-2 px-3 text-foreground font-medium">{app.name}</td>
-                        <td className="py-2 px-3 text-muted-foreground text-xs">{app.partner_id.slice(0, 8)}...</td>
+                        <td className="py-2 px-3 text-muted-foreground text-xs">
+                          {app.partner_id.slice(0, 8)}...
+                        </td>
                         <td className="py-2 px-3 text-muted-foreground text-xs">{app.client_id}</td>
-                        <td className="py-2 px-3 text-muted-foreground text-xs">{app.scopes.length} scopes</td>
+                        <td className="py-2 px-3 text-muted-foreground text-xs">
+                          {app.scopes.length} scopes
+                        </td>
                         <td className="py-2 px-3 text-muted-foreground">
-                          {app.daily_requests_used.toLocaleString()} / {app.daily_quota.toLocaleString()}
+                          {app.daily_requests_used.toLocaleString()} /{" "}
+                          {app.daily_quota.toLocaleString()}
                         </td>
                         <td className="py-2 px-3">
                           <span
@@ -249,15 +285,13 @@ function AdminPartnerEcosystemPage() {
             {abuseReviews && abuseReviews.length > 0 ? (
               <div className="space-y-3">
                 {abuseReviews.map((review) => (
-                  <div
-                    key={review.id}
-                    className="bg-card border border-border rounded-lg p-4"
-                  >
+                  <div key={review.id} className="bg-card border border-border rounded-lg p-4">
                     <div className="flex items-start justify-between mb-2">
                       <div>
                         <p className="text-sm font-medium text-foreground">{review.trigger}</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          App: {review.partnerAppId.slice(0, 8)}... · Created: {new Date(review.createdAt).toLocaleString()}
+                          App: {review.partnerAppId.slice(0, 8)}... · Created:{" "}
+                          {new Date(review.createdAt).toLocaleString()}
                         </p>
                       </div>
                       <span
@@ -277,13 +311,29 @@ function AdminPartnerEcosystemPage() {
                     </pre>
                     <div className="flex gap-2 mt-3">
                       <button
-                        onClick={() => resolveReviewFn({ data: { reviewId: review.id, action: "suspend", note: "Suspended via admin review" } })}
+                        onClick={() =>
+                          resolveReviewFn({
+                            data: {
+                              reviewId: review.id,
+                              action: "suspend",
+                              note: "Suspended via admin review",
+                            },
+                          })
+                        }
                         className="px-3 py-1.5 text-xs font-medium bg-[#ff7a59]/10 text-[#ff7a59] border border-[#ff7a59]/30 rounded hover:bg-[#ff7a59]/20 transition-colors"
                       >
                         Suspend
                       </button>
                       <button
-                        onClick={() => resolveReviewFn({ data: { reviewId: review.id, action: "dismiss", note: "Dismissed as false positive" } })}
+                        onClick={() =>
+                          resolveReviewFn({
+                            data: {
+                              reviewId: review.id,
+                              action: "dismiss",
+                              note: "Dismissed as false positive",
+                            },
+                          })
+                        }
                         className="px-3 py-1.5 text-xs font-medium bg-muted text-muted-foreground border border-border rounded hover:bg-muted/80 transition-colors"
                       >
                         Dismiss
@@ -293,7 +343,9 @@ function AdminPartnerEcosystemPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-muted-foreground text-sm">No open abuse reviews. Partner ecosystem is healthy.</p>
+              <p className="text-muted-foreground text-sm">
+                No open abuse reviews. Partner ecosystem is healthy.
+              </p>
             )}
           </div>
         )}

@@ -8,7 +8,7 @@ import { Link } from "@tanstack/react-router";
 export const Route = createFileRoute("/blog")({
   head: () => ({
     meta: publicMetaFor("/blog", {
-        keywords: keywordsFor("/blog"),
+      keywords: keywordsFor("/blog"),
       title: "Insights for appointment businesses — QUE",
       description: "Guides, updates, and strategies for growing your salon, clinic, or studio.",
     }),
@@ -33,14 +33,21 @@ function BlogIndexPage() {
           </div>
         </section>
 
-
         {/* Categories */}
         <section className="pb-8">
           <div className="section-container flex flex-wrap justify-center gap-2">
-            <span className="px-4 py-2 bg-[#0A0A0A] text-white rounded-full text-sm font-bold cursor-default">All Posts</span>
-            <span className="px-4 py-2 bg-white border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] hover:text-[#0A0A0A] rounded-full text-sm font-bold transition-colors cursor-pointer">Product Updates</span>
-            <span className="px-4 py-2 bg-white border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] hover:text-[#0A0A0A] rounded-full text-sm font-bold transition-colors cursor-pointer">Industry Guides</span>
-            <span className="px-4 py-2 bg-white border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] hover:text-[#0A0A0A] rounded-full text-sm font-bold transition-colors cursor-pointer">Growth</span>
+            <span className="px-4 py-2 bg-[#0A0A0A] text-white rounded-full text-sm font-bold cursor-default">
+              All Posts
+            </span>
+            <span className="px-4 py-2 bg-white border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] hover:text-[#0A0A0A] rounded-full text-sm font-bold transition-colors cursor-pointer">
+              Product Updates
+            </span>
+            <span className="px-4 py-2 bg-white border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] hover:text-[#0A0A0A] rounded-full text-sm font-bold transition-colors cursor-pointer">
+              Industry Guides
+            </span>
+            <span className="px-4 py-2 bg-white border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] hover:text-[#0A0A0A] rounded-full text-sm font-bold transition-colors cursor-pointer">
+              Growth
+            </span>
           </div>
         </section>
 
@@ -52,19 +59,35 @@ function BlogIndexPage() {
                 {/* Placeholder Image */}
                 <div className="absolute inset-0 bg-gradient-to-br from-[#1877F2]/10 to-[#E11D48]/10" />
                 <div className="absolute inset-0 flex items-center justify-center text-[#9CA3AF]">
-                  <svg className="w-16 h-16 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                  <svg
+                    className="w-16 h-16 opacity-50"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="1.5"
+                      d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                    />
+                  </svg>
                 </div>
               </div>
               <div className="md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
                 <div className="flex items-center gap-3 mb-4">
-                  <span className="text-xs font-bold text-[#1877F2] uppercase tracking-wider">Product Update</span>
+                  <span className="text-xs font-bold text-[#1877F2] uppercase tracking-wider">
+                    Product Update
+                  </span>
                   <span className="text-xs text-[#6B7280]">Sep 14, 2024</span>
                 </div>
                 <h2 className="font-display text-display-md font-bold text-[#0A0A0A] mb-4 group-hover:text-[#1877F2] transition-colors leading-tight">
                   Introducing the unified floor calendar
                 </h2>
                 <p className="text-body-md text-[#374151] mb-6 line-clamp-3">
-                  Today we're releasing the biggest update to QUE yet. A completely rewritten calendar view that gives owners instant visibility across multiple locations, staff schedules, and incoming bookings.
+                  Today we're releasing the biggest update to QUE yet. A completely rewritten
+                  calendar view that gives owners instant visibility across multiple locations,
+                  staff schedules, and incoming bookings.
                 </p>
                 <div className="mt-auto">
                   <span className="text-sm font-bold text-[#0A0A0A]">Read article →</span>
@@ -80,19 +103,40 @@ function BlogIndexPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {[
                 { title: "How to reduce no-shows by 80%", cat: "Guide", date: "Sep 02, 2024" },
-                { title: "The hidden costs of fragmented software", cat: "Industry", date: "Aug 28, 2024" },
+                {
+                  title: "The hidden costs of fragmented software",
+                  cat: "Industry",
+                  date: "Aug 28, 2024",
+                },
                 { title: "Custom domains are now available", cat: "Product", date: "Aug 15, 2024" },
-                { title: "Building a brand that attracts premium clients", cat: "Growth", date: "Aug 04, 2024" },
-                { title: "Managing staff schedules across locations", cat: "Guide", date: "Jul 22, 2024" },
-                { title: "New Stripe integration for upfront deposits", cat: "Product", date: "Jul 10, 2024" }
+                {
+                  title: "Building a brand that attracts premium clients",
+                  cat: "Growth",
+                  date: "Aug 04, 2024",
+                },
+                {
+                  title: "Managing staff schedules across locations",
+                  cat: "Guide",
+                  date: "Jul 22, 2024",
+                },
+                {
+                  title: "New Stripe integration for upfront deposits",
+                  cat: "Product",
+                  date: "Jul 10, 2024",
+                },
               ].map((post, i) => (
-                <div key={i} className="group flex flex-col rounded-[12px] overflow-hidden bg-white border border-[#E5E7EB] shadow-sm transition-transform hover:-translate-y-1 hover:shadow-md cursor-pointer">
+                <div
+                  key={i}
+                  className="group flex flex-col rounded-[12px] overflow-hidden bg-white border border-[#E5E7EB] shadow-sm transition-transform hover:-translate-y-1 hover:shadow-md cursor-pointer"
+                >
                   <div className="h-48 bg-[#F3F4F6] relative overflow-hidden">
                     <div className="absolute inset-0 bg-gradient-to-br from-[#F9FAFB] to-[#E5E7EB]" />
                   </div>
                   <div className="p-6 flex flex-col flex-1">
                     <div className="flex justify-between items-center mb-3">
-                      <span className="text-xs font-bold text-[#E11D48] uppercase tracking-wider">{post.cat}</span>
+                      <span className="text-xs font-bold text-[#E11D48] uppercase tracking-wider">
+                        {post.cat}
+                      </span>
                       <span className="text-xs text-[#6B7280]">{post.date}</span>
                     </div>
                     <h3 className="font-display text-title-md font-bold text-[#0A0A0A] mb-3 group-hover:text-[#1877F2] transition-colors leading-tight">
@@ -115,20 +159,25 @@ function BlogIndexPage() {
               Get weekly insights
             </h2>
             <p className="text-body-md text-[#374151] mb-8">
-              Join 5,000+ owners receiving our best strategies for growing appointment businesses. No spam, ever.
+              Join 5,000+ owners receiving our best strategies for growing appointment businesses.
+              No spam, ever.
             </p>
-            <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onSubmit={(e) => e.preventDefault()}>
+            <form
+              className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto"
+              onSubmit={(e) => e.preventDefault()}
+            >
               <input
                 type="email"
                 placeholder="Enter your email"
                 className="flex-1 rounded-[8px] border border-[#E5E7EB] px-4 h-[48px] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
                 required
               />
-              <button type="submit" className="btn-primary shrink-0">Subscribe</button>
+              <button type="submit" className="btn-primary shrink-0">
+                Subscribe
+              </button>
             </form>
           </div>
         </section>
-
       </main>
       <QueSiteFooter />
     </div>

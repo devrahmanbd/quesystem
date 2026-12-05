@@ -28,7 +28,8 @@ function operationError(error: unknown): never {
     not_found: "This developer credential is no longer available.",
     conflict: "This credential changed elsewhere. Refresh before retrying.",
     invalid: "This developer credential action is not valid in its current state.",
-    unavailable: "The developer credential action could not be verified. No success was assumed; refresh and retry.",
+    unavailable:
+      "The developer credential action could not be verified. No success was assumed; refresh and retry.",
   };
   throw new Error(message[code]);
 }

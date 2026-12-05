@@ -131,44 +131,18 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "tenant isolation",
     "data protection que",
   ],
-  "/about": [
-    "about que",
-    "que company",
-    "qubickle",
-    "que booking about",
-  ],
+  "/about": ["about que", "que company", "qubickle", "que booking about"],
   "/contact": [
     "que contact",
     "que support contact",
     "qubickle contact",
     "booking software contact",
   ],
-  "/legal/privacy": [
-    "que privacy policy",
-    "qubickle privacy policy",
-    "que privacy",
-  ],
-  "/legal/terms": [
-    "que terms of service",
-    "que terms",
-    "qubickle terms of service",
-  ],
-  "/refund-policy": [
-    "que refund policy",
-    "qubickle refund policy",
-    "que refunds",
-  ],
-  "/status": [
-    "que status",
-    "que service status",
-    "que platform status",
-  ],
-  "/blog": [
-    "que journal",
-    "appointment management blog",
-    "productivity blog",
-    "que blog",
-  ],
+  "/legal/privacy": ["que privacy policy", "qubickle privacy policy", "que privacy"],
+  "/legal/terms": ["que terms of service", "que terms", "qubickle terms of service"],
+  "/refund-policy": ["que refund policy", "qubickle refund policy", "que refunds"],
+  "/status": ["que status", "que service status", "que platform status"],
+  "/blog": ["que journal", "appointment management blog", "productivity blog", "que blog"],
 };
 
 /** Look up the keyword list for a public route, falling back to an empty list. */

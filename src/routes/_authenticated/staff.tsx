@@ -10,8 +10,15 @@ import { QueIconTrigger } from "@/components/icon";
 import { getMyCompanyTimezone } from "@/lib/bookings.functions";
 import { formatCompanyWhen } from "@/lib/decision-deck";
 import { usePermissions } from "@/hooks/use-permissions";
-import { operatorNextStatuses, classifyBookingLifecycleFailure, type BookingLifecycleStatus } from "@/lib/booking-lifecycle";
-import { canAuthorizedOperatorCancelBooking, classifyBookingCancellationFailure } from "@/lib/booking-cancellation";
+import {
+  operatorNextStatuses,
+  classifyBookingLifecycleFailure,
+  type BookingLifecycleStatus,
+} from "@/lib/booking-lifecycle";
+import {
+  canAuthorizedOperatorCancelBooking,
+  classifyBookingCancellationFailure,
+} from "@/lib/booking-cancellation";
 import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import { TeamShell } from "@/components/team-shell";
 import {
@@ -152,10 +159,18 @@ function BookingsPanel() {
   const [pastLimit, setPastLimit] = useState(STAFF_HISTORY_PAGE_SIZE);
   const update = useServerFn(updateMyAssignedBookingStatus);
   const access = usePermissions();
-  const request = useRef<{ id: string; expectedVersion: number; status: Status; reason?: string; operationId: string } | null>(null);
+  const request = useRef<{
+    id: string;
+    expectedVersion: number;
+    status: Status;
+    reason?: string;
+    operationId: string;
+  } | null>(null);
   const submitting = useRef(false);
   const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<{ id: string; text: string; error?: boolean } | null>(null);
+  const [feedback, setFeedback] = useState<{ id: string; text: string; error?: boolean } | null>(
+    null,
+  );
   const qc = useQueryClient();
   const {
     data: rows = [],
@@ -173,8 +188,16 @@ function BookingsPanel() {
     mutationFn: update,
   });
 
-  async function updateBooking({ id, status, expectedVersion, reason }: {
-    id: string; status: Status; expectedVersion: number; reason?: string;
+  async function updateBooking({
+    id,
+    status,
+    expectedVersion,
+    reason,
+  }: {
+    id: string;
+    status: Status;
+    expectedVersion: number;
+    reason?: string;
   }) {
     if (submitting.current || access.loading || access.error) return;
     if (!access.has(status === "cancelled" ? "bookings.cancel" : "bookings.edit")) return;
@@ -182,32 +205,50 @@ function BookingsPanel() {
     setSaving(true);
     setFeedback(null);
     const previous = request.current;
-    const command = previous?.id === id && previous.status === status &&
-      previous.expectedVersion === expectedVersion && previous.reason === reason
-      ? previous : { id, status, expectedVersion, reason, operationId: crypto.randomUUID() };
+    const command =
+      previous?.id === id &&
+      previous.status === status &&
+      previous.expectedVersion === expectedVersion &&
+      previous.reason === reason
+        ? previous
+        : { id, status, expectedVersion, reason, operationId: crypto.randomUUID() };
     request.current = command;
     try {
       const result = await mut.mutateAsync({ data: command });
       request.current = null;
       await refreshBookingWorkspaces(qc);
-      const saved = qc.getQueryData(["my-assigned-bookings"])?.find(row => row.id === id);
-      if (qc.getQueryState(["my-assigned-bookings"])?.status === "success" &&
-        saved?.status === status && saved.operation_version === result.operation_version) {
+      const saved = qc.getQueryData(["my-assigned-bookings"])?.find((row) => row.id === id);
+      if (
+        qc.getQueryState(["my-assigned-bookings"])?.status === "success" &&
+        saved?.status === status &&
+        saved.operation_version === result.operation_version
+      ) {
         setFeedback({ id, text: "Appointment updated." });
       } else {
-        setFeedback({ id, text: "Could not verify the change. Reload before trying again.", error: true });
+        setFeedback({
+          id,
+          text: "Could not verify the change. Reload before trying again.",
+          error: true,
+        });
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : undefined;
-      const kind = status === "cancelled" ? classifyBookingCancellationFailure(message) : classifyBookingLifecycleFailure(message);
+      const kind =
+        status === "cancelled"
+          ? classifyBookingCancellationFailure(message)
+          : classifyBookingLifecycleFailure(message);
       if (kind === "conflict" || kind === "forbidden" || kind === "invalid") {
         request.current = null;
         await refetch();
       }
-      const text = kind === "conflict" ? "This appointment changed. Review its current status before trying again."
-        : kind === "forbidden" ? "You do not have permission to change this appointment."
-          : kind === "invalid" ? "This change is no longer available for the appointment."
-            : "The change could not be verified. Try again to check the same request.";
+      const text =
+        kind === "conflict"
+          ? "This appointment changed. Review its current status before trying again."
+          : kind === "forbidden"
+            ? "You do not have permission to change this appointment."
+            : kind === "invalid"
+              ? "This change is no longer available for the appointment."
+              : "The change could not be verified. Try again to check the same request.";
       setFeedback({ id, text, error: true });
     } finally {
       submitting.current = false;
@@ -230,9 +271,9 @@ function BookingsPanel() {
 
   const recentCutoff = Date.now() - 60 * 60 * 1000;
   const upcoming = rows
-    .filter(row => new Date(row.scheduled_at).getTime() >= recentCutoff)
+    .filter((row) => new Date(row.scheduled_at).getTime() >= recentCutoff)
     .reverse();
-  const past = rows.filter(row => new Date(row.scheduled_at).getTime() < recentCutoff);
+  const past = rows.filter((row) => new Date(row.scheduled_at).getTime() < recentCutoff);
   const reachedReadLimit = rows.length >= STAFF_BOOKING_READ_LIMIT;
 
   return (
@@ -240,14 +281,20 @@ function BookingsPanel() {
       <header className="mb-4 flex items-center gap-2">
         <Calendar className="h-4 w-4 text-signature-coral" />
         <h2 className="font-display text-lg">My queue</h2>
-        <span className="ml-auto text-xs text-muted-foreground">{rows.length} {reachedReadLimit ? "loaded" : "total"}</span>
+        <span className="ml-auto text-xs text-muted-foreground">
+          {rows.length} {reachedReadLimit ? "loaded" : "total"}
+        </span>
       </header>
 
       <p className="mb-3 text-xs text-muted-foreground">
-        {zone?.timezone ? `Times shown in ${timezone}` : "Company time zone unavailable. Times shown in UTC."}
+        {zone?.timezone
+          ? `Times shown in ${timezone}`
+          : "Company time zone unavailable. Times shown in UTC."}
       </p>
       {reachedReadLimit && (
-        <p className="mb-3 text-sm text-muted-foreground">Older bookings may be missing from this queue.</p>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Older bookings may be missing from this queue.
+        </p>
       )}
 
       {rows.length === 0 && (
@@ -271,9 +318,14 @@ function BookingsPanel() {
                 canEdit={!access.error && access.has("bookings.edit")}
                 canCancel={!access.error && access.has("bookings.cancel")}
                 feedback={feedback?.id === b.id ? feedback : null}
-                onStatus={(status, reason) => updateBooking({
-                  id: b.id, status, expectedVersion: b.operation_version, reason,
-                })}
+                onStatus={(status, reason) =>
+                  updateBooking({
+                    id: b.id,
+                    status,
+                    expectedVersion: b.operation_version,
+                    reason,
+                  })
+                }
               />
             ))}
           </ul>
@@ -295,15 +347,23 @@ function BookingsPanel() {
                 canEdit={!access.error && access.has("bookings.edit")}
                 canCancel={!access.error && access.has("bookings.cancel")}
                 feedback={feedback?.id === b.id ? feedback : null}
-                onStatus={(status, reason) => updateBooking({
-                  id: b.id, status, expectedVersion: b.operation_version, reason,
-                })}
+                onStatus={(status, reason) =>
+                  updateBooking({
+                    id: b.id,
+                    status,
+                    expectedVersion: b.operation_version,
+                    reason,
+                  })
+                }
               />
             ))}
           </ul>
           {past.length > pastLimit && (
-            <button type="button" className="workspace-panel__link mt-3"
-              onClick={() => setPastLimit(limit => limit + STAFF_HISTORY_PAGE_SIZE)}>
+            <button
+              type="button"
+              className="workspace-panel__link mt-3"
+              onClick={() => setPastLimit((limit) => limit + STAFF_HISTORY_PAGE_SIZE)}
+            >
               Show older bookings
             </button>
           )}
@@ -366,46 +426,84 @@ function BookingRow({
             {b.service?.duration_minutes ? ` · ${b.service.duration_minutes} min` : ""}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            <time dateTime={b.scheduled_at}>{when.day} · {when.time}</time>
+            <time dateTime={b.scheduled_at}>
+              {when.day} · {when.time}
+            </time>
           </p>
           {b.notes && <p className="mt-1 text-xs italic text-muted-foreground">"{b.notes}"</p>}
         </div>
-        <span className="shrink-0 capitalize text-muted-foreground">{b.status.replaceAll("_", " ")}</span>
+        <span className="shrink-0 capitalize text-muted-foreground">
+          {b.status.replaceAll("_", " ")}
+        </span>
       </div>
       {(actions.length > 0 || cancellable) && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {actions.map(status => (
-            <button key={status} type="button" className="workspace-button workspace-button--secondary"
-              disabled={disabled || showCancel} onClick={() => void onStatus(status)}>
+          {actions.map((status) => (
+            <button
+              key={status}
+              type="button"
+              className="workspace-button workspace-button--secondary"
+              disabled={disabled || showCancel}
+              onClick={() => void onStatus(status)}
+            >
               {ACTION_LABEL[status]}
             </button>
           ))}
           {cancellable && !showCancel && (
-            <button type="button" className="workspace-button workspace-button--secondary"
-              disabled={disabled} onClick={() => setShowCancel(true)}>Cancel appointment</button>
+            <button
+              type="button"
+              className="workspace-button workspace-button--secondary"
+              disabled={disabled}
+              onClick={() => setShowCancel(true)}
+            >
+              Cancel appointment
+            </button>
           )}
         </div>
       )}
       {cancellable && showCancel && (
-        <form className="mt-3 grid gap-2" onSubmit={event => {
-          event.preventDefault();
-          if (reason.trim()) void onStatus("cancelled", reason.trim());
-        }}>
+        <form
+          className="mt-3 grid gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (reason.trim()) void onStatus("cancelled", reason.trim());
+          }}
+        >
           <label className="grid gap-1">
             Reason for cancellation
-            <textarea required maxLength={500} value={reason} disabled={disabled}
+            <textarea
+              required
+              maxLength={500}
+              value={reason}
+              disabled={disabled}
               className="rounded-md border border-input p-2"
-              onChange={event => setReason(event.target.value)} />
+              onChange={(event) => setReason(event.target.value)}
+            />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="workspace-button workspace-button--secondary" disabled={disabled}
-              onClick={() => setShowCancel(false)}>Keep appointment</button>
-            <button type="submit" className="workspace-button workspace-button--danger"
-              disabled={disabled || !reason.trim()}>Confirm cancellation</button>
+            <button
+              type="button"
+              className="workspace-button workspace-button--secondary"
+              disabled={disabled}
+              onClick={() => setShowCancel(false)}
+            >
+              Keep appointment
+            </button>
+            <button
+              type="submit"
+              className="workspace-button workspace-button--danger"
+              disabled={disabled || !reason.trim()}
+            >
+              Confirm cancellation
+            </button>
           </div>
         </form>
       )}
-      {feedback && <p role={feedback.error ? "alert" : "status"} className="mt-2 text-sm">{feedback.text}</p>}
+      {feedback && (
+        <p role={feedback.error ? "alert" : "status"} className="mt-2 text-sm">
+          {feedback.text}
+        </p>
+      )}
     </li>
   );
 }

@@ -71,9 +71,9 @@ test.describe("public hydration (muse-frontend #418 regressions)", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload();
     await expect(page.getByRole("heading", { name: "Book an appointment" })).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
     expect(errors.filter((e) => e.includes("418"))).toEqual([]);
     expect(errors).toEqual([]);
   });

@@ -166,7 +166,9 @@ export function getRouteClassCacheHeaders(
  * Apply public content cache headers to the current SSR response (Step 191).
  * s-maxage=60 holds at edge micro-cache; stale-while-revalidate=600 background revalidates.
  */
-export async function setTenantPublicContentCacheHeaders(cacheVersion?: string | null): Promise<void> {
+export async function setTenantPublicContentCacheHeaders(
+  cacheVersion?: string | null,
+): Promise<void> {
   if (typeof window !== "undefined") return;
   try {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
@@ -365,9 +367,7 @@ export async function getRequestSlug(routeSlug?: string): Promise<string | null>
   if (typeof window !== "undefined") return null;
 
   try {
-    const { getRequestHost, getRequestHeader } = await import(
-      "@tanstack/react-start/server"
-    );
+    const { getRequestHost, getRequestHeader } = await import("@tanstack/react-start/server");
     const host = getRequestHost() ?? getRequestHeader("host");
     const resolution = await resolveCompanyByDomain(host);
     return resolution?.slug ?? null;
@@ -380,10 +380,7 @@ export async function getRequestSlug(routeSlug?: string): Promise<string | null>
 // Step 189 — 404 Logging for Monitor & Redirect Actions
 // ---------------------------------------------------------------------------
 
-export async function recordNotFoundLog(
-  companyId: string,
-  rawPath: string,
-): Promise<void> {
+export async function recordNotFoundLog(companyId: string, rawPath: string): Promise<void> {
   if (!companyId || !rawPath) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -406,15 +403,13 @@ export async function recordNotFoundLog(
         })
         .eq("id", existing.id);
     } else {
-      await supabaseAdmin
-        .from("not_found_log")
-        .insert({
-          company_id: companyId,
-          path: cleanPath,
-          hits: 1,
-          first_seen: now,
-          last_seen: now,
-        });
+      await supabaseAdmin.from("not_found_log").insert({
+        company_id: companyId,
+        path: cleanPath,
+        hits: 1,
+        first_seen: now,
+        last_seen: now,
+      });
     }
   } catch (err) {
     // Non-blocking error logging

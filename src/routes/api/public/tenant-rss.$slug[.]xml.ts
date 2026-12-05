@@ -43,9 +43,9 @@ export const Route = createFileRoute("/api/public/tenant-rss/$slug.xml")({
         if (!company) return new Response("Tenant not found", { status: 404 });
 
         const onOwnHost = false; //
-          // company.custom_domain_status === "verified" &&
-          // company.custom_domain &&
-          // host.toLowerCase().includes(company.custom_domain.toLowerCase());
+        // company.custom_domain_status === "verified" &&
+        // company.custom_domain &&
+        // host.toLowerCase().includes(company.custom_domain.toLowerCase());
         const prefix = onOwnHost ? "" : `/u/${company.slug}`;
 
         const { data: posts } = await (sb as any)
@@ -59,8 +59,7 @@ export const Route = createFileRoute("/api/public/tenant-rss/$slug.xml")({
 
         const blogUrl = `${base}${prefix}/blog`;
         const channelTitle = `${company.name} Blog`;
-        const channelDesc =
-          company.tagline || `Latest updates and articles from ${company.name}.`;
+        const channelDesc = company.tagline || `Latest updates and articles from ${company.name}.`;
 
         const itemsXml = ((posts as any[]) ?? []).map((p: any) => {
           const postUrl = `${blogUrl}/${p.slug}`;

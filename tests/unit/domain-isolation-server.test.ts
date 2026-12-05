@@ -48,13 +48,26 @@ describe("domain isolation server integration", () => {
               limit: (n: number) => {
                 if (table === "tenant_domains") {
                   return Promise.resolve({
-                    data: [{ id: "mock-domain-id", company_id: "mock-comp-id", hostname: "booking.tenant.com", status: "verified" }],
+                    data: [
+                      {
+                        id: "mock-domain-id",
+                        company_id: "mock-comp-id",
+                        hostname: "booking.tenant.com",
+                        status: "verified",
+                      },
+                    ],
                     error: null,
                   });
                 }
                 if (table === "companies") {
                   return Promise.resolve({
-                    data: [{ id: "mock-comp-id", custom_domain: "booking.tenant.com", custom_domain_status: "verified" }],
+                    data: [
+                      {
+                        id: "mock-comp-id",
+                        custom_domain: "booking.tenant.com",
+                        custom_domain_status: "verified",
+                      },
+                    ],
                     error: null,
                   });
                 }
@@ -69,7 +82,10 @@ describe("domain isolation server integration", () => {
   });
 
   it("tenant_domains table exists and is queryable", async () => {
-    const { data, error } = await sb.from("tenant_domains" as never).select("id").limit(1);
+    const { data, error } = await sb
+      .from("tenant_domains" as never)
+      .select("id")
+      .limit(1);
     // RLS may block anon reads — that's expected for security
     // We just verify the table exists (no "relation does not exist" error)
     if (error) {

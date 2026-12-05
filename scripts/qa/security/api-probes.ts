@@ -173,45 +173,86 @@ async function main(): Promise<void> {
     if (cErr || !created) throw new Error(`waitlist fixture failed: ${cErr?.message}`);
     const entryId = (created as any).id as string;
     try {
-      const byToken = await pg(env, staffA.accessToken, "GET",
-        `waitlist?id=eq.${entryId}&select=id,notify_token`);
-      check("1a", "staff cannot read notify_token",
+      const byToken = await pg(
+        env,
+        staffA.accessToken,
+        "GET",
+        `waitlist?id=eq.${entryId}&select=id,notify_token`,
+      );
+      check(
+        "1a",
+        "staff cannot read notify_token",
         denied(byToken) && !byToken.raw.includes(`sec-token-${runId}`),
-        `HTTP ${byToken.status}${byToken.error ? ` (${byToken.error})` : ""}`);
-      const byContact = await pg(env, staffA.accessToken, "GET",
-        `waitlist?id=eq.${entryId}&select=id,customer_email,customer_phone`);
-      check("1a", "staff cannot read customer contacts",
+        `HTTP ${byToken.status}${byToken.error ? ` (${byToken.error})` : ""}`,
+      );
+      const byContact = await pg(
+        env,
+        staffA.accessToken,
+        "GET",
+        `waitlist?id=eq.${entryId}&select=id,customer_email,customer_phone`,
+      );
+      check(
+        "1a",
+        "staff cannot read customer contacts",
         denied(byContact) && !byContact.raw.includes(`sec-${runId}@example.invalid`),
-        `HTTP ${byContact.status}${byContact.error ? ` (${byContact.error})` : ""}`);
-      const star = await pg(env, staffA.accessToken, "GET",
-        `waitlist?id=eq.${entryId}&select=*`);
-      check("1a", "staff wildcard select carries no token/contacts",
+        `HTTP ${byContact.status}${byContact.error ? ` (${byContact.error})` : ""}`,
+      );
+      const star = await pg(env, staffA.accessToken, "GET", `waitlist?id=eq.${entryId}&select=*`);
+      check(
+        "1a",
+        "staff wildcard select carries no token/contacts",
         // Secure in either shape: the request is denied outright (the
         // role no longer holds every column), or it returns rows whose
         // payload contains neither the token nor the contact values.
         denied(star) ||
-          (star.status === 200 && !star.raw.includes("notify_token") &&
-            !star.raw.includes(`sec-token-${runId}`) && !star.raw.includes(`sec-${runId}@example.invalid`)),
-        `HTTP ${star.status}, ${star.rows.length} row(s)`);
-      const six = await pg(env, staffA.accessToken, "GET",
-        `waitlist?id=eq.${entryId}&select=id,customer_name,service_id,status,offer_expires_at,party_size`);
-      check("1a", "staff six-field projection still works",
+          (star.status === 200 &&
+            !star.raw.includes("notify_token") &&
+            !star.raw.includes(`sec-token-${runId}`) &&
+            !star.raw.includes(`sec-${runId}@example.invalid`)),
+        `HTTP ${star.status}, ${star.rows.length} row(s)`,
+      );
+      const six = await pg(
+        env,
+        staffA.accessToken,
+        "GET",
+        `waitlist?id=eq.${entryId}&select=id,customer_name,service_id,status,offer_expires_at,party_size`,
+      );
+      check(
+        "1a",
+        "staff six-field projection still works",
         six.status === 200 && six.rows.length === 1,
-        `HTTP ${six.status}, ${six.rows.length} row(s)`);
-      const ownerSix = await pg(env, ownerA.accessToken, "GET",
-        `waitlist?id=eq.${entryId}&select=id,customer_name,service_id,status,offer_expires_at,party_size`);
-      check("1a", "owner six-field projection still works",
+        `HTTP ${six.status}, ${six.rows.length} row(s)`,
+      );
+      const ownerSix = await pg(
+        env,
+        ownerA.accessToken,
+        "GET",
+        `waitlist?id=eq.${entryId}&select=id,customer_name,service_id,status,offer_expires_at,party_size`,
+      );
+      check(
+        "1a",
+        "owner six-field projection still works",
         ownerSix.status === 200 && ownerSix.rows.length === 1,
-        `HTTP ${ownerSix.status}, ${ownerSix.rows.length} row(s)`);
-      const anon = await pg(env, null, "GET",
-        `waitlist?id=eq.${entryId}&select=id,notify_token`);
-      check("1a", "anon reads no waitlist row",
+        `HTTP ${ownerSix.status}, ${ownerSix.rows.length} row(s)`,
+      );
+      const anon = await pg(env, null, "GET", `waitlist?id=eq.${entryId}&select=id,notify_token`);
+      check(
+        "1a",
+        "anon reads no waitlist row",
         anon.rows.length === 0 && !anon.raw.includes(`sec-token-${runId}`),
-        `HTTP ${anon.status}, ${anon.rows.length} row(s)`);
-      const { data: dbRow } = await admin.from("waitlist").select("notify_token").eq("id", entryId).single();
-      check("1a", "token intact in DB for the service-role sweep",
+        `HTTP ${anon.status}, ${anon.rows.length} row(s)`,
+      );
+      const { data: dbRow } = await admin
+        .from("waitlist")
+        .select("notify_token")
+        .eq("id", entryId)
+        .single();
+      check(
+        "1a",
+        "token intact in DB for the service-role sweep",
         (dbRow as any)?.notify_token === `sec-token-${runId}`,
-        "admin readback matches the minted token");
+        "admin readback matches the minted token",
+      );
     } finally {
       await admin.from("waitlist").delete().eq("id", entryId);
     }
@@ -236,28 +277,69 @@ async function main(): Promise<void> {
     const otherRow = await mkRow(otherProfile.id, `${tag} victim`);
     const ownRow = await mkRow(staffAProfile.id, `${tag} own`);
     try {
-      const cross = await pg(env, staffA.accessToken, "PATCH",
-        `staff_time_off?id=eq.${otherRow}`, { reason: `${tag} HIJACKED` });
-      const { data: victim } = await admin.from("staff_time_off").select("reason").eq("id", otherRow).single();
-      check("1b", "staff cannot modify another staff member's time-off",
+      const cross = await pg(env, staffA.accessToken, "PATCH", `staff_time_off?id=eq.${otherRow}`, {
+        reason: `${tag} HIJACKED`,
+      });
+      const { data: victim } = await admin
+        .from("staff_time_off")
+        .select("reason")
+        .eq("id", otherRow)
+        .single();
+      check(
+        "1b",
+        "staff cannot modify another staff member's time-off",
         (victim as any)?.reason === `${tag} victim`,
-        `PATCH HTTP ${cross.status}; DB reason now "${(victim as any)?.reason}"`);
-      const own = await pg(env, staffA.accessToken, "PATCH",
-        `staff_time_off?id=eq.${ownRow}`, { reason: `${tag} own updated` });
-      const { data: ownDb } = await admin.from("staff_time_off").select("reason").eq("id", ownRow).single();
-      check("1b", "staff can still modify their own time-off",
+        `PATCH HTTP ${cross.status}; DB reason now "${(victim as any)?.reason}"`,
+      );
+      const own = await pg(env, staffA.accessToken, "PATCH", `staff_time_off?id=eq.${ownRow}`, {
+        reason: `${tag} own updated`,
+      });
+      const { data: ownDb } = await admin
+        .from("staff_time_off")
+        .select("reason")
+        .eq("id", ownRow)
+        .single();
+      check(
+        "1b",
+        "staff can still modify their own time-off",
         own.status === 200 && (ownDb as any)?.reason === `${tag} own updated`,
-        `PATCH HTTP ${own.status}`);
-      const ownerEdit = await pg(env, ownerA.accessToken, "PATCH",
-        `staff_time_off?id=eq.${otherRow}`, { reason: `${tag} owner managed` });
-      const { data: victim2 } = await admin.from("staff_time_off").select("reason").eq("id", otherRow).single();
-      check("1b", "owner can still manage any staff time-off",
+        `PATCH HTTP ${own.status}`,
+      );
+      const ownerEdit = await pg(
+        env,
+        ownerA.accessToken,
+        "PATCH",
+        `staff_time_off?id=eq.${otherRow}`,
+        { reason: `${tag} owner managed` },
+      );
+      const { data: victim2 } = await admin
+        .from("staff_time_off")
+        .select("reason")
+        .eq("id", otherRow)
+        .single();
+      check(
+        "1b",
+        "owner can still manage any staff time-off",
         ownerEdit.status === 200 && (victim2 as any)?.reason === `${tag} owner managed`,
-        `PATCH HTTP ${ownerEdit.status}`);
-      const crossDel = await pg(env, staffA.accessToken, "DELETE", `staff_time_off?id=eq.${otherRow}`);
-      const { data: stillThere } = await admin.from("staff_time_off").select("id").eq("id", otherRow).maybeSingle();
-      check("1b", "staff cannot delete another staff member's time-off",
-        !!stillThere, `DELETE HTTP ${crossDel.status}; row ${stillThere ? "present" : "GONE"}`);
+        `PATCH HTTP ${ownerEdit.status}`,
+      );
+      const crossDel = await pg(
+        env,
+        staffA.accessToken,
+        "DELETE",
+        `staff_time_off?id=eq.${otherRow}`,
+      );
+      const { data: stillThere } = await admin
+        .from("staff_time_off")
+        .select("id")
+        .eq("id", otherRow)
+        .maybeSingle();
+      check(
+        "1b",
+        "staff cannot delete another staff member's time-off",
+        !!stillThere,
+        `DELETE HTTP ${crossDel.status}; row ${stillThere ? "present" : "GONE"}`,
+      );
     } finally {
       await admin.from("staff_time_off").delete().in("id", [otherRow, ownRow]);
     }
@@ -281,11 +363,18 @@ async function main(): Promise<void> {
     const taskId = (created as any).id as string;
     let staffCreatedId: string | null = null;
     try {
-      const staffRead = await pg(env, staffA.accessToken, "GET",
-        `followup_tasks?company_id=eq.${tenantA.id}&select=id,title`);
-      check("1c", "unrelated staff cannot read company follow-ups",
+      const staffRead = await pg(
+        env,
+        staffA.accessToken,
+        "GET",
+        `followup_tasks?company_id=eq.${tenantA.id}&select=id,title`,
+      );
+      check(
+        "1c",
+        "unrelated staff cannot read company follow-ups",
         !staffRead.rows.some((r: any) => r.id === taskId),
-        `HTTP ${staffRead.status}, ${staffRead.rows.length} row(s) visible`);
+        `HTTP ${staffRead.status}, ${staffRead.rows.length} row(s) visible`,
+      );
       const staffCreate = await pg(env, staffA.accessToken, "POST", "followup_tasks", {
         company_id: tenantA.id,
         kind: "general",
@@ -294,27 +383,59 @@ async function main(): Promise<void> {
         status: "open",
       });
       if (staffCreate.rows.length > 0) staffCreatedId = staffCreate.rows[0].id;
-      check("1c", "unrelated staff cannot create follow-ups",
+      check(
+        "1c",
+        "unrelated staff cannot create follow-ups",
         staffCreatedId === null && (denied(staffCreate) || staffCreate.rows.length === 0),
-        `POST HTTP ${staffCreate.status}${staffCreate.error ? ` (${staffCreate.error})` : ""}`);
-      const ownerRead = await pg(env, ownerA.accessToken, "GET",
-        `followup_tasks?id=eq.${taskId}&select=id,title,status`);
-      check("1c", "owner can read company follow-ups",
+        `POST HTTP ${staffCreate.status}${staffCreate.error ? ` (${staffCreate.error})` : ""}`,
+      );
+      const ownerRead = await pg(
+        env,
+        ownerA.accessToken,
+        "GET",
+        `followup_tasks?id=eq.${taskId}&select=id,title,status`,
+      );
+      check(
+        "1c",
+        "owner can read company follow-ups",
         ownerRead.status === 200 && ownerRead.rows.length === 1,
-        `HTTP ${ownerRead.status}, ${ownerRead.rows.length} row(s)`);
+        `HTTP ${ownerRead.status}, ${ownerRead.rows.length} row(s)`,
+      );
       // Assign the task to staff-a: assignee read + update open up for that task only.
-      await admin.from("followup_tasks").update({ assignee_staff_id: staffAProfile.id }).eq("id", taskId);
-      const assigneeRead = await pg(env, staffA.accessToken, "GET",
-        `followup_tasks?id=eq.${taskId}&select=id,title,status`);
-      check("1c", "assigned staff can read their assigned task",
+      await admin
+        .from("followup_tasks")
+        .update({ assignee_staff_id: staffAProfile.id })
+        .eq("id", taskId);
+      const assigneeRead = await pg(
+        env,
+        staffA.accessToken,
+        "GET",
+        `followup_tasks?id=eq.${taskId}&select=id,title,status`,
+      );
+      check(
+        "1c",
+        "assigned staff can read their assigned task",
         assigneeRead.status === 200 && assigneeRead.rows.length === 1,
-        `HTTP ${assigneeRead.status}, ${assigneeRead.rows.length} row(s)`);
-      const assigneeUpdate = await pg(env, staffA.accessToken, "PATCH",
-        `followup_tasks?id=eq.${taskId}`, { status: "in_progress" });
-      const { data: dbTask } = await admin.from("followup_tasks").select("status").eq("id", taskId).single();
-      check("1c", "assigned staff can update their assigned task",
+        `HTTP ${assigneeRead.status}, ${assigneeRead.rows.length} row(s)`,
+      );
+      const assigneeUpdate = await pg(
+        env,
+        staffA.accessToken,
+        "PATCH",
+        `followup_tasks?id=eq.${taskId}`,
+        { status: "in_progress" },
+      );
+      const { data: dbTask } = await admin
+        .from("followup_tasks")
+        .select("status")
+        .eq("id", taskId)
+        .single();
+      check(
+        "1c",
+        "assigned staff can update their assigned task",
         (dbTask as any)?.status === "in_progress",
-        `PATCH HTTP ${assigneeUpdate.status}; DB status "${(dbTask as any)?.status}"`);
+        `PATCH HTTP ${assigneeUpdate.status}; DB status "${(dbTask as any)?.status}"`,
+      );
     } finally {
       await admin.from("followup_tasks").delete().eq("id", taskId);
       if (staffCreatedId) await admin.from("followup_tasks").delete().eq("id", staffCreatedId);
@@ -322,7 +443,9 @@ async function main(): Promise<void> {
   }
 
   const failed = checks.filter((c) => !c.ok);
-  console.log(`[sec] ${label}: ${checks.length - failed.length}/${checks.length} PASS, ${failed.length} FINDING`);
+  console.log(
+    `[sec] ${label}: ${checks.length - failed.length}/${checks.length} PASS, ${failed.length} FINDING`,
+  );
   if (publish) {
     const dir = path.join(REPO_ROOT, "docs", "evidence", "security-hardening", `ws1-${label}`);
     fs.mkdirSync(dir, { recursive: true });

@@ -74,7 +74,8 @@ const chapters = [
   {
     id: "bookings",
     eyebrow: "UNIFIED BOOKINGS",
-    title: "Every appointment arrives with assigned staff, reserved room, and intake notes attached.",
+    title:
+      "Every appointment arrives with assigned staff, reserved room, and intake notes attached.",
     copy: "In generic calendar apps, a booking is just a floating text box. In QUE, an appointment is a complete operational record: digital medical intake, assigned specialist, consult room reservation, Stripe card deposit, and two-way SMS reminder. Front desk never has to cross-check three tabs to seat a patient.",
   },
   {
@@ -106,21 +107,62 @@ const chapters = [
 type ChapterId = (typeof chapters)[number]["id"];
 
 const chain = [
-  { label: "1. Client Self-Books", detail: "24/7 web or mobile booking in under 45 seconds from your site or Instagram." },
-  { label: "2. Deposit Pre-Authorized", detail: "Stripe card hold or partial deposit locks the commitment before calendar confirmation." },
-  { label: "3. 3-Way Constraint Engine", detail: "Simultaneously verifies practitioner shift, treatment room vacancy, and equipment readiness." },
-  { label: "4. Digital Waiver & Intake", detail: "Medical intake questions, allergies, and consent signed before arrival." },
-  { label: "5. Real-Time 2-Way Sync", detail: "Instantly synchronizes across Google Calendar, Apple, and Outlook in milliseconds." },
-  { label: "6. Automated SMS Dispatch", detail: "Branded confirmation text and 24-hour reminder wave sent with one-tap reschedule rules." },
-  { label: "7. Floor Execution", detail: "Reception and practitioner view identical client notes, allergies, and consult room assignments." },
-  { label: "8. Timed Retention Recall", detail: "Automated aftercare check-in and rebooking prompt dispatched based on treatment cycle." },
+  {
+    label: "1. Client Self-Books",
+    detail: "24/7 web or mobile booking in under 45 seconds from your site or Instagram.",
+  },
+  {
+    label: "2. Deposit Pre-Authorized",
+    detail:
+      "Stripe card hold or partial deposit locks the commitment before calendar confirmation.",
+  },
+  {
+    label: "3. 3-Way Constraint Engine",
+    detail:
+      "Simultaneously verifies practitioner shift, treatment room vacancy, and equipment readiness.",
+  },
+  {
+    label: "4. Digital Waiver & Intake",
+    detail: "Medical intake questions, allergies, and consent signed before arrival.",
+  },
+  {
+    label: "5. Real-Time 2-Way Sync",
+    detail: "Instantly synchronizes across Google Calendar, Apple, and Outlook in milliseconds.",
+  },
+  {
+    label: "6. Automated SMS Dispatch",
+    detail:
+      "Branded confirmation text and 24-hour reminder wave sent with one-tap reschedule rules.",
+  },
+  {
+    label: "7. Floor Execution",
+    detail:
+      "Reception and practitioner view identical client notes, allergies, and consult room assignments.",
+  },
+  {
+    label: "8. Timed Retention Recall",
+    detail:
+      "Automated aftercare check-in and rebooking prompt dispatched based on treatment cycle.",
+  },
 ];
 
 const fragments = [
-  { label: "Phone Tag & Text Chaos", detail: "2.5 hours lost per day rescheduling over SMS and voicemail" },
-  { label: "Clipboard Intake Delays", detail: "Patients filling paper forms in waiting rooms eats into treatment time" },
-  { label: "Room & Laser Collisions", detail: "Two practitioners promised the same consult room or device at 2 PM" },
-  { label: "Unprotected No-Shows", detail: "An empty $180 slot with zero deposit collected is gone forever" },
+  {
+    label: "Phone Tag & Text Chaos",
+    detail: "2.5 hours lost per day rescheduling over SMS and voicemail",
+  },
+  {
+    label: "Clipboard Intake Delays",
+    detail: "Patients filling paper forms in waiting rooms eats into treatment time",
+  },
+  {
+    label: "Room & Laser Collisions",
+    detail: "Two practitioners promised the same consult room or device at 2 PM",
+  },
+  {
+    label: "Unprotected No-Shows",
+    detail: "An empty $180 slot with zero deposit collected is gone forever",
+  },
 ];
 
 const depth = [
@@ -170,13 +212,21 @@ const capabilities = [
     label: "Role-Gated Workspaces",
     copy: "Staff view their schedule and client notes; owners control rates and payroll.",
   },
-  { icon: MapPin, label: "Resource Sanitation Buffers", copy: "Enforce 15-minute clean-down windows automatically between procedures." },
+  {
+    icon: MapPin,
+    label: "Resource Sanitation Buffers",
+    copy: "Enforce 15-minute clean-down windows automatically between procedures.",
+  },
   {
     icon: BellRing,
     label: "Two-Way SMS Reminders",
     copy: "Direct confirmation links and directions sent straight to client phones.",
   },
-  { icon: Zap, label: "Smart Rebooking Cadence", copy: "Automated treatment recall reminders timed to your service cycle." },
+  {
+    icon: Zap,
+    label: "Smart Rebooking Cadence",
+    copy: "Automated treatment recall reminders timed to your service cycle.",
+  },
 ];
 
 const moments = [
@@ -189,7 +239,8 @@ const moments = [
   {
     id: "staff",
     tab: "Midday (1:15 PM)",
-    headline: "When a client reschedules, the room buffer adjusts and staff are notified instantly.",
+    headline:
+      "When a client reschedules, the room buffer adjusts and staff are notified instantly.",
     copy: "A cancellation, a late arrival, or an extended procedure updates the floor in real time. Your assigned specialist receives the alert on their phone without the front desk shouting down the corridor.",
   },
   {
@@ -229,7 +280,8 @@ export function QueFlagshipLanding() {
           <div className="que-flagship__container que-flagship__hero-grid">
             <div className="que-flagship__hero-copy">
               <div className="que-flagship__eyebrow que-pill-shimmer" data-que-reveal>
-                <span className="que-flagship__status-dot que-icon-pulse" /> SOVEREIGN APPOINTMENT OS · CLINICS, SALONS & TIME-BASED TEAMS
+                <span className="que-flagship__status-dot que-icon-pulse" /> SOVEREIGN APPOINTMENT
+                OS · CLINICS, SALONS & TIME-BASED TEAMS
               </div>
               <h1>
                 <span data-que-hero-line className="que-flagship__hero-line">
@@ -243,9 +295,10 @@ export function QueFlagshipLanding() {
                 </span>
               </h1>
               <p className="que-flagship__hero-lede" data-que-reveal>
-                Stop losing revenue to missed appointments, double-booked rooms, and reception phone tag.
-                QUE unifies your practitioner schedules, treatment room capacity, equipment locks,
-                automated Stripe deposits, and instant SMS reminders into one calm, dependable system.
+                Stop losing revenue to missed appointments, double-booked rooms, and reception phone
+                tag. QUE unifies your practitioner schedules, treatment room capacity, equipment
+                locks, automated Stripe deposits, and instant SMS reminders into one calm,
+                dependable system.
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
                 <Link
@@ -256,7 +309,8 @@ export function QueFlagshipLanding() {
                     track("public_cta_clicked", { location: "flagship_hero", action: "start" })
                   }
                 >
-                  Start Free 14-Day Trial <ArrowUpRight className="que-icon-hover-slide" size={16} />
+                  Start Free 14-Day Trial{" "}
+                  <ArrowUpRight className="que-icon-hover-slide" size={16} />
                 </Link>
                 <a href="#system" className="que-flagship__secondary-button">
                   <CirclePlay className="que-icon-hover-spin" size={16} /> Explore Live Workflows
@@ -294,13 +348,20 @@ export function QueFlagshipLanding() {
         </section>
 
         {/* 2. THE PROBLEM — one connected chain */}
-        <section id="work-chain" className="que-flagship__chain-section" aria-labelledby="chain-title">
+        <section
+          id="work-chain"
+          className="que-flagship__chain-section"
+          aria-labelledby="chain-title"
+        >
           <div className="que-flagship__container">
             <div className="que-flagship__section-intro" data-que-reveal>
               <p className="que-flagship__section-label">THE PROBLEM EVERY BOOKING HIDES</p>
               <h2 id="chain-title">A booking is never just a time slot.</h2>
               <p>
-                Behind every appointment sits an unyielding operational chain: patient intake, practitioner shifts, consult room sanitation, Stripe deposit holds, automated SMS reminders, and post-care recalls. When any link breaks, the business loses revenue or double-books a room.
+                Behind every appointment sits an unyielding operational chain: patient intake,
+                practitioner shifts, consult room sanitation, Stripe deposit holds, automated SMS
+                reminders, and post-care recalls. When any link breaks, the business loses revenue
+                or double-books a room.
               </p>
             </div>
             <ol
@@ -320,7 +381,8 @@ export function QueFlagshipLanding() {
               ))}
             </ol>
             <p className="que-flagship__chain-note" data-que-reveal>
-              Eight operational links, one unified record. That is the difference between a passive calendar grid and an active booking engine.
+              Eight operational links, one unified record. That is the difference between a passive
+              calendar grid and an active booking engine.
             </p>
           </div>
         </section>
@@ -339,7 +401,9 @@ export function QueFlagshipLanding() {
               <p className="que-flagship__section-label">THE 5 CORE WORKFLOWS</p>
               <h2 id="system-title">How QUE coordinates your entire floor.</h2>
               <p>
-                Five connected operational surfaces. Select a workflow below to see how practitioners, consult rooms, equipment, and customer deposits stay locked in real time.
+                Five connected operational surfaces. Select a workflow below to see how
+                practitioners, consult rooms, equipment, and customer deposits stay locked in real
+                time.
               </p>
             </div>
             <div className="que-flagship__chapter-layout">
@@ -391,7 +455,9 @@ export function QueFlagshipLanding() {
               <p className="que-flagship__section-label">OPERATIONAL RHYTHM</p>
               <h2 id="moments-title">No more running the floor on memory and sticky notes.</h2>
               <p>
-                The real payoff of an active booking engine is calm execution. Front desk, practitioners, and practice owners check one unified floor schedule from morning setup to evening lock-up.
+                The real payoff of an active booking engine is calm execution. Front desk,
+                practitioners, and practice owners check one unified floor schedule from morning
+                setup to evening lock-up.
               </p>
               <div
                 className="que-flagship__moment-switcher"
@@ -774,7 +840,11 @@ function VisionScene() {
     { index: "05", label: "Momentum", detail: "The next visit starts before this one ends." },
   ];
   return (
-    <section id="vision" className="que-flagship__vision que-flagship__section" aria-labelledby="vision-title">
+    <section
+      id="vision"
+      className="que-flagship__vision que-flagship__section"
+      aria-labelledby="vision-title"
+    >
       <div className="que-flagship__container que-flagship__vision-grid">
         <div className="que-flagship__section-intro" data-que-reveal>
           <p className="que-flagship__section-label">WHERE THIS IS GOING</p>
@@ -896,7 +966,9 @@ function ProofScene() {
       <div className="que-flagship__container">
         <div className="que-flagship__section-intro" data-que-reveal>
           <p className="que-flagship__section-label">ENGINEERED FOR REAL COMMERCE</p>
-          <h2 id="proof-scene-title">Enterprise performance that protects your business reputation.</h2>
+          <h2 id="proof-scene-title">
+            Enterprise performance that protects your business reputation.
+          </h2>
           <p>
             When a client books on QUE, their appointment is backed by fail-safe concurrency locks,
             verified room allocations, and sub-second confirmation.
@@ -1059,4 +1131,3 @@ function PricingCalloutScene() {
     </section>
   );
 }
-

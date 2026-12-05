@@ -29,9 +29,7 @@
 import { captureServerError } from "@/lib/adapters/errors";
 import { renderErrorPage } from "@/lib/error-page";
 
-export type MiddlewareErrorOutcome =
-  | { handled: false }
-  | { handled: true; response: Response };
+export type MiddlewareErrorOutcome = { handled: false } | { handled: true; response: Response };
 
 export function isStatusCodeError(error: unknown): boolean {
   return error != null && typeof error === "object" && "statusCode" in error;

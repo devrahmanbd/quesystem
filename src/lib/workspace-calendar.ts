@@ -106,12 +106,12 @@ export function weekTitle(keys: readonly string[]): string {
 }
 
 export function bookingStaffNames(row: CalendarBookingLike): string[] {
-  return bookingStaff(row).map(staff => staff.name);
+  return bookingStaff(row).map((staff) => staff.name);
 }
 
 function bookingStaff(row: CalendarBookingLike) {
   if (row.assigned_staff?.length) {
-    return row.assigned_staff.map(staff => ({
+    return row.assigned_staff.map((staff) => ({
       key: staff.id,
       name: staff.display_name?.trim() || "Name unavailable",
     }));
@@ -131,7 +131,9 @@ export function staffLanes<T extends CalendarBookingLike>(rows: readonly T[]): S
   const lanes = new Map<string, StaffLane<T>>();
   for (const row of rows) {
     const assigned = bookingStaff(row);
-    for (const { key, name } of assigned.length ? assigned : [{ key: "unassigned", name: "Unassigned" }]) {
+    for (const { key, name } of assigned.length
+      ? assigned
+      : [{ key: "unassigned", name: "Unassigned" }]) {
       const lane = lanes.get(key);
       if (lane) lane.rows.push(row);
       else lanes.set(key, { staffKey: key, staffName: name, rows: [row] });
@@ -140,9 +142,10 @@ export function staffLanes<T extends CalendarBookingLike>(rows: readonly T[]): S
   for (const lane of lanes.values()) {
     lane.rows.sort((a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at));
   }
-  return [...lanes.values()].sort((a, b) =>
-    Number(a.staffKey === "unassigned") - Number(b.staffKey === "unassigned") ||
-    a.staffName.localeCompare(b.staffName),
+  return [...lanes.values()].sort(
+    (a, b) =>
+      Number(a.staffKey === "unassigned") - Number(b.staffKey === "unassigned") ||
+      a.staffName.localeCompare(b.staffName),
   );
 }
 
@@ -250,8 +253,7 @@ export function groupBookingsByDayInTimezone<T extends CalendarBookingLike>(
 export function formatBookingTime(iso: string, timezone?: string | null): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const tz =
-    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  const tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
   try {
     return date.toLocaleTimeString([], {
       hour: "2-digit",

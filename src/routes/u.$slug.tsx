@@ -69,9 +69,7 @@ function TenantLayout() {
         />
       )}
       <Outlet />
-      {theme?.id && (
-        <SupportChatWidget companyId={theme.id} companyName={theme.name} />
-      )}
+      {theme?.id && <SupportChatWidget companyId={theme.id} companyName={theme.name} />}
     </div>
   );
 }

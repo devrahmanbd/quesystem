@@ -38,7 +38,8 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   "google-calendar": {
     id: "google-calendar",
     name: "Google Calendar",
-    description: "Two-way sync with Google Calendar. Auto-blocks booked times, syncs event changes.",
+    description:
+      "Two-way sync with Google Calendar. Auto-blocks booked times, syncs event changes.",
     version: "2.1.0",
     category: "calendar",
     capabilities: ["sync", "push", "pull", "two_way"],
@@ -51,7 +52,8 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   "microsoft-outlook": {
     id: "microsoft-outlook",
     name: "Microsoft Outlook / Office 365",
-    description: "Sync with Outlook Calendar via Microsoft Graph API. Supports personal and work accounts.",
+    description:
+      "Sync with Outlook Calendar via Microsoft Graph API. Supports personal and work accounts.",
     version: "2.0.0",
     category: "calendar",
     capabilities: ["sync", "push", "pull", "two_way"],
@@ -61,7 +63,7 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
     requiredScopes: ["Calendars.ReadWrite"],
     docsUrl: "/docs/integrations/microsoft-outlook",
   },
-  "caldav": {
+  caldav: {
     id: "caldav",
     name: "CalDAV (Apple, Fastmail, Nextcloud)",
     description: "Generic CalDAV support for any CalDAV-compatible calendar server.",
@@ -76,7 +78,7 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   },
 
   // --- Payments ---
-  "stripe": {
+  stripe: {
     id: "stripe",
     name: "Stripe",
     description:
@@ -92,7 +94,7 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   },
 
   // --- Telephony ---
-  "twilio": {
+  twilio: {
     id: "twilio",
     name: "Twilio (SMS)",
     description: "Send SMS reminders and confirmations via Twilio.",
@@ -105,7 +107,7 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
     requiredScopes: [],
     docsUrl: "/docs/integrations/twilio",
   },
-  "ultramsg": {
+  ultramsg: {
     id: "ultramsg",
     name: "UltraMsg (WhatsApp)",
     description: "Send WhatsApp reminders via UltraMsg.",
@@ -161,7 +163,7 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   },
 
   // --- Notifications ---
-  "resend": {
+  resend: {
     id: "resend",
     name: "Resend (Email)",
     description: "Transactional email for booking confirmations and reminders.",
@@ -196,9 +198,22 @@ export function getIntegration(id: string): IntegrationDefinition | null {
 
 export function getCapabilityMatrix(): {
   category: IntegrationCategory;
-  integrations: { id: string; sync: boolean; push: boolean; pull: boolean; webhooks: boolean; twoWay: boolean }[];
+  integrations: {
+    id: string;
+    sync: boolean;
+    push: boolean;
+    pull: boolean;
+    webhooks: boolean;
+    twoWay: boolean;
+  }[];
 }[] {
-  const categories: IntegrationCategory[] = ["calendar", "payments", "telephony", "crm", "notifications"];
+  const categories: IntegrationCategory[] = [
+    "calendar",
+    "payments",
+    "telephony",
+    "crm",
+    "notifications",
+  ];
   return categories.map((cat) => ({
     category: cat,
     integrations: getIntegrationsByCategory(cat).map((i) => ({

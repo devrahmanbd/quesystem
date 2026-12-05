@@ -30,10 +30,7 @@ import {
   CUSTOMER_UNBIND_RATE_LIMIT,
 } from "../../src/lib/customer.functions";
 
-const source = readFileSync(
-  join(process.cwd(), "src/lib/customer.functions.ts"),
-  "utf8",
-);
+const source = readFileSync(join(process.cwd(), "src/lib/customer.functions.ts"), "utf8");
 
 let nowMs = 1_700_000_000_000;
 const hits = new Map<string, number>();
@@ -142,7 +139,8 @@ describe("WS17 (ii) — a limit denial blocks bind and unbind", () => {
 
 describe("WS17 (iii) — RPC failure fails closed", () => {
   it("a throwing RPC denies bind and unbind (never allows)", async () => {
-    const failingRpc = () => Promise.reject(new Error("permission denied for function check_rate_limit"));
+    const failingRpc = () =>
+      Promise.reject(new Error("permission denied for function check_rate_limit"));
     for (const config of [CUSTOMER_BIND_RATE_LIMIT, CUSTOMER_UNBIND_RATE_LIMIT]) {
       const decision = await evaluateCustomerRateLimit({
         config,
@@ -177,7 +175,12 @@ describe("WS17 (iv) — keys derive from the session identity; buckets/limits pr
       rpc: fakeRpc,
     });
     expect(calls).toEqual([
-      { bucket: "customer_signup", key: "session-user-42|198.51.100.9", limit: 10, windowSeconds: 3600 },
+      {
+        bucket: "customer_signup",
+        key: "session-user-42|198.51.100.9",
+        limit: 10,
+        windowSeconds: 3600,
+      },
     ]);
   });
 

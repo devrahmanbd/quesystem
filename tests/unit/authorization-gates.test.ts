@@ -30,10 +30,7 @@ import {
   resolveCallerCompanyId,
   resolveOwnedCompanyId,
 } from "@/lib/company-access";
-import {
-  CONTENT_PERMISSION_KEYS,
-  evaluateContentCapability,
-} from "@/lib/content-authority.server";
+import { CONTENT_PERMISSION_KEYS, evaluateContentCapability } from "@/lib/content-authority.server";
 
 type Scenario = {
   ownedCompanyId?: string;
@@ -64,14 +61,12 @@ function mockSupabase(s: Scenario) {
       );
       if (table === "companies") {
         const hit =
-          !!s.ownedCompanyId &&
-          (idFilters.length === 0 || idFilters.includes(s.ownedCompanyId));
+          !!s.ownedCompanyId && (idFilters.length === 0 || idFilters.includes(s.ownedCompanyId));
         return { data: hit ? { id: s.ownedCompanyId } : null };
       }
       if (table === "company_members") {
         const hit =
-          !!s.memberCompanyId &&
-          (idFilters.length === 0 || idFilters.includes(s.memberCompanyId));
+          !!s.memberCompanyId && (idFilters.length === 0 || idFilters.includes(s.memberCompanyId));
         return {
           data: hit ? { user_id: "user", company_id: s.memberCompanyId } : null,
         };
@@ -142,9 +137,9 @@ describe("authorization-gates: company access", () => {
 
   it("resolvers: owner resolves owned, member resolves member company, outsider throws", async () => {
     await expect(resolveCallerCompanyId(mockSupabase({ ownedCompanyId: A }), "o")).resolves.toBe(A);
-    await expect(
-      resolveCallerCompanyId(mockSupabase({ memberCompanyId: B }), "s"),
-    ).resolves.toBe(B);
+    await expect(resolveCallerCompanyId(mockSupabase({ memberCompanyId: B }), "s")).resolves.toBe(
+      B,
+    );
     await expect(resolveCallerCompanyId(mockSupabase({}), "x")).rejects.toThrow();
   });
 
@@ -170,9 +165,7 @@ describe("authorization-gates: permission grants require membership", () => {
       expect(evaluateContentCapability(role, "posts.delete", { isMember: true })).toBe(false);
     }
     expect(evaluateContentCapability("owner", "posts.publish", { isMember: true })).toBe(true);
-    expect(evaluateContentCapability("super_admin", "posts.delete", { isMember: true })).toBe(
-      true,
-    );
+    expect(evaluateContentCapability("super_admin", "posts.delete", { isMember: true })).toBe(true);
   });
 
   it("a role grant does not travel across tenants: non-members get nothing", () => {

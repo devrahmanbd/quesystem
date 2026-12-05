@@ -101,8 +101,7 @@ export function computeNoShowRisk(history: BookingHistoryForRisk): NoShowRiskRes
   const factors: RiskFactor[] = [];
   const mitigations: RiskFactor[] = [];
 
-  const rate =
-    history.totalBookings > 0 ? history.noShowCount / history.totalBookings : null;
+  const rate = history.totalBookings > 0 ? history.noShowCount / history.totalBookings : null;
 
   if (rate !== null && rate > 0) {
     factors.push({
@@ -170,12 +169,7 @@ export function computeNoShowRisk(history: BookingHistoryForRisk): NoShowRiskRes
       weight: WEIGHTS.first_visit,
       evidence: null,
     });
-  } else if (
-    history.totalBookings >= 3 &&
-    rate !== null &&
-    rate < 0.1 &&
-    rate >= 0
-  ) {
+  } else if (history.totalBookings >= 3 && rate !== null && rate < 0.1 && rate >= 0) {
     mitigations.push({
       key: "repeat_reliable",
       label: "Repeat reliable customer",

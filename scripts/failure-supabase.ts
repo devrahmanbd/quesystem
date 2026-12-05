@@ -43,7 +43,11 @@ async function run() {
     });
 
     // Should have an error (network failure)
-    assert("Booking insert returns error (not silent success)", error !== null, error?.message ?? "no error object");
+    assert(
+      "Booking insert returns error (not silent success)",
+      error !== null,
+      error?.message ?? "no error object",
+    );
     assert("No data returned on failure", data === null, `data=${JSON.stringify(data)}`);
   } catch (e) {
     assert("Booking insert throws on network failure", true, (e as Error).message);
@@ -54,9 +58,16 @@ async function run() {
   try {
     const { createClient } = await import("@supabase/supabase-js");
     const sb = createClient("http://127.0.0.1:1", "unreachable");
-    const { data, error } = await sb.from("companies" as any).select("id").limit(1);
+    const { data, error } = await sb
+      .from("companies" as any)
+      .select("id")
+      .limit(1);
 
-    assert("Read returns error (not crash)", error !== null || data === undefined, `error=${error?.message ?? "none"}`);
+    assert(
+      "Read returns error (not crash)",
+      error !== null || data === undefined,
+      `error=${error?.message ?? "none"}`,
+    );
   } catch (e) {
     assert("Read throws on network failure", true, (e as Error).message);
   }
@@ -66,9 +77,17 @@ async function run() {
   try {
     const { createClient } = await import("@supabase/supabase-js");
     const sb = createClient("http://127.0.0.1:1", "unreachable");
-    const { data, error } = await sb.from("user_sessions" as any).select("*").eq("user_id", "test").limit(1);
+    const { data, error } = await sb
+      .from("user_sessions" as any)
+      .select("*")
+      .eq("user_id", "test")
+      .limit(1);
 
-    assert("Session lookup returns error", error !== null || data === undefined, `error=${error?.message ?? "none"}`);
+    assert(
+      "Session lookup returns error",
+      error !== null || data === undefined,
+      `error=${error?.message ?? "none"}`,
+    );
   } catch (e) {
     assert("Session lookup throws on network failure", true, (e as Error).message);
   }
@@ -96,7 +115,11 @@ async function run() {
 
     // Both should fail — no partial state
     const bothFailed = customerError !== null && bookingError !== null;
-    assert("Both operations fail (no partial state)", bothFailed, `customer=${customerError?.message ?? "ok"}, booking=${bookingError?.message ?? "ok"}`);
+    assert(
+      "Both operations fail (no partial state)",
+      bothFailed,
+      `customer=${customerError?.message ?? "ok"}, booking=${bookingError?.message ?? "ok"}`,
+    );
   } catch (e) {
     assert("Multi-step operation fails cleanly", true, (e as Error).message);
   }

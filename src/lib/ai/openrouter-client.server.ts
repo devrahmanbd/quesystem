@@ -213,7 +213,8 @@ async function fetchWithRetry(
     } catch (err: any) {
       clearTimeout(timeoutId);
       const isAbort = err.name === "AbortError";
-      const isNetwork = err.name === "FetchError" || err.code === "ECONNRESET" || err.code === "ETIMEDOUT";
+      const isNetwork =
+        err.name === "FetchError" || err.code === "ECONNRESET" || err.code === "ETIMEDOUT";
 
       if (attempt < maxRetries && isNetwork && !isAbort) {
         attempt++;
@@ -423,9 +424,7 @@ export async function generateNemotronEmbedding(
   }
 
   const data = (await response.json()) as EmbeddingResponse;
-  return data.data
-    .sort((a, b) => a.index - b.index)
-    .map((item) => normalizeVector(item.embedding));
+  return data.data.sort((a, b) => a.index - b.index).map((item) => normalizeVector(item.embedding));
 }
 
 /**

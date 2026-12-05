@@ -22,14 +22,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  flattenMyCustomerBookingRow,
-  MY_CUSTOMER_BOOKINGS_SELECT,
-} from "@/lib/customer.functions";
-import {
-  isSameBookingFingerprint,
-  normalizeFingerprintPhone,
-} from "@/lib/booking.functions";
+import { flattenMyCustomerBookingRow, MY_CUSTOMER_BOOKINGS_SELECT } from "@/lib/customer.functions";
+import { isSameBookingFingerprint, normalizeFingerprintPhone } from "@/lib/booking.functions";
 import { resolveVerifiedEmail } from "@/lib/verified-email";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -60,12 +54,16 @@ describe("Defect 1 — listMyCustomerBookings select", () => {
       staff: { display_name: "Rachel Kim" },
     };
     expect(
-      flattenMyCustomerBookingRow({ ...base, service: { name: "Consultation", duration_minutes: 30 } })
-        .duration_minutes,
+      flattenMyCustomerBookingRow({
+        ...base,
+        service: { name: "Consultation", duration_minutes: 30 },
+      }).duration_minutes,
     ).toBe(30);
     expect(
-      flattenMyCustomerBookingRow({ ...base, service: { name: "Consultation", duration_minutes: null } })
-        .duration_minutes,
+      flattenMyCustomerBookingRow({
+        ...base,
+        service: { name: "Consultation", duration_minutes: null },
+      }).duration_minutes,
     ).toBeNull();
     expect(flattenMyCustomerBookingRow({ ...base, service: null }).duration_minutes).toBeNull();
     const row = flattenMyCustomerBookingRow({
@@ -118,7 +116,10 @@ describe("Defect 2 — verified email comes from the user record", () => {
   });
 
   it("getUser throws → fail closed, no throw to the caller", async () => {
-    const result = await resolveVerifiedEmail(mockSupabase(null, { throws: true }), "mara@example.com");
+    const result = await resolveVerifiedEmail(
+      mockSupabase(null, { throws: true }),
+      "mara@example.com",
+    );
     expect(result).toEqual({ email: "mara@example.com", emailVerified: false });
   });
 
@@ -158,8 +159,8 @@ describe("Defect 2 — verified email comes from the user record", () => {
   });
 });
 
-describe("Latent — phone \"\" vs NULL in the idempotency fingerprint", () => {
-  it("normalizeFingerprintPhone treats \"\" and NULL as the same (no phone)", () => {
+describe('Latent — phone "" vs NULL in the idempotency fingerprint', () => {
+  it('normalizeFingerprintPhone treats "" and NULL as the same (no phone)', () => {
     expect(normalizeFingerprintPhone("")).toBeNull();
     expect(normalizeFingerprintPhone(null)).toBeNull();
     expect(normalizeFingerprintPhone(undefined)).toBeNull();
@@ -187,24 +188,39 @@ describe("Latent — phone \"\" vs NULL in the idempotency fingerprint", () => {
     expect(isSameBookingFingerprint(baseReplay, baseRequest)).toBe(true);
   });
 
-  it("stored NULL phone matches a retry sending \"\"", () => {
+  it('stored NULL phone matches a retry sending ""', () => {
     expect(
-      isSameBookingFingerprint({ ...baseReplay, customer_phone: null }, { ...baseRequest, customerPhone: "" }),
+      isSameBookingFingerprint(
+        { ...baseReplay, customer_phone: null },
+        { ...baseRequest, customerPhone: "" },
+      ),
     ).toBe(true);
     expect(
-      isSameBookingFingerprint({ ...baseReplay, customer_phone: "" }, { ...baseRequest, customerPhone: null }),
+      isSameBookingFingerprint(
+        { ...baseReplay, customer_phone: "" },
+        { ...baseRequest, customerPhone: null },
+      ),
     ).toBe(true);
     expect(
-      isSameBookingFingerprint({ ...baseReplay, customer_phone: null }, { ...baseRequest, customerPhone: null }),
+      isSameBookingFingerprint(
+        { ...baseReplay, customer_phone: null },
+        { ...baseRequest, customerPhone: null },
+      ),
     ).toBe(true);
   });
 
   it("a real phone does not match no phone", () => {
     expect(
-      isSameBookingFingerprint({ ...baseReplay, customer_phone: "+15550100" }, { ...baseRequest, customerPhone: "" }),
+      isSameBookingFingerprint(
+        { ...baseReplay, customer_phone: "+15550100" },
+        { ...baseRequest, customerPhone: "" },
+      ),
     ).toBe(false);
     expect(
-      isSameBookingFingerprint({ ...baseReplay, customer_phone: null }, { ...baseRequest, customerPhone: "+15550100" }),
+      isSameBookingFingerprint(
+        { ...baseReplay, customer_phone: null },
+        { ...baseRequest, customerPhone: "+15550100" },
+      ),
     ).toBe(false);
     expect(
       isSameBookingFingerprint(
@@ -215,13 +231,22 @@ describe("Latent — phone \"\" vs NULL in the idempotency fingerprint", () => {
   });
 
   it("any other fingerprint field differing does not match", () => {
-    expect(isSameBookingFingerprint({ ...baseReplay, service_id: "svc-2" }, baseRequest)).toBe(false);
+    expect(isSameBookingFingerprint({ ...baseReplay, service_id: "svc-2" }, baseRequest)).toBe(
+      false,
+    );
     expect(
-      isSameBookingFingerprint({ ...baseReplay, scheduled_at: "2026-12-18T11:00:00.000Z" }, baseRequest),
+      isSameBookingFingerprint(
+        { ...baseReplay, scheduled_at: "2026-12-18T11:00:00.000Z" },
+        baseRequest,
+      ),
     ).toBe(false);
     expect(isSameBookingFingerprint({ ...baseReplay, party_size: 2 }, baseRequest)).toBe(false);
-    expect(isSameBookingFingerprint({ ...baseReplay, customer_name: "Ruth Alvarez" }, baseRequest)).toBe(false);
-    expect(isSameBookingFingerprint({ ...baseReplay, customer_email: "ruth@example.com" }, baseRequest)).toBe(false);
+    expect(
+      isSameBookingFingerprint({ ...baseReplay, customer_name: "Ruth Alvarez" }, baseRequest),
+    ).toBe(false);
+    expect(
+      isSameBookingFingerprint({ ...baseReplay, customer_email: "ruth@example.com" }, baseRequest),
+    ).toBe(false);
   });
 
   it("email matches case-insensitively; party size defaults to 1 on both sides", () => {

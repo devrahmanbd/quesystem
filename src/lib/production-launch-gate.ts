@@ -26,12 +26,7 @@ export interface LaunchGate {
 }
 
 export type LaunchGateCategory =
-  | "hardening"
-  | "e2e"
-  | "visual-qa"
-  | "disaster-recovery"
-  | "compliance"
-  | "infrastructure";
+  "hardening" | "e2e" | "visual-qa" | "disaster-recovery" | "compliance" | "infrastructure";
 
 /**
  * The full set of gates that must pass for a production launch.
@@ -299,9 +294,7 @@ export interface LaunchGateVerdict {
 export function evaluateLaunchVerdict(results: LaunchGateResult[]): LaunchGateVerdict {
   const now = new Date();
   const requiredGates = LAUNCH_GATES.filter((g) => g.required);
-  const requiredResults = results.filter((r) =>
-    requiredGates.some((g) => g.id === r.id),
-  );
+  const requiredResults = results.filter((r) => requiredGates.some((g) => g.id === r.id));
 
   const failed = results.filter((r) => !r.passed && !r.skipped);
   const skipped = results.filter((r) => r.skipped);
@@ -309,13 +302,10 @@ export function evaluateLaunchVerdict(results: LaunchGateResult[]): LaunchGateVe
     .filter((r) => !r.passed && !r.skipped)
     .map((r) => r.id as LaunchGateId);
 
-  const passRate =
-    results.length > 0 ? results.filter((r) => r.passed).length / results.length : 0;
+  const passRate = results.length > 0 ? results.filter((r) => r.passed).length / results.length : 0;
 
   const overall =
-    requiredFailed.length === 0 && skipped.length === 0 && passRate >= 0.9
-      ? "pass"
-      : "fail";
+    requiredFailed.length === 0 && skipped.length === 0 && passRate >= 0.9 ? "pass" : "fail";
 
   const totalDuration = results.reduce((sum, r) => sum + r.durationMs, 0);
 

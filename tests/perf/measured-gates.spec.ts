@@ -101,15 +101,11 @@ function serveStatic(buildPublic: string, port: number): Server {
 
 function serveNodeBuild(): Server {
   const entry = resolve(ROOT, ".output/server/index.mjs");
-  const proc = spawn(
-    process.execPath,
-    [entry],
-    {
-      stdio: ["ignore", "pipe", "pipe"],
-      cwd: ROOT,
-      env: { ...process.env, PORT: String(NODE_PORT) },
-    },
-  );
+  const proc = spawn(process.execPath, [entry], {
+    stdio: ["ignore", "pipe", "pipe"],
+    cwd: ROOT,
+    env: { ...process.env, PORT: String(NODE_PORT) },
+  });
   const ready = () =>
     new Promise<void>((ok, fail) => {
       const deadline = Date.now() + 20_000;
@@ -136,9 +132,7 @@ let staticServer: Server | undefined;
 test.beforeAll(async () => {
   const built = resolve(ROOT, ".output/public");
   if (!existsSync(built)) {
-    throw new Error(
-      "production output missing: run `npm run build` before the measured gates",
-    );
+    throw new Error("production output missing: run `npm run build` before the measured gates");
   }
   staticServer = serveStatic(built, STATIC_PORT);
   await staticServer.ready();
@@ -164,10 +158,12 @@ test.describe("§7.2 contract identity", () => {
 test.describe("§7.2 production output (Cloudflare static build)", () => {
   for (const budget of ROUTE_PERFORMANCE_BUDGETS) {
     test(`${budget.route}: production asset payloads respect the JS/font/image budgets`, async () => {
-      const indexHtml = await fetch(`http://localhost:${String(STATIC_PORT)}/assets/index-BlD0Iypb.js`);
+      const indexHtml = await fetch(
+        `http://localhost:${String(STATIC_PORT)}/assets/index-BlD0Iypb.js`,
+      );
       const bundleText = await indexHtml.text();
       expect(indexHtml.status).toBe(200);
-      const kb = (text: string) => Math.round((new TextEncoder().encode(text).length) / 1024);
+      const kb = (text: string) => Math.round(new TextEncoder().encode(text).length / 1024);
 
       const jsKb = kb(bundleText);
       expect(jsKb).toBeLessThanOrEqual(budget.firstScreenJsKb);
@@ -224,7 +220,10 @@ test.describe("§7.2 throttled mobile profile (Playwright emulation)", () => {
   });
 
   for (const route of THROTTLED_TEST_ROUTES) {
-    test(`${route}: server responds within the interaction budget on Slow 4G`, async ({ page, request }) => {
+    test(`${route}: server responds within the interaction budget on Slow 4G`, async ({
+      page,
+      request,
+    }) => {
       const started = Date.now();
       const res = await request.get(`http://localhost:${String(STATIC_PORT)}${route}`, {
         failOnStatusCode: false,

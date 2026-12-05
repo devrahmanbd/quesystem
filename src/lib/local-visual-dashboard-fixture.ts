@@ -24,8 +24,7 @@ export const LOCAL_VISUAL_FIXTURE_VALUE = "populated";
 export function isLocalVisualDashboardFixtureSearch(search: unknown) {
   if (!import.meta.env.DEV || !search || typeof search !== "object") return false;
   return (
-    (search as Record<string, unknown>)[LOCAL_VISUAL_FIXTURE_QUERY] ===
-    LOCAL_VISUAL_FIXTURE_VALUE
+    (search as Record<string, unknown>)[LOCAL_VISUAL_FIXTURE_QUERY] === LOCAL_VISUAL_FIXTURE_VALUE
   );
 }
 

@@ -69,7 +69,10 @@ export interface TreeContrastReport {
 /**
  * Determine whether a block is considered "large text" (headings or sizes >= 24px/18pt bold) per WCAG 2.1.
  */
-export function isLargeTextBlock(block: StyledBlock, resolvedStyle: Record<string, string>): boolean {
+export function isLargeTextBlock(
+  block: StyledBlock,
+  resolvedStyle: Record<string, string>,
+): boolean {
   if (block.type === "heading" || block.type === "hero") {
     const level = (block.props as { level?: string })?.level;
     if (level === "h1" || level === "h2" || level === "h3") return true;
@@ -107,7 +110,9 @@ export function evaluateBlockContrast(
   const requiredRatio = isLarge ? CONTRAST_FLOOR_AA.largeText : CONTRAST_FLOOR_AA.normalText;
 
   // Resolve foreground and background
-  const defaultBg = containerBgToken ? (COLOR_TOKEN_HEX_MAP[containerBgToken] ?? "#FFFFFF") : "#FFFFFF";
+  const defaultBg = containerBgToken
+    ? (COLOR_TOKEN_HEX_MAP[containerBgToken] ?? "#FFFFFF")
+    : "#FFFFFF";
   const bgHex = tokenToHex(resolved.bg, defaultBg);
 
   const defaultFg = bgHex === RAW_PALETTE.ink ? "#FFFFFF" : RAW_PALETTE.ink;

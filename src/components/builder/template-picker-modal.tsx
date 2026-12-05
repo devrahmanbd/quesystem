@@ -99,7 +99,9 @@ export function TemplatePickerModal({
                   <QueIcon name="chevron-left" size={14} /> Back to Library
                 </button>
                 <span className="text-muted-foreground">|</span>
-                <span className="text-xs font-semibold">{previewTemplate.name} (v{previewTemplate.version}.0)</span>
+                <span className="text-xs font-semibold">
+                  {previewTemplate.name} (v{previewTemplate.version}.0)
+                </span>
               </div>
 
               {/* Device Selector */}
@@ -110,7 +112,9 @@ export function TemplatePickerModal({
                     type="button"
                     onClick={() => setPreviewDevice(d)}
                     className={`rounded px-2 py-0.5 text-xs font-medium capitalize ${
-                      previewDevice === d ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+                      previewDevice === d
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground"
                     }`}
                   >
                     {d}
@@ -172,7 +176,12 @@ export function TemplatePickerModal({
               <div
                 className="mx-auto bg-white text-neutral-900 shadow-md transition-all duration-200"
                 style={{
-                  maxWidth: previewDevice === "desktop" ? "1024px" : previewDevice === "tablet" ? "768px" : "390px",
+                  maxWidth:
+                    previewDevice === "desktop"
+                      ? "1024px"
+                      : previewDevice === "tablet"
+                        ? "768px"
+                        : "390px",
                 }}
               >
                 {previewTemplate.buildTree(companyName).root.map((sec) => (
@@ -180,11 +189,7 @@ export function TemplatePickerModal({
                     {sec.columns.map((col) => (
                       <div key={col.id} className="space-y-4">
                         {col.blocks.map((blk) => (
-                          <BlockRendererV2
-                            key={blk.id}
-                            block={blk as any}
-                            device={previewDevice}
-                          />
+                          <BlockRendererV2 key={blk.id} block={blk as any} device={previewDevice} />
                         ))}
                       </div>
                     ))}
@@ -227,7 +232,9 @@ export function TemplatePickerModal({
                       style={{ background: tpl.previewGradient }}
                     >
                       <div className="rounded-md border border-white/20 bg-black/40 px-3 py-1.5 backdrop-blur-xs">
-                        <p className="font-display text-xs font-bold text-white tracking-wide">{tpl.name}</p>
+                        <p className="font-display text-xs font-bold text-white tracking-wide">
+                          {tpl.name}
+                        </p>
                         <span className="text-[10px] text-white/75 capitalize">{tpl.category}</span>
                       </div>
                     </div>
@@ -236,7 +243,9 @@ export function TemplatePickerModal({
                     <div className="flex flex-1 flex-col justify-between p-4">
                       <div>
                         <div className="flex items-center justify-between">
-                          <h3 className="font-display text-sm font-semibold text-foreground">{tpl.name}</h3>
+                          <h3 className="font-display text-sm font-semibold text-foreground">
+                            {tpl.name}
+                          </h3>
                           <span className="rounded bg-muted px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground">
                             v{tpl.version}.0
                           </span>

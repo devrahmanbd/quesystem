@@ -6,7 +6,7 @@ export const Route = createFileRoute("/support")({
   // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
     meta: publicMetaFor("/support", {
-        keywords: keywordsFor("/support"),
+      keywords: keywordsFor("/support"),
       title: "Support — QUE",
       description:
         "Get help with QUE: documentation, community, email support and Enterprise success engineering.",

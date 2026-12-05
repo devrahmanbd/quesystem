@@ -179,7 +179,9 @@ export function evaluateVerdict(
         !Number.isFinite(raw.durationMs) ||
         raw.durationMs < 0
       ) {
-        integrityErrors.push(`gate ${id} has invalid durationMs: ${JSON.stringify(raw.durationMs)}`);
+        integrityErrors.push(
+          `gate ${id} has invalid durationMs: ${JSON.stringify(raw.durationMs)}`,
+        );
         continue;
       }
       if (!contractIds.has(id)) {

@@ -2,10 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
-import {
-  reportAbuse,
-  addBlocklistEntry,
-} from "@/lib/blocklist.server";
+import { reportAbuse, addBlocklistEntry } from "@/lib/blocklist.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 export interface AbuseReportRow {

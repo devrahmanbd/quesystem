@@ -109,9 +109,7 @@ export const reportClientError = createServerFn({ method: "POST" })
     // classification of the error, the reported route, and the class of
     // the request's User-Agent header. Client-supplied context keys are
     // preserved; the derived fields are authoritative.
-    const { buildClientErrorContext } = await import(
-      "@/lib/client-error-context.server"
-    );
+    const { buildClientErrorContext } = await import("@/lib/client-error-context.server");
     let userAgent: string | undefined;
     try {
       const { getRequestHeader } = await import("@tanstack/react-start/server");

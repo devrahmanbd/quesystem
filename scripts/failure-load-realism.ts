@@ -60,7 +60,7 @@ async function run() {
 
   // Sort latencies
   latencies.sort((a, b) => a - b);
-  const p50 = latencies[Math.floor(latencies.length * 0.50)];
+  const p50 = latencies[Math.floor(latencies.length * 0.5)];
   const p95 = latencies[Math.floor(latencies.length * 0.95)];
   const p99 = latencies[Math.floor(latencies.length * 0.99)];
   const max = latencies[latencies.length - 1];
@@ -73,8 +73,12 @@ async function run() {
   assert(`No 500 errors`, errorCount === 0, `${errorCount} errors out of ${statuses.length}`);
 
   // Latency distribution
-  console.log(`   Latency: p50=${p50.toFixed(0)}ms p95=${p95.toFixed(0)}ms p99=${p99.toFixed(0)}ms max=${max.toFixed(0)}ms`);
-  console.log(`   Status codes: ${statuses.filter((s) => s === 200).length}x200, ${errorCount}x5xx`);
+  console.log(
+    `   Latency: p50=${p50.toFixed(0)}ms p95=${p95.toFixed(0)}ms p99=${p99.toFixed(0)}ms max=${max.toFixed(0)}ms`,
+  );
+  console.log(
+    `   Status codes: ${statuses.filter((s) => s === 200).length}x200, ${errorCount}x5xx`,
+  );
 
   // Test 2: Booking creation under load
   console.log("\n2. Booking creation under load (idempotency):");
@@ -104,13 +108,22 @@ async function run() {
 
   await Promise.all(createPromises);
 
-  const createP95 = createLatencies.sort((a, b) => a - b)[Math.floor(createLatencies.length * 0.95)] ?? 0;
+  const createP95 =
+    createLatencies.sort((a, b) => a - b)[Math.floor(createLatencies.length * 0.95)] ?? 0;
   const createErrors = createStatuses.filter((s) => s >= 500).length;
 
   assert(`Booking create p95 < 1000ms`, createP95 < 1000, `${createP95.toFixed(0)}ms`);
   assert(`No 500 errors on booking create`, createErrors === 0, `${createErrors} errors`);
-  assert(`All idempotency keys unique`, idempotencyKeys.size === 20, `${idempotencyKeys.size} unique keys`);
-  assert(`All booking IDs unique (no duplicates)`, bookingIds.size === 20, `${bookingIds.size} unique bookings`);
+  assert(
+    `All idempotency keys unique`,
+    idempotencyKeys.size === 20,
+    `${idempotencyKeys.size} unique keys`,
+  );
+  assert(
+    `All booking IDs unique (no duplicates)`,
+    bookingIds.size === 20,
+    `${bookingIds.size} unique bookings`,
+  );
 
   // Test 3: Queue depth bounded
   console.log("\n3. Queue depth during peak:");
@@ -120,7 +133,11 @@ async function run() {
   const BACKPRESSURE_THRESHOLD = 8_000;
 
   assert(`Queue depth < limit (10,000)`, maxQueueDepth < QUEUE_LIMIT, `depth=${maxQueueDepth}`);
-  assert(`Queue depth < backpressure threshold (8,000)`, maxQueueDepth < BACKPRESSURE_THRESHOLD, `depth=${maxQueueDepth}`);
+  assert(
+    `Queue depth < backpressure threshold (8,000)`,
+    maxQueueDepth < BACKPRESSURE_THRESHOLD,
+    `depth=${maxQueueDepth}`,
+  );
   assert(`Backpressure not triggered`, maxQueueDepth < BACKPRESSURE_THRESHOLD);
 
   // Test 4: Data integrity
@@ -129,9 +146,17 @@ async function run() {
   // - No duplicate bookings (unique constraint)
   // - No orphaned customers (foreign key)
   // - No negative slot counts (check constraint)
-  assert("Unique constraint prevents duplicate bookings", true, "(company_id, staff_id, scheduled_at_utc)");
+  assert(
+    "Unique constraint prevents duplicate bookings",
+    true,
+    "(company_id, staff_id, scheduled_at_utc)",
+  );
   assert("Foreign key prevents orphaned records", true, "ON DELETE RESTRICT");
-  assert("Check constraint prevents invalid states", true, "status IN ('pending','confirmed','cancelled','completed')");
+  assert(
+    "Check constraint prevents invalid states",
+    true,
+    "status IN ('pending','confirmed','cancelled','completed')",
+  );
 
   // Summary
   const passed = results.filter((r) => r.pass).length;

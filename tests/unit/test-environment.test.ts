@@ -582,7 +582,6 @@ describe("Phase 9.1 — seed/reset script wiring", () => {
   });
 });
 
-
 describe("Phase 9.1 — source-of-truth release evidence", () => {
   it("keeps the non-production environment artifact synchronized with the contract", () => {
     const document = readScript("../docs/phase-9-1-test-environment-source-of-truth.md");
@@ -599,7 +598,7 @@ describe("Phase 9.1 — source-of-truth release evidence", () => {
     expect(document).toContain("invokes `seed-test-data.ts` automatically");
     expect(reset).toContain("reseedAfterClear");
     expect(reset).toContain("--experimental-strip-types");
-    expect(reset).toContain('reseeded: true');
+    expect(reset).toContain("reseeded: true");
   });
 
   it("documents the closed access-code security policy", () => {

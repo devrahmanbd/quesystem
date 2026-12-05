@@ -1,10 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  BuilderMotionPresetSchema,
-  type StyledBlock,
-} from "@/cms/blocks/builder-contract";
+import { BuilderMotionPresetSchema, type StyledBlock } from "@/cms/blocks/builder-contract";
 import { compileBlockClasses } from "@/cms/builder/style-compiler";
 import { KEPT_UNDER_REDUCED_MOTION } from "@/lib/accessibility-trust";
 

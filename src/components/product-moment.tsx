@@ -49,7 +49,9 @@ export function ProductMomentFrame({
 
   return (
     <Component
-      className={["que-product-moment", `que-product-moment--${expression.moment}`, className].filter(Boolean).join(" ")}
+      className={["que-product-moment", `que-product-moment--${expression.moment}`, className]
+        .filter(Boolean)
+        .join(" ")}
       {...attributes}
       data-emotion-valid={result.ok ? "true" : "false"}
       aria-live={announce ? "polite" : undefined}
@@ -69,7 +71,11 @@ interface CalmCompletionProps {
 /** A settled, non-celebratory completion cue for successful operations. */
 export function CalmCompletion({ children, label = "Completed", className }: CalmCompletionProps) {
   return (
-    <span className={["que-calm-completion", className].filter(Boolean).join(" ")} role="status" aria-label={label}>
+    <span
+      className={["que-calm-completion", className].filter(Boolean).join(" ")}
+      role="status"
+      aria-label={label}
+    >
       <span className="que-calm-completion__marker" aria-hidden="true" />
       <span>{children}</span>
     </span>
@@ -98,7 +104,9 @@ export function ExceptionResolution({
 }: ExceptionResolutionProps) {
   return (
     <div className={["que-exception-resolution", className].filter(Boolean).join(" ")} role="alert">
-      <span className="que-exception-resolution__marker" aria-hidden="true">!</span>
+      <span className="que-exception-resolution__marker" aria-hidden="true">
+        !
+      </span>
       <div className="que-exception-resolution__copy">
         <strong>{label}</strong>
         <span>{affectedObject}</span>

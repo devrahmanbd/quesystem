@@ -42,12 +42,13 @@ function apiRequest(
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
   };
-  return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined })
-    .then(async (res) => ({
+  return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined }).then(
+    async (res) => ({
       status: res.status,
       json: () => res.json().catch(() => ({})),
       headers: res.headers,
-    }));
+    }),
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -293,12 +294,9 @@ describe("Positive Path Tests", () => {
         const listBody = await listRes.json();
         if (listBody.data?.length > 0) {
           const firstId = listBody.data[0].id;
-          const res = await apiRequest(
-            "PATCH",
-            `/event-types/${firstId}`,
-            FULL_ACCESS_KEY,
-            { duration_min: -5 },
-          );
+          const res = await apiRequest("PATCH", `/event-types/${firstId}`, FULL_ACCESS_KEY, {
+            duration_min: -5,
+          });
           expect(res.status).toBe(400);
         }
       }
@@ -310,12 +308,9 @@ describe("Positive Path Tests", () => {
         const listBody = await listRes.json();
         if (listBody.data?.length > 0) {
           const firstId = listBody.data[0].id;
-          const res = await apiRequest(
-            "PATCH",
-            `/event-types/${firstId}`,
-            FULL_ACCESS_KEY,
-            { name: "Updated Via Integration Test" },
-          );
+          const res = await apiRequest("PATCH", `/event-types/${firstId}`, FULL_ACCESS_KEY, {
+            name: "Updated Via Integration Test",
+          });
           expect([200, 204]).toContain(res.status);
         }
       }

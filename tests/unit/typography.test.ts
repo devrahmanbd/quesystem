@@ -269,8 +269,12 @@ describe("styles.css implements the typography contract", () => {
     // pointed --ws-font-mono at the body face outside Today). The audit
     // reads comments-stripped CSS so rule declarations are what is checked,
     // not governance prose.
-    expect(cssNoComments).toContain('--que-font-display: "Sora", system-ui, -apple-system, sans-serif;');
-    expect(cssNoComments).toContain('--que-font-body: "Manrope", system-ui, -apple-system, sans-serif;');
+    expect(cssNoComments).toContain(
+      '--que-font-display: "Sora", system-ui, -apple-system, sans-serif;',
+    );
+    expect(cssNoComments).toContain(
+      '--que-font-body: "Manrope", system-ui, -apple-system, sans-serif;',
+    );
     expect(cssNoComments).toContain('--que-font-mono: "JetBrains Mono", ui-monospace, monospace;');
     expect(cssNoComments).not.toContain("--ws-font-display:");
     expect(cssNoComments).not.toContain("--ws-font-body:");

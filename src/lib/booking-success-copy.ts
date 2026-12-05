@@ -25,9 +25,7 @@ export function bookingSuccessCopy(
   if (status === "confirmed") {
     return { eyebrow: "Confirmed", heading: "You're booked.", body: null };
   }
-  const deadline = formattedConfirmDeadline
-    ? ` before ${formattedConfirmDeadline}`
-    : "";
+  const deadline = formattedConfirmDeadline ? ` before ${formattedConfirmDeadline}` : "";
   return {
     eyebrow: "Awaiting confirmation",
     heading: "Request received.",

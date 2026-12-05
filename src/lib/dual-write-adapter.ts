@@ -15,7 +15,8 @@ export interface DualFieldMapping<TLegacy, TEvolutionary> {
   deserializeFromEvolutionary?: (val: TEvolutionary) => TLegacy;
 }
 
-export type MigrationPhase = "phase_1_expand" | "phase_2_dual_write" | "phase_3_switch_read" | "phase_4_contract";
+export type MigrationPhase =
+  "phase_1_expand" | "phase_2_dual_write" | "phase_3_switch_read" | "phase_4_contract";
 
 /**
  * Transforms an entity write payload based on the active migration phase.

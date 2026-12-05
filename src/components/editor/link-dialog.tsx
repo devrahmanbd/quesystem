@@ -43,9 +43,10 @@ export function LinkDialog({
 
   if (!isOpen) return null;
 
-  const filteredInternal = internalItems.filter((item) =>
-    item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    item.url.toLowerCase().includes(searchQuery.toLowerCase()),
+  const filteredInternal = internalItems.filter(
+    (item) =>
+      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      item.url.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -64,7 +65,11 @@ export function LinkDialog({
     }
 
     // Auto-prefix https:// for domain-like inputs without protocol
-    if (!/^[a-zA-Z0-9+.-]+:/.test(finalUrl) && !finalUrl.startsWith("/") && !finalUrl.startsWith("#")) {
+    if (
+      !/^[a-zA-Z0-9+.-]+:/.test(finalUrl) &&
+      !finalUrl.startsWith("/") &&
+      !finalUrl.startsWith("#")
+    ) {
       finalUrl = `https://${finalUrl}`;
     }
 
@@ -100,9 +105,7 @@ export function LinkDialog({
         </div>
 
         {error && (
-          <div className="rounded bg-destructive/10 p-2 text-xs text-destructive">
-            {error}
-          </div>
+          <div className="rounded bg-destructive/10 p-2 text-xs text-destructive">{error}</div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -167,7 +170,9 @@ export function LinkDialog({
                       className="w-full px-3 py-1.5 text-left text-xs hover:bg-muted/40 flex items-center justify-between"
                     >
                       <span className="font-medium text-foreground">{item.title}</span>
-                      <span className="text-[10px] text-muted-foreground uppercase">{item.type}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase">
+                        {item.type}
+                      </span>
                     </button>
                   ))}
                   {filteredInternal.length === 0 && (
@@ -189,7 +194,9 @@ export function LinkDialog({
                 onChange={(e) => setOpenInNewTab(e.target.checked)}
                 className="rounded border-border text-primary focus:ring-primary"
               />
-              <span>Open link in a new tab (<code>target="_blank"</code>)</span>
+              <span>
+                Open link in a new tab (<code>target="_blank"</code>)
+              </span>
             </label>
 
             <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
@@ -199,7 +206,9 @@ export function LinkDialog({
                 onChange={(e) => setNofollow(e.target.checked)}
                 className="rounded border-border text-primary focus:ring-primary"
               />
-              <span>Add <code>rel="nofollow"</code> (search engine hint)</span>
+              <span>
+                Add <code>rel="nofollow"</code> (search engine hint)
+              </span>
             </label>
           </div>
 

@@ -60,7 +60,8 @@ export class ConflictError extends QueApiError {
 
 // --- Types ---
 
-export type BookingStatus = "confirmed" | "cancelled" | "rescheduled" | "pending" | "completed" | "no_show";
+export type BookingStatus =
+  "confirmed" | "cancelled" | "rescheduled" | "pending" | "completed" | "no_show";
 
 export interface Booking {
   id: string;
@@ -198,7 +199,7 @@ export class QueClient {
     const init: RequestInit = { method, headers };
     if (body !== undefined) init.body = JSON.stringify(body);
 
-    let lastError: QueApiError | null = null;
+    const lastError: QueApiError | null = null;
 
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       const response = await this.fetchFn(url, init);
@@ -217,7 +218,9 @@ export class QueClient {
       }
 
       // Non-retryable error
-      const errorBody = await response.json().catch(() => ({ error: { message: `HTTP ${response.status}` } }));
+      const errorBody = await response
+        .json()
+        .catch(() => ({ error: { message: `HTTP ${response.status}` } }));
       throw buildError(response.status, errorBody);
     }
 

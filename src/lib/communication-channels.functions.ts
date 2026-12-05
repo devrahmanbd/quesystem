@@ -84,14 +84,11 @@ async function assertCommunicationsManager(context: any, companyId: string) {
   if (memberError) channelStatusError(memberError);
   if (!member) channelStatusError({ code: "42501" });
 
-  const { data: permitted, error: permissionError } = await context.supabase.rpc(
-    "has_permission",
-    {
-      _user_id: context.userId,
-      _permission: "communications.manage",
-      _company_id: companyId,
-    },
-  );
+  const { data: permitted, error: permissionError } = await context.supabase.rpc("has_permission", {
+    _user_id: context.userId,
+    _permission: "communications.manage",
+    _company_id: companyId,
+  });
   if (permissionError) channelStatusError(permissionError);
   if (!permitted) channelStatusError({ code: "42501" });
 }

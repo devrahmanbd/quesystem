@@ -41,16 +41,22 @@ export const BlockStyleSchema = _RegBlockStyle;
 export const BUILDER_TREE_SCHEMA_VERSION = 1 as const;
 export const MAX_BUILDER_TREE_BYTES = 256 * 1024; // TODO.md step 79
 
-export const SectionContainerWidthSchema = z.enum(["boxed", "full-width", "narrow"]).default("boxed");
+export const SectionContainerWidthSchema = z
+  .enum(["boxed", "full-width", "narrow"])
+  .default("boxed");
 export type SectionContainerWidth = z.infer<typeof SectionContainerWidthSchema>;
 
 export const SectionGapSchema = z.enum(["none", "xs", "sm", "md", "lg", "xl", "2xl"]).default("md");
 export type SectionGap = z.infer<typeof SectionGapSchema>;
 
-export const SectionVerticalAlignSchema = z.enum(["top", "center", "bottom", "stretch"]).default("top");
+export const SectionVerticalAlignSchema = z
+  .enum(["top", "center", "bottom", "stretch"])
+  .default("top");
 export type SectionVerticalAlign = z.infer<typeof SectionVerticalAlignSchema>;
 
-export const ColumnVerticalAlignSchema = z.enum(["top", "center", "bottom", "space-between"]).default("top");
+export const ColumnVerticalAlignSchema = z
+  .enum(["top", "center", "bottom", "space-between"])
+  .default("top");
 export type ColumnVerticalAlign = z.infer<typeof ColumnVerticalAlignSchema>;
 
 export const TreeColumnSchema = z.object({
@@ -109,7 +115,10 @@ const StyledBlockShape = z.object({
     .max(64)
     .regex(/^[a-z0-9-]+$/, "lowercase, digits, dashes only")
     .optional(),
-  customClasses: z.array(z.string().regex(/^[a-zA-Z0-9_-]+$/)).max(10).optional(),
+  customClasses: z
+    .array(z.string().regex(/^[a-zA-Z0-9_-]+$/))
+    .max(10)
+    .optional(),
   motionPreset: z.string().max(64).optional(),
 });
 export type StyledBlock = z.infer<typeof StyledBlockShape>;
@@ -221,4 +230,3 @@ export type {
   BorderWidthToken,
   BorderStyleToken,
 } from "@/cms/blocks/registry";
-

@@ -80,7 +80,10 @@ async function signIn(page: Page) {
   // the form itself — the form appears after the Sign in button, as the
   // dashboard harness signs in (qa/today-shots.mjs). Robust type
   // selectors: the form fields carry no associated <label>.
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
   await page.locator('input[type="email"]').first().fill(EMAIL);
   await page.locator('input[type="password"]').first().fill(PASSWORD);
   await page.locator('form button[type="submit"]').first().click();
@@ -275,13 +278,13 @@ test.describe.serial("design contract — computed styles", () => {
     await page.goto("/dashboard/customers", { waitUntil: "domcontentloaded" });
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     expect(await page.locator(".workspace-module-header__eyebrow").count()).toBe(0);
-    await expect(page.locator(".workspace-module-header__title").first()).toContainText("Customers");
+    await expect(page.locator(".workspace-module-header__title").first()).toContainText(
+      "Customers",
+    );
     await ctx.close();
   });
 
-  test("section H2s render Sora 18/700 on Today, Bookings, and Calendar", async ({
-    browser,
-  }) => {
+  test("section H2s render Sora 18/700 on Today, Bookings, and Calendar", async ({ browser }) => {
     // D2: the gate asserted H1 only, so 15px/400 workline headings,
     // 16.32px operations headings, and a 22px month title shipped.
     const ctx = await browser.newContext({ storageState: STATE_PATH });
@@ -326,9 +329,7 @@ test.describe.serial("design contract — computed styles", () => {
     await ctx.close();
   });
 
-  test("collapsed rail never overlays content at 1024, 1150, or 1199px", async ({
-    browser,
-  }) => {
+  test("collapsed rail never overlays content at 1024, 1150, or 1199px", async ({ browser }) => {
     // D1: the rail stayed 232px wide while content offset was 5.25rem, so
     // the H1 slid underneath it at every width in the band. Overlap is not
     // overflow (scrollX stays 0), so this asserts geometry, not scrolling.
@@ -354,7 +355,9 @@ test.describe.serial("design contract — computed styles", () => {
         // settles; measuring before that reads a first-paint 0, not the
         // collapsed 72px. Wait for the settled width.
         await page.waitForFunction(
-          () => (document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect().width ?? 0) > 0,
+          () =>
+            (document.querySelector(".workspace-sidebar-v2")?.getBoundingClientRect().width ?? 0) >
+            0,
           { timeout: 15_000 },
         );
         // The rail settles before the page content renders: on Bookings the
@@ -469,12 +472,10 @@ test.describe.serial("design contract — computed styles", () => {
     await expect(menuButton).toBeVisible();
     await menuButton.hover();
     await page.waitForTimeout(300);
-    expect(await iconColor(menuButton.locator('[data-que-icon="chevron-down"]'))).toBe(
-      ENERGY,
-    );
-    expect(await iconColor(menuButton.locator(".workspace-menu-button__avatar [data-que-icon]"))).toBe(
-      ACTION,
-    );
+    expect(await iconColor(menuButton.locator('[data-que-icon="chevron-down"]'))).toBe(ENERGY);
+    expect(
+      await iconColor(menuButton.locator(".workspace-menu-button__avatar [data-que-icon]")),
+    ).toBe(ACTION);
 
     // An icon button: hovering paints the Energy-soft wash and shifts
     // its icon to Energy. The Today date nav carries the first one on
@@ -506,9 +507,9 @@ test.describe.serial("design contract — computed styles", () => {
       await page.getByRole("button", { name: "Next day" }).click();
       await page.waitForTimeout(800);
     }
-    const releasedCount = page.locator(
-      ".today-summary-line__segment--released .today-summary-line__count",
-    ).first();
+    const releasedCount = page
+      .locator(".today-summary-line__segment--released .today-summary-line__count")
+      .first();
     await expect(releasedCount).toBeVisible({ timeout: 15_000 });
     expect(
       parseComputedRgb(await releasedCount.evaluate((el) => getComputedStyle(el).color)),

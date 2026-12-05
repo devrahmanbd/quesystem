@@ -41,9 +41,7 @@ export interface AppDirectorySummary {
 /**
  * List all apps for the internal app directory.
  */
-export async function listAppDirectoryEntries(
-  supabase: unknown,
-): Promise<AppDirectoryEntry[]> {
+export async function listAppDirectoryEntries(supabase: unknown): Promise<AppDirectoryEntry[]> {
   // Single join query — avoids N+1 by fetching partner info in one request
   const { data: rows, error } = await (supabase as any)
     .from("partner_apps" as never)
@@ -53,10 +51,14 @@ export async function listAppDirectoryEntries(
   if (error || !rows) return [];
 
   return (rows as any[]).map((row) => {
-    const partner = row.partners as { name?: string; slug?: string; tier?: string; status?: string } | null;
-    const quotaPercentUsed = row.daily_quota > 0
-      ? Math.round((row.daily_requests_used / row.daily_quota) * 100)
-      : 0;
+    const partner = row.partners as {
+      name?: string;
+      slug?: string;
+      tier?: string;
+      status?: string;
+    } | null;
+    const quotaPercentUsed =
+      row.daily_quota > 0 ? Math.round((row.daily_requests_used / row.daily_quota) * 100) : 0;
 
     return {
       appId: row.id,
@@ -81,9 +83,7 @@ export async function listAppDirectoryEntries(
 /**
  * Get a summary of the app directory.
  */
-export async function getAppDirectorySummary(
-  supabase: unknown,
-): Promise<AppDirectorySummary> {
+export async function getAppDirectorySummary(supabase: unknown): Promise<AppDirectorySummary> {
   const { count: totalApps } = await (supabase as any)
     .from("partner_apps" as never)
     .select("id", { count: "exact", head: true });

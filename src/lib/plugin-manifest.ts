@@ -44,7 +44,10 @@ export const PluginManifestSchema = z.object({
     .string()
     .min(3)
     .max(80)
-    .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, "Plugin ID must be reverse-DNS format (e.g. com.example.myplugin)"),
+    .regex(
+      /^[a-z0-9-]+(\.[a-z0-9-]+)+$/,
+      "Plugin ID must be reverse-DNS format (e.g. com.example.myplugin)",
+    ),
   name: z.string().min(2).max(60),
   version: z
     .string()

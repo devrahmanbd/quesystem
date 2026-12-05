@@ -23,7 +23,9 @@ async function signIn(page: import("@playwright/test").Page): Promise<boolean> {
 }
 
 test.describe("Post authoring journey & SEO analyzer (TODO.md step 161)", () => {
-  test("complete lifecycle: draft → review → publish → public view → edit → revision restore", async ({ page }) => {
+  test("complete lifecycle: draft → review → publish → public view → edit → revision restore", async ({
+    page,
+  }) => {
     if (!(await signIn(page))) {
       test.skip(true, "owner fixture not configured — skipping live E2E run");
     }
@@ -40,10 +42,14 @@ test.describe("Post authoring journey & SEO analyzer (TODO.md step 161)", () => 
     }
 
     const testTitle = `Authoring Journey ${Date.now()}`;
-    const testExcerpt = "A comprehensive operational test verifying post lifecycles and SEO scoring.";
+    const testExcerpt =
+      "A comprehensive operational test verifying post lifecycles and SEO scoring.";
 
     // 3. Fill in title, excerpt, and content
-    const titleInput = page.getByPlaceholder(/post title/i).or(page.locator("input[name='title']")).first();
+    const titleInput = page
+      .getByPlaceholder(/post title/i)
+      .or(page.locator("input[name='title']"))
+      .first();
     if (await titleInput.isVisible()) {
       await titleInput.fill(testTitle);
     }
@@ -64,7 +70,9 @@ test.describe("Post authoring journey & SEO analyzer (TODO.md step 161)", () => 
     const reviewBtn = page.getByRole("button", { name: /Submit for Review/i });
     if (await reviewBtn.isVisible()) {
       await reviewBtn.click();
-      await expect(page.locator("body")).toContainText(/In Review|pending review/i, { timeout: 8_000 });
+      await expect(page.locator("body")).toContainText(/In Review|pending review/i, {
+        timeout: 8_000,
+      });
     }
 
     // 7. Publish post
@@ -92,7 +100,9 @@ test.describe("Post authoring journey & SEO analyzer (TODO.md step 161)", () => 
     const revisionsTrigger = page.getByTitle(/Revision History|View Revisions/i).first();
     if (await revisionsTrigger.isVisible()) {
       await revisionsTrigger.click();
-      await expect(page.locator("[data-testid='post-revisions-dialog']").or(page.getByRole("dialog"))).toBeVisible();
+      await expect(
+        page.locator("[data-testid='post-revisions-dialog']").or(page.getByRole("dialog")),
+      ).toBeVisible();
 
       const restoreBtn = page.getByRole("button", { name: /Restore/i }).first();
       if (await restoreBtn.isVisible()) {
