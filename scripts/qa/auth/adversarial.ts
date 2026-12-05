@@ -37,7 +37,7 @@ function mintJwt(payload: Record<string, unknown>, secret = SECRET): string {
   const sig = b64u(createHmac("sha256", secret).update(`${h}.${p}`).digest());
   return `${h}.${p}.${sig}`;
 }
-function claims(jwt: string): Record<string, any> {
+function claims(jwt: string): Record<string, unknown> {
   return JSON.parse(Buffer.from(jwt.split(".")[1], "base64url").toString());
 }
 const now = () => Math.floor(Date.now() / 1000);
@@ -46,6 +46,18 @@ const serviceJwt = () =>
 const anonJwt = () => mintJwt({ role: "anon", iss: "supabase", iat: now(), exp: now() + 3600 });
 
 // ── HTTP helpers ────────────────────────────────────────────────────────────
+/** Shape of the Auth JSON bodies this harness reads. */
+interface AuthJson {
+  user?: { id?: string };
+  id?: string;
+  access_token?: string;
+  refresh_token?: string;
+  error_code?: string;
+  msg?: string;
+  identities?: unknown[];
+  totp?: { secret?: string };
+}
+
 async function call(
   base: string,
   path: string,
@@ -55,7 +67,7 @@ async function call(
     apikey?: string;
     body?: unknown;
   } = {},
-): Promise<{ status: number; json: any; text: string }> {
+): Promise<{ status: number; json: AuthJson | null; text: string }> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
   if (opts.apikey) headers.apikey = opts.apikey;
@@ -65,7 +77,7 @@ async function call(
     body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
   });
   const text = await res.text();
-  let json: any = null;
+  let json: AuthJson | null = null;
   try {
     json = JSON.parse(text);
   } catch {
@@ -179,7 +191,7 @@ async function main() {
   // ── R1: logout ─────────────────────────────────────────────────────────
   {
     const si = await signIn(emailA, PW);
-    const t = si.json.access_token as string;
+    const t = si.json?.access_token as string;
     const lo = await call(AUTH, "/logout?scope=global", { method: "POST", token: t });
     const u = await getUser(t);
     const r = await restGet("/lab_notes", t);
@@ -194,7 +206,7 @@ async function main() {
   // ── R2: session row deleted (admin sign-out equivalent) ────────────────
   {
     const si = await signIn(emailA, PW);
-    const t = si.json.access_token as string;
+    const t = si.json?.access_token as string;
     const sid = claims(t).session_id as string;
     sql(`delete from auth.sessions where id = '${sid}'`);
     const u = await getUser(t);
@@ -213,11 +225,11 @@ async function main() {
     const s2 = await signIn(emailA, PW);
     const upd = await call(AUTH, "/user", {
       method: "PUT",
-      token: s1.json.access_token,
+      token: s1.json?.access_token,
       body: { password: `${PW}-changed` },
     });
-    const u2 = await getUser(s2.json.access_token as string);
-    const r2 = await restGet("/lab_notes", s2.json.access_token as string);
+    const u2 = await getUser(s2.json?.access_token as string);
+    const r2 = await restGet("/lab_notes", s2.json?.access_token as string);
     report(
       "R3a",
       u2.status === 401 || u2.status === 403 ? "PASS" : "GAP",
@@ -229,7 +241,7 @@ async function main() {
     if (back.json?.access_token) {
       await call(AUTH, "/user", {
         method: "PUT",
-        token: back.json.access_token,
+        token: back.json?.access_token,
         body: { password: PW },
       });
     }
@@ -238,7 +250,7 @@ async function main() {
   // ── R4: ban ────────────────────────────────────────────────────────────
   {
     const si = await signIn(emailA, PW);
-    const t = si.json.access_token as string;
+    const t = si.json?.access_token as string;
     const svc = serviceJwt();
     const ban = await call(AUTH, `/admin/users/${userAId}`, {
       method: "PUT",
@@ -266,7 +278,7 @@ async function main() {
   // ── R5: refresh-token reuse ─────────────────────────────────────────────
   {
     const si = await signIn(emailA, PW);
-    const r1 = si.json.refresh_token as string;
+    const r1 = si.json?.refresh_token as string;
     const ref1 = await call(AUTH, "/token?grant_type=refresh_token", {
       method: "POST",
       body: { refresh_token: r1 },
@@ -312,10 +324,10 @@ async function main() {
     }
     // Bound: explicit logout deletes the session → refresh dies with it.
     const si2 = await signIn(emailA, PW);
-    await call(AUTH, "/logout?scope=global", { method: "POST", token: si2.json.access_token });
+    await call(AUTH, "/logout?scope=global", { method: "POST", token: si2.json?.access_token });
     const refAfterLogout = await call(AUTH, "/token?grant_type=refresh_token", {
       method: "POST",
-      body: { refresh_token: si2.json.refresh_token },
+      body: { refresh_token: si2.json?.refresh_token },
     });
     report(
       "R5b",
@@ -327,7 +339,7 @@ async function main() {
   // ── MFA ────────────────────────────────────────────────────────────────
   {
     const si = await signIn(emailA, PW);
-    const t1 = si.json.access_token as string;
+    const t1 = si.json?.access_token as string;
     const enr = await call(AUTH, "/factors", {
       method: "POST",
       token: t1,
