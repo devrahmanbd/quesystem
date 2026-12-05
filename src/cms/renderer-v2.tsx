@@ -35,9 +35,6 @@ export function useTenantV2(): TenantData | null {
   return useContext(TenantV2Context);
 }
 
-
-
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Typed Widget Components (11 block kinds)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -235,8 +232,6 @@ function StaffListWidget({ props }: { props: any }) {
     </div>
   );
 }
-
-
 
 function VideoWidget({ props }: { props: any }) {
   const parsed = parseVideoEmbed(props.url, {
