@@ -80,7 +80,9 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
         try {
           const host = new URL(e.referrer).host;
           topReferrers[host] = (topReferrers[host] ?? 0) + 1;
-        } catch {}
+        } catch {
+          /* Unparseable referrer URL; skip it rather than dropping the event. */
+        }
       }
       if (e.country) topCountries[e.country] = (topCountries[e.country] ?? 0) + 1;
       if (e.utm_source) utm[e.utm_source] = (utm[e.utm_source] ?? 0) + 1;

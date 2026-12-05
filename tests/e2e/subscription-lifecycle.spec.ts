@@ -29,7 +29,9 @@ async function preAcceptCookies(page: import("@playwright/test").Page) {
         "que_cookie_consent_v1",
         JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
       );
-    } catch {}
+    } catch {
+      /* Storage may be unavailable (private mode / quota); the consent seed is best-effort. */
+    }
   });
 }
 

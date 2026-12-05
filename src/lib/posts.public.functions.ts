@@ -374,7 +374,9 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
       try {
         const { setTenantPrivateNoStoreHeaders } = await import("@/lib/public-tenant.server");
         await setTenantPrivateNoStoreHeaders();
-      } catch {}
+      } catch {
+        /* Header helper is best-effort; a failure must not break the post load. */
+      }
       // Check 301 redirects table (seo_redirects)
       const fromPath = `/u/${company.slug}/blog/${data.postSlug}`;
       const { data: redirect } = await sb
@@ -407,7 +409,9 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
     try {
       const { setTenantPublicContentCacheHeaders } = await import("@/lib/public-tenant.server");
       await setTenantPublicContentCacheHeaders();
-    } catch {}
+    } catch {
+      /* Header helper is best-effort; a failure must not break the post load. */
+    }
 
     // 3. Load author, media, categories, tags
     const [authorRes, mediaRes, pcRes, ptRes] = await Promise.all([

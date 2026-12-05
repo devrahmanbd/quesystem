@@ -179,7 +179,9 @@ async function main() {
           "que_cookie_consent_v1",
           JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
         );
-      } catch {}
+      } catch {
+        /* Storage may be unavailable (private mode / quota); the consent seed is best-effort. */
+      }
     });
     page.on("request", (req: Request) => {
       const body = req.postData() ?? "";
@@ -267,7 +269,9 @@ async function main() {
           await route.continue({ postData: JSON.stringify(parsed) });
           return;
         }
-      } catch {}
+      } catch {
+        /* Unparseable or unexpected payload shape; fall through to an unmodified continue. */
+      }
     }
     await route.continue();
   });
