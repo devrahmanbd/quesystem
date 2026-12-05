@@ -15,6 +15,14 @@ import { searchSemanticKnowledge } from "@/lib/ai/semantic-search.server";
 import { generateDiscoveryQuestions } from "@/lib/ai/discovery-engine.server";
 import { queryAuthoritativeSlots } from "@/lib/availability-authority.server";
 import { isCompanyLocalDate } from "@/lib/availability-contract";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
+
+/** Tool-call arguments arrive as untyped JSON: narrow to the expected scalar. */
+function asString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
 
 export const ACTION_TOOLS: ToolDefinition[] = [
   {
@@ -165,7 +173,7 @@ export function isUuid(value: unknown): value is string {
 export interface ActionExecutionContext {
   companyId: string;
   sessionId?: string;
-  supabase: any;
+  supabase: SupabaseClient<Database>;
 }
 
 /**
@@ -173,20 +181,18 @@ export interface ActionExecutionContext {
  */
 export async function executeActionTool(
   toolName: string,
-  args: Record<string, any>,
+  args: Record<string, unknown>,
   ctx: ActionExecutionContext,
-): Promise<{ success: boolean; result: any; error?: string }> {
+): Promise<{ success: boolean; result: Json; error?: string }> {
   try {
     switch (toolName) {
       case "create_support_ticket": {
-        const {
-          customer_name,
-          customer_email,
-          customer_phone,
-          subject,
-          description,
-          priority = "medium",
-        } = args;
+        const customer_name = asString(args.customer_name);
+        const customer_email = asString(args.customer_email);
+        const customer_phone = asString(args.customer_phone);
+        const subject = asString(args.subject);
+        const description = asString(args.description);
+        const priority = asString(args.priority) ?? "medium";
         if (!customer_name || !subject || !description) {
           return { success: false, result: null, error: "Missing required ticket parameters" };
         }
@@ -201,24 +207,37 @@ export async function executeActionTool(
             customer_phone: customer_phone ?? null,
             subject,
             description,
+            // The generated support_tickets Insert type is the colliding
+            // PLATFORM shape (user_id/contact_email/message), not the tenant
+            // shape this tool writes (see the migration note in
+            // 20260910000000_ai_support_agent_tables.sql); the payload is
+            // opaque to the checker. priority is TEXT in the DB although the
+            // generated type claims number.
             priority,
             status: "open",
-          })
+          } as never)
           .select("ticket_number, id")
           .single();
 
         if (error) throw error;
+        // ticket_number is selected from support_tickets but is absent from
+        // the generated Database Row type (stale types.ts): narrow the
+        // returned row to the selected columns.
+        const ticketRow = ticket as unknown as { ticket_number: string; id: string };
         return {
           success: true,
           result: {
-            ticket_number: ticket.ticket_number,
-            message: `Support ticket ${ticket.ticket_number} created successfully. Our team has been notified.`,
+            ticket_number: ticketRow.ticket_number,
+            message: `Support ticket ${ticketRow.ticket_number} created successfully. Our team has been notified.`,
           },
         };
       }
 
       case "submit_callback_request": {
-        const { customer_name, phone_e164, preferred_window, reason } = args;
+        const customer_name = asString(args.customer_name);
+        const phone_e164 = asString(args.phone_e164);
+        const preferred_window = asString(args.preferred_window);
+        const reason = asString(args.reason);
         if (!customer_name || !phone_e164) {
           return {
             success: false,
@@ -273,13 +292,13 @@ export async function executeActionTool(
         return {
           success: true,
           result: {
-            questions: questions.slice(0, 2),
+            questions: questions.slice(0, 2).map((q) => ({ ...q })),
           },
         };
       }
 
       case "search_knowledge_base": {
-        const query = args.query ?? "";
+        const query = asString(args.query) ?? "";
         const searchRes = await searchSemanticKnowledge(ctx.supabase, ctx.companyId, query, 3);
         return {
           success: true,
@@ -296,8 +315,8 @@ export async function executeActionTool(
       }
 
       case "transfer_to_human_agent": {
-        const reason = args.reason ?? "Customer requested human operator";
-        const urgency = args.urgency ?? "high";
+        const reason = asString(args.reason) ?? "Customer requested human operator";
+        const urgency = asString(args.urgency) ?? "high";
 
         if (ctx.sessionId) {
           await ctx.supabase
@@ -327,7 +346,10 @@ export async function executeActionTool(
         // availability_slots_authoritative via the shared authority module
         // — the same evaluator the booking page uses. Invalid input fails
         // closed before any database call; nothing here may guess a time.
-        const { service_id, staff_id, date, party_size } = args;
+        const { service_id, staff_id, date } = args;
+        // party_size arrives as untyped JSON: only a real number passes
+        // (a numeric string such as "3" must fail closed, as before).
+        const partySize: unknown = args.party_size ?? 1;
         if (!isUuid(service_id)) {
           return {
             success: false,
@@ -342,8 +364,12 @@ export async function executeActionTool(
             error: "A valid date in YYYY-MM-DD format is required.",
           };
         }
-        const partySize = party_size ?? 1;
-        if (!Number.isInteger(partySize) || partySize < 1 || partySize > 50) {
+        if (
+          typeof partySize !== "number" ||
+          !Number.isInteger(partySize) ||
+          partySize < 1 ||
+          partySize > 50
+        ) {
           return {
             success: false,
             result: null,
@@ -417,7 +443,11 @@ export async function executeActionTool(
       default:
         return { success: false, result: null, error: `Unknown tool: ${toolName}` };
     }
-  } catch (err: any) {
-    return { success: false, result: null, error: err.message || String(err) };
+  } catch (err) {
+    return {
+      success: false,
+      result: null,
+      error: err instanceof Error ? err.message || String(err) : String(err),
+    };
   }
 }

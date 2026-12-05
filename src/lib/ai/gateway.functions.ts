@@ -32,8 +32,25 @@ import {
   updateVirtualKeyBudget,
 } from "@/lib/ai/gateway-admin.server";
 import { decryptSecret, encryptSecret } from "@/lib/secret-encryption.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
+/**
+ * company_ai_settings is absent from the generated Database type
+ * (stale types.ts): the selected columns, as the console reads them.
+ */
+interface CompanyAiSettingsRow {
+  company_id: string;
+  gateway_key_prefix: string | null;
+  gateway_key_encrypted: string | null;
+  chat_model: string | null;
+  embedding_model: string | null;
+  byo_provider: string | null;
+  byo_base_url: string | null;
+  credit_budget: number | null;
+}
+
+async function assertSuperAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data, error } = await ctx.supabase.rpc("has_role", {
     _user_id: ctx.userId,
     _role: "super_admin",
@@ -42,7 +59,10 @@ async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
   if (!data) throw new Error("Forbidden");
 }
 
-async function getOwnedCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getOwnedCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const { data } = await supabase
     .from("companies")
     .select("id")
@@ -52,7 +72,10 @@ async function getOwnedCompanyId(supabase: any, userId: string): Promise<string 
 }
 
 /** Tenant admin = owner OR has 'integrations.manage' permission for the tenant. */
-async function getAdminCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getAdminCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const owned = await getOwnedCompanyId(supabase, userId);
   if (owned) return owned;
   const { data: mem } = await supabase
@@ -63,7 +86,7 @@ async function getAdminCompanyId(supabase: any, userId: string): Promise<string 
     if (["admin", "owner"].includes((m.role ?? "").toLowerCase())) return m.company_id;
   }
   const checks = await Promise.all(
-    (mem ?? []).map(async (m: any) => {
+    (mem ?? []).map(async (m) => {
       const { data: ok } = await supabase.rpc("has_permission", {
         _user_id: userId,
         _permission: "integrations.manage",
@@ -79,7 +102,10 @@ async function getAdminCompanyId(supabase: any, userId: string): Promise<string 
 }
 
 /** Any membership (staff included) — view-only. */
-async function getViewerCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getViewerCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const owned = await getOwnedCompanyId(supabase, userId);
   if (owned) return owned;
   const { data: mem } = await supabase
@@ -124,8 +150,8 @@ export const getGatewayConsoleState = createServerFn({ method: "GET" })
     const gatewayConfigured = Boolean((process.env.AI_GATEWAY_URL ?? "").trim());
     const [companiesRes, settingsRes] = await Promise.all([
       supabaseAdmin.from("companies").select("id, name").order("name"),
-      (supabaseAdmin as any)
-        .from("company_ai_settings")
+      supabaseAdmin
+        .from("company_ai_settings" as never)
         .select(
           "company_id, gateway_key_prefix, gateway_key_encrypted, chat_model, embedding_model, byo_provider, byo_base_url, credit_budget",
         ),
@@ -133,8 +159,9 @@ export const getGatewayConsoleState = createServerFn({ method: "GET" })
     if (companiesRes.error) throw companiesRes.error;
     if (settingsRes.error) throw settingsRes.error;
 
-    const settingsByCompany = new Map<string, any>(
-      (settingsRes.data ?? []).map((r: any) => [r.company_id, r]),
+    const settingsRows = (settingsRes.data ?? []) as unknown as CompanyAiSettingsRow[];
+    const settingsByCompany = new Map<string, CompanyAiSettingsRow>(
+      settingsRows.map((r) => [r.company_id, r]),
     );
     const [platformChat, platformEmbedding] = await Promise.all([
       getPlatformSetting("AI_DEFAULT_CHAT_MODEL"),
@@ -161,7 +188,7 @@ export const getGatewayConsoleState = createServerFn({ method: "GET" })
 
     // Spend is best-effort per key: one unreadable key must not fail the list.
     const grants = await Promise.all(
-      (companiesRes.data ?? []).map(async (company: any) => {
+      (companiesRes.data ?? []).map(async (company) => {
         const row = settingsByCompany.get(company.id);
         let spend: number | null = null;
         if (row?.gateway_key_encrypted) {
@@ -245,11 +272,12 @@ export const grantCompanyCreditFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await (supabaseAdmin as any)
-      .from("company_ai_settings")
+    const { data: rowData, error } = await supabaseAdmin
+      .from("company_ai_settings" as never)
       .select("gateway_key_encrypted")
       .eq("company_id", data.companyId)
       .maybeSingle();
+    const row = rowData as unknown as CompanyAiSettingsRow | null;
     if (error) throw error;
 
     let previousKeyOrphaned = false;
@@ -262,9 +290,9 @@ export const grantCompanyCreditFn = createServerFn({ method: "POST" })
       }
       if (existingKey) {
         await updateVirtualKeyBudget(existingKey, data.budgetUsd);
-        const { error: upErr } = await (supabaseAdmin as any)
-          .from("company_ai_settings")
-          .update({ credit_budget: data.budgetUsd })
+        const { error: upErr } = await supabaseAdmin
+          .from("company_ai_settings" as never)
+          .update({ credit_budget: data.budgetUsd } as never)
           .eq("company_id", data.companyId);
         if (upErr) throw upErr;
         return {
@@ -284,13 +312,13 @@ export const grantCompanyCreditFn = createServerFn({ method: "POST" })
       companyId: data.companyId,
       keyAlias: `que-company-${data.companyId.slice(0, 8)}`,
     });
-    const { error: upsertErr } = await (supabaseAdmin as any).from("company_ai_settings").upsert(
+    const { error: upsertErr } = await supabaseAdmin.from("company_ai_settings" as never).upsert(
       {
         company_id: data.companyId,
         gateway_key_encrypted: encryptSecret(generated.key),
         gateway_key_prefix: keyPrefix(generated.key),
         credit_budget: data.budgetUsd,
-      },
+      } as never,
       { onConflict: "company_id" },
     );
     if (upsertErr) {
@@ -314,11 +342,12 @@ export const revokeCompanyKeyFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await (supabaseAdmin as any)
-      .from("company_ai_settings")
+    const { data: rowData, error } = await supabaseAdmin
+      .from("company_ai_settings" as never)
       .select("gateway_key_encrypted")
       .eq("company_id", data.companyId)
       .maybeSingle();
+    const row = rowData as unknown as CompanyAiSettingsRow | null;
     if (error) throw error;
     if (row?.gateway_key_encrypted) {
       const key = decryptSecret(row.gateway_key_encrypted);
@@ -328,13 +357,13 @@ export const revokeCompanyKeyFn = createServerFn({ method: "POST" })
         await deleteVirtualKey(key);
       }
     }
-    const { error: upErr } = await (supabaseAdmin as any)
-      .from("company_ai_settings")
+    const { error: upErr } = await supabaseAdmin
+      .from("company_ai_settings" as never)
       .update({
         gateway_key_encrypted: null,
         gateway_key_prefix: null,
         credit_budget: null,
-      })
+      } as never)
       .eq("company_id", data.companyId);
     if (upErr) throw upErr;
     return { revoked: data.companyId };
@@ -352,12 +381,12 @@ export const setCompanyAiModelsFn = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await (supabaseAdmin as any).from("company_ai_settings").upsert(
+    const { error } = await supabaseAdmin.from("company_ai_settings" as never).upsert(
       {
         company_id: data.companyId,
         chat_model: data.chatModel,
         embedding_model: data.embeddingModel,
-      },
+      } as never,
       { onConflict: "company_id" },
     );
     if (error) throw error;
@@ -378,13 +407,14 @@ export const getTenantAiSettingsFn = createServerFn({ method: "GET" })
     const { getPlatformSetting } = await import("@/lib/platform-settings.server");
     const { DEFAULT_CHAT_MODEL, DEFAULT_EMBEDDING_MODEL } =
       await import("@/lib/ai/openrouter-client.server");
-    const { data: row, error } = await (supabase as any)
-      .from("company_ai_settings")
+    const { data: rowData, error } = await supabase
+      .from("company_ai_settings" as never)
       .select(
         "gateway_key_prefix, gateway_key_encrypted, chat_model, embedding_model, byo_provider, byo_base_url, credit_budget",
       )
       .eq("company_id", companyId)
       .maybeSingle();
+    const row = rowData as unknown as CompanyAiSettingsRow | null;
     if (error) throw error;
     const [platformChat, platformEmbedding] = await Promise.all([
       getPlatformSetting("AI_DEFAULT_CHAT_MODEL"),
@@ -475,13 +505,13 @@ export const saveTenantByoKeyFn = createServerFn({ method: "POST" })
       apiBase: data.baseUrl ?? undefined,
       customProvider: CUSTOM_LLM_PROVIDER[data.provider],
     });
-    const { error } = await (supabase as any).from("company_ai_settings").upsert(
+    const { error } = await supabase.from("company_ai_settings" as never).upsert(
       {
         company_id: companyId,
         chat_model: deploymentName,
         byo_provider: data.provider,
         byo_base_url: data.baseUrl ?? null,
-      },
+      } as never,
       { onConflict: "company_id" },
     );
     if (error) throw error;
@@ -494,11 +524,12 @@ export const removeTenantByoKeyFn = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const companyId = await getAdminCompanyId(supabase, userId);
     if (!companyId) throw new Error("Forbidden");
-    const { data: row } = await (supabase as any)
-      .from("company_ai_settings")
+    const { data: rowData } = await supabase
+      .from("company_ai_settings" as never)
       .select("byo_provider")
       .eq("company_id", companyId)
       .maybeSingle();
+    const row = rowData as unknown as CompanyAiSettingsRow | null;
     if (row?.byo_provider) {
       const deploymentName = byoDeploymentName(companyId, row.byo_provider);
       try {
@@ -510,9 +541,9 @@ export const removeTenantByoKeyFn = createServerFn({ method: "POST" })
         // still cleared so the company falls back to QUE-provided AI.
       }
     }
-    const { error } = await (supabase as any)
-      .from("company_ai_settings")
-      .update({ chat_model: null, byo_provider: null, byo_base_url: null })
+    const { error } = await supabase
+      .from("company_ai_settings" as never)
+      .update({ chat_model: null, byo_provider: null, byo_base_url: null } as never)
       .eq("company_id", companyId);
     if (error) throw error;
     return { removed: companyId };
@@ -527,19 +558,22 @@ export const setTenantChatModelFn = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const companyId = await getAdminCompanyId(supabase, userId);
     if (!companyId) throw new Error("Forbidden");
-    const { data: row } = await (supabase as any)
-      .from("company_ai_settings")
+    const { data: rowData } = await supabase
+      .from("company_ai_settings" as never)
       .select("byo_provider")
       .eq("company_id", companyId)
       .maybeSingle();
+    const row = rowData as unknown as CompanyAiSettingsRow | null;
     if (row?.byo_provider) {
       throw new Error(
         "Remove your bring-your-own key first: while BYO is active the chat model is your BYO deployment.",
       );
     }
-    const { error } = await (supabase as any)
-      .from("company_ai_settings")
-      .upsert({ company_id: companyId, chat_model: data.chatModel }, { onConflict: "company_id" });
+    const { error } = await supabase
+      .from("company_ai_settings" as never)
+      .upsert({ company_id: companyId, chat_model: data.chatModel } as never, {
+        onConflict: "company_id",
+      });
     if (error) throw error;
     return { companyId };
   });

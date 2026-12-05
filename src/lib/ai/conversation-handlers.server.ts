@@ -183,7 +183,7 @@ export async function handleCustomerMessage(
       .order("created_at", { ascending: true })
       .limit(20);
 
-    const history = (messages ?? []).map((m: any) => ({
+    const history = (messages ?? []).map((m) => ({
       role: m.role as "user" | "assistant" | "system" | "tool",
       content: m.content,
     }));
@@ -313,7 +313,7 @@ export async function handleUpdateSessionTriage(
 ) {
   try {
     const { supabase } = deps;
-    const payload: Record<string, any> = {};
+    const payload: Record<string, unknown> = {};
 
     if (input.priority) payload.priority = input.priority;
     if (input.status) payload.status = input.status;

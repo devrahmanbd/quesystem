@@ -33,6 +33,8 @@ import {
 } from "@/lib/ai/conversation-handlers.server";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export {
   ConversationError,
@@ -80,7 +82,10 @@ async function getClientIp(): Promise<string> {
  * (operators need them); that broader question is a separate hardening
  * decision, not this item.
  */
-async function assertSuperAdmin(context: any): Promise<void> {
+async function assertSuperAdmin(context: {
+  supabase: SupabaseClient<Database>;
+  userId: string;
+}): Promise<void> {
   const { data: isAdmin } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",

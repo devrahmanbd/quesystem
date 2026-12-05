@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 // Error adapter — GlitchTip / Sentry-compatible store endpoint when
 // configured, otherwise the existing platform_errors table.
 
@@ -209,13 +210,13 @@ export async function captureServerError(evt: ErrorEvent): Promise<void> {
   }
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await (supabaseAdmin as any).from("platform_errors").insert({
+    await supabaseAdmin.from("platform_errors").insert({
       message: evt.message,
       stack: evt.stack ?? null,
       url: evt.path ?? null,
       level: evt.level ?? "error",
       source: "server",
-      context: prepared.storedContext as any,
+      context: prepared.storedContext as Json,
     });
   } catch (e) {
     console.warn("[errors] db fallback failed", (e as Error).message);

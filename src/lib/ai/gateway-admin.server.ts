@@ -51,7 +51,7 @@ async function adminFetch(
   path: string,
   init: { method: string; body?: Record<string, unknown>; authKey?: string },
   deps?: GatewayAdminDeps,
-): Promise<any> {
+): Promise<unknown> {
   const env = deps?.env ?? process.env;
   const { baseUrl, masterKey } = adminConfig(env);
   const fetchImpl = deps?.fetchImpl ?? fetch;
@@ -72,7 +72,7 @@ async function adminFetch(
   const text = await response.text();
   if (!text) return null;
   try {
-    return JSON.parse(text) as any;
+    return JSON.parse(text);
   } catch {
     return text;
   }
@@ -95,10 +95,18 @@ export async function getGatewayLiveliness(deps?: GatewayAdminDeps): Promise<boo
 }
 
 /** Deployments known to the gateway (LiteLLM /model/info). */
+/** One LiteLLM /model/info entry: only the fields the console reads. */
+interface GatewayModelInfoRow {
+  model_info?: { id?: string | number | null } | null;
+  model_name?: string | number | null;
+  litellm_params?: { model?: string | null; api_base?: string | null } | null;
+}
+
 export async function listGatewayModels(deps?: GatewayAdminDeps): Promise<GatewayModel[]> {
   const json = await adminFetch("/model/info", { method: "GET" }, deps);
-  const rows = Array.isArray(json?.data) ? json.data : [];
-  return rows.map((row: any) => ({
+  const data = (json as { data?: unknown } | null)?.data;
+  const rows = (Array.isArray(data) ? data : []) as GatewayModelInfoRow[];
+  return rows.map((row) => ({
     id: String(row?.model_info?.id ?? row?.model_name ?? ""),
     name: String(row?.model_name ?? ""),
     providerModel: String(row?.litellm_params?.model ?? ""),
@@ -132,7 +140,8 @@ export async function addGatewayModel(
     },
     deps,
   );
-  return { id: String(json?.model_info?.id ?? json?.id ?? input.modelName) };
+  const body = json as { model_info?: { id?: unknown }; id?: unknown } | null;
+  return { id: String(body?.model_info?.id ?? body?.id ?? input.modelName) };
 }
 
 export async function deleteGatewayModel(modelId: string, deps?: GatewayAdminDeps): Promise<void> {
@@ -156,11 +165,12 @@ export async function generateVirtualKey(
     },
     deps,
   );
-  const key = typeof json?.key === "string" ? json.key : "";
+  const body = json as { key?: unknown; key_alias?: unknown } | null;
+  const key = typeof body?.key === "string" ? body.key : "";
   if (!key) throw new Error("LiteLLM /key/generate returned no key");
   return {
     key,
-    keyAlias: typeof json?.key_alias === "string" ? json.key_alias : null,
+    keyAlias: typeof body?.key_alias === "string" ? body.key_alias : null,
   };
 }
 
@@ -170,8 +180,9 @@ export async function generateVirtualKey(
  * nulls rather than throwing, so the console degrades to "unknown spend"
  * instead of failing the whole grants list.
  */
-export function parseKeyInfo(json: any): VirtualKeyInfo {
-  const info = json?.info ?? json ?? {};
+export function parseKeyInfo(json: unknown): VirtualKeyInfo {
+  const root = (json ?? {}) as Record<string, unknown>;
+  const info = (root.info ?? root) as Record<string, unknown>;
   const toNumber = (value: unknown): number | null => {
     const n = typeof value === "string" ? Number(value) : value;
     return typeof n === "number" && Number.isFinite(n) ? n : null;

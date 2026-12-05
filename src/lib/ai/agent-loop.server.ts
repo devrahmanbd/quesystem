@@ -24,6 +24,9 @@ import {
   type TenantServiceSummary,
   type TenantContactProfile,
 } from "@/lib/ai/atropos-harness.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface AgentLoopOptions {
   companyId: string;
@@ -32,7 +35,7 @@ export interface AgentLoopOptions {
   conversationHistory: ChatMessage[];
   knownServices: TenantServiceSummary[];
   tenantContact: TenantContactProfile;
-  supabase: any;
+  supabase: SupabaseClient<Database>;
   maxIterations?: number;
 }
 
@@ -43,8 +46,8 @@ export interface AgentTurnResult {
   priority: "low" | "medium" | "high" | "urgent";
   executedTools: Array<{
     toolName: string;
-    args: Record<string, any>;
-    result: any;
+    args: Record<string, Json>;
+    result: Json;
   }>;
   tokenCount: number;
 }
@@ -86,7 +89,13 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
         "A human representative has taken over this conversation. The automated assistant is currently paused.",
       paused: true,
       escalated: session.status === "escalated" || session.status === "human_takeover",
-      priority: session.priority ?? "high",
+      priority:
+        session.priority === "low" ||
+        session.priority === "medium" ||
+        session.priority === "high" ||
+        session.priority === "urgent"
+          ? session.priority
+          : "high",
       executedTools: [],
       tokenCount: 0,
     };
@@ -142,7 +151,7 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
     { role: "user", content: injection.sanitizedInput },
   ];
 
-  const executedTools: Array<{ toolName: string; args: Record<string, any>; result: any }> = [];
+  const executedTools: Array<{ toolName: string; args: Record<string, Json>; result: Json }> = [];
   let iteration = 0;
   let finalContent = "";
   let isPaused = false;
@@ -173,7 +182,7 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
     if (assistantMsg.tool_calls && assistantMsg.tool_calls.length > 0) {
       for (const tc of assistantMsg.tool_calls) {
         const toolName = tc.function.name;
-        let parsedArgs: Record<string, any> = {};
+        let parsedArgs: Record<string, Json> = {};
         try {
           parsedArgs = JSON.parse(tc.function.arguments);
         } catch {
