@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("@/lib/security-events.server", () => ({
   logSecurityEvent: vi.fn().mockResolvedValue(undefined),
@@ -49,7 +50,7 @@ describe("issueInviteToken", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: null }),
     });
 
-    const result = await issueInviteToken(mockSupabase as any, {
+    const result = await issueInviteToken(mockSupabase as unknown as SupabaseClient, {
       companyId: "company-uuid",
       email: "new@example.com",
       role: "member",
@@ -72,7 +73,7 @@ describe("issueInviteToken", () => {
       }),
     });
 
-    const result = await issueInviteToken(mockSupabase as any, {
+    const result = await issueInviteToken(mockSupabase as unknown as SupabaseClient, {
       companyId: "company-uuid",
       email: "new@example.com",
       role: "member",
@@ -96,7 +97,7 @@ describe("issueInviteToken", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: { message: "unique violation" } }),
     });
 
-    const result = await issueInviteToken(mockSupabase as any, {
+    const result = await issueInviteToken(mockSupabase as unknown as SupabaseClient, {
       companyId: "company-uuid",
       email: "dup@example.com",
       role: "member",
@@ -112,7 +113,9 @@ describe("acceptInviteToken", () => {
   it("delegates the hashed token and derives identity in the database", async () => {
     const { acceptInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
     const client = { rpc: vi.fn().mockResolvedValue({ data: true, error: null }) };
-    await expect(acceptInviteToken(client as any, { rawToken: "test-token" })).resolves.toEqual({
+    await expect(
+      acceptInviteToken(client as unknown as SupabaseClient, { rawToken: "test-token" }),
+    ).resolves.toEqual({
       ok: true,
     });
     expect(client.rpc).toHaveBeenCalledWith("accept_account_invitation", {
@@ -126,7 +129,9 @@ describe("acceptInviteToken", () => {
   ])("fails closed without disclosing invitation details", async (response) => {
     const { acceptInviteToken } = await import("@/lib/invite-hygiene.server");
     const client = { rpc: vi.fn().mockResolvedValue(response) };
-    await expect(acceptInviteToken(client as any, { rawToken: "test-token" })).resolves.toEqual({
+    await expect(
+      acceptInviteToken(client as unknown as SupabaseClient, { rawToken: "test-token" }),
+    ).resolves.toEqual({
       ok: false,
       reason: "This invitation could not be accepted.",
     });
@@ -153,7 +158,9 @@ describe("revokeInviteTokens", () => {
       }),
     });
 
-    const count = await revokeInviteTokens(mockSupabase as any, { companyId: "co-1" });
+    const count = await revokeInviteTokens(mockSupabase as unknown as SupabaseClient, {
+      companyId: "co-1",
+    });
     expect(count).toBe(2);
   });
 
@@ -172,7 +179,7 @@ describe("revokeInviteTokens", () => {
       }),
     });
 
-    const count = await revokeInviteTokens(mockSupabase as any, {
+    const count = await revokeInviteTokens(mockSupabase as unknown as SupabaseClient, {
       companyId: "co-1",
       email: "user@example.com",
     });
@@ -201,7 +208,9 @@ describe("checkStepUpValid", () => {
       }),
     });
 
-    const valid = await checkStepUpValid(mockSupabase as any, { userId: "user-1" });
+    const valid = await checkStepUpValid(mockSupabase as unknown as SupabaseClient, {
+      userId: "user-1",
+    });
     expect(valid).toBe(true);
   });
 
@@ -219,7 +228,9 @@ describe("checkStepUpValid", () => {
       }),
     });
 
-    const valid = await checkStepUpValid(mockSupabase as any, { userId: "user-1" });
+    const valid = await checkStepUpValid(mockSupabase as unknown as SupabaseClient, {
+      userId: "user-1",
+    });
     expect(valid).toBe(false);
   });
 });
@@ -244,7 +255,7 @@ describe("requireStepUp", () => {
     });
 
     await expect(
-      requireStepUp(mockSupabase as any, {
+      requireStepUp(mockSupabase as unknown as SupabaseClient, {
         userId: "user-1",
         action: { action: "password_change" },
       }),
@@ -271,7 +282,9 @@ describe("listSessions", () => {
       }),
     });
 
-    const sessions = await listSessions(mockSupabase as any, { userId: "user-1" });
+    const sessions = await listSessions(mockSupabase as unknown as SupabaseClient, {
+      userId: "user-1",
+    });
     expect(sessions).toHaveLength(1);
   });
 });
@@ -294,7 +307,7 @@ describe("revokeSession", () => {
       update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
     });
 
-    const result = await revokeSession(mockSupabase as any, {
+    const result = await revokeSession(mockSupabase as unknown as SupabaseClient, {
       sessionId: "sess-1",
       requestingUserId: "user-1",
     });
@@ -314,7 +327,7 @@ describe("revokeSession", () => {
       }),
     });
 
-    const result = await revokeSession(mockSupabase as any, {
+    const result = await revokeSession(mockSupabase as unknown as SupabaseClient, {
       sessionId: "sess-1",
       requestingUserId: "user-1",
     });
@@ -353,7 +366,9 @@ describe("isMfaEnforced / setMfaEnforcement", () => {
       }),
     });
 
-    const enforced = await isMfaEnforced(mockSupabase as any, { companyId: "co-1" });
+    const enforced = await isMfaEnforced(mockSupabase as unknown as SupabaseClient, {
+      companyId: "co-1",
+    });
     expect(enforced).toBe(true);
   });
 
@@ -363,7 +378,7 @@ describe("isMfaEnforced / setMfaEnforcement", () => {
       upsert: vi.fn().mockResolvedValueOnce({ error: null }),
     });
 
-    const result = await setMfaEnforcement(mockSupabase as any, {
+    const result = await setMfaEnforcement(mockSupabase as unknown as SupabaseClient, {
       companyId: "co-1",
       enabled: true,
       toggledBy: "admin-1",
