@@ -2,26 +2,43 @@
  * Phase 18 unit tests: disaster-recovery.server.ts
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { Mock } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Mock Supabase client with a universal chainable builder
-function createChainableBuilder(resolver: () => any) {
-  const qb: any = {
-    maybeSingle: vi.fn().mockImplementation(resolver),
-    single: vi.fn().mockImplementation(resolver),
-  };
+type QueryResult = { data: unknown; error: unknown };
+type QueryResolver = () => QueryResult;
+
+interface ChainableBuilder {
+  maybeSingle: Mock;
+  single: Mock;
+  eq: Mock;
+  order: Mock;
+  limit: Mock;
+  select?: Mock;
+  then?: (
+    onfulfilled: (value: unknown) => unknown,
+    onrejected?: (reason: unknown) => unknown,
+  ) => Promise<unknown>;
+}
+
+function createChainableBuilder(resolver: QueryResolver): ChainableBuilder {
   // All chain methods return the same builder (for chaining: eq().order().limit().maybeSingle())
-  const chainable: any = {
+  const chainable: ChainableBuilder = {
     maybeSingle: vi.fn().mockImplementation(resolver),
     single: vi.fn().mockImplementation(resolver),
     eq: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
-    then: (onfulfilled: any, onrejected: any) =>
-      Promise.resolve(resolver()).then(onfulfilled, onrejected),
+    then: (onfulfilled, onrejected) => Promise.resolve(resolver()).then(onfulfilled, onrejected),
   };
-  qb.eq = vi.fn().mockReturnValue(chainable);
-  qb.order = vi.fn().mockReturnValue(chainable);
-  qb.limit = vi.fn().mockReturnValue(chainable);
+  const qb: ChainableBuilder = {
+    maybeSingle: vi.fn().mockImplementation(resolver),
+    single: vi.fn().mockImplementation(resolver),
+    eq: vi.fn().mockReturnValue(chainable),
+    order: vi.fn().mockReturnValue(chainable),
+    limit: vi.fn().mockReturnValue(chainable),
+  };
   return qb;
 }
 
@@ -59,7 +76,7 @@ beforeEach(() => {
   callCount = 0;
 });
 
-function setupMock(resolver: () => any) {
+function setupMock(resolver: QueryResolver) {
   const qb = createChainableBuilder(resolver);
   const insertQb = createChainableBuilder(() => ({ data: null, error: null }));
   const updateQb = createChainableBuilder(() => ({ data: null, error: null }));
@@ -73,7 +90,15 @@ function setupMock(resolver: () => any) {
   });
 }
 
-function setupHealthMock({ backup, wal, drill = null }: { backup: any; wal: any; drill?: any }) {
+function setupHealthMock({
+  backup,
+  wal,
+  drill = null,
+}: {
+  backup: Record<string, unknown> | null;
+  wal: Record<string, unknown> | null;
+  drill?: Record<string, unknown> | null;
+}) {
   mockSupabase.from.mockImplementation((table: string) => {
     const data = table === "backup_runs" ? backup : table === "wal_archive_state" ? wal : drill;
     return {
@@ -103,14 +128,14 @@ describe("WORKLOAD_TIERS", () => {
 describe("getLastBackupAgeSeconds", () => {
   it("returns null when no backup exists", async () => {
     setupMock(() => ({ data: null, error: null }));
-    const result = await getLastBackupAgeSeconds(mockSupabase as any);
+    const result = await getLastBackupAgeSeconds(mockSupabase as unknown as SupabaseClient);
     expect(result).toBeNull();
   });
 
   it("returns age when backup exists (30 min ago)", async () => {
     const thirtyMinAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     setupMock(() => ({ data: { created_at: thirtyMinAgo }, error: null }));
-    const result = await getLastBackupAgeSeconds(mockSupabase as any);
+    const result = await getLastBackupAgeSeconds(mockSupabase as unknown as SupabaseClient);
     expect(result).toBeGreaterThan(1700);
     expect(result).toBeLessThan(1900);
   });
@@ -118,7 +143,7 @@ describe("getLastBackupAgeSeconds", () => {
   it("returns age when backup is stale (2 hours ago)", async () => {
     const twoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
     setupMock(() => ({ data: { created_at: twoHoursAgo }, error: null }));
-    const result = await getLastBackupAgeSeconds(mockSupabase as any);
+    const result = await getLastBackupAgeSeconds(mockSupabase as unknown as SupabaseClient);
     expect(result).toBeGreaterThan(7000);
   });
 });
@@ -126,19 +151,19 @@ describe("getLastBackupAgeSeconds", () => {
 describe("getWalGapSeconds", () => {
   it("returns null when no WAL state exists", async () => {
     setupMock(() => ({ data: null, error: null }));
-    const result = await getWalGapSeconds(mockSupabase as any);
+    const result = await getWalGapSeconds(mockSupabase as unknown as SupabaseClient);
     expect(result).toBeNull();
   });
 
   it("returns gap when state exists", async () => {
     setupMock(() => ({ data: { gap_seconds: 45 }, error: null }));
-    const result = await getWalGapSeconds(mockSupabase as any);
+    const result = await getWalGapSeconds(mockSupabase as unknown as SupabaseClient);
     expect(result).toBe(45);
   });
 
   it("returns large gap when behind", async () => {
     setupMock(() => ({ data: { gap_seconds: 600 }, error: null }));
-    const result = await getWalGapSeconds(mockSupabase as any);
+    const result = await getWalGapSeconds(mockSupabase as unknown as SupabaseClient);
     expect(result).toBe(600);
   });
 });
@@ -188,7 +213,10 @@ describe("assessWalArchiveEvidence", () => {
 describe("getBackupHealthSummary", () => {
   it("returns non-compliant when no backup exists", async () => {
     setupMock(() => ({ data: null, error: null }));
-    const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
+    const summary = await getBackupHealthSummary(
+      mockSupabase as unknown as SupabaseClient,
+      "tier_1",
+    );
     expect(summary.rpo_compliant).toBe(false);
     expect(summary.rpo_breached).toBe(true);
   });
@@ -199,7 +227,10 @@ describe("getBackupHealthSummary", () => {
       backup: { created_at: fiveMinAgo },
       wal: { gap_seconds: 0, is_current: true, last_archived_at: new Date().toISOString() },
     });
-    const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
+    const summary = await getBackupHealthSummary(
+      mockSupabase as unknown as SupabaseClient,
+      "tier_1",
+    );
     expect(summary.rpo_compliant).toBe(true);
     expect(summary.rpo_breached).toBe(false);
     expect(summary.last_backup_age_seconds).toBeLessThan(600);
@@ -210,7 +241,10 @@ describe("getBackupHealthSummary", () => {
   it("returns RPO breached when backup is stale (3 hours ago)", async () => {
     const threeHoursAgo = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
     setupMock(() => ({ data: { created_at: threeHoursAgo }, error: null }));
-    const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
+    const summary = await getBackupHealthSummary(
+      mockSupabase as unknown as SupabaseClient,
+      "tier_1",
+    );
     expect(summary.rpo_compliant).toBe(false);
     expect(summary.rpo_breached).toBe(true);
     expect(summary.last_backup_age_seconds).toBeGreaterThan(10000);
@@ -223,7 +257,10 @@ describe("getBackupHealthSummary", () => {
       wal: { gap_seconds: 500, is_current: true, last_archived_at: new Date().toISOString() },
     });
 
-    const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
+    const summary = await getBackupHealthSummary(
+      mockSupabase as unknown as SupabaseClient,
+      "tier_1",
+    );
     expect(summary.wal_alert).toBe(true);
     expect(summary.wal_compliant).toBe(false);
     expect(summary.wal_gap_seconds).toBe(500);
@@ -233,7 +270,10 @@ describe("getBackupHealthSummary", () => {
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
     setupHealthMock({ backup: { created_at: fiveMinAgo }, wal: null });
 
-    const summary = await getBackupHealthSummary(mockSupabase as any, "tier_1");
+    const summary = await getBackupHealthSummary(
+      mockSupabase as unknown as SupabaseClient,
+      "tier_1",
+    );
     expect(summary.rpo_compliant).toBe(true);
     expect(summary.wal_evidence_state).toBe("unknown");
     expect(summary.wal_compliant).toBe(false);
@@ -244,7 +284,7 @@ describe("getBackupHealthSummary", () => {
 describe("startDrill", () => {
   it("fails closed rather than inserting a drill", async () => {
     await expect(
-      startDrill(mockSupabase as any, {
+      startDrill(mockSupabase as unknown as SupabaseClient, {
         drillType: "weekly",
         tier: "tier_1",
       }),
@@ -256,7 +296,7 @@ describe("startDrill", () => {
 describe("completeDrill", () => {
   it("fails closed rather than reading or updating a drill", async () => {
     await expect(
-      completeDrill(mockSupabase as any, {
+      completeDrill(mockSupabase as unknown as SupabaseClient, {
         drillId: "test",
         status: "success",
         durationSeconds: 1800,
@@ -271,7 +311,7 @@ describe("completeDrill", () => {
 describe("listDrillResults", () => {
   it("returns empty array when no results", async () => {
     setupMock(() => ({ data: [], error: null }));
-    const results = await listDrillResults(mockSupabase as any);
+    const results = await listDrillResults(mockSupabase as unknown as SupabaseClient);
     expect(results).toEqual([]);
   });
 
@@ -301,7 +341,7 @@ describe("listDrillResults", () => {
       return { select: vi.fn().mockReturnValue(qb) };
     });
 
-    const results = await listDrillResults(mockSupabase as any);
+    const results = await listDrillResults(mockSupabase as unknown as SupabaseClient);
     expect(results).toHaveLength(1);
     expect(results[0].rto_compliant).toBe(true);
   });
@@ -314,7 +354,7 @@ describe("isDrCompliant", () => {
       backup: { created_at: fiveMinAgo },
       wal: { gap_seconds: 0, is_current: true, last_archived_at: new Date().toISOString() },
     });
-    const result = await isDrCompliant(mockSupabase as any);
+    const result = await isDrCompliant(mockSupabase as unknown as SupabaseClient);
     expect(result.compliant).toBe(true);
     expect(result.breaches).toHaveLength(0);
     expect(result.summaries).toHaveLength(3);
@@ -323,7 +363,7 @@ describe("isDrCompliant", () => {
   it("returns non-compliant with breaches when backup is stale", async () => {
     const fiveHoursAgo = new Date(Date.now() - 5 * 3600 * 1000).toISOString();
     setupMock(() => ({ data: { created_at: fiveHoursAgo }, error: null }));
-    const result = await isDrCompliant(mockSupabase as any);
+    const result = await isDrCompliant(mockSupabase as unknown as SupabaseClient);
     expect(result.compliant).toBe(false);
     expect(result.breaches.length).toBeGreaterThan(0);
     expect(result.breaches.some((b) => b.startsWith("tier_1"))).toBe(true);
@@ -333,7 +373,7 @@ describe("isDrCompliant", () => {
 describe("emitDrBreachAlerts", () => {
   it("fails closed rather than emitting an alert from recovery evidence", async () => {
     await expect(
-      emitDrBreachAlerts(mockSupabase as any, [
+      emitDrBreachAlerts(mockSupabase as unknown as SupabaseClient, [
         {
           tier: "tier_1",
           rpo_target_seconds: 900,
