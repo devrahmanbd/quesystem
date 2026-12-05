@@ -385,21 +385,35 @@ function runVitest(
 ): { passed: boolean; durationMs: number; tail: string } {
   const start = Date.now();
   try {
-    execSync(`npx vitest run ${files.join(" ")}`, {
+    const stdout = execSync(`npx vitest run ${files.join(" ")} --reporter=json`, {
       cwd: root,
       encoding: "utf8",
       timeout: timeoutMs,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    const { stats } = JSON.parse(stdout);
+    // Vitest's JSON reporter schema (verified against vitest 4.1.12):
+    // a gate passes only when the run succeeded, at least one test ran,
+    // and nothing failed, stayed pending, or was left as a todo — a
+    // skipped or empty suite never counts as a pass.
+    const stats = JSON.parse(stdout) as {
+      numTotalTests?: number;
+      numFailedTests?: number;
+      numPendingTests?: number;
+      numTodoTests?: number;
+      success?: boolean;
+    };
     const passed =
-      stats.expected > 0 && stats.skipped === 0 && stats.unexpected === 0 && stats.flaky === 0;
+      stats.success === true &&
+      (stats.numTotalTests ?? 0) > 0 &&
+      (stats.numFailedTests ?? 1) === 0 &&
+      (stats.numPendingTests ?? 0) === 0 &&
+      (stats.numTodoTests ?? 0) === 0;
     return {
       passed,
       durationMs: Date.now() - start,
       tail: passed
         ? ""
-        : `Playwright ran ${stats.expected} expected, ${stats.unexpected} unexpected and ${stats.skipped} skipped tests.`,
+        : `Vitest ran ${stats.numTotalTests ?? 0} tests: ${stats.numFailedTests ?? 0} failed, ${stats.numPendingTests ?? 0} pending, ${stats.numTodoTests ?? 0} todo.`,
     };
   } catch (err) {
     return { passed: false, durationMs: Date.now() - start, tail: captureTail(err) };
