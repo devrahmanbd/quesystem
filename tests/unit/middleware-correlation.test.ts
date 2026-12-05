@@ -49,7 +49,7 @@ describe("resolveMiddlewareError correlation", () => {
     const logged = loggedCorrelationId();
     expect(logged).toMatch(UUID_RE);
     expect(reporter).toHaveBeenCalledTimes(1);
-    const event = reporter.mock.calls[0][0] as any;
+    const event = reporter.mock.calls[0][0];
     expect(event.correlationId).toBe(logged);
     // The pinned context shape from the Protect round is unchanged.
     expect(event.context).toEqual({ origin: "request-error-middleware" });
@@ -63,7 +63,7 @@ describe("resolveMiddlewareError correlation", () => {
     await resolveMiddlewareError(new Error("two"), "/b");
     const second = loggedCorrelationId();
     expect(second).not.toBe(first);
-    expect((reporter.mock.calls[0][0] as any).correlationId).toBe(second);
+    expect(reporter.mock.calls[0][0].correlationId).toBe(second);
   });
 
   it("statusCode errors produce no journal line and no report", async () => {

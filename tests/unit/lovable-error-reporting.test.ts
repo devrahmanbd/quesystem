@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 
 describe("reportLovableError", () => {
-  let originalWindow: any;
+  let originalWindow: typeof globalThis.window;
 
   beforeEach(() => {
     // Save original window object to restore it later
@@ -11,7 +11,7 @@ describe("reportLovableError", () => {
     // Setup clean window mock for each test
     global.window = {
       location: { pathname: "/test-route" },
-    } as any;
+    } as unknown as Window & typeof globalThis;
   });
 
   afterEach(() => {

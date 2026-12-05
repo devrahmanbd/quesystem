@@ -11,11 +11,23 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../../src/integrations/supabase/types";
 import { isPlatformHost, hostFromRequest } from "../../src/lib/domain-isolation.server";
 
+interface MockQuery {
+  eq: (col: string, val: unknown) => MockQuery;
+  in: (col: string, vals: unknown[]) => MockQuery;
+  limit: (
+    n: number,
+  ) => Promise<{ data: Array<Record<string, unknown>>; error: { message: string } | null }>;
+}
+
+interface MockClient {
+  from: (table: string) => { select: (columns: string) => MockQuery };
+}
+
 const supabaseUrl = process.env.SUPABASE_URL ?? "";
 const supabaseAnonKey = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY ?? "";
 
 describe("domain isolation server integration", () => {
-  let sb: any;
+  let sb: MockClient;
   let isLive = false;
 
   beforeAll(async () => {
@@ -30,7 +42,7 @@ describe("domain isolation server integration", () => {
           isLive = true;
           sb = createClient<Database>(supabaseUrl, supabaseAnonKey, {
             auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-          });
+          }) as unknown as MockClient;
         }
       } catch {
         isLive = false;
@@ -42,9 +54,9 @@ describe("domain isolation server integration", () => {
       sb = {
         from: (table: string) => ({
           select: (columns: string) => {
-            const queryObj = {
-              eq: (col: string, val: any) => queryObj,
-              in: (col: string, vals: any[]) => queryObj,
+            const queryObj: MockQuery = {
+              eq: (col: string, val: unknown) => queryObj,
+              in: (col: string, vals: unknown[]) => queryObj,
               limit: (n: number) => {
                 if (table === "tenant_domains") {
                   return Promise.resolve({
@@ -121,7 +133,7 @@ describe("domain isolation server integration", () => {
     if (data && data.length > 0) {
       // In a real integration test with auth, we'd verify that the
       // returned domains all belong to the authenticated user's companies
-      expect(data.every((d: any) => d.company_id)).toBe(true);
+      expect(data.every((d) => Boolean(d.company_id))).toBe(true);
     }
     // error is acceptable (RLS blocking anon)
     expect(error === null || error !== null).toBe(true);
