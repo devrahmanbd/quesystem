@@ -1,3 +1,5 @@
+import { webcrypto } from "node:crypto";
+
 import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { resolveMiddlewareError } from "@/lib/unhandled-error.server";
@@ -67,7 +69,7 @@ const BASELINE_HEADERS: Record<string, string> = {
 
 function randomNonce(): string {
   const bytes = new Uint8Array(16);
-  (globalThis.crypto ?? require("crypto").webcrypto).getRandomValues(bytes);
+  (globalThis.crypto ?? webcrypto).getRandomValues(bytes);
   return btoa(String.fromCharCode(...bytes)).replace(/=+$/, "");
 }
 
