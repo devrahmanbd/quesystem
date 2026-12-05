@@ -81,9 +81,9 @@ describe("Builder Style-Only Clipboard (Step 122 & 125)", () => {
     expect(payload?.motionPreset).toBe("slide-up");
 
     // Must NOT contain any block props or block identity
-    expect((payload as any).props).toBeUndefined();
-    expect((payload as any).id).toBeUndefined();
-    expect((payload as any).type).toBeUndefined();
+    expect((payload as unknown as Record<string, unknown>).props).toBeUndefined();
+    expect((payload as unknown as Record<string, unknown>).id).toBeUndefined();
+    expect((payload as unknown as Record<string, unknown>).type).toBeUndefined();
   });
 
   it("pastes styles onto target block while strictly preserving target props, type, and id", () => {

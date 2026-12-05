@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { PublicRendererV2 } from "@/cms/renderer-v2";
-import { blockRegistry, blocksNeed } from "@/cms/blocks/registry";
+import { blockRegistry, blocksNeed, type Block } from "@/cms/blocks/registry";
 
 describe("Step 110: Posts Widget (Dynamic SSR & Revalidated)", () => {
   const mockTenant = {
@@ -36,13 +36,13 @@ describe("Step 110: Posts Widget (Dynamic SSR & Revalidated)", () => {
   };
 
   it("blocksNeed correctly identifies when posts block is present", () => {
-    const blocksWithPost: any = [{ id: "b1", type: "posts", props: {} }];
+    const blocksWithPost: Block[] = [{ id: "b1", type: "posts", props: {} }];
     expect(blocksNeed(blocksWithPost).posts).toBe(true);
 
-    const blocksWithoutPost: any = [{ id: "b2", type: "hero", props: { title: "Hello" } }];
+    const blocksWithoutPost: Block[] = [{ id: "b2", type: "hero", props: { title: "Hello" } }];
     expect(blocksNeed(blocksWithoutPost).posts).toBe(false);
 
-    const blocksWithShortcode: any = [
+    const blocksWithShortcode: Block[] = [
       { id: "b3", type: "shortcode", props: { code: "[posts count=3]" } },
     ];
     expect(blocksNeed(blocksWithShortcode).posts).toBe(true);
