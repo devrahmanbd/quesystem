@@ -2,14 +2,76 @@ import { test, expect } from "vitest";
 import { performance } from "perf_hooks";
 
 // A mock of supabase Admin
+
+interface BookingRow {
+  company_id: string;
+  service_id: string;
+  scheduled_at: string;
+}
+
+interface WaiterRow {
+  id: string;
+  company_id: string;
+  service_id: string;
+  customer_email: string;
+  notify_token: string;
+}
+
+type WaiterPick = Pick<WaiterRow, "id" | "customer_email" | "notify_token">;
+
+/** Chain returned for the bookings table: terminal via gte/maybeSingle, or awaited directly. */
+interface MockQueryChain {
+  select: (...args: unknown[]) => MockQueryChain;
+  eq: (...args: unknown[]) => MockQueryChain;
+  gte: (...args: unknown[]) => Promise<{ data: BookingRow[] }>;
+  order: (...args: unknown[]) => MockQueryChain;
+  limit: (...args: unknown[]) => MockQueryChain;
+  in: (...args: unknown[]) => MockQueryChain;
+  maybeSingle: (...args: unknown[]) => Promise<{ data: BookingRow[] }>;
+  then: (
+    onfulfilled: (value: { data: BookingRow[] }) => unknown,
+    onrejected?: (reason: unknown) => unknown,
+  ) => void;
+}
+
+/** Chain returned for waitlist selects: 1-arg order continues the chain,
+ *  2-arg order (with options) is the terminal list fetch. */
+interface WaitlistSelectChain {
+  eq: (...args: unknown[]) => WaitlistSelectChain;
+  in: (...args: unknown[]) => WaitlistSelectChain;
+  order: {
+    (column: string): WaitlistSelectChain;
+    (column: string, options: { ascending: boolean }): PromiseLike<{ data: WaiterRow[] }>;
+  };
+  limit: (...args: unknown[]) => WaitlistSelectChain;
+  maybeSingle: (...args: unknown[]) => Promise<{ data: WaiterPick }>;
+}
+
+interface WaitlistUpdateChain {
+  eq: (...args: unknown[]) => Promise<void>;
+  in: (...args: unknown[]) => Promise<void>;
+}
+
+interface WaitlistTable {
+  select: (...args: unknown[]) => WaitlistSelectChain;
+  update: (values: Record<string, unknown>) => WaitlistUpdateChain;
+}
+
+interface MockSupabaseDb {
+  from: {
+    (table: "bookings"): MockQueryChain;
+    (table: "waitlist"): WaitlistTable;
+  };
+}
+
 function createMockSupabase(delay: number) {
   let queryCount = 0;
 
   // We need to support nested calls like .from().select().eq().eq().eq().order().limit().maybeSingle()
   // and .from().select().in().in().eq().order()
 
-  const createChain = (terminalResult: any) => {
-    const chain: any = {
+  const createChain = (terminalResult: { data: BookingRow[] }): MockQueryChain => {
+    const chain: MockQueryChain = {
       select: () => chain,
       eq: () => chain,
       gte: async () => {
@@ -32,7 +94,10 @@ function createMockSupabase(delay: number) {
         await new Promise((r) => setTimeout(r, delay));
         return terminalResult;
       },
-      then: (resolve: any, reject: any) => {
+      then: (
+        resolve: (value: { data: BookingRow[] }) => unknown,
+        reject?: (reason: unknown) => unknown,
+      ) => {
         // Resolve promises directly (for terminal calls like .in() or .update())
         queryCount++;
         new Promise((r) => setTimeout(r, delay)).then(() => resolve(terminalResult)).catch(reject);
@@ -41,8 +106,8 @@ function createMockSupabase(delay: number) {
     return chain;
   };
 
-  const db = {
-    from: (table: string) => {
+  const db: MockSupabaseDb = {
+    from: ((table: string) => {
       if (table === "bookings") {
         return createChain({
           data: Array(50).fill({
@@ -54,14 +119,18 @@ function createMockSupabase(delay: number) {
       } else if (table === "waitlist") {
         return {
           select: () => {
-            const chain: any = {
+            const chain: WaitlistSelectChain = {
               eq: () => chain,
               in: () => chain,
-              order: (param: any, options?: any) => {
+              // The runtime order has two branches (chain vs terminal
+              // list fetch); a single implementation signature cannot
+              // express the overload, so it is asserted to the
+              // overloaded type.
+              order: ((param: string, options?: { ascending: boolean }) => {
                 if (options) {
                   // Optimized approach terminal
                   return {
-                    then: (resolve: any) => {
+                    then: (resolve: (value: { data: WaiterRow[] }) => unknown) => {
                       queryCount++;
                       new Promise((r) => setTimeout(r, delay)).then(() =>
                         resolve({
@@ -80,7 +149,7 @@ function createMockSupabase(delay: number) {
                   };
                 }
                 return chain; // Sequential approach continues to .limit().maybeSingle()
-              },
+              }) as unknown as WaitlistSelectChain["order"],
               limit: () => chain,
               maybeSingle: async () => {
                 queryCount++;
@@ -93,7 +162,7 @@ function createMockSupabase(delay: number) {
             return chain;
           },
           update: () => {
-            const chain: any = {
+            const chain: WaitlistUpdateChain = {
               eq: async () => {
                 queryCount++;
                 await new Promise((r) => setTimeout(r, delay));
@@ -107,7 +176,7 @@ function createMockSupabase(delay: number) {
           },
         };
       }
-    },
+    }) as unknown as MockSupabaseDb["from"],
   };
   return { db, getQueryCount: () => queryCount };
 }
@@ -126,9 +195,9 @@ test("Cron Waitlist Promotion Performance", async () => {
     .select("*")
     .eq("status", "cancelled")
     .gte("updated_at", "since");
-  const cancelsSeq = (cancelsSeqObj as any).data;
+  const cancelsSeq = cancelsSeqObj.data;
   for (const c of cancelsSeq ?? []) {
-    const waiterObj = await (dbSeq as any)
+    const waiterObj = await dbSeq
       .from("waitlist")
       .select("*")
       .eq("company_id", c.company_id)
@@ -140,7 +209,7 @@ test("Cron Waitlist Promotion Performance", async () => {
     const waiter = waiterObj.data;
     if (!waiter) continue;
     await sendMock();
-    await (dbSeq as any).from("waitlist").update({ status: "notified" }).eq("id", waiter.id);
+    await dbSeq.from("waitlist").update({ status: "notified" }).eq("id", waiter.id);
   }
   const endSeq = performance.now();
   const seqTime = endSeq - startSeq;
@@ -155,7 +224,7 @@ test("Cron Waitlist Promotion Performance", async () => {
     .select("*")
     .eq("status", "cancelled")
     .gte("updated_at", "since");
-  const cancelsOpt = (cancelsOptObj as any).data;
+  const cancelsOpt = cancelsOptObj.data;
   if (cancelsOpt && cancelsOpt.length > 0) {
     const cancelGroups = new Map<string, number>();
     const serviceIds = new Set<string>();
@@ -170,7 +239,7 @@ test("Cron Waitlist Promotion Performance", async () => {
     }
 
     if (serviceIds.size > 0) {
-      const waitersObj = await (dbOpt as any)
+      const waitersObj = await dbOpt
         .from("waitlist")
         .select("*")
         .in("company_id", Array.from(companyIds))
@@ -179,8 +248,8 @@ test("Cron Waitlist Promotion Performance", async () => {
         .order("created_at", { ascending: true });
       const waiters = waitersObj.data;
 
-      const waitersToNotify: any[] = [];
-      const waiterGroups = new Map<string, any[]>();
+      const waitersToNotify: WaiterRow[] = [];
+      const waiterGroups = new Map<string, WaiterRow[]>();
       for (const w of waiters ?? []) {
         const key = `${w.company_id}_${w.service_id}`;
         if (!waiterGroups.has(key)) waiterGroups.set(key, []);
@@ -201,7 +270,7 @@ test("Cron Waitlist Promotion Performance", async () => {
 
         const waiterIds = waitersToNotify.map((w) => w.id);
         for (let i = 0; i < waiterIds.length; i += 500) {
-          await (dbOpt as any)
+          await dbOpt
             .from("waitlist")
             .update({ status: "notified" })
             .in("id", waiterIds.slice(i, i + 500));
