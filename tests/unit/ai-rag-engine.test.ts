@@ -66,7 +66,7 @@ describe("RAG Engine — Knowledge Base Indexer", () => {
   });
 
   it("prepares records and calls embedding generator", async () => {
-    (generateGatewayEmbedding as any).mockResolvedValueOnce([
+    vi.mocked(generateGatewayEmbedding).mockResolvedValueOnce([
       [0.1, 0.2],
       [0.3, 0.4],
     ]);
@@ -91,7 +91,7 @@ describe("RAG Engine — Semantic Vector Search", () => {
 
   it("computes cosine similarities and returns top-k ordered matches", async () => {
     // Mock query embedding: unit vector [1, 0]
-    (generateGatewayEmbedding as any).mockResolvedValueOnce([[1, 0]]);
+    vi.mocked(generateGatewayEmbedding).mockResolvedValueOnce([[1, 0]]);
 
     const mockRows = [
       {

@@ -12,6 +12,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 import {
   ConversationError,
+  type CustomerTurnDeps,
+  type DbDeps,
   computeFeedbackReward,
   handleCustomerMessage,
   handleHumanAgentMessage,
@@ -23,20 +25,33 @@ import {
   updateSessionTriageSchema,
 } from "../../src/lib/ai/conversation-handlers.server";
 
-type QueryResult = { data: any; error: any };
+type QueryResult = { data: unknown; error: unknown };
 
 /** Chainable Supabase query fake: every builder method returns itself, terminal calls resolve the canned result. */
-function makeQuery(result: QueryResult) {
-  const builder: any = {};
-  builder.select = () => builder;
-  builder.eq = () => builder;
-  builder.order = () => builder;
-  builder.limit = () => builder;
-  builder.maybeSingle = async () => result;
-  builder.single = async () => result;
-  builder.insert = async () => result;
-  builder.update = () => builder;
-  builder.then = (resolve: (v: QueryResult) => void) => resolve(result);
+interface QueryBuilderFake {
+  select: (...args: unknown[]) => QueryBuilderFake;
+  eq: (...args: unknown[]) => QueryBuilderFake;
+  order: (...args: unknown[]) => QueryBuilderFake;
+  limit: (...args: unknown[]) => QueryBuilderFake;
+  maybeSingle: () => Promise<QueryResult>;
+  single: () => Promise<QueryResult>;
+  insert: (row: unknown) => Promise<QueryResult>;
+  update: (...args: unknown[]) => QueryBuilderFake;
+  then: (resolve: (v: QueryResult) => void) => void;
+}
+
+function makeQuery(result: QueryResult): QueryBuilderFake {
+  const builder: QueryBuilderFake = {
+    select: () => builder,
+    eq: () => builder,
+    order: () => builder,
+    limit: () => builder,
+    maybeSingle: async () => result,
+    single: async () => result,
+    insert: async () => result,
+    update: () => builder,
+    then: (resolve) => resolve(result),
+  };
   return builder;
 }
 
@@ -54,11 +69,11 @@ function customerDeps() {
     runAgentTurn: mockRunAgentTurn,
     rateLimit: mockRateLimit,
     getClientIp: async () => "1.2.3.4",
-  } as any;
+  } as unknown as CustomerTurnDeps;
 }
 
 function dbDeps() {
-  return { supabase: { from: fromFn } } as any;
+  return { supabase: { from: fromFn } } as unknown as DbDeps;
 }
 
 beforeEach(() => {
