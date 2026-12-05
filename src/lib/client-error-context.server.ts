@@ -55,7 +55,7 @@ export function buildClientErrorContext(input: {
   url?: string | null;
   userAgent?: string | null;
   clientContext?: Record<string, unknown> | null;
-}): Record<string, any> {
+}): Record<string, unknown> {
   return {
     ...(input.clientContext ?? {}),
     kind: classifyClientError(input.message, input.stack),

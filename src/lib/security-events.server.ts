@@ -273,7 +273,7 @@ export async function logSecurityEvent(
     // single event's write cannot race itself because only one writer handles
     // this tenant's log at a time per process. If the lookup fails, the row
     // stays chain-null and the verification tooling will flag it.
-    const { data: inserted } = await (supabase as any)
+    const { data: inserted } = await supabase
       .from("security_events")
       .select("id, created_at")
       .eq("tenant_id", input.tenantId)
@@ -288,10 +288,7 @@ export async function logSecurityEvent(
       created_at: inserted.created_at,
     });
     const chainHash = await computeChainHashFromClient(supabase, input.tenantId, fingerprint);
-    await (supabase as any)
-      .from("security_events")
-      .update({ chain_hash: chainHash })
-      .eq("id", inserted.id);
+    await supabase.from("security_events").update({ chain_hash: chainHash }).eq("id", inserted.id);
   } catch {
     console.error(
       "[security-events] write failed",
@@ -350,7 +347,7 @@ export async function resolveTenantChainTail(
   tenantId: string,
 ): Promise<string | null> {
   try {
-    const { data: prev } = await (supabase as any)
+    const { data: prev } = await supabase
       .from("security_events")
       .select("chain_hash")
       .eq("tenant_id", tenantId)
@@ -386,7 +383,7 @@ export async function verifySecurityEventChain(
   supabase: SupabaseClient,
   eventId: string,
 ): Promise<{ ok: boolean; reason: string | null }> {
-  const { data: event } = await (supabase as any)
+  const { data: event } = await supabase
     .from("security_events")
     .select("id, tenant_id, event, payload, created_at, chain_hash")
     .eq("id", eventId)
@@ -399,7 +396,7 @@ export async function verifySecurityEventChain(
   // The predecessor is the most recent hashed event for the same tenant
   // strictly before this event's created_at. Two events with identical
   // timestamps fall back to ordering by id so verification is deterministic.
-  const { data: prev } = await (supabase as any)
+  const { data: prev } = await supabase
     .from("security_events")
     .select("chain_hash")
     .eq("tenant_id", event.tenant_id)
@@ -424,7 +421,7 @@ export async function auditTenantChain(
   supabase: SupabaseClient,
   tenantId: string,
 ): Promise<{ total: number; chained: number; broken: number; brokenIds: string[] }> {
-  const { data: events } = await (supabase as any)
+  const { data: events } = await supabase
     .from("security_events")
     .select("id, created_at, chain_hash")
     .eq("tenant_id", tenantId)
@@ -440,7 +437,7 @@ export async function auditTenantChain(
   for (const ev of list) {
     if (!ev.chain_hash) continue;
     chained += 1;
-    const { data: full } = await (supabase as any)
+    const { data: full } = await supabase
       .from("security_events")
       .select("event, payload, created_at")
       .eq("id", ev.id)
@@ -471,7 +468,7 @@ export async function pruneSecurityEventsRetention(
   for (const [severity, days] of Object.entries(SECURITY_EVENTS_RETENTION_DAYS)) {
     const cutoff = new Date(now - Number(days) * 86_400_000).toISOString();
     cutoffs[severity] = cutoff;
-    const { count } = await (supabase as any)
+    const { count } = await supabase
       .from("security_events")
       .delete()
       .eq("severity", Number(severity))
@@ -485,14 +482,14 @@ export async function pruneSecurityEventsRetention(
 export async function getChainHealthSummary(
   supabase: SupabaseClient,
 ): Promise<{ totalEvents: number; chainedEvents: number; preChainEvents: number }> {
-  const { count: totalEvents } = await (supabase as any)
+  const { count: totalEvents } = await supabase
     .from("security_events")
     .select("id", { count: "exact", head: true });
-  const { count: chainedEvents } = await (supabase as any)
+  const { count: chainedEvents } = await supabase
     .from("security_events")
     .select("id", { count: "exact", head: true })
     .not("chain_hash", "is", null);
-  const { count: preChainEvents } = await (supabase as any)
+  const { count: preChainEvents } = await supabase
     .from("security_events")
     .select("id", { count: "exact", head: true })
     .is("chain_hash", null);

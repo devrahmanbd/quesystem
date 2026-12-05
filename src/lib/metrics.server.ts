@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 // Prometheus exposition for GET /api/public/metrics, extracted from the
 // route so the emitted series are unit-testable against a fake data client.
 // The route keeps authentication (scrape-token check) and delegates here.
@@ -29,7 +31,7 @@
 //   instead of printing a literal 0 regardless of the data.
 
 export async function renderMetricsExposition(
-  supabaseAdmin: any,
+  supabaseAdmin: SupabaseClient<Database>,
   opts: { trackingEnabled?: boolean | null },
 ): Promise<string> {
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -194,13 +196,14 @@ export async function renderMetricsExposition(
   // Last-drill age: most recent successful drill in drill_results.
   // Omitted when no drill has ever completed, for the same reason.
   try {
-    const { data: lastDrill } = await (supabaseAdmin as any)
-      .from("drill_results")
+    const { data: lastDrillData } = await supabaseAdmin
+      .from("drill_results" as never)
       .select("completed_at")
       .eq("status", "success")
       .order("completed_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+    const lastDrill = lastDrillData as unknown as { completed_at: string | null } | null;
     const drillAge =
       lastDrill?.completed_at != null
         ? Math.floor((Date.now() - new Date(lastDrill.completed_at).getTime()) / 1000)

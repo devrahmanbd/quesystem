@@ -27,7 +27,7 @@ export async function checkBlocklist(
     return { hit: true, scope: "global", entryType: "email", entryValue: email };
   }
 
-  const { data, error } = await (supabase as any).rpc("is_email_blocklisted", {
+  const { data, error } = await supabase.rpc("is_email_blocklisted" as never, {
     _email: email,
     _tenant_id: tenantId,
   });
@@ -75,7 +75,7 @@ export async function reportAbuse(params: {
   reason: string;
 }): Promise<{ success: boolean; error?: string }> {
   const { supabase, bookingId, tenantId, reportedByEmail, reportedByRole, reason } = params;
-  const { error } = await (supabase as any).from("abuse_reports").insert({
+  const { error } = await supabase.from("abuse_reports").insert({
     booking_id: bookingId,
     tenant_id: tenantId,
     reported_by_email: sanitizeEmail(reportedByEmail),
@@ -118,7 +118,7 @@ export async function addBlocklistEntry(params: {
     return { success: false, error: "Domain entries must not contain @" };
   }
 
-  const { error } = await (supabase as any).from("tenant_blocklists").insert({
+  const { error } = await supabase.from("tenant_blocklists").insert({
     tenant_id: tenantId,
     scope,
     entry_type: entryType,

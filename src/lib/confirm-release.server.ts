@@ -395,11 +395,15 @@ export function serviceStore(): ConfirmReleaseStore {
       return (data ?? []) as unknown as SweepBookingRow[];
     },
     async releaseBooking(bookingId) {
-      const { data, error } = await (s as any).rpc("release_unconfirmed_booking", {
+      const { data, error } = await s.rpc("release_unconfirmed_booking", {
         _booking_id: bookingId,
+        // _reason has a SQL DEFAULT ('Confirmation deadline passed'):
+        // pass it explicitly so the generated Args type is satisfied.
+        _reason: "Confirmation deadline passed",
       });
       if (error) throw error;
-      return { released: Boolean((data as any)?.released) };
+      const released = (data as unknown as { released?: boolean } | null)?.released;
+      return { released: Boolean(released) };
     },
     async listNoShowCandidates(nowIso, limit) {
       const { data, error } = await s
@@ -426,11 +430,13 @@ export function serviceStore(): ConfirmReleaseStore {
         });
     },
     async markNoShow(bookingId) {
-      const { data, error } = await (s as any).rpc("mark_booking_no_show_system", {
-        _booking_id: bookingId,
-      });
+      const { data, error } = await s.rpc(
+        "mark_booking_no_show_system" as never,
+        { _booking_id: bookingId } as never,
+      );
       if (error) throw error;
-      return { marked: Boolean((data as any)?.marked) };
+      const marked = (data as unknown as { marked?: boolean } | null)?.marked;
+      return { marked: Boolean(marked) };
     },
     async listStaleOffers(nowIso, limit) {
       const { data, error } = await s
@@ -596,7 +602,7 @@ export function serviceStore(): ConfirmReleaseStore {
       return (data ?? null) as unknown as WaitlistEntryRow | null;
     },
     async admitBooking(args) {
-      const { data, error } = await (s as any).rpc("create_public_booking_serialized", {
+      const { data, error } = await s.rpc("create_public_booking_serialized", {
         _company_id: args.companyId,
         _service_id: args.serviceId,
         _staff_id: args.staffId,
@@ -611,22 +617,31 @@ export function serviceStore(): ConfirmReleaseStore {
         _customer_account_id: null,
         _idempotency_key: args.idempotencyKey,
         _confirm_deadline: args.confirmDeadline,
-      });
+        // The generated Args type demands non-null strings for
+        // _customer_phone/_notes/_customer_account_id, but the SQL function
+        // accepts NULL for all three; the args object is opaque here.
+      } as never);
       if (error) throw error;
-      if (!data?.id) throw new Error("Booking admission did not return a booking id.");
-      return { id: data.id as string, scheduled_at: data.scheduled_at as string };
+      const booking = data as unknown as { id: string; scheduled_at: string } | null;
+      if (!booking?.id) throw new Error("Booking admission did not return a booking id.");
+      return { id: booking.id, scheduled_at: booking.scheduled_at };
     },
     async findBookingByIdempotencyKey(companyId, idempotencyKey) {
-      const { data, error } = await (s as any).rpc("find_booking_by_idempotency_key", {
+      const { data, error } = await s.rpc("find_booking_by_idempotency_key", {
         _company_id: companyId,
         _idempotency_key: idempotencyKey,
       });
       if (error) throw error;
-      if (!data?.id) return null;
+      const booking = data as unknown as {
+        id: string;
+        scheduled_at: string;
+        service_id: string;
+      } | null;
+      if (!booking?.id) return null;
       return {
-        id: data.id as string,
-        scheduled_at: data.scheduled_at as string,
-        service_id: data.service_id as string,
+        id: booking.id,
+        scheduled_at: booking.scheduled_at,
+        service_id: booking.service_id,
       };
     },
     async listUnconfirmedWaitlistBookings(limit) {
@@ -640,11 +655,13 @@ export function serviceStore(): ConfirmReleaseStore {
       return (data ?? []) as unknown as Array<SweepBookingRow & { idempotency_key: string }>;
     },
     async confirmBooking(token) {
-      const { data, error } = await (s as any).rpc("confirm_booking_by_management_token", {
+      const { data, error } = await s.rpc("confirm_booking_by_management_token", {
         _token: token,
       });
       if (error) throw error;
-      return { alreadyConfirmed: Boolean((data as any)?.already_confirmed) };
+      const confirmed = (data as unknown as { already_confirmed?: boolean } | null)
+        ?.already_confirmed;
+      return { alreadyConfirmed: Boolean(confirmed) };
     },
     async planWaves(bookingId) {
       const { planReminderWaves } = await import("@/lib/reminder-orchestration");
@@ -692,7 +709,7 @@ export function serviceStore(): ConfirmReleaseStore {
       };
     },
     async slotIsFree(args) {
-      const result = await queryAuthoritativeSlots(s as any, {
+      const result = await queryAuthoritativeSlots(s, {
         companyId: args.companyId,
         serviceId: args.serviceId,
         staffId: args.staffId,
@@ -703,22 +720,26 @@ export function serviceStore(): ConfirmReleaseStore {
       return result.slots.some((slot) => new Date(slot).getTime() === target);
     },
     async offerWaitlistSlot(args) {
-      const { data, error } = await (s as any).rpc("offer_waitlist_slot", {
-        _entry_id: args.entryId,
-        _booking_id: args.bookingId,
-        _company_id: args.companyId,
-        _channel: args.channel,
-        _recipient_phone: args.recipientPhone,
-        _recipient_email: args.recipientEmail,
-        _provider: args.provider,
-        _idempotency_key: args.idempotencyKey,
-        _payload: args.payload,
-        _expires_at: args.expiresAt,
-      });
+      const { data, error } = await s.rpc(
+        "offer_waitlist_slot" as never,
+        {
+          _entry_id: args.entryId,
+          _booking_id: args.bookingId,
+          _company_id: args.companyId,
+          _channel: args.channel,
+          _recipient_phone: args.recipientPhone,
+          _recipient_email: args.recipientEmail,
+          _provider: args.provider,
+          _idempotency_key: args.idempotencyKey,
+          _payload: args.payload,
+          _expires_at: args.expiresAt,
+        } as never,
+      );
       if (error) throw error;
+      const offered = data as unknown as { offered?: boolean; reason?: string | null } | null;
       return {
-        offered: Boolean((data as any)?.offered),
-        reason: ((data as any)?.reason as string | null) ?? undefined,
+        offered: Boolean(offered?.offered),
+        reason: offered?.reason ?? undefined,
       };
     },
     async listOpenReleasedSlots(nowIso, limit) {

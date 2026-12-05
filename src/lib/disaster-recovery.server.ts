@@ -177,7 +177,7 @@ export interface WalArchiveEvidence {
  * Returns null if no backup exists yet.
  */
 export async function getLastBackupAgeSeconds(supabase: SupabaseClient): Promise<number | null> {
-  const { data } = await (supabase as any)
+  const { data } = await supabase
     .from("backup_runs")
     .select("created_at")
     .eq("status", "success")
@@ -203,8 +203,8 @@ export async function getWalGapSeconds(supabase: SupabaseClient): Promise<number
 export async function getWalArchiveState(
   supabase: SupabaseClient,
 ): Promise<WalArchiveState | null> {
-  const { data, error } = await (supabase as any)
-    .from("wal_archive_state")
+  const { data, error } = await supabase
+    .from("wal_archive_state" as never)
     .select("*")
     .eq("singleton_key", "primary")
     .limit(1)
@@ -314,14 +314,15 @@ export async function getBackupHealthSummary(
   const rpo_breached = backupAge === null || backupAge > config.rpo_seconds * 2;
 
   // Last drill info
-  const { data: lastDrill } = await (supabase as any)
-    .from("drill_results")
+  const { data: lastDrillData } = await supabase
+    .from("drill_results" as never)
     .select("status, duration_seconds, rto_target_seconds, rpo_target_seconds")
     .eq("tier", tier)
     .eq("status", "success")
     .order("completed_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  const lastDrill = lastDrillData as unknown as DrillResultRow | null;
 
   return {
     tier,
@@ -347,6 +348,27 @@ export async function getBackupHealthSummary(
 // ─── Drill Lifecycle ────────────────────────────────────────────────────────
 
 export type DrillType = "weekly" | "monthly" | "quarterly";
+
+/**
+ * drill_results is absent from the generated Database type (stale
+ * types.ts): the columns the health/list/read paths select, mirroring
+ * DrillRecord where the row is returned as one.
+ */
+interface DrillResultRow {
+  id: string;
+  drill_type: string;
+  tier: string;
+  status: string;
+  duration_seconds: number | null;
+  rto_target_seconds: number;
+  rpo_target_seconds: number | null;
+  last_backup_age_seconds: number | null;
+  wal_gap_seconds: number | null;
+  started_at: string;
+  completed_at: string | null;
+  environment: string;
+  operator: string | null;
+}
 
 /**
  * Start a new DR drill. Returns the drill ID.
@@ -392,8 +414,8 @@ export async function listDrillResults(
   supabase: SupabaseClient,
   opts: { limit?: number; drillType?: string; tier?: string } = {},
 ): Promise<DrillRecord[]> {
-  let query = (supabase as any)
-    .from("drill_results")
+  let query = supabase
+    .from("drill_results" as never)
     .select("*")
     .order("started_at", { ascending: false });
 
@@ -405,7 +427,7 @@ export async function listDrillResults(
   }
 
   const { data } = await query.limit(opts.limit ?? 20);
-  const rows: any[] = data ?? [];
+  const rows = (data ?? []) as unknown as DrillResultRow[];
 
   return rows.map((r) => ({
     id: r.id,
@@ -431,8 +453,8 @@ export async function getLastVerifiedRestore(
   supabase: SupabaseClient,
   tier: WorkloadTier = "tier_1",
 ): Promise<{ at: string | null; age_seconds: number | null } | null> {
-  const { data } = await (supabase as any)
-    .from("drill_results")
+  const { data } = await supabase
+    .from("drill_results" as never)
     .select("completed_at")
     .eq("tier", tier)
     .eq("status", "success")
@@ -441,10 +463,11 @@ export async function getLastVerifiedRestore(
     .limit(1)
     .maybeSingle();
 
-  if (!data) return { at: null, age_seconds: null };
+  const row = data as unknown as { completed_at: string } | null;
+  if (!row) return { at: null, age_seconds: null };
 
-  const age = Math.floor((Date.now() - new Date(data.completed_at).getTime()) / 1000);
-  return { at: data.completed_at, age_seconds: age };
+  const age = Math.floor((Date.now() - new Date(row.completed_at).getTime()) / 1000);
+  return { at: row.completed_at, age_seconds: age };
 }
 
 // ─── Compliance Check ───────────────────────────────────────────────────────

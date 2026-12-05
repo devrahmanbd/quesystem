@@ -52,6 +52,8 @@ import {
   type ScheduleNextWorkingDay,
   type ScheduleTimeWindow,
 } from "./today-schedule";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface ComposeScheduleOptions {
   companyId: string;
@@ -106,7 +108,7 @@ function asNumber(value: unknown): number | null {
 }
 
 export async function composeTodaySchedule(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   options: ComposeScheduleOptions,
 ): Promise<ScheduleFeed> {
   const { endpoint } = options;
