@@ -84,9 +84,7 @@ describe("extractCalDavCalendarData", () => {
   });
 
   it("returns no bodies when the response carries no events", () => {
-    expect(extractCalDavCalendarData(`<D:multistatus xmlns:D="DAV:"></D:multistatus>`)).toEqual(
-      [],
-    );
+    expect(extractCalDavCalendarData(`<D:multistatus xmlns:D="DAV:"></D:multistatus>`)).toEqual([]);
   });
 });
 
@@ -127,7 +125,10 @@ describe("caldavFetchEvents", () => {
   });
 
   it("throws instead of silently yielding nothing on a non-2xx response", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("not found", { status: 404 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("not found", { status: 404 })),
+    );
     await expect(
       caldavFetchEvents({
         collectionUrl: "https://cal.example.invalid/cal/",

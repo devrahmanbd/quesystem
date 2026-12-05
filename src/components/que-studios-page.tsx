@@ -39,10 +39,7 @@ import {
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import {
-  createRevealTimeline,
-  readMotionContext,
-} from "@/lib/que-motion-choreography";
+import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -55,14 +52,46 @@ const CTA_CHILD = (t: string) => track(t);
 /* ---------------------------------------------------------------- reality */
 
 const REALITY = [
-  { time: "9:00", title: "A 1:1 service", body: "A haircut lands on a specific chair and a specific stylist, with the client's history attached to the booking. The stylist knows it is the colour correction client, not just a name on a calendar. One chair, one person, forty-five minutes, buffered correctly." },
-  { time: "10:00", title: "A 25-person class", body: "A hot yoga class with 23 booked, 2 spots left and a waitlist of 5 waiting quietly. The room rule, the instructor's roster, the member-only pricing and the waitlist all live on the same event — not in three different places." },
-  { time: "11:30", title: "A walk-in", body: "No booking, no notice — they join a live queue and get a real wait estimate, not a shrug. An SMS tells them when their turn is near, and the appointments booked weeks ago are untouched." },
-  { time: "13:00", title: "A recurring course", body: "Week four of a six-week program. The cohort stays intact, the series remembers its members, and re-enrollment opens with a window instead of a paperwork scramble. The calendar treats the whole course as one unit." },
-  { time: "15:00", title: "A membership booking", body: "A member books at member rates without typing a coupon code. The plan's eligibility, remaining credits and billing state are checked inside the booking — the front desk never has to arbitrate who qualifies." },
-  { time: "18:00", title: "A full class + waitlist", body: "The evening flow hits its 25-spot capacity. Every cancellation re-offers the seat to the next person in line with a configurable response window — the class stays full without anyone manually chasing members." },
-  { time: "19:30", title: "A substitute instructor", body: "The evening teacher cancels. One click swaps in the substitute — enrolled members are notified, the pay rule follows the new assignment, and the rest of the recurring series doesn't blink." },
-  { time: "21:00", title: "The shift closes itself", body: "Cash-out, tips, attendance and revenue records are already written down for the pay cycle. Tomorrow's classes are filling and lapsed members are receiving a win-back message — no end-of-day data entry." },
+  {
+    time: "9:00",
+    title: "A 1:1 service",
+    body: "A haircut lands on a specific chair and a specific stylist, with the client's history attached to the booking. The stylist knows it is the colour correction client, not just a name on a calendar. One chair, one person, forty-five minutes, buffered correctly.",
+  },
+  {
+    time: "10:00",
+    title: "A 25-person class",
+    body: "A hot yoga class with 23 booked, 2 spots left and a waitlist of 5 waiting quietly. The room rule, the instructor's roster, the member-only pricing and the waitlist all live on the same event — not in three different places.",
+  },
+  {
+    time: "11:30",
+    title: "A walk-in",
+    body: "No booking, no notice — they join a live queue and get a real wait estimate, not a shrug. An SMS tells them when their turn is near, and the appointments booked weeks ago are untouched.",
+  },
+  {
+    time: "13:00",
+    title: "A recurring course",
+    body: "Week four of a six-week program. The cohort stays intact, the series remembers its members, and re-enrollment opens with a window instead of a paperwork scramble. The calendar treats the whole course as one unit.",
+  },
+  {
+    time: "15:00",
+    title: "A membership booking",
+    body: "A member books at member rates without typing a coupon code. The plan's eligibility, remaining credits and billing state are checked inside the booking — the front desk never has to arbitrate who qualifies.",
+  },
+  {
+    time: "18:00",
+    title: "A full class + waitlist",
+    body: "The evening flow hits its 25-spot capacity. Every cancellation re-offers the seat to the next person in line with a configurable response window — the class stays full without anyone manually chasing members.",
+  },
+  {
+    time: "19:30",
+    title: "A substitute instructor",
+    body: "The evening teacher cancels. One click swaps in the substitute — enrolled members are notified, the pay rule follows the new assignment, and the rest of the recurring series doesn't blink.",
+  },
+  {
+    time: "21:00",
+    title: "The shift closes itself",
+    body: "Cash-out, tips, attendance and revenue records are already written down for the pay cycle. Tomorrow's classes are filling and lapsed members are receiving a win-back message — no end-of-day data entry.",
+  },
 ];
 
 /* ---------------------------------------------------------------- map */
@@ -83,25 +112,94 @@ const MAP_NODES = [
 /* ---------------------------------------------------------------- schedule */
 
 const SCHEDULE_BLOCKS = [
-  { time: "9:00", kind: "Chair", title: "Haircut — Chair 2", detail: "45 min · stylist R. Okoye", width: "30%" },
-  { time: "9:45", kind: "Queue", title: "Walk-in queue", detail: "2 waiting · est. 20 min", width: "16%" },
-  { time: "10:00", kind: "Class", title: "Hot Yoga — Studio 1", detail: "23 / 25 booked · 5 waitlist", width: "46%" },
-  { time: "11:00", kind: "Chair", title: "Bridal trial — Chair 1", detail: "60 min · consultation", width: "28%" },
-  { time: "11:30", kind: "Course", title: "Strength program · wk 4", detail: "Cohort B · 6-week series", width: "34%" },
-  { time: "13:00", kind: "Class", title: "Cycle — Studio 1", detail: "19 / 25 booked · 3 waitlist", width: "46%" },
-  { time: "15:00", kind: "Queue", title: "Walk-in queue", detail: "1 waiting · est. 15 min", width: "18%" },
-  { time: "17:00", kind: "Course", title: "Dance technique · term 2", detail: "Family plan seats · cohort", width: "40%" },
-  { time: "18:00", kind: "Class", title: "Evening flow — FULL", detail: "Capacity reached · waitlist active", width: "34%" },
+  {
+    time: "9:00",
+    kind: "Chair",
+    title: "Haircut — Chair 2",
+    detail: "45 min · stylist R. Okoye",
+    width: "30%",
+  },
+  {
+    time: "9:45",
+    kind: "Queue",
+    title: "Walk-in queue",
+    detail: "2 waiting · est. 20 min",
+    width: "16%",
+  },
+  {
+    time: "10:00",
+    kind: "Class",
+    title: "Hot Yoga — Studio 1",
+    detail: "23 / 25 booked · 5 waitlist",
+    width: "46%",
+  },
+  {
+    time: "11:00",
+    kind: "Chair",
+    title: "Bridal trial — Chair 1",
+    detail: "60 min · consultation",
+    width: "28%",
+  },
+  {
+    time: "11:30",
+    kind: "Course",
+    title: "Strength program · wk 4",
+    detail: "Cohort B · 6-week series",
+    width: "34%",
+  },
+  {
+    time: "13:00",
+    kind: "Class",
+    title: "Cycle — Studio 1",
+    detail: "19 / 25 booked · 3 waitlist",
+    width: "46%",
+  },
+  {
+    time: "15:00",
+    kind: "Queue",
+    title: "Walk-in queue",
+    detail: "1 waiting · est. 15 min",
+    width: "18%",
+  },
+  {
+    time: "17:00",
+    kind: "Course",
+    title: "Dance technique · term 2",
+    detail: "Family plan seats · cohort",
+    width: "40%",
+  },
+  {
+    time: "18:00",
+    kind: "Class",
+    title: "Evening flow — FULL",
+    detail: "Capacity reached · waitlist active",
+    width: "34%",
+  },
 ];
 
 /* ---------------------------------------------------------------- waitlist */
 
 const WAITLIST_STEPS = [
-  { title: "Class full", body: "Evening flow at 18:00 hits its 25-spot capacity. New requests join the waitlist instead of being turned away — demand is recorded rather than lost, and the waitlist length tells the team which classes deserve a second session on the timetable." },
-  { title: "Cancellation", body: "A member cancels inside the notice window. The seat opens instantly, and the waitlist is notified before anyone has to ask — no checking a clipboard, no re-reading a group chat." },
-  { title: "Promotion", body: "The first person in line is offered the spot with a configurable response window. If they don't answer in time, the offer falls through to the next member automatically — no phone tag, no spreadsheet, no awkward follow-up calls." },
-  { title: "Confirmation", body: "The promoted member confirms in one tap. Their membership eligibility and pack balance update in the same action, so the booking arrives on the instructor's roster already validated." },
-  { title: "Capacity restored", body: "The class is full again and the waitlist shrinks by one, with every remaining position moving up. The day's math stays true without a human doing the arithmetic — and revenue that would have evaporated stays on the books." },
+  {
+    title: "Class full",
+    body: "Evening flow at 18:00 hits its 25-spot capacity. New requests join the waitlist instead of being turned away — demand is recorded rather than lost, and the waitlist length tells the team which classes deserve a second session on the timetable.",
+  },
+  {
+    title: "Cancellation",
+    body: "A member cancels inside the notice window. The seat opens instantly, and the waitlist is notified before anyone has to ask — no checking a clipboard, no re-reading a group chat.",
+  },
+  {
+    title: "Promotion",
+    body: "The first person in line is offered the spot with a configurable response window. If they don't answer in time, the offer falls through to the next member automatically — no phone tag, no spreadsheet, no awkward follow-up calls.",
+  },
+  {
+    title: "Confirmation",
+    body: "The promoted member confirms in one tap. Their membership eligibility and pack balance update in the same action, so the booking arrives on the instructor's roster already validated.",
+  },
+  {
+    title: "Capacity restored",
+    body: "The class is full again and the waitlist shrinks by one, with every remaining position moving up. The day's math stays true without a human doing the arithmetic — and revenue that would have evaporated stays on the books.",
+  },
 ];
 
 /* ---------------------------------------------------------------- memberships */
@@ -158,11 +256,26 @@ const PLANS: MemberPlan[] = [
 ];
 
 const MEMBER_FLOW = [
-  { step: "Books", body: "Member picks a class and the system knows exactly who they are — plan, pack balance and pause state all travel with the booking request." },
-  { step: "Eligibility", body: "Plan coverage is checked automatically — no front-desk guesswork, no \"does my pack cover this?\" conversation." },
-  { step: "Usage", body: "Pack credit or membership access is consumed in the same action as the booking — one atomic update, no double entry." },
-  { step: "Status", body: "Billing and plan state are reflected where staff can see them: low-balance warnings, auto-renewals and grace periods all visible at the desk." },
-  { step: "Returns", body: "The member walks in and arrives cleanly — plan checked, spot booked, nothing to verify by hand." },
+  {
+    step: "Books",
+    body: "Member picks a class and the system knows exactly who they are — plan, pack balance and pause state all travel with the booking request.",
+  },
+  {
+    step: "Eligibility",
+    body: 'Plan coverage is checked automatically — no front-desk guesswork, no "does my pack cover this?" conversation.',
+  },
+  {
+    step: "Usage",
+    body: "Pack credit or membership access is consumed in the same action as the booking — one atomic update, no double entry.",
+  },
+  {
+    step: "Status",
+    body: "Billing and plan state are reflected where staff can see them: low-balance warnings, auto-renewals and grace periods all visible at the desk.",
+  },
+  {
+    step: "Returns",
+    body: "The member walks in and arrives cleanly — plan checked, spot booked, nothing to verify by hand.",
+  },
 ];
 
 /* ---------------------------------------------------------------- studio types */
@@ -198,7 +311,8 @@ const STUDIO_TYPES: StudioType[] = [
         </div>
       </>
     ),
-    caption: "Weekly programs, drop-ins and memberships share the same schedule — and the same waitlist.",
+    caption:
+      "Weekly programs, drop-ins and memberships share the same schedule — and the same waitlist.",
   },
   {
     id: "salon",
@@ -221,7 +335,8 @@ const STUDIO_TYPES: StudioType[] = [
         </div>
       </>
     ),
-    caption: "Per-stylist pricing, tip attribution and end-of-shift cash-out — without a spreadsheet.",
+    caption:
+      "Per-stylist pricing, tip attribution and end-of-shift cash-out — without a spreadsheet.",
   },
   {
     id: "strength",
@@ -267,7 +382,8 @@ const STUDIO_TYPES: StudioType[] = [
         </div>
       </>
     ),
-    caption: "Walk-ins join a live queue with an SMS when their turn is near — appointments stay protected.",
+    caption:
+      "Walk-ins join a live queue with an SMS when their turn is near — appointments stay protected.",
   },
   {
     id: "dance",
@@ -313,36 +429,120 @@ const STUDIO_TYPES: StudioType[] = [
         </div>
       </>
     ),
-    caption: "Add-ons, gift cards and repeat-visit booking redeem anywhere the wallet follows the customer.",
+    caption:
+      "Add-ons, gift cards and repeat-visit booking redeem anywhere the wallet follows the customer.",
   },
 ];
 
 /* ---------------------------------------------------------------- day */
 
 const DAY_WITH_QUE = [
-  { time: "8:30", title: "The morning is already clear.", body: "Before the doors open, today's schedule is settled: which classes run, who teaches, which chairs are booked, how many walk-ins to expect. The day starts with a plan instead of a puzzle." },
-  { time: "10:00", title: "The 10 am class fills.", body: "Bookings land on the calendar in real time. Capacity counts tick up on every screen at once — front desk, instructor app, door list." },
-  { time: "10:12", title: "A cancellation opens a seat.", body: "The waitlist is offered the spot automatically. One member taps yes, eligibility checks itself, and the class is full again within a minute — no one chased anyone." },
-  { time: "12:30", title: "A walk-in joins the queue.", body: "No appointment, no problem: they get a live wait estimate, and the queue slots between scheduled chairs without disturbing them. An SMS tells them when to come back in — the walk-in gets a fair deal, and the booked client gets their promise kept." },
-  { time: "15:00", title: "The evening teacher needs cover.", body: "One click swaps in the substitute. Enrolled members get the change, the pay rule follows the new assignment, and the rest of the recurring series doesn't blink." },
-  { time: "18:00", title: "The front desk welcomes people.", body: "During the evening rush the team handles members, not systems — arrivals, tips, checkouts. Everything behind it is one shared operational view." },
-  { time: "21:00", title: "The day closes itself.", body: "Shift cash-outs, pay-cycle records, attendance and revenue are already written down. Tomorrow's classes are filling, and lapsed members are receiving their win-back message." },
+  {
+    time: "8:30",
+    title: "The morning is already clear.",
+    body: "Before the doors open, today's schedule is settled: which classes run, who teaches, which chairs are booked, how many walk-ins to expect. The day starts with a plan instead of a puzzle.",
+  },
+  {
+    time: "10:00",
+    title: "The 10 am class fills.",
+    body: "Bookings land on the calendar in real time. Capacity counts tick up on every screen at once — front desk, instructor app, door list.",
+  },
+  {
+    time: "10:12",
+    title: "A cancellation opens a seat.",
+    body: "The waitlist is offered the spot automatically. One member taps yes, eligibility checks itself, and the class is full again within a minute — no one chased anyone.",
+  },
+  {
+    time: "12:30",
+    title: "A walk-in joins the queue.",
+    body: "No appointment, no problem: they get a live wait estimate, and the queue slots between scheduled chairs without disturbing them. An SMS tells them when to come back in — the walk-in gets a fair deal, and the booked client gets their promise kept.",
+  },
+  {
+    time: "15:00",
+    title: "The evening teacher needs cover.",
+    body: "One click swaps in the substitute. Enrolled members get the change, the pay rule follows the new assignment, and the rest of the recurring series doesn't blink.",
+  },
+  {
+    time: "18:00",
+    title: "The front desk welcomes people.",
+    body: "During the evening rush the team handles members, not systems — arrivals, tips, checkouts. Everything behind it is one shared operational view.",
+  },
+  {
+    time: "21:00",
+    title: "The day closes itself.",
+    body: "Shift cash-outs, pay-cycle records, attendance and revenue are already written down. Tomorrow's classes are filling, and lapsed members are receiving their win-back message.",
+  },
 ];
 
 /* ---------------------------------------------------------------- what you get */
 
 const CAPABILITY_GROUPS = [
-  { group: "Scheduling", items: ["Class scheduling with capacity", "Recurring courses and cohorts", "Waitlists with auto-promote", "Walk-in queues with live estimates", "Instructor assignment and substitutions", "Resources, rooms and chair rules per service", "Buffers and blackout periods per service type"] },
-  { group: "Membership", items: ["Unlimited, capped and family plans", "Class packs with expiry and gifting", "Eligibility checked at booking", "Paused memberships and grace periods", "Low-balance warnings and auto-renewal", "Member-only pricing without coupon codes"] },
-  { group: "Team", items: ["Instructor scheduling and swaps", "Work records per pay cycle", "Tips attributed to staff", "End-of-shift cash-outs", "Pay rules: per-class, per-head, revenue share", "Payroll-ready exports"] },
-  { group: "Customer", items: ["Booking on any device", "Membership self-service", "Confirmations and reminders", "Win-back and review requests", "Repeat-visit booking with the same provider", "Live wait estimates for walk-ins"] },
-  { group: "Experience", items: ["Fonts, colours and custom domain", "Schedule embed on any site", "Customer-facing booking", "Gift cards with a shared wallet", "Add-ons at checkout", "SMS notifications for queue position"] },
+  {
+    group: "Scheduling",
+    items: [
+      "Class scheduling with capacity",
+      "Recurring courses and cohorts",
+      "Waitlists with auto-promote",
+      "Walk-in queues with live estimates",
+      "Instructor assignment and substitutions",
+      "Resources, rooms and chair rules per service",
+      "Buffers and blackout periods per service type",
+    ],
+  },
+  {
+    group: "Membership",
+    items: [
+      "Unlimited, capped and family plans",
+      "Class packs with expiry and gifting",
+      "Eligibility checked at booking",
+      "Paused memberships and grace periods",
+      "Low-balance warnings and auto-renewal",
+      "Member-only pricing without coupon codes",
+    ],
+  },
+  {
+    group: "Team",
+    items: [
+      "Instructor scheduling and swaps",
+      "Work records per pay cycle",
+      "Tips attributed to staff",
+      "End-of-shift cash-outs",
+      "Pay rules: per-class, per-head, revenue share",
+      "Payroll-ready exports",
+    ],
+  },
+  {
+    group: "Customer",
+    items: [
+      "Booking on any device",
+      "Membership self-service",
+      "Confirmations and reminders",
+      "Win-back and review requests",
+      "Repeat-visit booking with the same provider",
+      "Live wait estimates for walk-ins",
+    ],
+  },
+  {
+    group: "Experience",
+    items: [
+      "Fonts, colours and custom domain",
+      "Schedule embed on any site",
+      "Customer-facing booking",
+      "Gift cards with a shared wallet",
+      "Add-ons at checkout",
+      "SMS notifications for queue position",
+    ],
+  },
 ];
 
 /* ---------------------------------------------------------------- compare */
 
 const COMPARE = [
-  { need: "Classes + appointments", generic: "Often separate tools", que: "Unified where supported" },
+  {
+    need: "Classes + appointments",
+    generic: "Often separate tools",
+    que: "Unified where supported",
+  },
   { need: "Waitlist", generic: "Basic or manual", que: "Supported workflow" },
   { need: "Memberships", generic: "External workaround", que: "Product-supported" },
   { need: "Instructor work records", generic: "Manual", que: "Product-supported" },
@@ -421,7 +621,10 @@ function ScheduleScene() {
         <div key={i} className="que-studios-page__schedule-row">
           <span className="que-studios-page__schedule-time">{b.time}</span>
           <div className={TINY.rail}>
-            <div className={`${TINY.bar} que-studios-page__kind--${b.kind.toLowerCase()}`} style={{ width: b.width }}>
+            <div
+              className={`${TINY.bar} que-studios-page__kind--${b.kind.toLowerCase()}`}
+              style={{ width: b.width }}
+            >
               <span>
                 <b>{b.title}</b> · {b.detail}
               </span>
@@ -537,7 +740,9 @@ function CheckoutScene() {
         <div className={TINY.dot} />
         <div className={TINY.chip}>Shift summary: £125 + tips</div>
       </div>
-      <div className={TINY.note}>The last five minutes stay about the customer — not the calculator.</div>
+      <div className={TINY.note}>
+        The last five minutes stay about the customer — not the calculator.
+      </div>
     </div>
   );
 }
@@ -563,7 +768,9 @@ function PayScene() {
         <div className={TINY.dot} />
         <div className={TINY.chip}>Exported for payroll</div>
       </div>
-      <div className={TINY.note}>One record per cycle, auditable — no end-of-period archaeology.</div>
+      <div className={TINY.note}>
+        One record per cycle, auditable — no end-of-period archaeology.
+      </div>
     </div>
   );
 }
@@ -583,7 +790,9 @@ function QueueScene() {
         <div className={TINY.dot} />
         <div className={TINY.chip}>Queue fills the gaps</div>
       </div>
-      <div className={TINY.note}>The unexpected part of the day shouldn't break the planned part.</div>
+      <div className={TINY.note}>
+        The unexpected part of the day shouldn't break the planned part.
+      </div>
     </div>
   );
 }
@@ -613,7 +822,9 @@ function BrandScene() {
           <span>books.solsticestudios.com</span>
         </div>
       </div>
-      <div className={TINY.note}>Your fonts. Your colours. Your domain. The infrastructure disappears behind your brand.</div>
+      <div className={TINY.note}>
+        Your fonts. Your colours. Your domain. The infrastructure disappears behind your brand.
+      </div>
     </div>
   );
 }
@@ -622,7 +833,10 @@ function BrandScene() {
 
 function HeroFlowScene() {
   return (
-    <div className="que-studios-page__hero-visual-frame que-studios-page__reveal" aria-hidden="true">
+    <div
+      className="que-studios-page__hero-visual-frame que-studios-page__reveal"
+      aria-hidden="true"
+    >
       <div className="que-studios-page__hero-flow">
         <div className="que-studios-page__flow-card">
           <div className="que-studios-page__flow-card-head">
@@ -634,8 +848,21 @@ function HeroFlowScene() {
             <span>Member · pack 7/10</span>
           </div>
         </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <svg
+          className="que-studios-page__flow-connector"
+          width="26"
+          height="14"
+          viewBox="0 0 26 14"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 7 L20 7 M15 2 L22 7 L15 12"
+            stroke="var(--qf-acid)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         <div className="que-studios-page__flow-card">
           <div className="que-studios-page__flow-card-head">
@@ -644,12 +871,27 @@ function HeroFlowScene() {
           </div>
           <div className="que-studios-page__flow-card-body">
             <div className="que-studios-page__flow-capacity">
-              <div style={{ width: "88%" }}><span>22 / 25 booked</span></div>
+              <div style={{ width: "88%" }}>
+                <span>22 / 25 booked</span>
+              </div>
             </div>
           </div>
         </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <svg
+          className="que-studios-page__flow-connector"
+          width="26"
+          height="14"
+          viewBox="0 0 26 14"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 7 L20 7 M15 2 L22 7 L15 12"
+            stroke="var(--qf-acid)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         <div className="que-studios-page__flow-card">
           <div className="que-studios-page__flow-card-head">
@@ -660,8 +902,21 @@ function HeroFlowScene() {
             <span>Roster updated · sub options ready</span>
           </div>
         </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <svg
+          className="que-studios-page__flow-connector"
+          width="26"
+          height="14"
+          viewBox="0 0 26 14"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 7 L20 7 M15 2 L22 7 L15 12"
+            stroke="var(--qf-acid)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         <div className="que-studios-page__flow-card">
           <div className="que-studios-page__flow-card-head">
@@ -672,8 +927,21 @@ function HeroFlowScene() {
             <span>Arrivals · queue · walk-ins · tips</span>
           </div>
         </div>
-        <svg className="que-studios-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-          <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        <svg
+          className="que-studios-page__flow-connector"
+          width="26"
+          height="14"
+          viewBox="0 0 26 14"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 7 L20 7 M15 2 L22 7 L15 12"
+            stroke="var(--qf-acid)"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
         <div className="que-studios-page__flow-card que-studios-page__flow-card--end">
           <div className="que-studios-page__flow-card-head">
@@ -729,7 +997,10 @@ function AssetVisual({
   className?: string;
 }) {
   return (
-    <div className={`que-studios-page__asset que-studios-page__reveal ${className}`} aria-hidden="true">
+    <div
+      className={`que-studios-page__asset que-studios-page__reveal ${className}`}
+      aria-hidden="true"
+    >
       <img src={src} alt={alt} loading="lazy" width={2560} height={1440} />
     </div>
   );
@@ -754,9 +1025,7 @@ function Section({
       className={`que-flagship__section que-studios-page__section que-studios-page__section--${accent} ${className ?? ""}`}
       aria-labelledby={id ? `${id}-title` : undefined}
     >
-      <div className="que-flagship__container que-studios-page__container">
-        {children}
-      </div>
+      <div className="que-flagship__container que-studios-page__container">{children}</div>
     </section>
   );
 }
@@ -785,7 +1054,6 @@ export function QueStudiosPage() {
   const rootRef = useRef<HTMLElement>(null);
   const [studioId, setStudioId] = useState("salon");
 
-
   useEffect(() => {
     if (typeof document === "undefined") return;
     const root = rootRef.current;
@@ -795,7 +1063,12 @@ export function QueStudiosPage() {
       ".que-studios-page__hero-headline, .que-studios-page__hero-lede, .que-studios-page__hero-actions, .que-studios-page__hero-visual",
     );
     if (heroEls.length) {
-      createRevealTimeline(heroEls, { delayMs: 120, staggerMs: 110, distancePx: 26, durationMs: 800 });
+      createRevealTimeline(heroEls, {
+        delayMs: 120,
+        staggerMs: 110,
+        distancePx: 26,
+        durationMs: 800,
+      });
     }
     const intros = root.querySelectorAll<HTMLElement>(".que-studios-page__reveal");
     intros.forEach((el) => {
@@ -834,7 +1107,10 @@ export function QueStudiosPage() {
               </p>
               <h1 className="que-studios-page__hero-headline">
                 Keep the day moving
-                <span className="que-studios-page__hero-accent"> without chasing the schedule.</span>
+                <span className="que-studios-page__hero-accent">
+                  {" "}
+                  without chasing the schedule.
+                </span>
               </h1>
               <p className="que-studios-page__hero-lede">
                 Studios and salons sell time in many forms — classes, appointments, memberships,
@@ -865,7 +1141,10 @@ export function QueStudiosPage() {
               </p>
             </div>
             <div className="que-studios-page__hero-visual">
-              <div className="que-studios-page__hero-asset que-studios-page__reveal" aria-hidden="true">
+              <div
+                className="que-studios-page__hero-asset que-studios-page__reveal"
+                aria-hidden="true"
+              >
                 <img
                   src="/studios/hero-day.webp"
                   alt="QUE Studio Day — booking, staff, capacity, customers and schedule in one view"
@@ -902,7 +1181,10 @@ export function QueStudiosPage() {
           <p className="que-studios-page__reality-tagline que-studios-page__reveal">
             That's not an edge case. <span>That's Tuesday.</span>
           </p>
-          <div className="que-studios-page__reality-visual que-studios-page__reveal" aria-hidden="true">
+          <div
+            className="que-studios-page__reality-visual que-studios-page__reveal"
+            aria-hidden="true"
+          >
             <img
               src="/studios/day-timeline.webp"
               alt="Tuesday operating day timeline — 9:00 to 21:00 with color-coded booking types"
@@ -1036,7 +1318,10 @@ export function QueStudiosPage() {
           <div className="que-studios-page__member-flow que-studios-page__reveal">
             <div className="que-studios-page__member-flow-head">
               <h3>What happens when a member books</h3>
-              <p>The whole eligibility question — does the pack cover this class, is the plan active, how much is left — is answered inside the booking.</p>
+              <p>
+                The whole eligibility question — does the pack cover this class, is the plan active,
+                how much is left — is answered inside the booking.
+              </p>
             </div>
             <div className="que-studios-page__member-flow-steps">
               {MEMBER_FLOW.map((m) => (
@@ -1065,7 +1350,9 @@ export function QueStudiosPage() {
           <div className="que-studios-page__two-col que-studios-page__two-col--reverse">
             <div className="que-studios-page__two-col-copy">
               <div className="que-studios-page__juggle que-studios-page__reveal">
-                <p className="que-studios-page__juggle-label">Without a shared view, each of these is a different system:</p>
+                <p className="que-studios-page__juggle-label">
+                  Without a shared view, each of these is a different system:
+                </p>
                 {[
                   "The calendar for who is where",
                   "The spreadsheet for memberships",
@@ -1080,7 +1367,9 @@ export function QueStudiosPage() {
                 ))}
               </div>
               <div className="que-studios-page__juggle que-studios-page__juggle--with que-studios-page__reveal">
-                <p className="que-studios-page__juggle-label">With QUE, it is one operational view:</p>
+                <p className="que-studios-page__juggle-label">
+                  With QUE, it is one operational view:
+                </p>
                 {[
                   "Arrivals show plan status",
                   "Eligibility answers itself",
@@ -1118,11 +1407,26 @@ export function QueStudiosPage() {
             <div className="que-studios-page__two-col-copy">
               <div className="que-studios-page__coexist que-studios-page__reveal">
                 {[
-                  { k: "Add-ons", v: "Gloss, hot stone, extensions — suggested at the moment of checkout and recorded against the service, not scribbled on a loyalty card that may never be found." },
-                  { k: "Tips", v: "Prompted at checkout and split by who delivered the service — separated from business revenue in reports, so the till reconciles and nobody disputes their share." },
-                  { k: "Shift summary", v: "End-of-shift cash-out includes tips, retail and adjustments automatically — the person closing up knows the day's real numbers in one view." },
-                  { k: "Receipt", v: "Receipt and next-booking options go out on completion, turning the last moment of the visit into the start of the next one." },
-                  { k: "Payroll split", v: "Stylist-attributed totals feed the pay-cycle record, so the checkout that rewards the team is the same checkout that pays them." },
+                  {
+                    k: "Add-ons",
+                    v: "Gloss, hot stone, extensions — suggested at the moment of checkout and recorded against the service, not scribbled on a loyalty card that may never be found.",
+                  },
+                  {
+                    k: "Tips",
+                    v: "Prompted at checkout and split by who delivered the service — separated from business revenue in reports, so the till reconciles and nobody disputes their share.",
+                  },
+                  {
+                    k: "Shift summary",
+                    v: "End-of-shift cash-out includes tips, retail and adjustments automatically — the person closing up knows the day's real numbers in one view.",
+                  },
+                  {
+                    k: "Receipt",
+                    v: "Receipt and next-booking options go out on completion, turning the last moment of the visit into the start of the next one.",
+                  },
+                  {
+                    k: "Payroll split",
+                    v: "Stylist-attributed totals feed the pay-cycle record, so the checkout that rewards the team is the same checkout that pays them.",
+                  },
                 ].map((c) => (
                   <div key={c.k} className="que-studios-page__coexist-item">
                     <b>{c.k}</b>
@@ -1191,7 +1495,10 @@ export function QueStudiosPage() {
                 </div>
                 <div className="que-studios-page__queue-side que-studios-page__queue-side--in">
                   <b>Walk-ins</b>
-                  <span>Live queue · current wait · next up · estimated timing · SMS when near · no booking required.</span>
+                  <span>
+                    Live queue · current wait · next up · estimated timing · SMS when near · no
+                    booking required.
+                  </span>
                 </div>
                 <div className="que-studios-page__queue-result">
                   <Layers size={18} aria-hidden="true" />
@@ -1221,9 +1528,15 @@ export function QueStudiosPage() {
           </div>
           <div className="que-studios-page__brand-points que-studios-page__reveal">
             {[
-              { t: "Fonts & colours", b: "The booker inherits your visual identity instead of announcing ours." },
+              {
+                t: "Fonts & colours",
+                b: "The booker inherits your visual identity instead of announcing ours.",
+              },
               { t: "Your domain", b: "Book on your address — the booking page is your page." },
-              { t: "Embed anywhere", b: "One script tag drops the flow on any site; it resizes itself and fits the layout." },
+              {
+                t: "Embed anywhere",
+                b: "One script tag drops the flow on any site; it resizes itself and fits the layout.",
+              },
             ].map((c) => (
               <div key={c.t} className="que-studios-page__brand-point">
                 <Palette size={18} strokeWidth={1.8} aria-hidden="true" />
@@ -1246,11 +1559,26 @@ export function QueStudiosPage() {
           />
           <div className="que-studios-page__steps">
             {[
-              { title: "Member goes quiet", body: "A member stops booking. QUE notices the pause — no manual list-scanning required." },
-              { title: "Trigger", body: "The win-back rule fires on the schedule you set: days 3, 7 and 30." },
-              { title: "Message", body: "A personal, studio-voiced message goes out — not a bulk blast." },
-              { title: "Offer & rejoin", body: "A tailored offer and a one-click rejoin link. The plan picks up where it paused." },
-              { title: "Return booking", body: "The comeback lands on the calendar like any other booking — with eligibility checked." },
+              {
+                title: "Member goes quiet",
+                body: "A member stops booking. QUE notices the pause — no manual list-scanning required.",
+              },
+              {
+                title: "Trigger",
+                body: "The win-back rule fires on the schedule you set: days 3, 7 and 30.",
+              },
+              {
+                title: "Message",
+                body: "A personal, studio-voiced message goes out — not a bulk blast.",
+              },
+              {
+                title: "Offer & rejoin",
+                body: "A tailored offer and a one-click rejoin link. The plan picks up where it paused.",
+              },
+              {
+                title: "Return booking",
+                body: "The comeback lands on the calendar like any other booking — with eligibility checked.",
+              },
             ].map((s, i) => (
               <div key={i} className="que-studios-page__step que-studios-page__reveal">
                 <div className="que-studios-page__step-num">{String(i + 1).padStart(2, "0")}</div>
@@ -1319,9 +1647,7 @@ export function QueStudiosPage() {
             <div className="que-studios-page__type-panel que-studios-page__reveal" role="tabpanel">
               <div className="que-studios-page__type-head">
                 <div>
-                  <h3>
-                    {studio.label}
-                  </h3>
+                  <h3>{studio.label}</h3>
                   <p className="que-studios-page__type-promise">{studio.promise}</p>
                 </div>
               </div>
@@ -1334,19 +1660,27 @@ export function QueStudiosPage() {
         {/* ============ 15 BIG IDEA ============ */}
         <Section id="big-idea" accent="dark" className="que-studios-page__big-idea">
           <div className="que-flagship__container que-studios-page__container">
-            <p className="que-flagship__section-label que-studios-page__reveal">14 — THE BIG IDEA</p>
+            <p className="que-flagship__section-label que-studios-page__reveal">
+              14 — THE BIG IDEA
+            </p>
             <h2 className="que-studios-page__big-headline que-studios-page__reveal">
               The calendar should
               <span className="que-studios-page__big-accent"> carry the load.</span>
             </h2>
             <div className="que-studios-page__big-flow que-studios-page__reveal">
-              {["Bookings", "Capacity", "People", "Customers", "Memberships", "Resources", "Payments"].map(
-                (t) => (
-                  <span key={t} className="que-studios-page__big-item">
-                    {t}
-                  </span>
-                ),
-              )}
+              {[
+                "Bookings",
+                "Capacity",
+                "People",
+                "Customers",
+                "Memberships",
+                "Resources",
+                "Payments",
+              ].map((t) => (
+                <span key={t} className="que-studios-page__big-item">
+                  {t}
+                </span>
+              ))}
               <div className="que-studios-page__big-arrow" aria-hidden="true">
                 <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
                   <path
@@ -1450,19 +1784,31 @@ export function QueStudiosPage() {
                   <span> — not in the spreadsheet.</span>
                 </h2>
                 <p>
-                  QUE gives studios one operational place for bookings, classes, members, people
-                  and the moments that happen between them. The schedule carries the load so the
-                  team can spend their energy on the customers in front of them.
+                  QUE gives studios one operational place for bookings, classes, members, people and
+                  the moments that happen between them. The schedule carries the load so the team
+                  can spend their energy on the customers in front of them.
                 </p>
                 <div className="que-flagship__closing-actions">
-                  <a href={CTA_PRIMARY} className="que-flagship__cta que-flagship__cta--primary" onClick={() => CTA_CHILD("studios_cta_start")}>
+                  <a
+                    href={CTA_PRIMARY}
+                    className="que-flagship__cta que-flagship__cta--primary"
+                    onClick={() => CTA_CHILD("studios_cta_start")}
+                  >
                     Start with QUE
                     <ArrowRight size={17} aria-hidden="true" />
                   </a>
-                  <a href={CTA_TALK} className="que-flagship__cta que-flagship__cta--ghost" onClick={() => CTA_CHILD("studios_cta_talk")}>
+                  <a
+                    href={CTA_TALK}
+                    className="que-flagship__cta que-flagship__cta--ghost"
+                    onClick={() => CTA_CHILD("studios_cta_talk")}
+                  >
                     Talk to sales
                   </a>
-                  <a href="/pricing" className="que-flagship__cta que-flagship__cta--link" onClick={() => CTA_CHILD("studios_cta_pricing")}>
+                  <a
+                    href="/pricing"
+                    className="que-flagship__cta que-flagship__cta--link"
+                    onClick={() => CTA_CHILD("studios_cta_pricing")}
+                  >
                     See pricing
                   </a>
                 </div>
@@ -1494,17 +1840,23 @@ function ClosingScene() {
           <span className="que-studios-page__closing-chip">148 booked</span>
         </div>
         <div className="que-studios-page__closing-rail">
-          <div style={{ width: "100%" }}><span>Mon · classes · 148 / 190</span></div>
-          <div style={{ width: "82%" }}><span>Members active · 312</span></div>
-          <div style={{ width: "56%" }}><span>Waitlist promoted · 6</span></div>
+          <div style={{ width: "100%" }}>
+            <span>Mon · classes · 148 / 190</span>
+          </div>
+          <div style={{ width: "82%" }}>
+            <span>Members active · 312</span>
+          </div>
+          <div style={{ width: "56%" }}>
+            <span>Waitlist promoted · 6</span>
+          </div>
         </div>
         <div className="que-studios-page__closing-row">
           <span className="que-studios-page__closing-chip">Pay cycle ready</span>
           <span className="que-studios-page__closing-chip">Win-back sent · 4</span>
         </div>
         <p>
-          The day closes on its own — and the studio keeps its energy for the people walking
-          through the door.
+          The day closes on its own — and the studio keeps its energy for the people walking through
+          the door.
         </p>
       </div>
     </div>

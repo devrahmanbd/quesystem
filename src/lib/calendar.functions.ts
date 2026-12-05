@@ -345,9 +345,7 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
       // this sync is a manual owner action. The stored sync_token is left
       // untouched (nothing reads it anymore).
       const timeMin = new Date().toISOString();
-      const timeMax = new Date(
-        Date.now() + PROVIDER_BUSY_HORIZON_DAYS * 86_400_000,
-      ).toISOString();
+      const timeMax = new Date(Date.now() + PROVIDER_BUSY_HORIZON_DAYS * 86_400_000).toISOString();
       const items: Array<{
         id: string;
         status: string;
@@ -413,21 +411,23 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
  * (D-AV2); the handler behaviour is unchanged.
  */
 export function microsoftEventToBusyBlock(
-  ev: {
-    id: string;
-    subject?: string;
-    isCancelled?: boolean;
-    isAllDay?: boolean;
-    start: { dateTime: string };
-    end: { dateTime: string };
-  } | null | undefined,
+  ev:
+    | {
+        id: string;
+        subject?: string;
+        isCancelled?: boolean;
+        isAllDay?: boolean;
+        start: { dateTime: string };
+        end: { dateTime: string };
+      }
+    | null
+    | undefined,
 ): ProviderBusyBlock | null {
   if (!ev || ev.isCancelled) return null;
   const startRaw = ev.start?.dateTime;
   const endRaw = ev.end?.dateTime;
   if (typeof startRaw !== "string" || typeof endRaw !== "string") return null;
-  const asUtc = (v: string): string =>
-    /([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`;
+  const asUtc = (v: string): string => (/([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`);
   const s = new Date(asUtc(startRaw));
   const e = new Date(asUtc(endRaw));
   if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime()) || e <= s) return null;

@@ -412,7 +412,9 @@ describe("builder tree-ops steps 83–89", () => {
             id: "col_b",
             width: 12,
             depth: 1,
-            blocks: [{ id: "el_3", type: "cta", props: { title: "CTA", ctaLabel: "Go", ctaHref: "#" } }],
+            blocks: [
+              { id: "el_3", type: "cta", props: { title: "CTA", ctaLabel: "Go", ctaHref: "#" } },
+            ],
           },
         ],
       },
@@ -530,7 +532,13 @@ describe("builder tree-ops steps 83–89", () => {
   // ── Step 86: duplicateSection ─────────────────────────────────────────────
 
   it("duplicateSection clones section with fresh ids immediately after the source", () => {
-    const res = duplicateSection(twoColTree, "sec_1", "sec_1_clone", ["col_x", "col_y"], [["el_a", "el_b"], ["el_c"]]);
+    const res = duplicateSection(
+      twoColTree,
+      "sec_1",
+      "sec_1_clone",
+      ["col_x", "col_y"],
+      [["el_a", "el_b"], ["el_c"]],
+    );
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.tree.root.length).toBe(2);

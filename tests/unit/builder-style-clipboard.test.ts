@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  copyBlockStyle,
-  pasteBlockStyle,
-} from "@/cms/builder/tree-ops";
+import { copyBlockStyle, pasteBlockStyle } from "@/cms/builder/tree-ops";
 import type { BuilderTree, StyledBlock } from "@/cms/blocks/builder-contract";
 import { createDefaultGlobalStyles } from "@/cms/blocks/builder-contract";
 

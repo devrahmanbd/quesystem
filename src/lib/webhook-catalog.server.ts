@@ -328,7 +328,9 @@ export function getWebhookEvent(event: string): WebhookEventDefinition | undefin
 
 /** Get events filtered by scope. */
 export function getWebhookEventsByScope(scope: string): WebhookEventDefinition[] {
-  return WEBHOOK_EVENTS.filter((e) => e.requiredScope === scope || e.requiredScope === "bookings:read");
+  return WEBHOOK_EVENTS.filter(
+    (e) => e.requiredScope === scope || e.requiredScope === "bookings:read",
+  );
 }
 
 /** Get all event names. */

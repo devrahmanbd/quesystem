@@ -34,10 +34,7 @@ interface JsonRpcResponse {
 
 // --- Stdio Server ---
 
-export async function startStdioServer(
-  keyInfo: ApiKeyInfo,
-  apiUrl: string,
-): Promise<void> {
+export async function startStdioServer(keyInfo: ApiKeyInfo, apiUrl: string): Promise<void> {
   console.error("[mcp-stdio] Server started, reading from stdin...");
 
   let buffer = "";
@@ -188,11 +185,7 @@ async function handleToolCall(
 
   // Execute tool
   try {
-    const result = await tool.handler(
-      params.arguments ?? {},
-      keyInfo,
-      apiUrl,
-    );
+    const result = await tool.handler(params.arguments ?? {}, keyInfo, apiUrl);
 
     // Audit log — log to stderr for now (in production, would call the API v1 audit endpoint)
     console.error(
@@ -227,7 +220,11 @@ async function handleToolCall(
   }
 }
 
-function getAllToolDescriptors(): { name: string; description: string; inputSchema: Record<string, unknown> }[] {
+function getAllToolDescriptors(): {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+}[] {
   return TOOLS.map((t) => ({
     name: t.name,
     description: t.description,

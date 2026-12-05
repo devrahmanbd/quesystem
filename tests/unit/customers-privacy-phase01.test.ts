@@ -18,10 +18,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { maskBookingRowsForViewer } from "@/lib/bookings.functions";
-import {
-  aggregateWorkspaceCustomers,
-  type CustomerSourceRow,
-} from "@/lib/customers";
+import { aggregateWorkspaceCustomers, type CustomerSourceRow } from "@/lib/customers";
 import { sanitizeQueueRow } from "@/lib/flow-view.functions";
 
 const ROOT = resolve(import.meta.dirname, "../..");
@@ -150,11 +147,7 @@ describe("Phase 01 — Customers bookings read through the service-role D7 proje
   });
 
   it("staff caller (own scope) gets only their own customers — masked rows never surface", () => {
-    const { customers, totalBookings } = customersFor(
-      [ownBooking, otherBooking],
-      "own",
-      "staff-a",
-    );
+    const { customers, totalBookings } = customersFor([ownBooking, otherBooking], "own", "staff-a");
     expect(customers).toHaveLength(1);
     expect(customers[0].displayName).toBe("Mara Haddad");
     expect(customers[0].email).toBe("mara@example.com");
@@ -167,10 +160,7 @@ describe("Phase 01 — Customers bookings read through the service-role D7 proje
   it("owner caller (company scope) gets every customer, unmasked", () => {
     const { customers } = customersFor([ownBooking, otherBooking], "company", null);
     expect(customers).toHaveLength(2);
-    expect(customers.map((c) => c.displayName).sort()).toEqual([
-      "Mara Haddad",
-      "Ruth Alvarez",
-    ]);
+    expect(customers.map((c) => c.displayName).sort()).toEqual(["Mara Haddad", "Ruth Alvarez"]);
   });
 
   it("unresolvable identity (none scope) yields no customers at all — fail closed", () => {
@@ -253,9 +243,7 @@ describe("Phase 01 — flow-view queue sanitizer (already-governed path, now uni
     expect(
       sanitizeQueueRow({ scheduled_at: "2026-11-24T10:00:00.000Z", status: "pending" }),
     ).toBeNull();
-    expect(
-      sanitizeQueueRow({ id: "q-4", status: "pending" }),
-    ).toBeNull();
+    expect(sanitizeQueueRow({ id: "q-4", status: "pending" })).toBeNull();
     // The FlowQueueRow contract is explicit: a released block must never
     // be re-labelled confirmed to fit the queue type. The staff attention
     // probe reuses this sanitizer for the viewer's own cancelled rows,

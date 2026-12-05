@@ -56,16 +56,10 @@ export const KEYBOARD_SHORTCUTS = SHORTCUT_GROUPS.flatMap((group) =>
     key: s.keys.join("+"),
     keys: s.keys,
     description: s.description,
-  }))
+  })),
 );
 
-export function KeyboardShortcutsDialog({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
+export function KeyboardShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -98,7 +92,10 @@ export function KeyboardShortcutsDialog({
               <QueIcon name="command" size={16} />
             </div>
             <div>
-              <h3 id="shortcuts-dialog-title" className="font-display text-base font-semibold text-foreground">
+              <h3
+                id="shortcuts-dialog-title"
+                className="font-display text-base font-semibold text-foreground"
+              >
                 Keyboard Shortcuts
               </h3>
               <p className="text-xs text-muted-foreground">
@@ -147,7 +144,13 @@ export function KeyboardShortcutsDialog({
         </div>
 
         <div className="mt-6 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-          <span>Press <kbd className="font-mono font-medium px-1 border border-border rounded bg-muted">Esc</kbd> anytime to close</span>
+          <span>
+            Press{" "}
+            <kbd className="font-mono font-medium px-1 border border-border rounded bg-muted">
+              Esc
+            </kbd>{" "}
+            anytime to close
+          </span>
           <button
             type="button"
             onClick={onClose}

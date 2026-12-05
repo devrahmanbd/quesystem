@@ -45,15 +45,15 @@
  * known at creation time) via `queueReminderRow`. All four go through the
  * same dispatch loop, consent gate, and retry policy as the legacy waves.
  */
-import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
+import {
+  createServiceClient,
+  resolveServiceRoleConfig,
+  type SupabaseDatabaseClient,
+} from "@/integrations/supabase/shared-client";
 import type { Json } from "@/integrations/supabase/types";
 
 import { selectSmsAdapter, checkSmsConsent } from "./sms-gateway";
-import {
-  computeNudgeAt,
-  manageBookingUrl,
-  resolvePublicBaseUrl,
-} from "./confirm-release-config";
+import { computeNudgeAt, manageBookingUrl, resolvePublicBaseUrl } from "./confirm-release-config";
 
 export const REMINDER_ORCHESTRATION_CONTRACT_VERSION = "1.1.0" as const;
 
@@ -312,7 +312,10 @@ export async function planReminderWaves(bookingId: string): Promise<{
     .neq("status", "cancelled")
     .maybeSingle();
   if (!booking) {
-    throw new ReminderOrchestrationError("booking_not_found", `Booking ${bookingId} not found or cancelled`);
+    throw new ReminderOrchestrationError(
+      "booking_not_found",
+      `Booking ${bookingId} not found or cancelled`,
+    );
   }
   const b = booking as unknown as BookingRow;
 
@@ -355,7 +358,9 @@ export async function planReminderWaves(bookingId: string): Promise<{
   // Resolve owner email (company owner gets employee wave when enabled).
   let ownerEmail: string | null = null;
   try {
-    const admin = await import("@/integrations/supabase/client.server").then((m) => m.supabaseAdmin);
+    const admin = await import("@/integrations/supabase/client.server").then(
+      (m) => m.supabaseAdmin,
+    );
     const { data } = await admin.auth.admin.getUserById((company as any).owner_id as string);
     ownerEmail = data?.user?.email ?? null;
   } catch {
@@ -372,7 +377,10 @@ export async function planReminderWaves(bookingId: string): Promise<{
     const { data: phoneRows } = await s
       .from("phone_numbers")
       .select("owner_id, e164, consent_sms")
-      .in("owner_id", appointeeRows.map((a) => a.id))
+      .in(
+        "owner_id",
+        appointeeRows.map((a) => a.id),
+      )
       .eq("owner_type", "appointee")
       .eq("company_id", c.id);
     for (const a of appointeeRows) {
@@ -427,7 +435,13 @@ export async function planReminderWaves(bookingId: string): Promise<{
     });
   }
   if (ownerEmail && !employees.some((st) => st.user_id === (company as any).owner_id)) {
-    plans.push({ role: "employee", recipientId: `owner:${c.id}`, phone: null, email: ownerEmail, smsConsent: false });
+    plans.push({
+      role: "employee",
+      recipientId: `owner:${c.id}`,
+      phone: null,
+      email: ownerEmail,
+      smsConsent: false,
+    });
   }
 
   const waves: ReminderWave[] = [...PLANNED_WAVES];
@@ -495,7 +509,13 @@ export async function planReminderWaves(bookingId: string): Promise<{
       // to email / in-app when SMS is unavailable).
       if (p.role === "employee" && !c.reminder_employee_enabled) continue;
       if (p.role === "appointee" && !c.reminder_appointee_enabled) continue;
-      if (p.role === "customer" && !c.reminder_sms_enabled && wave !== "booking_created" && !isConfirmWave) continue;
+      if (
+        p.role === "customer" &&
+        !c.reminder_sms_enabled &&
+        wave !== "booking_created" &&
+        !isConfirmWave
+      )
+        continue;
 
       // SMS when gateway available + consent, else email, else in_app record.
       const smsGateway = selectSmsAdapter({
@@ -511,7 +531,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
       });
 
       let channel: ReminderChannel;
-      let phone: string | null = p.phone;
+      const phone: string | null = p.phone;
       let email: string | null = p.email;
       let status: ReminderStatus = "pending";
       let error: string | null = null;
@@ -562,9 +582,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
         // whole upsert, so no waves were ever planned. Only employee
         // plans (real staff ids) set it; everyone else is null.
         recipient_staff_id:
-          p.role === "employee" && !p.recipientId.startsWith("owner:")
-            ? p.recipientId
-            : null,
+          p.role === "employee" && !p.recipientId.startsWith("owner:") ? p.recipientId : null,
         channel,
         wave_key: wave,
         scheduled_at: scheduledAt,
@@ -913,13 +931,8 @@ async function dispatchSingleReminder(row: any): Promise<string | null> {
   // import was tried first and breaks the nitro build: it pulls in
   // worker-mailer, which needs cloudflare:sockets — see the matching
   // ignore on the worker-mailer import in notifications.server.ts.)
-  const {
-    renderTemplate,
-    sendEmail,
-    sendSmsTwilio,
-    sendWhatsAppUltraMsg,
-    DEFAULT_TEMPLATES,
-  } = await import("./notifications.server");
+  const { renderTemplate, sendEmail, sendSmsTwilio, sendWhatsAppUltraMsg, DEFAULT_TEMPLATES } =
+    await import("./notifications.server");
   const payload = (row.payload ?? {}) as Record<string, unknown>;
   const payloadStr = (k: string): string | undefined =>
     typeof payload[k] === "string" && (payload[k] as string).length > 0
@@ -990,13 +1003,18 @@ async function dispatchSingleReminder(row: any): Promise<string | null> {
   if (row.channel === "sms" && row.recipient_phone_e164) {
     const { data: secrets } = await s
       .from("company_secrets")
-      .select("twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token")
+      .select(
+        "twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token",
+      )
       .eq("company_id", row.company_id)
       .maybeSingle();
     const sec = secrets as any;
     const adapter = selectSmsAdapter({
       channel: "sms",
-      secrets: { twilio_account_sid: sec?.twilio_account_sid, ultramsg_instance_id: sec?.ultramsg_instance_id },
+      secrets: {
+        twilio_account_sid: sec?.twilio_account_sid,
+        ultramsg_instance_id: sec?.ultramsg_instance_id,
+      },
     });
     if (adapter === "twilio" && sec?.twilio_account_sid && sec?.twilio_auth_token) {
       return await sendSmsTwilio({

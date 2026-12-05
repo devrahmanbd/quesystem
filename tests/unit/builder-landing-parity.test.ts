@@ -24,16 +24,46 @@ describe("E2E Landing Page Construction & Public Render Parity (Step 126)", () =
       { id: "srv-2", name: "HydraFacial Deluxe", duration_minutes: 60, price_cents: 18000 },
     ],
     staff: [
-      { id: "stf-1", display_name: "Dr. Elena Vance, MD", title: "Medical Director", bio: "Leading physician specialist.", avatar_url: "https://example.com/elena.jpg" },
-      { id: "stf-2", display_name: "Marcus Shaw, LME", title: "Senior Aesthetician", bio: "Laser and facial specialist.", avatar_url: "https://example.com/marcus.jpg" },
+      {
+        id: "stf-1",
+        display_name: "Dr. Elena Vance, MD",
+        title: "Medical Director",
+        bio: "Leading physician specialist.",
+        avatar_url: "https://example.com/elena.jpg",
+      },
+      {
+        id: "stf-2",
+        display_name: "Marcus Shaw, LME",
+        title: "Senior Aesthetician",
+        bio: "Laser and facial specialist.",
+        avatar_url: "https://example.com/marcus.jpg",
+      },
     ],
     gallery: [
-      { id: "gal-1", image_url: "https://example.com/clinic-1.jpg", caption: "Treatment Suite A", title: "Suite A" },
-      { id: "gal-2", image_url: "https://example.com/clinic-2.jpg", caption: "Relaxation Lounge", title: "Lounge" },
+      {
+        id: "gal-1",
+        image_url: "https://example.com/clinic-1.jpg",
+        caption: "Treatment Suite A",
+        title: "Suite A",
+      },
+      {
+        id: "gal-2",
+        image_url: "https://example.com/clinic-2.jpg",
+        caption: "Relaxation Lounge",
+        title: "Lounge",
+      },
     ],
     faqs: [
-      { id: "faq-1", question: "How long is downtime after laser treatments?", answer: "Most patients experience minimal redness for 24-48 hours." },
-      { id: "faq-2", question: "Do you offer consultations before booking?", answer: "Yes, every new client receives a comprehensive skin scan consultation." },
+      {
+        id: "faq-1",
+        question: "How long is downtime after laser treatments?",
+        answer: "Most patients experience minimal redness for 24-48 hours.",
+      },
+      {
+        id: "faq-2",
+        question: "Do you offer consultations before booking?",
+        answer: "Yes, every new client receives a comprehensive skin scan consultation.",
+      },
     ],
     posts: [
       {
@@ -104,8 +134,14 @@ describe("E2E Landing Page Construction & Public Render Parity (Step 126)", () =
                 props: {
                   title: "Why Discerning Patients Choose Aura",
                   features: [
-                    { title: "Board-Certified MDs", description: "All clinical procedures performed by physician specialists." },
-                    { title: "FDA-Cleared Technology", description: "Gold-standard picosecond and fractional lasers." },
+                    {
+                      title: "Board-Certified MDs",
+                      description: "All clinical procedures performed by physician specialists.",
+                    },
+                    {
+                      title: "FDA-Cleared Technology",
+                      description: "Gold-standard picosecond and fractional lasers.",
+                    },
                   ],
                 },
                 style: { paddingTop: "xl", paddingBottom: "xl" },
@@ -175,7 +211,8 @@ describe("E2E Landing Page Construction & Public Render Parity (Step 126)", () =
                 id: "blk-testimonial",
                 type: "testimonial",
                 props: {
-                  quote: "Dr. Vance customized my laser plan. The recovery was seamless and the results are stunning.",
+                  quote:
+                    "Dr. Vance customized my laser plan. The recovery was seamless and the results are stunning.",
                   author: "Sophia R., Brooklyn NY",
                   role: "Patient since 2024",
                   rating: 5,
@@ -217,7 +254,10 @@ describe("E2E Landing Page Construction & Public Render Parity (Step 126)", () =
                 props: {
                   title: "Frequently Asked Questions",
                   items: [
-                    { q: "How long is downtime after laser treatments?", a: "Most patients experience minimal redness for 24-48 hours." },
+                    {
+                      q: "How long is downtime after laser treatments?",
+                      a: "Most patients experience minimal redness for 24-48 hours.",
+                    },
                   ],
                 },
               },
@@ -226,8 +266,18 @@ describe("E2E Landing Page Construction & Public Render Parity (Step 126)", () =
                 type: "accordion",
                 props: {
                   items: [
-                    { id: "acc-1", title: "Preparation Guidelines", content: "Discontinue retinoids 5 days prior to clinical peel or laser sessions." },
-                    { id: "acc-2", title: "Post-Treatment Protocol", content: "Apply physical SPF 50 mineral sunscreen and keep skin hydrated with barrier balm." },
+                    {
+                      id: "acc-1",
+                      title: "Preparation Guidelines",
+                      content:
+                        "Discontinue retinoids 5 days prior to clinical peel or laser sessions.",
+                    },
+                    {
+                      id: "acc-2",
+                      title: "Post-Treatment Protocol",
+                      content:
+                        "Apply physical SPF 50 mineral sunscreen and keep skin hydrated with barrier balm.",
+                    },
                   ],
                 },
               },
@@ -298,7 +348,7 @@ describe("E2E Landing Page Construction & Public Render Parity (Step 126)", () =
         tree: fullLandingTree,
         tenant: tenantFixture,
         device: "desktop",
-      })
+      }),
     );
 
     // Assert render parity for Hero (Widget 1)
@@ -379,7 +429,7 @@ describe("E2E Landing Page Construction & Public Render Parity (Step 126)", () =
         tree: attackTree,
         tenant: tenantFixture,
         device: "desktop",
-      })
+      }),
     );
 
     // Script tags must be safely encoded as text

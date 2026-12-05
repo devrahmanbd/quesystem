@@ -3,7 +3,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
-import { classifyGovernedPageError, GovernedPageEnvelopeSchema } from "@/lib/governed-page-publishing";
+import {
+  classifyGovernedPageError,
+  GovernedPageEnvelopeSchema,
+} from "@/lib/governed-page-publishing";
 import {
   BuilderTreeSchema,
   MAX_BUILDER_TREE_BYTES,
@@ -53,7 +56,12 @@ export type PayloadValidationResult =
   | { ok: true; tree: BuilderTree; flatBlocks: unknown[] }
   | {
       ok: false;
-      code: "PAYLOAD_TOO_LARGE" | "INVALID_SCHEMA" | "INVALID_BLOCK" | "XSS_DETECTED" | "CONTRAST_VIOLATION";
+      code:
+        | "PAYLOAD_TOO_LARGE"
+        | "INVALID_SCHEMA"
+        | "INVALID_BLOCK"
+        | "XSS_DETECTED"
+        | "CONTRAST_VIOLATION";
       detail: string;
     };
 
@@ -69,7 +77,11 @@ export function validatePublishPayload(input: unknown): PayloadValidationResult 
   try {
     serialized = JSON.stringify(input);
   } catch {
-    return { ok: false, code: "INVALID_SCHEMA", detail: "Payload contains circular references or un-serializable data." };
+    return {
+      ok: false,
+      code: "INVALID_SCHEMA",
+      detail: "Payload contains circular references or un-serializable data.",
+    };
   }
 
   const byteLength = new TextEncoder().encode(serialized).length;
@@ -94,22 +106,38 @@ export function validatePublishPayload(input: unknown): PayloadValidationResult 
 
   // 3. Structural bounds & nesting depth checks
   if (tree.root.length > 50) {
-    return { ok: false, code: "INVALID_SCHEMA", detail: "Tree exceeds maximum limit of 50 sections." };
+    return {
+      ok: false,
+      code: "INVALID_SCHEMA",
+      detail: "Tree exceeds maximum limit of 50 sections.",
+    };
   }
 
   for (let sIdx = 0; sIdx < tree.root.length; sIdx++) {
     const section = tree.root[sIdx];
     if (section.columns.length > 8) {
-      return { ok: false, code: "INVALID_SCHEMA", detail: `Section ${sIdx + 1} exceeds maximum limit of 8 columns.` };
+      return {
+        ok: false,
+        code: "INVALID_SCHEMA",
+        detail: `Section ${sIdx + 1} exceeds maximum limit of 8 columns.`,
+      };
     }
 
     for (let cIdx = 0; cIdx < section.columns.length; cIdx++) {
       const col = section.columns[cIdx];
       if (col.depth > 4) {
-        return { ok: false, code: "INVALID_SCHEMA", detail: `Column ${col.id} exceeds maximum nesting depth of 4.` };
+        return {
+          ok: false,
+          code: "INVALID_SCHEMA",
+          detail: `Column ${col.id} exceeds maximum nesting depth of 4.`,
+        };
       }
       if (col.blocks.length > 50) {
-        return { ok: false, code: "INVALID_SCHEMA", detail: `Column ${col.id} exceeds maximum limit of 50 blocks.` };
+        return {
+          ok: false,
+          code: "INVALID_SCHEMA",
+          detail: `Column ${col.id} exceeds maximum limit of 50 blocks.`,
+        };
       }
 
       // 4. Validate each block in the column
@@ -227,7 +255,8 @@ function operationError(error: unknown): never {
     not_found: "This page is no longer available in your workspace.",
     conflict: "This page changed elsewhere. Refresh it before retrying.",
     invalid: "This page publication payload failed validation.",
-    unavailable: "The publication could not be verified. No success was assumed; retry after refreshing.",
+    unavailable:
+      "The publication could not be verified. No success was assumed; retry after refreshing.",
   };
   throw new Error(message[code]);
 }
@@ -326,7 +355,13 @@ export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
 async function executePublishFallback(
   context: any,
   params: {
-    page: { id: string; company_id: string; operation_version: number; status: string; slug: string };
+    page: {
+      id: string;
+      company_id: string;
+      operation_version: number;
+      status: string;
+      slug: string;
+    };
     expectedVersion: number;
     operationId: string;
     title: string;
@@ -381,7 +416,9 @@ async function executePublishFallback(
       updated_at: new Date().toISOString(),
     })
     .eq("id", page.id)
-    .select("id, slug, title, status, operation_version, published_version_id, published_at, updated_at")
+    .select(
+      "id, slug, title, status, operation_version, published_version_id, published_at, updated_at",
+    )
     .single();
   if (pErr) operationError(pErr);
 

@@ -167,12 +167,15 @@ describe("OpenRouter Client - Circuit Breaker & Resilience", () => {
   it("trips circuit breaker after consecutive 500 failures", async () => {
     (getPlatformSetting as any).mockResolvedValue("test-key");
 
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => ({
-      ok: false,
-      status: 500,
-      statusText: "Internal Server Error",
-      text: async () => "Internal error",
-    } as any));
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        ({
+          ok: false,
+          status: 500,
+          statusText: "Internal Server Error",
+          text: async () => "Internal error",
+        }) as any,
+    );
 
     // Attempt calls to trip circuit breaker (max 5 failures)
     for (let i = 0; i < 5; i++) {
@@ -273,7 +276,9 @@ describe("OpenRouter Client - Health Check Probe", () => {
         json: async () => ({
           id: "chat-probe",
           model: DEFAULT_CHAT_MODEL,
-          choices: [{ index: 0, message: { role: "assistant", content: "PONG" }, finish_reason: "stop" }],
+          choices: [
+            { index: 0, message: { role: "assistant", content: "PONG" }, finish_reason: "stop" },
+          ],
         }),
       } as any)
       .mockResolvedValueOnce({

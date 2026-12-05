@@ -10,7 +10,10 @@ export const Route = createFileRoute("/_authenticated/admin/embed")({
 
 function LegacyEmbedAdministrationRetired() {
   return (
-    <main className="container-editorial max-w-2xl py-12" aria-labelledby="embed-admin-retired-title">
+    <main
+      className="container-editorial max-w-2xl py-12"
+      aria-labelledby="embed-admin-retired-title"
+    >
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">
         Retired administration surface
       </p>

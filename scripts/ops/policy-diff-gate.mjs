@@ -113,9 +113,7 @@ function balancedInner(text, openIdx) {
  *  qual?, withCheck?, ifExists? }. */
 export function parsePolicyStatement(stmt) {
   const s = stmt.replace(/\s+/g, " ").trim();
-  const drop = s.match(
-    /^DROP POLICY (IF EXISTS )?("([^"]+)"|(\S+)) ON (?:public\.)?"?([\w]+)"?$/i,
-  );
+  const drop = s.match(/^DROP POLICY (IF EXISTS )?("([^"]+)"|(\S+)) ON (?:public\.)?"?([\w]+)"?$/i);
   if (drop) {
     return {
       op: "drop",
@@ -205,8 +203,16 @@ export function normalizeExpr(expr, tableNames = []) {
 /** Normalize a roles array (pg `{anon,authenticated}` or migration list). */
 export function normalizeRoles(roles) {
   if (!roles) return [];
-  const list = Array.isArray(roles) ? roles : String(roles).replace(/^\{|\}$/g, "").split(",");
-  return [...new Set(list.map((r) => String(r).trim().replace(/^"|"$/g, "").toLowerCase()).filter(Boolean))].sort();
+  const list = Array.isArray(roles)
+    ? roles
+    : String(roles)
+        .replace(/^\{|\}$/g, "")
+        .split(",");
+  return [
+    ...new Set(
+      list.map((r) => String(r).trim().replace(/^"|"$/g, "").toLowerCase()).filter(Boolean),
+    ),
+  ].sort();
 }
 
 export function policyKey(table, policyname) {
@@ -226,12 +232,16 @@ export function replayPolicies(files) {
       const key = policyKey(op.table, op.policyname);
       if (op.op === "drop") {
         if (!policies.has(key) && !op.ifExists) {
-          replayErrors.push(`${name}: DROP POLICY ${op.policyname} on ${op.table} but no such policy exists in the replay`);
+          replayErrors.push(
+            `${name}: DROP POLICY ${op.policyname} on ${op.table} but no such policy exists in the replay`,
+          );
         }
         policies.delete(key);
       } else {
         if (policies.has(key)) {
-          replayErrors.push(`${name}: CREATE POLICY ${op.policyname} on ${op.table} but that policy already exists in the replay (real replay would fail)`);
+          replayErrors.push(
+            `${name}: CREATE POLICY ${op.policyname} on ${op.table} but that policy already exists in the replay (real replay would fail)`,
+          );
         }
         policies.set(key, {
           table: op.table,
@@ -314,10 +324,22 @@ export function diffPolicies(expected, live) {
       diffs.push({ key, kind: "mismatch", field: "roles", expected: er, live: lr });
     }
     if (normalizeExpr(exp.qual, tableNames) !== normalizeExpr(got.qual, tableNames)) {
-      diffs.push({ key, kind: "mismatch", field: "qual", expected: exp.qual ?? "", live: got.qual ?? "" });
+      diffs.push({
+        key,
+        kind: "mismatch",
+        field: "qual",
+        expected: exp.qual ?? "",
+        live: got.qual ?? "",
+      });
     }
     if (normalizeExpr(exp.withCheck, tableNames) !== normalizeExpr(got.withCheck, tableNames)) {
-      diffs.push({ key, kind: "mismatch", field: "with_check", expected: exp.withCheck ?? "", live: got.withCheck ?? "" });
+      diffs.push({
+        key,
+        kind: "mismatch",
+        field: "with_check",
+        expected: exp.withCheck ?? "",
+        live: got.withCheck ?? "",
+      });
     }
   }
   for (const key of live.keys()) {
@@ -363,7 +385,9 @@ export function main(argv = process.argv.slice(2)) {
   const liveTsvPath = args["live-tsv"];
   const baselinePath = args.baseline;
   if (!migrationsDir || !liveTsvPath) {
-    console.error("usage: policy-diff-gate.mjs --migrations <dir> --live-tsv <file> [--baseline <file>]");
+    console.error(
+      "usage: policy-diff-gate.mjs --migrations <dir> --live-tsv <file> [--baseline <file>]",
+    );
     return 2;
   }
   const files = readMigrationFiles(migrationsDir);
@@ -379,7 +403,9 @@ export function main(argv = process.argv.slice(2)) {
       return 2;
     }
   }
-  console.log(`migrations: ${files.length} files, replay policy set: ${expected.size}, live policy set: ${live.size}`);
+  console.log(
+    `migrations: ${files.length} files, replay policy set: ${expected.size}, live policy set: ${live.size}`,
+  );
   if (replayErrors.length) {
     console.log(`replay errors (${replayErrors.length}):`);
     for (const e of replayErrors) console.log(`  REPLAY-ERROR ${e}`);
@@ -394,9 +420,13 @@ export function main(argv = process.argv.slice(2)) {
         : "";
     console.log(`  ${mark} ${d.kind} ${d.key}${detail}`);
   }
-  console.log(`diffs: ${diffs.length} total, ${diffs.length - unbaselined.length} baselined, ${unbaselined.length} unbaselined`);
+  console.log(
+    `diffs: ${diffs.length} total, ${diffs.length - unbaselined.length} baselined, ${unbaselined.length} unbaselined`,
+  );
   if (replayErrors.length || unbaselined.length) {
-    console.log("GATE FAIL: replay-vs-live policy divergence (see above). Add a baseline entry only for pre-existing, reviewed drift — never for a policy this fix protects.");
+    console.log(
+      "GATE FAIL: replay-vs-live policy divergence (see above). Add a baseline entry only for pre-existing, reviewed drift — never for a policy this fix protects.",
+    );
     return 1;
   }
   console.log("GATE PASS: replay policy set matches live staging (modulo baselined drift).");

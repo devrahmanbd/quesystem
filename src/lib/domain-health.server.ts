@@ -15,11 +15,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "./security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 // --- DNS probing (same DoH path as tenant-domain-verifier) -------------------
 const DOH_URL = "https://cloudflare-dns.com/dns-query";
@@ -77,7 +73,9 @@ export type RecheckOutcome = {
 export async function recheckVerifiedDomains(): Promise<RecheckOutcome> {
   const { data, error } = await supabaseAdmin
     .from("tenant_domains" as never)
-    .select("id, company_id, hostname, verification_method, verification_token, status, last_checked_at, cert_status")
+    .select(
+      "id, company_id, hostname, verification_method, verification_token, status, last_checked_at, cert_status",
+    )
     .in("status" as never, ["verified", "active"])
     .order("last_checked_at" as never, { ascending: true, nullsFirst: true })
     .limit(200);
@@ -244,7 +242,12 @@ export async function getDomainHealthSummary(): Promise<DomainHealthSummary> {
     .from("companies" as never)
     .select("id, name, slug")
     .in("id" as never, companyIds);
-  const byId = new Map(((companies ?? []) as unknown as { id: string; name: string; slug: string }[]).map((c) => [c.id, c]));
+  const byId = new Map(
+    ((companies ?? []) as unknown as { id: string; name: string; slug: string }[]).map((c) => [
+      c.id,
+      c,
+    ]),
+  );
 
   const now = Date.now();
   const entries: DomainHealthEntry[] = rows.map((r) => {
@@ -257,9 +260,18 @@ export async function getDomainHealthSummary(): Promise<DomainHealthSummary> {
       : null;
 
     let revocationRisk: DomainHealthEntry["revocationRisk"] = "none";
-    if (r.status === "failed" || r.cert_status === "renew_failed" || (r.check_attempts ?? 0) >= 25) {
+    if (
+      r.status === "failed" ||
+      r.cert_status === "renew_failed" ||
+      (r.check_attempts ?? 0) >= 25
+    ) {
       revocationRisk = "high";
-    } else if ((r.status === "verified" || r.status === "active") && (r.cert_status !== "issued" || r.last_checked_at === null || (now - new Date(r.last_checked_at).getTime()) > 7 * 86_400_000)) {
+    } else if (
+      (r.status === "verified" || r.status === "active") &&
+      (r.cert_status !== "issued" ||
+        r.last_checked_at === null ||
+        now - new Date(r.last_checked_at).getTime() > 7 * 86_400_000)
+    ) {
       revocationRisk = "low";
     }
 
@@ -284,7 +296,9 @@ export async function getDomainHealthSummary(): Promise<DomainHealthSummary> {
 
   const verified = entries.filter((e) => e.status === "verified" || e.status === "active").length;
   const revoked = entries.filter((e) => e.status === "revoked").length;
-  const failing = entries.filter((e) => e.status === "failed" || e.certStatus === "renew_failed").length;
+  const failing = entries.filter(
+    (e) => e.status === "failed" || e.certStatus === "renew_failed",
+  ).length;
   const expiringSoon = entries.filter(
     (e) => e.daysUntilCertExpiry !== null && e.daysUntilCertExpiry <= 14,
   ).length;

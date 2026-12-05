@@ -24,7 +24,9 @@ describe("Visitor Telemetry Collector", () => {
   it("resolves device class from screen dimensions and user agent", () => {
     expect(resolveDeviceClass(375, "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0)")).toBe("mobile");
     expect(resolveDeviceClass(820, "Mozilla/5.0 (iPad; CPU OS 15_0)")).toBe("tablet");
-    expect(resolveDeviceClass(1440, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBe("desktop");
+    expect(resolveDeviceClass(1440, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBe(
+      "desktop",
+    );
   });
 
   it("extracts UTM parameters accurately", () => {

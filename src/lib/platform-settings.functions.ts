@@ -338,22 +338,19 @@ export const PLATFORM_SETTINGS_CATALOG: Array<{
   {
     key: "OPENROUTER_API_KEY",
     category: "ai",
-    description:
-      "OpenRouter API key for Nemotron chat and embeddings (sk-or-v1-…)",
+    description: "OpenRouter API key for Nemotron chat and embeddings (sk-or-v1-…)",
     is_secret: true,
   },
   {
     key: "AI_DEFAULT_CHAT_MODEL",
     category: "ai",
-    description:
-      "Default reasoning model (default: nvidia/nemotron-3-ultra-550b-a55b:free)",
+    description: "Default reasoning model (default: nvidia/nemotron-3-ultra-550b-a55b:free)",
     is_secret: false,
   },
   {
     key: "AI_DEFAULT_EMBEDDING_MODEL",
     category: "ai",
-    description:
-      "Default dense vector model (default: nvidia/llama-nemotron-embed-vl-1b-v2:free)",
+    description: "Default dense vector model (default: nvidia/llama-nemotron-embed-vl-1b-v2:free)",
     is_secret: false,
   },
 ];
@@ -372,11 +369,12 @@ export const seedPlatformSettings = createServerFn({ method: "POST" })
     if (missing.length === 0) return { inserted: 0 };
     const rows = missing.map((c) => ({
       key: c.key,
-      value: c.key === "AI_DEFAULT_CHAT_MODEL"
-        ? "nvidia/nemotron-3-ultra-550b-a55b:free"
-        : c.key === "AI_DEFAULT_EMBEDDING_MODEL"
-        ? "nvidia/llama-nemotron-embed-vl-1b-v2:free"
-        : "",
+      value:
+        c.key === "AI_DEFAULT_CHAT_MODEL"
+          ? "nvidia/nemotron-3-ultra-550b-a55b:free"
+          : c.key === "AI_DEFAULT_EMBEDDING_MODEL"
+            ? "nvidia/llama-nemotron-embed-vl-1b-v2:free"
+            : "",
       is_secret: c.is_secret,
       category: c.category,
       description: c.description,
@@ -394,4 +392,3 @@ export const testAiProviderConnection = createServerFn({ method: "POST" })
     const { testAiConnection } = await import("@/lib/ai/gateway-client.server");
     return await testAiConnection();
   });
-

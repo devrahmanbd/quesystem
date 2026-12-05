@@ -19,7 +19,9 @@ async function openFixture(page: import("@playwright/test").Page) {
 }
 
 test.describe("governed page publishing review — local fixture only", () => {
-  test("discloses the review and no-delivery boundary on desktop without a mutable command", async ({ page }) => {
+  test("discloses the review and no-delivery boundary on desktop without a mutable command", async ({
+    page,
+  }) => {
     const faults = await openFixture(page);
 
     await expect(page.getByRole("heading", { name: "Governed pages" })).toBeVisible();
@@ -34,7 +36,9 @@ test.describe("governed page publishing review — local fixture only", () => {
     expect(faults).toEqual([]);
   });
 
-  test("keeps the review boundary readable and touch-reachable at a mobile viewport", async ({ page }) => {
+  test("keeps the review boundary readable and touch-reachable at a mobile viewport", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const faults = await openFixture(page);
 
@@ -43,7 +47,9 @@ test.describe("governed page publishing review — local fixture only", () => {
     await expect(page.getByRole("list", { name: "Fixture pages" })).toBeVisible();
     await expect(page.getByRole("button", { name: /service overview/i })).toBeVisible();
     await expect(page.getByRole("button", { name: "Publish reviewed version" })).toBeVisible();
-    await expect(page.getByText("Preview data is read-only; mutations are disabled.")).toBeVisible();
+    await expect(
+      page.getByText("Preview data is read-only; mutations are disabled."),
+    ).toBeVisible();
     expect(faults).toEqual([]);
   });
 });

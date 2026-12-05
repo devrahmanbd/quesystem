@@ -21,11 +21,7 @@
  * does (a booking whose buffer overlaps time off is refused here, not
  * admitted and then contradicted by slot discovery).
  */
-import {
-  addCompanyDays,
-  companyDayBoundsForDate,
-  companyLocalDateString,
-} from "./decision-deck";
+import { addCompanyDays, companyDayBoundsForDate, companyLocalDateString } from "./decision-deck";
 
 export interface BookingPrecheckWindows {
   /** Company-local YYYY-MM-DD date of the slot start. */

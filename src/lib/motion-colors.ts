@@ -47,7 +47,9 @@ export const MATERIAL_TOKENS: Readonly<Record<string, string>> = {
   "--qp-grid": "rgba(187, 208, 255, 0.06)",
 } as const;
 
-export const MATERIAL_TOKEN_NAMES = Object.keys(MATERIAL_TOKENS) as readonly (keyof typeof MATERIAL_TOKENS)[];
+export const MATERIAL_TOKEN_NAMES = Object.keys(
+  MATERIAL_TOKENS,
+) as readonly (keyof typeof MATERIAL_TOKENS)[];
 
 /**
  * The legacy workspace grey ramp that must never leak into marketing

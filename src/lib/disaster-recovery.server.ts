@@ -176,9 +176,7 @@ export interface WalArchiveEvidence {
  * Get the age of the last successful backup in seconds.
  * Returns null if no backup exists yet.
  */
-export async function getLastBackupAgeSeconds(
-  supabase: SupabaseClient,
-): Promise<number | null> {
+export async function getLastBackupAgeSeconds(supabase: SupabaseClient): Promise<number | null> {
   const { data } = await (supabase as any)
     .from("backup_runs")
     .select("created_at")
@@ -194,9 +192,7 @@ export async function getLastBackupAgeSeconds(
 /**
  * Get WAL gap in seconds — how far behind archiving is.
  */
-export async function getWalGapSeconds(
-  supabase: SupabaseClient,
-): Promise<number | null> {
+export async function getWalGapSeconds(supabase: SupabaseClient): Promise<number | null> {
   const state = await getWalArchiveState(supabase);
   return state?.gap_seconds ?? null;
 }
@@ -418,8 +414,7 @@ export async function listDrillResults(
     status: r.status,
     duration_seconds: r.duration_seconds,
     rto_target_seconds: r.rto_target_seconds,
-    rto_compliant:
-      r.duration_seconds !== null ? r.duration_seconds <= r.rto_target_seconds : null,
+    rto_compliant: r.duration_seconds !== null ? r.duration_seconds <= r.rto_target_seconds : null,
     last_backup_age_seconds: r.last_backup_age_seconds,
     wal_gap_seconds: r.wal_gap_seconds,
     started_at: r.started_at,
@@ -458,9 +453,7 @@ export async function getLastVerifiedRestore(
  * Full compliance check across all tiers. Returns true only if ALL tiers
  * are within their RPO targets and WAL gap is acceptable.
  */
-export async function isDrCompliant(
-  supabase: SupabaseClient,
-): Promise<{
+export async function isDrCompliant(supabase: SupabaseClient): Promise<{
   compliant: boolean;
   summaries: BackupHealthSummary[];
   breaches: string[];
@@ -474,7 +467,9 @@ export async function isDrCompliant(
     summaries.push(summary);
 
     if (!summary.rpo_compliant) {
-      breaches.push(`${tier}: backup age ${summary.last_backup_age_seconds ?? "unknown"}s exceeds RPO ${summary.rpo_target_seconds}s`);
+      breaches.push(
+        `${tier}: backup age ${summary.last_backup_age_seconds ?? "unknown"}s exceeds RPO ${summary.rpo_target_seconds}s`,
+      );
     }
     if (summary.wal_evidence_state === "unknown") {
       breaches.push(`${tier}: WAL archive evidence unavailable; do not assume RPO coverage`);

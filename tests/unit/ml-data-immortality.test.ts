@@ -35,14 +35,26 @@ describe("Phase 16.1: Permanent Training Vault Architecture & Migrations", () =>
     const sql = fs.readFileSync(migrationPath, "utf8");
 
     // Check DROP NOT NULL on foreign keys
-    expect(sql).toContain("ALTER TABLE public.visitor_personas \n    ALTER COLUMN company_id DROP NOT NULL;");
-    expect(sql).toContain("ALTER TABLE public.conversation_sessions \n    ALTER COLUMN company_id DROP NOT NULL;");
-    expect(sql).toContain("ALTER TABLE public.conversation_messages \n    ALTER COLUMN session_id DROP NOT NULL;");
-    expect(sql).toContain("ALTER TABLE public.conversation_messages \n    ALTER COLUMN company_id DROP NOT NULL;");
+    expect(sql).toContain(
+      "ALTER TABLE public.visitor_personas \n    ALTER COLUMN company_id DROP NOT NULL;",
+    );
+    expect(sql).toContain(
+      "ALTER TABLE public.conversation_sessions \n    ALTER COLUMN company_id DROP NOT NULL;",
+    );
+    expect(sql).toContain(
+      "ALTER TABLE public.conversation_messages \n    ALTER COLUMN session_id DROP NOT NULL;",
+    );
+    expect(sql).toContain(
+      "ALTER TABLE public.conversation_messages \n    ALTER COLUMN company_id DROP NOT NULL;",
+    );
 
     // Check ON DELETE SET NULL constraint enforcement
-    expect(sql).toContain("FOREIGN KEY (company_id) \n    REFERENCES public.companies(id) \n    ON DELETE SET NULL;");
-    expect(sql).toContain("FOREIGN KEY (session_id) \n    REFERENCES public.conversation_sessions(id) \n    ON DELETE SET NULL;");
+    expect(sql).toContain(
+      "FOREIGN KEY (company_id) \n    REFERENCES public.companies(id) \n    ON DELETE SET NULL;",
+    );
+    expect(sql).toContain(
+      "FOREIGN KEY (session_id) \n    REFERENCES public.conversation_sessions(id) \n    ON DELETE SET NULL;",
+    );
 
     // Check explicit vault preservation flag
     expect(sql).toContain("is_immortalized");
@@ -182,14 +194,23 @@ describe("Phase 16.3: ML Data Immortality & Hard-Delete Retention Simulation", (
 
   beforeEach(() => {
     mockDatabase = {
-      companies: [
-        { id: "comp-100", name: "Apex Dental" },
-      ],
+      companies: [{ id: "comp-100", name: "Apex Dental" }],
       customers: [
-        { id: "cust-200", company_id: "comp-100", full_name: "Jane Doe", email: "jane@dental.com", phone: "555-9000" },
+        {
+          id: "cust-200",
+          company_id: "comp-100",
+          full_name: "Jane Doe",
+          email: "jane@dental.com",
+          phone: "555-9000",
+        },
       ],
       visitor_personas: [
-        { id: "vp-300", company_id: "comp-100", fingerprint_hash: "hash_abc", ip_address: "203.0.113.19" },
+        {
+          id: "vp-300",
+          company_id: "comp-100",
+          fingerprint_hash: "hash_abc",
+          ip_address: "203.0.113.19",
+        },
       ],
       conversation_sessions: [
         {
@@ -295,7 +316,13 @@ describe("Phase 16.3: ML Data Immortality & Hard-Delete Retention Simulation", (
           eq: vi.fn().mockReturnThis(),
           in: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockResolvedValue({
-            data: { id: "cust-200", full_name: "Jane Doe", email: "jane@dental.com", phone: "555-9000", company_id: "comp-100" },
+            data: {
+              id: "cust-200",
+              full_name: "Jane Doe",
+              email: "jane@dental.com",
+              phone: "555-9000",
+              company_id: "comp-100",
+            },
           }),
           update: vi.fn().mockReturnValue({
             eq: vi.fn().mockResolvedValue({ error: null }),

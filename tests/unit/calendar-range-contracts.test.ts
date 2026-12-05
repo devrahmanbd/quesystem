@@ -44,10 +44,7 @@ import {
   deriveRangeTruncation,
   maskBookingRowsForViewer,
 } from "@/lib/bookings.functions";
-import {
-  DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS,
-  selectNextUpcoming,
-} from "@/lib/decision-deck";
+import { DECISION_WIRE_PAYLOAD_ALLOWED_FIELDS, selectNextUpcoming } from "@/lib/decision-deck";
 import {
   availabilityKindForToday,
   companyWeekdayAndMinutes,
@@ -112,9 +109,7 @@ describe("P1 — assertBookingRange (ordering + span guard)", () => {
 
   it("rejects from > to and spans wider than 62 days", () => {
     expect(() => assertBookingRange("2026-11-28", "2026-11-27")).toThrow();
-    expect(() => assertBookingRange("2026-11-01", "2027-01-02")).toThrow(
-      "BOOKING_RANGE_TOO_WIDE",
-    );
+    expect(() => assertBookingRange("2026-11-01", "2027-01-02")).toThrow("BOOKING_RANGE_TOO_WIDE");
   });
 });
 
@@ -138,10 +133,7 @@ describe("P1 — deriveRangeTruncation (per-range guard, never a silent drop)", 
   it("no truncation when the exact total fits in the returned rows", () => {
     expect(
       deriveRangeTruncation({
-        rows: [
-          { scheduled_at: MARA_AT },
-          { scheduled_at: FELIX_AT },
-        ],
+        rows: [{ scheduled_at: MARA_AT }, { scheduled_at: FELIX_AT }],
         total: 2,
         from: "2026-11-28",
         to: "2026-11-28",
@@ -149,7 +141,13 @@ describe("P1 — deriveRangeTruncation (per-range guard, never a silent drop)", 
       }),
     ).toEqual({ truncated: false, truncatedDays: [] });
     expect(
-      deriveRangeTruncation({ rows: [], total: 0, from: "2026-11-28", to: "2026-11-28", timezone: "UTC" }),
+      deriveRangeTruncation({
+        rows: [],
+        total: 0,
+        from: "2026-11-28",
+        to: "2026-11-28",
+        timezone: "UTC",
+      }),
     ).toEqual({ truncated: false, truncatedDays: [] });
   });
 

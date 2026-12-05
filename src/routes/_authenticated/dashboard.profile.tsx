@@ -21,10 +21,15 @@ function Profile() {
     { to: "/dashboard/billing", label: "Subscription" },
     { to: "/dashboard/coupons", label: "Coupons" },
     { to: "/dashboard/wallet", label: "Wallet and payout records" },
-  ].filter(item => {
+  ].filter((item) => {
     const policy = routePolicyForPath(item.to);
-    return !access.loading && !access.error && policy?.kind === "capability" &&
-      (access.isSuperAdmin || hasCapabilityRequirement(access.permissions, policy.requirement, policy.mode));
+    return (
+      !access.loading &&
+      !access.error &&
+      policy?.kind === "capability" &&
+      (access.isSuperAdmin ||
+        hasCapabilityRequirement(access.permissions, policy.requirement, policy.mode))
+    );
   });
   const getMine = useServerFn(getMyCompany);
   const update = useServerFn(updateMyCompany);
@@ -111,162 +116,192 @@ function Profile() {
 
   return (
     <>
-    <form
-      className="grid gap-6 lg:grid-cols-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
-    >
-      <div className="lg:col-span-2 space-y-6 rounded-xl border border-border bg-card p-8">
-        <h2 className="font-display text-2xl">Business profile</h2>
+      <form
+        className="grid gap-6 lg:grid-cols-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <div className="lg:col-span-2 space-y-6 rounded-xl border border-border bg-card p-8">
+          <h2 className="font-display text-2xl">Business profile</h2>
 
-        <Field label="Business name">
-          <input
-            required
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            className={inputCls}
-          />
-        </Field>
-        <Field label="Tagline">
-          <input
-            maxLength={200}
-            value={form.tagline}
-            onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-            className={inputCls}
-          />
-        </Field>
-        <Field label="Description">
-          <textarea
-            rows={4}
-            maxLength={2000}
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-            className={inputCls}
-          />
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Phone">
+          <Field label="Business name">
             <input
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
               className={inputCls}
             />
           </Field>
-          <Field label="Email">
+          <Field label="Tagline">
             <input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              maxLength={200}
+              value={form.tagline}
+              onChange={(e) => setForm({ ...form, tagline: e.target.value })}
               className={inputCls}
             />
+          </Field>
+          <Field label="Description">
+            <textarea
+              rows={4}
+              maxLength={2000}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Phone">
+              <input
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className={inputCls}
+              />
+            </Field>
+          </div>
+          <Field label="Address">
+            <input
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+              className={inputCls}
+            />
+          </Field>
+
+          <Field label="Accent color">
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                value={form.accent_color}
+                onChange={(e) => setForm({ ...form, accent_color: e.target.value })}
+                className="h-10 w-14 cursor-pointer rounded border border-input"
+              />
+              <input
+                value={form.accent_color}
+                onChange={(e) => setForm({ ...form, accent_color: e.target.value })}
+                className={inputCls}
+              />
+            </div>
           </Field>
         </div>
-        <Field label="Address">
-          <input
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-            className={inputCls}
-          />
-        </Field>
 
-        <Field label="Accent color">
-          <div className="flex items-center gap-3">
+        <aside className="space-y-6 rounded-xl border border-border bg-card p-8">
+          <h3 className="font-display text-xl">Media</h3>
+          <Uploader
+            label="Logo"
+            current={form.logo_url}
+            onPick={(f) => uploadImage("logo_url", f)}
+          />
+          <Uploader
+            label="Hero image"
+            current={form.hero_image_url}
+            onPick={(f) => uploadImage("hero_image_url", f)}
+          />
+
+          <div className="flex items-center justify-between rounded-md border border-border p-3">
+            <span className="text-sm">Published</span>
             <input
-              type="color"
-              value={form.accent_color}
-              onChange={(e) => setForm({ ...form, accent_color: e.target.value })}
-              className="h-10 w-14 cursor-pointer rounded border border-input"
-            />
-            <input
-              value={form.accent_color}
-              onChange={(e) => setForm({ ...form, accent_color: e.target.value })}
-              className={inputCls}
+              type="checkbox"
+              checked={form.is_published}
+              onChange={(e) => setForm({ ...form, is_published: e.target.checked })}
+              className="h-5 w-5"
             />
           </div>
-        </Field>
-      </div>
 
-      <aside className="space-y-6 rounded-xl border border-border bg-card p-8">
-        <h3 className="font-display text-xl">Media</h3>
-        <Uploader label="Logo" current={form.logo_url} onPick={(f) => uploadImage("logo_url", f)} />
-        <Uploader
-          label="Hero image"
-          current={form.hero_image_url}
-          onPick={(f) => uploadImage("hero_image_url", f)}
-        />
+          <button
+            type="submit"
+            disabled={save.isPending}
+            className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          >
+            {save.isPending ? "Saving…" : "Save changes"}
+          </button>
+        </aside>
+      </form>
+      {records.length > 0 && (
+        <section className="my-8 space-y-3" aria-labelledby="workspace-records-heading">
+          <h2 id="workspace-records-heading" className="font-display text-lg font-bold">
+            Financial records
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Review existing records. Payment collection and settlement reporting are unavailable.
+          </p>
+          <ul className="flex flex-wrap gap-4">
+            {records.map((item) => (
+              <li key={item.to}>
+                <Link to={item.to} className="workspace-panel__link">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <BusinessAvailabilitySettings />
 
-        <div className="flex items-center justify-between rounded-md border border-border p-3">
-          <span className="text-sm">Published</span>
-          <input
-            type="checkbox"
-            checked={form.is_published}
-            onChange={(e) => setForm({ ...form, is_published: e.target.checked })}
-            className="h-5 w-5"
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={save.isPending}
-          className="w-full rounded-lg bg-primary px-4 py-3 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-        >
-          {save.isPending ? "Saving…" : "Save changes"}
-        </button>
-      </aside>
-    </form>
-    {records.length > 0 && (
-      <section className="my-8 space-y-3" aria-labelledby="workspace-records-heading">
-        <h2 id="workspace-records-heading" className="font-display text-lg font-bold">Financial records</h2>
-        <p className="text-sm text-muted-foreground">Review existing records. Payment collection and settlement reporting are unavailable.</p>
-        <ul className="flex flex-wrap gap-4">
-          {records.map(item => <li key={item.to}><Link to={item.to} className="workspace-panel__link">{item.label}</Link></li>)}
-        </ul>
-      </section>
-    )}
-    <BusinessAvailabilitySettings />
-
-    {/* Workspace setup: the live destinations the restrained rail no longer
+      {/* Workspace setup: the live destinations the restrained rail no longer
         lists. The rail stays the MVP six; these pages are reachable from the
         settings surface that owns them, so none of them is orphaned behind
         a direct URL. */}
-    <section
-      aria-labelledby="workspace-setup-heading"
-      className="mt-6 rounded-xl border border-border bg-card p-8"
-    >
-      <h2 id="workspace-setup-heading" className="font-display text-2xl">
-        Workspace setup
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        The rest of the workspace, outside the daily rail: services and team, locations,
-        content, payments, integrations, and insights. Content sub-routes (posts, pages,
-        forms, newsletter, booking embed) live behind the Content hub, which states
-        each one&apos;s release posture; the gated ones are not linked directly from here.
-      </p>
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-        {[
-          { to: "/dashboard/services", label: "Services", note: "What you sell, and how long it takes" },
-          { to: "/dashboard/staff", label: "Team", note: "Staff, availability, and assignments" },
-          { to: "/dashboard/locations", label: "Locations", note: "Where the business operates" },
-          { to: "/dashboard/content", label: "Content", note: "Posts, pages, forms, and embeds in one place" },
-          { to: "/dashboard/payments", label: "Payments", note: "Paused while Stripe is parked" },
-          { to: "/dashboard/integrations", label: "Integrations", note: "Calendars, feeds, and credentials" },
-          { to: "/dashboard/analytics", label: "Insights", note: "Traffic and checkout funnel, from real data" },
-        ].map((entry) => (
-          <li key={entry.to}>
-            <Link
-              to={entry.to as "/dashboard"}
-              className="block rounded-lg border border-border p-4 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
-            >
-              <span className="block text-sm font-semibold">{entry.label}</span>
-              <span className="mt-0.5 block text-sm text-muted-foreground">{entry.note}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+      <section
+        aria-labelledby="workspace-setup-heading"
+        className="mt-6 rounded-xl border border-border bg-card p-8"
+      >
+        <h2 id="workspace-setup-heading" className="font-display text-2xl">
+          Workspace setup
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The rest of the workspace, outside the daily rail: services and team, locations, content,
+          payments, integrations, and insights. Content sub-routes (posts, pages, forms, newsletter,
+          booking embed) live behind the Content hub, which states each one&apos;s release posture;
+          the gated ones are not linked directly from here.
+        </p>
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+          {[
+            {
+              to: "/dashboard/services",
+              label: "Services",
+              note: "What you sell, and how long it takes",
+            },
+            { to: "/dashboard/staff", label: "Team", note: "Staff, availability, and assignments" },
+            { to: "/dashboard/locations", label: "Locations", note: "Where the business operates" },
+            {
+              to: "/dashboard/content",
+              label: "Content",
+              note: "Posts, pages, forms, and embeds in one place",
+            },
+            { to: "/dashboard/payments", label: "Payments", note: "Paused while Stripe is parked" },
+            {
+              to: "/dashboard/integrations",
+              label: "Integrations",
+              note: "Calendars, feeds, and credentials",
+            },
+            {
+              to: "/dashboard/analytics",
+              label: "Insights",
+              note: "Traffic and checkout funnel, from real data",
+            },
+          ].map((entry) => (
+            <li key={entry.to}>
+              <Link
+                to={entry.to as "/dashboard"}
+                className="block rounded-lg border border-border p-4 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--que-action)]"
+              >
+                <span className="block text-sm font-semibold">{entry.label}</span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{entry.note}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

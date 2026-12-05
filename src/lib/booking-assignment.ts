@@ -19,16 +19,16 @@ export function staffAssignmentOrFilter(staffId: string): string {
 /** True when the booking row is assigned to the staff member under the
  * complete model (primary or secondary). Fail closed on missing data. */
 export function isBookingAssignedToStaff(
-  row: {
-    staff_id?: string | null;
-    assigned_staff_ids?: string[] | null;
-  } | null | undefined,
+  row:
+    | {
+        staff_id?: string | null;
+        assigned_staff_ids?: string[] | null;
+      }
+    | null
+    | undefined,
   staffId: string | null | undefined,
 ): boolean {
   if (!row || staffId == null) return false;
   if (row.staff_id != null && row.staff_id === staffId) return true;
-  return (
-    Array.isArray(row.assigned_staff_ids) &&
-    row.assigned_staff_ids.includes(staffId)
-  );
+  return Array.isArray(row.assigned_staff_ids) && row.assigned_staff_ids.includes(staffId);
 }

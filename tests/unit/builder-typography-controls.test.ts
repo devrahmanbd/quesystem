@@ -42,7 +42,18 @@ describe("Step 112: Typography Controls & Brand Palette Constraint", () => {
 
   describe("Weights, Line-Heights, and Letter-Spacings", () => {
     it("validates numeric and semantic font weights", () => {
-      const weights = ["300", "400", "500", "600", "700", "800", "normal", "medium", "semibold", "bold"] as const;
+      const weights = [
+        "300",
+        "400",
+        "500",
+        "600",
+        "700",
+        "800",
+        "normal",
+        "medium",
+        "semibold",
+        "bold",
+      ] as const;
       for (const w of weights) {
         expect(FontWeightTokenSchema.parse(w)).toBe(w);
       }
@@ -69,10 +80,26 @@ describe("Step 112: Typography Controls & Brand Palette Constraint", () => {
   describe("Color Token Constraint to Brand Palette", () => {
     it("accepts all Signal Atlas palette color tokens", () => {
       const palette = [
-        "fg", "fg-muted", "fg-subtle", "bg", "bg-muted", "bg-subtle",
-        "bg-elevated", "bg-overlay", "ink", "muted", "subtle",
-        "accent", "accent-soft", "accent-strong",
-        "aqua", "violet", "coral", "border", "border-strong", "transparent",
+        "fg",
+        "fg-muted",
+        "fg-subtle",
+        "bg",
+        "bg-muted",
+        "bg-subtle",
+        "bg-elevated",
+        "bg-overlay",
+        "ink",
+        "muted",
+        "subtle",
+        "accent",
+        "accent-soft",
+        "accent-strong",
+        "aqua",
+        "violet",
+        "coral",
+        "border",
+        "border-strong",
+        "transparent",
       ] as const;
       for (const token of palette) {
         expect(ColorTokenSchema.parse(token)).toBe(token);

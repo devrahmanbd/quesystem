@@ -112,9 +112,7 @@ export function ImageDialog({ isOpen, companyId, onInsert, onClose }: ImageDialo
         </div>
 
         {error && (
-          <div className="rounded bg-destructive/10 p-2 text-xs text-destructive">
-            {error}
-          </div>
+          <div className="rounded bg-destructive/10 p-2 text-xs text-destructive">{error}</div>
         )}
 
         <form onSubmit={handleInsert} className="space-y-4">
@@ -181,9 +179,7 @@ export function ImageDialog({ isOpen, companyId, onInsert, onClose }: ImageDialo
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded border border-border bg-background">
                 <img src={src} alt="Preview" className="h-full w-full object-cover" />
               </div>
-              <div className="truncate text-xs text-muted-foreground font-mono">
-                {src}
-              </div>
+              <div className="truncate text-xs text-muted-foreground font-mono">{src}</div>
             </div>
           )}
 

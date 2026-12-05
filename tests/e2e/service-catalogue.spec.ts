@@ -3,7 +3,10 @@ import { preAcceptCookies, signIn } from "./fixtures/auth";
 import { TENANT_A } from "./fixtures/tenants";
 
 test("owner service visibility and price changes reach public booking", async ({ browser }) => {
-  test.skip(process.env.QUE_E2E_MUTABLE_SERVICE_CATALOGUE !== "1", "Requires an approved mutable staging catalogue.");
+  test.skip(
+    process.env.QUE_E2E_MUTABLE_SERVICE_CATALOGUE !== "1",
+    "Requires an approved mutable staging catalogue.",
+  );
   test.setTimeout(60_000);
   const owner = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const visitor = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -77,12 +80,16 @@ test("owner service visibility and price changes reach public booking", async ({
   }
 });
 
-test("owner can reach a subscription limit and cannot persist the next service", async ({ page }) => {
+test("owner can reach a subscription limit and cannot persist the next service", async ({
+  page,
+}) => {
   const email = process.env.QUE_E2E_QUOTA_EMAIL;
   const password = process.env.QUE_E2E_QUOTA_PASSWORD;
   const limit = Number(process.env.QUE_E2E_SERVICE_LIMIT);
-  test.skip(!email || !password || !Number.isInteger(limit) || limit < 1 || limit > 5,
-    "Requires a disposable subscribed staging workspace with a small service limit.");
+  test.skip(
+    !email || !password || !Number.isInteger(limit) || limit < 1 || limit > 5,
+    "Requires a disposable subscribed staging workspace with a small service limit.",
+  );
   test.setTimeout(60_000);
   await signIn(page, email!, password!);
   await page.goto("/dashboard/services");
@@ -100,7 +107,9 @@ test("owner can reach a subscription limit and cannot persist the next service",
       await expect(cards).toHaveCount(count + 1);
       await expect(dialog).toBeHidden();
     } else {
-      await expect(page.getByText("Your plan’s service limit has been reached.", { exact: true })).toBeVisible();
+      await expect(
+        page.getByText("Your plan’s service limit has been reached.", { exact: true }),
+      ).toBeVisible();
     }
   }
   await page.reload();

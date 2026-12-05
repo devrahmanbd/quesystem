@@ -29,7 +29,9 @@ export function WidgetsPanel({
     const term = filter.trim().toLowerCase();
     const groups = new Map<BlockCategory, Array<{ kind: BlockKind; label: string }>>();
     for (const category of BLOCK_CATEGORY_ORDER) groups.set(category, []);
-    for (const [kind, entry] of Object.entries(blockRegistry) as Array<[BlockKind, typeof blockRegistry[BlockKind]]>) {
+    for (const [kind, entry] of Object.entries(blockRegistry) as Array<
+      [BlockKind, (typeof blockRegistry)[BlockKind]]
+    >) {
       const label = BUILDER_WIDGET_LABELS[kind];
       if (
         term &&

@@ -65,7 +65,9 @@ describe("checkBlocklist", () => {
   it("rejects email longer than 320 chars", async () => {
     const { checkBlocklist } = await import("@/lib/blocklist.server");
     const longEmail = "a".repeat(321) + "@test.com";
-    const result = await checkBlocklist(mockSupabase as any, "tenant-uuid", longEmail, { ip: "1.2.3.4" });
+    const result = await checkBlocklist(mockSupabase as any, "tenant-uuid", longEmail, {
+      ip: "1.2.3.4",
+    });
     expect(result.hit).toBe(true);
   });
 });

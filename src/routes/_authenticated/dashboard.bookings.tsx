@@ -13,14 +13,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link } from "@tanstack/react-router";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import {
-  Calendar,
-  CalendarClock,
-  List,
-  RefreshCw,
-  Search,
-  X,
-} from "@/components/icons";
+import { Calendar, CalendarClock, List, RefreshCw, Search, X } from "@/components/icons";
 import { bookingStaffNames, dayKeyOfIsoInTimezone } from "@/lib/workspace-calendar";
 import { refreshBookingWorkspaces, summarizeBookingQueue } from "@/lib/booking-queue";
 import { businessTimezoneSentence, companyLocalDateString } from "@/lib/decision-deck";
@@ -29,7 +22,11 @@ import {
   getBookingOperationsSnapshot,
   type BookingOperationsSnapshot,
 } from "@/lib/booking-operations.functions";
-import { getMyCompanyTimezone, listMyBookings, transitionBookingForOperator } from "@/lib/bookings.functions";
+import {
+  getMyCompanyTimezone,
+  listMyBookings,
+  transitionBookingForOperator,
+} from "@/lib/bookings.functions";
 import { AppointmentDetailDrawer } from "@/components/decision-deck";
 import type { DecisionRunSheetRow } from "@/lib/decision-deck";
 import { cancelBookingForAuthorizedOperator } from "@/lib/booking-cancellations.functions";
@@ -137,9 +134,7 @@ function BookingStatusControl({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span
-        className={`workspace-status-badge workspace-status-badge--${booking.status}`}
-      >
+      <span className={`workspace-status-badge workspace-status-badge--${booking.status}`}>
         <span className="workspace-status-badge__icon" aria-hidden="true">
           {badge.icon}
         </span>
@@ -377,56 +372,56 @@ function BookingOperationsSummary({
             />
           ) : (
             <>
-            <p className="workspace-booking-operations__scope">
-              {reminders.total} {reminders.total === 1 ? "reminder" : "reminders"} across{" "}
-              {reminders.bookingsWithReminders}{" "}
-              {reminders.bookingsWithReminders === 1 ? "booking" : "bookings"}
-              {reminders.capped ? " — first 250 shown" : ""}
-            </p>
-            <dl className="workspace-booking-operations__metrics">
-              <div>
-                <dt>Pending</dt>
-                <dd>{reminders.pending}</dd>
-              </div>
-              <div>
-                <dt>Sent</dt>
-                <dd>{reminders.sent}</dd>
-              </div>
-              <div>
-                <dt>Failed</dt>
-                <dd>{reminders.failed}</dd>
-              </div>
-              <div>
-                <dt>Suppressed</dt>
-                <dd>{reminders.suppressed}</dd>
-              </div>
-              <div>
-                <dt>Cancelled</dt>
-                <dd>{reminders.cancelled}</dd>
-              </div>
-            </dl>
-            {/*
-             * Due soon is a DIFFERENT measure from the five reminder-status
-             * totals above: a time-window count (scheduled in the next N
-             * hours), not a delivery status. Those five totals sum to the
-             * total in the scope line; this count overlaps them (a due-soon
-             * reminder is also pending, sent, etc.), so it must never sit
-             * in the same grid — adding all six figures gave 59 against a
-             * total of 47. It lives in its own separated group below the
-             * grid, labelled as a different axis, and is not added to the
-             * total.
-             */}
-            <div className="workspace-booking-operations__soon">
-              <p className="workspace-booking-operations__soon-label">Due soon</p>
-              <p className="workspace-booking-operations__soon-value">
-                <strong>{reminders.scheduledSoon}</strong> scheduled in the
-                next {reminders.windowHours}h
+              <p className="workspace-booking-operations__scope">
+                {reminders.total} {reminders.total === 1 ? "reminder" : "reminders"} across{" "}
+                {reminders.bookingsWithReminders}{" "}
+                {reminders.bookingsWithReminders === 1 ? "booking" : "bookings"}
+                {reminders.capped ? " — first 250 shown" : ""}
               </p>
-              <p className="workspace-booking-operations__soon-note">
-                These reminders are also counted in the reminder totals above,
-                so this number is not added to the total.
-              </p>
-            </div>
+              <dl className="workspace-booking-operations__metrics">
+                <div>
+                  <dt>Pending</dt>
+                  <dd>{reminders.pending}</dd>
+                </div>
+                <div>
+                  <dt>Sent</dt>
+                  <dd>{reminders.sent}</dd>
+                </div>
+                <div>
+                  <dt>Failed</dt>
+                  <dd>{reminders.failed}</dd>
+                </div>
+                <div>
+                  <dt>Suppressed</dt>
+                  <dd>{reminders.suppressed}</dd>
+                </div>
+                <div>
+                  <dt>Cancelled</dt>
+                  <dd>{reminders.cancelled}</dd>
+                </div>
+              </dl>
+              {/*
+               * Due soon is a DIFFERENT measure from the five reminder-status
+               * totals above: a time-window count (scheduled in the next N
+               * hours), not a delivery status. Those five totals sum to the
+               * total in the scope line; this count overlaps them (a due-soon
+               * reminder is also pending, sent, etc.), so it must never sit
+               * in the same grid — adding all six figures gave 59 against a
+               * total of 47. It lives in its own separated group below the
+               * grid, labelled as a different axis, and is not added to the
+               * total.
+               */}
+              <div className="workspace-booking-operations__soon">
+                <p className="workspace-booking-operations__soon-label">Due soon</p>
+                <p className="workspace-booking-operations__soon-value">
+                  <strong>{reminders.scheduledSoon}</strong> scheduled in the next{" "}
+                  {reminders.windowHours}h
+                </p>
+                <p className="workspace-booking-operations__soon-note">
+                  These reminders are also counted in the reminder totals above, so this number is
+                  not added to the total.
+                </p>
+              </div>
             </>
           )}
         </article>
@@ -555,10 +550,7 @@ function Bookings() {
   // order; the flattened rows are the loaded queue so far, and the exact
   // company total rides on every page so the notice below can say
   // "N of M" instead of silently truncating at the first page.
-  const rows = useMemo(
-    () => queuePages?.pages.flatMap((page) => page.rows) ?? [],
-    [queuePages],
-  );
+  const rows = useMemo(() => queuePages?.pages.flatMap((page) => page.rows) ?? [], [queuePages]);
   const queueTotal = queuePages?.pages[0]?.total ?? rows.length;
   const visibleRows = isLocalVisualFixture ? LOCAL_VISUAL_BOOKINGS : rows;
   const {
@@ -641,7 +633,9 @@ function Bookings() {
       );
       if (kind === "conflict") {
         void refetchBookings();
-        toast.error("That booking changed elsewhere. The queue is refreshing. Review the new status before trying again.");
+        toast.error(
+          "That booking changed elsewhere. The queue is refreshing. Review the new status before trying again.",
+        );
       } else if (kind === "forbidden") {
         toast.error("Your role cannot make that lifecycle change.");
       } else if (kind === "invalid") {
@@ -700,13 +694,17 @@ function Bookings() {
         setCancellationReason("");
         cancellationOperationIdRef.current = null;
         void refetchBookings();
-        toast.error("That booking changed elsewhere. Review the refreshed queue before trying again.");
+        toast.error(
+          "That booking changed elsewhere. Review the refreshed queue before trying again.",
+        );
       } else if (kind === "forbidden") {
         toast.error("Your role cannot cancel this booking.");
       } else if (kind === "invalid") {
         toast.error("Only pending or confirmed bookings can be cancelled here.");
       } else {
-        toast.error("Cancellation was unavailable. No customer message or provider action was sent.");
+        toast.error(
+          "Cancellation was unavailable. No customer message or provider action was sent.",
+        );
       }
     },
   });
@@ -783,14 +781,25 @@ function Bookings() {
     [visibleRows, todayKey, companyTimezone],
   );
 
-  if (!isLocalVisualFixture && error) return (
-    <section className="workspace-booking-workbench space-y-4" aria-labelledby="booking-read-error">
-      <h1 className="workspace-display text-3xl font-bold" id="booking-read-error">Bookings</h1>
-      <p role="alert">Bookings could not be loaded.</p>
-      <button className="workspace-button workspace-button--secondary" type="button"
-        onClick={() => void refetchBookings()}>Try again</button>
-    </section>
-  );
+  if (!isLocalVisualFixture && error)
+    return (
+      <section
+        className="workspace-booking-workbench space-y-4"
+        aria-labelledby="booking-read-error"
+      >
+        <h1 className="workspace-display text-3xl font-bold" id="booking-read-error">
+          Bookings
+        </h1>
+        <p role="alert">Bookings could not be loaded.</p>
+        <button
+          className="workspace-button workspace-button--secondary"
+          type="button"
+          onClick={() => void refetchBookings()}
+        >
+          Try again
+        </button>
+      </section>
+    );
   if (!isLocalVisualFixture && (isLoading || timezoneQuery.isPending)) return <BookingsSkeleton />;
 
   return (
@@ -799,10 +808,7 @@ function Bookings() {
         <div>
           <h1 className="workspace-display text-3xl font-bold text-[var(--que-ink)]">
             Bookings{" "}
-            <span
-              className="workspace-count-badge"
-              aria-label={`${filteredRows.length} bookings`}
-            >
+            <span className="workspace-count-badge" aria-label={`${filteredRows.length} bookings`}>
               {filteredRows.length}
             </span>
           </h1>
@@ -849,21 +855,20 @@ function Bookings() {
               — this contextual link keeps it reachable from the work it
               belongs to instead of orphaning it behind a direct URL. */}
           {isManager ? (
-            <Link
-              to="/dashboard/recovery"
-              className="workspace-view-switcher__button"
-            >
+            <Link to="/dashboard/recovery" className="workspace-view-switcher__button">
               Recovery queue
             </Link>
           ) : null}
         </div>
       </header>
 
-      {timezoneQuery.isError && <p role="status" className="text-sm text-muted-foreground">Company time zone could not be loaded. Dates and times are shown in UTC.</p>}
-
-      {timezoneSentence && (
-        <p className="text-xs text-muted-foreground">{timezoneSentence}</p>
+      {timezoneQuery.isError && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Company time zone could not be loaded. Dates and times are shown in UTC.
+        </p>
       )}
+
+      {timezoneSentence && <p className="text-xs text-muted-foreground">{timezoneSentence}</p>}
 
       {!isLocalVisualFixture && queueTotal > 0 && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -897,7 +902,10 @@ function Bookings() {
               It does not notify the customer, change a calendar, or trigger a provider action.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="cancellation-reason">
+          <label
+            className="grid gap-2 text-sm font-medium text-foreground"
+            htmlFor="cancellation-reason"
+          >
             Reason for cancellation
             <textarea
               id="cancellation-reason"
@@ -959,7 +967,9 @@ function Bookings() {
           }}
           aria-pressed={statusFilter === "confirmed" && view === "calendar"}
         >
-          <span className="workspace-booking-summary-line__count">{queueSummary.confirmedToday}</span>{" "}
+          <span className="workspace-booking-summary-line__count">
+            {queueSummary.confirmedToday}
+          </span>{" "}
           confirmed today
         </button>
         <button
@@ -1090,18 +1100,32 @@ function Bookings() {
               >
                 <div className="workspace-booking-mobile-card__time">
                   <span>When</span>
-                  <time dateTime={r.scheduled_at}>{new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? "UTC" })}</time>
+                  <time dateTime={r.scheduled_at}>
+                    {new Date(r.scheduled_at).toLocaleString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hourCycle: "h23",
+                      timeZone: companyTimezone ?? "UTC",
+                    })}
+                  </time>
                 </div>
                 <div className="workspace-booking-mobile-card__identity">
-                  <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
+                  <p className="workspace-booking-customer">
+                    {r.customer_name || "Customer booking"}
+                  </p>
                   <span>{r.customer_phone || "Contact unavailable"}</span>
                   <span>
                     {r.service?.name || "Booking"}
-                    {bookingStaffNames(r).map(name => ` · ${name}`).join("")}
+                    {bookingStaffNames(r)
+                      .map((name) => ` · ${name}`)
+                      .join("")}
                     {r.party_size != null && ` · Party of ${r.party_size}`}
                   </span>
                   <span className="workspace-booking-ref">
-                    {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
+                    {bookingReference(r.id)} · Booked{" "}
+                    {formatBookedAt(r.created_at, companyTimezone)}
                   </span>
                 </div>
                 <BookingStatusControl
@@ -1149,23 +1173,39 @@ function Bookings() {
                 {filteredRows.map((r) => (
                   <tr
                     key={r.id}
-                    className={r.status === "cancelled" ? "workspace-booking-row--cancelled" : undefined}
+                    className={
+                      r.status === "cancelled" ? "workspace-booking-row--cancelled" : undefined
+                    }
                   >
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {new Date(r.scheduled_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: companyTimezone ?? "UTC" })}
+                      {new Date(r.scheduled_at).toLocaleString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hourCycle: "h23",
+                        timeZone: companyTimezone ?? "UTC",
+                      })}
                       <div className="workspace-booking-ref">
-                        {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
+                        {bookingReference(r.id)} · Booked{" "}
+                        {formatBookedAt(r.created_at, companyTimezone)}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="workspace-booking-customer">{r.customer_name || "Customer booking"}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {r.customer_phone || ""}
+                      <div className="workspace-booking-customer">
+                        {r.customer_name || "Customer booking"}
                       </div>
+                      <div className="text-xs text-muted-foreground">{r.customer_phone || ""}</div>
                     </td>
                     <td className="px-4 py-3">{r.service?.name ?? "—"}</td>
-                    <td className="px-4 py-3">{bookingStaffNames(r).join(", ") || "—"}
-                    {r.party_size != null && <span className="block text-xs text-muted-foreground">Party of {r.party_size}</span>}</td>
+                    <td className="px-4 py-3">
+                      {bookingStaffNames(r).join(", ") || "—"}
+                      {r.party_size != null && (
+                        <span className="block text-xs text-muted-foreground">
+                          Party of {r.party_size}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">
                       <BookingStatusControl
                         booking={r}
@@ -1272,14 +1312,19 @@ function Bookings() {
                             })}
                           </time>
                           <div className="min-w-0 flex-1">
-                            <p className="workspace-booking-customer">{r.customer_name || "Customer booking"}</p>
+                            <p className="workspace-booking-customer">
+                              {r.customer_name || "Customer booking"}
+                            </p>
                             <span>
                               {r.service?.name || "Booking"}
-                              {bookingStaffNames(r).map(name => ` · ${name}`).join("")}
-                    {r.party_size != null && ` · Party of ${r.party_size}`}
+                              {bookingStaffNames(r)
+                                .map((name) => ` · ${name}`)
+                                .join("")}
+                              {r.party_size != null && ` · Party of ${r.party_size}`}
                             </span>
                             <span className="workspace-booking-ref">
-                              {bookingReference(r.id)} · Booked {formatBookedAt(r.created_at, companyTimezone)}
+                              {bookingReference(r.id)} · Booked{" "}
+                              {formatBookedAt(r.created_at, companyTimezone)}
                             </span>
                           </div>
                           <BookingStatusControl
@@ -1335,14 +1380,28 @@ function Bookings() {
         </section>
       )}
 
-      {isOwner && !permissionsLoading && hasPermission("bookings.view") && !isLocalVisualFixture && (
-        <BookingWaitlist timezone={companyTimezone} />
-      )}
+      {isOwner &&
+        !permissionsLoading &&
+        hasPermission("bookings.view") &&
+        !isLocalVisualFixture && <BookingWaitlist timezone={companyTimezone} />}
       <AppointmentDetailDrawer
-        extraActions={drawerRow && !permissionsLoading && hasPermission("bookings.edit") &&
-          !isLocalVisualFixture && typeof drawerRow.operationVersion === "number" && (drawerRow.status === "pending" || drawerRow.status === "confirmed") ? (
-            <OperatorReschedule key={drawerRow.id} id={drawerRow.id} timezone={companyTimezone} expectedVersion={drawerRow.operationVersion} onStale={() => setDrawerRow(null)} onSaved={() => setDrawerRow(null)} />
-          ) : undefined}
+        extraActions={
+          drawerRow &&
+          !permissionsLoading &&
+          hasPermission("bookings.edit") &&
+          !isLocalVisualFixture &&
+          typeof drawerRow.operationVersion === "number" &&
+          (drawerRow.status === "pending" || drawerRow.status === "confirmed") ? (
+            <OperatorReschedule
+              key={drawerRow.id}
+              id={drawerRow.id}
+              timezone={companyTimezone}
+              expectedVersion={drawerRow.operationVersion}
+              onStale={() => setDrawerRow(null)}
+              onSaved={() => setDrawerRow(null)}
+            />
+          ) : undefined
+        }
         row={drawerRow}
         canCancel={canCancelDrawerBooking}
         canTransition={hasPermission("bookings.edit")}

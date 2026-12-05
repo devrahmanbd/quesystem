@@ -75,7 +75,9 @@ describe("Step 191: Caching Policies & Micro-Cache Purge Hooks", () => {
     const mockSupabase = {
       from: vi.fn().mockReturnValue({
         update: vi.fn().mockReturnValue({
-          eq: vi.fn().mockResolvedValue({ error: { code: "42703", message: "column does not exist" } }),
+          eq: vi
+            .fn()
+            .mockResolvedValue({ error: { code: "42703", message: "column does not exist" } }),
         }),
       }),
     };

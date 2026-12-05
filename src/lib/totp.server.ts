@@ -28,11 +28,7 @@ export function generateTotpSecret(): string {
 /**
  * Generate the otpauth:// URI for QR code enrollment.
  */
-export function generateTotpUri(
-  secret: string,
-  issuer: string,
-  accountName: string,
-): string {
+export function generateTotpUri(secret: string, issuer: string, accountName: string): string {
   const params = new URLSearchParams({
     secret,
     issuer,

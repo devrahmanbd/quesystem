@@ -468,7 +468,6 @@ describe("Current release-governance evidence", () => {
   });
 });
 
-
 /* ------------------------------------------------------------------ */
 /* Phase 9.3 release evidence synchronization                           */
 /* ------------------------------------------------------------------ */
@@ -494,7 +493,8 @@ describe("Phase 9.3 source-of-truth release evidence", () => {
   });
 
   it("documents privacy refusal, deterministic hashing, and known-defect honesty", () => {
-    for (const key of RELEASE_EVIDENCE_FORBIDDEN_KEYS) expect(sourceOfTruth).toContain(`\`${key}\``);
+    for (const key of RELEASE_EVIDENCE_FORBIDDEN_KEYS)
+      expect(sourceOfTruth).toContain(`\`${key}\``);
     expect(sourceOfTruth).toContain("stable SHA-256");
     expect(sourceOfTruth).toContain("vite-jsxdev-node-ssr");
     expect(sourceOfTruth).toContain("structured JSON diagnostics");

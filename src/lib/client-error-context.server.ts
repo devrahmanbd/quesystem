@@ -28,10 +28,7 @@ const HYDRATION_PATTERNS: ReadonlyArray<RegExp> = [
   /tree hydrated/i,
 ];
 
-export function classifyClientError(
-  message: string,
-  stack?: string | null,
-): ClientErrorKind {
+export function classifyClientError(message: string, stack?: string | null): ClientErrorKind {
   for (const pattern of HYDRATION_PATTERNS) {
     if (pattern.test(message)) return "hydration";
     if (stack != null && pattern.test(stack)) return "hydration";
@@ -45,9 +42,7 @@ const BOT_PATTERN =
   /bot|crawler|spider|crawling|slurp|mediapartners|curl|wget|python-requests|headless/i;
 const MOBILE_PATTERN = /Mobi|Android|iPhone|iPad|iPod/i;
 
-export function classifyUserAgent(
-  userAgent?: string | null,
-): UserAgentClass {
+export function classifyUserAgent(userAgent?: string | null): UserAgentClass {
   if (userAgent == null || userAgent.trim() === "") return "unknown";
   if (BOT_PATTERN.test(userAgent)) return "bot";
   if (MOBILE_PATTERN.test(userAgent)) return "mobile";

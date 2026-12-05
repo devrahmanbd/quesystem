@@ -24,8 +24,7 @@ import { captureServerError } from "@/lib/adapters/errors";
 const reporter = vi.mocked(captureServerError);
 const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function loggedCorrelationId(): string {
   const firstArg = errorSpy.mock.calls[0][0];

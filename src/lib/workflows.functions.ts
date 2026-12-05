@@ -86,9 +86,7 @@ export const listWaitlist = createServerFn({ method: "POST" })
     // leave the server through this function.
     const { data: rows, error } = await context.supabase
       .from("waitlist")
-      .select(
-        "id, customer_name, service_id, status, offer_expires_at, party_size",
-      )
+      .select("id, customer_name, service_id, status, offer_expires_at, party_size")
       .eq("company_id", data.companyId)
       .order("created_at", { ascending: false });
     if (error) throw error;

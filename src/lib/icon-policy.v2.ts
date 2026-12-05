@@ -80,7 +80,8 @@ export const BENTO_COMPOSITION: {
   baseLayerFraction: 0.72,
   layerScaleFactor: 0.78,
   layerOverlapPx: 14,
-  backlightGradient: "radial-gradient(circle at 50% 58%, rgba(124, 77, 255, 0.34) 0%, rgba(47, 107, 255, 0.14) 55%, transparent 78%)",
+  backlightGradient:
+    "radial-gradient(circle at 50% 58%, rgba(124, 77, 255, 0.34) 0%, rgba(47, 107, 255, 0.14) 55%, transparent 78%)",
 } as const;
 
 /**
@@ -118,19 +119,44 @@ export const LOTTIE_REGISTRY: ReadonlyArray<{
   /** Whether the slot honors prefers-reduced-motion with a static fallback. */
   reducedMotionFallback: boolean;
 }> = [
-  { slot: "hero", file: "/icons/que-hero-lottie.json", widthPx: 320, heightPx: 320, reducedMotionFallback: true },
-  { slot: "sticky-nav-logo", file: "/icons/que-logo-spin-lottie.json", widthPx: 28, heightPx: 28, reducedMotionFallback: true },
-  { slot: "pricing-hover", file: "/icons/que-pricing-lift-lottie.json", widthPx: 44, heightPx: 44, reducedMotionFallback: true },
+  {
+    slot: "hero",
+    file: "/icons/que-hero-lottie.json",
+    widthPx: 320,
+    heightPx: 320,
+    reducedMotionFallback: true,
+  },
+  {
+    slot: "sticky-nav-logo",
+    file: "/icons/que-logo-spin-lottie.json",
+    widthPx: 28,
+    heightPx: 28,
+    reducedMotionFallback: true,
+  },
+  {
+    slot: "pricing-hover",
+    file: "/icons/que-pricing-lift-lottie.json",
+    widthPx: 44,
+    heightPx: 44,
+    reducedMotionFallback: true,
+  },
 ] as const;
 
 /** Page-level Lottie budget: max one Lottie per page view (R16 §4 budget). */
 export const MAX_LOTTIE_PER_PAGE = 1;
 
-export function sanctionLottieName(slot: LottieSlot, file: string): { ok: boolean; violation: string | null } {
+export function sanctionLottieName(
+  slot: LottieSlot,
+  file: string,
+): { ok: boolean; violation: string | null } {
   const entry = LOTTIE_REGISTRY.find((e) => e.slot === slot);
-  if (!entry) return { ok: false, violation: `slot "${slot}" is not a sanctioned animated-icon moment` };
+  if (!entry)
+    return { ok: false, violation: `slot "${slot}" is not a sanctioned animated-icon moment` };
   if (entry.file !== file) {
-    return { ok: false, violation: `slot "${slot}" requires file "${entry.file}", received "${file}"` };
+    return {
+      ok: false,
+      violation: `slot "${slot}" requires file "${entry.file}", received "${file}"`,
+    };
   }
   return { ok: true, violation: null };
 }
@@ -167,7 +193,9 @@ export const ICON_MICRO_ANIMATION: {
  * third-party source considered, and ONLY under a license that permits
  * self-hosting; the list of approved pack names is closed here.
  */
-export const APPROVED_MOTION_ICON_SOURCES: readonly string[] = ["lordicons-line-selfhosted"] as const;
+export const APPROVED_MOTION_ICON_SOURCES: readonly string[] = [
+  "lordicons-line-selfhosted",
+] as const;
 
 /* =========================================================================
  * 5. Asset governance — ban third-party icon CDNs.

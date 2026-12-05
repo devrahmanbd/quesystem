@@ -78,12 +78,22 @@ function gitHeadSha(): string {
 function runToFile(
   cmd: string,
   args: string[],
-  opts: { cwd: string; env: NodeJS.ProcessEnv; stdoutFile: string; stderrFile: string; timeoutMs: number },
+  opts: {
+    cwd: string;
+    env: NodeJS.ProcessEnv;
+    stdoutFile: string;
+    stderrFile: string;
+    timeoutMs: number;
+  },
 ): Promise<number | null> {
   return new Promise((resolve) => {
     const out = fs.createWriteStream(opts.stdoutFile);
     const err = fs.createWriteStream(opts.stderrFile);
-    const child = spawn(cmd, args, { cwd: opts.cwd, env: opts.env, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(cmd, args, {
+      cwd: opts.cwd,
+      env: opts.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     child.stdout.pipe(out);
     child.stderr.pipe(err);
     const timer = setTimeout(() => child.kill("SIGKILL"), opts.timeoutMs);
@@ -138,7 +148,9 @@ function pidOnPort(port: number): number | null {
 
 async function healthzOk(baseUrl: string): Promise<boolean> {
   try {
-    const res = await fetch(`${baseUrl}/api/public/healthz`, { signal: AbortSignal.timeout(5_000) });
+    const res = await fetch(`${baseUrl}/api/public/healthz`, {
+      signal: AbortSignal.timeout(5_000),
+    });
     if (!res.ok) return false;
     const body = (await res.json()) as { status?: string; db?: string };
     return body.status === "ok" && body.db === "ok";
@@ -147,7 +159,10 @@ async function healthzOk(baseUrl: string): Promise<boolean> {
   }
 }
 
-async function ensurePreview(env: QaEnv, runDir: string): Promise<{ built: boolean; reused: boolean }> {
+async function ensurePreview(
+  env: QaEnv,
+  runDir: string,
+): Promise<{ built: boolean; reused: boolean }> {
   const sha = gitHeadSha();
   const stampPath = path.join(REPO_ROOT, ".output", "qa-stamp.json");
   let stampedSha: string | null = null;
@@ -188,7 +203,9 @@ async function ensurePreview(env: QaEnv, runDir: string): Promise<{ built: boole
     timeoutMs: 20 * 60_000,
   });
   if (buildCode !== 0) {
-    throw new Error(`build:staging failed with exit ${buildCode}; see build.log in the run artifacts`);
+    throw new Error(
+      `build:staging failed with exit ${buildCode}; see build.log in the run artifacts`,
+    );
   }
   fs.writeFileSync(stampPath, JSON.stringify({ sha, builtAt: new Date().toISOString() }, null, 2));
   log("preview: starting node server on the QA port");
@@ -208,7 +225,9 @@ async function ensurePreview(env: QaEnv, runDir: string): Promise<{ built: boole
     }
     await new Promise((r) => setTimeout(r, 2_000));
   }
-  throw new Error("Preview did not become healthy within 120s; see preview.log in the run artifacts");
+  throw new Error(
+    "Preview did not become healthy within 120s; see preview.log in the run artifacts",
+  );
 }
 
 interface PwTest {
@@ -222,7 +241,8 @@ function collectTests(suite: Record<string, unknown>, file: string, out: PwTest[
     const tests = (spec.tests as Array<Record<string, unknown>>) ?? [];
     for (const t of tests) {
       const results = (t.results as Array<Record<string, unknown>>) ?? [];
-      const status = results.length > 0 ? String(results[results.length - 1].status) : "notExecuted";
+      const status =
+        results.length > 0 ? String(results[results.length - 1].status) : "notExecuted";
       out.push({ title: String(spec.title ?? ""), status });
     }
   }
@@ -278,11 +298,17 @@ async function main(): Promise<void> {
 
   log(`run ${runId}: provisioning fixtures`);
   const { manifest, specEnv } = await provisionRun(env, runId);
-  log(`run ${runId}: fixtures validated; manifest at tests/.artifacts/phase01/${runId}/manifest.json`);
+  log(
+    `run ${runId}: fixtures validated; manifest at tests/.artifacts/phase01/${runId}/manifest.json`,
+  );
 
   const scrub = (text: string): string => {
     let out = text;
-    for (const s of [specEnv.QUE_E2E_CUSTOMER_BOOKING_TOKEN, specEnv.QUE_E2E_DISPOSABLE_STAFF_PASSWORD, env.serviceRoleKey]) {
+    for (const s of [
+      specEnv.QUE_E2E_CUSTOMER_BOOKING_TOKEN,
+      specEnv.QUE_E2E_DISPOSABLE_STAFF_PASSWORD,
+      env.serviceRoleKey,
+    ]) {
       if (s) out = out.split(s).join("[redacted]");
     }
     return out;
@@ -348,12 +374,16 @@ async function main(): Promise<void> {
       notExecuted: tests.length === 0,
     };
     outcomes.push(outcome);
-    log(`spec: ${spec.label} — ${passed} passed, ${failed} failed, ${skipped} skipped${tests.length === 0 ? ", NOT EXECUTED" : ""}`);
+    log(
+      `spec: ${spec.label} — ${passed} passed, ${failed} failed, ${skipped} skipped${tests.length === 0 ? ", NOT EXECUTED" : ""}`,
+    );
     if (tests.length === 0) failures.push(`${spec.file}: no tests executed`);
     if (skipped > 0) failures.push(`${spec.file}: ${skipped} required test(s) skipped`);
     if (failed > 0) failures.push(`${spec.file}: ${failed} test(s) not passed`);
     if (code !== 0 && failed === 0 && skipped === 0 && tests.length > 0) {
-      failures.push(`${spec.file}: playwright exited ${code} despite parsed passes (treating as failure)`);
+      failures.push(
+        `${spec.file}: playwright exited ${code} despite parsed passes (treating as failure)`,
+      );
     }
   }
 
@@ -397,10 +427,7 @@ async function main(): Promise<void> {
     preview,
     startedAt,
     finishedAt: new Date().toISOString(),
-    commands: [
-      "bun run test:e2e:phase01",
-      ...outcomes.map((o) => o.command),
-    ],
+    commands: ["bun run test:e2e:phase01", ...outcomes.map((o) => o.command)],
     fixtures: {
       tag: manifest.tag,
       companyId: manifest.companyId,
@@ -484,7 +511,9 @@ async function main(): Promise<void> {
     log(`evidence published to docs/evidence/qa-phase01/${runId}/`);
   }
 
-  log(`run ${runId}: ${verdict} — ${result.totals.passed} passed, ${result.totals.failed} failed, ${result.totals.skipped} skipped; report at tests/.artifacts/phase01/${runId}/report.md`);
+  log(
+    `run ${runId}: ${verdict} — ${result.totals.passed} passed, ${result.totals.failed} failed, ${result.totals.skipped} skipped; report at tests/.artifacts/phase01/${runId}/report.md`,
+  );
   if (verdict !== "PASS") process.exit(1);
 }
 

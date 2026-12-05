@@ -4,7 +4,9 @@ import { TENANT_A } from "./fixtures/tenants";
 
 const marker = process.env.QUE_E2E_RECOVERY_WAITLIST_MARKER;
 
-test("owner sees recorded recovery and waitlist items while staff lacks those workspace surfaces", async ({ browser }) => {
+test("owner sees recorded recovery and waitlist items while staff lacks those workspace surfaces", async ({
+  browser,
+}) => {
   test.skip(!marker, "Requires disposable staging recovery and waitlist rows.");
   const owner = await browser.newPage();
   await signIn(owner, TENANT_A.ownerEmail);
@@ -14,8 +16,10 @@ test("owner sees recorded recovery and waitlist items while staff lacks those wo
   await expect(owner.getByRole("heading", { name: "Manual review only" })).toBeVisible();
   await owner.goto("/dashboard/bookings");
 
-  const waitlist = owner.locator("details").filter({ has: owner.locator("summary").filter({ hasText: /^Waitlist$/ }) });
-  const projectionPromise = owner.waitForResponse(async response => {
+  const waitlist = owner
+    .locator("details")
+    .filter({ has: owner.locator("summary").filter({ hasText: /^Waitlist$/ }) });
+  const projectionPromise = owner.waitForResponse(async (response) => {
     if (!response.url().includes("/_serverFn/") || response.status() !== 200) return false;
     const body = await response.text().catch(() => "");
     return body.includes(marker!) && body.includes("offer_expires_at");
@@ -26,7 +30,14 @@ test("owner sees recorded recovery and waitlist items while staff lacks those wo
   await expect(entry.getByText(/Offer expiry/)).toBeVisible();
   expect(await entry.innerText()).not.toMatch(/SMS sent|email sent|delivered/i);
   const projection = await (await projectionPromise).text();
-  for (const field of ["id", "customer_name", "service_id", "status", "offer_expires_at", "party_size"]) {
+  for (const field of [
+    "id",
+    "customer_name",
+    "service_id",
+    "status",
+    "offer_expires_at",
+    "party_size",
+  ]) {
     expect(projection).toContain(`"${field}"`);
   }
   for (const field of ["notify_token", "customer_phone", "customer_email"]) {

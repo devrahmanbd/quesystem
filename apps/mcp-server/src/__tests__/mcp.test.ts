@@ -19,13 +19,25 @@ describe("Tool Registry", () => {
   it("should have all expected tool names", () => {
     const names = getToolNames();
     const expected = [
-      "get_me", "update_me",
-      "list_event_types", "create_event_type", "update_event_type", "delete_event_type",
-      "list_bookings", "get_booking", "create_booking", "update_booking",
-      "cancel_booking", "confirm_booking", "reschedule_booking",
-      "list_schedules", "create_schedule", "update_schedule",
+      "get_me",
+      "update_me",
+      "list_event_types",
+      "create_event_type",
+      "update_event_type",
+      "delete_event_type",
+      "list_bookings",
+      "get_booking",
+      "create_booking",
+      "update_booking",
+      "cancel_booking",
+      "confirm_booking",
+      "reschedule_booking",
+      "list_schedules",
+      "create_schedule",
+      "update_schedule",
       "get_availability",
-      "list_customers", "create_customer",
+      "list_customers",
+      "create_customer",
     ];
     for (const name of expected) {
       expect(names).toContain(name);
@@ -63,9 +75,7 @@ describe("Tool Registry", () => {
   });
 
   it("should have scopes for write tools", () => {
-    const writeTools = TOOLS.filter((t) =>
-      t.requiredScopes.some((s) => s.endsWith(":write")),
-    );
+    const writeTools = TOOLS.filter((t) => t.requiredScopes.some((s) => s.endsWith(":write")));
     expect(writeTools.length).toBeGreaterThan(0);
 
     for (const tool of writeTools) {
@@ -104,14 +114,12 @@ describe("Auth", () => {
 
   it("should validate all scopes", () => {
     expect(
-      hasAllScopes(["bookings:read", "bookings:write", "customers:read"], [
-        "bookings:read",
-        "bookings:write",
-      ]),
+      hasAllScopes(
+        ["bookings:read", "bookings:write", "customers:read"],
+        ["bookings:read", "bookings:write"],
+      ),
     ).toBe(true);
-    expect(
-      hasAllScopes(["bookings:read"], ["bookings:read", "bookings:write"]),
-    ).toBe(false);
+    expect(hasAllScopes(["bookings:read"], ["bookings:read", "bookings:write"])).toBe(false);
   });
 
   it("should handle empty required scopes", () => {

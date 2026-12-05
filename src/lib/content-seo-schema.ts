@@ -26,7 +26,10 @@ export const ObjectSeoSchema = z.object({
   canonical: z
     .string()
     .max(500)
-    .refine((v) => v.startsWith("/") || /^https?:\/\//i.test(v), "canonical must be a path or absolute URL")
+    .refine(
+      (v) => v.startsWith("/") || /^https?:\/\//i.test(v),
+      "canonical must be a path or absolute URL",
+    )
     .optional(),
   robots: z
     .object({

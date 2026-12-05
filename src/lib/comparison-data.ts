@@ -318,8 +318,7 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
       "QUE assumes the booking page lives on your domain.",
       "QUE assumes the booking carries a deposit and reminders.",
     ],
-    whenToChooseCompetitor:
-      "Choose Fresha if you want a marketplace to bring you new clients.",
+    whenToChooseCompetitor: "Choose Fresha if you want a marketplace to bring you new clients.",
     faq: [
       {
         question: "How much does QUE cost compared with a commission model?",

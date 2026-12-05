@@ -7,7 +7,7 @@ import { keywordsFor } from "@/lib/seo-keywords";
 export const Route = createFileRoute("/refund-policy")({
   head: () => ({
     meta: publicMetaFor("/refund-policy", {
-        keywords: keywordsFor("/refund-policy"),
+      keywords: keywordsFor("/refund-policy"),
       title: "QUE Refund Policy",
       description:
         "Review QUE cancellation, unused-period, implementation, migration, dispute, credit, chargeback, tax, and refund-request guidance.",

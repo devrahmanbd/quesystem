@@ -90,7 +90,11 @@ describe("handleGetSupportModerationStats", () => {
     expect(empty.satisfactionAvg).toBeNull();
     expect(empty.ratedSessions).toBe(0);
     tableResults.conversation_messages = {
-      data: Array.from({ length: 5000 }, () => ({ tokens_used: 1, latency_ms: null, role: "user" })),
+      data: Array.from({ length: 5000 }, () => ({
+        tokens_used: 1,
+        latency_ms: null,
+        role: "user",
+      })),
       error: null,
     };
     const capped = await handleGetSupportModerationStats(dbDeps());
@@ -109,12 +113,8 @@ describe("handleGetSupportModerationStats", () => {
 
 describe("support note cores", () => {
   it("rejects empty and overlong notes at the schema", () => {
-    expect(() =>
-      addSupportNoteSchema.parse({ sessionId: "s1", note: "  " }),
-    ).toThrow();
-    expect(() =>
-      addSupportNoteSchema.parse({ sessionId: "s1", note: "x".repeat(2001) }),
-    ).toThrow();
+    expect(() => addSupportNoteSchema.parse({ sessionId: "s1", note: "  " })).toThrow();
+    expect(() => addSupportNoteSchema.parse({ sessionId: "s1", note: "x".repeat(2001) })).toThrow();
     expect(
       addSupportNoteSchema.parse({ sessionId: "s1", note: "hello", authorId: "u1" }).note,
     ).toBe("hello");
@@ -159,9 +159,9 @@ describe("support note cores", () => {
 
   it("fails closed with generic messages on note errors", async () => {
     tableResults.audit_log = { data: null, error: { message: "boom" } };
-    await expect(
-      handleAddSupportNote({ sessionId: "s1", note: "x" }, dbDeps()),
-    ).rejects.toThrow("Failed to save coordination note.");
+    await expect(handleAddSupportNote({ sessionId: "s1", note: "x" }, dbDeps())).rejects.toThrow(
+      "Failed to save coordination note.",
+    );
     await expect(handleListSupportNotes({ sessionId: "s1" }, dbDeps())).rejects.toThrow(
       "Failed to load coordination notes.",
     );
@@ -188,7 +188,7 @@ describe("moderation console wiring (source contract)", () => {
     }
     expect(wrappers).toContain("requireSupabaseAuth");
     expect(wrappers).toContain("assertSuperAdmin");
-    expect(wrappers).toContain('has_role');
+    expect(wrappers).toContain("has_role");
   });
 
   it("the panel renders stats, the coordination log, and the dataset button", () => {

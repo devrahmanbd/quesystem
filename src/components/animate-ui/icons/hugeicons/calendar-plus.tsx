@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import * as React from 'react';
-import { motion, type Variants } from 'motion/react';
+import * as React from "react";
+import { motion, type Variants } from "motion/react";
 
 import {
   getVariants,
   useAnimateIconContext,
   IconWrapper,
   type IconProps,
-} from '@animate-ui/react/icons';
+} from "@animate-ui/react/icons";
 
 type CalendarPlusProps = IconProps<keyof typeof animations>;
 
@@ -20,7 +20,7 @@ const animations = {
         y: [0, -1, 0, -0.3, 0],
         transition: {
           duration: 0.5,
-          ease: 'easeInOut',
+          ease: "easeInOut",
           times: [0, 0.3, 0.55, 0.75, 1],
         },
       },
@@ -31,7 +31,7 @@ const animations = {
         y: [0, -1, 0, -0.3, 0],
         transition: {
           duration: 0.5,
-          ease: 'easeInOut',
+          ease: "easeInOut",
           times: [0, 0.3, 0.55, 0.75, 1],
           delay: 0.08,
         },
@@ -39,7 +39,7 @@ const animations = {
     },
     plus: {
       initial: { rotate: 0 },
-      animate: { rotate: 90, transition: { duration: 0.5, ease: 'easeInOut' } },
+      animate: { rotate: 90, transition: { duration: 0.5, ease: "easeInOut" } },
     },
   } satisfies Record<string, Variants>,
 } as const;
@@ -83,11 +83,7 @@ function IconComponent({ size, ...props }: CalendarPlusProps) {
       />
       <motion.g variants={variants.plus} initial="initial" animate={controls}>
         <path d="M16 18.995H22" strokeLinecap="round" strokeLinejoin="round" />
-        <path
-          d="M18.995 22L18.995 16"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        <path d="M18.995 22L18.995 16" strokeLinecap="round" strokeLinejoin="round" />
       </motion.g>
     </motion.svg>
   );

@@ -148,10 +148,10 @@ export function validateGlassMaterial(candidate: { name: GlassTokenName; value: 
  * so a misconfigured surface never renders invisible or alien material.
  * Components (like `GlassTile`) consume the returned `.value` directly.
  */
-export function sanitizeGlassMaterial(candidate: {
-  name: GlassTokenName;
+export function sanitizeGlassMaterial(candidate: { name: GlassTokenName; value: string }): {
+  ok: boolean;
   value: string;
-}): { ok: boolean; value: string } {
+} {
   const check = validateGlassMaterial(candidate);
   if (check.ok) return { ok: true, value: candidate.value.trim() };
   // Unknown or drifted material falls back to the documented base backdrop.
@@ -196,7 +196,10 @@ export const BENTO_DEFAULT_GEOMETRY: BentoGeometry = {
   iconSizePx: 112,
 } as const;
 
-export function isBentoGeometryValid(geo: BentoGeometry): { ok: boolean; violations: readonly string[] } {
+export function isBentoGeometryValid(geo: BentoGeometry): {
+  ok: boolean;
+  violations: readonly string[];
+} {
   const violations: string[] = [];
   for (const key of ["radiusPx", "paddingPx", "iconSizePx"] as const) {
     const [min, max] = BENTO_BOUNDS[key];
@@ -204,7 +207,11 @@ export function isBentoGeometryValid(geo: BentoGeometry): { ok: boolean; violati
       violations.push(`${key}=${geo[key]} outside sanctioned [${min}, ${max}]`);
     }
   }
-  if (Number.isInteger(geo.radiusPx) && Number.isInteger(geo.paddingPx) && Number.isInteger(geo.iconSizePx)) {
+  if (
+    Number.isInteger(geo.radiusPx) &&
+    Number.isInteger(geo.paddingPx) &&
+    Number.isInteger(geo.iconSizePx)
+  ) {
     // Whole-pixel geometry keeps sub-pixel rasterization out of the grid.
   }
   return { ok: violations.length === 0, violations };

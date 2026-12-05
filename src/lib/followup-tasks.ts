@@ -35,7 +35,11 @@
  *      generation path never trusts the client for what "needs a
  *      follow-up" means.
  */
-import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
+import {
+  createServiceClient,
+  resolveServiceRoleConfig,
+  type SupabaseDatabaseClient,
+} from "@/integrations/supabase/shared-client";
 
 export const FOLLOWUP_TASKS_CONTRACT_VERSION = "1.0.0" as const;
 
@@ -78,10 +82,7 @@ export const FOLLOWUP_TASK_STATUSES: readonly FollowUpTaskStatus[] = [
 ] as const;
 
 export type FollowUpTaskErrorReason =
-  | "unknown_kind"
-  | "database_unavailable"
-  | "booking_not_found"
-  | "not_member";
+  "unknown_kind" | "database_unavailable" | "booking_not_found" | "not_member";
 
 export class FollowUpTasksError extends Error {
   readonly reason: FollowUpTaskErrorReason;
@@ -145,7 +146,11 @@ function db(): SupabaseDatabaseClient {
  * a customer can no-show twice but the recovery queue holds exactly one
  * task for the booking. Operator re-closure re-opens the same row.
  */
-export function taskUniqKey(companyId: string, kind: FollowUpTaskKind, bookingId: string | null): string {
+export function taskUniqKey(
+  companyId: string,
+  kind: FollowUpTaskKind,
+  bookingId: string | null,
+): string {
   return `${companyId}|${kind}|${bookingId ?? "general"}`;
 }
 
@@ -180,17 +185,17 @@ interface ServiceRow {
  * Anything else generates nothing — an unknown event must not pollute the
  * queue with general tasks.
  */
-export async function generateFollowUpsForBooking(
-  params: {
-    bookingId: string;
-    events: Array<{ type: "no_show" | "confirmation_declined" | "first_completed_visit" }>;
-  },
-): Promise<FollowUpTaskRow[]> {
+export async function generateFollowUpsForBooking(params: {
+  bookingId: string;
+  events: Array<{ type: "no_show" | "confirmation_declined" | "first_completed_visit" }>;
+}): Promise<FollowUpTaskRow[]> {
   const s = db();
 
   const { data: booking } = await s
     .from("bookings")
-    .select("id, company_id, customer_name, customer_email, customer_phone, status, scheduled_at, created_at, party_size, service_id")
+    .select(
+      "id, company_id, customer_name, customer_email, customer_phone, status, scheduled_at, created_at, party_size, service_id",
+    )
     .eq("id", params.bookingId)
     .maybeSingle();
   if (!booking) {

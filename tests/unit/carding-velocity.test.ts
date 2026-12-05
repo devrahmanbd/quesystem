@@ -22,8 +22,8 @@ describe("checkCardingVelocity", () => {
   it("returns allowed=true when all checks pass", async () => {
     const { checkCardingVelocity } = await import("@/lib/carding-velocity.server");
     mockSupabase.rpc
-      .mockResolvedValueOnce({ data: true, error: null })  // check_carding_velocity
-      .mockResolvedValueOnce({ data: true, error: null })  // check_small_value_velocity
+      .mockResolvedValueOnce({ data: true, error: null }) // check_carding_velocity
+      .mockResolvedValueOnce({ data: true, error: null }) // check_small_value_velocity
       .mockResolvedValueOnce({ data: true, error: null }); // check_emails_per_ip
 
     const result = await checkCardingVelocity(mockSupabase as any, {
@@ -56,7 +56,7 @@ describe("checkCardingVelocity", () => {
   it("blocks small-value charges when velocity exceeded", async () => {
     const { checkCardingVelocity } = await import("@/lib/carding-velocity.server");
     mockSupabase.rpc
-      .mockResolvedValueOnce({ data: true, error: null })  // IP check passes
+      .mockResolvedValueOnce({ data: true, error: null }) // IP check passes
       .mockResolvedValueOnce({ data: false, error: null }); // small value exceeded
 
     const result = await checkCardingVelocity(mockSupabase as any, {
@@ -73,7 +73,7 @@ describe("checkCardingVelocity", () => {
   it("allows high-value charges even when small-value velocity exceeded", async () => {
     const { checkCardingVelocity } = await import("@/lib/carding-velocity.server");
     mockSupabase.rpc
-      .mockResolvedValueOnce({ data: true, error: null })  // IP check passes
+      .mockResolvedValueOnce({ data: true, error: null }) // IP check passes
       .mockResolvedValueOnce({ data: false, error: null }); // small value exceeded
 
     const result = await checkCardingVelocity(mockSupabase as any, {
@@ -90,8 +90,8 @@ describe("checkCardingVelocity", () => {
   it("blocks when distinct emails per IP exceeded", async () => {
     const { checkCardingVelocity } = await import("@/lib/carding-velocity.server");
     mockSupabase.rpc
-      .mockResolvedValueOnce({ data: true, error: null })  // IP check passes
-      .mockResolvedValueOnce({ data: true, error: null })  // small value passes
+      .mockResolvedValueOnce({ data: true, error: null }) // IP check passes
+      .mockResolvedValueOnce({ data: true, error: null }) // small value passes
       .mockResolvedValueOnce({ data: false, error: null }); // emails per IP exceeded
 
     const result = await checkCardingVelocity(mockSupabase as any, {
@@ -128,7 +128,9 @@ describe("recordPaymentAttempt", () => {
 
   it("records a successful payment attempt", async () => {
     const { recordPaymentAttempt } = await import("@/lib/carding-velocity.server");
-    mockSupabase.from.mockReturnValueOnce({ insert: vi.fn().mockResolvedValueOnce({ error: null }) });
+    mockSupabase.from.mockReturnValueOnce({
+      insert: vi.fn().mockResolvedValueOnce({ error: null }),
+    });
 
     const result = await recordPaymentAttempt(mockSupabase as any, {
       companyId: "tenant-uuid",
@@ -153,7 +155,9 @@ describe("recordPaymentAttempt", () => {
 
   it("marks low-value charges with is_low_value=true", async () => {
     const { recordPaymentAttempt } = await import("@/lib/carding-velocity.server");
-    mockSupabase.from.mockReturnValueOnce({ insert: vi.fn().mockResolvedValueOnce({ error: null }) });
+    mockSupabase.from.mockReturnValueOnce({
+      insert: vi.fn().mockResolvedValueOnce({ error: null }),
+    });
 
     await recordPaymentAttempt(mockSupabase as any, {
       companyId: "tenant-uuid",
@@ -221,7 +225,9 @@ describe("handleDisputeCreated", () => {
         }),
       }),
     });
-    mockSupabase.from.mockReturnValueOnce({ insert: vi.fn().mockResolvedValueOnce({ error: null }) });
+    mockSupabase.from.mockReturnValueOnce({
+      insert: vi.fn().mockResolvedValueOnce({ error: null }),
+    });
 
     const result = await handleDisputeCreated(mockSupabase as any, {
       companyId: "tenant-uuid",
@@ -241,7 +247,9 @@ describe("handleDisputeCreated", () => {
 
   it("records dispute without booking link when payment_intent unknown", async () => {
     const { handleDisputeCreated } = await import("@/lib/carding-velocity.server");
-    mockSupabase.from.mockReturnValueOnce({ insert: vi.fn().mockResolvedValueOnce({ error: null }) });
+    mockSupabase.from.mockReturnValueOnce({
+      insert: vi.fn().mockResolvedValueOnce({ error: null }),
+    });
 
     const result = await handleDisputeCreated(mockSupabase as any, {
       companyId: "tenant-uuid",
@@ -261,7 +269,9 @@ describe("handleDisputeCreated", () => {
 
   it("returns error on insert failure", async () => {
     const { handleDisputeCreated } = await import("@/lib/carding-velocity.server");
-    mockSupabase.from.mockReturnValueOnce({ insert: vi.fn().mockResolvedValueOnce({ error: { message: "duplicate key" } }) });
+    mockSupabase.from.mockReturnValueOnce({
+      insert: vi.fn().mockResolvedValueOnce({ error: { message: "duplicate key" } }),
+    });
 
     const result = await handleDisputeCreated(mockSupabase as any, {
       companyId: "tenant-uuid",
@@ -302,7 +312,9 @@ describe("handleDisputeUpdated", () => {
   it("returns error on update failure", async () => {
     const { handleDisputeUpdated } = await import("@/lib/carding-velocity.server");
     mockSupabase.from.mockReturnValueOnce({
-      update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: { message: "not found" } }) }),
+      update: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockResolvedValueOnce({ error: { message: "not found" } }),
+      }),
     });
 
     const result = await handleDisputeUpdated(mockSupabase as any, {

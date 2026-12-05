@@ -50,9 +50,9 @@ export const Route = createFileRoute("/api/public/tenant-robots/$slug.txt")({
           .maybeSingle();
 
         const onOwnHost = false; //
-          // company.custom_domain_status === "verified" &&
-          // company.custom_domain &&
-          // host.toLowerCase().includes(company.custom_domain.toLowerCase());
+        // company.custom_domain_status === "verified" &&
+        // company.custom_domain &&
+        // host.toLowerCase().includes(company.custom_domain.toLowerCase());
 
         const sitemapUrl = onOwnHost
           ? `${base}/sitemap.xml`

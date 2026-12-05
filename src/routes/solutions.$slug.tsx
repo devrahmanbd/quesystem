@@ -1,8 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import {
-  MarketingSolutionPage,
-  type SolutionPageData,
-} from "@/components/marketing-solution-page";
+import { MarketingSolutionPage, type SolutionPageData } from "@/components/marketing-solution-page";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
@@ -56,7 +53,8 @@ const PAGES: Record<string, SolutionPageData & { description: string; breadcrumb
   "studios-salons": {
     title: "For studios that sell time and craft",
     lede: "One calendar for 1:1 sessions, staff schedules, and the front desk. Deposits hold the slot, and reminders hold the day.",
-    description: "Booking, deposits, and reminders for salons, fitness studios, and creative spaces.",
+    description:
+      "Booking, deposits, and reminders for salons, fitness studios, and creative spaces.",
     breadcrumb: "Studios & Salons",
     rows: [
       {
@@ -238,8 +236,18 @@ export const Route = createFileRoute("/solutions/$slug")({
                   "@context": "https://schema.org",
                   "@type": "BreadcrumbList",
                   itemListElement: [
-                    { "@type": "ListItem", position: 1, name: "Home", item: `${SOLUTIONS_ORIGIN}/` },
-                    { "@type": "ListItem", position: 2, name: "Solutions", item: `${SOLUTIONS_ORIGIN}/solutions` },
+                    {
+                      "@type": "ListItem",
+                      position: 1,
+                      name: "Home",
+                      item: `${SOLUTIONS_ORIGIN}/`,
+                    },
+                    {
+                      "@type": "ListItem",
+                      position: 2,
+                      name: "Solutions",
+                      item: `${SOLUTIONS_ORIGIN}/solutions`,
+                    },
                     { "@type": "ListItem", position: 3, name: loaderData.breadcrumb, item: url },
                   ],
                 }),

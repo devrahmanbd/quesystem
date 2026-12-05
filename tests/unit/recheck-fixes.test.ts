@@ -49,7 +49,7 @@ describe("recheck — upsertMyGalleryItem D3 id-branch fix", () => {
     expect(slice).toContain("const { id, ...fields } = data;");
     expect(slice).toContain("const row = { ...fields, company_id: companyId };");
     expect(slice).not.toContain("const row = { ...data, company_id: companyId };");
-    expect(slice).toContain('.insert(row).select().single()');
+    expect(slice).toContain(".insert(row).select().single()");
   });
 });
 

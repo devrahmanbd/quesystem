@@ -91,13 +91,18 @@ export const getTenantPage = createServerFn({ method: "GET" })
 
     // Step 138: Check owner/preview bypass for maintenance mode
     let isBypassed = false;
-    if (data.previewToken && maintenance?.bypassToken && data.previewToken === maintenance.bypassToken) {
+    if (
+      data.previewToken &&
+      maintenance?.bypassToken &&
+      data.previewToken === maintenance.bypassToken
+    ) {
       isBypassed = true;
     }
     if (!isBypassed) {
       try {
         const { getRequestHeader } = await import("@tanstack/react-start/server");
-        const headerToken = getRequestHeader("x-preview-token") ?? getRequestHeader("x-bypass-token");
+        const headerToken =
+          getRequestHeader("x-preview-token") ?? getRequestHeader("x-bypass-token");
         if (headerToken && maintenance?.bypassToken && headerToken === maintenance.bypassToken) {
           isBypassed = true;
         }
@@ -152,13 +157,18 @@ export const getTenantPage = createServerFn({ method: "GET" })
         hasPage: true,
         isMaintenanceMode: true,
         origin: "",
-        company: { ...company, logo_url: await signMedia(company.logo_url), hero_image_url: await signMedia(company.hero_image_url) },
+        company: {
+          ...company,
+          logo_url: await signMedia(company.logo_url),
+          hero_image_url: await signMedia(company.hero_image_url),
+        },
         page: {
           id: "maintenance",
           slug: "maintenance",
           title: maintenance?.headline ?? "Maintenance in Progress",
           seoTitle: `${maintenance?.headline ?? "Maintenance"} — ${company.name}`,
-          seoDescription: maintenance?.message ?? "We are currently undergoing scheduled maintenance.",
+          seoDescription:
+            maintenance?.message ?? "We are currently undergoing scheduled maintenance.",
           seoOgImage: null,
         },
         seoMeta: {
@@ -467,7 +477,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
     const seoSettings = seoSettingsRes.data ?? null;
 
     // Decide which ambient tenant data we need based on block usage.
-    const needs = hasPage ? blocksNeed(blocks) : { services: true, staff: true, gallery: true, posts: true };
+    const needs = hasPage
+      ? blocksNeed(blocks)
+      : { services: true, staff: true, gallery: true, posts: true };
 
     const [servicesRes, staffRes, galleryRes, postsRes] = await Promise.all([
       needs.services
@@ -573,7 +585,8 @@ export const getTenantPage = createServerFn({ method: "GET" })
       themeCss: themeBundle.css,
       activeThemeKey,
       is404: false,
-      canonicalPath: canonicalPath ?? (origin ? `${origin}/u/${company.slug}/${page?.slug ?? ""}` : null),
+      canonicalPath:
+        canonicalPath ?? (origin ? `${origin}/u/${company.slug}/${page?.slug ?? ""}` : null),
       breadcrumbs,
     };
   });

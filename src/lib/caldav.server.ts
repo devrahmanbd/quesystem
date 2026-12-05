@@ -73,7 +73,9 @@ export async function caldavPutEvent(opts: {
 }) {
   try {
     const collection = await validateOutboundUrl(opts.collectionUrl, "calendar");
-    const url = new URL(`${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`);
+    const url = new URL(
+      `${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`,
+    );
     const r = await fetch(url, {
       method: "PUT",
       redirect: "manual",
@@ -103,7 +105,9 @@ export async function caldavDeleteEvent(opts: {
 }) {
   try {
     const collection = await validateOutboundUrl(opts.collectionUrl, "calendar");
-    const url = new URL(`${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`);
+    const url = new URL(
+      `${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`,
+    );
     const r = await fetch(url, {
       method: "DELETE",
       redirect: "manual",
@@ -211,8 +215,7 @@ function decodeXmlEntities(value: string): string {
 /** Extract every <*:calendar-data> body from a multistatus REPORT response. */
 export function extractCalDavCalendarData(xml: string): string[] {
   const out: string[] = [];
-  const re =
-    /(?:<[^:>\s]+:)?calendar-data[^>]*>([\s\S]*?)<\/(?:[^:>\s]+:)?calendar-data>/g;
+  const re = /(?:<[^:>\s]+:)?calendar-data[^>]*>([\s\S]*?)<\/(?:[^:>\s]+:)?calendar-data>/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml)) !== null) {
     const body = decodeXmlEntities(m[1]).trim();

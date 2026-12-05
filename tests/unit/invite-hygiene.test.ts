@@ -39,7 +39,11 @@ describe("issueInviteToken", () => {
   it("issues a token when daily ceiling not reached", async () => {
     const { issueInviteToken } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ gte: vi.fn().mockResolvedValueOnce({ data: null, count: 5 }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi
+          .fn()
+          .mockReturnValueOnce({ gte: vi.fn().mockResolvedValueOnce({ data: null, count: 5 }) }),
+      }),
     });
     mockSupabase.from.mockReturnValueOnce({
       insert: vi.fn().mockResolvedValueOnce({ error: null }),
@@ -61,7 +65,11 @@ describe("issueInviteToken", () => {
     // When ceiling is reached, issueInviteToken returns early after the count check.
     // It does NOT call from().insert() — so we only need the select mock.
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ gte: vi.fn().mockResolvedValueOnce({ data: null, count: 20 }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi
+          .fn()
+          .mockReturnValueOnce({ gte: vi.fn().mockResolvedValueOnce({ data: null, count: 20 }) }),
+      }),
     });
 
     const result = await issueInviteToken(mockSupabase as any, {
@@ -78,7 +86,11 @@ describe("issueInviteToken", () => {
   it("returns error on insert failure", async () => {
     const { issueInviteToken } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ gte: vi.fn().mockResolvedValueOnce({ data: null, count: 3 }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi
+          .fn()
+          .mockReturnValueOnce({ gte: vi.fn().mockResolvedValueOnce({ data: null, count: 3 }) }),
+      }),
     });
     mockSupabase.from.mockReturnValueOnce({
       insert: vi.fn().mockResolvedValueOnce({ error: { message: "unique violation" } }),
@@ -100,7 +112,9 @@ describe("acceptInviteToken", () => {
   it("delegates the hashed token and derives identity in the database", async () => {
     const { acceptInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
     const client = { rpc: vi.fn().mockResolvedValue({ data: true, error: null }) };
-    await expect(acceptInviteToken(client as any, { rawToken: "test-token" })).resolves.toEqual({ ok: true });
+    await expect(acceptInviteToken(client as any, { rawToken: "test-token" })).resolves.toEqual({
+      ok: true,
+    });
     expect(client.rpc).toHaveBeenCalledWith("accept_account_invitation", {
       _hash: hashInviteToken("test-token"),
     });
@@ -113,7 +127,8 @@ describe("acceptInviteToken", () => {
     const { acceptInviteToken } = await import("@/lib/invite-hygiene.server");
     const client = { rpc: vi.fn().mockResolvedValue(response) };
     await expect(acceptInviteToken(client as any, { rawToken: "test-token" })).resolves.toEqual({
-      ok: false, reason: "This invitation could not be accepted.",
+      ok: false,
+      reason: "This invitation could not be accepted.",
     });
   });
 });
@@ -126,7 +141,16 @@ describe("revokeInviteTokens", () => {
   it("revokes all unconsumed tokens for a company", async () => {
     const { revokeInviteTokens } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ data: [{ id: "tok-1" }, { id: "tok-2" }], error: null }) }) }) }),
+      update: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          eq: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockResolvedValueOnce({
+              data: [{ id: "tok-1" }, { id: "tok-2" }],
+              error: null,
+            }),
+          }),
+        }),
+      }),
     });
 
     const count = await revokeInviteTokens(mockSupabase as any, { companyId: "co-1" });
@@ -137,7 +161,15 @@ describe("revokeInviteTokens", () => {
     const { revokeInviteTokens } = await import("@/lib/invite-hygiene.server");
     // Chain: from().update().eq().eq().eq().eq() — need 4 nested eq mocks
     mockSupabase.from.mockReturnValueOnce({
-      update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ data: [{ id: "tok-3" }], error: null }) }) }) }) }),
+      update: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          eq: vi.fn().mockReturnValueOnce({
+            eq: vi.fn().mockReturnValueOnce({
+              eq: vi.fn().mockResolvedValueOnce({ data: [{ id: "tok-3" }], error: null }),
+            }),
+          }),
+        }),
+      }),
     });
 
     const count = await revokeInviteTokens(mockSupabase as any, {
@@ -156,7 +188,17 @@ describe("checkStepUpValid", () => {
   it("returns true when valid step-up exists", async () => {
     const { checkStepUpValid } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ gte: vi.fn().mockReturnValueOnce({ order: vi.fn().mockReturnValueOnce({ limit: vi.fn().mockResolvedValueOnce({ data: [{ expires_at: new Date(Date.now() + 600000).toISOString() }] }) }) }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          gte: vi.fn().mockReturnValueOnce({
+            order: vi.fn().mockReturnValueOnce({
+              limit: vi.fn().mockResolvedValueOnce({
+                data: [{ expires_at: new Date(Date.now() + 600000).toISOString() }],
+              }),
+            }),
+          }),
+        }),
+      }),
     });
 
     const valid = await checkStepUpValid(mockSupabase as any, { userId: "user-1" });
@@ -166,7 +208,15 @@ describe("checkStepUpValid", () => {
   it("returns false when no valid step-up", async () => {
     const { checkStepUpValid } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ gte: vi.fn().mockReturnValueOnce({ order: vi.fn().mockReturnValueOnce({ limit: vi.fn().mockResolvedValueOnce({ data: null }) }) }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          gte: vi.fn().mockReturnValueOnce({
+            order: vi
+              .fn()
+              .mockReturnValueOnce({ limit: vi.fn().mockResolvedValueOnce({ data: null }) }),
+          }),
+        }),
+      }),
     });
 
     const valid = await checkStepUpValid(mockSupabase as any, { userId: "user-1" });
@@ -182,7 +232,15 @@ describe("requireStepUp", () => {
   it("throws when step-up not confirmed", async () => {
     const { requireStepUp } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ gte: vi.fn().mockReturnValueOnce({ order: vi.fn().mockReturnValueOnce({ limit: vi.fn().mockResolvedValueOnce({ data: null }) }) }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          gte: vi.fn().mockReturnValueOnce({
+            order: vi
+              .fn()
+              .mockReturnValueOnce({ limit: vi.fn().mockResolvedValueOnce({ data: null }) }),
+          }),
+        }),
+      }),
     });
 
     await expect(
@@ -202,7 +260,15 @@ describe("listSessions", () => {
   it("lists active sessions", async () => {
     const { listSessions } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ gte: vi.fn().mockReturnValueOnce({ order: vi.fn().mockResolvedValueOnce({ data: [{ id: "sess-1", user_id: "user-1", ip: "1.2.3.4" }] }) }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          gte: vi.fn().mockReturnValueOnce({
+            order: vi.fn().mockResolvedValueOnce({
+              data: [{ id: "sess-1", user_id: "user-1", ip: "1.2.3.4" }],
+            }),
+          }),
+        }),
+      }),
     });
 
     const sessions = await listSessions(mockSupabase as any, { userId: "user-1" });
@@ -218,7 +284,11 @@ describe("revokeSession", () => {
   it("revokes own session", async () => {
     const { revokeSession } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { user_id: "user-1" }, error: null }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          maybeSingle: vi.fn().mockResolvedValueOnce({ data: { user_id: "user-1" }, error: null }),
+        }),
+      }),
     });
     mockSupabase.from.mockReturnValueOnce({
       update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
@@ -235,7 +305,13 @@ describe("revokeSession", () => {
   it("rejects revoking another user's session", async () => {
     const { revokeSession } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { user_id: "other-user" }, error: null }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          maybeSingle: vi
+            .fn()
+            .mockResolvedValueOnce({ data: { user_id: "other-user" }, error: null }),
+        }),
+      }),
     });
 
     const result = await revokeSession(mockSupabase as any, {
@@ -270,7 +346,11 @@ describe("isMfaEnforced / setMfaEnforcement", () => {
   it("reads MFA setting", async () => {
     const { isMfaEnforced } = await import("@/lib/invite-hygiene.server");
     mockSupabase.from.mockReturnValueOnce({
-      select: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockReturnValueOnce({ maybeSingle: vi.fn().mockResolvedValueOnce({ data: { mfa_required: true }, error: null }) }) }),
+      select: vi.fn().mockReturnValueOnce({
+        eq: vi.fn().mockReturnValueOnce({
+          maybeSingle: vi.fn().mockResolvedValueOnce({ data: { mfa_required: true }, error: null }),
+        }),
+      }),
     });
 
     const enforced = await isMfaEnforced(mockSupabase as any, { companyId: "co-1" });

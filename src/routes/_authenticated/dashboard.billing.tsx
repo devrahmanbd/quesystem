@@ -6,7 +6,13 @@ import { toast } from "sonner";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { getMySubscription, listPlans, openBillingPortal } from "@/lib/admin.functions";
 import { createTenantTicket, getMyPrimaryCompany } from "@/lib/tickets.functions";
-import { planFeatureDescription, planFeatureLabel, planBookingsLine, planStaffLine, orderedPlanFeatureKeys } from "@/lib/plan-features";
+import {
+  planFeatureDescription,
+  planFeatureLabel,
+  planBookingsLine,
+  planStaffLine,
+  orderedPlanFeatureKeys,
+} from "@/lib/plan-features";
 
 export const Route = createFileRoute("/_authenticated/dashboard/billing")({
   component: BillingPage,
@@ -30,9 +36,7 @@ function BillingPage() {
 
   const currentPlanCode = (sub as any)?.plans?.code ?? "free";
   const companyId =
-    (sub as any)?.company_id ??
-    (primaryCompany?.company as { id?: string } | null)?.id ??
-    null;
+    (sub as any)?.company_id ?? (primaryCompany?.company as { id?: string } | null)?.id ?? null;
 
   // Every card renders the SAME feature rows in the SAME order (the union
   // of keys across all plans), so the ✓/— marks line up card to card.

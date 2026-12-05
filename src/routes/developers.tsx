@@ -238,14 +238,18 @@ function DevelopersPortalPage() {
             search={{ slug: "api-v1" }}
             className="group p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-[#1877F2] hover:shadow-[0_12px_24px_rgba(24,119,242,0.15)]"
           >
-            <h3 className="font-semibold text-[#1877F2] mb-1 group-hover:text-white transition-colors">API Reference →</h3>
+            <h3 className="font-semibold text-[#1877F2] mb-1 group-hover:text-white transition-colors">
+              API Reference →
+            </h3>
             <p className="text-xs text-[--qf-paper]/60">Full endpoint documentation & schemas</p>
           </Link>
           <Link
             to="/account/developers"
             className="group p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] transition-all duration-200 hover:-translate-y-1 hover:border-[#1877F2] hover:shadow-[0_12px_24px_rgba(24,119,242,0.15)]"
           >
-            <h3 className="font-semibold text-[#1877F2] mb-1 group-hover:text-white transition-colors">API Keys →</h3>
+            <h3 className="font-semibold text-[#1877F2] mb-1 group-hover:text-white transition-colors">
+              API Keys →
+            </h3>
             <p className="text-xs text-[--qf-paper]/60">Manage production & test scoped keys</p>
           </Link>
           <div className="p-5 bg-[--qf-paper]/5 border border-[--qf-paper]/10 rounded-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">

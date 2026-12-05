@@ -222,7 +222,9 @@ describe("Step 107: Gallery & Video Widgets", () => {
         ],
       };
 
-      const html = renderToString(React.createElement(PublicRendererV2, { tree, tenant: mockTenant }));
+      const html = renderToString(
+        React.createElement(PublicRendererV2, { tree, tenant: mockTenant }),
+      );
       expect(html).toContain("Clinic Gallery");
       expect(html).toContain("Operating Room");
       expect(html).toContain("Sterile Facility");

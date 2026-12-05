@@ -117,7 +117,10 @@ describe("shared client factories: config and headers", () => {
     vi.stubEnv("VITE_SUPABASE_URL", "https://fallback.example.co");
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "pk-primary");
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "pk-fallback");
-    expect(resolvePublishableConfig()).toEqual({ url: "https://primary.example.co", key: "pk-primary" });
+    expect(resolvePublishableConfig()).toEqual({
+      url: "https://primary.example.co",
+      key: "pk-primary",
+    });
   });
 
   it("falls back to the VITE_* pair for the publishable config when server names are absent", () => {

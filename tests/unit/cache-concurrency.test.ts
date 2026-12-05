@@ -43,9 +43,7 @@ afterEach(() => {
 describe("atomic counter under concurrency", () => {
   it("50 simultaneous increments hand out 1..50 exactly once each, all with a TTL", async () => {
     const key = `rl:test:burst:${Date.now()}`;
-    const results = await Promise.all(
-      Array.from({ length: 50 }, () => cacheIncrWindowEx(key, 60)),
-    );
+    const results = await Promise.all(Array.from({ length: 50 }, () => cacheIncrWindowEx(key, 60)));
     const counts = results.map((r) => r!.count).sort((a, b) => a - b);
     expect(counts).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
     for (const r of results) {

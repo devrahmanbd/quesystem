@@ -71,7 +71,9 @@ function AdminErasurePage() {
 
   // Form state
   const [newTenantId, setNewTenantId] = useState("");
-  const [newRequestType, setNewRequestType] = useState<"customer_erasure" | "tenant_deletion" | "retention_prune">("customer_erasure");
+  const [newRequestType, setNewRequestType] = useState<
+    "customer_erasure" | "tenant_deletion" | "retention_prune"
+  >("customer_erasure");
   const [newSubjectEmail, setNewSubjectEmail] = useState("");
   const [newSubjectId, setNewSubjectId] = useState("");
   const [confirmToken, setConfirmToken] = useState("");
@@ -87,8 +89,12 @@ function AdminErasurePage() {
 
   // Mutations
   const createMutation = useMutation({
-    mutationFn: (vars: { tenantId: string; requestType: string; subjectEmail?: string; subjectId?: string }) =>
-      createFn({ data: vars }),
+    mutationFn: (vars: {
+      tenantId: string;
+      requestType: string;
+      subjectEmail?: string;
+      subjectId?: string;
+    }) => createFn({ data: vars }),
     onSuccess: (data) => {
       setCreatedRequestId(data.requestId);
       setConfirmToken(data.confirmToken);
@@ -97,8 +103,7 @@ function AdminErasurePage() {
   });
 
   const confirmMutation = useMutation({
-    mutationFn: (vars: { requestId: string; confirmToken: string }) =>
-      confirmFn({ data: vars }),
+    mutationFn: (vars: { requestId: string; confirmToken: string }) => confirmFn({ data: vars }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-erasure-overview"] });
       setCreatedRequestId(null);
@@ -128,7 +133,8 @@ function AdminErasurePage() {
         <div>
           <h1 className="font-display text-2xl">Data Erasure (GDPR Article 17)</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage GDPR erasure requests. Tier 1 PII is deleted; Tier 2 audit records are preserved but masked.
+            Manage GDPR erasure requests. Tier 1 PII is deleted; Tier 2 audit records are preserved
+            but masked.
           </p>
         </div>
 
@@ -141,15 +147,27 @@ function AdminErasurePage() {
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Pending</p>
-              <p className={`font-display text-xl mt-1 ${q.data.stats.pendingRequests > 0 ? "text-amber-600" : ""}`}>{q.data.stats.pendingRequests}</p>
+              <p
+                className={`font-display text-xl mt-1 ${q.data.stats.pendingRequests > 0 ? "text-amber-600" : ""}`}
+              >
+                {q.data.stats.pendingRequests}
+              </p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Completed</p>
-              <p className={`font-display text-xl mt-1 ${q.data.stats.completedRequests > 0 ? "text-emerald-600" : ""}`}>{q.data.stats.completedRequests}</p>
+              <p
+                className={`font-display text-xl mt-1 ${q.data.stats.completedRequests > 0 ? "text-emerald-600" : ""}`}
+              >
+                {q.data.stats.completedRequests}
+              </p>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <p className="text-xs text-muted-foreground">Failed</p>
-              <p className={`font-display text-xl mt-1 ${q.data.stats.failedRequests > 0 ? "text-red-600" : ""}`}>{q.data.stats.failedRequests}</p>
+              <p
+                className={`font-display text-xl mt-1 ${q.data.stats.failedRequests > 0 ? "text-red-600" : ""}`}
+              >
+                {q.data.stats.failedRequests}
+              </p>
             </div>
           </section>
         )}
@@ -266,7 +284,8 @@ function AdminErasurePage() {
             )}
             {executeMutation.isSuccess && (
               <p className="text-sm text-emerald-700">
-                Erasure completed: {executeMutation.data.tablesTouched.join(", ")} ({executeMutation.data.rowsAffected} rows)
+                Erasure completed: {executeMutation.data.tablesTouched.join(", ")} (
+                {executeMutation.data.rowsAffected} rows)
               </p>
             )}
           </section>
@@ -303,12 +322,16 @@ function AdminErasurePage() {
                         <td className="p-2 font-mono">{req.id.slice(0, 8)}…</td>
                         <td className="p-2">{requestTypeLabel(req.request_type)}</td>
                         <td className="p-2">
-                          <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] ${statusColor(req.status)}`}>
+                          <span
+                            className={`inline-block rounded-full border px-2 py-0.5 text-[10px] ${statusColor(req.status)}`}
+                          >
                             {req.status}
                           </span>
                         </td>
                         <td className="p-2">{req.rows_affected}</td>
-                        <td className="p-2 font-mono max-w-[200px] truncate">{req.tables_touched}</td>
+                        <td className="p-2 font-mono max-w-[200px] truncate">
+                          {req.tables_touched}
+                        </td>
                         <td className="p-2">{new Date(req.requested_at).toLocaleDateString()}</td>
                       </tr>
                     ))

@@ -14,10 +14,7 @@ import { serviceInput } from "@/lib/services.functions";
 import { assertTimeRange, timeToMinutes, windowsOverlap } from "@/lib/time-window";
 import { validateOverrideTimes } from "@/lib/staff-overrides.functions";
 import { assertTimeOffRange } from "@/lib/staff-time-off.functions";
-import {
-  classifyCompanyInsertError,
-  isValidTimezone,
-} from "@/lib/companies.functions";
+import { classifyCompanyInsertError, isValidTimezone } from "@/lib/companies.functions";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
@@ -76,9 +73,7 @@ describe("F1/F3/F4 — locations authz (owner-only writes, server-resolved reads
   });
 
   it("the migration tightens the three member-write policies to owner-only", () => {
-    const sql = read(
-      "supabase/migrations/20261125000000_locations_owner_only_policies.sql",
-    );
+    const sql = read("supabase/migrations/20261125000000_locations_owner_only_policies.sql");
     expect(sql).toContain('DROP POLICY IF EXISTS "Company members can insert locations"');
     expect(sql).toContain('CREATE POLICY "Company owners can insert locations"');
     expect(sql).toContain('CREATE POLICY "Company owners can update locations"');
@@ -138,9 +133,7 @@ describe("F13 — custom-role fns are owner-gated with real validators", () => {
     expect(source).toContain(
       "requireCustomRoleOwner(context.supabase, context.userId, data.custom_role_id)",
     );
-    expect(source).toContain(
-      "requireCustomRoleOwner(context.supabase, context.userId, data.id)",
-    );
+    expect(source).toContain("requireCustomRoleOwner(context.supabase, context.userId, data.id)");
     expect(source).toContain("requireCompanyOwner(supabase, userId, role.company_id)");
   });
 
@@ -206,15 +199,13 @@ describe("F5/F6 — owner availability + time off exist and are owner-gated", ()
     expect(() => assertTimeOffRange("not-a-date", "2026-12-01T10:00:00Z")).toThrow(
       "valid start and end",
     );
-    expect(() =>
-      assertTimeOffRange("2026-12-01T10:00:00Z", "2026-12-01T09:00:00Z"),
-    ).toThrow("must end after it starts");
-    expect(() =>
-      assertTimeOffRange("2026-12-01T09:00:00Z", "2026-12-01T09:00:00Z"),
-    ).toThrow("must end after it starts");
-    expect(() =>
-      assertTimeOffRange("2026-12-01T09:00:00Z", "2026-12-03T17:00:00Z"),
-    ).not.toThrow();
+    expect(() => assertTimeOffRange("2026-12-01T10:00:00Z", "2026-12-01T09:00:00Z")).toThrow(
+      "must end after it starts",
+    );
+    expect(() => assertTimeOffRange("2026-12-01T09:00:00Z", "2026-12-01T09:00:00Z")).toThrow(
+      "must end after it starts",
+    );
+    expect(() => assertTimeOffRange("2026-12-01T09:00:00Z", "2026-12-03T17:00:00Z")).not.toThrow();
   });
 });
 
@@ -246,7 +237,7 @@ describe("F15 — time-window rules (shared by availability + overrides)", () =>
 
   it("self-service availability validates end > start and checks overlaps", () => {
     const source = read("src/lib/staff-portal.functions.ts");
-    expect(source).toContain("assertTimeRange(data.start_time, data.end_time, \"Availability\")");
+    expect(source).toContain('assertTimeRange(data.start_time, data.end_time, "Availability")');
     expect(source).toContain("assertNoAvailabilityOverlap(");
   });
 });
@@ -261,9 +252,7 @@ describe("F8 — single mode means only the assigned staff", () => {
   });
 
   it("the evaluator migration enforces the same rule in SQL", () => {
-    const sql = read(
-      "supabase/migrations/20261125010000_single_mode_team_enforcement.sql",
-    );
+    const sql = read("supabase/migrations/20261125010000_single_mode_team_enforcement.sql");
     expect(sql).toContain("availability_slots_authoritative");
     expect(sql).toContain("COALESCE(assignment_mode, 'single') AS assignment_mode");
     expect(sql).toContain("cardinality(s.assigned_staff_ids) > 0");
@@ -358,9 +347,7 @@ describe("F14/F15 — services quota, validation, and server-generated ids", () 
         event_end_at: "2026-12-01T09:00:00Z",
       }).success,
     ).toBe(false);
-    expect(
-      serviceInput.safeParse({ ...base, event_start_at: "not-a-date" }).success,
-    ).toBe(false);
+    expect(serviceInput.safeParse({ ...base, event_start_at: "not-a-date" }).success).toBe(false);
     expect(
       serviceInput.safeParse({
         ...base,
@@ -416,8 +403,7 @@ describe("F17 — onboarding duplicates, timezone, readiness, bootstrap repair",
     expect(
       classifyCompanyInsertError({
         code: "23505",
-        message:
-          'duplicate key value violates unique constraint "companies_owner_id_key"',
+        message: 'duplicate key value violates unique constraint "companies_owner_id_key"',
       }),
     ).toBe("You already have a workspace.");
     expect(
@@ -453,7 +439,13 @@ describe("F17 — onboarding duplicates, timezone, readiness, bootstrap repair",
     const source = read("src/lib/companies.functions.ts");
     const start = source.indexOf("export const getOnboardingReadiness");
     const slice = source.slice(start, source.indexOf("export const createMyCompany"));
-    for (const field of ["hasCompany", "hasService", "hasStaff", "hasAvailability", "isPublished"]) {
+    for (const field of [
+      "hasCompany",
+      "hasService",
+      "hasStaff",
+      "hasAvailability",
+      "isPublished",
+    ]) {
       expect(slice).toContain(field);
     }
     expect(slice).toContain('.from("staff_availability")');
@@ -512,23 +504,66 @@ describe("D1/D2/D-AV1 — availability + time-off + business-hours/holiday fns a
     // removing this re-export unregisters all fifteen fns again (the built
     // registry grep in the evidence file is the live proof).
     expect(read(PORTAL)).toContain("D1/D2/D-AV1 — server-function registration re-export.");
-    expect(read("src/lib/staff-availability.functions.ts")).not.toContain(
-      "export {",
-    );
+    expect(read("src/lib/staff-availability.functions.ts")).not.toContain("export {");
   });
 });
 
 describe("D3 — a supplied id inserts when the row does not exist", () => {
   const UPSERTS: Array<{ file: string; start: string; end: string; table: string }> = [
-    { file: "src/lib/services.functions.ts", start: "export const upsertMyService", end: "export const deleteMyService", table: '"services"' },
-    { file: "src/lib/staff.functions.ts", start: "export const upsertMyStaff", end: "export const deleteMyStaff", table: '"staff_members"' },
-    { file: "src/lib/locations.functions.ts", start: "export const upsertLocation", end: "export const deleteLocation", table: '"locations"' },
-    { file: "src/lib/staff-availability.functions.ts", start: "export const upsertStaffAvailabilityForOwner", end: "export const deleteStaffAvailabilityForOwner", table: '"staff_availability"' },
-    { file: "src/lib/staff-time-off.functions.ts", start: "export const upsertStaffTimeOff", end: "export const deleteStaffTimeOff", table: '"staff_time_off"' },
-    { file: "src/lib/staff-time-off.functions.ts", start: "export const upsertMyTimeOff", end: "export const deleteMyTimeOff", table: '"staff_time_off"' },
-    { file: "src/lib/staff-portal.functions.ts", start: "export const upsertMyAvailability", end: "export const deleteMyAvailability", table: '"staff_availability"' },
-    { file: "src/lib/staff-overrides.functions.ts", start: "export const upsertStaffOverride", end: "export const deleteStaffOverride", table: '"staff_hour_overrides"' },
-    { file: "src/lib/gallery.functions.ts", start: "export const upsertMyGalleryItem", end: "export const deleteMyGalleryItem", table: '"gallery_items"' },
+    {
+      file: "src/lib/services.functions.ts",
+      start: "export const upsertMyService",
+      end: "export const deleteMyService",
+      table: '"services"',
+    },
+    {
+      file: "src/lib/staff.functions.ts",
+      start: "export const upsertMyStaff",
+      end: "export const deleteMyStaff",
+      table: '"staff_members"',
+    },
+    {
+      file: "src/lib/locations.functions.ts",
+      start: "export const upsertLocation",
+      end: "export const deleteLocation",
+      table: '"locations"',
+    },
+    {
+      file: "src/lib/staff-availability.functions.ts",
+      start: "export const upsertStaffAvailabilityForOwner",
+      end: "export const deleteStaffAvailabilityForOwner",
+      table: '"staff_availability"',
+    },
+    {
+      file: "src/lib/staff-time-off.functions.ts",
+      start: "export const upsertStaffTimeOff",
+      end: "export const deleteStaffTimeOff",
+      table: '"staff_time_off"',
+    },
+    {
+      file: "src/lib/staff-time-off.functions.ts",
+      start: "export const upsertMyTimeOff",
+      end: "export const deleteMyTimeOff",
+      table: '"staff_time_off"',
+    },
+    {
+      file: "src/lib/staff-portal.functions.ts",
+      start: "export const upsertMyAvailability",
+      end: "export const deleteMyAvailability",
+      table: '"staff_availability"',
+    },
+    {
+      file: "src/lib/staff-overrides.functions.ts",
+      start: "export const upsertStaffOverride",
+      end: "export const deleteStaffOverride",
+      table: '"staff_hour_overrides"',
+    },
+    {
+      file: "src/lib/gallery.functions.ts",
+      start: "export const upsertMyGalleryItem",
+      end: "export const deleteMyGalleryItem",
+      table: '"gallery_items"',
+    },
   ];
 
   it("every id-taking upsert looks the row up first and branches on existence, not on id presence", () => {
@@ -566,9 +601,7 @@ describe("D4 — services quota column migration", () => {
   });
 
   it("the old migration declaring max_services is untouched", () => {
-    const sql = read(
-      "supabase/migrations/20260728092319_9c79296e-dace-4807-8efa-5ae79a221e5e.sql",
-    );
+    const sql = read("supabase/migrations/20260728092319_9c79296e-dace-4807-8efa-5ae79a221e5e.sql");
     expect(sql).toContain("max_services integer NOT NULL DEFAULT 3,");
   });
 

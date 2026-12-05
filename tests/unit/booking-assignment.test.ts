@@ -1,9 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-  isBookingAssignedToStaff,
-  staffAssignmentOrFilter,
-} from "@/lib/booking-assignment";
+import { isBookingAssignedToStaff, staffAssignmentOrFilter } from "@/lib/booking-assignment";
 import { scheduleCustomerNameForRow } from "@/lib/today-schedule";
 
 const PRIMARY = "11111111-1111-4111-8111-111111111111";
@@ -19,10 +16,7 @@ describe("complete assignment model (D7 / WS33 parity)", () => {
 
   it("recognises the primary assignee", () => {
     expect(
-      isBookingAssignedToStaff(
-        { staff_id: PRIMARY, assigned_staff_ids: [PRIMARY] },
-        PRIMARY,
-      ),
+      isBookingAssignedToStaff({ staff_id: PRIMARY, assigned_staff_ids: [PRIMARY] }, PRIMARY),
     ).toBe(true);
   });
 
@@ -37,25 +31,17 @@ describe("complete assignment model (D7 / WS33 parity)", () => {
 
   it("denies an unassigned staff member", () => {
     expect(
-      isBookingAssignedToStaff(
-        { staff_id: PRIMARY, assigned_staff_ids: [PRIMARY] },
-        OTHER,
-      ),
+      isBookingAssignedToStaff({ staff_id: PRIMARY, assigned_staff_ids: [PRIMARY] }, OTHER),
     ).toBe(false);
   });
 
   it("fails closed on missing rows, viewers and assignment data", () => {
     expect(isBookingAssignedToStaff(null, PRIMARY)).toBe(false);
     expect(isBookingAssignedToStaff(undefined, PRIMARY)).toBe(false);
-    expect(
-      isBookingAssignedToStaff({ staff_id: PRIMARY }, null),
-    ).toBe(false);
-    expect(
-      isBookingAssignedToStaff(
-        { staff_id: null, assigned_staff_ids: null },
-        PRIMARY,
-      ),
-    ).toBe(false);
+    expect(isBookingAssignedToStaff({ staff_id: PRIMARY }, null)).toBe(false);
+    expect(isBookingAssignedToStaff({ staff_id: null, assigned_staff_ids: null }, PRIMARY)).toBe(
+      false,
+    );
   });
 });
 
@@ -68,15 +54,11 @@ describe("scheduleCustomerNameForRow — secondary assignee parity", () => {
   };
 
   it("unmasks for the primary assignee (unchanged behaviour)", () => {
-    expect(
-      scheduleCustomerNameForRow({ ...base, viewerStaffId: PRIMARY }),
-    ).toBe("Ada Lovelace");
+    expect(scheduleCustomerNameForRow({ ...base, viewerStaffId: PRIMARY })).toBe("Ada Lovelace");
   });
 
   it("unmasks for a secondary assignee", () => {
-    expect(
-      scheduleCustomerNameForRow({ ...base, viewerStaffId: SECONDARY }),
-    ).toBe("Ada Lovelace");
+    expect(scheduleCustomerNameForRow({ ...base, viewerStaffId: SECONDARY })).toBe("Ada Lovelace");
   });
 
   it("masks for an unrelated staff viewer", () => {
@@ -84,9 +66,7 @@ describe("scheduleCustomerNameForRow — secondary assignee parity", () => {
   });
 
   it("masks when the viewer could not be resolved (fail closed)", () => {
-    expect(
-      scheduleCustomerNameForRow({ ...base, viewerStaffId: null }),
-    ).toBeNull();
+    expect(scheduleCustomerNameForRow({ ...base, viewerStaffId: null })).toBeNull();
   });
 
   it("owner blanket still returns every name", () => {

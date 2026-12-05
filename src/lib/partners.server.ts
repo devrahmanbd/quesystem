@@ -253,7 +253,10 @@ export interface CreatePartnerAppResult {
   clientId: string;
   clientSecret: string; // plain text — only returned once
   webhookSecret: string | null; // plain text webhook secret — only returned once
-  app: Omit<PartnerAppRow, "id" | "client_secret_hash" | "webhook_secret_hash" | "created_at" | "updated_at">;
+  app: Omit<
+    PartnerAppRow,
+    "id" | "client_secret_hash" | "webhook_secret_hash" | "created_at" | "updated_at"
+  >;
 }
 
 /**
@@ -377,7 +380,9 @@ export async function exchangeClientCredentials(
     created_at: new Date().toISOString(),
   };
 
-  const { error: tokenError } = await (supabase as any).from("oauth_tokens" as never).insert(tokenPayload);
+  const { error: tokenError } = await (supabase as any)
+    .from("oauth_tokens" as never)
+    .insert(tokenPayload);
   if (tokenError) {
     throw new Error(`Failed to create OAuth token: ${tokenError.message}`);
   }
@@ -467,9 +472,16 @@ export async function consumePartnerQuota(
     // Reset quota
     await (supabase as any)
       .from("partner_apps" as never)
-      .update({ daily_requests_used: 1, quota_reset_at: new Date(Date.now() + 86400000).toISOString() })
+      .update({
+        daily_requests_used: 1,
+        quota_reset_at: new Date(Date.now() + 86400000).toISOString(),
+      })
       .eq("id", partnerAppId);
-    return { allowed: true, remaining: app.daily_quota - 1, resetAt: new Date(Date.now() + 86400000).toISOString() };
+    return {
+      allowed: true,
+      remaining: app.daily_quota - 1,
+      resetAt: new Date(Date.now() + 86400000).toISOString(),
+    };
   }
 
   // Check quota
@@ -492,7 +504,10 @@ export async function consumePartnerQuota(
 
   return {
     allowed: true,
-    remaining: Math.max(0, (updated.daily_quota as number) - (updated.daily_requests_used as number)),
+    remaining: Math.max(
+      0,
+      (updated.daily_quota as number) - (updated.daily_requests_used as number),
+    ),
     resetAt: updated.quota_reset_at,
   };
 }

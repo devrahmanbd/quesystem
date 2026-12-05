@@ -71,7 +71,12 @@ export function findElement(tree: BuilderTree, id: string): ElementLookup {
     const section = tree.root[s];
     const sectionRef: ElementRef = { id: section.id, kind: "section", label: `Section ${s + 1}` };
     if (section.id === id) {
-      return { found: true, kind: "section", breadcrumbs: [sectionRef], location: { sectionIndex: s } };
+      return {
+        found: true,
+        kind: "section",
+        breadcrumbs: [sectionRef],
+        location: { sectionIndex: s },
+      };
     }
     for (let c = 0; c < section.columns.length; c++) {
       const column = section.columns[c];
@@ -111,9 +116,7 @@ export function elementTrail(tree: BuilderTree, id: string): ElementRef[] {
 }
 
 /** Flat, depth-annotated structure for the right-hand Structure navigator. */
-export function flattenStructure(
-  tree: BuilderTree,
-): Array<{ ref: ElementRef; depth: number }> {
+export function flattenStructure(tree: BuilderTree): Array<{ ref: ElementRef; depth: number }> {
   const out: Array<{ ref: ElementRef; depth: number }> = [];
   tree.root.forEach((section, s) => {
     out.push({ ref: { id: section.id, kind: "section", label: `Section ${s + 1}` }, depth: 0 });
@@ -161,7 +164,8 @@ export function insertBlock(
         }
         inserted = true;
         const blocks = column.blocks.slice();
-        const at = index === undefined || index < 0 || index > blocks.length ? blocks.length : index;
+        const at =
+          index === undefined || index < 0 || index > blocks.length ? blocks.length : index;
         blocks.splice(at, 0, block);
         return { ...column, blocks };
       }),
@@ -289,7 +293,8 @@ export function moveBlockKeyboard(
     return moveBlock(tree, blockId, column.id, blockIndex + 2);
   }
   if (direction === "left") {
-    if (columnIndex === 0) return { ok: false, reason: "invalid", detail: "No column to the left." };
+    if (columnIndex === 0)
+      return { ok: false, reason: "invalid", detail: "No column to the left." };
     const targetCol = section.columns[columnIndex - 1];
     return moveBlock(tree, blockId, targetCol.id, targetCol.blocks.length);
   }
@@ -362,10 +367,7 @@ export function addSectionWithLayout(
   }));
   const next: BuilderTree = {
     ...tree,
-    root: [
-      ...tree.root,
-      { id: sectionId, template: "blank", columns },
-    ],
+    root: [...tree.root, { id: sectionId, template: "blank", columns }],
   };
   return { ok: true, tree: next };
 }
@@ -378,11 +380,7 @@ export function addSectionWithLayout(
  * Duplicate a block in-place (deep clone props/style/responsive, new id).
  * The clone is inserted immediately after the source block.
  */
-export function duplicateBlock(
-  tree: BuilderTree,
-  blockId: string,
-  newId: string,
-): TreeOpResult {
+export function duplicateBlock(tree: BuilderTree, blockId: string, newId: string): TreeOpResult {
   const lookup = findElement(tree, blockId);
   if (!lookup.found || lookup.kind !== "block") {
     return { ok: false, reason: "not-found", detail: "Block not found." };
@@ -444,8 +442,7 @@ export function duplicateSection(
 
 /** Internal clipboard payload — never raw HTML, always typed element data. */
 export type ClipboardPayload =
-  | { kind: "block"; block: StyledBlock }
-  | { kind: "section"; section: BuilderTree["root"][number] };
+  { kind: "block"; block: StyledBlock } | { kind: "section"; section: BuilderTree["root"][number] };
 
 /**
  * Step 122: Style-only clipboard payload.
@@ -548,7 +545,11 @@ export function pasteElement(
 ): TreeOpResult {
   if (payload.kind === "block") {
     if (!targetColumnId) {
-      return { ok: false, reason: "invalid", detail: "A target column is required to paste a block." };
+      return {
+        ok: false,
+        reason: "invalid",
+        detail: "A target column is required to paste a block.",
+      };
     }
     const clone: StyledBlock = { ...deepCloneTyped(payload.block), id: newId };
     return insertBlock(tree, targetColumnId, clone);
@@ -603,9 +604,7 @@ export function updateBlockProp(
       columns: section.columns.map((column) => ({
         ...column,
         blocks: column.blocks.map((block) =>
-          block.id === blockId
-            ? { ...block, props: { ...block.props, [key]: value } }
-            : block,
+          block.id === blockId ? { ...block, props: { ...block.props, [key]: value } } : block,
         ),
       })),
     })),
@@ -673,7 +672,9 @@ export function updateBlockAdvanced(
             ...block,
             ...(patch.anchor !== undefined ? { anchor: patch.anchor || undefined } : {}),
             ...(patch.customClasses !== undefined ? { customClasses: patch.customClasses } : {}),
-            ...(patch.motionPreset !== undefined ? { motionPreset: patch.motionPreset || undefined } : {}),
+            ...(patch.motionPreset !== undefined
+              ? { motionPreset: patch.motionPreset || undefined }
+              : {}),
           };
         }),
       })),
@@ -805,7 +806,9 @@ function deepCloneTyped<T>(value: T): T {
   if (typeof structuredClone === "function") {
     try {
       return structuredClone(value);
-    } catch { /* fall through */ }
+    } catch {
+      /* fall through */
+    }
   }
   return JSON.parse(JSON.stringify(value)) as T;
 }

@@ -21,10 +21,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const src = readFileSync(
-  join(process.cwd(), "src/lib/workflows.functions.ts"),
-  "utf8",
-);
+const src = readFileSync(join(process.cwd(), "src/lib/workflows.functions.ts"), "utf8");
 
 function listWaitlistBlock(): string {
   const start = src.indexOf("export const listWaitlist");

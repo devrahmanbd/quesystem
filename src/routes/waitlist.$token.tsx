@@ -18,7 +18,10 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/waitlist/$token")({
   component: WaitlistOffer,
   head: () => ({
-    meta: [{ title: "Your waitlist offer" }, { name: "robots", content: "noindex, nofollow, noarchive" }],
+    meta: [
+      { title: "Your waitlist offer" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
+    ],
   }),
 });
 
@@ -72,7 +75,9 @@ function WaitlistOffer() {
       if (r?.ok) {
         setAccepted(true);
       } else {
-        setMsg("This spot is no longer available. You're back in line — we'll contact you if another spot opens.");
+        setMsg(
+          "This spot is no longer available. You're back in line — we'll contact you if another spot opens.",
+        );
         await q.refetch();
       }
     } catch (e: any) {
@@ -99,7 +104,9 @@ function WaitlistOffer() {
   return (
     <div className="mx-auto max-w-xl space-y-8 p-8">
       <header>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{offer.companyName}</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">
+          {offer.companyName}
+        </p>
         <h1 className="mt-2 text-3xl font-medium">A spot opened up</h1>
       </header>
 

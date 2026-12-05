@@ -20,8 +20,5 @@ export const Route = createFileRoute("/_authenticated/dashboard/calendar")({
             ? "sync"
             : "calendar",
   }),
-  component: lazyRouteComponent(
-    () => import("./-dashboard.calendar-page"),
-    "CalendarPage",
-  ),
+  component: lazyRouteComponent(() => import("./-dashboard.calendar-page"), "CalendarPage"),
 });

@@ -88,8 +88,13 @@ describe("OBSERVABILITY_SERVICES registry", () => {
     expect(pinned.length).toBeGreaterThan(5);
     for (const [name, spec] of pinned) {
       const lawful =
-        spec.imageFamily.endsWith(":") || spec.imageFamily.endsWith("/") || spec.imageFamily === "que-";
-      expect(lawful, `${name}: imageFamily "${spec.imageFamily}" must end in : or / (or be que- for locally built images)`).toBe(true);
+        spec.imageFamily.endsWith(":") ||
+        spec.imageFamily.endsWith("/") ||
+        spec.imageFamily === "que-";
+      expect(
+        lawful,
+        `${name}: imageFamily "${spec.imageFamily}" must end in : or / (or be que- for locally built images)`,
+      ).toBe(true);
     }
   });
   it("findMissingServices reports any service absent from a deployment", () => {
@@ -117,7 +122,7 @@ describe("metric contract", () => {
     for (const name of OBSERVABILITY_METRIC_NAMES) {
       expect(sanitizeMetricLine(`${name}{project="que"} 1`).ok).toBe(true);
     }
-    expect(sanitizeMetricLine("que_custom_metric{a=\"b\"} 42").ok).toBe(true);
+    expect(sanitizeMetricLine('que_custom_metric{a="b"} 42').ok).toBe(true);
   });
   it("rejects bare names outside the sanctioned set", () => {
     expect(sanitizeMetricLine("node_load1 0.3").ok).toBe(false);
@@ -140,7 +145,9 @@ describe("alert contract", () => {
     expect(ALERTMANAGER_RULES.every((r) => r.name.startsWith("Que"))).toBe(true);
   });
   it("types every severity as critical or warning", () => {
-    expect(ALERTMANAGER_RULES.every((r) => r.severity === "critical" || r.severity === "warning")).toBe(true);
+    expect(
+      ALERTMANAGER_RULES.every((r) => r.severity === "critical" || r.severity === "warning"),
+    ).toBe(true);
   });
   it("anchors inhibition on QueAppDown", () => {
     expect(ALERTMANAGER_INHIBITION_SOURCE).toBe("QueAppDown");

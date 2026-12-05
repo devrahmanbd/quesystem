@@ -529,7 +529,12 @@ function BlockEditor({
             onChange={(e) => set({ href: e.target.value })}
           />
           {block.src && (
-            <img src={block.src} alt={block.alt ?? ""} loading="lazy" className="max-h-40 rounded border" />
+            <img
+              src={block.src}
+              alt={block.alt ?? ""}
+              loading="lazy"
+              className="max-h-40 rounded border"
+            />
           )}
         </div>
       );

@@ -375,9 +375,7 @@ function PagesInner({
         <NavMenuManager companyId={companyId} canManage={canEdit || canPublish} />
       )}
 
-      {activeTab === "themes" && (
-        <ThemeManager companyId={companyId} canManage={canPublish} />
-      )}
+      {activeTab === "themes" && <ThemeManager companyId={companyId} canManage={canPublish} />}
 
       {activeTab === "seo" && (
         <SeoSettingsCenter

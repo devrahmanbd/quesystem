@@ -129,7 +129,9 @@ describe("design contract — retired tokens are gone from code", () => {
     expect(root).toContain("--que-canvas: #f7f9fc");
     expect(root).toContain("--que-ink: #07111f");
     // No workspace-scoped override re-declares the action to the old blue.
-    const workspaceOverrides = [...root.matchAll(/\.que-workspace\s*\{[^}]*--que-action:\s*(#[0-9a-f]{6})/g)];
+    const workspaceOverrides = [
+      ...root.matchAll(/\.que-workspace\s*\{[^}]*--que-action:\s*(#[0-9a-f]{6})/g),
+    ];
     for (const [, hex] of workspaceOverrides) {
       expect(hex).toBe("#2f6bff");
     }
@@ -172,22 +174,14 @@ describe("design contract — shadows only for floating surfaces", () => {
         // comma-separated layer is not `none` and not a pure `inset`
         // hairline highlight. `none !important` is still none, and an
         // inset-only 1px edge light is not elevation.
-        const layers = shadow[1]
-          .split(",")
-          .map((layer) => layer.replace(/!important/g, "").trim());
-        if (
-          !layers.some(
-            (layer) => layer !== "" && layer !== "none" && !layer.startsWith("inset"),
-          )
-        )
+        const layers = shadow[1].split(",").map((layer) => layer.replace(/!important/g, "").trim());
+        if (!layers.some((layer) => layer !== "" && layer !== "none" && !layer.startsWith("inset")))
           continue;
         // Match whole class tokens: `.workspace-panel--schedule` is a
         // different class from `.workspace-panel` and must not trip it.
         const classes = new Set(rule.selector.match(/\.[\w-]+/g) ?? []);
         if (RESTING.some((surface) => classes.has(surface))) {
-          offenders.push(
-            `${rel} :: ${rule.selector} :: box-shadow: ${shadow[1].trim()}`,
-          );
+          offenders.push(`${rel} :: ${rule.selector} :: box-shadow: ${shadow[1].trim()}`);
         }
       }
     }
@@ -241,7 +235,8 @@ describe("design contract — type roles as authored", () => {
   it("run-sheet times are mono 14/500 tabular", () => {
     const fixes = read("src/styles/dashboard-fixes.css");
     const time = parseRules(fixes).find(
-      (rule) => rule.selector.includes(".workspace-run-sheet-row__time") && rule.body.includes("0.875rem"),
+      (rule) =>
+        rule.selector.includes(".workspace-run-sheet-row__time") && rule.body.includes("0.875rem"),
     );
     expect(time).toBeDefined();
     expect(time!.body).toMatch(/font-weight:\s*500/);
@@ -262,9 +257,7 @@ describe("design contract — type roles as authored", () => {
     // to 13/400 sentence case or the caps survive (text-transform is not
     // overridden by font-size/weight alone).
     const fixes = read("src/styles/dashboard-fixes.css");
-    const eyebrow = parseRules(fixes).find((rule) =>
-      rule.selector.includes(".workspace-eyebrow"),
-    );
+    const eyebrow = parseRules(fixes).find((rule) => rule.selector.includes(".workspace-eyebrow"));
     expect(eyebrow).toBeDefined();
     expect(eyebrow!.body).toContain("0.8125rem");
     expect(eyebrow!.body).toContain("text-transform: none");
@@ -332,8 +325,7 @@ describe("design contract — type roles as authored", () => {
     expect(
       rules.some(
         (rule) =>
-          rule.selector.includes(".workspace-sidebar-v2") &&
-          rule.body.includes("width: 4.5rem"),
+          rule.selector.includes(".workspace-sidebar-v2") && rule.body.includes("width: 4.5rem"),
       ),
     ).toBe(true);
   });
@@ -375,22 +367,20 @@ describe("design contract — type roles as authored", () => {
     // 13px/700 Manrope. Times must read mono 14/500, words 13/400.
     const fixes = read("src/styles/dashboard-fixes.css");
     const rules = parseRules(fixes);
-    const time = rules.find((rule) =>
-      rule.selector.includes(".workspace-workline__value--time"),
-    );
+    const time = rules.find((rule) => rule.selector.includes(".workspace-workline__value--time"));
     expect(time).toBeDefined();
     expect(time!.body).toContain("0.875rem");
     expect(time!.body).toMatch(/font-weight:\s*500/);
     expect(time!.body).toContain("var(--que-font-mono)");
-    const text = rules.find((rule) =>
-      rule.selector.includes(".workspace-workline__value--text"),
-    );
+    const text = rules.find((rule) => rule.selector.includes(".workspace-workline__value--text"));
     expect(text).toBeDefined();
     expect(text!.body).toContain("0.8125rem");
     expect(text!.body).toMatch(/font-weight:\s*400/);
     const workline = read("src/components/live-workline.tsx");
     expect(workline).toContain("WORKLINE_SEGMENT_VALUE_KIND");
-    expect(workline).toContain("workspace-workline__value--${WORKLINE_SEGMENT_VALUE_KIND[segment]}");
+    expect(workline).toContain(
+      "workspace-workline__value--${WORKLINE_SEGMENT_VALUE_KIND[segment]}",
+    );
   });
 
   it("the workline Next time uses the shared 24-hour company clock", () => {
@@ -458,9 +448,8 @@ describe("design contract — icon + colour refresh (2026-11-23)", () => {
   it("icon buttons get the Energy-soft hover wash and the Energy icon shift, except danger", () => {
     const fixes = read("src/styles/dashboard-fixes.css");
     const rules = parseRules(fixes);
-    const wash = rules.find(
-      (rule) =>
-        rule.selector.includes(".workspace-icon-button:not(.workspace-icon-button--danger):hover"),
+    const wash = rules.find((rule) =>
+      rule.selector.includes(".workspace-icon-button:not(.workspace-icon-button--danger):hover"),
     );
     expect(wash).toBeDefined();
     expect(wash!.body).toContain("background: var(--que-energy-soft)");

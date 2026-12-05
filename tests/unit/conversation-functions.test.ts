@@ -102,7 +102,9 @@ describe("sendCustomerMessageSchema (TODO 1.6)", () => {
   });
 
   it("rejects oversized content", () => {
-    expect(sendCustomerMessageSchema.safeParse({ ...valid, content: "x".repeat(4001) }).success).toBe(false);
+    expect(
+      sendCustomerMessageSchema.safeParse({ ...valid, content: "x".repeat(4001) }).success,
+    ).toBe(false);
   });
 
   it("rejects empty ids", () => {
@@ -111,7 +113,9 @@ describe("sendCustomerMessageSchema (TODO 1.6)", () => {
   });
 
   it("rejects oversized ids", () => {
-    expect(sendCustomerMessageSchema.safeParse({ ...valid, sessionId: "s".repeat(129) }).success).toBe(false);
+    expect(
+      sendCustomerMessageSchema.safeParse({ ...valid, sessionId: "s".repeat(129) }).success,
+    ).toBe(false);
   });
 
   it("rejects a missing content field", () => {
@@ -122,22 +126,40 @@ describe("sendCustomerMessageSchema (TODO 1.6)", () => {
 
 describe("operator + feedback schemas (TODO 9.2)", () => {
   it("sendHumanAgentMessageSchema rejects empty content", () => {
-    expect(sendHumanAgentMessageSchema.safeParse({ sessionId: "s1", content: "" }).success).toBe(false);
-    expect(sendHumanAgentMessageSchema.safeParse({ sessionId: "s1", content: "Hi there" }).success).toBe(true);
+    expect(sendHumanAgentMessageSchema.safeParse({ sessionId: "s1", content: "" }).success).toBe(
+      false,
+    );
+    expect(
+      sendHumanAgentMessageSchema.safeParse({ sessionId: "s1", content: "Hi there" }).success,
+    ).toBe(true);
   });
 
   it("toggleHumanTakeoverSchema requires a boolean pause", () => {
-    expect(toggleHumanTakeoverSchema.safeParse({ sessionId: "s1", pause: "yes" }).success).toBe(false);
-    expect(toggleHumanTakeoverSchema.safeParse({ sessionId: "s1", pause: true }).success).toBe(true);
+    expect(toggleHumanTakeoverSchema.safeParse({ sessionId: "s1", pause: "yes" }).success).toBe(
+      false,
+    );
+    expect(toggleHumanTakeoverSchema.safeParse({ sessionId: "s1", pause: true }).success).toBe(
+      true,
+    );
   });
 
   it("updateSessionTriageSchema rejects unknown enums and empty updates", () => {
-    expect(updateSessionTriageSchema.safeParse({ sessionId: "s1", priority: "critical" }).success).toBe(false);
-    expect(updateSessionTriageSchema.safeParse({ sessionId: "s1", status: "bogus" }).success).toBe(false);
-    expect(updateSessionTriageSchema.safeParse({ sessionId: "s1" }).success).toBe(false);
-    expect(updateSessionTriageSchema.safeParse({ sessionId: "s1", priority: "urgent" }).success).toBe(true);
     expect(
-      updateSessionTriageSchema.safeParse({ sessionId: "s1", status: "resolved", internalNotes: "done" }).success,
+      updateSessionTriageSchema.safeParse({ sessionId: "s1", priority: "critical" }).success,
+    ).toBe(false);
+    expect(updateSessionTriageSchema.safeParse({ sessionId: "s1", status: "bogus" }).success).toBe(
+      false,
+    );
+    expect(updateSessionTriageSchema.safeParse({ sessionId: "s1" }).success).toBe(false);
+    expect(
+      updateSessionTriageSchema.safeParse({ sessionId: "s1", priority: "urgent" }).success,
+    ).toBe(true);
+    expect(
+      updateSessionTriageSchema.safeParse({
+        sessionId: "s1",
+        status: "resolved",
+        internalNotes: "done",
+      }).success,
     ).toBe(true);
   });
 
@@ -173,14 +195,18 @@ describe("handleCustomerMessage (TODO 1.6 + 9.2)", () => {
 
   it("fails closed when rate limited, without touching the database or agent", async () => {
     mockRateLimit = vi.fn(async () => ({ ok: false, tier: "ANONYMOUS" }));
-    await expect(handleCustomerMessage(payload, customerDeps())).rejects.toThrow("Too many messages");
+    await expect(handleCustomerMessage(payload, customerDeps())).rejects.toThrow(
+      "Too many messages",
+    );
     expect(fromFn).not.toHaveBeenCalled();
     expect(mockRunAgentTurn).not.toHaveBeenCalled();
   });
 
   it("fails closed when the user-message insert fails, without running the turn", async () => {
     tableResults.conversation_messages = { data: null, error: { message: "insert exploded" } };
-    await expect(handleCustomerMessage(payload, customerDeps())).rejects.toThrow("Failed to process message");
+    await expect(handleCustomerMessage(payload, customerDeps())).rejects.toThrow(
+      "Failed to process message",
+    );
     expect(mockRunAgentTurn).not.toHaveBeenCalled();
   });
 
@@ -200,19 +226,25 @@ describe("handleCustomerMessage (TODO 1.6 + 9.2)", () => {
 describe("operator + feedback handler cores (TODO 9.2)", () => {
   it("handleHumanAgentMessage preserves the safe 'session not found' error", async () => {
     tableResults.conversation_sessions = { data: null, error: { message: "no rows" } };
-    await expect(handleHumanAgentMessage({ sessionId: "missing", content: "Hello" }, dbDeps())).rejects.toThrow(
-      "Conversation session not found",
-    );
+    await expect(
+      handleHumanAgentMessage({ sessionId: "missing", content: "Hello" }, dbDeps()),
+    ).rejects.toThrow("Conversation session not found");
   });
 
   it("handleHumanAgentMessage sends the message when the session exists", async () => {
-    tableResults.conversation_sessions = { data: { company_id: "c1", agent_paused: false }, error: null };
+    tableResults.conversation_sessions = {
+      data: { company_id: "c1", agent_paused: false },
+      error: null,
+    };
     const res = await handleHumanAgentMessage({ sessionId: "s1", content: "Hello" }, dbDeps());
     expect(res).toEqual({ success: true });
   });
 
   it("handleSubmitMessageFeedback sanitizes database errors", async () => {
-    tableResults.conversation_messages = { data: null, error: { message: "db down: relation missing" } };
+    tableResults.conversation_messages = {
+      data: null,
+      error: { message: "db down: relation missing" },
+    };
     const caught = await handleSubmitMessageFeedback(
       { messageId: "m1", sessionId: "s1", thumbsUp: true },
       dbDeps(),
@@ -222,7 +254,10 @@ describe("operator + feedback handler cores (TODO 9.2)", () => {
   });
 
   it("handleSubmitMessageFeedback records the reward score on success", async () => {
-    const res = await handleSubmitMessageFeedback({ messageId: "m1", sessionId: "s1", thumbsUp: true }, dbDeps());
+    const res = await handleSubmitMessageFeedback(
+      { messageId: "m1", sessionId: "s1", thumbsUp: true },
+      dbDeps(),
+    );
     expect(res).toEqual({ success: true, rewardScore: 1.0 });
     expect(computeFeedbackReward(undefined, 5)).toBe(1.0);
   });

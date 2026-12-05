@@ -30,10 +30,7 @@ import {
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import {
-  createRevealTimeline,
-  readMotionContext,
-} from "@/lib/que-motion-choreography";
+import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -124,28 +121,46 @@ const VALUE_LAYERS = [
   {
     icon: CalendarDays,
     title: "Customer experience",
-    items: ["Booking flows with honest availability", "Forms and customer records", "Confirmations, reminders and follow-up"],
+    items: [
+      "Booking flows with honest availability",
+      "Forms and customer records",
+      "Confirmations, reminders and follow-up",
+    ],
     link: "/platform/booking-engine",
     linkLabel: "See the booking engine",
   },
   {
     icon: Layers,
     title: "Operational engine",
-    items: ["Availability, buffers and capacity", "Bookings and change rules", "Teams and multi-staff routing", "Rooms, equipment and shared resources"],
+    items: [
+      "Availability, buffers and capacity",
+      "Bookings and change rules",
+      "Teams and multi-staff routing",
+      "Rooms, equipment and shared resources",
+    ],
     link: "/features",
     linkLabel: "See the features",
   },
   {
     icon: Gauge,
     title: "Business layer",
-    items: ["Payments on bookings (provider-dependent)", "Reminder and notification automation", "Visibility across the operation"],
+    items: [
+      "Payments on bookings (provider-dependent)",
+      "Reminder and notification automation",
+      "Visibility across the operation",
+    ],
     link: "/features",
     linkLabel: "See what's included",
   },
   {
     icon: ShieldCheck,
     title: "Platform",
-    items: ["Tenant isolation and security controls", "Calendar sync and integrations", "Self-hosting where supported", "Headless surfaces for your own frontend"],
+    items: [
+      "Tenant isolation and security controls",
+      "Calendar sync and integrations",
+      "Self-hosting where supported",
+      "Headless surfaces for your own frontend",
+    ],
     link: "/security",
     linkLabel: "Read the security page",
   },
@@ -212,11 +227,31 @@ interface ImplementationStep {
 }
 
 const IMPLEMENTATION: ImplementationStep[] = [
-  { num: "1", title: "Plan", body: "Choose the operating shape that matches your operation. For complex requirements, that choice comes from a conversation, not a form." },
-  { num: "2", title: "Setup", body: "Configure services, working hours, buffers, staff and resources. Start with one real service so the configuration is tested against reality." },
-  { num: "3", title: "Connect", body: "Bring in what your operation already uses — calendars, team routines, existing customer flows. Where integration is custom, its scope is defined before it begins." },
-  { num: "4", title: "Launch", body: "Go live with the most important booking flow first. A controlled first workflow is how operational changes stick." },
-  { num: "5", title: "Expand", body: "Add more services, locations, resources and workflows when the first one is running smoothly. QUE's model is built to grow with the operation, not to require a re-platform." },
+  {
+    num: "1",
+    title: "Plan",
+    body: "Choose the operating shape that matches your operation. For complex requirements, that choice comes from a conversation, not a form.",
+  },
+  {
+    num: "2",
+    title: "Setup",
+    body: "Configure services, working hours, buffers, staff and resources. Start with one real service so the configuration is tested against reality.",
+  },
+  {
+    num: "3",
+    title: "Connect",
+    body: "Bring in what your operation already uses — calendars, team routines, existing customer flows. Where integration is custom, its scope is defined before it begins.",
+  },
+  {
+    num: "4",
+    title: "Launch",
+    body: "Go live with the most important booking flow first. A controlled first workflow is how operational changes stick.",
+  },
+  {
+    num: "5",
+    title: "Expand",
+    body: "Add more services, locations, resources and workflows when the first one is running smoothly. QUE's model is built to grow with the operation, not to require a re-platform.",
+  },
 ];
 
 const FAQS = [
@@ -247,13 +282,34 @@ const FAQS = [
 ];
 
 const BILLING_FACTS = [
-  { q: "Is billing monthly or annual?", a: "You choose between flexible monthly billing or save 20% by paying annually upfront. Both options include automatic invoices and Stripe payment receipts." },
-  { q: "When does billing begin?", a: "Billing begins immediately after your 14-day free trial ends. If you cancel before day 14, your card is never charged." },
-  { q: "Can I cancel my subscription?", a: "Yes. Cancel with one click directly inside your billing dashboard anytime. You retain full system access until the end of your prepaid billing period." },
-  { q: "Are there hidden implementation or setup fees?", a: "Zero. Self-serve onboarding, CSV client importing, and calendar integrations are included free on every plan. Custom enterprise data migrations are scoped transparently on request." },
-  { q: "Are there booking volume limits?", a: "None. All plans include unlimited client bookings and appointments. We charge based on active team seats and locations, never per customer reservation." },
-  { q: "Are taxes included in the price?", a: "Local sales taxes and VAT are calculated automatically at checkout based on your business address." },
-  { q: "How do refunds work?", a: "We offer an unconditional 14-day money-back guarantee if QUE does not meet your operational expectations. Just message support for an immediate refund." },
+  {
+    q: "Is billing monthly or annual?",
+    a: "You choose between flexible monthly billing or save 20% by paying annually upfront. Both options include automatic invoices and Stripe payment receipts.",
+  },
+  {
+    q: "When does billing begin?",
+    a: "Billing begins immediately after your 14-day free trial ends. If you cancel before day 14, your card is never charged.",
+  },
+  {
+    q: "Can I cancel my subscription?",
+    a: "Yes. Cancel with one click directly inside your billing dashboard anytime. You retain full system access until the end of your prepaid billing period.",
+  },
+  {
+    q: "Are there hidden implementation or setup fees?",
+    a: "Zero. Self-serve onboarding, CSV client importing, and calendar integrations are included free on every plan. Custom enterprise data migrations are scoped transparently on request.",
+  },
+  {
+    q: "Are there booking volume limits?",
+    a: "None. All plans include unlimited client bookings and appointments. We charge based on active team seats and locations, never per customer reservation.",
+  },
+  {
+    q: "Are taxes included in the price?",
+    a: "Local sales taxes and VAT are calculated automatically at checkout based on your business address.",
+  },
+  {
+    q: "How do refunds work?",
+    a: "We offer an unconditional 14-day money-back guarantee if QUE does not meet your operational expectations. Just message support for an immediate refund.",
+  },
 ];
 
 /* ------------------------------------------------------------------ piece */
@@ -275,9 +331,7 @@ function Section({
       className={`que-flagship__section que-pricing-page__section que-pricing-page__section--${accent} ${className ?? ""}`}
       aria-labelledby={id ? `${id}-title` : undefined}
     >
-      <div className="que-flagship__container que-pricing-page__container">
-        {children}
-      </div>
+      <div className="que-flagship__container que-pricing-page__container">{children}</div>
     </section>
   );
 }
@@ -315,7 +369,12 @@ export function QuePricingPage() {
       ".que-pricing-page__hero-headline, .que-pricing-page__hero-lede, .que-pricing-page__hero-actions, .que-pricing-page__hero-visual",
     );
     if (heroEls.length) {
-      createRevealTimeline(heroEls, { delayMs: 120, staggerMs: 110, distancePx: 26, durationMs: 800 });
+      createRevealTimeline(heroEls, {
+        delayMs: 120,
+        staggerMs: 110,
+        distancePx: 26,
+        durationMs: 800,
+      });
     }
     const intros = root.querySelectorAll<HTMLElement>(".que-pricing-page__reveal");
     intros.forEach((el) => {
@@ -356,19 +415,27 @@ export function QuePricingPage() {
               TRANSPARENT PRICING · ZERO HIDDEN FEES
             </p>
             <h1 className="que-pricing-page__hero-headline">
-              Predictable pricing <span className="que-flagship__hero-accent">built for service businesses.</span>
+              Predictable pricing{" "}
+              <span className="que-flagship__hero-accent">built for service businesses.</span>
             </h1>
             <p className="que-pricing-page__hero-lede">
-              Start with a 14-day free trial. Scale as your team and locations grow.
-              Every tier includes full booking engine capabilities, real-time calendar sync,
-              and our zero-double-booking guarantee. No per-booking cut or hidden payment fees.
+              Start with a 14-day free trial. Scale as your team and locations grow. Every tier
+              includes full booking engine capabilities, real-time calendar sync, and our
+              zero-double-booking guarantee. No per-booking cut or hidden payment fees.
             </p>
             <div className="que-pricing-page__hero-model">
               <div className="que-pricing-page__hero-model-chips">
-                <span><strong>Free Trial:</strong> 14 days full access</span>
-                <span><strong>Guaranteed:</strong> 99.99% booking uptime SLA</span>
+                <span>
+                  <strong>Free Trial:</strong> 14 days full access
+                </span>
+                <span>
+                  <strong>Guaranteed:</strong> 99.99% booking uptime SLA
+                </span>
               </div>
-              <ol className="que-pricing-page__hero-model-flow" aria-label="How QUE's commercial terms are formed">
+              <ol
+                className="que-pricing-page__hero-model-flow"
+                aria-label="How QUE's commercial terms are formed"
+              >
                 <li>Operation</li>
                 <li>Scope</li>
                 <li>Deployment</li>
@@ -386,7 +453,9 @@ export function QuePricingPage() {
                 <Link
                   className="que-flagship__secondary-button"
                   to="/features"
-                  onClick={() => track("cta_click", { name: "explore_features", page: "pricing_hero" })}
+                  onClick={() =>
+                    track("cta_click", { name: "explore_features", page: "pricing_hero" })
+                  }
                 >
                   See what's included
                 </Link>
@@ -422,7 +491,11 @@ export function QuePricingPage() {
 
           {/* Billing Frequency Toggle */}
           <div className="que-pricing-page__billing-toggle-wrap que-pricing-page__reveal">
-            <div className="que-pricing-page__billing-toggle" role="radiogroup" aria-label="Billing frequency">
+            <div
+              className="que-pricing-page__billing-toggle"
+              role="radiogroup"
+              aria-label="Billing frequency"
+            >
               <button
                 type="button"
                 role="radio"
@@ -439,7 +512,8 @@ export function QuePricingPage() {
                 className={`que-pricing-page__toggle-btn ${isAnnual ? "is-active" : ""}`}
                 onClick={() => setIsAnnual(true)}
               >
-                Annual billing <span className="que-pricing-page__save-pill que-pill-shimmer">Save 20%</span>
+                Annual billing{" "}
+                <span className="que-pricing-page__save-pill que-pill-shimmer">Save 20%</span>
               </button>
             </div>
           </div>
@@ -479,7 +553,12 @@ export function QuePricingPage() {
                     <p className="que-pricing-page__shape-row-label">What's included</p>
                     {shape.needs.map((n) => (
                       <p key={n}>
-                        <Check className="que-icon-hover-bounce" size={15} strokeWidth={2.8} aria-hidden="true" />
+                        <Check
+                          className="que-icon-hover-bounce"
+                          size={15}
+                          strokeWidth={2.8}
+                          aria-hidden="true"
+                        />
                         {n}
                       </p>
                     ))}
@@ -492,7 +571,8 @@ export function QuePricingPage() {
                       track("cta_click", { name: `shape_${shape.id}`, page: "pricing_shapes" })
                     }
                   >
-                    {shape.cta} <ArrowRight className="que-icon-hover-slide" size={15} strokeWidth={2.6} />
+                    {shape.cta}{" "}
+                    <ArrowRight className="que-icon-hover-slide" size={15} strokeWidth={2.6} />
                   </Link>
                 </article>
               );
@@ -500,8 +580,8 @@ export function QuePricingPage() {
           </div>
           <p className="que-pricing-page__shapes-coda que-pricing-page__reveal">
             All three shapes run on the same platform — the same booking engine, the same
-            operational records, the same security model. The shape determines scope, deployment
-            and support; it does not lock you out of capability that your operation later needs.
+            operational records, the same security model. The shape determines scope, deployment and
+            support; it does not lock you out of capability that your operation later needs.
           </p>
         </Section>
 
@@ -535,17 +615,17 @@ export function QuePricingPage() {
               <MapPin size={22} strokeWidth={2} aria-hidden="true" />
               <h3>How many places does the work happen?</h3>
               <p>
-                Multiple locations with shared teams, custom workflows or control requirements
-                place the operation in the Complex shape, where implementation and support are
-                shaped around the organization.
+                Multiple locations with shared teams, custom workflows or control requirements place
+                the operation in the Complex shape, where implementation and support are shaped
+                around the organization.
               </p>
             </div>
             <div className="que-pricing-page__choose-card">
               <ShieldCheck size={22} strokeWidth={2} aria-hidden="true" />
               <h3>Where does the software run?</h3>
               <p>
-                If the organization needs to control where and how the platform operates — its
-                own infrastructure, its own backup, its own review — that requirement points to
+                If the organization needs to control where and how the platform operates — its own
+                infrastructure, its own backup, its own review — that requirement points to
                 self-hosted deployment, covered under the Complex shape.
               </p>
             </div>
@@ -582,7 +662,10 @@ export function QuePricingPage() {
                   className="que-pricing-page__stack-link"
                   to={layer.link}
                   onClick={() =>
-                    track("cta_click", { name: `stack_${layer.title.toLowerCase().replace(/\s+/g, "_")}`, page: "pricing_value_stack" })
+                    track("cta_click", {
+                      name: `stack_${layer.title.toLowerCase().replace(/\s+/g, "_")}`,
+                      page: "pricing_value_stack",
+                    })
                   }
                 >
                   {layer.linkLabel} <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
@@ -606,7 +689,12 @@ export function QuePricingPage() {
             title="What each shape includes."
             lead="Grouped by what actually matters to an operation, not by feature-table theater. ✓ means included. Where a capability depends on engagement scope, the honest mark is Custom — and the conversation defines it."
           />
-          <div className="que-pricing-page__compare-wrap que-pricing-page__compare--desktop" role="region" aria-label="Capability comparison across operating shapes" tabIndex={0}>
+          <div
+            className="que-pricing-page__compare-wrap que-pricing-page__compare--desktop"
+            role="region"
+            aria-label="Capability comparison across operating shapes"
+            tabIndex={0}
+          >
             <table className="que-pricing-page__compare">
               <thead>
                 <tr>
@@ -625,14 +713,50 @@ export function QuePricingPage() {
                     {group.items.map((item) => (
                       <tr key={item.name}>
                         <td>{item.name}</td>
-                        <td className={item.start === "✓" ? "que-pricing-page__ok" : item.start === "—" ? "que-pricing-page__na" : "que-pricing-page__custom"}>
-                          {item.start === "✓" ? <Check size={16} strokeWidth={2.8} aria-hidden="true" /> : item.start}
+                        <td
+                          className={
+                            item.start === "✓"
+                              ? "que-pricing-page__ok"
+                              : item.start === "—"
+                                ? "que-pricing-page__na"
+                                : "que-pricing-page__custom"
+                          }
+                        >
+                          {item.start === "✓" ? (
+                            <Check size={16} strokeWidth={2.8} aria-hidden="true" />
+                          ) : (
+                            item.start
+                          )}
                         </td>
-                        <td className={item.grow === "✓" ? "que-pricing-page__ok" : item.grow === "—" ? "que-pricing-page__na" : "que-pricing-page__custom"}>
-                          {item.grow === "✓" ? <Check size={16} strokeWidth={2.8} aria-hidden="true" /> : item.grow}
+                        <td
+                          className={
+                            item.grow === "✓"
+                              ? "que-pricing-page__ok"
+                              : item.grow === "—"
+                                ? "que-pricing-page__na"
+                                : "que-pricing-page__custom"
+                          }
+                        >
+                          {item.grow === "✓" ? (
+                            <Check size={16} strokeWidth={2.8} aria-hidden="true" />
+                          ) : (
+                            item.grow
+                          )}
                         </td>
-                        <td className={item.complex === "✓" ? "que-pricing-page__ok" : item.complex === "—" ? "que-pricing-page__na" : "que-pricing-page__custom"}>
-                          {item.complex === "✓" ? <Check size={16} strokeWidth={2.8} aria-hidden="true" /> : item.complex}
+                        <td
+                          className={
+                            item.complex === "✓"
+                              ? "que-pricing-page__ok"
+                              : item.complex === "—"
+                                ? "que-pricing-page__na"
+                                : "que-pricing-page__custom"
+                          }
+                        >
+                          {item.complex === "✓" ? (
+                            <Check size={16} strokeWidth={2.8} aria-hidden="true" />
+                          ) : (
+                            item.complex
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -683,9 +807,9 @@ export function QuePricingPage() {
             ))}
           </dl>
           <p className="que-pricing-page__compare-note que-pricing-page__reveal">
-            The marks above describe capability scope, not price. What each shape costs is agreed
-            in the commercial conversation — and what it does not include is shown here rather
-            than discovered later.
+            The marks above describe capability scope, not price. What each shape costs is agreed in
+            the commercial conversation — and what it does not include is shown here rather than
+            discovered later.
           </p>
         </Section>
 
@@ -701,30 +825,30 @@ export function QuePricingPage() {
               <h3>Less manual coordination</h3>
               <p>
                 Availability computed once, at the database, instead of re-checked on every phone
-                call and message thread. The staff who used to be the router become staff who do
-                the work.
+                call and message thread. The staff who used to be the router become staff who do the
+                work.
               </p>
             </div>
             <div className="que-pricing-page__value-item">
               <h3>Fewer repeated updates</h3>
               <p>
                 A reschedule updates the customer's confirmation, the staff notification, the
-                resource window and the calendar sync in one operation — one change instead of
-                five messages and the follow-ups to fix them.
+                resource window and the calendar sync in one operation — one change instead of five
+                messages and the follow-ups to fix them.
               </p>
             </div>
             <div className="que-pricing-page__value-item">
               <h3>Better visibility</h3>
               <p>
-                The day is visible as it actually is — bookings, buffers, capacity and at-risk
-                slots in one place — so problems surface as signals instead of surprises.
+                The day is visible as it actually is — bookings, buffers, capacity and at-risk slots
+                in one place — so problems surface as signals instead of surprises.
               </p>
             </div>
             <div className="que-pricing-page__value-item">
               <h3>A consistent customer experience</h3>
               <p>
-                The same honest availability, the same change rules and the same follow-up for
-                every customer, regardless of which staff member happens to answer.
+                The same honest availability, the same change rules and the same follow-up for every
+                customer, regardless of which staff member happens to answer.
               </p>
             </div>
             <div className="que-pricing-page__value-item">
@@ -755,7 +879,9 @@ export function QuePricingPage() {
           <ol className="que-pricing-page__impl-steps">
             {IMPLEMENTATION.map((step) => (
               <li key={step.num} className="que-pricing-page__impl-step que-pricing-page__reveal">
-                <span className="que-pricing-page__impl-num" aria-hidden="true">{step.num}</span>
+                <span className="que-pricing-page__impl-num" aria-hidden="true">
+                  {step.num}
+                </span>
                 <div>
                   <h3>{step.title}</h3>
                   <p>{step.body}</p>
@@ -781,10 +907,10 @@ export function QuePricingPage() {
             <div className="que-pricing-page__deploy-card">
               <h3>Standard deployment</h3>
               <p>
-                QUE operates the infrastructure: hosting, backups, observability and recovery.
-                The operation keeps its data inside its tenant boundary, with tenant-isolated
-                access — what one surface can read is defined by its credentials and nothing
-                beyond its tenant is visible at all.
+                QUE operates the infrastructure: hosting, backups, observability and recovery. The
+                operation keeps its data inside its tenant boundary, with tenant-isolated access —
+                what one surface can read is defined by its credentials and nothing beyond its
+                tenant is visible at all.
               </p>
               <p>
                 <strong>QUE carries:</strong> infrastructure, backups, monitoring, recovery.
@@ -801,15 +927,19 @@ export function QuePricingPage() {
                 maintenance are then your team's work.
               </p>
               <p>
-                <strong>You carry:</strong> infrastructure, backups, secrets, monitoring,
-                recovery.
+                <strong>You carry:</strong> infrastructure, backups, secrets, monitoring, recovery.
                 <br />
-                <strong>QUE carries:</strong> the platform, the documentation, deployment support
-                as agreed in the engagement.
+                <strong>QUE carries:</strong> the platform, the documentation, deployment support as
+                agreed in the engagement.
               </p>
               <p className="que-pricing-page__deploy-links">
-                <Link to="/security">Security & deployment model <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
-                <a href="/documentation">Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></a>
+                <Link to="/security">
+                  Security & deployment model{" "}
+                  <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
+                </Link>
+                <a href="/documentation">
+                  Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
+                </a>
               </p>
             </div>
           </div>
@@ -826,27 +956,42 @@ export function QuePricingPage() {
             <div className="que-pricing-page__support-item">
               <MessageSquare size={20} strokeWidth={2} aria-hidden="true" />
               <h3>A monitored contact route</h3>
-              <p>Questions about your operation reach a monitored channel — <Link to="/contact">contact QUE</Link> — rather than disappearing into an unwatched inbox.</p>
+              <p>
+                Questions about your operation reach a monitored channel —{" "}
+                <Link to="/contact">contact QUE</Link> — rather than disappearing into an unwatched
+                inbox.
+              </p>
             </div>
             <div className="que-pricing-page__support-item">
               <FileText size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Documentation</h3>
-              <p>The operational documentation covers configuration, deployment and the interfaces between your operation and the platform — <a href="/documentation">read it directly</a>.</p>
+              <p>
+                The operational documentation covers configuration, deployment and the interfaces
+                between your operation and the platform —{" "}
+                <a href="/documentation">read it directly</a>.
+              </p>
             </div>
             <div className="que-pricing-page__support-item">
               <CalendarDays size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Implementation support</h3>
-              <p>Scoped per engagement as part of the commercial terms. What support includes is defined before the engagement begins, so there is no ambiguity mid-project.</p>
+              <p>
+                Scoped per engagement as part of the commercial terms. What support includes is
+                defined before the engagement begins, so there is no ambiguity mid-project.
+              </p>
             </div>
             <div className="que-pricing-page__support-item">
               <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Security review</h3>
-              <p>For operations with audit or compliance needs, security review is part of the Complex-shape conversation — the controls are documented on the <Link to="/security">security page</Link> and reviewable.</p>
+              <p>
+                For operations with audit or compliance needs, security review is part of the
+                Complex-shape conversation — the controls are documented on the{" "}
+                <Link to="/security">security page</Link> and reviewable.
+              </p>
             </div>
           </div>
           <p className="que-pricing-page__support-note que-pricing-page__reveal">
-            Specific service levels — hours, response expectations, escalation paths — are stated
-            in the commercial terms of your engagement. This page does not invent them, because a
+            Specific service levels — hours, response expectations, escalation paths — are stated in
+            the commercial terms of your engagement. This page does not invent them, because a
             support promise that has not been operationally agreed is a marketing promise.
           </p>
         </Section>
@@ -867,8 +1012,12 @@ export function QuePricingPage() {
             ))}
           </div>
           <p className="que-pricing-page__billing-links que-pricing-page__reveal">
-            <Link to="/refund-policy">Refund policy <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
-            <Link to="/legal/terms">Terms <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
+            <Link to="/refund-policy">
+              Refund policy <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
+            </Link>
+            <Link to="/legal/terms">
+              Terms <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
+            </Link>
           </p>
         </Section>
 
@@ -900,28 +1049,52 @@ export function QuePricingPage() {
             <div className="que-pricing-page__trust-item">
               <ShieldCheck size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Security & deployment</h3>
-              <p>The deployment model, tenant isolation and security controls are documented on the security page — readable, checkable, no sales gloss.</p>
-              <Link to="/security">Security page <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
+              <p>
+                The deployment model, tenant isolation and security controls are documented on the
+                security page — readable, checkable, no sales gloss.
+              </p>
+              <Link to="/security">
+                Security page <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
+              </Link>
             </div>
             <div className="que-pricing-page__trust-item">
               <FileText size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Documentation</h3>
-              <p>How the platform actually works — booking, availability, deployment, interfaces — written for the technical evaluator, not the pitch deck.</p>
-              <a href="/documentation">Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></a>
+              <p>
+                How the platform actually works — booking, availability, deployment, interfaces —
+                written for the technical evaluator, not the pitch deck.
+              </p>
+              <a href="/documentation">
+                Documentation <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
+              </a>
             </div>
             <div className="que-pricing-page__trust-item">
               <Layers size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Implementation detail</h3>
-              <p>The booking engine page shows the real product surfaces — state transitions, rules, availability computation — exactly what the operation will run on.</p>
-              <a href="/platform/booking-engine" onClick={() => track("cta_click", { name: "trust_booking_engine", page: "pricing_trust" })}>
+              <p>
+                The booking engine page shows the real product surfaces — state transitions, rules,
+                availability computation — exactly what the operation will run on.
+              </p>
+              <a
+                href="/platform/booking-engine"
+                onClick={() =>
+                  track("cta_click", { name: "trust_booking_engine", page: "pricing_trust" })
+                }
+              >
                 Booking engine page <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
               </a>
             </div>
             <div className="que-pricing-page__trust-item">
               <MessageSquare size={20} strokeWidth={2} aria-hidden="true" />
               <h3>Contact & company</h3>
-              <p>A real route to a real team, with the same answers the commercial conversation will give. If something on this page cannot be verified, that belongs in the conversation too.</p>
-              <Link to="/contact">Contact QUE <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" /></Link>
+              <p>
+                A real route to a real team, with the same answers the commercial conversation will
+                give. If something on this page cannot be verified, that belongs in the conversation
+                too.
+              </p>
+              <Link to="/contact">
+                Contact QUE <ArrowUpRight size={14} strokeWidth={2.6} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         </Section>
@@ -935,14 +1108,14 @@ export function QuePricingPage() {
             </p>
             <blockquote>
               Choose the setup that matches the complexity of your operation. Start with one
-              workflow and expand when you're ready. Talk to us when your requirements go beyond
-              the standard plan.
+              workflow and expand when you're ready. Talk to us when your requirements go beyond the
+              standard plan.
             </blockquote>
             <p>
-              That is the whole commercial philosophy: the complexity of your operation decides
-              the shape, the shape decides the terms, and the terms are agreed openly before the
-              work starts. The conversation does not depend on an artificial deadline or a
-              pressure tactic — a company that expects to be trusted does not need either.
+              That is the whole commercial philosophy: the complexity of your operation decides the
+              shape, the shape decides the terms, and the terms are agreed openly before the work
+              starts. The conversation does not depend on an artificial deadline or a pressure
+              tactic — a company that expects to be trusted does not need either.
             </p>
           </div>
         </Section>
@@ -958,7 +1131,8 @@ export function QuePricingPage() {
               THE NEXT STEP
             </p>
             <h2>
-              Ready to make the operation <span className="que-flagship__hero-accent">easier to run?</span>
+              Ready to make the operation{" "}
+              <span className="que-flagship__hero-accent">easier to run?</span>
             </h2>
             <p>
               Tell QUE about your operation — the business type, team size, locations, booking
@@ -975,7 +1149,8 @@ export function QuePricingPage() {
               </Link>
               <Link
                 className="que-flagship__secondary-button"
-                to="/auth" search={{ mode: "signup" }}
+                to="/auth"
+                search={{ mode: "signup" }}
                 onClick={() => track("cta_click", { name: "get_started", page: "pricing_closing" })}
               >
                 Create a QUE workspace
@@ -983,7 +1158,9 @@ export function QuePricingPage() {
               <Link
                 className="que-flagship__secondary-button"
                 to="/features"
-                onClick={() => track("cta_click", { name: "explore_features", page: "pricing_closing" })}
+                onClick={() =>
+                  track("cta_click", { name: "explore_features", page: "pricing_closing" })
+                }
               >
                 Explore features
               </Link>

@@ -111,9 +111,21 @@ describe("validateSkeleton enforces the closed grammar", () => {
   });
 
   it("rejects skipping the required trio", () => {
-    expect(validateSkeleton(["nav", "hero"]).findings.some((f) => f.rule === "skip-required" && f.detail.includes("faq-final-cta"))).toBe(true);
-    expect(validateSkeleton(["hero", "faq-final-cta"]).findings.some((f) => f.rule === "skip-required" && f.detail.includes("nav"))).toBe(true);
-    expect(validateSkeleton(["nav", "faq-final-cta"]).findings.some((f) => f.rule === "skip-required" && f.detail.includes("hero"))).toBe(true);
+    expect(
+      validateSkeleton(["nav", "hero"]).findings.some(
+        (f) => f.rule === "skip-required" && f.detail.includes("faq-final-cta"),
+      ),
+    ).toBe(true);
+    expect(
+      validateSkeleton(["hero", "faq-final-cta"]).findings.some(
+        (f) => f.rule === "skip-required" && f.detail.includes("nav"),
+      ),
+    ).toBe(true);
+    expect(
+      validateSkeleton(["nav", "faq-final-cta"]).findings.some(
+        (f) => f.rule === "skip-required" && f.detail.includes("hero"),
+      ),
+    ).toBe(true);
   });
 
   it("rejects an empty skeleton", () => {
@@ -130,7 +142,13 @@ describe("parseSkeletonLine preserves the editorial-source boundary", () => {
 
   it("parses arrow-joined skeleton lines correctly", () => {
     const line = "Skeleton: nav → hero → proof-strip → feature-bento → faq-final-cta";
-    expect(parseSkeletonLine(line)).toEqual(["nav", "hero", "proof-strip", "feature-bento", "faq-final-cta"]);
+    expect(parseSkeletonLine(line)).toEqual([
+      "nav",
+      "hero",
+      "proof-strip",
+      "feature-bento",
+      "faq-final-cta",
+    ]);
   });
 
   it("returns null when the marker is absent", () => {
@@ -138,7 +156,10 @@ describe("parseSkeletonLine preserves the editorial-source boundary", () => {
   });
 
   it("keeps marketing Markdown as titled narrative source rather than a mandatory render skeleton", () => {
-    const pages = files.map((file) => ({ file, content: readFileSync(`${CONTENT_DIR}/${file}`, "utf8") }));
+    const pages = files.map((file) => ({
+      file,
+      content: readFileSync(`${CONTENT_DIR}/${file}`, "utf8"),
+    }));
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {
       expect(page.content, `${page.file} requires a reader-facing H1`).toMatch(/^#\s+.+/m);
@@ -226,4 +247,3 @@ describe("styles.css carries the R16 §6 grammar block and utilities", () => {
     expect(finalCtaPanel).toContain("var(--qp-glass-inner-glow");
   });
 });
-

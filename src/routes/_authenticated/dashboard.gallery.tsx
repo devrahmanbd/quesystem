@@ -103,7 +103,12 @@ function Gallery() {
                 className="group relative overflow-hidden rounded-xl border border-border bg-card"
               >
                 {src ? (
-                  <img src={src} alt={r.title ?? ""} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <img
+                    src={src}
+                    alt={r.title ?? ""}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover"
+                  />
                 ) : (
                   <div className="aspect-[4/3] w-full bg-muted" />
                 )}

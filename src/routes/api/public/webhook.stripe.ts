@@ -133,7 +133,8 @@ export const Route = createFileRoute("/api/public/webhook/stripe")({
             if (companyId) {
               const { handleDisputeCreated } = await import("@/lib/carding-velocity.server");
               const billingEmail =
-                ((dispute as any).payment_intent_details?.charge?.billing_details?.email as string | undefined) ??
+                ((dispute as any).payment_intent_details?.charge?.billing_details?.email as
+                  string | undefined) ??
                 ((dispute as any).charge_details?.billing_details?.email as string | undefined) ??
                 null;
               await handleDisputeCreated(supabaseAdmin as any, {

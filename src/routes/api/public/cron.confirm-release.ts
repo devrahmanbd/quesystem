@@ -24,8 +24,7 @@ export const Route = createFileRoute("/api/public/cron/confirm-release")({
         const expectedBuf = Buffer.from(secret);
         const gotBuf = Buffer.from(got);
         const ok =
-          expectedBuf.byteLength === gotBuf.byteLength &&
-          timingSafeEqual(gotBuf, expectedBuf);
+          expectedBuf.byteLength === gotBuf.byteLength && timingSafeEqual(gotBuf, expectedBuf);
         if (!ok) {
           return new Response("Unauthorized", { status: 401 });
         }

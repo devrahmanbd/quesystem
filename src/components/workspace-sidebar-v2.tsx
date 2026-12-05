@@ -55,7 +55,14 @@ type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathna
  * marker) and through the surfaces that own them. The rail
  * shows the working destinations and nothing else.
  */
-function RouteList({ groups, links, pathname, onRouteChange, variant, compact = false }: RouteListProps) {
+function RouteList({
+  groups,
+  links,
+  pathname,
+  onRouteChange,
+  variant,
+  compact = false,
+}: RouteListProps) {
   return (
     <nav
       className={`workspace-sidebar-v2__nav workspace-sidebar-v2__nav--${variant}`}
@@ -72,7 +79,9 @@ function RouteList({ groups, links, pathname, onRouteChange, variant, compact = 
             aria-label={details.label}
             data-group={group.toLowerCase()}
           >
-            <p className="workspace-sidebar-v2__group-label" aria-hidden="true">{details.label}</p>
+            <p className="workspace-sidebar-v2__group-label" aria-hidden="true">
+              {details.label}
+            </p>
             <div className="workspace-sidebar-v2__routes">
               {groupLinks.map((link) => {
                 const Icon = link.icon;
@@ -150,7 +159,12 @@ export function WorkspaceSidebarV2({
         navigate({ to: utilityRoute as "/dashboard" });
       }}
     >
-      <UtilityIcon className="workspace-sidebar-v2__utility-icon shrink-0" size={18} strokeWidth={1.8} aria-hidden="true" />
+      <UtilityIcon
+        className="workspace-sidebar-v2__utility-icon shrink-0"
+        size={18}
+        strokeWidth={1.8}
+        aria-hidden="true"
+      />
       <span>{utilityLabel}</span>
     </a>
   );
@@ -193,7 +207,6 @@ export function WorkspaceSidebarV2({
           </span>
           <div className="min-w-0">
             <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
-
           </div>
         </a>
         <RouteList
@@ -214,7 +227,11 @@ export function WorkspaceSidebarV2({
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={onToggleCollapse}
           >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            {collapsed ? (
+              <PanelLeftOpen className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" />
+            )}
           </button>
         </div>
       </aside>
@@ -230,7 +247,9 @@ export function WorkspaceSidebarV2({
             <SheetTitle className="workspace-sidebar-v2__sheet-title">
               {companyIdentityLabel || "Workspace menu"}
             </SheetTitle>
-            <SheetDescription className="sr-only">Go to a workspace page or open settings.</SheetDescription>
+            <SheetDescription className="sr-only">
+              Go to a workspace page or open settings.
+            </SheetDescription>
           </SheetHeader>
           <RouteList
             groups={groups}

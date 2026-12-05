@@ -21,7 +21,8 @@ export const ACTION_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "create_support_ticket",
-      description: "Creates a formal support ticket when an issue cannot be resolved immediately or requires staff intervention.",
+      description:
+        "Creates a formal support ticket when an issue cannot be resolved immediately or requires staff intervention.",
       parameters: {
         type: "object",
         properties: {
@@ -29,8 +30,15 @@ export const ACTION_TOOLS: ToolDefinition[] = [
           customer_email: { type: "string", description: "Email address for ticket updates" },
           customer_phone: { type: "string", description: "Phone number (optional)" },
           subject: { type: "string", description: "Short subject of the issue" },
-          description: { type: "string", description: "Detailed description of the customer problem" },
-          priority: { type: "string", enum: ["low", "medium", "high", "urgent"], description: "Urgency priority" },
+          description: {
+            type: "string",
+            description: "Detailed description of the customer problem",
+          },
+          priority: {
+            type: "string",
+            enum: ["low", "medium", "high", "urgent"],
+            description: "Urgency priority",
+          },
         },
         required: ["customer_name", "subject", "description"],
       },
@@ -45,9 +53,19 @@ export const ACTION_TOOLS: ToolDefinition[] = [
         type: "object",
         properties: {
           customer_name: { type: "string", description: "Name of the customer" },
-          phone_e164: { type: "string", description: "Phone number in international or local format (e.g. +15551234567)" },
-          preferred_window: { type: "string", description: "Preferred callback time window (e.g. 'Morning 9-11am' or 'Today after 3pm')" },
-          reason: { type: "string", description: "Brief summary of what the customer wants to discuss" },
+          phone_e164: {
+            type: "string",
+            description: "Phone number in international or local format (e.g. +15551234567)",
+          },
+          preferred_window: {
+            type: "string",
+            description:
+              "Preferred callback time window (e.g. 'Morning 9-11am' or 'Today after 3pm')",
+          },
+          reason: {
+            type: "string",
+            description: "Brief summary of what the customer wants to discuss",
+          },
         },
         required: ["customer_name", "phone_e164"],
       },
@@ -57,11 +75,15 @@ export const ACTION_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "ask_discovery_question",
-      description: "Generates tailored qualification questions to help understand customer preferences before booking.",
+      description:
+        "Generates tailored qualification questions to help understand customer preferences before booking.",
       parameters: {
         type: "object",
         properties: {
-          focus_area: { type: "string", description: "Specific topic area (e.g. 'styling', 'fitness_level', 'urgency')" },
+          focus_area: {
+            type: "string",
+            description: "Specific topic area (e.g. 'styling', 'fitness_level', 'urgency')",
+          },
         },
       },
     },
@@ -75,7 +97,11 @@ export const ACTION_TOOLS: ToolDefinition[] = [
         type: "object",
         properties: {
           service_id: { type: "string", description: "UUID of the requested service" },
-          staff_id: { type: "string", description: "UUID of a specific staff member. When omitted, every staff member of the business is checked." },
+          staff_id: {
+            type: "string",
+            description:
+              "UUID of a specific staff member. When omitted, every staff member of the business is checked.",
+          },
           date: { type: "string", description: "Target date in YYYY-MM-DD format" },
           party_size: { type: "integer", description: "Party size, 1 to 50. Defaults to 1." },
         },
@@ -87,7 +113,8 @@ export const ACTION_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "search_knowledge_base",
-      description: "Searches the official company knowledge base for answers regarding policies, services, staff, and pricing.",
+      description:
+        "Searches the official company knowledge base for answers regarding policies, services, staff, and pricing.",
       parameters: {
         type: "object",
         properties: {
@@ -101,12 +128,17 @@ export const ACTION_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "transfer_to_human_agent",
-      description: "Immediately pauses the autonomous AI agent and transfers the conversation to a human operator.",
+      description:
+        "Immediately pauses the autonomous AI agent and transfers the conversation to a human operator.",
       parameters: {
         type: "object",
         properties: {
           reason: { type: "string", description: "Reason why human assistance is required" },
-          urgency: { type: "string", enum: ["medium", "high", "urgent"], description: "Escalation urgency level" },
+          urgency: {
+            type: "string",
+            enum: ["medium", "high", "urgent"],
+            description: "Escalation urgency level",
+          },
         },
         required: ["reason"],
       },
@@ -147,7 +179,14 @@ export async function executeActionTool(
   try {
     switch (toolName) {
       case "create_support_ticket": {
-        const { customer_name, customer_email, customer_phone, subject, description, priority = "medium" } = args;
+        const {
+          customer_name,
+          customer_email,
+          customer_phone,
+          subject,
+          description,
+          priority = "medium",
+        } = args;
         if (!customer_name || !subject || !description) {
           return { success: false, result: null, error: "Missing required ticket parameters" };
         }
@@ -181,10 +220,18 @@ export async function executeActionTool(
       case "submit_callback_request": {
         const { customer_name, phone_e164, preferred_window, reason } = args;
         if (!customer_name || !phone_e164) {
-          return { success: false, result: null, error: "Customer name and phone number are required" };
+          return {
+            success: false,
+            result: null,
+            error: "Customer name and phone number are required",
+          };
         }
         if (!isValidPhone(phone_e164)) {
-          return { success: false, result: null, error: "Invalid phone format. Please provide a valid phone number." };
+          return {
+            success: false,
+            result: null,
+            error: "Invalid phone format. Please provide a valid phone number.",
+          };
         }
 
         const { data: cb, error } = await ctx.supabase
@@ -269,7 +316,8 @@ export async function executeActionTool(
           result: {
             transferred: true,
             status: "escalated",
-            message: "Autonomous loop paused. Live human agent has been alerted and will respond in this chat momentarily.",
+            message:
+              "Autonomous loop paused. Live human agent has been alerted and will respond in this chat momentarily.",
           },
         };
       }
@@ -281,17 +329,33 @@ export async function executeActionTool(
         // closed before any database call; nothing here may guess a time.
         const { service_id, staff_id, date, party_size } = args;
         if (!isUuid(service_id)) {
-          return { success: false, result: null, error: "A valid service_id (UUID) is required to check availability." };
+          return {
+            success: false,
+            result: null,
+            error: "A valid service_id (UUID) is required to check availability.",
+          };
         }
         if (typeof date !== "string" || !isCompanyLocalDate(date)) {
-          return { success: false, result: null, error: "A valid date in YYYY-MM-DD format is required." };
+          return {
+            success: false,
+            result: null,
+            error: "A valid date in YYYY-MM-DD format is required.",
+          };
         }
         const partySize = party_size ?? 1;
         if (!Number.isInteger(partySize) || partySize < 1 || partySize > 50) {
-          return { success: false, result: null, error: "party_size must be a whole number between 1 and 50." };
+          return {
+            success: false,
+            result: null,
+            error: "party_size must be a whole number between 1 and 50.",
+          };
         }
         if (staff_id !== undefined && staff_id !== null && !isUuid(staff_id)) {
-          return { success: false, result: null, error: "staff_id must be a valid UUID when provided." };
+          return {
+            success: false,
+            result: null,
+            error: "staff_id must be a valid UUID when provided.",
+          };
         }
 
         // The evaluator is per-staff. A named member is checked alone;

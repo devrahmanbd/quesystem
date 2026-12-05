@@ -16,7 +16,8 @@ function createChainableBuilder(resolver: () => any) {
     eq: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockReturnThis(),
-    then: (onfulfilled: any, onrejected: any) => Promise.resolve(resolver()).then(onfulfilled, onrejected),
+    then: (onfulfilled: any, onrejected: any) =>
+      Promise.resolve(resolver()).then(onfulfilled, onrejected),
   };
   qb.eq = vi.fn().mockReturnValue(chainable);
   qb.order = vi.fn().mockReturnValue(chainable);
@@ -62,7 +63,9 @@ function setupMock(resolver: () => any) {
   const qb = createChainableBuilder(resolver);
   const insertQb = createChainableBuilder(() => ({ data: null, error: null }));
   const updateQb = createChainableBuilder(() => ({ data: null, error: null }));
-  insertQb.select = vi.fn().mockReturnValue(createChainableBuilder(() => ({ data: null, error: null })));
+  insertQb.select = vi
+    .fn()
+    .mockReturnValue(createChainableBuilder(() => ({ data: null, error: null })));
 
   mockSupabase.from.mockImplementation(() => {
     callCount++;
@@ -70,18 +73,12 @@ function setupMock(resolver: () => any) {
   });
 }
 
-function setupHealthMock({
-  backup,
-  wal,
-  drill = null,
-}: {
-  backup: any;
-  wal: any;
-  drill?: any;
-}) {
+function setupHealthMock({ backup, wal, drill = null }: { backup: any; wal: any; drill?: any }) {
   mockSupabase.from.mockImplementation((table: string) => {
     const data = table === "backup_runs" ? backup : table === "wal_archive_state" ? wal : drill;
-    return { select: vi.fn().mockReturnValue(createChainableBuilder(() => ({ data, error: null }))) };
+    return {
+      select: vi.fn().mockReturnValue(createChainableBuilder(() => ({ data, error: null }))),
+    };
   });
 }
 
@@ -149,7 +146,12 @@ describe("getWalGapSeconds", () => {
 describe("assessWalArchiveEvidence", () => {
   it("makes absent evidence unknown, non-compliant, and alerting", () => {
     const evidence = assessWalArchiveEvidence(null, "tier_1");
-    expect(evidence).toMatchObject({ state: "unknown", gap_seconds: null, compliant: false, alert: true });
+    expect(evidence).toMatchObject({
+      state: "unknown",
+      gap_seconds: null,
+      compliant: false,
+      alert: true,
+    });
   });
 
   it("accepts a current, fresh observation within the tier threshold", () => {
@@ -159,7 +161,12 @@ describe("assessWalArchiveEvidence", () => {
       "tier_1",
       now,
     );
-    expect(evidence).toMatchObject({ state: "current", gap_seconds: 12, compliant: true, alert: false });
+    expect(evidence).toMatchObject({
+      state: "current",
+      gap_seconds: 12,
+      compliant: true,
+      alert: false,
+    });
   });
 
   it("marks a zero-gap but stale observation non-compliant", () => {
@@ -169,7 +176,12 @@ describe("assessWalArchiveEvidence", () => {
       "tier_1",
       now,
     );
-    expect(evidence).toMatchObject({ state: "stale", gap_seconds: 0, compliant: false, alert: true });
+    expect(evidence).toMatchObject({
+      state: "stale",
+      gap_seconds: 0,
+      compliant: false,
+      alert: true,
+    });
   });
 });
 
@@ -231,23 +243,27 @@ describe("getBackupHealthSummary", () => {
 
 describe("startDrill", () => {
   it("fails closed rather than inserting a drill", async () => {
-    await expect(startDrill(mockSupabase as any, {
-      drillType: "weekly",
-      tier: "tier_1",
-    })).rejects.toMatchObject({ status: 410 });
+    await expect(
+      startDrill(mockSupabase as any, {
+        drillType: "weekly",
+        tier: "tier_1",
+      }),
+    ).rejects.toMatchObject({ status: 410 });
     expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 });
 
 describe("completeDrill", () => {
   it("fails closed rather than reading or updating a drill", async () => {
-    await expect(completeDrill(mockSupabase as any, {
-      drillId: "test",
-      status: "success",
-      durationSeconds: 1800,
-      lastBackupAgeSeconds: 300,
-      walGapSeconds: 0,
-    })).rejects.toMatchObject({ status: 410 });
+    await expect(
+      completeDrill(mockSupabase as any, {
+        drillId: "test",
+        status: "success",
+        durationSeconds: 1800,
+        lastBackupAgeSeconds: 300,
+        walGapSeconds: 0,
+      }),
+    ).rejects.toMatchObject({ status: 410 });
     expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 });
@@ -316,24 +332,26 @@ describe("isDrCompliant", () => {
 
 describe("emitDrBreachAlerts", () => {
   it("fails closed rather than emitting an alert from recovery evidence", async () => {
-    await expect(emitDrBreachAlerts(mockSupabase as any, [
-      {
-        tier: "tier_1",
-        rpo_target_seconds: 900,
-        rto_target_seconds: 3600,
-        last_backup_age_seconds: 60,
-        rpo_compliant: true,
-        rpo_breached: false,
-        wal_gap_seconds: null,
-        wal_evidence_state: "unknown",
-        wal_last_archived_age_seconds: null,
-        wal_compliant: false,
-        wal_alert: true,
-        last_drill_status: null,
-        last_drill_duration_seconds: null,
-        last_drill_rto_compliant: null,
-      },
-    ])).rejects.toMatchObject({ status: 410 });
+    await expect(
+      emitDrBreachAlerts(mockSupabase as any, [
+        {
+          tier: "tier_1",
+          rpo_target_seconds: 900,
+          rto_target_seconds: 3600,
+          last_backup_age_seconds: 60,
+          rpo_compliant: true,
+          rpo_breached: false,
+          wal_gap_seconds: null,
+          wal_evidence_state: "unknown",
+          wal_last_archived_age_seconds: null,
+          wal_compliant: false,
+          wal_alert: true,
+          last_drill_status: null,
+          last_drill_duration_seconds: null,
+          last_drill_rto_compliant: null,
+        },
+      ]),
+    ).rejects.toMatchObject({ status: 410 });
     expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 });

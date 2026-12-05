@@ -186,7 +186,12 @@ function zonedTimeToUtc(tz: string, y: number, mo: number, d: number, h: number,
   return new Date(utc);
 }
 
-function addDays(y: number, mo: number, d: number, n: number): { y: number; mo: number; d: number } {
+function addDays(
+  y: number,
+  mo: number,
+  d: number,
+  n: number,
+): { y: number; mo: number; d: number } {
   const dt = new Date(Date.UTC(y, mo - 1, d + n));
   return { y: dt.getUTCFullYear(), mo: dt.getUTCMonth() + 1, d: dt.getUTCDate() };
 }
@@ -201,7 +206,10 @@ function weekdayOf(y: number, mo: number, d: number): number {
 
 // ── Resolution helpers ─────────────────────────────────────────────────────
 
-async function must<T>(label: string, q: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+async function must<T>(
+  label: string,
+  q: PromiseLike<{ data: T | null; error: { message: string } | null }>,
+): Promise<T> {
   const { data, error } = await q;
   if (error) throw new Error(`${label}: ${error.message}`);
   if (data === null || data === undefined) throw new Error(`${label}: no row returned`);
@@ -312,7 +320,9 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
   const bookingNames = [names.ops0, names.ops1, names.staffPending, names.customer, names.donor];
   const { data: existingBookings, error: exErr } = await sb
     .from("bookings")
-    .select("id, customer_name, status, operation_version, scheduled_at, management_token, customer_account_id")
+    .select(
+      "id, customer_name, status, operation_version, scheduled_at, management_token, customer_account_id",
+    )
     .eq("company_id", companyId)
     .in("customer_name", bookingNames);
   if (exErr) throw new Error(`idempotency check: ${exErr.message}`);
@@ -333,17 +343,51 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
       );
     }
     const byName = new Map((existingBookings ?? []).map((b) => [b.customer_name as string, b]));
-    const { data: wl } = await sb.from("waitlist").select("id").eq("company_id", companyId).eq("customer_name", names.recoveryMarker).single();
-    const { data: fu } = await sb.from("followup_tasks").select("id").eq("company_id", companyId).eq("title", names.recoveryMarker).single();
-    const { data: rs } = await sb.from("released_slots").select("id").eq("company_id", companyId).eq("booking_id", byName.get(names.donor)!.id as string).single();
-    const { data: av } = await sb.from("staff_members").select("id").eq("company_id", companyId).eq("display_name", names.availabilityStaff).single();
+    const { data: wl } = await sb
+      .from("waitlist")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("customer_name", names.recoveryMarker)
+      .single();
+    const { data: fu } = await sb
+      .from("followup_tasks")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("title", names.recoveryMarker)
+      .single();
+    const { data: rs } = await sb
+      .from("released_slots")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("booking_id", byName.get(names.donor)!.id as string)
+      .single();
+    const { data: av } = await sb
+      .from("staff_members")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("display_name", names.availabilityStaff)
+      .single();
     if (!wl || !fu || !rs || !av) {
-      throw new Error(`Run ${runId} is partially provisioned (missing recovery/availability fixtures). Refusing.`);
+      throw new Error(
+        `Run ${runId} is partially provisioned (missing recovery/availability fixtures). Refusing.`,
+      );
     }
     const customerRow = byName.get(names.customer)!;
     customerToken = customerRow.management_token as string;
-    const bulkBookingCount = await ensureBulkBookings(sb, { companyId, serviceId: service.id as string, staffBId, tag, notes, tz });
-    const resched = await chooseRescheduleDay(sb, customerToken, customerRow.scheduled_at as string, tz);
+    const bulkBookingCount = await ensureBulkBookings(sb, {
+      companyId,
+      serviceId: service.id as string,
+      staffBId,
+      tag,
+      notes,
+      tz,
+    });
+    const resched = await chooseRescheduleDay(
+      sb,
+      customerToken,
+      customerRow.scheduled_at as string,
+      tz,
+    );
     manifest = {
       runId,
       tag,
@@ -394,7 +438,13 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
     const insertBooking = async (row: Record<string, unknown>): Promise<Record<string, unknown>> =>
       must(
         `insert booking ${String(row.customer_name)}`,
-        sb.from("bookings").insert(row).select("id, customer_name, status, operation_version, scheduled_at, management_token, customer_account_id").single(),
+        sb
+          .from("bookings")
+          .insert(row)
+          .select(
+            "id, customer_name, status, operation_version, scheduled_at, management_token, customer_account_id",
+          )
+          .single(),
       );
 
     const base = {
@@ -438,7 +488,8 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
       .eq("staff_id", staffAId);
     if (avErr) throw new Error(`staff availability read: ${avErr.message}`);
     const workdays = new Set((avail ?? []).map((r) => r.weekday as number));
-    if (workdays.size === 0) throw new Error("Staff A has no availability windows; cannot place the customer fixture.");
+    if (workdays.size === 0)
+      throw new Error("Staff A has no availability windows; cannot place the customer fixture.");
     let custDay = addDays(today.y, today.mo, today.d, 2);
     for (let i = 0; i < 28 && !workdays.has(weekdayOf(custDay.y, custDay.mo, custDay.d)); i++) {
       custDay = addDays(custDay.y, custDay.mo, custDay.d, 1);
@@ -486,8 +537,12 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
           notify_token: notifyToken,
           offer_expires_at: new Date(now.getTime() + 48 * 3600_000).toISOString(),
           offered_booking_id: donor.id as string,
-          preferred_from: new Date(new Date(donor.scheduled_at as string).getTime() - 30 * 60_000).toISOString(),
-          preferred_to: new Date(new Date(donor.scheduled_at as string).getTime() + 30 * 60_000).toISOString(),
+          preferred_from: new Date(
+            new Date(donor.scheduled_at as string).getTime() - 30 * 60_000,
+          ).toISOString(),
+          preferred_to: new Date(
+            new Date(donor.scheduled_at as string).getTime() + 30 * 60_000,
+          ).toISOString(),
           party_size: 1,
         })
         .select("id")
@@ -531,13 +586,29 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
       "insert availability staff profile",
       sb
         .from("staff_members")
-        .insert({ company_id: companyId, display_name: names.availabilityStaff, title: "QA fixture" })
+        .insert({
+          company_id: companyId,
+          display_name: names.availabilityStaff,
+          title: "QA fixture",
+        })
         .select("id")
         .single(),
     );
 
-    const bulkBookingCount = await ensureBulkBookings(sb, { companyId, serviceId: service.id as string, staffBId, tag, notes, tz });
-    const resched = await chooseRescheduleDay(sb, customerToken, customer.scheduled_at as string, tz);
+    const bulkBookingCount = await ensureBulkBookings(sb, {
+      companyId,
+      serviceId: service.id as string,
+      staffBId,
+      tag,
+      notes,
+      tz,
+    });
+    const resched = await chooseRescheduleDay(
+      sb,
+      customerToken,
+      customer.scheduled_at as string,
+      tz,
+    );
     manifest = {
       runId,
       tag,
@@ -590,8 +661,14 @@ export async function provisionRun(env: QaEnv, runId: string): Promise<Provision
     throw new Error(`create disposable account: ${createErr?.message ?? "no user returned"}`);
   }
   // The disposable account must start with NO team access anywhere.
-  const { data: links } = await sb.from("staff_members").select("id").eq("user_id", created.user.id);
-  const { data: memberships } = await sb.from("company_members").select("id").eq("user_id", created.user.id);
+  const { data: links } = await sb
+    .from("staff_members")
+    .select("id")
+    .eq("user_id", created.user.id);
+  const { data: memberships } = await sb
+    .from("company_members")
+    .select("id")
+    .eq("user_id", created.user.id);
   if ((links ?? []).length > 0 || (memberships ?? []).length > 0) {
     throw new Error("Disposable account unexpectedly carries team access. Refusing.");
   }
@@ -631,7 +708,14 @@ export const BULK_BOOKING_COUNT = 150;
 
 async function ensureBulkBookings(
   sb: SupabaseClient,
-  args: { companyId: string; serviceId: string; staffBId: string; tag: string; notes: string; tz: string },
+  args: {
+    companyId: string;
+    serviceId: string;
+    staffBId: string;
+    tag: string;
+    notes: string;
+    tz: string;
+  },
 ): Promise<number> {
   const { data: existing } = await sb
     .from("bookings")
@@ -658,7 +742,14 @@ async function ensureBulkBookings(
       customer_name: name,
       customer_email: `qa01-bulk-${i}@example.com`,
       status: i % 5 === 4 ? "pending" : "confirmed",
-      scheduled_at: zonedTimeToUtc(args.tz, day.y, day.mo, day.d, 8 + (i % 10), (i * 7) % 60).toISOString(),
+      scheduled_at: zonedTimeToUtc(
+        args.tz,
+        day.y,
+        day.mo,
+        day.d,
+        8 + (i % 10),
+        (i * 7) % 60,
+      ).toISOString(),
       confirm_deadline: deadline,
     });
   }
@@ -718,7 +809,9 @@ export async function validateFixtures(
   const expectBooking = async (ref: BookingRef, status: string, checkVersion = true) => {
     const { data, error } = await sb
       .from("bookings")
-      .select("company_id, status, operation_version, staff_id, assigned_staff_ids, customer_account_id")
+      .select(
+        "company_id, status, operation_version, staff_id, assigned_staff_ids, customer_account_id",
+      )
       .eq("id", ref.id)
       .single();
     if (error || !data) {
@@ -726,12 +819,15 @@ export async function validateFixtures(
       return;
     }
     if (data.company_id !== manifest.companyId) problems.push(`booking ${ref.name}: wrong tenant`);
-    if (data.status !== status) problems.push(`booking ${ref.name}: status ${data.status}, expected ${status}`);
+    if (data.status !== status)
+      problems.push(`booking ${ref.name}: status ${data.status}, expected ${status}`);
     if (checkVersion && data.operation_version !== 1)
       problems.push(`booking ${ref.name}: version ${data.operation_version}, expected 1`);
-    if (data.staff_id !== manifest.staffAId) problems.push(`booking ${ref.name}: staff_id is not staff A`);
+    if (data.staff_id !== manifest.staffAId)
+      problems.push(`booking ${ref.name}: staff_id is not staff A`);
     const assigned = (data.assigned_staff_ids as string[]) ?? [];
-    if (!assigned.includes(manifest.staffAId)) problems.push(`booking ${ref.name}: assigned_staff_ids lacks staff A`);
+    if (!assigned.includes(manifest.staffAId))
+      problems.push(`booking ${ref.name}: assigned_staff_ids lacks staff A`);
   };
   await expectBooking(manifest.bookings.ops0, "pending");
   await expectBooking(manifest.bookings.ops1, "confirmed");
@@ -753,7 +849,9 @@ export async function validateFixtures(
     .eq("id", manifest.bookings.ops0.id)
     .single();
   if (!((cust?.assigned_staff_ids as string[]) ?? []).includes(manifest.staffBId)) {
-    problems.push("ops0: assigned_staff_ids lacks staff B (complete assignment model not exercised)");
+    problems.push(
+      "ops0: assigned_staff_ids lacks staff B (complete assignment model not exercised)",
+    );
   }
   const { data: custRow } = await sb
     .from("bookings")
@@ -768,9 +866,11 @@ export async function validateFixtures(
     .select("company_id, status, offer_expires_at, offered_booking_id")
     .eq("id", manifest.waitlistEntryId)
     .single();
-  if (!wl || wl.company_id !== manifest.companyId) problems.push("waitlist entry: wrong tenant or missing");
+  if (!wl || wl.company_id !== manifest.companyId)
+    problems.push("waitlist entry: wrong tenant or missing");
   else {
-    if (wl.status !== "notified") problems.push(`waitlist entry: status ${wl.status}, expected notified`);
+    if (wl.status !== "notified")
+      problems.push(`waitlist entry: status ${wl.status}, expected notified`);
     if (!wl.offer_expires_at || new Date(wl.offer_expires_at as string) <= new Date())
       problems.push("waitlist entry: offer expiry missing or in the past");
     if (wl.offered_booking_id !== manifest.bookings.donor.id)
@@ -781,7 +881,11 @@ export async function validateFixtures(
     .select("company_id, kind, ref_booking_id, status")
     .eq("id", manifest.followupTaskId)
     .single();
-  if (!fu || fu.company_id !== manifest.companyId || fu.ref_booking_id !== manifest.bookings.donor.id) {
+  if (
+    !fu ||
+    fu.company_id !== manifest.companyId ||
+    fu.ref_booking_id !== manifest.bookings.donor.id
+  ) {
     problems.push("followup task: wrong tenant or not referencing the donor booking");
   }
   const { data: rs } = await sb
@@ -806,7 +910,9 @@ export async function validateFixtures(
     problems.push("availability staff profile: wrong tenant or unexpectedly linked");
   }
   if (customerToken) {
-    const { data: resolved, error } = await sb.rpc("booking_by_management_token", { _token: customerToken });
+    const { data: resolved, error } = await sb.rpc("booking_by_management_token", {
+      _token: customerToken,
+    });
     const row = Array.isArray(resolved) ? resolved[0] : resolved;
     if (error || !row || (row as { id?: string }).id !== manifest.bookings.customer.id) {
       problems.push("customer management token does not resolve to the fixture booking");
@@ -862,7 +968,13 @@ async function main(): Promise<void> {
   if (args.includes("--dry-run")) {
     assertStagingIdentity(env);
     await probeStagingDatabase(env);
-    console.log(JSON.stringify({ mode: "dry-run", runId, identity: "staging verified", plan: planOperations(runId) }, null, 2));
+    console.log(
+      JSON.stringify(
+        { mode: "dry-run", runId, identity: "staging verified", plan: planOperations(runId) },
+        null,
+        2,
+      ),
+    );
     return;
   }
   if (args.includes("--verify-only")) {

@@ -12,7 +12,9 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 const RetiredEmbedInputSchema = z.object({}).passthrough();
 
 function legacyEmbedRetired(): never {
-  throw new Error("Legacy booking embed administration is retired. Use governed booking publications.");
+  throw new Error(
+    "Legacy booking embed administration is retired. Use governed booking publications.",
+  );
 }
 
 export const listEmbedAllowlist = createServerFn({ method: "GET" })

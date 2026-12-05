@@ -167,7 +167,11 @@ describe("scope guard evaluation — backend type", () => {
 
 describe("scope guard evaluation — other types", () => {
   it("mixed requires an ownerNote", () => {
-    const noNote = evaluatePaths(config, { type: "mixed", ownerNote: "" }, entries([["M", "src/lib/x.server.ts"]]));
+    const noNote = evaluatePaths(
+      config,
+      { type: "mixed", ownerNote: "" },
+      entries([["M", "src/lib/x.server.ts"]]),
+    );
     expect(noNote.violations.map((v) => v.rule)).toContain("mixed.ownerNote");
     const withNote = evaluatePaths(
       config,
@@ -212,7 +216,11 @@ describe("scope guard evaluation — other types", () => {
   });
 
   it("an unknown type is a declaration violation", () => {
-    const r = evaluatePaths(config, { type: "everything" }, entries([["M", "src/lib/x.server.ts"]]));
+    const r = evaluatePaths(
+      config,
+      { type: "everything" },
+      entries([["M", "src/lib/x.server.ts"]]),
+    );
     expect(r.violations).toHaveLength(1);
     expect(r.violations[0].rule).toBe("declaration.type");
   });
@@ -318,7 +326,9 @@ describe("scope guard declaration selection (SCOPE_DECLARATION)", () => {
     }
     expect(validateDeclaration(config, { type: "everything" })).toHaveLength(1);
     expect(validateDeclaration(config, { type: "mixed", ownerNote: "" })).toHaveLength(1);
-    expect(validateDeclaration(config, { type: "mixed", ownerNote: "spans both sides" })).toEqual([]);
+    expect(validateDeclaration(config, { type: "mixed", ownerNote: "spans both sides" })).toEqual(
+      [],
+    );
     expect(validateDeclaration(config, { type: "backend" })).toEqual([]);
   });
 
@@ -339,7 +349,11 @@ describe("scope guard declaration selection (SCOPE_DECLARATION)", () => {
   });
 
   it("SCOPE_BASE overrides the selected declaration's base; declaration base next; origin/main last", () => {
-    const decl = { type: "mixed", base: "afb7fb82b80f672dcd2c9e3913590a825cba76e7", ownerNote: "n" };
+    const decl = {
+      type: "mixed",
+      base: "afb7fb82b80f672dcd2c9e3913590a825cba76e7",
+      ownerNote: "n",
+    };
     expect(resolveBase({ SCOPE_BASE: "refs/heads/other" }, decl)).toBe("refs/heads/other");
     expect(resolveBase({}, decl)).toBe("afb7fb82b80f672dcd2c9e3913590a825cba76e7");
     expect(resolveBase({}, { type: "backend" })).toBe("origin/main");
@@ -349,7 +363,8 @@ describe("scope guard declaration selection (SCOPE_DECLARATION)", () => {
   });
 });
 
-describe("scope guard declaration metadata exemption", () => {  it("the selected declaration file is metadata, not a change", () => {
+describe("scope guard declaration metadata exemption", () => {
+  it("the selected declaration file is metadata, not a change", () => {
     const r = evaluatePaths(config, backend, entries([["A", ".scope/muse.json"]]), {
       declarationPath: ".scope/muse.json",
     });
@@ -377,7 +392,10 @@ describe("scope guard declaration metadata exemption", () => {  it("the selected
       { declarationPath: ".scope/muse.json" },
     );
     expect(r.inScope).toEqual([]);
-    expect(r.violations.map((v) => v.path)).toEqual([".scope/codex.json", ".scope/antigravity.json"]);
+    expect(r.violations.map((v) => v.path)).toEqual([
+      ".scope/codex.json",
+      ".scope/antigravity.json",
+    ]);
   });
 
   it("declaration violations are reported against the selected file, not the root file", () => {
@@ -459,12 +477,9 @@ describe("scope guard evaluation — dashboard-ui type (Codex)", () => {
   });
 
   it("denies a server function", () => {
-    const r = evaluatePaths(
-      config,
-      dashboardUi,
-      entries([["M", "src/lib/booking.functions.ts"]]),
-      { declarationPath: ".scope/codex.json" },
-    );
+    const r = evaluatePaths(config, dashboardUi, entries([["M", "src/lib/booking.functions.ts"]]), {
+      declarationPath: ".scope/codex.json",
+    });
     expect(r.inScope).toEqual([]);
     expect(r.violations).toHaveLength(1);
     expect(r.violations[0].rule).toMatch(/^dashboard-ui\.forbid\[\d+\]$/);
@@ -512,12 +527,9 @@ describe("scope guard evaluation — dashboard-ui type (Codex)", () => {
   });
 
   it("denies a test file", () => {
-    const r = evaluatePaths(
-      config,
-      dashboardUi,
-      entries([["A", "tests/unit/new.test.ts"]]),
-      { declarationPath: ".scope/codex.json" },
-    );
+    const r = evaluatePaths(config, dashboardUi, entries([["A", "tests/unit/new.test.ts"]]), {
+      declarationPath: ".scope/codex.json",
+    });
     expect(r.inScope).toEqual([]);
     expect(r.violations).toHaveLength(1);
     expect(r.violations[0].rule).toMatch(/^dashboard-ui\.forbid\[\d+\]$/);

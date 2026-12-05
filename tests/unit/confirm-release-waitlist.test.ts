@@ -185,9 +185,7 @@ describe("2.2 source contracts", () => {
   });
 
   it("recovery migration adds released_slots, the atomic offer RPC, and drops dead 'expired'", () => {
-    const recovery = read(
-      "supabase/migrations/20261125051000_waitlist_recovery.sql",
-    );
+    const recovery = read("supabase/migrations/20261125051000_waitlist_recovery.sql");
     // F1: persistent released-slot record + capture trigger + backfill.
     expect(recovery).toContain("CREATE TABLE IF NOT EXISTS public.released_slots");
     expect(recovery).toContain("capture_released_slot");
@@ -210,19 +208,13 @@ describe("2.2 source contracts", () => {
     );
     // F11: the dead 'expired' value leaves the waitlist CHECK.
     expect(recovery).toContain("waitlist_status_check");
-    const checkLine = recovery
-      .split("\n")
-      .find((l) => l.includes("status IN ('waiting'"));
-    expect(checkLine).toContain(
-      "status IN ('waiting', 'notified', 'booked', 'cancelled')",
-    );
+    const checkLine = recovery.split("\n").find((l) => l.includes("status IN ('waiting'"));
+    expect(checkLine).toContain("status IN ('waiting', 'notified', 'booked', 'cancelled')");
     expect(checkLine).not.toContain("expired");
     // F9: the release marker the reconciliation scan matches on is the
     // release RPC's default reason.
     expect(recovery).toContain(RELEASE_CANCEL_REASON);
-    expect(migration).toContain(
-      "_reason text DEFAULT 'Confirmation deadline passed'",
-    );
+    expect(migration).toContain("_reason text DEFAULT 'Confirmation deadline passed'");
   });
 
   it("workflows cron no longer auto-promotes waitlist entries (F4 retired)", () => {
@@ -277,9 +269,7 @@ describe("2.2 source contracts", () => {
     // plan's is the appointee id — neither is a staff_members id. The
     // whole upsert failed, so no waves were planned at all. The fix:
     // only employee plans (real staff ids) set the column.
-    expect(orchestrator).toContain(
-      'p.role === "employee" && !p.recipientId.startsWith("owner:")',
-    );
+    expect(orchestrator).toContain('p.role === "employee" && !p.recipientId.startsWith("owner:")');
     expect(orchestrator).not.toContain(
       'recipient_staff_id: p.role === "employee" && p.recipientId.startsWith("owner:") ? null : p.recipientId',
     );
@@ -453,9 +443,7 @@ const COMPANY: SweepCompanyRow = {
   waitlist_hold_minutes: null,
 };
 
-function booking(
-  overrides: Partial<FakeBooking> & { id: string },
-): FakeBooking {
+function booking(overrides: Partial<FakeBooking> & { id: string }): FakeBooking {
   return {
     company_id: "co-1",
     service_id: "svc-1",
@@ -514,7 +502,10 @@ function releasedSlot(
   };
 }
 
-function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseStore; state: FakeState } {
+function makeFakeStore(seed: Partial<FakeState> = {}): {
+  store: ConfirmReleaseStore;
+  state: FakeState;
+} {
   const state: FakeState = {
     bookings: seed.bookings ?? [],
     entries: seed.entries ?? [],
@@ -563,7 +554,8 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
     async listOverdueBookings(nowIso, limit) {
       return state.bookings
         .filter(
-          (b) => b.status === "pending" && b.confirm_deadline !== null && b.confirm_deadline <= nowIso,
+          (b) =>
+            b.status === "pending" && b.confirm_deadline !== null && b.confirm_deadline <= nowIso,
         )
         .slice(0, limit);
     },
@@ -586,8 +578,7 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
         .filter((b) => {
           if (b.status !== "confirmed") return false;
           const endMs =
-            new Date(b.scheduled_at).getTime() +
-            (b.service_duration_minutes ?? 30) * 60_000;
+            new Date(b.scheduled_at).getTime() + (b.service_duration_minutes ?? 30) * 60_000;
           return nowMs >= endMs + NO_SHOW_GRACE_MINUTES * 60_000;
         })
         .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
@@ -608,9 +599,7 @@ function makeFakeStore(seed: Partial<FakeState> = {}): { store: ConfirmReleaseSt
       return state.entries
         .filter(
           (e) =>
-            e.status === "notified" &&
-            e.offer_expires_at !== null &&
-            e.offer_expires_at <= nowIso,
+            e.status === "notified" && e.offer_expires_at !== null && e.offer_expires_at <= nowIso,
         )
         .slice(0, limit);
     },
@@ -1230,7 +1219,14 @@ describe("2.2 sweep (fake store)", () => {
     expect(pickChannel(company, secrets, null, "a@example.com")).toBe("email");
     expect(pickChannel(company, secrets, null, null)).toBe("in_app");
     expect(pickChannel(company, null, "+12125550134", "a@example.com")).toBe("email");
-    expect(pickChannel({ ...company, notify_sms_enabled: false }, secrets, "+12125550134", "a@example.com")).toBe("email");
+    expect(
+      pickChannel(
+        { ...company, notify_sms_enabled: false },
+        secrets,
+        "+12125550134",
+        "a@example.com",
+      ),
+    ).toBe("email");
   });
 });
 
@@ -1393,9 +1389,9 @@ describe("F3 re-offer idempotency (fake store)", () => {
       "b-1|customer|sms|confirm_request",
     );
     // Confirm waves are unaffected: no scope is ever passed for them.
-    expect(
-      buildReminderIdempotencyKey("b-1", "customer", "sms", "waitlist_offer"),
-    ).toBe("b-1|customer|sms|waitlist_offer");
+    expect(buildReminderIdempotencyKey("b-1", "customer", "sms", "waitlist_offer")).toBe(
+      "b-1|customer|sms|waitlist_offer",
+    );
     const scoped = buildReminderIdempotencyKey(
       "b-1",
       "customer",
@@ -1403,9 +1399,7 @@ describe("F3 re-offer idempotency (fake store)", () => {
       "waitlist_offer",
       "entry:e-1:2026-11-20T12:15:00.000Z",
     );
-    expect(scoped).toBe(
-      "b-1|customer|sms|waitlist_offer|entry:e-1:2026-11-20T12:15:00.000Z",
-    );
+    expect(scoped).toBe("b-1|customer|sms|waitlist_offer|entry:e-1:2026-11-20T12:15:00.000Z");
     // Same waiter, new expiry (re-offer after expiry) => a new key.
     expect(
       buildReminderIdempotencyKey(
@@ -2122,18 +2116,16 @@ describe("F15 waitlist-offer staleness guard", () => {
     expect(isWaitlistOfferReminderStale(row, null, NOW)).toBe(true);
     expect(isWaitlistOfferReminderStale(row, { ...live, status: "booked" }, NOW)).toBe(true);
     expect(isWaitlistOfferReminderStale(row, { ...live, status: "waiting" }, NOW)).toBe(true);
-    expect(
-      isWaitlistOfferReminderStale(row, { ...live, offered_booking_id: "b-other" }, NOW),
-    ).toBe(true);
-    expect(
-      isWaitlistOfferReminderStale(row, { ...live, offered_booking_id: null }, NOW),
-    ).toBe(true);
+    expect(isWaitlistOfferReminderStale(row, { ...live, offered_booking_id: "b-other" }, NOW)).toBe(
+      true,
+    );
+    expect(isWaitlistOfferReminderStale(row, { ...live, offered_booking_id: null }, NOW)).toBe(
+      true,
+    );
     expect(
       isWaitlistOfferReminderStale(row, { ...live, offer_expires_at: hoursAgo(0.5) }, NOW),
     ).toBe(true);
-    expect(
-      isWaitlistOfferReminderStale(row, { ...live, offer_expires_at: null }, NOW),
-    ).toBe(true);
+    expect(isWaitlistOfferReminderStale(row, { ...live, offer_expires_at: null }, NOW)).toBe(true);
   });
 
   it("dispatch applies the guard to waitlist_offer rows", () => {
@@ -2168,12 +2160,8 @@ describe("F15 waitlist-offer staleness guard", () => {
 
 describe("recovery-round helpers", () => {
   it("detects a missing relation (pre-migration) versus a transient error", () => {
-    expect(
-      isMissingRelationError({ code: "PGRST205", message: "x" }),
-    ).toBe(true);
-    expect(
-      isMissingRelationError({ code: "PGRST202", message: "x" }),
-    ).toBe(true);
+    expect(isMissingRelationError({ code: "PGRST205", message: "x" })).toBe(true);
+    expect(isMissingRelationError({ code: "PGRST202", message: "x" })).toBe(true);
     expect(
       isMissingRelationError(
         new Error("Could not find the table 'public.released_slots' in the schema cache"),

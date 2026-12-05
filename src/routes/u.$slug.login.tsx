@@ -15,7 +15,10 @@ export const Route = createFileRoute("/u/$slug/login")({
   // 2026-12-02). The component is SSR-safe: every browser API use is
   // inside an effect or an event handler.
   head: ({ params }) => ({
-    meta: [{ title: `Sign in — ${params.slug}` }, { name: "robots", content: "noindex, nofollow, noarchive" }],
+    meta: [
+      { title: `Sign in — ${params.slug}` },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
+    ],
   }),
   component: TenantLogin,
 });

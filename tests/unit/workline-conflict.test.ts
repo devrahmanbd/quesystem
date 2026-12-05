@@ -13,10 +13,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  findOverlappingCandidates,
-  type OverlapCandidate,
-} from "@/lib/decision-deck";
+import { findOverlappingCandidates, type OverlapCandidate } from "@/lib/decision-deck";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");

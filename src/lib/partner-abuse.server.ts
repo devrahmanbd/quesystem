@@ -12,10 +12,7 @@
  */
 
 import crypto from "crypto";
-import {
-  PARTNER_ANOMALY_THRESHOLDS,
-  type PartnerAbuseQueueRow,
-} from "./partners.server";
+import { PARTNER_ANOMALY_THRESHOLDS, type PartnerAbuseQueueRow } from "./partners.server";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -44,7 +41,8 @@ export function detectRateAnomaly(requestsPerMinute: number): AnomalyTrigger | n
   if (requestsPerMinute >= PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly) {
     return {
       type: "rate",
-      severity: requestsPerMinute >= PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly * 2 ? "critical" : "high",
+      severity:
+        requestsPerMinute >= PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly * 2 ? "critical" : "high",
       details: {
         requests_per_minute: String(requestsPerMinute),
         threshold: String(PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly),
@@ -57,7 +55,10 @@ export function detectRateAnomaly(requestsPerMinute: number): AnomalyTrigger | n
 /**
  * Detect error anomaly — consecutive error rate exceeds threshold.
  */
-export function detectErrorAnomaly(errorRate: number, consecutiveErrors: number): AnomalyTrigger | null {
+export function detectErrorAnomaly(
+  errorRate: number,
+  consecutiveErrors: number,
+): AnomalyTrigger | null {
   if (errorRate >= PARTNER_ANOMALY_THRESHOLDS.errorRateAnomaly && consecutiveErrors >= 10) {
     return {
       type: "error",

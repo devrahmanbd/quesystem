@@ -24,7 +24,12 @@ export interface CanaryDecisionInput {
 
 export interface CanaryDecisionResult {
   targetPool: UpstreamPool;
-  reason: "header_override" | "cookie_override" | "weighted_split" | "circuit_breaker_tripped" | "default_blue";
+  reason:
+    | "header_override"
+    | "cookie_override"
+    | "weighted_split"
+    | "circuit_breaker_tripped"
+    | "default_blue";
   cohort: "green" | "blue";
   circuitBreakerActive: boolean;
 }
@@ -106,7 +111,9 @@ export class CanaryRollbackMonitor {
       };
     }
 
-    const error5xxCount = this.samples.filter((s) => s.statusCode >= 500 && s.statusCode <= 599).length;
+    const error5xxCount = this.samples.filter(
+      (s) => s.statusCode >= 500 && s.statusCode <= 599,
+    ).length;
     const error5xxRatePercent = (error5xxCount / total) * 100;
 
     // Calculate p95 latency
@@ -206,10 +213,20 @@ export function decideCanaryRouting(
   if (input.headerCohort) {
     const norm = input.headerCohort.toLowerCase().trim();
     if (norm === "green") {
-      return { targetPool: "app_green", reason: "header_override", cohort: "green", circuitBreakerActive: false };
+      return {
+        targetPool: "app_green",
+        reason: "header_override",
+        cohort: "green",
+        circuitBreakerActive: false,
+      };
     }
     if (norm === "blue") {
-      return { targetPool: "app_blue", reason: "header_override", cohort: "blue", circuitBreakerActive: false };
+      return {
+        targetPool: "app_blue",
+        reason: "header_override",
+        cohort: "blue",
+        circuitBreakerActive: false,
+      };
     }
   }
 
@@ -217,10 +234,20 @@ export function decideCanaryRouting(
   if (input.cookieCohort) {
     const norm = input.cookieCohort.toLowerCase().trim();
     if (norm === "green") {
-      return { targetPool: "app_green", reason: "cookie_override", cohort: "green", circuitBreakerActive: false };
+      return {
+        targetPool: "app_green",
+        reason: "cookie_override",
+        cohort: "green",
+        circuitBreakerActive: false,
+      };
     }
     if (norm === "blue") {
-      return { targetPool: "app_blue", reason: "cookie_override", cohort: "blue", circuitBreakerActive: false };
+      return {
+        targetPool: "app_blue",
+        reason: "cookie_override",
+        cohort: "blue",
+        circuitBreakerActive: false,
+      };
     }
   }
 
@@ -229,7 +256,12 @@ export function decideCanaryRouting(
   if (weight > 0) {
     const bucket = hashClientIdentity(input.clientIp ?? "127.0.0.1", input.userAgent ?? "");
     if (bucket < weight) {
-      return { targetPool: "app_green", reason: "weighted_split", cohort: "green", circuitBreakerActive: false };
+      return {
+        targetPool: "app_green",
+        reason: "weighted_split",
+        cohort: "green",
+        circuitBreakerActive: false,
+      };
     }
   }
 

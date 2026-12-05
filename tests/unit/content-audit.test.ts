@@ -87,7 +87,7 @@ describe("cms publication authority + idempotency wiring (TODO.md steps 20–21)
   it("publish decisions carry an explicit server-side authority assertion", () => {
     expect(cms).toContain('rpc("can_edit_cms"');
     expect(cms).toMatch(/Publication authority \(TODO\.md step 20\)/);
-    expect(cms).toContain('status: 403');
+    expect(cms).toContain("status: 403");
   });
 
   it("upsert and delete consult the idempotency ledger and record results", () => {
@@ -98,7 +98,12 @@ describe("cms publication authority + idempotency wiring (TODO.md steps 20–21)
 
   it("audit hooks are wired into cms mutations", () => {
     expect(cms.match(/recordContentAudit\(/g)?.length).toBe(2);
-    for (const action of ["content.create", "content.publish", "content.unpublish", "content.delete"]) {
+    for (const action of [
+      "content.create",
+      "content.publish",
+      "content.unpublish",
+      "content.delete",
+    ]) {
       expect(cms).toContain(`"${action}"`);
     }
   });

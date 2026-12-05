@@ -207,7 +207,9 @@ function sanitizeUserAgent(raw: string | null | undefined): string | null {
   return raw;
 }
 
-function boundPayload(payload: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+function boundPayload(
+  payload: Record<string, unknown> | null | undefined,
+): Record<string, unknown> | null {
   if (!payload) return null;
   const safe: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(payload)) {
@@ -257,7 +259,14 @@ export async function logSecurityEvent(
     // follow-up update never throws back at the caller.
     const { error: insertError } = await supabase.from("security_events").insert(row);
     if (insertError) {
-      console.error("[security-events] write failed", JSON.stringify({ category: "SECURITY_EVENT_WRITE_FAILED", tenant: input.tenantId, event: input.event }));
+      console.error(
+        "[security-events] write failed",
+        JSON.stringify({
+          category: "SECURITY_EVENT_WRITE_FAILED",
+          tenant: input.tenantId,
+          event: input.event,
+        }),
+      );
       return;
     }
     // Resolve the just-inserted row by reverse-id order for this tenant; a
@@ -284,7 +293,14 @@ export async function logSecurityEvent(
       .update({ chain_hash: chainHash })
       .eq("id", inserted.id);
   } catch {
-    console.error("[security-events] write failed", JSON.stringify({ category: "SECURITY_EVENT_WRITE_FAILED", tenant: input.tenantId, event: input.event }));
+    console.error(
+      "[security-events] write failed",
+      JSON.stringify({
+        category: "SECURITY_EVENT_WRITE_FAILED",
+        tenant: input.tenantId,
+        event: input.event,
+      }),
+    );
   }
 }
 
@@ -318,7 +334,9 @@ export function logSecurityEventFromRequest(
  * first event of every tenant still chains deterministically.
  */
 export function chainNext(previous: string | null | undefined, fingerprint: string): string {
-  return createHash("sha256").update(`${previous ?? ""}:${fingerprint}`).digest("hex");
+  return createHash("sha256")
+    .update(`${previous ?? ""}:${fingerprint}`)
+    .digest("hex");
 }
 
 /**
@@ -411,7 +429,11 @@ export async function auditTenantChain(
     .select("id, created_at, chain_hash")
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: true });
-  const list = (events ?? []) as Array<{ id: string; created_at: string; chain_hash: string | null }>;
+  const list = (events ?? []) as Array<{
+    id: string;
+    created_at: string;
+    chain_hash: string | null;
+  }>;
   let tail: string | null = null;
   const brokenIds: string[] = [];
   let chained = 0;

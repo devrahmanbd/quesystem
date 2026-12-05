@@ -82,13 +82,41 @@ const FEATURE_VISUALS = {
 } as const;
 
 const problemChain = [
-  { step: "1", label: "Customer requests a booking", detail: "Direct inquiry: “Do you have an opening Tuesday at 3 PM?”" },
-  { step: "2", label: "Front desk checks staff roster", detail: "Is the required laser specialist or injector on shift?" },
-  { step: "3", label: "Reception checks room vacancy", detail: "Is Consult Room 2 reserved for another treatment?" },
-  { step: "4", label: "Equipment readiness check", detail: "Is the medical device sanitized and available?" },
-  { step: "5", label: "Manual deposit collection", detail: "Chasing card details over the phone or hoping they show up." },
-  { step: "6", label: "Fragmented calendar entry", detail: "Typing notes into front-desk software and paper charts." },
-  { step: "7", label: "Manual reminder chasing", detail: "2.5 hours lost to phone calls, missed voicemails, and unconfirmed slots." },
+  {
+    step: "1",
+    label: "Customer requests a booking",
+    detail: "Direct inquiry: “Do you have an opening Tuesday at 3 PM?”",
+  },
+  {
+    step: "2",
+    label: "Front desk checks staff roster",
+    detail: "Is the required laser specialist or injector on shift?",
+  },
+  {
+    step: "3",
+    label: "Reception checks room vacancy",
+    detail: "Is Consult Room 2 reserved for another treatment?",
+  },
+  {
+    step: "4",
+    label: "Equipment readiness check",
+    detail: "Is the medical device sanitized and available?",
+  },
+  {
+    step: "5",
+    label: "Manual deposit collection",
+    detail: "Chasing card details over the phone or hoping they show up.",
+  },
+  {
+    step: "6",
+    label: "Fragmented calendar entry",
+    detail: "Typing notes into front-desk software and paper charts.",
+  },
+  {
+    step: "7",
+    label: "Manual reminder chasing",
+    detail: "2.5 hours lost to phone calls, missed voicemails, and unconfirmed slots.",
+  },
 ];
 
 type FeatureStory = {
@@ -111,8 +139,7 @@ const features: FeatureStory[] = [
     index: "01",
     eyebrow: "AVAILABILITY",
     headline: "Availability calculated across staff, rooms, and devices.",
-    lead:
-      "When a customer asks for a 3 PM appointment, QUE doesn't just check the specialist's calendar. It checks consult room vacancy, device readiness, and 15-minute sanitization buffers simultaneously.",
+    lead: "When a customer asks for a 3 PM appointment, QUE doesn't just check the specialist's calendar. It checks consult room vacancy, device readiness, and 15-minute sanitization buffers simultaneously.",
     body: [
       "Availability is computed in real time from your operational rules: procedure duration, practitioner working hours, room assignments, and buffer clean-down intervals.",
       "When a client books or cancels, all calendars and room reservations update in milliseconds. No more receptionist arguments over double-booked slots.",
@@ -127,8 +154,7 @@ const features: FeatureStory[] = [
     index: "02",
     eyebrow: "BOOKINGS",
     headline: "Every booking arrives with clinical notes, waiver, and deposit attached.",
-    lead:
-      "No more hunting through paper binders or separate Stripe dashboards. One booking record holds the client's medical intake history, assigned specialist, consult room, and verified payment hold.",
+    lead: "No more hunting through paper binders or separate Stripe dashboards. One booking record holds the client's medical intake history, assigned specialist, consult room, and verified payment hold.",
     body: [
       "A QUE booking is a complete operational record: customer contact, service protocol, practitioner, consult room, Stripe deposit receipt, and automated SMS reminder log in one view.",
       "Front desk and practitioners open the same record with zero guesswork.",
@@ -143,8 +169,7 @@ const features: FeatureStory[] = [
     index: "03",
     eyebrow: "TEAM",
     headline: "Practitioners see their day. Owners protect their business.",
-    lead:
-      "Specialists receive clean, focused daily schedules with client notes and treatment protocols. Financial ledgers, payroll rates, and administrative settings remain locked behind strict role permissions.",
+    lead: "Specialists receive clean, focused daily schedules with client notes and treatment protocols. Financial ledgers, payroll rates, and administrative settings remain locked behind strict role permissions.",
     body: [
       "Shifts, appointments, and client histories live in role-aware interfaces. Practitioners focus on delivering exceptional service without seeing company margins or other staff's private notes.",
       "Owners maintain complete floor oversight and audit trails without micromanaging.",
@@ -159,8 +184,7 @@ const features: FeatureStory[] = [
     index: "04",
     eyebrow: "RESOURCES",
     headline: "Never double-book a treatment room or machine again.",
-    lead:
-      "Prevent two practitioners from promising the same HydraFacial or laser device at 2 PM. QUE locks equipment directly to appointment duration plus turnover buffers.",
+    lead: "Prevent two practitioners from promising the same HydraFacial or laser device at 2 PM. QUE locks equipment directly to appointment duration plus turnover buffers.",
     body: [
       "QUE evaluates physical resource constraints alongside staff schedules. If Consult Room 2 or the laser console is reserved, that booking slot is closed to other practitioners automatically.",
       "Zero hallway surprises. Zero delayed clients. 100% equipment utilization.",
@@ -175,8 +199,7 @@ const features: FeatureStory[] = [
     index: "05",
     eyebrow: "CUSTOMERS",
     headline: "Complete client history before they sit in the chair.",
-    lead:
-      "Practitioners open the client card to see past treatment notes, allergies, formula cards, and visit cadence. Context travels with the customer across every appointment.",
+    lead: "Practitioners open the client card to see past treatment notes, allergies, formula cards, and visit cadence. Context travels with the customer across every appointment.",
     body: [
       "Every client profile consolidates booking history, completed waivers, deposit records, and specialist notes in one chronological timeline.",
       "Patients feel recognized from their very first return visit.",
@@ -191,8 +214,7 @@ const features: FeatureStory[] = [
     index: "06",
     eyebrow: "FORMS & INTAKE",
     headline: "Collect signed medical waivers before the patient arrives.",
-    lead:
-      "Intake forms, health histories, and legal consent waivers are filled out on mobile during booking. Front desk seats arrivals immediately instead of handing out clipboards.",
+    lead: "Intake forms, health histories, and legal consent waivers are filled out on mobile during booking. Front desk seats arrivals immediately instead of handing out clipboards.",
     body: [
       "Custom intake questionnaires attach directly to the service booking. Allergies, contraindications, and signed consents are stored securely before arrival.",
       "Eliminates 15 minutes of reception lobby bottleneck per appointment.",
@@ -207,8 +229,7 @@ const features: FeatureStory[] = [
     index: "07",
     eyebrow: "PAYMENTS & DEPOSITS",
     headline: "Cut no-shows by up to 85% with automated Stripe card holds.",
-    lead:
-      "Require full prepayments, percentage deposits, or card-on-file authorizations at booking. If a client fails to show up or cancels late, your cancellation policy executes automatically.",
+    lead: "Require full prepayments, percentage deposits, or card-on-file authorizations at booking. If a client fails to show up or cancels late, your cancellation policy executes automatically.",
     body: [
       "QUE connects directly to your Stripe account. Deposits deposit straight into your bank with zero platform commission or hidden transaction markups.",
       "No more awkward front-desk payment collection or unpaid empty slots.",
@@ -224,8 +245,7 @@ const features: FeatureStory[] = [
     index: "08",
     eyebrow: "REMINDERS & FOLLOW-UP",
     headline: "Automated SMS reminder waves that confirm or reschedule.",
-    lead:
-      "QUE sends instant SMS confirmation upon booking and an automated 24-hour reminder wave with 1-tap confirmation. Cancellations return to your live calendar in seconds.",
+    lead: "QUE sends instant SMS confirmation upon booking and an automated 24-hour reminder wave with 1-tap confirmation. Cancellations return to your live calendar in seconds.",
     body: [
       "Two-way SMS enables clients to confirm or request a reschedule with a single tap. If a client cancels, QUE immediately notifies your waitlist to fill the open chair.",
       "Your reception team stops spending 2.5 hours every afternoon making reminder calls.",
@@ -240,8 +260,7 @@ const features: FeatureStory[] = [
     index: "09",
     eyebrow: "AUTOMATION",
     headline: "Automate appointment turnover, clean-down, and recalls.",
-    lead:
-      "When a service completes, QUE queues post-care instructions, review requests, and timed rebooking invitations matching your service cycle.",
+    lead: "When a service completes, QUE queues post-care instructions, review requests, and timed rebooking invitations matching your service cycle.",
     body: [
       "Set automated triggers: 1 hour post-visit for aftercare instructions, 24 hours for Google reviews, and 4 weeks for rebooking reminders.",
       "High client lifetime value becomes an automated system rather than a chore.",
@@ -256,8 +275,7 @@ const features: FeatureStory[] = [
     index: "10",
     eyebrow: "CALENDAR & SCHEDULE",
     headline: "Real-time 2-way sync with Google, Apple, and Outlook.",
-    lead:
-      "Personal doctor or stylist appointments block work availability automatically. New bookings appear on staff phones in milliseconds.",
+    lead: "Personal doctor or stylist appointments block work availability automatically. New bookings appear on staff phones in milliseconds.",
     body: [
       "Two-way synchronization keeps external mobile calendars aligned with the QUE clinic schedule. Staff see their day on their personal phones with zero delay.",
       "Zero double-entry between front desk software and practitioner devices.",
@@ -272,8 +290,7 @@ const features: FeatureStory[] = [
     index: "11",
     eyebrow: "OPERATIONS — THE WORKLINE",
     headline: "Now, Next, and At-Risk: your entire floor at a glance.",
-    lead:
-      "The workline categorizes appointments into four operational states: in-progress visits, arriving clients, at-risk no-shows, and completed checkouts.",
+    lead: "The workline categorizes appointments into four operational states: in-progress visits, arriving clients, at-risk no-shows, and completed checkouts.",
     body: [
       "Front desk glances at the workline to see who has arrived, who is running 10 minutes late, and which consult room is ready for turnover.",
       "Eliminates floor chaos during peak afternoon rushes.",
@@ -289,8 +306,7 @@ const features: FeatureStory[] = [
     index: "12",
     eyebrow: "ANALYTICS & VISIBILITY",
     headline: "Track room utilization, practitioner revenue, and chair yields.",
-    lead:
-      "See exact booking volume, revenue per room, no-show rates, and stylist performance across one or multiple locations.",
+    lead: "See exact booking volume, revenue per room, no-show rates, and stylist performance across one or multiple locations.",
     body: [
       "Practical business intelligence built for practice owners: understand which treatment rooms are underutilized, which services drive the highest margin, and how deposit policies impact retention.",
       "Accurate financial and operational visibility without messy spreadsheet exports.",
@@ -400,9 +416,7 @@ function Section({
       className={`que-flagship__section que-features-page__section que-features-page__section--${accent} ${className ?? ""}`}
       aria-labelledby={id ? `${id}-title` : undefined}
     >
-      <div className="que-flagship__container que-features-page__container">
-        {children}
-      </div>
+      <div className="que-flagship__container que-features-page__container">{children}</div>
     </section>
   );
 }
@@ -423,8 +437,7 @@ function FeatureVisual({ story }: { story: FeatureStory }) {
       <figcaption className="que-flagship__hero-caption">
         <span>{story.image.label}</span>
         <span>
-          <i aria-hidden="true" /> Illustrative operating surface — not a measured customer
-          outcome.
+          <i aria-hidden="true" /> Illustrative operating surface — not a measured customer outcome.
         </span>
       </figcaption>
     </figure>
@@ -480,7 +493,9 @@ function ReminderTimeline() {
             <strong>{s.label}</strong>
             <span className="que-features-page__tl-detail">{s.detail}</span>
           </div>
-          {i < stages.length - 1 && <span className="que-features-page__tl-line" aria-hidden="true" />}
+          {i < stages.length - 1 && (
+            <span className="que-features-page__tl-line" aria-hidden="true" />
+          )}
         </div>
       ))}
     </div>
@@ -510,7 +525,9 @@ function AutomationFlow() {
       <div className="que-features-page__auto-card">
         <span className="que-features-page__auto-tag">CONDITION</span>
         <strong>Rule checked</strong>
-        <span className="que-features-page__auto-detail">Service, resource or customer rule applies</span>
+        <span className="que-features-page__auto-detail">
+          Service, resource or customer rule applies
+        </span>
       </div>
       <span className="que-features-page__auto-arrow" aria-hidden="true">
         <ArrowRight size={20} strokeWidth={2.4} />
@@ -518,7 +535,9 @@ function AutomationFlow() {
       <div className="que-features-page__auto-card que-features-page__auto-card--action">
         <span className="que-features-page__auto-tag">ACTION</span>
         <strong>Supported action runs</strong>
-        <span className="que-features-page__auto-detail">Notify · update · prepare the next step</span>
+        <span className="que-features-page__auto-detail">
+          Notify · update · prepare the next step
+        </span>
       </div>
     </div>
   );
@@ -561,7 +580,11 @@ function Workline() {
       {lanes.map((lane) => (
         <div key={lane.state} className="que-features-page__wl-card">
           <div className="que-features-page__wl-head">
-            <span className="que-features-page__wl-dot" style={{ background: lane.color }} aria-hidden="true" />
+            <span
+              className="que-features-page__wl-dot"
+              style={{ background: lane.color }}
+              aria-hidden="true"
+            />
             <strong>{lane.state}</strong>
           </div>
           <ul>
@@ -593,7 +616,12 @@ export function QueFeaturesPage() {
       ".que-features-page__hero-headline, .que-features-page__hero-lede, .que-features-page__hero-actions, .que-features-page__hero-meta",
     );
     if (heroHeadline) {
-      createRevealTimeline(heroEls, { delayMs: 120, staggerMs: 110, distancePx: 26, durationMs: 800 });
+      createRevealTimeline(heroEls, {
+        delayMs: 120,
+        staggerMs: 110,
+        distancePx: 26,
+        durationMs: 800,
+      });
     }
 
     // Section intros reveal on scroll
@@ -628,277 +656,296 @@ export function QueFeaturesPage() {
     >
       <PublicSiteNav />
       <main id="que-main-content" tabIndex={-1}>
-
-      {/* 1 — HERO */}
-      <header className="que-flagship__hero que-features-page__hero que-mesh-backdrop">
-        <div className="que-flagship__container que-flagship__hero-grid que-features-page__hero-grid">
-          <div>
-            <p className="que-flagship__eyebrow que-pill-shimmer">
-              <span className="que-flagship__status-dot que-icon-pulse" aria-hidden="true" />
-              FEATURES — THE OPERATING SURFACE
-            </p>
-            <h1 className="que-features-page__hero-headline">
-              Everything that keeps a booking <span className="que-flagship__hero-accent">moving.</span>
-            </h1>
-            <p className="que-flagship__hero-lede que-features-page__hero-lede">
-              Around every booking, a team coordinates people, schedules, customers, resources,
-              payments and communication. QUE connects all of it — so the day runs on one
-              operational context instead of memory.
-            </p>
-            <div className="que-features-page__hero-actions">
-              <Link
-                className="que-flagship__primary-button"
-                to="/auth" search={{ mode: "signup" }}
-                onClick={() => track("cta_click", { name: "get_started", page: "features" })}
-              >
-                Start with QUE <ArrowRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
-              </Link>
-              <a className="que-flagship__secondary-button" href="/#system">
-                See QUE in action
-              </a>
-            </div>
-            <div className="que-features-page__hero-meta">
-              <span>
-                <CalendarCheck className="que-icon-hover-bounce" size={14} strokeWidth={2.4} /> Rules-based availability
-              </span>
-              <span>
-                <Users className="que-icon-hover-wiggle" size={14} strokeWidth={2.4} /> Role-aware coordination
-              </span>
-              <span>
-                <ShieldCheck className="que-icon-hover-bounce" size={14} strokeWidth={2.4} /> Self-hostable
-              </span>
-            </div>
-          </div>
-          <figure className="que-flagship__hero-product que-features-page__hero-visual">
-            <img
-              src={FEATURE_VISUALS.grid.src}
-              alt={FEATURE_VISUALS.grid.alt}
-              loading="eager"
-            />
-            <figcaption className="que-flagship__hero-caption">
-              <span>{FEATURE_VISUALS.grid.label}</span>
-              <span>
-                <i aria-hidden="true" /> Illustrative operating surface — not a measured outcome.
-              </span>
-            </figcaption>
-          </figure>
-        </div>
-      </header>
-
-      {/* 2 — HUMAN PROBLEM */}
-      <Section id="human-problem">
-        <div className="que-flagship__chain-section que-features-page__problem">
-          <div className="que-flagship__section-intro que-features-page__reveal">
-            <p className="que-flagship__section-label">01 — THE REAL PROBLEM</p>
-            <h2 id="human-problem-title">
-              The booking isn't the hard part. <span className="que-flagship__hero-accent">Everything around it is.</span>
-            </h2>
-            <p>
-              A customer requests a time. Then the work begins — and it happens across three
-              calendars, a chat thread, a spreadsheet and someone's memory. This is the sequence
-              most teams run every single day.
-            </p>
-          </div>
-          <ol className="que-features-page__problem-chain" aria-label="The daily coordination sequence">
-            {problemChain.map((step, i) => (
-              <li key={step.label} className="que-features-page__problem-step">
-                <span className="que-features-page__problem-index" aria-hidden="true">
-                  {step.step}
+        {/* 1 — HERO */}
+        <header className="que-flagship__hero que-features-page__hero que-mesh-backdrop">
+          <div className="que-flagship__container que-flagship__hero-grid que-features-page__hero-grid">
+            <div>
+              <p className="que-flagship__eyebrow que-pill-shimmer">
+                <span className="que-flagship__status-dot que-icon-pulse" aria-hidden="true" />
+                FEATURES — THE OPERATING SURFACE
+              </p>
+              <h1 className="que-features-page__hero-headline">
+                Everything that keeps a booking{" "}
+                <span className="que-flagship__hero-accent">moving.</span>
+              </h1>
+              <p className="que-flagship__hero-lede que-features-page__hero-lede">
+                Around every booking, a team coordinates people, schedules, customers, resources,
+                payments and communication. QUE connects all of it — so the day runs on one
+                operational context instead of memory.
+              </p>
+              <div className="que-features-page__hero-actions">
+                <Link
+                  className="que-flagship__primary-button"
+                  to="/auth"
+                  search={{ mode: "signup" }}
+                  onClick={() => track("cta_click", { name: "get_started", page: "features" })}
+                >
+                  Start with QUE{" "}
+                  <ArrowRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
+                </Link>
+                <a className="que-flagship__secondary-button" href="/#system">
+                  See QUE in action
+                </a>
+              </div>
+              <div className="que-features-page__hero-meta">
+                <span>
+                  <CalendarCheck className="que-icon-hover-bounce" size={14} strokeWidth={2.4} />{" "}
+                  Rules-based availability
                 </span>
-                <strong>{step.label}</strong>
-                <span className="que-features-page__problem-detail">{step.detail}</span>
-                {i < problemChain.length - 1 && (
-                  <span className="que-features-page__problem-arrow" aria-hidden="true">
-                    <ArrowRight size={15} strokeWidth={2.6} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-          <p className="que-features-page__problem-coda que-features-page__reveal">
-            Seven steps. Three tools. One tired person holding it all together. The booking itself
-            took ten seconds — the rest of the day is spent chasing its context.
-          </p>
-        </div>
-      </Section>
-
-      {/* 3–14 — FEATURE STORIES */}
-      {features.map((story, i) => (
-        <Section key={story.id} id={story.id} accent={story.accent}>
-          <div className="que-features-page__feature-grid">
-            <div className={`que-features-page__feature-copy que-features-page__reveal ${i % 2 === 1 ? "que-features-page__feature-copy--swap" : ""}`}>
-              <p className="que-flagship__section-label">
-                {story.index} — {story.eyebrow}
-              </p>
-              <h2 id={`${story.id}-title`}>{story.headline}</h2>
-              <p className="que-features-page__lead">{story.lead}</p>
-              {story.body.map((para) => (
-                <p key={para}>{para}</p>
-              ))}
-              <p className="que-features-page__outcome">
-                <span className="que-features-page__outcome-mark" aria-hidden="true" />
-                {story.outcome}
-              </p>
-              {story.note && <p className="que-features-page__note">{story.note}</p>}
+                <span>
+                  <Users className="que-icon-hover-wiggle" size={14} strokeWidth={2.4} /> Role-aware
+                  coordination
+                </span>
+                <span>
+                  <ShieldCheck className="que-icon-hover-bounce" size={14} strokeWidth={2.4} />{" "}
+                  Self-hostable
+                </span>
+              </div>
             </div>
-            <div className="que-features-page__feature-visual que-features-page__reveal">
-              <FeatureVisual story={story} />
+            <figure className="que-flagship__hero-product que-features-page__hero-visual">
+              <img src={FEATURE_VISUALS.grid.src} alt={FEATURE_VISUALS.grid.alt} loading="eager" />
+              <figcaption className="que-flagship__hero-caption">
+                <span>{FEATURE_VISUALS.grid.label}</span>
+                <span>
+                  <i aria-hidden="true" /> Illustrative operating surface — not a measured outcome.
+                </span>
+              </figcaption>
+            </figure>
+          </div>
+        </header>
+
+        {/* 2 — HUMAN PROBLEM */}
+        <Section id="human-problem">
+          <div className="que-flagship__chain-section que-features-page__problem">
+            <div className="que-flagship__section-intro que-features-page__reveal">
+              <p className="que-flagship__section-label">01 — THE REAL PROBLEM</p>
+              <h2 id="human-problem-title">
+                The booking isn't the hard part.{" "}
+                <span className="que-flagship__hero-accent">Everything around it is.</span>
+              </h2>
+              <p>
+                A customer requests a time. Then the work begins — and it happens across three
+                calendars, a chat thread, a spreadsheet and someone's memory. This is the sequence
+                most teams run every single day.
+              </p>
+            </div>
+            <ol
+              className="que-features-page__problem-chain"
+              aria-label="The daily coordination sequence"
+            >
+              {problemChain.map((step, i) => (
+                <li key={step.label} className="que-features-page__problem-step">
+                  <span className="que-features-page__problem-index" aria-hidden="true">
+                    {step.step}
+                  </span>
+                  <strong>{step.label}</strong>
+                  <span className="que-features-page__problem-detail">{step.detail}</span>
+                  {i < problemChain.length - 1 && (
+                    <span className="que-features-page__problem-arrow" aria-hidden="true">
+                      <ArrowRight size={15} strokeWidth={2.6} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            <p className="que-features-page__problem-coda que-features-page__reveal">
+              Seven steps. Three tools. One tired person holding it all together. The booking itself
+              took ten seconds — the rest of the day is spent chasing its context.
+            </p>
+          </div>
+        </Section>
+
+        {/* 3–14 — FEATURE STORIES */}
+        {features.map((story, i) => (
+          <Section key={story.id} id={story.id} accent={story.accent}>
+            <div className="que-features-page__feature-grid">
+              <div
+                className={`que-features-page__feature-copy que-features-page__reveal ${i % 2 === 1 ? "que-features-page__feature-copy--swap" : ""}`}
+              >
+                <p className="que-flagship__section-label">
+                  {story.index} — {story.eyebrow}
+                </p>
+                <h2 id={`${story.id}-title`}>{story.headline}</h2>
+                <p className="que-features-page__lead">{story.lead}</p>
+                {story.body.map((para) => (
+                  <p key={para}>{para}</p>
+                ))}
+                <p className="que-features-page__outcome">
+                  <span className="que-features-page__outcome-mark" aria-hidden="true" />
+                  {story.outcome}
+                </p>
+                {story.note && <p className="que-features-page__note">{story.note}</p>}
+              </div>
+              <div className="que-features-page__feature-visual que-features-page__reveal">
+                <FeatureVisual story={story} />
+              </div>
+            </div>
+          </Section>
+        ))}
+
+        {/* 15 — DAILY-LIFE TRANSFORMATION */}
+        <Section id="lighter-day" accent="light">
+          <div className="que-features-page__reveal">
+            <div className="que-flagship__section-intro">
+              <p className="que-flagship__section-label">15 — THE POINT OF ALL OF THIS</p>
+              <h2 id="lighter-day-title">
+                The point isn't more software.{" "}
+                <span className="que-features-page__light-accent">It's a lighter day.</span>
+              </h2>
+            </div>
+            <div className="que-features-page__day-grid">
+              <div className="que-features-page__day-card que-features-page__day-card--before">
+                <p className="que-features-page__day-stamp">BEFORE QUE — 8:42 AM</p>
+                <ul>
+                  <li>Three messages. Two calendar tabs. One unanswered customer.</li>
+                  <li>Someone asks: “Is Room 2 free?”</li>
+                  <li>
+                    You don't know yet. <em>And it's not even 9.</em>
+                  </li>
+                </ul>
+              </div>
+              <div className="que-features-page__day-card que-features-page__day-card--after">
+                <p className="que-features-page__day-stamp">WITH QUE — 8:42 AM</p>
+                <ul>
+                  <li>Open the operational view.</li>
+                  <li>
+                    See what is happening. What needs attention. What changed. What happens next.
+                  </li>
+                  <li>
+                    Someone asks: “Is Room 2 free?” <em>The workline already knows.</em>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </Section>
-      ))}
 
-      {/* 15 — DAILY-LIFE TRANSFORMATION */}
-      <Section id="lighter-day" accent="light">
-        <div className="que-features-page__reveal">
-          <div className="que-flagship__section-intro">
-            <p className="que-flagship__section-label">15 — THE POINT OF ALL OF THIS</p>
-            <h2 id="lighter-day-title">
-              The point isn't more software. <span className="que-features-page__light-accent">It's a lighter day.</span>
-            </h2>
-          </div>
-          <div className="que-features-page__day-grid">
-            <div className="que-features-page__day-card que-features-page__day-card--before">
-              <p className="que-features-page__day-stamp">BEFORE QUE — 8:42 AM</p>
-              <ul>
-                <li>Three messages. Two calendar tabs. One unanswered customer.</li>
-                <li>Someone asks: “Is Room 2 free?”</li>
-                <li>
-                  You don't know yet. <em>And it's not even 9.</em>
-                </li>
-              </ul>
+        {/* 16 — FEATURE MAP */}
+        <Section id="feature-map">
+          <div className="que-features-page__reveal">
+            <div className="que-flagship__section-intro">
+              <p className="que-flagship__section-label">16 — ONE SYSTEM, FIVE JOBS</p>
+              <h2 id="feature-map-title">
+                Every capability belongs to{" "}
+                <span className="que-flagship__hero-accent">one operating story.</span>
+              </h2>
+              <p>
+                Not a pile of modules. Five systems that share one record of truth — each one
+                linking to the section above that explains it.
+              </p>
             </div>
-            <div className="que-features-page__day-card que-features-page__day-card--after">
-              <p className="que-features-page__day-stamp">WITH QUE — 8:42 AM</p>
-              <ul>
-                <li>Open the operational view.</li>
-                <li>See what is happening. What needs attention. What changed. What happens next.</li>
-                <li>
-                  Someone asks: “Is Room 2 free?” <em>The workline already knows.</em>
-                </li>
-              </ul>
-            </div>
+            <nav className="que-features-page__map" aria-label="Feature map">
+              {featureMap.map((group) => (
+                <a
+                  key={group.system}
+                  href={group.target}
+                  className="que-features-page__map-card"
+                  onMouseEnter={() => setMapHover(group.system)}
+                  onMouseLeave={() => setMapHover(null)}
+                  aria-label={`${group.system} — ${group.tagline}. Jump to ${group.system.toLowerCase()} section.`}
+                >
+                  <p className="que-features-page__map-name">{group.system}</p>
+                  <p className="que-features-page__map-tagline">{group.tagline}</p>
+                  <ul>
+                    {group.items.map((item) => (
+                      <li key={item}>
+                        <span className="que-features-page__map-bullet" aria-hidden="true" />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <span className="que-features-page__map-arrow" aria-hidden="true">
+                    <ArrowUpRight size={17} strokeWidth={2.4} />
+                  </span>
+                </a>
+              ))}
+            </nav>
           </div>
-        </div>
-      </Section>
+        </Section>
 
-      {/* 16 — FEATURE MAP */}
-      <Section id="feature-map">
-        <div className="que-features-page__reveal">
-          <div className="que-flagship__section-intro">
-            <p className="que-flagship__section-label">16 — ONE SYSTEM, FIVE JOBS</p>
-            <h2 id="feature-map-title">
-              Every capability belongs to <span className="que-flagship__hero-accent">one operating story.</span>
+        {/* 17 — BUSINESS OUTCOMES */}
+        <Section id="outcomes" accent="dark">
+          <div className="que-features-page__reveal">
+            <div className="que-flagship__section-intro">
+              <p className="que-flagship__section-label">17 — WHY IT MATTERS TO THE BUSINESS</p>
+              <h2 id="outcomes-title">
+                Features are the mechanism.{" "}
+                <span className="que-flagship__hero-accent">A better day is the point.</span>
+              </h2>
+            </div>
+            <div className="que-features-page__outcomes">
+              {outcomes.map((o, i) => (
+                <article key={o.title} className="que-features-page__outcome-card">
+                  <span className="que-features-page__outcome-index" aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3>{o.title}</h3>
+                  <p>{o.body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </Section>
+
+        {/* FAQ */}
+        <Section id="faq" accent="light">
+          <div className="que-features-page__reveal">
+            <div className="que-flagship__section-intro">
+              <p className="que-flagship__section-label">18 — HONEST ANSWERS</p>
+              <h2 id="faq-title">Questions evaluators ask.</h2>
+            </div>
+            <div className="que-features-page__faq">
+              {faq.map((f) => (
+                <div key={f.q} className="que-features-page__faq-item">
+                  <h3>{f.q}</h3>
+                  <p>{f.a}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Section>
+
+        {/* FINAL CTA */}
+        <section
+          className="que-flagship__closing que-features-page__closing"
+          aria-label="Start with QUE"
+        >
+          <div className="que-flagship__container que-flagship__closing-inner que-features-page__closing-inner">
+            <p className="que-flagship__eyebrow">
+              <span className="que-flagship__status-dot" aria-hidden="true" />
+              THE NEXT STEP
+            </p>
+            <h2>
+              Your team shouldn't have to remember{" "}
+              <span className="que-flagship__hero-accent">how everything fits together.</span>
             </h2>
             <p>
-              Not a pile of modules. Five systems that share one record of truth — each one linking
-              to the section above that explains it.
+              QUE brings the work around every booking into one operational context — so the day
+              runs on records instead of memory.
             </p>
-          </div>
-          <nav className="que-features-page__map" aria-label="Feature map">
-            {featureMap.map((group) => (
-              <a
-                key={group.system}
-                href={group.target}
-                className="que-features-page__map-card"
-                onMouseEnter={() => setMapHover(group.system)}
-                onMouseLeave={() => setMapHover(null)}
-                aria-label={`${group.system} — ${group.tagline}. Jump to ${group.system.toLowerCase()} section.`}
+            <div className="que-features-page__closing-actions">
+              <Link
+                className="que-flagship__primary-button"
+                to="/auth"
+                search={{ mode: "signup" }}
+                onClick={() =>
+                  track("cta_click", { name: "get_started", page: "features_closing" })
+                }
               >
-                <p className="que-features-page__map-name">{group.system}</p>
-                <p className="que-features-page__map-tagline">{group.tagline}</p>
-                <ul>
-                  {group.items.map((item) => (
-                    <li key={item}>
-                      <span className="que-features-page__map-bullet" aria-hidden="true" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <span className="que-features-page__map-arrow" aria-hidden="true">
-                  <ArrowUpRight size={17} strokeWidth={2.4} />
-                </span>
-              </a>
-            ))}
-          </nav>
-        </div>
-      </Section>
-
-      {/* 17 — BUSINESS OUTCOMES */}
-      <Section id="outcomes" accent="dark">
-        <div className="que-features-page__reveal">
-          <div className="que-flagship__section-intro">
-            <p className="que-flagship__section-label">17 — WHY IT MATTERS TO THE BUSINESS</p>
-            <h2 id="outcomes-title">
-              Features are the mechanism. <span className="que-flagship__hero-accent">A better day is the point.</span>
-            </h2>
+                Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
+              </Link>
+              <Link
+                className="que-flagship__secondary-button"
+                to="/contact"
+                onClick={() =>
+                  track("cta_click", { name: "talk_to_que", page: "features_closing" })
+                }
+              >
+                Talk to QUE
+              </Link>
+            </div>
           </div>
-          <div className="que-features-page__outcomes">
-            {outcomes.map((o, i) => (
-              <article key={o.title} className="que-features-page__outcome-card">
-                <span className="que-features-page__outcome-index" aria-hidden="true">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h3>{o.title}</h3>
-                <p>{o.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      {/* FAQ */}
-      <Section id="faq" accent="light">
-        <div className="que-features-page__reveal">
-          <div className="que-flagship__section-intro">
-            <p className="que-flagship__section-label">18 — HONEST ANSWERS</p>
-            <h2 id="faq-title">Questions evaluators ask.</h2>
-          </div>
-          <div className="que-features-page__faq">
-            {faq.map((f) => (
-              <div key={f.q} className="que-features-page__faq-item">
-                <h3>{f.q}</h3>
-                <p>{f.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      {/* FINAL CTA */}
-      <section className="que-flagship__closing que-features-page__closing" aria-label="Start with QUE">
-        <div className="que-flagship__container que-flagship__closing-inner que-features-page__closing-inner">
-          <p className="que-flagship__eyebrow">
-            <span className="que-flagship__status-dot" aria-hidden="true" />
-            THE NEXT STEP
-          </p>
-          <h2>
-            Your team shouldn't have to remember{" "}
-            <span className="que-flagship__hero-accent">how everything fits together.</span>
-          </h2>
-          <p>
-            QUE brings the work around every booking into one operational context — so the day
-            runs on records instead of memory.
-          </p>
-          <div className="que-features-page__closing-actions">
-            <Link
-              className="que-flagship__primary-button"
-              to="/auth" search={{ mode: "signup" }}
-              onClick={() => track("cta_click", { name: "get_started", page: "features_closing" })}
-            >
-              Start with QUE <ArrowRight size={16} strokeWidth={2.6} />
-            </Link>
-            <Link
-              className="que-flagship__secondary-button"
-              to="/contact"
-              onClick={() => track("cta_click", { name: "talk_to_que", page: "features_closing" })}
-            >
-              Talk to QUE
-            </Link>
-          </div>
-        </div>
-      </section>
-
+        </section>
       </main>
       <div className="que-site-palette">
         <QueSiteFooter />

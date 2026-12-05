@@ -33,27 +33,21 @@ export async function renderMetricsExposition(
   opts: { trackingEnabled?: boolean | null },
 ): Promise<string> {
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const [errorsRes, bookingsRes, companiesRes, analyticsRes, pruneRes] =
-    await Promise.all([
-      supabaseAdmin
-        .from("platform_errors")
-        .select("level", { count: "exact" })
-        .gte("occurred_at", since),
-      supabaseAdmin
-        .from("bookings")
-        .select("status", { count: "exact" })
-        .gte("created_at", since),
-      supabaseAdmin.from("companies").select("id", { count: "exact", head: true }),
-      supabaseAdmin
-        .from("analytics_events")
-        .select("id", { count: "exact", head: true }),
-      supabaseAdmin
-        .from("observability_prune_log")
-        .select("ran_at")
-        .order("ran_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
+  const [errorsRes, bookingsRes, companiesRes, analyticsRes, pruneRes] = await Promise.all([
+    supabaseAdmin
+      .from("platform_errors")
+      .select("level", { count: "exact" })
+      .gte("occurred_at", since),
+    supabaseAdmin.from("bookings").select("status", { count: "exact" }).gte("created_at", since),
+    supabaseAdmin.from("companies").select("id", { count: "exact", head: true }),
+    supabaseAdmin.from("analytics_events").select("id", { count: "exact", head: true }),
+    supabaseAdmin
+      .from("observability_prune_log")
+      .select("ran_at")
+      .order("ran_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   const errorsByLevel: Record<string, number> = {};
   for (const row of errorsRes.data ?? []) {
@@ -64,8 +58,7 @@ export async function renderMetricsExposition(
     bookingsByStatus[row.status] = (bookingsByStatus[row.status] ?? 0) + 1;
   }
 
-  const pruneRanAt: string | null =
-    (pruneRes.data as { ran_at?: string } | null)?.ran_at ?? null;
+  const pruneRanAt: string | null = (pruneRes.data as { ran_at?: string } | null)?.ran_at ?? null;
   const pruneTs = pruneRanAt ? Math.floor(new Date(pruneRanAt).getTime() / 1000) : 0;
   const project = process.env.PROJECT_NAME || process.env.VITE_PROJECT_NAME || "que";
   const env = process.env.NODE_ENV || "production";
@@ -127,7 +120,9 @@ export async function renderMetricsExposition(
   // Phase 28 secops family — these metrics back the que-secops alert
   // group in ops/prometheus/alerts.yml. They are DB-driven, so each is
   // queried below and always emitted (zero on a fresh database).
-  lines.push("# HELP que_rate_limit_fail_closed_total Requests rejected by fail-closed rate limiting");
+  lines.push(
+    "# HELP que_rate_limit_fail_closed_total Requests rejected by fail-closed rate limiting",
+  );
   lines.push("# TYPE que_rate_limit_fail_closed_total counter");
   const failClosedRes = await supabaseAdmin
     .from("security_events" as never)
@@ -158,11 +153,17 @@ export async function renderMetricsExposition(
   const crossTenantRes = await supabaseAdmin
     .from("security_events" as never)
     .select("id", { count: "exact" })
-    .in("event", ["cross_tenant.read_attempt", "cross_tenant.write_attempt", "booking.foreign_uuid_access"])
+    .in("event", [
+      "cross_tenant.read_attempt",
+      "cross_tenant.write_attempt",
+      "booking.foreign_uuid_access",
+    ])
     .gte("created_at", since);
   lines.push(`que_cross_tenant_attempts_total{${baseLabels}} ${crossTenantRes.count ?? 0}`);
 
-  lines.push("# HELP que_invite_ato_attempts_total Account-takeover pattern events in the last hour");
+  lines.push(
+    "# HELP que_invite_ato_attempts_total Account-takeover pattern events in the last hour",
+  );
   lines.push("# TYPE que_invite_ato_attempts_total counter");
   const atoRes = await supabaseAdmin
     .from("security_events" as never)
@@ -205,7 +206,9 @@ export async function renderMetricsExposition(
         ? Math.floor((Date.now() - new Date(lastDrill.completed_at).getTime()) / 1000)
         : null;
     if (drillAge != null) {
-      lines.push("# HELP que_last_drill_age_seconds Age of the most recent restore drill in seconds");
+      lines.push(
+        "# HELP que_last_drill_age_seconds Age of the most recent restore drill in seconds",
+      );
       lines.push("# TYPE que_last_drill_age_seconds gauge");
       lines.push(`que_last_drill_age_seconds{${baseLabels}} ${drillAge}`);
     }
@@ -213,7 +216,9 @@ export async function renderMetricsExposition(
     console.warn("[metrics] drill age failed", (e as Error).message);
   }
 
-  lines.push("# HELP que_webhook_delivery_failures_total Customer webhook delivery failures in the last hour");
+  lines.push(
+    "# HELP que_webhook_delivery_failures_total Customer webhook delivery failures in the last hour",
+  );
   lines.push("# TYPE que_webhook_delivery_failures_total counter");
   const webhookFailRes = await supabaseAdmin
     .from("webhook_delivery_attempts" as never)

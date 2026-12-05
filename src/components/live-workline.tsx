@@ -270,7 +270,14 @@ export function LiveWorkline({ companyTimezone }: { companyTimezone?: string | n
     );
   }
 
-  return <WorklineSignature data={data} refetch={refetch} isFetching={isFetching} companyTimezone={companyTimezone} />;
+  return (
+    <WorklineSignature
+      data={data}
+      refetch={refetch}
+      isFetching={isFetching}
+      companyTimezone={companyTimezone}
+    />
+  );
 }
 
 /* ---------------------------------------------------------------------------

@@ -63,7 +63,7 @@ describe("reportLovableError", () => {
         mechanism: "react_error_boundary",
         handled: false,
         severity: "error",
-      }
+      },
     );
   });
 
@@ -91,7 +91,7 @@ describe("reportLovableError", () => {
         mechanism: "react_error_boundary",
         handled: false,
         severity: "error",
-      }
+      },
     );
   });
 
@@ -117,7 +117,7 @@ describe("reportLovableError", () => {
         mechanism: "react_error_boundary",
         handled: false,
         severity: "error",
-      }
+      },
     );
   });
 });

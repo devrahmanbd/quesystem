@@ -70,19 +70,25 @@ describe("Phase 12.2 — Deterministic Canary Routing & Decision Engine", () => 
     const monitor = new CanaryRollbackMonitor();
 
     // With 0% canary, all traffic hits blue
-    const res0 = decideCanaryRouting({
-      clientIp: "192.168.1.50",
-      userAgent: "Mozilla/5.0",
-      canaryWeightPercent: 0,
-    }, monitor);
+    const res0 = decideCanaryRouting(
+      {
+        clientIp: "192.168.1.50",
+        userAgent: "Mozilla/5.0",
+        canaryWeightPercent: 0,
+      },
+      monitor,
+    );
     expect(res0.targetPool).toBe("app_blue");
 
     // With 100% canary, all traffic hits green
-    const res100 = decideCanaryRouting({
-      clientIp: "192.168.1.50",
-      userAgent: "Mozilla/5.0",
-      canaryWeightPercent: 100,
-    }, monitor);
+    const res100 = decideCanaryRouting(
+      {
+        clientIp: "192.168.1.50",
+        userAgent: "Mozilla/5.0",
+        canaryWeightPercent: 100,
+      },
+      monitor,
+    );
     expect(res100.targetPool).toBe("app_green");
     expect(res100.reason).toBe("weighted_split");
   });

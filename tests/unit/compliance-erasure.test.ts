@@ -21,10 +21,7 @@ import {
   type ErasureRequestStatus,
   type ErasureResult,
 } from "@/lib/erasure.server";
-import {
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "@/lib/security-events.server";
+import { SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -145,7 +142,9 @@ describe("ErasureRequestRow type", () => {
     expect(row.id).toBeTruthy();
     expect(row.tenant_id).toBeTruthy();
     expect(["customer_erasure", "tenant_deletion", "retention_prune"]).toContain(row.request_type);
-    expect(["requested", "confirmed", "processing", "completed", "failed", "expired"]).toContain(row.status);
+    expect(["requested", "confirmed", "processing", "completed", "failed", "expired"]).toContain(
+      row.status,
+    );
     expect(typeof row.rows_affected).toBe("number");
   });
 });

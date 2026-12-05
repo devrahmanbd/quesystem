@@ -14,22 +14,27 @@ export interface ReadabilityGaugeProps {
  * - Diagnostic actionable suggestions list
  */
 export function ReadabilityGauge({ report }: ReadabilityGaugeProps) {
-  const { fleschScore, gradeLevel, longSentencesPercentage, passiveVoicePercentage, transitionPercentage } =
-    report.metrics;
+  const {
+    fleschScore,
+    gradeLevel,
+    longSentencesPercentage,
+    passiveVoicePercentage,
+    transitionPercentage,
+  } = report.metrics;
 
   const scoreColor =
     report.score >= 80
       ? "text-emerald-500 stroke-emerald-500"
       : report.score >= 50
-      ? "text-amber-500 stroke-amber-500"
-      : "text-rose-500 stroke-rose-500";
+        ? "text-amber-500 stroke-amber-500"
+        : "text-rose-500 stroke-rose-500";
 
   const badgeBg =
     report.score >= 80
       ? "bg-emerald-500/15 text-emerald-600"
       : report.score >= 50
-      ? "bg-amber-500/15 text-amber-600"
-      : "bg-rose-500/15 text-rose-600";
+        ? "bg-amber-500/15 text-amber-600"
+        : "bg-rose-500/15 text-rose-600";
 
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-4 text-left shadow-sm">
@@ -65,7 +70,9 @@ export function ReadabilityGauge({ report }: ReadabilityGaugeProps) {
             <span className="font-display text-sm font-semibold text-foreground">
               Readability Rating:
             </span>
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${badgeBg}`}>
+            <span
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${badgeBg}`}
+            >
               {report.rating}
             </span>
           </div>

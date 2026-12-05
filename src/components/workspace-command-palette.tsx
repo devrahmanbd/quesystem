@@ -19,10 +19,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { TeamLink } from "@/components/team-shell";
-import {
-  filterPaletteEntries,
-  type CommandPaletteEntry,
-} from "@/lib/workspace-command-palette";
+import { filterPaletteEntries, type CommandPaletteEntry } from "@/lib/workspace-command-palette";
 
 export type { CommandPaletteEntry } from "@/lib/workspace-command-palette";
 
@@ -84,16 +81,14 @@ export function WorkspaceCommandPalette({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open ]);
+  }, [open]);
 
   useEffect(() => {
     if (open) {
       inputRef.current?.focus();
       setSelectedIndex(0);
     }
-  }, [open ]);
-
-
+  }, [open]);
 
   const onInputKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
@@ -118,7 +113,10 @@ export function WorkspaceCommandPalette({
         aria-label="Search workspace pages"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => { setQuery(""); setOpen(true); }}
+        onClick={() => {
+          setQuery("");
+          setOpen(true);
+        }}
       >
         <Search size={18} strokeWidth={1.8} aria-hidden="true" />
         <span>Search workspace</span>

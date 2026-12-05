@@ -32,7 +32,8 @@ export const QueButton = React.forwardRef<HTMLButtonElement, QueButtonProps>(
     const baseStyles =
       "inline-flex items-center justify-center font-display font-semibold transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-out rounded-lg select-none active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer whitespace-nowrap";
 
-    const sizeStyles = size === "lg" ? "min-h-[52px] px-7 text-[16px]" : "min-h-[44px] px-5 text-[15px]";
+    const sizeStyles =
+      size === "lg" ? "min-h-[52px] px-7 text-[16px]" : "min-h-[44px] px-5 text-[15px]";
 
     const variantStyles = {
       primary:
@@ -47,7 +48,8 @@ export const QueButton = React.forwardRef<HTMLButtonElement, QueButtonProps>(
     // mobile. Secondary/calm/ghost controls keep their intrinsic width.
     const shouldFillMobile = fullWidthMobile ?? variant === "primary";
     const mobileStyles = shouldFillMobile ? "w-full sm:w-auto" : "w-auto";
-    const combinedClassName = `${baseStyles} ${sizeStyles} ${variantStyles} ${mobileStyles} ${className}`.trim();
+    const combinedClassName =
+      `${baseStyles} ${sizeStyles} ${variantStyles} ${mobileStyles} ${className}`.trim();
 
     if (to) {
       return (
@@ -98,11 +100,7 @@ export function QuePillBadge({
 
   return (
     <div className={`${base} ${variants} ${className}`} {...props}>
-      {hasPulseDot && (
-        <span
-          className="w-2 h-2 rounded-full animate-pulse bg-[#0E56C0]"
-        />
-      )}
+      {hasPulseDot && <span className="w-2 h-2 rounded-full animate-pulse bg-[#0E56C0]" />}
       {children}
     </div>
   );

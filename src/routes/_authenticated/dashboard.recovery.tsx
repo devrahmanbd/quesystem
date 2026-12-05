@@ -63,13 +63,16 @@ function RecoveryWorkspace() {
     retry: false,
     staleTime: 30_000,
   });
-  const accessDenied = !permissionsLoading && (
-    !canRequestQueue ||
-    (query.error instanceof Error && query.error.message === "Recovery queue access is not available for this role.")
-  );
+  const accessDenied =
+    !permissionsLoading &&
+    (!canRequestQueue ||
+      (query.error instanceof Error &&
+        query.error.message === "Recovery queue access is not available for this role."));
   const snapshot: RecoveryQueueSnapshot | undefined = fixture
     ? (LOCAL_VISUAL_RECOVERY_QUEUE as RecoveryQueueSnapshot)
-    : !accessDenied && query.isSuccess ? query.data : undefined;
+    : !accessDenied && query.isSuccess
+      ? query.data
+      : undefined;
 
   return (
     <DashboardShell>
@@ -90,7 +93,9 @@ function RecoveryWorkspace() {
           </div>
         </header>
 
-        {!fixture && (permissionsLoading || (canRequestQueue && query.isPending)) ? <RecoveryLoading /> : null}
+        {!fixture && (permissionsLoading || (canRequestQueue && query.isPending)) ? (
+          <RecoveryLoading />
+        ) : null}
 
         {accessDenied ? (
           <section className="workspace-panel grid gap-3 p-5 sm:p-7" role="status">

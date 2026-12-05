@@ -8,8 +8,20 @@ describe("Step 109: Booking Widget (Service Picker & Embed)", () => {
   const mockTenant = {
     company: { id: "c1", slug: "luxe-spa", name: "Luxe Spa", accent_color: null },
     services: [
-      { id: "srv-1", name: "Deep Tissue Massage", description: "60 min focused relief", duration_minutes: 60, price_cents: 12000 },
-      { id: "srv-2", name: "Signature Hydrafacial", description: "Multi-step glow", duration_minutes: 45, price_cents: 18000 },
+      {
+        id: "srv-1",
+        name: "Deep Tissue Massage",
+        description: "60 min focused relief",
+        duration_minutes: 60,
+        price_cents: 12000,
+      },
+      {
+        id: "srv-2",
+        name: "Signature Hydrafacial",
+        description: "Multi-step glow",
+        duration_minutes: 45,
+        price_cents: 18000,
+      },
     ],
     staff: [],
     gallery: [],
@@ -45,7 +57,9 @@ describe("Step 109: Booking Widget (Service Picker & Embed)", () => {
       ],
     };
 
-    const html = renderToString(React.createElement(PublicRendererV2, { tree, tenant: mockTenant }));
+    const html = renderToString(
+      React.createElement(PublicRendererV2, { tree, tenant: mockTenant }),
+    );
     expect(html).toContain('data-testid="widget-booking"');
     expect(html).toContain("Reserve Your Session");
     expect(html).toContain("Select a service below to view open appointment slots.");
@@ -86,7 +100,9 @@ describe("Step 109: Booking Widget (Service Picker & Embed)", () => {
       ],
     };
 
-    const html = renderToString(React.createElement(PublicRendererV2, { tree, tenant: mockTenant }));
+    const html = renderToString(
+      React.createElement(PublicRendererV2, { tree, tenant: mockTenant }),
+    );
     expect(html).toContain('data-testid="widget-booking"');
     expect(html).not.toContain('data-testid="booking-service-picker"');
     expect(html).toContain('href="/u/luxe-spa/book"');
@@ -123,7 +139,9 @@ describe("Step 109: Booking Widget (Service Picker & Embed)", () => {
       ],
     };
 
-    const html = renderToString(React.createElement(PublicRendererV2, { tree, tenant: mockTenant }));
+    const html = renderToString(
+      React.createElement(PublicRendererV2, { tree, tenant: mockTenant }),
+    );
     expect(html).toContain('data-testid="widget-booking-embed"');
     expect(html).toContain("<iframe");
     expect(html).toContain(`src="/u/luxe-spa/book?embed=1&amp;publication=${pubId}"`);

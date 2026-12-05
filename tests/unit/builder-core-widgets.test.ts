@@ -94,9 +94,7 @@ describe("Step 105: Core Elemental Widgets Build-out to Production Quality", () 
       },
     };
 
-    const html = renderToStaticMarkup(
-      React.createElement(BlockRendererV2, { block: imageBlock }),
-    );
+    const html = renderToStaticMarkup(React.createElement(BlockRendererV2, { block: imageBlock }));
     expect(html).toContain("<img");
     expect(html).toContain('src="https://images.unsplash.com/photo-1"');
     expect(html).toContain('alt="Medical treatment suite"');
@@ -152,9 +150,7 @@ describe("Step 105: Core Elemental Widgets Build-out to Production Quality", () 
       },
     };
 
-    const html = renderToStaticMarkup(
-      React.createElement(BlockRendererV2, { block: spacerBlock }),
-    );
+    const html = renderToStaticMarkup(React.createElement(BlockRendererV2, { block: spacerBlock }));
     expect(html).toContain('style="height:64px"');
     expect(html).toContain('aria-hidden="true"');
   });
@@ -173,9 +169,7 @@ describe("Step 105: Core Elemental Widgets Build-out to Production Quality", () 
       },
     };
 
-    const html = renderToStaticMarkup(
-      React.createElement(BlockRendererV2, { block: socialBlock }),
-    );
+    const html = renderToStaticMarkup(React.createElement(BlockRendererV2, { block: socialBlock }));
     expect(html).toContain('href="https://x.com/qubickle"');
     expect(html).toContain('href="https://linkedin.com/company/qubickle"');
     expect(html).toContain('target="_blank"');
@@ -284,9 +278,7 @@ describe("Step 106: Layout Widgets, Section Containers, and Column Presets", () 
       ],
     };
 
-    const html = renderToStaticMarkup(
-      React.createElement(PublicRendererV2, { tree: layoutTree }),
-    );
+    const html = renderToStaticMarkup(React.createElement(PublicRendererV2, { tree: layoutTree }));
 
     expect(html).toContain("q-container-narrow");
     expect(html).toContain("q-valign-center");

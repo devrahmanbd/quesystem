@@ -32,10 +32,7 @@ vi.mock("@/lib/ai/openrouter-client.server", () => ({
   DEFAULT_EMBEDDING_MODEL: "nvidia/llama-nemotron-embed-vl-1b-v2:free",
 }));
 
-import {
-  callOpenRouterChat,
-  generateNemotronEmbedding,
-} from "@/lib/ai/openrouter-client.server";
+import { callOpenRouterChat, generateNemotronEmbedding } from "@/lib/ai/openrouter-client.server";
 import { encryptSecret } from "@/lib/secret-encryption.server";
 import {
   callGatewayChat,
@@ -51,15 +48,14 @@ function fakeReader(overrides?: {
 }): AiSettingsReader {
   return {
     getCompanyAiSettings: vi.fn(async () => overrides?.row ?? null),
-    getPlatformSetting: vi.fn(
-      async (key: string) => overrides?.platform?.[key] ?? null,
-    ),
+    getPlatformSetting: vi.fn(async (key: string) => overrides?.platform?.[key] ?? null),
   };
 }
 
-function stubFetch(
-  handler: (url: string, init: any) => any,
-): { fetchImpl: any; calls: Array<{ url: string; init: any }> } {
+function stubFetch(handler: (url: string, init: any) => any): {
+  fetchImpl: any;
+  calls: Array<{ url: string; init: any }>;
+} {
   const calls: Array<{ url: string; init: any }> = [];
   const fetchImpl = vi.fn(async (url: string, init: any) => {
     calls.push({ url, init });
@@ -69,8 +65,7 @@ function stubFetch(
       status: res.status,
       statusText: res.statusText ?? "OK",
       json: async () => res.json,
-      text: async () =>
-        typeof res.json === "string" ? res.json : JSON.stringify(res.json),
+      text: async () => (typeof res.json === "string" ? res.json : JSON.stringify(res.json)),
     };
   });
   return { fetchImpl, calls };
@@ -79,9 +74,7 @@ function stubFetch(
 const CHAT_PAYLOAD = {
   id: "chatcmpl-1",
   model: "m",
-  choices: [
-    { index: 0, message: { role: "assistant", content: "Hello" }, finish_reason: "stop" },
-  ],
+  choices: [{ index: 0, message: { role: "assistant", content: "Hello" }, finish_reason: "stop" }],
   usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
 };
 
@@ -121,12 +114,8 @@ describe("resolveAiConfig", () => {
       env: env as any,
       reader: fakeReader(),
     });
-    expect(withDefaults.chatModel).toBe(
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-    );
-    expect(withDefaults.embeddingModel).toBe(
-      "nvidia/llama-nemotron-embed-vl-1b-v2:free",
-    );
+    expect(withDefaults.chatModel).toBe("nvidia/nemotron-3-ultra-550b-a55b:free");
+    expect(withDefaults.embeddingModel).toBe("nvidia/llama-nemotron-embed-vl-1b-v2:free");
   });
 
   it("uses the decrypted company key in gateway mode", async () => {
@@ -328,10 +317,7 @@ describe("generateGatewayEmbedding", () => {
       reader: fakeReader({ row: { embedding_model: "row-embed" } }),
     });
     expect(vectors).toEqual([[0.6, 0.8]]);
-    expect(generateNemotronEmbedding).toHaveBeenCalledWith(
-      ["hello"],
-      "row-embed",
-    );
+    expect(generateNemotronEmbedding).toHaveBeenCalledWith(["hello"], "row-embed");
   });
 });
 

@@ -14,11 +14,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { enqueue, claimJobs, completeJob, rescheduleJob } from "@/lib/adapters/queue";
 import { deliverWebhook } from "./webhooks.server";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "./security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 const QUEUE = "webhook.retry";
 const MAX_ATTEMPTS = 8;
@@ -178,16 +174,28 @@ export async function drainWebhookRetryQueue(limit = 25): Promise<WebhookRetryOu
           status_code: result.status ?? null,
           response_body: result.body?.slice(0, 4000) ?? null,
           error: result.error ?? null,
-          next_retry_at: new Date(Date.now() + BASE_BACKOFF_MS * Math.pow(2, attempts)).toISOString(),
+          next_retry_at: new Date(
+            Date.now() + BASE_BACKOFF_MS * Math.pow(2, attempts),
+          ).toISOString(),
         } as never)
         .eq("id" as never, deliveryId);
 
       const nextAttempt = attempts + 1;
       await enqueueWebhookRetry(
-        { webhookId, companyId, deliveryId, event, payload: (eventPayload ?? {}) as Record<string, unknown> },
+        {
+          webhookId,
+          companyId,
+          deliveryId,
+          event,
+          payload: (eventPayload ?? {}) as Record<string, unknown>,
+        },
         nextAttempt,
       );
-      await rescheduleJob(job.id, new Date(Date.now() + BASE_BACKOFF_MS * Math.pow(2, attempts)), `retry ${attempts}`);
+      await rescheduleJob(
+        job.id,
+        new Date(Date.now() + BASE_BACKOFF_MS * Math.pow(2, attempts)),
+        `retry ${attempts}`,
+      );
       out.requeued += 1;
 
       if (attempts >= 3) {
@@ -213,7 +221,10 @@ export async function drainWebhookRetryQueue(limit = 25): Promise<WebhookRetryOu
 /**
  * Get dead-lettered webhook deliveries for admin review.
  */
-export async function getDeadLetterDeliveries(opts?: { limit?: number; companyId?: string }): Promise<
+export async function getDeadLetterDeliveries(opts?: {
+  limit?: number;
+  companyId?: string;
+}): Promise<
   {
     id: string;
     webhookId: string;
@@ -248,15 +259,17 @@ export async function getDeadLetterDeliveries(opts?: { limit?: number; companyId
   const { data, error } = await query;
   if (error) throw new Error(error.message);
 
-  return ((data ?? []) as unknown as {
-    id: string;
-    webhook_id: string;
-    event: string;
-    attempts: number;
-    error: string | null;
-    dead_lettered_at: string;
-    created_at: string;
-  }[]).map((d) => ({
+  return (
+    (data ?? []) as unknown as {
+      id: string;
+      webhook_id: string;
+      event: string;
+      attempts: number;
+      error: string | null;
+      dead_lettered_at: string;
+      created_at: string;
+    }[]
+  ).map((d) => ({
     id: d.id,
     webhookId: d.webhook_id,
     event: d.event,

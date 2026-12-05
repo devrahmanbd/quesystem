@@ -83,7 +83,9 @@ const sharedFar = rows.filter((r) => r.scheduled_at === sharedFarTs);
 /** The pre-fix read, simulated faithfully: scheduled_at DESC, cap 100. */
 function oldBehaviourPage(all: QRow[]): QRow[] {
   return [...all]
-    .sort((a, b) => (a.scheduled_at < b.scheduled_at ? 1 : a.scheduled_at > b.scheduled_at ? -1 : 0))
+    .sort((a, b) =>
+      a.scheduled_at < b.scheduled_at ? 1 : a.scheduled_at > b.scheduled_at ? -1 : 0,
+    )
     .slice(0, 100);
 }
 

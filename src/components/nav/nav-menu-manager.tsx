@@ -190,7 +190,7 @@ export function NavMenuManager({
       if (idx === index) {
         return {
           ...item,
-          parentId: item.parentId ? null : prev.id ?? null,
+          parentId: item.parentId ? null : (prev.id ?? null),
         };
       }
       return item;
@@ -218,7 +218,8 @@ export function NavMenuManager({
             Navigation Menus
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Manage navigation menus and menu item hierarchies for your public site header and footer.
+            Manage navigation menus and menu item hierarchies for your public site header and
+            footer.
           </p>
         </div>
 

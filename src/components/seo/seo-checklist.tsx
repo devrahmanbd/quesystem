@@ -8,10 +8,7 @@ export interface SeoChecklistProps {
   readabilityReport: ReadabilityReport;
 }
 
-const GROUP_METADATA: Record<
-  SeoCheckGroup,
-  { label: string; description: string }
-> = {
+const GROUP_METADATA: Record<SeoCheckGroup, { label: string; description: string }> = {
   basic: {
     label: "Basic SEO",
     description: "Core crawlability and fundamental URL configuration.",
@@ -115,8 +112,8 @@ export function SeoChecklist({ seoReport, readabilityReport }: SeoChecklistProps
                         isAllPassed
                           ? "bg-emerald-500/15 text-emerald-500"
                           : passedCount > 0
-                          ? "bg-amber-500/15 text-amber-500"
-                          : "bg-rose-500/15 text-rose-500"
+                            ? "bg-amber-500/15 text-amber-500"
+                            : "bg-rose-500/15 text-rose-500"
                       }`}
                     >
                       {passedCount}/{totalCount} passed

@@ -79,7 +79,10 @@ vi.mock("@/lib/security-events.server", () => ({
     RATE_LIMIT_FAIL_CLOSED: "abuse.rate_limit_fail_closed",
   },
   SECURITY_SEVERITY: { WARNING: "warning", HIGH: "high" },
-  logSecurityEvent: async (_sb: unknown, e: { event: string; payload: unknown; tenantId?: string }) => {
+  logSecurityEvent: async (
+    _sb: unknown,
+    e: { event: string; payload: unknown; tenantId?: string },
+  ) => {
     fake.events.push(e);
   },
 }));
@@ -102,7 +105,13 @@ afterEach(() => {
 describe("exact limits", () => {
   it("redis path: N allowed, N+1th denied with a bounded Retry-After", async () => {
     const { rateLimit } = await loadLimiter();
-    const opts = { bucket: "booking.create", key: "203.0.113.7", limit: 3, windowSec: 3600, tenantId: "co-1" };
+    const opts = {
+      bucket: "booking.create",
+      key: "203.0.113.7",
+      limit: 3,
+      windowSec: 3600,
+      tenantId: "co-1",
+    };
     for (let i = 0; i < 3; i++) expect((await rateLimit(opts)).ok).toBe(true);
     const denied = await rateLimit(opts);
     expect(denied.ok).toBe(false);
@@ -114,7 +123,13 @@ describe("exact limits", () => {
   it("postgres path: N allowed, N+1th denied", async () => {
     fake.driver = "memory"; // cache path skipped → Postgres RPC fallback
     const { rateLimit } = await loadLimiter();
-    const opts = { bucket: "waitlist.join", key: "198.51.100.4", limit: 2, windowSec: 3600, tenantId: "co-1" };
+    const opts = {
+      bucket: "waitlist.join",
+      key: "198.51.100.4",
+      limit: 2,
+      windowSec: 3600,
+      tenantId: "co-1",
+    };
     expect((await rateLimit(opts)).ok).toBe(true);
     expect((await rateLimit(opts)).ok).toBe(true);
     expect((await rateLimit(opts)).ok).toBe(false);
@@ -144,8 +159,20 @@ describe("isolation between keys and layers", () => {
 
   it("IP layer and account layer are independent counters", async () => {
     const { rateLimit } = await loadLimiter();
-    const ipOpts = { bucket: "waitlist.join", key: "203.0.113.20", limit: 1, windowSec: 3600, tenantId: "co-1" };
-    const emailOpts = { bucket: "waitlist.join.email", key: "co-1|a@example.com", limit: 1, windowSec: 3600, tenantId: "co-1" };
+    const ipOpts = {
+      bucket: "waitlist.join",
+      key: "203.0.113.20",
+      limit: 1,
+      windowSec: 3600,
+      tenantId: "co-1",
+    };
+    const emailOpts = {
+      bucket: "waitlist.join.email",
+      key: "co-1|a@example.com",
+      limit: 1,
+      windowSec: 3600,
+      tenantId: "co-1",
+    };
     expect((await rateLimit(ipOpts)).ok).toBe(true);
     expect((await rateLimit(ipOpts)).ok).toBe(false); // IP layer exhausted
     expect((await rateLimit(emailOpts)).ok).toBe(true); // account layer untouched
@@ -156,7 +183,13 @@ describe("outages", () => {
   it("redis down → postgres fallback still enforces the exact limit", async () => {
     fake.redisDown = true;
     const { rateLimit } = await loadLimiter();
-    const opts = { bucket: "booking.create", key: "k", limit: 2, windowSec: 3600, tenantId: "co-1" };
+    const opts = {
+      bucket: "booking.create",
+      key: "k",
+      limit: 2,
+      windowSec: 3600,
+      tenantId: "co-1",
+    };
     expect((await rateLimit(opts)).ok).toBe(true);
     expect((await rateLimit(opts)).ok).toBe(true);
     expect((await rateLimit(opts)).ok).toBe(false);
@@ -166,7 +199,13 @@ describe("outages", () => {
     fake.redisDown = true;
     fake.pgMode = "error";
     const { rateLimit } = await loadLimiter();
-    const r = await rateLimit({ bucket: "booking.create", key: "k", limit: 5, windowSec: 60, tenantId: "co-1" });
+    const r = await rateLimit({
+      bucket: "booking.create",
+      key: "k",
+      limit: 5,
+      windowSec: 60,
+      tenantId: "co-1",
+    });
     expect(r.ok).toBe(false);
     expect(r.retryAfterSec).toBe(60);
     expect(fake.events.some((e) => e.event === "abuse.rate_limit_fail_closed")).toBe(true);
@@ -176,7 +215,13 @@ describe("outages", () => {
     fake.redisDown = true;
     fake.pgMode = "throw";
     const { rateLimit } = await loadLimiter();
-    const r = await rateLimit({ bucket: "track", key: "k", limit: 5, windowSec: 60, tenantId: "system" });
+    const r = await rateLimit({
+      bucket: "track",
+      key: "k",
+      limit: 5,
+      windowSec: 60,
+      tenantId: "system",
+    });
     expect(r.ok).toBe(true);
   });
 });
@@ -185,7 +230,13 @@ describe("key hashing in security events", () => {
   it("triggered events carry only the one-way key hash, never the raw key", async () => {
     const { rateLimit, hashRateLimitKey } = await loadLimiter();
     const rawKey = "victim@example.com|203.0.113.9";
-    const opts = { bucket: "booking.create", key: rawKey, limit: 1, windowSec: 3600, tenantId: "co-1" };
+    const opts = {
+      bucket: "booking.create",
+      key: rawKey,
+      limit: 1,
+      windowSec: 3600,
+      tenantId: "co-1",
+    };
     await rateLimit(opts);
     await rateLimit(opts); // denied → triggers the security event
     const ev = fake.events.find((e) => e.event === "abuse.rate_limit_triggered");
@@ -252,9 +303,10 @@ describe("resolveClientIp — trusted-proxy handling", () => {
 
   it("no peer available: only a complete, trusted-tailed chain is honored", async () => {
     const { resolveClientIp } = await loadLimiter();
-    expect(
-      resolveClientIp({ forwardedFor: "9.9.9.9, 203.0.113.7, 127.0.0.1" }),
-    ).toEqual({ ip: "203.0.113.7", source: "forwarded" });
+    expect(resolveClientIp({ forwardedFor: "9.9.9.9, 203.0.113.7, 127.0.0.1" })).toEqual({
+      ip: "203.0.113.7",
+      source: "forwarded",
+    });
     expect(resolveClientIp({ forwardedFor: "1.2.3.4, 5.6.7.8" })).toEqual({
       ip: "unknown",
       source: "unknown",

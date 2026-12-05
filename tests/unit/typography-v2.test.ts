@@ -57,19 +57,25 @@ describe("typography.v2 compatibility facade", () => {
   });
 
   it("flags retired Inter used in a display selector", () => {
-    const probe = '.que-public-hero h1 { font-family: "Inter Tight", system-ui, sans-serif; font-weight: 600; }';
+    const probe =
+      '.que-public-hero h1 { font-family: "Inter Tight", system-ui, sans-serif; font-weight: 600; }';
     const findings = auditTypographyV2(probe);
-    expect(findings.some((f) => f.family === "Inter Tight" && f.rule === "forbidden-family")).toBe(true);
+    expect(findings.some((f) => f.family === "Inter Tight" && f.rule === "forbidden-family")).toBe(
+      true,
+    );
   });
 
   it("flags forbidden role weights", () => {
     const probe = ".que-body-copy { font-family: Manrope, sans-serif; font-weight: 800; }";
     const findings = auditTypographyV2(probe);
-    expect(findings.some((f) => f.rule === "forbidden-role-weight" && f.detail.includes("800"))).toBe(true);
+    expect(
+      findings.some((f) => f.rule === "forbidden-role-weight" && f.detail.includes("800")),
+    ).toBe(true);
   });
 
   it("flags positive track on display roles", () => {
-    const probe = ".que-public-plan h2 { font-family: Sora, sans-serif; font-weight: 600; letter-spacing: 0.04em; }";
+    const probe =
+      ".que-public-plan h2 { font-family: Sora, sans-serif; font-weight: 600; letter-spacing: 0.04em; }";
     const findings = auditTypographyV2(probe);
     expect(findings.some((f) => f.rule === "forbidden-track")).toBe(true);
   });

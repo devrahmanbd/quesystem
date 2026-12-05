@@ -23,7 +23,9 @@ export function GlobalSiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="que-site-shell">
       <PublicSiteNav />
-      <main id="que-main-content" tabIndex={-1}>{children}</main>
+      <main id="que-main-content" tabIndex={-1}>
+        {children}
+      </main>
       <QueSiteFooter />
     </div>
   );
@@ -36,9 +38,7 @@ export function GlobalSiteShell({ children }: { children: ReactNode }) {
  * page's main markup is not wrapped by GlobalSiteShell.
  */
 export function SiteHeader() {
-  return (
-    <PublicSiteNav />
-  );
+  return <PublicSiteNav />;
 }
 
 export function SiteFooter() {

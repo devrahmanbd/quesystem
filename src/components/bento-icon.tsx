@@ -78,14 +78,13 @@ function isIconSlotValid(n: number): boolean {
  * dev-mode warning on drift), base layer largest, upper layers scaled and
  * overlapped for depth.
  */
-export function BentoIcon({
-  layers,
-  sizePx = 112,
-  strokePx = 1.8,
-  dataChoreo,
-}: BentoIconProps) {
+export function BentoIcon({ layers, sizePx = 112, strokePx = 1.8, dataChoreo }: BentoIconProps) {
   const safeLayers = useMemo(() => {
-    const count = clamp(layers.length, BENTO_COMPOSITION.layerCount[0], BENTO_COMPOSITION.layerCount[1]);
+    const count = clamp(
+      layers.length,
+      BENTO_COMPOSITION.layerCount[0],
+      BENTO_COMPOSITION.layerCount[1],
+    );
     return layers.slice(0, count);
   }, [layers]);
   const safeSize = clamp(sizePx, BENTO_ICON_SLOT_MIN_PX, BENTO_ICON_SLOT_MAX_PX);
@@ -129,7 +128,7 @@ export function BentoIcon({
               width: glyphSize,
               height: glyphSize,
               top: `calc(50% - ${glyphSize / 2}px + ${(layer.offsetY ?? 0) - i * BENTO_COMPOSITION.layerOverlapPx}px)`,
-              left: `calc(50% - ${glyphSize / 2}px + ${(layer.offsetX ?? 0)}px)`,
+              left: `calc(50% - ${glyphSize / 2}px + ${layer.offsetX ?? 0}px)`,
               zIndex: layer.rank + 1,
             }}
           >
@@ -197,7 +196,9 @@ export function LottieMoment({
   // Self-host gate: remote Lottie references are never sanctioned.
   const originCheck = sanitizeIconReference(file);
   if (!originCheck.ok) {
-    throw new Error(`[que/lottie] remote Lottie reference "${file}" is not a sanctioned self-hosted asset`);
+    throw new Error(
+      `[que/lottie] remote Lottie reference "${file}" is not a sanctioned self-hosted asset`,
+    );
   }
 
   const safeWidth = widthPx ?? registry.widthPx;
@@ -275,8 +276,11 @@ export function LottieMoment({
         });
     };
     const ridc =
-      typeof (globalThis as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback === "function"
-        ? (globalThis as unknown as { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(load)
+      typeof (globalThis as { requestIdleCallback?: (cb: () => void) => number })
+        .requestIdleCallback === "function"
+        ? (
+            globalThis as unknown as { requestIdleCallback: (cb: () => void) => number }
+          ).requestIdleCallback(load)
         : setTimeout(load, 0);
     return () => {
       cancelled = true;
@@ -296,9 +300,7 @@ export function LottieMoment({
         // One playback per first viewport entry; the static frame is the
         // fallback when motion is reduced or the asset fails to load.
         animation:
-          visible && !reduced
-            ? `que-lottie-play 2.4s ${ICON_MICRO_ANIMATION.easing} both`
-            : "none",
+          visible && !reduced ? `que-lottie-play 2.4s ${ICON_MICRO_ANIMATION.easing} both` : "none",
         opacity: visible ? 1 : 0.01,
         transition: "opacity 0.3s ease-out",
       }}

@@ -15,7 +15,10 @@ const bookingFunctions = readFileSync(resolve(root, "src/lib/booking.functions.t
 const apiRoute = readFileSync(resolve(root, "src/routes/api/v1/availability.ts"), "utf8");
 const bookingRoute = readFileSync(resolve(root, "src/routes/u.$slug.book.tsx"), "utf8");
 const types = readFileSync(resolve(root, "src/integrations/supabase/types.ts"), "utf8");
-const authorityModule = readFileSync(resolve(root, "src/lib/availability-authority.server.ts"), "utf8");
+const authorityModule = readFileSync(
+  resolve(root, "src/lib/availability-authority.server.ts"),
+  "utf8",
+);
 const actionTools = readFileSync(resolve(root, "src/lib/ai/action-tools.server.ts"), "utf8");
 
 /**

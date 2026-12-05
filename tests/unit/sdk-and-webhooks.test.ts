@@ -85,10 +85,7 @@ describe("Webhook Signature (t=,v1=)", () => {
     const body = '{"event":"booking.created"}';
     const timestamp = Math.floor(Date.now() / 1000).toString();
 
-    const sig = crypto
-      .createHmac("sha256", secret)
-      .update(`${timestamp}.${body}`)
-      .digest("hex");
+    const sig = crypto.createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 
     const signature = `t=${timestamp},v1=${sig}`;
 
@@ -104,10 +101,7 @@ describe("Webhook Signature (t=,v1=)", () => {
       .update(`${parsed![1]}.${body}`)
       .digest("hex");
 
-    const isValid = crypto.timingSafeEqual(
-      Buffer.from(expected),
-      Buffer.from(parsed![2]),
-    );
+    const isValid = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parsed![2]));
     expect(isValid).toBe(true);
   });
 
@@ -115,10 +109,7 @@ describe("Webhook Signature (t=,v1=)", () => {
     const body = '{"event":"booking.created"}';
     const oldTimestamp = Math.floor(Date.now() / 1000) - 600; // 10 min ago
 
-    const sig = crypto
-      .createHmac("sha256", secret)
-      .update(`${oldTimestamp}.${body}`)
-      .digest("hex");
+    const sig = crypto.createHmac("sha256", secret).update(`${oldTimestamp}.${body}`).digest("hex");
 
     const signature = `t=${oldTimestamp},v1=${sig}`;
     const parsed = /^t=(\d+),v1=([a-f0-9]{64})$/.exec(signature);
@@ -146,10 +137,7 @@ describe("Webhook Signature (t=,v1=)", () => {
       .update(`${parsed![1]}.${body}`)
       .digest("hex");
 
-    const isValid = crypto.timingSafeEqual(
-      Buffer.from(expected),
-      Buffer.from(parsed![2]),
-    );
+    const isValid = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parsed![2]));
     expect(isValid).toBe(false);
   });
 });

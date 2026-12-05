@@ -38,11 +38,7 @@ export const detectBrandDrift = createServerFn({ method: "GET" })
         .select("brand_primary, brand_secondary, brand_font, brand_logo_url")
         .eq("id", data.companyId)
         .single(),
-      supabase
-        .from("builder_sites")
-        .select("theme")
-        .eq("company_id", data.companyId)
-        .maybeSingle(),
+      supabase.from("builder_sites").select("theme").eq("company_id", data.companyId).maybeSingle(),
     ]);
 
     const company = coRes.data;

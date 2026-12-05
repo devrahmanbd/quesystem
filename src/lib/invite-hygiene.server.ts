@@ -15,11 +15,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "@/lib/security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 // ── Types ──
 
@@ -55,7 +51,13 @@ export interface StepUpResult {
 }
 
 export interface SensitiveAction {
-  action: "password_change" | "org_member_add" | "calendar_disconnect" | "billing_modify" | "api_key_create" | "email_change";
+  action:
+    | "password_change"
+    | "org_member_add"
+    | "calendar_disconnect"
+    | "billing_modify"
+    | "api_key_create"
+    | "email_change";
   companyId?: string;
 }
 
@@ -153,19 +155,17 @@ export async function issueInviteToken(
   const rawToken = generateInviteToken();
   const tokenHash = hashInviteToken(rawToken);
 
-  const { error } = await (supabase as any)
-    .from("invite_tokens")
-    .insert({
-      company_id: opts.companyId,
-      token_hash: tokenHash,
-      email: opts.email.toLowerCase().trim(),
-      role: opts.role,
-      single_use: true,
-      consumed: false,
-      revoked: false,
-      issued_by: opts.issuedBy,
-      expires_at: new Date(Date.now() + DEFAULT_INVITE_TTL_SEC * 1000).toISOString(),
-    });
+  const { error } = await (supabase as any).from("invite_tokens").insert({
+    company_id: opts.companyId,
+    token_hash: tokenHash,
+    email: opts.email.toLowerCase().trim(),
+    role: opts.role,
+    single_use: true,
+    consumed: false,
+    revoked: false,
+    issued_by: opts.issuedBy,
+    expires_at: new Date(Date.now() + DEFAULT_INVITE_TTL_SEC * 1000).toISOString(),
+  });
 
   if (error) {
     return { token: null, reason: error.message };
@@ -367,17 +367,15 @@ export async function setMfaEnforcement(
   opts: { companyId: string; enabled: boolean; toggledBy: string },
 ): Promise<{ ok: boolean; reason?: string }> {
   // Upsert settings
-  const { error } = await (supabase as any)
-    .from("company_settings")
-    .upsert(
-      {
-        company_id: opts.companyId,
-        mfa_required: opts.enabled,
-        updated_by: opts.toggledBy,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "company_id" },
-    );
+  const { error } = await (supabase as any).from("company_settings").upsert(
+    {
+      company_id: opts.companyId,
+      mfa_required: opts.enabled,
+      updated_by: opts.toggledBy,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "company_id" },
+  );
 
   if (error) {
     return { ok: false, reason: error.message };

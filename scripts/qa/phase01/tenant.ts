@@ -134,9 +134,8 @@ export async function ensureIsolatedTenant(
     sb.from("plans").select("id").eq("code", QA_FIXTURE_PLAN_CODE).single(),
   );
 
-  let company = (
-    await sb.from("companies").select("id, timezone").eq("slug", slug).maybeSingle()
-  ).data;
+  let company = (await sb.from("companies").select("id, timezone").eq("slug", slug).maybeSingle())
+    .data;
   if (!company) {
     company = await must(
       "create fixture company",

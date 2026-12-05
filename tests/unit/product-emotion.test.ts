@@ -25,7 +25,16 @@ describe("product emotion contract §1.3", () => {
   });
 
   it("uses only the existing stable attention signal vocabulary", () => {
-    const known = new Set(["action", "energy", "attention", "live", "risk", "completion", "failure", "neutral"]);
+    const known = new Set([
+      "action",
+      "energy",
+      "attention",
+      "live",
+      "risk",
+      "completion",
+      "failure",
+      "neutral",
+    ]);
     for (const signals of Object.values(EMOTION_SIGNAL_MAP)) {
       for (const signal of signals) expect(known.has(signal)).toBe(true);
     }

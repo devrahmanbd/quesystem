@@ -8,7 +8,9 @@ vi.mock("@/lib/ai/gateway-client.server", () => ({
   generateGatewayEmbedding: vi.fn(),
   cosineSimilarity: vi.fn((a: number[], b: number[]) => {
     if (a.length !== b.length || a.length === 0) return 0;
-    let dot = 0, normA = 0, normB = 0;
+    let dot = 0,
+      normA = 0,
+      normB = 0;
     for (let i = 0; i < a.length; i++) {
       dot += a[i] * b[i];
       normA += a[i] * a[i];
@@ -64,7 +66,10 @@ describe("RAG Engine — Knowledge Base Indexer", () => {
   });
 
   it("prepares records and calls embedding generator", async () => {
-    (generateGatewayEmbedding as any).mockResolvedValueOnce([[0.1, 0.2], [0.3, 0.4]]);
+    (generateGatewayEmbedding as any).mockResolvedValueOnce([
+      [0.1, 0.2],
+      [0.3, 0.4],
+    ]);
 
     const items = [
       { title: "T1", content: "C1", category: "faq" as const },
@@ -89,8 +94,20 @@ describe("RAG Engine — Semantic Vector Search", () => {
     (generateGatewayEmbedding as any).mockResolvedValueOnce([[1, 0]]);
 
     const mockRows = [
-      { id: "k1", title: "Cancellation Policy", content: "Free cancellation up to 24h", category: "policy", embedding: [0.9, 0.1] },
-      { id: "k2", title: "Pricing Guide", content: "Prices start at $40", category: "faq", embedding: [0.2, 0.8] },
+      {
+        id: "k1",
+        title: "Cancellation Policy",
+        content: "Free cancellation up to 24h",
+        category: "policy",
+        embedding: [0.9, 0.1],
+      },
+      {
+        id: "k2",
+        title: "Pricing Guide",
+        content: "Prices start at $40",
+        category: "faq",
+        embedding: [0.2, 0.8],
+      },
     ];
 
     const mockSupabase = {
@@ -103,7 +120,12 @@ describe("RAG Engine — Semantic Vector Search", () => {
       }),
     };
 
-    const result = await searchSemanticKnowledge(mockSupabase, "comp-1", "How do I cancel my appointment?", 2);
+    const result = await searchSemanticKnowledge(
+      mockSupabase,
+      "comp-1",
+      "How do I cancel my appointment?",
+      2,
+    );
 
     expect(result.matches).toHaveLength(2);
     expect(result.matches[0].id).toBe("k1"); // Higher cosine similarity to [1, 0]

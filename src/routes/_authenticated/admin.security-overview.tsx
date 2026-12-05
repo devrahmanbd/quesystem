@@ -3,7 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { checkIsAdmin } from "@/lib/admin.functions";
-import { getAdminSecurityOverview, type SecurityOpsOverview } from "@/lib/admin.security-ops.functions";
+import {
+  getAdminSecurityOverview,
+  type SecurityOpsOverview,
+} from "@/lib/admin.security-ops.functions";
 import { useState, useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/admin/security-overview")({
@@ -69,9 +72,10 @@ function AdminSecurityOverviewPage() {
     );
   }
 
-  const chainHealthPct = d.chainedEvents + d.preChainEvents > 0
-    ? ((d.chainedEvents / (d.chainedEvents + d.preChainEvents)) * 100).toFixed(1)
-    : "0";
+  const chainHealthPct =
+    d.chainedEvents + d.preChainEvents > 0
+      ? ((d.chainedEvents / (d.chainedEvents + d.preChainEvents)) * 100).toFixed(1)
+      : "0";
   const disputeRatePct = (d.disputeRate * 100).toFixed(2);
   const backupOverRpo = d.backupAgeSeconds > 86400;
   const drillOverdue = d.lastDrillAgeSeconds > 7776000;
@@ -100,18 +104,54 @@ function AdminSecurityOverviewPage() {
 
         {/* Top-level stats */}
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="Open abuse reports" value={String(d.openAbuseReports)} highlight={d.openAbuseReports > 0} />
+          <Stat
+            label="Open abuse reports"
+            value={String(d.openAbuseReports)}
+            highlight={d.openAbuseReports > 0}
+          />
           <Stat label="Blocklist (7d)" value={String(d.recentBlocklistEntries)} />
-          <Stat label="API keys in review" value={String(d.apiKeysInReview)} highlight={d.apiKeysInReview > 0} />
+          <Stat
+            label="API keys in review"
+            value={String(d.apiKeysInReview)}
+            highlight={d.apiKeysInReview > 0}
+          />
           <Stat label="API keys banned" value={String(d.apiKeysBanned)} />
-          <Stat label="Active disputes" value={String(d.activeDisputes)} highlight={d.activeDisputes > 0} />
+          <Stat
+            label="Active disputes"
+            value={String(d.activeDisputes)}
+            highlight={d.activeDisputes > 0}
+          />
           <Stat label="Dispute rate" value={`${disputeRatePct}%`} highlight={d.disputeRate > 0.1} />
-          <Stat label="Backup age" value={humanDuration(d.backupAgeSeconds)} highlight={backupOverRpo} />
-          <Stat label="Last drill age" value={humanDuration(d.lastDrillAgeSeconds)} highlight={drillOverdue} />
-          <Stat label="Fail-closed events (1h)" value={String(d.failClosedEvents)} highlight={d.failClosedEvents > 0} />
-          <Stat label="Cross-tenant attempts (1h)" value={String(d.crossTenantAttempts)} highlight={d.crossTenantAttempts > 0} />
-          <Stat label="ATO pattern events (1h)" value={String(d.atoAttempts)} highlight={d.atoAttempts > 0} />
-          <Stat label="Webhook failures (1h)" value={String(d.webhookDeliveryFailures)} highlight={d.webhookDeliveryFailures > 50} />
+          <Stat
+            label="Backup age"
+            value={humanDuration(d.backupAgeSeconds)}
+            highlight={backupOverRpo}
+          />
+          <Stat
+            label="Last drill age"
+            value={humanDuration(d.lastDrillAgeSeconds)}
+            highlight={drillOverdue}
+          />
+          <Stat
+            label="Fail-closed events (1h)"
+            value={String(d.failClosedEvents)}
+            highlight={d.failClosedEvents > 0}
+          />
+          <Stat
+            label="Cross-tenant attempts (1h)"
+            value={String(d.crossTenantAttempts)}
+            highlight={d.crossTenantAttempts > 0}
+          />
+          <Stat
+            label="ATO pattern events (1h)"
+            value={String(d.atoAttempts)}
+            highlight={d.atoAttempts > 0}
+          />
+          <Stat
+            label="Webhook failures (1h)"
+            value={String(d.webhookDeliveryFailures)}
+            highlight={d.webhookDeliveryFailures > 50}
+          />
         </section>
 
         {/* Chain health */}
@@ -128,7 +168,9 @@ function AdminSecurityOverviewPage() {
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Pre-chain (pending backfill)</p>
-              <p className={`font-display text-xl ${auditChainConcern ? "text-amber-400" : ""}`}>{d.preChainEvents}</p>
+              <p className={`font-display text-xl ${auditChainConcern ? "text-amber-400" : ""}`}>
+                {d.preChainEvents}
+              </p>
             </div>
           </div>
           <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -172,7 +214,9 @@ function AdminSecurityOverviewPage() {
                       <td className="py-1 pr-3 font-mono">{r.tenant_id.slice(0, 8)}</td>
                       <td className="py-1 pr-3">{r.reported_by_email}</td>
                       <td className="py-1 pr-3">{r.reason.slice(0, 60)}</td>
-                      <td className="py-1 text-muted-foreground">{r.created_at.slice(0, 16).replace("T", " ")}</td>
+                      <td className="py-1 text-muted-foreground">
+                        {r.created_at.slice(0, 16).replace("T", " ")}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -209,7 +253,9 @@ function AdminSecurityOverviewPage() {
                       <td className="py-1 pr-3">{b.scope}</td>
                       <td className="py-1 pr-3 font-mono">{b.tenant_id.slice(0, 8)}</td>
                       <td className="py-1 pr-3">{b.reason.slice(0, 60)}</td>
-                      <td className="py-1 text-muted-foreground">{b.created_at.slice(0, 16).replace("T", " ")}</td>
+                      <td className="py-1 text-muted-foreground">
+                        {b.created_at.slice(0, 16).replace("T", " ")}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -241,12 +287,16 @@ function AdminSecurityOverviewPage() {
                     <tr key={e.id} className="border-b border-border/50">
                       <td className="py-1 pr-3 font-mono">{e.event}</td>
                       <td className="py-1 pr-3 font-mono">{e.tenant_id.slice(0, 8)}</td>
-                      <td className={`py-1 pr-3 font-semibold ${severityColor(e.severity)}`}>{e.severity}</td>
+                      <td className={`py-1 pr-3 font-semibold ${severityColor(e.severity)}`}>
+                        {e.severity}
+                      </td>
                       <td className="py-1 pr-3 font-mono">{e.ip ?? "—"}</td>
                       <td className="py-1 pr-3 font-mono text-xs">
                         {e.chain_hash ? e.chain_hash.slice(0, 8) : "—"}
                       </td>
-                      <td className="py-1 text-muted-foreground">{e.created_at.slice(0, 16).replace("T", " ")}</td>
+                      <td className="py-1 text-muted-foreground">
+                        {e.created_at.slice(0, 16).replace("T", " ")}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -271,7 +321,9 @@ function Stat({
   return (
     <div className="rounded-lg border border-border bg-card p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`font-display text-xl ${highlight ? "text-amber-400" : "text-foreground"}`}>{value}</p>
+      <p className={`font-display text-xl ${highlight ? "text-amber-400" : "text-foreground"}`}>
+        {value}
+      </p>
     </div>
   );
 }

@@ -1,4 +1,7 @@
-import { createPublicClient, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
+import {
+  createPublicClient,
+  type SupabaseDatabaseClient,
+} from "@/integrations/supabase/shared-client";
 
 export type HealthDbState = "ok" | "fail";
 export type HealthStatus = "ok" | "degraded";

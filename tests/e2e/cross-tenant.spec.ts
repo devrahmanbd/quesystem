@@ -119,8 +119,7 @@ test.describe("anonymous REST consumer", () => {
   // longer resolves, plus a baked-in anon JWT. Values come from the run
   // environment (the repo .env locally; CI secrets in CI).
   const SUPABASE_URL = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
-  const ANON =
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
+  const ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
 
   function requireSupabase(): { url: string; anon: string } {
     test.skip(!SUPABASE_URL || !ANON, "Supabase URL/publishable key not set for this run");

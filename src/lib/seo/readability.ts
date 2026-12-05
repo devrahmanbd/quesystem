@@ -29,7 +29,13 @@ export interface ReadabilityMetrics {
 
 export interface ReadabilityIssue {
   id: string;
-  type: "sentence_length" | "paragraph_length" | "passive_voice" | "transition_words" | "consecutive_starts" | "grade_level";
+  type:
+    | "sentence_length"
+    | "paragraph_length"
+    | "passive_voice"
+    | "transition_words"
+    | "consecutive_starts"
+    | "grade_level";
   severity: "good" | "warn" | "bad";
   message: string;
   fix: string;
@@ -37,19 +43,49 @@ export interface ReadabilityIssue {
 
 export interface ReadabilityReport {
   score: number; // 0-100 normalized readability rating
-  rating: "Very Easy" | "Easy" | "Fairly Easy" | "Standard" | "Fairly Difficult" | "Difficult" | "Very Confusing";
+  rating:
+    | "Very Easy"
+    | "Easy"
+    | "Fairly Easy"
+    | "Standard"
+    | "Fairly Difficult"
+    | "Difficult"
+    | "Very Confusing";
   metrics: ReadabilityMetrics;
   issues: ReadabilityIssue[];
 }
 
 const COMMON_TRANSITION_WORDS = new Set([
-  "additionally", "furthermore", "moreover", "besides",
-  "however", "nevertheless", "nonetheless", "conversely", "meanwhile",
-  "therefore", "consequently", "accordingly", "thus", "hence",
-  "further", "furthermore",
-  "similarly", "likewise", "for example", "for instance", "specifically",
-  "in fact", "in addition", "in contrast", "on the other hand", "as a result",
-  "because", "although", "even though", "whereas"
+  "additionally",
+  "furthermore",
+  "moreover",
+  "besides",
+  "however",
+  "nevertheless",
+  "nonetheless",
+  "conversely",
+  "meanwhile",
+  "therefore",
+  "consequently",
+  "accordingly",
+  "thus",
+  "hence",
+  "further",
+  "furthermore",
+  "similarly",
+  "likewise",
+  "for example",
+  "for instance",
+  "specifically",
+  "in fact",
+  "in addition",
+  "in contrast",
+  "on the other hand",
+  "as a result",
+  "because",
+  "although",
+  "even though",
+  "whereas",
 ]);
 
 const PASSIVE_AUXILIARIES = new Set(["am", "is", "are", "was", "were", "be", "been", "being"]);
@@ -187,7 +223,10 @@ export function analyzeReadability(text: string): ReadabilityReport {
     for (let i = 0; i < sWords.length - 1; i++) {
       const current = sWords[i].toLowerCase();
       const next = sWords[i + 1].toLowerCase().replace(/[^a-z]/g, "");
-      if (PASSIVE_AUXILIARIES.has(current) && (next.endsWith("ed") || next.endsWith("en") || next.endsWith("wn"))) {
+      if (
+        PASSIVE_AUXILIARIES.has(current) &&
+        (next.endsWith("ed") || next.endsWith("en") || next.endsWith("wn"))
+      ) {
         passiveVoiceCount++;
         break;
       }
@@ -299,10 +338,7 @@ export function analyzeReadability(text: string): ReadabilityReport {
   const passiveScore = Math.max(0, 100 - passiveVoicePercentage * 5);
 
   const compositeScore = Math.round(
-    flesch * 0.65 +
-    sentenceLengthScore * 0.2 +
-    transitionScore * 0.1 +
-    passiveScore * 0.05
+    flesch * 0.65 + sentenceLengthScore * 0.2 + transitionScore * 0.1 + passiveScore * 0.05,
   );
 
   return {

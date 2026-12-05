@@ -31,7 +31,11 @@ export const Route = createFileRoute("/resources")({
               url: "https://que.qubickle.com/resources",
               description:
                 "Curated guides, playbooks and checklists for booking-led operations, published by QUE — a product of QUBICKLE.",
-              publisher: { "@type": "Organization", name: "QUBICKLE", url: "https://que.qubickle.com/" },
+              publisher: {
+                "@type": "Organization",
+                name: "QUBICKLE",
+                url: "https://que.qubickle.com/",
+              },
               mainEntity: {
                 "@type": "ItemList",
                 name: "QUE resource library",

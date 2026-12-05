@@ -11,14 +11,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  getIntegration,
-  getProductionIntegrations,
-} from "@/lib/integration-registry.server";
-import {
-  PAYMENTS_DEFERRED_MESSAGE,
-  STRIPE_BYO_REJECTED_MESSAGE,
-} from "@/lib/payments.server";
+import { getIntegration, getProductionIntegrations } from "@/lib/integration-registry.server";
+import { PAYMENTS_DEFERRED_MESSAGE, STRIPE_BYO_REJECTED_MESSAGE } from "@/lib/payments.server";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
@@ -128,9 +122,7 @@ describe("upsertPaymentAccount rejects BYO Stripe while parked", () => {
 });
 
 describe("D5 actor-deletion migration (files only, unapplied)", () => {
-  const migration = read(
-    "supabase/migrations/20261125060000_actor_deletion_set_null.sql",
-  );
+  const migration = read("supabase/migrations/20261125060000_actor_deletion_set_null.sql");
 
   it("converts all 11 actor FKs to ON DELETE SET NULL", () => {
     const pairs: Array<[string, string]> = [

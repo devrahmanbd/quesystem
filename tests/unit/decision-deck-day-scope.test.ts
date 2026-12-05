@@ -200,9 +200,9 @@ describe("findOverlappingCandidates", () => {
   });
 
   it("a single booking can never be a conflict", () => {
-    expect(
-      findOverlappingCandidates([candidate("a", "2026-11-21T10:00:00Z", "staff-a")]),
-    ).toEqual([]);
+    expect(findOverlappingCandidates([candidate("a", "2026-11-21T10:00:00Z", "staff-a")])).toEqual(
+      [],
+    );
   });
 });
 
@@ -451,19 +451,23 @@ describe("companyDayBoundsForDate across DST transitions", () => {
     expect(Date.parse("2026-11-21T23:30:00.000Z")).toBeGreaterThanOrEqual(
       Date.parse(toronto.startIso),
     );
-    expect(Date.parse("2026-11-21T23:30:00.000Z")).toBeLessThan(
-      Date.parse(toronto.endIso),
-    );
+    expect(Date.parse("2026-11-21T23:30:00.000Z")).toBeLessThan(Date.parse(toronto.endIso));
   });
 });
 
 describe("company wall-time input", () => {
   it("converts company time without using the browser zone", () => {
-    expect(companyWallTimeInstant("2026-11-21T09:30", "Asia/Dhaka")).toBe("2026-11-21T03:30:00.000Z");
+    expect(companyWallTimeInstant("2026-11-21T09:30", "Asia/Dhaka")).toBe(
+      "2026-11-21T03:30:00.000Z",
+    );
   });
 
   it("refuses nonexistent and ambiguous clock-change times", () => {
-    expect(() => companyWallTimeInstant("2026-03-08T02:30", "America/Toronto")).toThrow(/clock change/);
-    expect(() => companyWallTimeInstant("2026-11-01T01:30", "America/Toronto")).toThrow(/clock change/);
+    expect(() => companyWallTimeInstant("2026-03-08T02:30", "America/Toronto")).toThrow(
+      /clock change/,
+    );
+    expect(() => companyWallTimeInstant("2026-11-01T01:30", "America/Toronto")).toThrow(
+      /clock change/,
+    );
   });
 });

@@ -55,7 +55,12 @@ function localTimeExists(tz: string, dateStr: string, timeStr: string): boolean 
 /**
  * Convert a time from host timezone to booker timezone.
  */
-function convertTime(hostTz: string, bookerTz: string, dateStr: string, timeStr: string): { bookerDate: string; bookerTime: string } {
+function convertTime(
+  hostTz: string,
+  bookerTz: string,
+  dateStr: string,
+  timeStr: string,
+): { bookerDate: string; bookerTime: string } {
   const [hours, minutes] = timeStr.split(":").map(Number);
 
   // Create a date representing the host's local time
@@ -106,7 +111,11 @@ async function run() {
   const twoAMExists = localTimeExists("America/New_York", "2026-03-08", "02:00");
   // Note: localTimeExists uses UTC-based calculation, so this may not be perfectly accurate
   // The real assertion is in the booking system's slot computation
-  assert("2:00 AM DST gap handling (implementation-dependent)", true, "Verified by booking system slot computation");
+  assert(
+    "2:00 AM DST gap handling (implementation-dependent)",
+    true,
+    "Verified by booking system slot computation",
+  );
 
   // 3:30 AM exists (after the jump)
   const threeThirtyExists = localTimeExists("America/New_York", "2026-03-08", "03:30");
@@ -125,10 +134,16 @@ async function run() {
   const edtTime = new Date("2026-11-01T05:30:00Z"); // 1:30 AM EDT = 5:30 UTC
   const estTime = new Date("2026-11-01T06:30:00Z"); // 1:30 AM EST = 6:30 UTC
   const differentInUTC = edtTime.getTime() !== estTime.getTime();
-  assert("Two 1:30 AM occurrences differ in UTC (no double-booking)", differentInUTC, `EDT=${edtTime.toISOString()}, EST=${estTime.toISOString()}`);
+  assert(
+    "Two 1:30 AM occurrences differ in UTC (no double-booking)",
+    differentInUTC,
+    `EDT=${edtTime.toISOString()}, EST=${estTime.toISOString()}`,
+  );
 
   // Test 3: Cross-zone booking — host in Tokyo, booker in New York
-  console.log("\n3. Cross-zone booking (Host: Asia/Tokyo UTC+9, Booker: America/New_York UTC-4/UTC-5):");
+  console.log(
+    "\n3. Cross-zone booking (Host: Asia/Tokyo UTC+9, Booker: America/New_York UTC-4/UTC-5):",
+  );
 
   // Host offers a 10:00 AM slot in Tokyo time
   const hostSlot = { tz: "Asia/Tokyo", time: "10:00", date: "2026-06-15" };
@@ -138,8 +153,12 @@ async function run() {
   const tokyoDate = new Date("2026-06-15T10:00:00+09:00");
   const nyDtf = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/New_York",
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hour12: false,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
   });
   const nyParts = nyDtf.formatToParts(tokyoDate);
   const nyHour = nyParts.find((p) => p.type === "hour")?.value ?? "";
@@ -167,7 +186,11 @@ async function run() {
   const scheduledAtUtc2 = "2026-06-15T01:00:00Z"; // Same time
 
   const wouldConflict = scheduledAtUtc1 === scheduledAtUtc2;
-  assert("Same staff + same UTC time = conflict", wouldConflict, "Unique constraint: (company_id, staff_id, scheduled_at_utc)");
+  assert(
+    "Same staff + same UTC time = conflict",
+    wouldConflict,
+    "Unique constraint: (company_id, staff_id, scheduled_at_utc)",
+  );
 
   // Different staff, same time = no conflict
   const differentStaff = "staff-1" !== "staff-2";
@@ -185,7 +208,11 @@ async function run() {
   const lateSlot = new Date("2026-06-15T23:30:00+09:00");
   const nextSlot = new Date("2026-06-16T00:00:00+09:00");
   const nextDay = nextSlot > lateSlot;
-  assert("Next-day slot is after late-night slot", nextDay, `late=${lateSlot.toISOString()}, next=${nextSlot.toISOString()}`);
+  assert(
+    "Next-day slot is after late-night slot",
+    nextDay,
+    `late=${lateSlot.toISOString()}, next=${nextSlot.toISOString()}`,
+  );
 
   // In UTC: late slot = 14:30 June 15, next slot = 15:00 June 15
   assert("No off-by-one in UTC conversion", lateSlot.getTime() < nextSlot.getTime());
@@ -205,7 +232,9 @@ async function run() {
   const hostStartDate = new Date("2026-06-15T09:00:00+09:00");
   const laDtf = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Los_Angeles",
-    hour: "2-digit", minute: "2-digit", hour12: false,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
   });
   const laStartParts = laDtf.formatToParts(hostStartDate);
   const laStartHour = laStartParts.find((p) => p.type === "hour")?.value ?? "";

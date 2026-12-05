@@ -66,7 +66,9 @@ describe("Phase I: Media Library Steps 166-170 Unit & Security Contract Tests", 
       expect(filename.valid).toBe(false);
 
       // Descriptive good alt text
-      const good = validateAltText("Dr. Sarah greeting a patient in the modern dermatology consultation suite");
+      const good = validateAltText(
+        "Dr. Sarah greeting a patient in the modern dermatology consultation suite",
+      );
       expect(good.score).toBe("good");
       expect(good.valid).toBe(true);
     });
@@ -90,7 +92,8 @@ describe("Phase I: Media Library Steps 166-170 Unit & Security Contract Tests", 
       }
 
       // Clamping logic contract verification
-      const clampCoordinate = (val: number) => Math.max(0, Math.min(1, Math.round(val * 1000) / 1000));
+      const clampCoordinate = (val: number) =>
+        Math.max(0, Math.min(1, Math.round(val * 1000) / 1000));
       expect(clampCoordinate(-0.1)).toBe(0);
       expect(clampCoordinate(1.15)).toBe(1);
       expect(clampCoordinate(0.33333333)).toBe(0.333);
@@ -121,12 +124,12 @@ describe("Phase I: Media Library Steps 166-170 Unit & Security Contract Tests", 
 
       // Company A attempting to access Company B path throws cross-tenant access denied
       expect(() => verifyStorageAccess(crossTenantPath, companyA)).toThrowError(
-        "Cross-tenant media access denied"
+        "Cross-tenant media access denied",
       );
 
       // Traversal attempt throws error
       expect(() => verifyStorageAccess(pathTraversalAttempt, companyA)).toThrowError(
-        "Invalid storage path: directory traversal prohibited"
+        "Invalid storage path: directory traversal prohibited",
       );
     });
   });

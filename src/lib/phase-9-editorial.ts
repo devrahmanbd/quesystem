@@ -50,8 +50,7 @@ export const editorialArticles: readonly EditorialArticle[] = [
       "ten-minute-weekly-review",
       "appointment-management-salons-studios",
     ],
-    primaryIntent:
-      "Understand how appointment management shapes team productivity.",
+    primaryIntent: "Understand how appointment management shapes team productivity.",
     keywords: [
       "appointment management",
       "productivity",
@@ -79,8 +78,7 @@ export const editorialArticles: readonly EditorialArticle[] = [
       "ten-minute-weekly-review",
       "appointment-management-clinics-medspas",
     ],
-    primaryIntent:
-      "Quantify and remove the cost of running scheduling manually.",
+    primaryIntent: "Quantify and remove the cost of running scheduling manually.",
     keywords: [
       "manual scheduling",
       "paper diary",
@@ -108,8 +106,7 @@ export const editorialArticles: readonly EditorialArticle[] = [
       "multi-location-appointment-control",
       "appointment-management-productivity",
     ],
-    primaryIntent:
-      "Fit appointment management to a salon or studio operating model.",
+    primaryIntent: "Fit appointment management to a salon or studio operating model.",
     keywords: [
       "salon appointment management",
       "studio booking system",
@@ -137,8 +134,7 @@ export const editorialArticles: readonly EditorialArticle[] = [
       "multi-location-appointment-control",
       "appointment-management-productivity",
     ],
-    primaryIntent:
-      "Fit appointment management to a clinic or med spa workflow.",
+    primaryIntent: "Fit appointment management to a clinic or med spa workflow.",
     keywords: [
       "clinic appointment management",
       "med spa scheduling",
@@ -166,8 +162,7 @@ export const editorialArticles: readonly EditorialArticle[] = [
       "appointment-management-clinics-medspas",
       "appointment-management-productivity",
     ],
-    primaryIntent:
-      "Control appointments consistently across multiple business locations.",
+    primaryIntent: "Control appointments consistently across multiple business locations.",
     keywords: [
       "multi-location scheduling",
       "multi-location booking system",
@@ -196,8 +191,7 @@ export const editorialArticles: readonly EditorialArticle[] = [
       "manual-scheduling-productivity-cost",
       "multi-location-appointment-control",
     ],
-    primaryIntent:
-      "Run a small weekly ritual that turns appointment evidence into decisions.",
+    primaryIntent: "Run a small weekly ritual that turns appointment evidence into decisions.",
     keywords: [
       "weekly review",
       "business owner ritual",

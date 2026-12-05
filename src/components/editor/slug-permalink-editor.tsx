@@ -122,9 +122,7 @@ export function SlugPermalinkEditor({
         )}
       </div>
 
-      {error && (
-        <p className="text-[11px] text-destructive font-medium pl-1">{error}</p>
-      )}
+      {error && <p className="text-[11px] text-destructive font-medium pl-1">{error}</p>}
     </div>
   );
 }

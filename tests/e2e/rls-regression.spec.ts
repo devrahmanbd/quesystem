@@ -98,10 +98,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
 
   test("marketing_leads: anon cannot read submitted leads", async () => {
     const sb = anon();
-    const { data, error } = await sb
-      .from("marketing_leads")
-      .select("*")
-      .eq("email", LEAD_TAG);
+    const { data, error } = await sb.from("marketing_leads").select("*").eq("email", LEAD_TAG);
     if (!error) expect(data ?? []).toEqual([]);
   });
 
@@ -113,11 +110,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
       .eq("email", LEAD_TAG)
       .select();
     if (!upd.error) expect(upd.data ?? []).toEqual([]);
-    const del = await sb
-      .from("marketing_leads")
-      .delete()
-      .eq("email", LEAD_TAG)
-      .select();
+    const del = await sb.from("marketing_leads").delete().eq("email", LEAD_TAG).select();
     if (!del.error) expect(del.data ?? []).toEqual([]);
   });
 
@@ -172,11 +165,7 @@ test.describe("RLS — anon INSERT must be blocked or constrained", () => {
       .eq("message", "fake")
       .select();
     if (!upd.error) expect(upd.data ?? []).toEqual([]);
-    const del = await sb
-      .from("platform_errors")
-      .delete()
-      .eq("message", "fake")
-      .select();
+    const del = await sb.from("platform_errors").delete().eq("message", "fake").select();
     if (!del.error) expect(del.data ?? []).toEqual([]);
   });
 

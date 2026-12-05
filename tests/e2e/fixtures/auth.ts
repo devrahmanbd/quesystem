@@ -45,7 +45,10 @@ export async function signIn(
   await preAcceptCookies(page);
   await page.goto("/auth");
   // The chooser's "Sign in" button reveals the form.
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
   await page.locator('input[type="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(password);
   await page.locator('form button[type="submit"]').first().click();

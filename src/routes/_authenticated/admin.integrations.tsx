@@ -21,7 +21,13 @@ const getIntegrationsFn = createServerFn({ method: "GET" })
   .handler(async () => {
     const registry = getAllIntegrations();
     const matrix = getCapabilityMatrix();
-    const categories: IntegrationCategory[] = ["calendar", "payments", "telephony", "crm", "notifications"];
+    const categories: IntegrationCategory[] = [
+      "calendar",
+      "payments",
+      "telephony",
+      "crm",
+      "notifications",
+    ];
 
     return {
       registry,
@@ -103,10 +109,7 @@ function AdminIntegrationsPage() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
 
   useEffect(() => {
-    Promise.all([
-      getIntegrationsFn(),
-      getHealthStatusFn(),
-    ])
+    Promise.all([getIntegrationsFn(), getHealthStatusFn()])
       .then(([regResult, healthResult]) => {
         if (regResult) {
           setRegistry(regResult.registry);
@@ -128,18 +131,23 @@ function AdminIntegrationsPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#07111f] flex items-center justify-center">
-        <div className="text-[#edf2f0] font-mono text-sm animate-pulse">Loading integrations...</div>
+        <div className="text-[#edf2f0] font-mono text-sm animate-pulse">
+          Loading integrations...
+        </div>
       </div>
     );
   }
 
-  const filtered = activeCategory === "all"
-    ? registry
-    : registry.filter((i) => i.category === activeCategory);
+  const filtered =
+    activeCategory === "all" ? registry : registry.filter((i) => i.category === activeCategory);
 
   const healthyCount = Object.values(healthStatus).filter((h) => h.status === "healthy").length;
-  const authExpiredCount = Object.values(healthStatus).filter((h) => h.status === "auth_expired").length;
-  const outageCount = Object.values(healthStatus).filter((h) => h.status === "upstream_outage").length;
+  const authExpiredCount = Object.values(healthStatus).filter(
+    (h) => h.status === "auth_expired",
+  ).length;
+  const outageCount = Object.values(healthStatus).filter(
+    (h) => h.status === "upstream_outage",
+  ).length;
   const circuitsOpenCount = circuits.filter((c) => c.state === "open").length;
 
   return (
@@ -147,7 +155,9 @@ function AdminIntegrationsPage() {
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: "Sora, sans-serif" }}>Integration Platform</h1>
+          <h1 className="text-3xl font-bold mb-2" style={{ fontFamily: "Sora, sans-serif" }}>
+            Integration Platform
+          </h1>
           <p className="text-[#a78bfa] text-sm font-mono">
             Manage connectors, monitor health, and configure secrets.
           </p>
@@ -175,7 +185,9 @@ function AdminIntegrationsPage() {
           {filtered.map((integration) => {
             const health = healthStatus[integration.id];
             const isProduction = integration.readiness === "production";
-            const circuitOpen = circuits.some((c) => c.integration === integration.id && c.state === "open");
+            const circuitOpen = circuits.some(
+              (c) => c.integration === integration.id && c.state === "open",
+            );
 
             return (
               <div
@@ -192,13 +204,15 @@ function AdminIntegrationsPage() {
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <h3 className="font-semibold text-base">{integration.name}</h3>
-                      <span className={`px-2 py-0.5 rounded text-xs font-mono ${
-                        isProduction
-                          ? "bg-[#d2ff3f]/20 text-[#d2ff3f]"
-                          : integration.readiness === "beta"
-                            ? "bg-[#6fd8ff]/20 text-[#6fd8ff]"
-                            : "bg-[#a78bfa]/20 text-[#a78bfa]"
-                      }`}>
+                      <span
+                        className={`px-2 py-0.5 rounded text-xs font-mono ${
+                          isProduction
+                            ? "bg-[#d2ff3f]/20 text-[#d2ff3f]"
+                            : integration.readiness === "beta"
+                              ? "bg-[#6fd8ff]/20 text-[#6fd8ff]"
+                              : "bg-[#a78bfa]/20 text-[#a78bfa]"
+                        }`}
+                      >
                         {integration.readiness}
                       </span>
                       <span className="px-2 py-0.5 rounded text-xs font-mono bg-[#1a2a3f] text-[#a78bfa]">
@@ -218,21 +232,21 @@ function AdminIntegrationsPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className={`text-xs font-mono px-2 py-1 rounded ${
-                      health?.status === "healthy" || !health
-                        ? "text-[#d2ff3f]"
-                        : health?.status === "auth_expired"
-                          ? "text-[#ff7a59]"
-                          : health?.status === "upstream_outage"
+                    <div
+                      className={`text-xs font-mono px-2 py-1 rounded ${
+                        health?.status === "healthy" || !health
+                          ? "text-[#d2ff3f]"
+                          : health?.status === "auth_expired"
                             ? "text-[#ff7a59]"
-                            : "text-[#6fd8ff]"
-                    }`}>
+                            : health?.status === "upstream_outage"
+                              ? "text-[#ff7a59]"
+                              : "text-[#6fd8ff]"
+                      }`}
+                    >
                       {health?.status ?? "not configured"}
                     </div>
                     {circuitOpen && (
-                      <div className="text-xs font-mono text-[#ff7a59] mt-1">
-                        ⚡ Circuit OPEN
-                      </div>
+                      <div className="text-xs font-mono text-[#ff7a59] mt-1">⚡ Circuit OPEN</div>
                     )}
                   </div>
                 </div>
@@ -265,11 +279,21 @@ function AdminIntegrationsPage() {
                 {filtered.map((i) => (
                   <tr key={i.id} className="border-b border-[#1a2a3f]/50">
                     <td className="py-2 pr-4">{i.name}</td>
-                    <td className="text-center py-2 px-2">{i.capabilities.includes("sync") ? "✓" : "—"}</td>
-                    <td className="text-center py-2 px-2">{i.capabilities.includes("push") ? "✓" : "—"}</td>
-                    <td className="text-center py-2 px-2">{i.capabilities.includes("pull") ? "✓" : "—"}</td>
-                    <td className="text-center py-2 px-2">{i.capabilities.includes("webhooks") ? "✓" : "—"}</td>
-                    <td className="text-center py-2 px-2">{i.capabilities.includes("two_way") ? "✓" : "—"}</td>
+                    <td className="text-center py-2 px-2">
+                      {i.capabilities.includes("sync") ? "✓" : "—"}
+                    </td>
+                    <td className="text-center py-2 px-2">
+                      {i.capabilities.includes("push") ? "✓" : "—"}
+                    </td>
+                    <td className="text-center py-2 px-2">
+                      {i.capabilities.includes("pull") ? "✓" : "—"}
+                    </td>
+                    <td className="text-center py-2 px-2">
+                      {i.capabilities.includes("webhooks") ? "✓" : "—"}
+                    </td>
+                    <td className="text-center py-2 px-2">
+                      {i.capabilities.includes("two_way") ? "✓" : "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>

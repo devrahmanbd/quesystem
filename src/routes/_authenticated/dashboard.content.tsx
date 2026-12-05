@@ -33,11 +33,7 @@ type ContentDestination = {
   label: string;
   description: string;
   permission:
-    | "cms.manage"
-    | "pages.manage"
-    | "newsletter.manage"
-    | "forms.manage"
-    | "embeds.manage";
+    "cms.manage" | "pages.manage" | "newsletter.manage" | "forms.manage" | "embeds.manage";
   icon: typeof ScrollText;
   action: string;
   state: "source" | "governed";

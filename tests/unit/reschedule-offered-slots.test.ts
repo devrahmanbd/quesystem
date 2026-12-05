@@ -92,7 +92,10 @@ describe("rescheduleOfferedSlotsInputSchema", () => {
 describe("resolveRescheduleOfferedSlots — single protected RPC", () => {
   it("maps a supported payload and makes exactly one RPC call with booking id + date only", async () => {
     const fake = makeFake({ rpcData: { supported: true, slots: SLOT_STRINGS } });
-    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, {
+      bookingId: BOOKING,
+      date: DATE,
+    });
     expect(res).toEqual({ supported: true, slots: SLOT_STRINGS });
     expect(fake.rpcCalls).toEqual([
       {
@@ -124,7 +127,10 @@ describe("resolveRescheduleOfferedSlots — single protected RPC", () => {
 describe("resolveRescheduleOfferedSlots — authorization outcomes", () => {
   it("serves the payload the definer authorized — including a delegated non-assigned operator (the SQL gate is proven in RC-1..RC-5)", async () => {
     const fake = makeFake({ rpcData: { supported: true, slots: SLOT_STRINGS } });
-    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, {
+      bookingId: BOOKING,
+      date: DATE,
+    });
     expect(res).toEqual({ supported: true, slots: SLOT_STRINGS });
   });
 
@@ -147,19 +153,28 @@ describe("resolveRescheduleOfferedSlots — authorization outcomes", () => {
 describe("resolveRescheduleOfferedSlots — unsupported shapes", () => {
   it("passes through the definer's booking_not_reschedulable reason", async () => {
     const fake = makeFake({ rpcData: { supported: false, reason: "booking_not_reschedulable" } });
-    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, {
+      bookingId: BOOKING,
+      date: DATE,
+    });
     expect(res).toEqual({ supported: false, reason: "booking_not_reschedulable" });
   });
 
   it("passes through the definer's event_booking reason", async () => {
     const fake = makeFake({ rpcData: { supported: false, reason: "event_booking" } });
-    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, {
+      bookingId: BOOKING,
+      date: DATE,
+    });
     expect(res).toEqual({ supported: false, reason: "event_booking" });
   });
 
   it("passes through the definer's no_primary_staff reason", async () => {
     const fake = makeFake({ rpcData: { supported: false, reason: "no_primary_staff" } });
-    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, {
+      bookingId: BOOKING,
+      date: DATE,
+    });
     expect(res).toEqual({ supported: false, reason: "no_primary_staff" });
   });
 });
@@ -167,7 +182,10 @@ describe("resolveRescheduleOfferedSlots — unsupported shapes", () => {
 describe("resolveRescheduleOfferedSlots — payload hygiene and failure behavior", () => {
   it("returns offered timestamps only — no ids, no booking internals, no PII", async () => {
     const fake = makeFake({ rpcData: { supported: true, slots: SLOT_STRINGS } });
-    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, { bookingId: BOOKING, date: DATE });
+    const res = await resolveRescheduleOfferedSlots(fake, OPERATOR, {
+      bookingId: BOOKING,
+      date: DATE,
+    });
     expect(Object.keys(res).sort()).toEqual(["slots", "supported"]);
     const json = JSON.stringify(res);
     for (const forbidden of [COMPANY, SERVICE, STAFF_A, BOOKING, "customer", "management_token"]) {

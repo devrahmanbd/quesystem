@@ -11,7 +11,14 @@ import type { StyledBlock } from "@/cms/blocks/builder-contract";
 describe("Step 113: Background Controls (Gradients, Images, Focal Points, Overlay)", () => {
   describe("Gradient Preset Tokens", () => {
     it("validates all sanctioned gradient presets", () => {
-      const presets = ["none", "aurora-drift", "aurora-glow", "mineral-dark", "signal-fade", "subtle-surface"] as const;
+      const presets = [
+        "none",
+        "aurora-drift",
+        "aurora-glow",
+        "mineral-dark",
+        "signal-fade",
+        "subtle-surface",
+      ] as const;
       for (const p of presets) {
         expect(BgGradientTokenSchema.parse(p)).toBe(p);
       }
@@ -26,8 +33,15 @@ describe("Step 113: Background Controls (Gradients, Images, Focal Points, Overla
   describe("Focal Points and Background Sizing", () => {
     it("validates 9-point focal point grid tokens", () => {
       const focalPoints = [
-        "center", "top", "bottom", "left", "right",
-        "top-left", "top-right", "bottom-left", "bottom-right",
+        "center",
+        "top",
+        "bottom",
+        "left",
+        "right",
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right",
       ] as const;
       for (const fp of focalPoints) {
         expect(BgFocalPointSchema.parse(fp)).toBe(fp);

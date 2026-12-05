@@ -102,9 +102,7 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase
         .from("company_secrets")
-        .select(
-          "stripe_secret_key,stripe_webhook_secret,updated_at",
-        )
+        .select("stripe_secret_key,stripe_webhook_secret,updated_at")
         .eq("company_id", companyId)
         .maybeSingle(),
     ]);
@@ -127,10 +125,12 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
     };
   });
 
-const SecretsSchema = z.object({
-  stripe_secret_key: z.string().optional().nullable(),
-  stripe_webhook_secret: z.string().optional().nullable(),
-}).strict();
+const SecretsSchema = z
+  .object({
+    stripe_secret_key: z.string().optional().nullable(),
+    stripe_webhook_secret: z.string().optional().nullable(),
+  })
+  .strict();
 
 export const saveCompanySecrets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
@@ -185,8 +185,7 @@ export const disconnectStaffCalendar = createServerFn({ method: "POST" })
   });
 
 export type IntegrationRateLimitDecision =
-  | { allowed: true }
-  | { allowed: false; reason: "exceeded" | "unavailable" };
+  { allowed: true } | { allowed: false; reason: "exceeded" | "unavailable" };
 
 /**
  * Pure decision core for the withGuards rate limit, driven by an
@@ -202,12 +201,7 @@ export async function evaluateIntegrationRateLimit(opts: {
   key: string;
   limit: number;
   windowSec: number;
-  rpc: (
-    bucket: string,
-    key: string,
-    limit: number,
-    windowSeconds: number,
-  ) => Promise<boolean>;
+  rpc: (bucket: string, key: string, limit: number, windowSeconds: number) => Promise<boolean>;
 }): Promise<IntegrationRateLimitDecision> {
   try {
     const ok = await opts.rpc(opts.bucket, opts.key, opts.limit, opts.windowSec);

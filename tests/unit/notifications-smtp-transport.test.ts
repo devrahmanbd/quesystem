@@ -158,46 +158,38 @@ beforeEach(() => {
 });
 
 describe("sendEmailSmtp over real SMTP (WS18)", () => {
-  it(
-    "delivers envelope, headers and body to a real SMTP server",
-    async () => {
-      setSettings(sinkSettings());
-      await expect(
-        sendEmailSmtp({
-          to: "customer@example.com",
-          subject: "WS18 wire probe",
-          text: "Hello from the real transport.",
-        }),
-      ).resolves.toBeUndefined();
-      expect(captured).toHaveLength(1);
-      expect(captured[0].rcptTo).toEqual(["<customer@example.com>"]);
-      expect(captured[0].data).toContain("Subject: WS18 wire probe");
-      expect(captured[0].data).toContain("noreply@fake.local");
-      expect(captured[0].data).toContain("Hello from the real transport.");
-    },
-    15_000,
-  );
+  it("delivers envelope, headers and body to a real SMTP server", async () => {
+    setSettings(sinkSettings());
+    await expect(
+      sendEmailSmtp({
+        to: "customer@example.com",
+        subject: "WS18 wire probe",
+        text: "Hello from the real transport.",
+      }),
+    ).resolves.toBeUndefined();
+    expect(captured).toHaveLength(1);
+    expect(captured[0].rcptTo).toEqual(["<customer@example.com>"]);
+    expect(captured[0].data).toContain("Subject: WS18 wire probe");
+    expect(captured[0].data).toContain("noreply@fake.local");
+    expect(captured[0].data).toContain("Hello from the real transport.");
+  }, 15_000);
 
-  it(
-    "the dispatcher reaches the real SMTP transport when SMTP is configured",
-    async () => {
-      setSettings(sinkSettings());
-      await expect(
-        sendEmail({
-          apiKey: null,
-          from: "Que <noreply@fake.local>",
-          to: "second@example.com",
-          subject: "Dispatcher wire probe",
-          text: "Sent through sendEmail.",
-        }),
-      ).resolves.toBeUndefined();
-      expect(captured).toHaveLength(1);
-      expect(captured[0].rcptTo).toEqual(["<second@example.com>"]);
-      expect(captured[0].data).toContain("Subject: Dispatcher wire probe");
-      expect(captured[0].data).toContain("Sent through sendEmail.");
-    },
-    15_000,
-  );
+  it("the dispatcher reaches the real SMTP transport when SMTP is configured", async () => {
+    setSettings(sinkSettings());
+    await expect(
+      sendEmail({
+        apiKey: null,
+        from: "Que <noreply@fake.local>",
+        to: "second@example.com",
+        subject: "Dispatcher wire probe",
+        text: "Sent through sendEmail.",
+      }),
+    ).resolves.toBeUndefined();
+    expect(captured).toHaveLength(1);
+    expect(captured[0].rcptTo).toEqual(["<second@example.com>"]);
+    expect(captured[0].data).toContain("Subject: Dispatcher wire probe");
+    expect(captured[0].data).toContain("Sent through sendEmail.");
+  }, 15_000);
 
   it("throws 'SMTP not configured' when the config is incomplete", async () => {
     setSettings({ SMTP_HOST: "127.0.0.1" });
@@ -207,22 +199,18 @@ describe("sendEmailSmtp over real SMTP (WS18)", () => {
     expect(captured).toHaveLength(0);
   });
 
-  it(
-    "fails visibly (never fake success) when the SMTP server is unreachable",
-    async () => {
-      setSettings({ ...sinkSettings(), SMTP_PORT: "1" });
-      const err = await sendEmail({
-        apiKey: null,
-        from: "Que <noreply@fake.local>",
-        to: "nobody@example.com",
-        subject: "Must fail",
-        text: "Must fail",
-      }).catch((e: unknown) => e);
-      expect(err).toBeInstanceOf(Error);
-      expect((err as Error).message).toMatch(/All configured email transports failed/);
-      expect((err as Error).message).toMatch(/smtp/i);
-      expect(captured).toHaveLength(0);
-    },
-    15_000,
-  );
+  it("fails visibly (never fake success) when the SMTP server is unreachable", async () => {
+    setSettings({ ...sinkSettings(), SMTP_PORT: "1" });
+    const err = await sendEmail({
+      apiKey: null,
+      from: "Que <noreply@fake.local>",
+      to: "nobody@example.com",
+      subject: "Must fail",
+      text: "Must fail",
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toMatch(/All configured email transports failed/);
+    expect((err as Error).message).toMatch(/smtp/i);
+    expect(captured).toHaveLength(0);
+  }, 15_000);
 });

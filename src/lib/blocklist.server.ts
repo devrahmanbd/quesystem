@@ -1,9 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "@/lib/security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 export interface BlocklistHit {
   hit: boolean;
@@ -31,8 +27,10 @@ export async function checkBlocklist(
     return { hit: true, scope: "global", entryType: "email", entryValue: email };
   }
 
-  const { data, error } = await (supabase as any)
-    .rpc("is_email_blocklisted", { _email: email, _tenant_id: tenantId });
+  const { data, error } = await (supabase as any).rpc("is_email_blocklisted", {
+    _email: email,
+    _tenant_id: tenantId,
+  });
 
   if (error) {
     // Fail closed: infra unavailable → treat as blocked.
@@ -140,7 +138,7 @@ export async function addBlocklistEntry(params: {
 
   await logSecurityEvent(supabase, {
     tenantId,
-      event: SECURITY_EVENTS.BLOCKLIST_ENTRY_ADDED,
+    event: SECURITY_EVENTS.BLOCKLIST_ENTRY_ADDED,
     severity: SECURITY_SEVERITY.WARNING,
     payload: { scope, entryType, entryValue: normalised, reason: reason.slice(0, 200) },
   });

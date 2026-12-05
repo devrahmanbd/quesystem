@@ -40,10 +40,7 @@ export const TELEPHONY_PROVIDER_CONTRACT_VERSION = "1.0.0" as const;
  * The outcome an outbound confirmation call is trying to resolve. Closed set.
  */
 export type CallIntent =
-  | "appointment_confirmation"
-  | "appointment_reminder"
-  | "noshow_recovery"
-  | "general";
+  "appointment_confirmation" | "appointment_reminder" | "noshow_recovery" | "general";
 
 /**
  * Lifecycle states a scheduled call moves through. Closed set.
@@ -53,12 +50,7 @@ export type CallIntent =
  *                     then status lands on no_answer or failed)
  */
 export type CallStatus =
-  | "scheduled"
-  | "dispatched"
-  | "answered"
-  | "no_answer"
-  | "failed"
-  | "cancelled";
+  "scheduled" | "dispatched" | "answered" | "no_answer" | "failed" | "cancelled";
 
 /**
  * Who the outbound call addresses. Closed set. The appointee branch exists
@@ -133,7 +125,10 @@ const E164_PATTERN = /^\+[1-9]\d{6,14}$/;
  * that cannot be unambiguously normalized — callers treat null as "this
  * contact is unreachable by phone" and fall back to email/in-app.
  */
-export function normalizeE164(input: string | null | undefined, defaultCountry?: string): E164Number | null {
+export function normalizeE164(
+  input: string | null | undefined,
+  defaultCountry?: string,
+): E164Number | null {
   if (!input) return null;
   let digits = input.trim().replace(/[\s().-]/g, "");
   if (!digits) return null;

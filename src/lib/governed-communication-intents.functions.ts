@@ -22,7 +22,8 @@ function communicationIntentError(error: unknown): never {
   const messages: Record<typeof code, string> = {
     unauthenticated: "Your session has ended. Sign in again and retry.",
     forbidden: "You do not have authority to view communication state for this workspace.",
-    unavailable: "Communication state could not be verified. No delivery was assumed; refresh and retry.",
+    unavailable:
+      "Communication state could not be verified. No delivery was assumed; refresh and retry.",
   };
   throw new Error(messages[code]);
 }

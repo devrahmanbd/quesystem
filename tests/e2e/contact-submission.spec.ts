@@ -153,10 +153,7 @@ test.describe("Contact form UI", () => {
     // over the inputs (observed in the first Phase 9 run: all fields
     // empty at submit time). Retry each fill until the value sticks —
     // the assertion is the user-visible outcome, not a timing guess.
-    async function fillAndVerify(
-      field: ReturnType<typeof page.locator>,
-      value: string,
-    ) {
+    async function fillAndVerify(field: ReturnType<typeof page.locator>, value: string) {
       await expect(async () => {
         await field.fill(value);
         await expect(field).toHaveValue(value, { timeout: 1_000 });

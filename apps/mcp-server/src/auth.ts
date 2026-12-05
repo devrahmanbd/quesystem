@@ -26,7 +26,12 @@ export async function validateApiKey(apiKey: string, apiUrl: string): Promise<Ap
   }
 
   if (!apiKey.startsWith("que_live_") && !apiKey.startsWith("que_test_")) {
-    return { valid: false, apiKey, scopes: [], reason: "Invalid key prefix (expected que_live_ or que_test_)" };
+    return {
+      valid: false,
+      apiKey,
+      scopes: [],
+      reason: "Invalid key prefix (expected que_live_ or que_test_)",
+    };
   }
 
   if (apiKey.length < 40) {

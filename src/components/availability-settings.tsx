@@ -71,8 +71,13 @@ function ScheduleRecords<Row extends { id: string }, Draft>({
       setRemoving(null);
       const [readback] = await Promise.all([
         query.refetch(),
-        ...["today-schedule", "staff-today-schedule", "my-availability", "slots", "operator-reschedule-slots"]
-          .map(source => client.invalidateQueries({ queryKey: [source] })),
+        ...[
+          "today-schedule",
+          "staff-today-schedule",
+          "my-availability",
+          "slots",
+          "operator-reschedule-slots",
+        ].map((source) => client.invalidateQueries({ queryKey: [source] })),
       ]);
       if (readback.isError) {
         toast.error("Could not verify the saved schedule. Reload before making another change.");
@@ -314,7 +319,9 @@ export function BusinessAvailabilitySettings() {
 }
 
 function timeOffInput(iso: string | undefined, timezone: string) {
-  return iso ? `${companyLocalDateString(timezone, new Date(iso))}T${formatBookingTime(iso, timezone)}` : "";
+  return iso
+    ? `${companyLocalDateString(timezone, new Date(iso))}T${formatBookingTime(iso, timezone)}`
+    : "";
 }
 
 function parseTimeOff(form: FormData, timezone: string) {
@@ -347,61 +354,69 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
         fields={hoursFields}
         parse={parseHours}
       />
-      {zone.isPending ? <p role="status">Loading the company time zone…</p> : zone.isError ? (
+      {zone.isPending ? (
+        <p role="status">Loading the company time zone…</p>
+      ) : zone.isError ? (
         <p role="alert">
           The company time zone could not be loaded.{" "}
-          <button type="button" className="workspace-panel__link" onClick={() => void zone.refetch()}>
+          <button
+            type="button"
+            className="workspace-panel__link"
+            onClick={() => void zone.refetch()}
+          >
             Try again
           </button>
         </p>
-      ) : <ScheduleRecords<
-        Awaited<ReturnType<typeof timeOff>>[number],
-        { starts_at: string; ends_at: string; reason: string | null }
-      >
-        title="Time off"
-        description={`Start and end times use the company time zone (${timezone}).`}
-        scope={staffId}
-        list={() => timeOff({ data: { staffId } })}
-        save={(draft, id) => saveTimeOff({ data: { ...draft, id, staffId } })}
-        remove={(id) => removeTimeOff({ data: { id, staffId } })}
-        describe={(row) =>
-          `${timeOffInput(row.starts_at, timezone).replace("T", " ")} – ${timeOffInput(row.ends_at, timezone).replace("T", " ")}${row.reason ? ` · ${row.reason}` : ""}`
-        }
-        fields={(row) => (
-          <>
-            <label>
-              Starts
-              <input
-                name="start"
-                type="datetime-local"
-                className={input}
-                defaultValue={timeOffInput(row?.starts_at, timezone)}
-                required
-              />
-            </label>
-            <label>
-              Ends
-              <input
-                name="end"
-                type="datetime-local"
-                className={input}
-                defaultValue={timeOffInput(row?.ends_at, timezone)}
-                required
-              />
-            </label>
-            <label>
-              Reason
-              <input
-                name="reason"
-                className={input}
-                maxLength={500}
-                defaultValue={row?.reason ?? ""}
-              />
-            </label>
-          </>
-        )}
-        parse={(form) => parseTimeOff(form, timezone)}
-      />}
+      ) : (
+        <ScheduleRecords<
+          Awaited<ReturnType<typeof timeOff>>[number],
+          { starts_at: string; ends_at: string; reason: string | null }
+        >
+          title="Time off"
+          description={`Start and end times use the company time zone (${timezone}).`}
+          scope={staffId}
+          list={() => timeOff({ data: { staffId } })}
+          save={(draft, id) => saveTimeOff({ data: { ...draft, id, staffId } })}
+          remove={(id) => removeTimeOff({ data: { id, staffId } })}
+          describe={(row) =>
+            `${timeOffInput(row.starts_at, timezone).replace("T", " ")} – ${timeOffInput(row.ends_at, timezone).replace("T", " ")}${row.reason ? ` · ${row.reason}` : ""}`
+          }
+          fields={(row) => (
+            <>
+              <label>
+                Starts
+                <input
+                  name="start"
+                  type="datetime-local"
+                  className={input}
+                  defaultValue={timeOffInput(row?.starts_at, timezone)}
+                  required
+                />
+              </label>
+              <label>
+                Ends
+                <input
+                  name="end"
+                  type="datetime-local"
+                  className={input}
+                  defaultValue={timeOffInput(row?.ends_at, timezone)}
+                  required
+                />
+              </label>
+              <label>
+                Reason
+                <input
+                  name="reason"
+                  className={input}
+                  maxLength={500}
+                  defaultValue={row?.reason ?? ""}
+                />
+              </label>
+            </>
+          )}
+          parse={(form) => parseTimeOff(form, timezone)}
+        />
+      )}
     </>
   );
 }

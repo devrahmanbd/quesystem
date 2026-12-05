@@ -38,7 +38,7 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
       "<img src=x onerror=alert(1)>",
       "<svg onload=alert(1)>",
       "<iframe src='javascript:alert(1)'></iframe>",
-      "\"><script>alert(document.cookie)</script>",
+      '"><script>alert(document.cookie)</script>',
     ];
 
     it("escapes script payloads in Hero widget text props", () => {
@@ -177,7 +177,9 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
       for (const url of DANGEROUS_URLS) {
         expect(sanitizeImageUrl(url)).toBeUndefined();
       }
-      expect(sanitizeImageUrl("https://cdn.example.com/photo.jpg")).toBe("https://cdn.example.com/photo.jpg");
+      expect(sanitizeImageUrl("https://cdn.example.com/photo.jpg")).toBe(
+        "https://cdn.example.com/photo.jpg",
+      );
       expect(sanitizeImageUrl("/images/hero.png")).toBe("/images/hero.png");
     });
 
@@ -231,7 +233,9 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
     it("handles non-object inputs gracefully in renderer and validator", () => {
       expect(renderToString(React.createElement(PublicRendererV2, { tree: null }))).toBe("");
       expect(renderToString(React.createElement(PublicRendererV2, { tree: undefined }))).toBe("");
-      expect(renderToString(React.createElement(PublicRendererV2, { tree: "invalid string" }))).toBe("");
+      expect(
+        renderToString(React.createElement(PublicRendererV2, { tree: "invalid string" })),
+      ).toBe("");
       expect(renderToString(React.createElement(PublicRendererV2, { tree: 42 }))).toBe("");
 
       expect(validatePublishPayload(null).ok).toBe(false);
@@ -242,7 +246,7 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
 
     it("rejects prototype pollution attempts", () => {
       const maliciousPayload = JSON.parse(
-        '{"schema_version":1,"root":[],"__proto__":{"polluted":true}}'
+        '{"schema_version":1,"root":[],"__proto__":{"polluted":true}}',
       );
       const result = validatePublishPayload(maliciousPayload);
       expect(result.ok).toBe(true);

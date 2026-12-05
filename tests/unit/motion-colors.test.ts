@@ -48,7 +48,12 @@ describe("motion-colors.ts contract integrity", () => {
 
   it("material tokens match the stylesheet's .que-glass-material block", () => {
     const glassBlock = cssNoComments.split(".que-glass-material")[1]?.split("}")[0] ?? "";
-    for (const token of ["--qp-glass-bg", "--qp-glass-border", "--qp-glass-highlight", "--qp-glass-shadow"]) {
+    for (const token of [
+      "--qp-glass-bg",
+      "--qp-glass-border",
+      "--qp-glass-highlight",
+      "--qp-glass-shadow",
+    ]) {
       const cssValue = new RegExp(`${token}:\\s*([^;]+)`).exec(glassBlock)?.[1]?.trim();
       expect(cssValue, `token ${token} absent or mismatched in stylesheet`).toBeDefined();
       // normalize whitespace between token and contract
@@ -61,7 +66,9 @@ describe("motion-colors.ts contract integrity", () => {
     expect(MATERIAL_TOKENS["--qp-grid"]).toBe("rgba(187, 208, 255, 0.06)");
     // All nine tokens are declared in the stylesheet.
     for (const token of MATERIAL_TOKEN_NAMES) {
-      const re = new RegExp(`--que-glass-material\\s*\\{[^}]*${token.replace(/([().+*?^$|[\]\\{}])/g, "\\$1")}`);
+      const re = new RegExp(
+        `--que-glass-material\\s*\\{[^}]*${token.replace(/([().+*?^$|[\]\\{}])/g, "\\$1")}`,
+      );
       if (token.startsWith("--qp-glass")) {
         expect(cssNoComments).toContain(`${token}:`);
       } else {
@@ -107,7 +114,19 @@ describe("motion-colors.ts contract integrity", () => {
   });
 
   it("the forbidden grey set covers the workspace ramp and mid-grey literals", () => {
-    for (const suffix of ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"]) {
+    for (const suffix of [
+      "50",
+      "100",
+      "200",
+      "300",
+      "400",
+      "500",
+      "600",
+      "700",
+      "800",
+      "900",
+      "950",
+    ]) {
       expect(FORBIDDEN_GREY_TOKENS.includes(`--que-surface-${suffix}`)).toBe(true);
     }
     for (const literal of ["#94a3b8", "#64748b", "#475569", "#334155", "#1e293b"]) {
@@ -147,7 +166,17 @@ describe("validateNoGreyOnMarketing scans the authored stylesheet", () => {
   });
 
   it("the audit scopes are the closed R16 marketing set", () => {
-    for (const scope of [".que-public-", ".que-glass-", ".que-bento-", ".que-lottie-", ".que-reveal", ".que-count-up", ".que-scrub-panel", ".que-shine", ".que-glass-material"]) {
+    for (const scope of [
+      ".que-public-",
+      ".que-glass-",
+      ".que-bento-",
+      ".que-lottie-",
+      ".que-reveal",
+      ".que-count-up",
+      ".que-scrub-panel",
+      ".que-shine",
+      ".que-glass-material",
+    ]) {
       expect(MARKETING_AUDIT_SCOPES.includes(scope)).toBe(true);
     }
   });

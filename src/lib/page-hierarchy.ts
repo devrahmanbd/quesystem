@@ -17,8 +17,7 @@ export const LayoutSettingsInput = z.object({
 });
 
 export type HierarchyCheck =
-  | { ok: true }
-  | { ok: false; reason: "self-parent" | "cycle" | "too-deep" | "unknown-parent" };
+  { ok: true } | { ok: false; reason: "self-parent" | "cycle" | "too-deep" | "unknown-parent" };
 
 export const MAX_PAGE_DEPTH = 10;
 
