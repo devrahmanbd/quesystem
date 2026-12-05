@@ -3,7 +3,16 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { QueLogo } from "@/components/que-logo";
 
-const NAV_ITEMS = [
+type MarketingRoute = "/" | "/why-que" | "/features" | "/pricing" | "/about" | "/blog" | "/docs";
+type MarketingNavItem = { label: string; to: MarketingRoute; desc?: string };
+type MarketingNavEntry = {
+  label: string;
+  to?: MarketingRoute;
+  isDropdown?: boolean;
+  items?: MarketingNavItem[];
+};
+
+const NAV_ITEMS: MarketingNavEntry[] = [
   { label: "Home", to: "/" },
   {
     label: "Products",
@@ -107,7 +116,7 @@ export function PublicSiteNav() {
                       {item.items?.map((subItem) => (
                         <Link
                           key={subItem.to}
-                          to={subItem.to as any}
+                          to={subItem.to}
                           onClick={() => setActiveDropdown(null)}
                         >
                           <span className="mkt-nav__dropdown-label">{subItem.label}</span>
@@ -122,7 +131,7 @@ export function PublicSiteNav() {
 
             return (
               <li key={item.label}>
-                <Link to={item.to as any} className="mkt-nav__link">
+                <Link to={item.to!} className="mkt-nav__link">
                   {item.label}
                 </Link>
               </li>
@@ -178,7 +187,7 @@ export function PublicSiteNav() {
                     item.items?.map((subItem) => (
                       <Link
                         key={subItem.to}
-                        to={subItem.to as any}
+                        to={subItem.to}
                         onClick={closeMobileMenu}
                         className="mkt-nav__link mkt-nav__link--indented"
                       >
@@ -192,7 +201,7 @@ export function PublicSiteNav() {
             return (
               <Link
                 key={item.label}
-                to={item.to as any}
+                to={item.to!}
                 onClick={closeMobileMenu}
                 className="mkt-nav__link"
               >

@@ -189,7 +189,7 @@ export function TemplatePickerModal({
                     {sec.columns.map((col) => (
                       <div key={col.id} className="space-y-4">
                         {col.blocks.map((blk) => (
-                          <BlockRendererV2 key={blk.id} block={blk as any} device={previewDevice} />
+                          <BlockRendererV2 key={blk.id} block={blk} device={previewDevice} />
                         ))}
                       </div>
                     ))}

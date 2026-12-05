@@ -1793,7 +1793,7 @@ function GlobalTab({
               onUpdateGlobalStyles?.({
                 typography: {
                   ...globals.typography,
-                  headingRole: e.target.value as any,
+                  headingRole: e.target.value as GlobalStyles["typography"]["headingRole"],
                 },
               })
             }
@@ -1811,7 +1811,7 @@ function GlobalTab({
               onUpdateGlobalStyles?.({
                 typography: {
                   ...globals.typography,
-                  headingColor: val as any,
+                  headingColor: val as GlobalStyles["typography"]["headingColor"],
                 },
               })
             }
@@ -1824,7 +1824,7 @@ function GlobalTab({
               onUpdateGlobalStyles?.({
                 typography: {
                   ...globals.typography,
-                  bodyRole: e.target.value as any,
+                  bodyRole: e.target.value as GlobalStyles["typography"]["bodyRole"],
                 },
               })
             }
@@ -1842,7 +1842,7 @@ function GlobalTab({
               onUpdateGlobalStyles?.({
                 typography: {
                   ...globals.typography,
-                  bodyColor: val as any,
+                  bodyColor: val as GlobalStyles["typography"]["bodyColor"],
                 },
               })
             }
@@ -1860,7 +1860,7 @@ function GlobalTab({
               onUpdateGlobalStyles?.({
                 buttons: {
                   ...globals.buttons,
-                  bg: val as any,
+                  bg: val as GlobalStyles["buttons"]["bg"],
                 },
               })
             }
@@ -1873,7 +1873,7 @@ function GlobalTab({
               onUpdateGlobalStyles?.({
                 buttons: {
                   ...globals.buttons,
-                  radius: e.target.value as any,
+                  radius: e.target.value as GlobalStyles["buttons"]["radius"],
                 },
               })
             }
@@ -1899,7 +1899,7 @@ function GlobalTab({
               onUpdateGlobalStyles?.({
                 layout: {
                   ...globals.layout,
-                  containerWidth: e.target.value as any,
+                  containerWidth: e.target.value as GlobalStyles["layout"]["containerWidth"],
                 },
               })
             }

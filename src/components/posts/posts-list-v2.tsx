@@ -70,7 +70,8 @@ export function PostsListV2({
   const bulkFn = useServerFn(bulkTransitionPosts);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [bulkAction, setBulkAction] = useState<string>("");
+  type BulkCommand = "move_to_trash" | "restore" | "delete_permanently" | "publish" | "draft";
+  const [bulkAction, setBulkAction] = useState<"" | BulkCommand>("");
   const [quickEditId, setQuickEditId] = useState<string | null>(null);
   const [quickEditTitle, setQuickEditTitle] = useState("");
   const [quickEditSlug, setQuickEditSlug] = useState("");
@@ -109,16 +110,16 @@ export function PostsListV2({
       setQuickEditErr(null);
       invalidate();
     },
-    onError: (err: any) => {
-      setQuickEditErr(err.message || "Failed to save post");
+    onError: (err) => {
+      setQuickEditErr(
+        err instanceof Error ? err.message || "Failed to save post" : "Failed to save post",
+      );
     },
   });
 
   // Bulk action mutation
   const bulkMutation = useMutation({
-    mutationFn: async (
-      command: "move_to_trash" | "restore" | "delete_permanently" | "publish" | "draft",
-    ) => {
+    mutationFn: async (command: BulkCommand) => {
       return bulkFn({
         data: {
           companyId,
@@ -137,7 +138,7 @@ export function PostsListV2({
 
   const handleApplyBulk = () => {
     if (!bulkAction || selectedIds.size === 0) return;
-    bulkMutation.mutate(bulkAction as any);
+    bulkMutation.mutate(bulkAction);
   };
 
   const startQuickEdit = (post: PostSummary) => {
@@ -234,7 +235,7 @@ export function PostsListV2({
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={bulkAction}
-            onChange={(e) => setBulkAction(e.target.value)}
+            onChange={(e) => setBulkAction(e.target.value as "" | BulkCommand)}
             disabled={selectedIds.size === 0}
             className="h-8 rounded border border-border bg-background px-2 text-xs font-medium text-foreground disabled:opacity-50"
           >
@@ -704,7 +705,7 @@ export function PostsListV2({
         <div className="flex items-center gap-2">
           <select
             value={bulkAction}
-            onChange={(e) => setBulkAction(e.target.value)}
+            onChange={(e) => setBulkAction(e.target.value as "" | BulkCommand)}
             disabled={selectedIds.size === 0}
             className="h-8 rounded border border-border bg-background px-2 text-xs font-medium text-foreground disabled:opacity-50"
           >
