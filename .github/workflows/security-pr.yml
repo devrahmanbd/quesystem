@@ -50,7 +50,7 @@ jobs:
         run: bun run test -- --reporter=dot
 
       - name: Dependency audit
-        run: bun pm audit
+        run: bun audit
 
       - name: Semgrep OWASP scan
         uses: returntocorp/semgrep-action@v1

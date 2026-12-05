@@ -34,7 +34,7 @@ jobs:
         run: bun run test
 
       - name: Dependency audit
-        run: bun pm audit
+        run: bun audit
 
       - name: Install pinned Gitleaks
         run: bash scripts/ci/install-gitleaks.sh

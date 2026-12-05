@@ -9,6 +9,8 @@ umask 077
 docker info >/dev/null
 supabase start >"$RUNNER_TEMP/que-supabase-start.log" 2>&1 || {
   echo "::error::Disposable Supabase failed to start or apply migrations."
+  echo "----- supabase start log -----"
+  cat "$RUNNER_TEMP/que-supabase-start.log"
   exit 1
 }
 supabase status -o json | bun scripts/ci/export-supabase-env.mjs
