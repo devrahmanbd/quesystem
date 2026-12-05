@@ -152,7 +152,10 @@ describe("check_availability_slots", () => {
       "2026-11-24T14:00:00.000Z",
       "2026-11-24T16:00:00.000Z",
     ]);
-    expect(res.result.slots_by_staff.map((s: any) => s.staff_name)).toEqual(["Ana", "Ben"]);
+    expect(res.result.slots_by_staff.map((s: Record<string, unknown>) => s.staff_name)).toEqual([
+      "Ana",
+      "Ben",
+    ]);
     expect(res.result.staff_id).toBeNull();
   });
 
