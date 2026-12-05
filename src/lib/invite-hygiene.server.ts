@@ -89,7 +89,7 @@ export async function checkStepUpValid(
   supabase: SupabaseClient,
   opts: { userId: string },
 ): Promise<boolean> {
-  const { data } = await (supabase as any)
+  const { data } = await supabase
     .from("step_up_confirmations")
     .select("expires_at")
     .eq("user_id", opts.userId)
@@ -140,12 +140,12 @@ export async function issueInviteToken(
   },
 ): Promise<{ token: string | null; reason?: string }> {
   // Check daily ceiling
-  const { count: issuedToday } = await (supabase as any)
+  const { count: issuedToday } = await supabase
     .from("invite_tokens")
     .select("id", { count: "exact", head: true })
     .eq("company_id", opts.companyId)
     .gte("created_at", new Date(Date.now() - 86400000).toISOString());
-  if (issuedToday >= DEFAULT_DAILY_INVITE_CEILING) {
+  if ((issuedToday ?? 0) >= DEFAULT_DAILY_INVITE_CEILING) {
     return {
       token: null,
       reason: `Daily invite ceiling (${DEFAULT_DAILY_INVITE_CEILING}) reached for this workspace.`,
@@ -155,7 +155,7 @@ export async function issueInviteToken(
   const rawToken = generateInviteToken();
   const tokenHash = hashInviteToken(rawToken);
 
-  const { error } = await (supabase as any).from("invite_tokens").insert({
+  const { error } = await supabase.from("invite_tokens").insert({
     company_id: opts.companyId,
     token_hash: tokenHash,
     email: opts.email.toLowerCase().trim(),
@@ -205,7 +205,7 @@ export async function revokeInviteTokens(
   opts: { companyId: string; email?: string },
 ): Promise<number> {
   if (opts.email) {
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from("invite_tokens")
       .update({ revoked: true, revoked_at: new Date().toISOString() })
       .eq("company_id", opts.companyId)
@@ -225,7 +225,7 @@ export async function revokeInviteTokens(
     return count;
   }
 
-  const { data, error } = await (supabase as any)
+  const { data, error } = await supabase
     .from("invite_tokens")
     .update({ revoked: true, revoked_at: new Date().toISOString() })
     .eq("company_id", opts.companyId)
@@ -264,7 +264,7 @@ export async function listSessions(
   supabase: SupabaseClient,
   opts: { userId: string },
 ): Promise<ActiveSession[]> {
-  const { data } = await (supabase as any)
+  const { data } = await supabase
     .from("user_sessions")
     .select("*")
     .eq("user_id", opts.userId)
@@ -282,7 +282,7 @@ export async function revokeSession(
   opts: { sessionId: string; requestingUserId: string },
 ): Promise<{ ok: boolean; reason?: string }> {
   // Verify ownership — can only revoke your own sessions
-  const { data: session } = await (supabase as any)
+  const { data: session } = await supabase
     .from("user_sessions")
     .select("user_id")
     .eq("id", opts.sessionId)
@@ -292,7 +292,7 @@ export async function revokeSession(
     return { ok: false, reason: "Session not found or not owned by you." };
   }
 
-  const { error } = await (supabase as any)
+  const { error } = await supabase
     .from("user_sessions")
     .update({ revoked: true, revoked_at: new Date().toISOString() })
     .eq("id", opts.sessionId);
@@ -319,7 +319,7 @@ export async function revokeAllOtherSessions(
   supabase: SupabaseClient,
   opts: { userId: string; keepSessionId: string },
 ): Promise<number> {
-  const { data } = await (supabase as any)
+  const { data } = await supabase
     .from("user_sessions")
     .update({ revoked: true, revoked_at: new Date().toISOString() })
     .eq("user_id", opts.userId)
@@ -350,13 +350,14 @@ export async function isMfaEnforced(
   supabase: SupabaseClient,
   opts: { companyId: string },
 ): Promise<boolean> {
-  const { data } = await (supabase as any)
-    .from("company_settings")
+  const { data } = await supabase
+    .from("company_settings" as never)
     .select("mfa_required")
     .eq("company_id", opts.companyId)
     .maybeSingle();
+  const settings = data as unknown as { mfa_required?: boolean } | null;
 
-  return data?.mfa_required ?? false;
+  return settings?.mfa_required ?? false;
 }
 
 /**
@@ -367,7 +368,7 @@ export async function setMfaEnforcement(
   opts: { companyId: string; enabled: boolean; toggledBy: string },
 ): Promise<{ ok: boolean; reason?: string }> {
   // Upsert settings
-  const { error } = await (supabase as any).from("company_settings").upsert(
+  const { error } = await supabase.from("company_settings" as never).upsert(
     {
       company_id: opts.companyId,
       mfa_required: opts.enabled,

@@ -18,6 +18,9 @@ import { blockRegistry } from "@/cms/blocks/registry";
 import { validateLink } from "@/cms/builder/responsive-engine";
 import { treeToPersistedBlocks } from "@/lib/builder-normalize";
 import { auditTreeContrast } from "@/cms/builder/contrast-guard";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 /**
  * Step 96: Enterprise publish pipeline.
@@ -267,7 +270,7 @@ function operationError(error: unknown): never {
 export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => PublishBuilderPageInputSchema.parse(input))
-  .handler(async ({ data, context }: { data: PublishBuilderPageInput; context: any }) => {
+  .handler(async ({ data, context }) => {
     // 1. Lookup page to find tenant
     const { data: pageRow, error: pageLookupError } = await context.supabase
       .from("pages")
@@ -289,7 +292,7 @@ export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
 
     // 3. Capability authorization (requires pages.publish)
     const { data: isSuperAdmin } = await context.supabase.rpc("has_role", {
-      _user: context.userId,
+      _user_id: context.userId,
       _role: "super_admin",
     });
     if (!isSuperAdmin) {
@@ -325,7 +328,9 @@ export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
         _blocks: validation.flatBlocks,
         _seo: data.seo ?? {},
         _note: normalizedNote,
-      },
+        // Generated Args demands _note: string, but the SQL function
+        // declares _note text DEFAULT NULL; the args object is opaque.
+      } as never,
     );
 
     if (rpcError) {
@@ -353,7 +358,7 @@ export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
  * Guarded transaction fallback for test/sandbox environments where the RPC migration is pending.
  */
 async function executePublishFallback(
-  context: any,
+  context: { supabase: SupabaseClient<Database>; userId: string },
   params: {
     page: {
       id: string;
@@ -394,8 +399,8 @@ async function executePublishFallback(
     .insert({
       page_id: page.id,
       version_no: nextVersionNo,
-      blocks,
-      seo,
+      blocks: blocks as Json,
+      seo: seo as Json,
       note: note ?? "Published from page builder",
       created_by: context.userId,
     })
@@ -408,7 +413,7 @@ async function executePublishFallback(
     .from("pages")
     .update({
       title,
-      seo,
+      seo: seo as Json,
       status: "published",
       published_version_id: newVersion.id,
       published_at: new Date().toISOString(),

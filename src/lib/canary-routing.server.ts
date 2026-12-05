@@ -143,7 +143,7 @@ export class CanaryRollbackMonitor {
       // Log critical security and operational event
       try {
         void recordSecurityEvent({
-          category: "CANARY_CIRCUIT_BREAKER_TRIPPED" as any,
+          category: "CANARY_CIRCUIT_BREAKER_TRIPPED",
           tenant: "platform",
           event: "canary.auto_rollback",
           severity: "CRITICAL",

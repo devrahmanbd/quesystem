@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { Json } from "@/integrations/supabase/types";
 
 async function assertAdmin(context: { supabase: any; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
@@ -130,7 +131,7 @@ export const reportClientError = createServerFn({ method: "POST" })
       url: scrub(data.url ?? null),
       level: data.level,
       source: "client",
-      context,
+      context: context as Json,
     });
     return { ok: true };
   });

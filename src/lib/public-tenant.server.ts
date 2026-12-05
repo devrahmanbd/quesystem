@@ -27,6 +27,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // ---------------------------------------------------------------------------
 // Public Supabase client (publishable key, no JWT)
@@ -263,7 +265,7 @@ export interface CachePurgeResult {
 }
 
 export async function purgePublicTenantCache(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   companyId: string,
 ): Promise<CachePurgeResult> {
   const cacheVersion = new Date().toISOString();
@@ -278,7 +280,9 @@ export async function purgePublicTenantCache(
 
     const { error } = await supabase
       .from("companies")
-      .update({ cache_version: cacheVersion })
+      // cache_version is an optional column (may not exist yet — the 42703
+      // below is non-fatal); it is absent from the generated Update type.
+      .update({ cache_version: cacheVersion } as never)
       .eq("id", companyId);
 
     if (error) {

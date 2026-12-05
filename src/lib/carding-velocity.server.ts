@@ -104,7 +104,7 @@ export async function checkCardingVelocity(
   const ip = customerIp ?? "unknown";
 
   // 1. Max attempts per IP per 24h
-  const { data: ipAllowed, error: ipErr } = await (supabase as any).rpc("check_carding_velocity", {
+  const { data: ipAllowed, error: ipErr } = await supabase.rpc("check_carding_velocity" as never, {
     _customer_ip: ip,
     _window_24h: 86400,
   });
@@ -128,7 +128,7 @@ export async function checkCardingVelocity(
   }
 
   // 2. Low-value charge velocity per tenant per hour
-  const { data: smallValueAllowed, error: svErr } = await (supabase as any).rpc(
+  const { data: smallValueAllowed, error: svErr } = await supabase.rpc(
     "check_small_value_velocity",
     { _company_id: companyId, _window_hours: 1 },
   );
@@ -145,10 +145,10 @@ export async function checkCardingVelocity(
 
   // 3. Distinct emails per IP per 24h
   if (customerEmail) {
-    const { data: emailAllowed, error: emErr } = await (supabase as any).rpc(
-      "check_emails_per_ip",
-      { _customer_ip: ip, _window_24h: 86400 },
-    );
+    const { data: emailAllowed, error: emErr } = await supabase.rpc("check_emails_per_ip", {
+      _customer_ip: ip,
+      _window_24h: 86400,
+    });
     if (emErr) {
       return { allowed: false, blockedBy: "infra_fail", details: { error: emErr.message } };
     }
@@ -206,7 +206,7 @@ export async function recordPaymentAttempt(
 
   const isLowValue = amountCents <= DEFAULT_CONFIG.lowValueThresholdCents;
 
-  const { error } = await (supabase as any).from("payment_attempts").insert({
+  const { error } = await supabase.from("payment_attempts").insert({
     company_id: companyId,
     booking_id: bookingId,
     payment_intent_id: paymentIntentId,
@@ -315,7 +315,7 @@ export async function handleDisputeCreated(
   // Find booking by payment_intent_id
   let bookingId: string | null = null;
   if (paymentIntentId) {
-    const { data: booking } = await (supabase as any)
+    const { data: booking } = await supabase
       .from("bookings")
       .select("id")
       .eq("stripe_payment_intent", paymentIntentId)
@@ -323,7 +323,7 @@ export async function handleDisputeCreated(
     bookingId = booking?.id ?? null;
   }
 
-  const { error } = await (supabase as any).from("payment_disputes").insert({
+  const { error } = await supabase.from("payment_disputes").insert({
     company_id: companyId,
     booking_id: bookingId,
     stripe_dispute_id: stripeDisputeId,
@@ -365,7 +365,7 @@ export async function handleDisputeUpdated(
 ): Promise<{ success: boolean; error?: string }> {
   const { stripeDisputeId, status } = opts;
 
-  const { error } = await (supabase as any)
+  const { error } = await supabase
     .from("payment_disputes")
     .update({
       status,
@@ -442,7 +442,7 @@ export async function checkCaptchaGating(
   }
 
   // Count recent payment attempts from this IP
-  const { data: recentAttempts, error } = await (supabase as any)
+  const { data: recentAttempts, error } = await supabase
     .from("payment_attempts")
     .select("id")
     .eq("customer_ip", customerIp)
