@@ -31,7 +31,8 @@ export const twocheckoutProvider: PaymentProvider = {
     commission: PlatformCommission,
     args: CheckoutArgs,
   ): Promise<CheckoutResult> {
-    const merchant = account.credentials?.merchant_code || account.account_id;
+    const merchant =
+      (account.credentials?.merchant_code as string | undefined) || account.account_id;
     if (!merchant) throw new Error("2Checkout merchant code missing");
     const fee = computeCommission(args.amountCents, commission);
     const url = buildHostedRedirect("https://secure.2checkout.com/checkout/buy", {
@@ -104,7 +105,7 @@ export const authorizeNetProvider: PaymentProvider = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const j: any = await r.json();
+    const j: { token?: string } = await r.json();
     if (!j.token) throw new Error("Authorize.net token failed");
     const url = `https://accept.authorize.net/payment/payment?token=${encodeURIComponent(j.token)}`;
     return {

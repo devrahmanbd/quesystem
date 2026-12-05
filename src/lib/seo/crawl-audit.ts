@@ -437,7 +437,7 @@ export const runTenantCrawlAudit = createServerFn({ method: "POST" })
     const scannableItems: ScannableContentItem[] = [];
 
     (pages ?? []).forEach((p) => {
-      const blocks = (p.blocks as any[]) || [];
+      const blocks = (p.blocks as unknown as Array<{ props?: unknown }> | null) ?? [];
       const contentText = blocks.map((b) => JSON.stringify(b.props || {})).join(" ");
 
       scannableItems.push({

@@ -376,22 +376,22 @@ export function buildBreadcrumbListJsonLd(
  */
 export function generateObjectSchema(
   type: SeoSchemaType,
-  data: any,
+  data: unknown,
   ctx: SchemaBaseContext,
 ): Record<string, unknown> | null {
   switch (type) {
     case "Article":
-      return buildArticleJsonLd(data, ctx);
+      return buildArticleJsonLd(data as ArticleSchemaInput, ctx);
     case "Service":
-      return buildServiceJsonLd(data, ctx);
+      return buildServiceJsonLd(data as ServiceSchemaInput, ctx);
     case "LocalBusiness":
-      return buildLocalBusinessJsonLd(data, ctx);
+      return buildLocalBusinessJsonLd(data as LocalBusinessSchemaInput, ctx);
     case "FAQPage":
-      return buildFaqPageJsonLd(data);
+      return buildFaqPageJsonLd(data as FaqItem[]);
     case "HowTo":
-      return buildHowToJsonLd(data);
+      return buildHowToJsonLd(data as HowToSchemaInput);
     case "BreadcrumbList":
-      return buildBreadcrumbListJsonLd(data, ctx);
+      return buildBreadcrumbListJsonLd(data as BreadcrumbItem[], ctx);
     default:
       return null;
   }

@@ -1,6 +1,8 @@
 /**
  * Single source of truth for "may this caller act on this company?".
  */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 export class ForbiddenError extends Error {
@@ -14,7 +16,7 @@ export class ForbiddenError extends Error {
 
 /** True when the user owns the company, is a member, or is a platform super admin. */
 export async function isCompanyMember(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   companyId: string,
 ): Promise<boolean> {
@@ -48,7 +50,7 @@ export async function isCompanyMember(
 
 /** Throws `ForbiddenError` unless the caller may act on `companyId`. */
 export async function requireCompanyAccess(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   companyId: string,
 ): Promise<void> {
@@ -70,7 +72,10 @@ export async function requireCompanyAccess(
  * (services, staff, locations) is owner-only; this is the resolver
  * those fns use instead of trusting a client-supplied companyId.
  */
-export async function resolveOwnedCompanyId(supabase: any, userId: string): Promise<string> {
+export async function resolveOwnedCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string> {
   const { data, error } = await supabase
     .from("companies")
     .select("id")
@@ -83,7 +88,7 @@ export async function resolveOwnedCompanyId(supabase: any, userId: string): Prom
 
 /** Throws `ForbiddenError` unless the caller owns `companyId` (or is super admin). */
 export async function requireCompanyOwner(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   companyId: string,
 ): Promise<void> {
@@ -106,7 +111,10 @@ export async function requireCompanyOwner(
  * Resolves the caller's company for dashboard fns that don't take a companyId.
  * Owner OR member — matching the `is_company_member` convention used by RLS.
  */
-export async function resolveCallerCompanyId(supabase: any, userId: string): Promise<string> {
+export async function resolveCallerCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string> {
   const { data: owned } = await supabase
     .from("companies")
     .select("id")

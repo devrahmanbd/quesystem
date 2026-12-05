@@ -13,15 +13,16 @@ import {
 } from "@/cms/blocks/builder-contract";
 import { byteSizeOf } from "@/lib/builder-validation";
 
-type Loose = Record<string, any>;
+type Loose = Record<string, unknown>;
 let _n = 0;
 const uid = (p = "n") => `${p}_${Date.now().toString(36)}_${(_n++).toString(36)}`;
 
 export function normalizeBuilderTree(tree: unknown): Block[] {
   // Support canonical BuilderTree root hierarchy: section -> column -> block
-  if ((tree as Loose)?.root && Array.isArray((tree as Loose).root)) {
+  const looseRoot = (tree as Loose)?.root;
+  if (looseRoot && Array.isArray(looseRoot)) {
     const out: Block[] = [];
-    for (const section of (tree as Loose).root) {
+    for (const section of looseRoot) {
       if (!section) continue;
       const columns = Array.isArray(section.columns) ? section.columns : [];
       for (const col of columns) {
@@ -39,12 +40,12 @@ export function normalizeBuilderTree(tree: unknown): Block[] {
     if (out.length > 0) return out;
   }
 
-  const sections: Loose[] =
-    (tree as Loose)?.sections && Array.isArray((tree as Loose).sections)
-      ? (tree as Loose).sections
-      : Array.isArray(tree)
-        ? (tree as Loose[])
-        : [];
+  const looseSections = (tree as Loose)?.sections;
+  const sections: Loose[] = Array.isArray(looseSections)
+    ? looseSections
+    : Array.isArray(tree)
+      ? (tree as Loose[])
+      : [];
 
   const out: Block[] = [];
   for (let i = 0; i < sections.length; i++) {
@@ -81,7 +82,7 @@ export function normalizeBuilderTree(tree: unknown): Block[] {
           id: uid("rt"),
           type: "richText",
           props: {
-            body: `${"#".repeat(Math.min(6, Math.max(1, s.level ?? 2)))} ${String(s.text ?? "")}`,
+            body: `${"#".repeat(Math.min(6, Math.max(1, Number(s.level ?? 2))))} ${String(s.text ?? "")}`,
           },
         });
         break;

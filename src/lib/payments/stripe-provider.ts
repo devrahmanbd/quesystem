@@ -15,7 +15,7 @@ function stripeClient(account: PaymentAccount): Stripe {
       ? (account.credentials?.secret_key as string)
       : process.env.STRIPE_SECRET_KEY!;
   if (!key) throw new Error("Stripe not configured");
-  return new Stripe(key, { apiVersion: "2025-08-27.basil" as any });
+  return new Stripe(key, { apiVersion: "2026-08-26.dahlia" });
 }
 
 export const stripeProvider: PaymentProvider = {
@@ -26,7 +26,7 @@ export const stripeProvider: PaymentProvider = {
   async createOnboardingLink(account, { companyId, returnUrl, refreshUrl, email }) {
     if (!process.env.STRIPE_SECRET_KEY) throw new Error("Platform Stripe key missing");
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2025-08-27.basil" as any,
+      apiVersion: "2026-08-26.dahlia",
     });
     let accountId = account?.account_id ?? null;
     if (!accountId) {
