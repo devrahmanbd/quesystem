@@ -1,28 +1,14 @@
-import type { readFileSync } from "node:fs";
-import type { join } from "node:path";
-
 /**
- * Lazy requires keep `node:fs` / `node:path` / `process` out of the
- * client bundle entirely. They are only invoked on the server, where the
- * module graph is allowed to reach the filesystem.
+ * Phase 8 content contract — shared (client-safe) validation core.
+ *
+ * This module is imported by the component tree, so it must never reach
+ * `node:fs` / `node:path` / `process`: validation here runs purely on the
+ * markdown string the caller passes in. The disk-reading build-gate entry
+ * points (validateAllPhase8Pages / assertPhase8Content and the no-content
+ * fallback of validatePhase8Page) live in
+ * `phase-8-content-contract.server.ts`, which statically imports the
+ * node builtins — the codebase's standard server-only module pattern.
  */
-function nodeFs() {
-  return typeof process !== "undefined" && process.versions?.node
-    ? (require("node:fs") as { readFileSync: typeof readFileSync })
-    : null;
-}
-function nodePath() {
-  return typeof process !== "undefined" && process.versions?.node
-    ? (require("node:path") as { join: typeof join })
-    : null;
-}
-
-let _ROOT: string | null = null;
-function root(): string {
-  if (_ROOT) return _ROOT;
-  _ROOT = typeof process !== "undefined" && process.versions?.node ? process.cwd() : "";
-  return _ROOT;
-}
 
 export type Phase8Page = "documentation" | "resources";
 
@@ -32,27 +18,6 @@ export interface Phase8ValidationResult {
   wordCount: number;
   errors: string[];
 }
-
-/**
- * Resolved lazily so the module scope stays free of `process`/`node:path`
- * in client bundles. File paths are only needed by the server-side build
- * gate (validateAllPhase8Pages / assertPhase8Content) and by the server
- * fallback inside validatePhase8Page; the component tree passes the
- * inlined markdown string directly and never touches this map.
- */
-const files: Record<Phase8Page, string> = {
-  documentation: "",
-  resources: "",
-};
-function resolveFiles(): void {
-  if (files.documentation) return;
-  const p = nodePath();
-  const r = root();
-  if (!p || !r) return;
-  files.documentation = p.join(r, "docs/marketing-content/documentation.md");
-  files.resources = p.join(r, "docs/marketing-content/resources.md");
-}
-
 const requiredTerms: Record<Phase8Page, string[]> = {
   documentation: [
     "SEO and page contract",
@@ -115,21 +80,8 @@ function words(content: string): number {
     .filter(Boolean).length;
 }
 
-/**
- * Validate a Phase 8 page from its markdown source directly.
- *
- * The component tree runs on both server and client, so validation is
- * performed on the inlined markdown string rather than reading the file
- * from disk — this keeps `fs` and `process` out of the client bundle.
- */
 export function validatePhase8Page(page: Phase8Page, content?: string): Phase8ValidationResult {
-  const contentText = (() => {
-    if (content !== undefined) return content;
-    if (typeof process === "undefined" || !process.versions?.node) return "";
-    resolveFiles();
-    const f = nodeFs();
-    return f && files[page] ? f.readFileSync(files[page], "utf8") : "";
-  })();
+  const contentText = content ?? "";
   const errors: string[] = [];
   const wordCount = words(contentText);
 
@@ -151,23 +103,8 @@ export function validatePhase8Page(page: Phase8Page, content?: string): Phase8Va
   }
   return {
     page,
-    filePath: files[page],
+    filePath: "",
     wordCount,
     errors,
   };
-}
-
-export function validateAllPhase8Pages(): Phase8ValidationResult[] {
-  // Build-gate path: reads each file from disk via the server-only
-  // contentText fallback inside validatePhase8Page.
-  return (Object.keys(files) as Phase8Page[]).map((page) => validatePhase8Page(page));
-}
-
-export function assertPhase8Content(): void {
-  const results = validateAllPhase8Pages();
-  const failures = results.flatMap((result) =>
-    result.errors.map((error) => `${result.page}: ${error}`),
-  );
-  if (failures.length > 0)
-    throw new Error(`Phase 8 content validation failed:\n${failures.join("\n")}`);
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QueIcon } from "@/components/icon";
+import { QueIcon, type QueIconName } from "@/components/icon";
 import { STRUCTURE_PRESETS, type StructurePreset } from "@/cms/builder/tree-ops";
 
 /**
@@ -72,7 +72,7 @@ export function ContainerPicker({
               <LayoutCard
                 title="Flexbox"
                 description="Row-based, automatic shrink/grow"
-                icon="layout-panel-left"
+                icon="panel-left"
                 selected={layout === "flex"}
                 onClick={() => setLayout("flex")}
               />
@@ -126,7 +126,7 @@ function LayoutCard({
 }: {
   title: string;
   description: string;
-  icon: string;
+  icon: QueIconName;
   selected: boolean;
   onClick: () => void;
 }) {
@@ -143,7 +143,7 @@ function LayoutCard({
       }`}
     >
       <QueIcon
-        name={icon as any}
+        name={icon}
         size={24}
         className={selected ? "text-primary" : "text-muted-foreground"}
       />

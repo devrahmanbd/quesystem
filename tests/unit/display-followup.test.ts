@@ -156,8 +156,8 @@ describe("book summary is spaced and names the provider", () => {
   const book = read("src/routes/u.$slug.book.tsx");
 
   it("shows service, provider, and time with explicit spacing", () => {
-    expect(book).toContain('Service:</span>{" "}');
-    expect(book).toContain('Provider:</span>{" "}');
+    expect(book).toContain("Service:</span> ");
+    expect(book).toContain("Provider:</span> ");
     expect(book).toContain("{staffName}");
     expect(book).toContain('When:</span>{" "}');
   });

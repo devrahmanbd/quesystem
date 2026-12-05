@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { MyTimeOffSettings } from "@/components/availability-settings";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -217,7 +216,9 @@ function BookingsPanel() {
       const result = await mut.mutateAsync({ data: command });
       request.current = null;
       await refreshBookingWorkspaces(qc);
-      const saved = qc.getQueryData(["my-assigned-bookings"])?.find((row) => row.id === id);
+      const saved = qc
+        .getQueryData<typeof rows>(["my-assigned-bookings"])
+        ?.find((row) => row.id === id);
       if (
         qc.getQueryState(["my-assigned-bookings"])?.status === "success" &&
         saved?.status === status &&

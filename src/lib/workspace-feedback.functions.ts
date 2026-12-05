@@ -53,6 +53,7 @@ const InputSchema = z.object({
     "booking.overdue.pending",
     "booking.confirmed",
     "booking.completed",
+    "booking.cancelled",
     "pulse.attention.items",
     "workline.at.risk",
     "signal.handled.generic",

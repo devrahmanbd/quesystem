@@ -71,6 +71,7 @@ export interface SignalShape {
     | "booking.overdue.pending"
     | "booking.confirmed"
     | "booking.completed"
+    | "booking.cancelled"
     | "pulse.attention.items"
     | "workline.at.risk"
     | "signal.handled.generic";
@@ -92,6 +93,7 @@ const VALID_LABELS: ReadonlySet<SignalShape["label"]> = new Set([
   "booking.overdue.pending",
   "booking.confirmed",
   "booking.completed",
+  "booking.cancelled",
   "pulse.attention.items",
   "workline.at.risk",
   "signal.handled.generic",

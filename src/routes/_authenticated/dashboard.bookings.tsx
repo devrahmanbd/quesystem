@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BookingWaitlist } from "@/components/booking-waitlist";
 import { OperatorReschedule } from "@/components/operator-reschedule";
 import { createFileRoute } from "@tanstack/react-router";

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -33,7 +32,16 @@ type BookingQuestion = {
   id: string;
   label: string;
   required?: boolean;
+  type?: string;
+  options?: string[];
   visibleIf?: { questionId: string; equals: unknown };
+};
+
+// getBookingConfig does not select services.booking_questions today, so
+// the questions block below never renders; the field is typed optional to
+// preserve exactly that runtime behavior.
+type ServiceWithQuestions = Config["services"][number] & {
+  booking_questions?: BookingQuestion[];
 };
 
 /**
@@ -41,14 +49,13 @@ type BookingQuestion = {
  * writes the per-publication CSP returned by the database resolver.
  */
 const applyEmbedFrameAncestors = createIsomorphicFn()
-  .client(() => undefined)
+  .client((_frameAncestors: string) => undefined)
   .server(async (frameAncestors: string) => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("content-security-policy", frameAncestors);
   });
 
 export const Route = createFileRoute("/u/$slug/book")({
-  // @ts-nocheck
   validateSearch: (search: Record<string, unknown>) => ({
     embed: search.embed === "1" ? "1" : undefined,
     publication:
@@ -413,7 +420,7 @@ function BookingPage() {
     });
   }, [config.company.id, slug, isEmbed]);
 
-  const service = useMemo(
+  const service = useMemo<ServiceWithQuestions | undefined>(
     () => config.services.find((s) => s.id === serviceId),
     [config.services, serviceId],
   );
@@ -544,6 +551,7 @@ function BookingPage() {
   const stepOrder: Exclude<Step, "done">[] = ["service", "staff", "slot", "details"];
   const stepIndex = step === "done" ? stepOrder.length : stepOrder.indexOf(step);
 
+  const summaryWhen = service?.is_event ? service.event_start_at : slot;
   const bookingContent = (
     <main
       className={
@@ -922,6 +930,7 @@ function BookingPage() {
                         !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
                       if (!visible) return null;
                       const val = answers[q.id] ?? "";
+                      const textVal = typeof val === "string" || typeof val === "number" ? val : "";
                       const set = (v: unknown) => setAnswers((a) => ({ ...a, [q.id]: v }));
                       return (
                         <div key={q.id}>
@@ -933,13 +942,13 @@ function BookingPage() {
                             <Textarea
                               id={`q-${q.id}`}
                               rows={3}
-                              value={val}
+                              value={textVal}
                               onChange={(e) => set(e.target.value)}
                             />
                           ) : q.type === "select" ? (
                             <select
                               id={`q-${q.id}`}
-                              value={val}
+                              value={textVal}
                               onChange={(e) => set(e.target.value)}
                               className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                             >
@@ -963,7 +972,7 @@ function BookingPage() {
                             <Input
                               id={`q-${q.id}`}
                               type={q.type === "number" ? "number" : "text"}
-                              value={val}
+                              value={textVal}
                               onChange={(e) => set(e.target.value)}
                             />
                           )}
@@ -975,19 +984,16 @@ function BookingPage() {
             </div>
             <div className="mt-6 rounded-lg border border-border bg-muted p-4 text-sm">
               <p>
-                <span className="text-muted-foreground">Service:</span>{" "}
-                {service?.name}
+                <span className="text-muted-foreground">Service:</span> {service?.name}
               </p>
               {staffName && (
                 <p>
-                  <span className="text-muted-foreground">Provider:</span>{" "}
-                  {staffName}
+                  <span className="text-muted-foreground">Provider:</span> {staffName}
                 </p>
               )}
               <p>
                 <span className="text-muted-foreground">When:</span>{" "}
-                {(service?.is_event ? service.event_start_at : slot) &&
-                  fmtDateTime(service?.is_event ? service.event_start_at : slot)}{" "}
+                {summaryWhen && fmtDateTime(summaryWhen)}{" "}
                 <span className="text-muted-foreground">({timezone})</span>
               </p>
 
@@ -1087,7 +1093,7 @@ function BookingPage() {
             id: config.company.id,
             slug,
             name: config.company.name,
-            logo_url: config.company.logo_url,
+            logo_url: (config.company as Config["company"] & { logo_url?: string | null }).logo_url,
             accent_color: config.company.accent_color,
           }}
           navItems={navItems ?? []}

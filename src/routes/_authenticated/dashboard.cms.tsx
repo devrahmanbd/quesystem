@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +15,9 @@ import {
   adminListRegenJobs,
   adminTriggerRegen,
   checkCmsAccess,
+  type CmsPostUpsertData,
 } from "@/lib/cms.functions";
+import type { Json } from "@/integrations/supabase/types";
 import { renderMarkdown } from "@/lib/markdown";
 import { toast } from "sonner";
 import { SeoPanel } from "@/components/seo/SeoPanel";
@@ -27,6 +28,20 @@ import { PostsListV2 } from "@/components/posts/posts-list-v2";
 export const Route = createFileRoute("/_authenticated/dashboard/cms")({ component: CmsPage });
 
 type Kind = "blog" | "doc" | "legal";
+
+// Version snapshots, audit metadata and regen-job details are jsonb columns
+// (typed Json). Their writers store plain string values under the keys read
+// here (post title/slug in snapshots and audit metadata; the regen step
+// outcome under "sitemap"), so read them through this narrowing accessor:
+// non-object values and non-string entries yield undefined, which is what
+// the previous direct property reads produced for those shapes.
+function jsonString(value: Json | null | undefined, key: string): string | undefined {
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    const entry = value[key];
+    return typeof entry === "string" ? entry : undefined;
+  }
+  return undefined;
+}
 
 function CmsPage() {
   const check = useServerFn(checkCmsAccess);
@@ -64,7 +79,7 @@ function CmsConsole() {
   const qc = useQueryClient();
   const listFn = useServerFn(adminListPosts);
   const upsertFn = useServerFn(adminUpsertPost);
-  type CmsForm = NonNullable<Parameters<typeof upsertFn>[0]>["data"];
+  type CmsForm = CmsPostUpsertData;
   const deleteFn = useServerFn(adminDeletePost);
   const getFn = useServerFn(adminGetPost);
   const versionsFn = useServerFn(adminListVersions);
@@ -577,7 +592,7 @@ function CmsConsole() {
                   entityType="cms_post"
                   entityId={editingId}
                   liveTitle={form.seo_title || form.title}
-                  liveDescription={form.seo_description || form.excerpt}
+                  liveDescription={form.seo_description || form.excerpt || undefined}
                   liveSlug={form.slug}
                   liveContent={form.body_md}
                   defaultSchemaType={kind === "blog" ? "BlogPosting" : "Article"}
@@ -664,7 +679,9 @@ function HistoryDrawer({
                   {new Date(v.created_at).toLocaleString()}
                 </span>
               </div>
-              <div className="mt-1 truncate text-xs text-muted-foreground">{v.snapshot?.title}</div>
+              <div className="mt-1 truncate text-xs text-muted-foreground">
+                {jsonString(v.snapshot, "title")}
+              </div>
               <button
                 disabled={isRestoring}
                 onClick={() => {
@@ -709,7 +726,7 @@ function AuditPanel({
           >
             <span className="font-mono">{r.action}</span>
             <span className="truncate text-muted-foreground">
-              {r.metadata?.title} (/{r.metadata?.slug})
+              {jsonString(r.metadata, "title")} (/{jsonString(r.metadata, "slug")})
             </span>
             <span className="shrink-0 text-muted-foreground">
               {new Date(r.created_at).toLocaleString()}
@@ -791,7 +808,7 @@ function RegenPanel({
             </span>
             <span className="font-mono text-muted-foreground">{j.trigger}</span>
             <span className="truncate text-muted-foreground" title={j.error ?? ""}>
-              {j.detail?.sitemap ? `sitemap: ${j.detail.sitemap}` : ""}
+              {jsonString(j.detail, "sitemap") ? `sitemap: ${jsonString(j.detail, "sitemap")}` : ""}
             </span>
             <span className="shrink-0 text-muted-foreground">
               {new Date(j.created_at).toLocaleTimeString()}

@@ -116,7 +116,7 @@ export const listGovernedPages = createServerFn({ method: "GET" })
       .eq("company_id", data.companyId)
       .order("updated_at", { ascending: false });
     if (error) operationError(error);
-    return (rows ?? []).map((row: Record<string, unknown>) => ({
+    return (rows ?? []).map((row) => ({
       ...row,
       latest_version_id: row.published_version_id ?? "00000000-0000-0000-0000-000000000000",
       latest_version_no: 1,
@@ -130,7 +130,7 @@ export const getGovernedPage = createServerFn({ method: "GET" })
     const { data: page, error: pageError } = await context.supabase
       .from("pages")
       .select(
-        "id, company_id, slug, title, status, operation_version, published_version_id, published_at, updated_at, seo, parent_id, menu_order, template",
+        "id, company_id, slug, title, status, operation_version, published_version_id, published_at, updated_at, seo, parent_id, menu_order, template, scheduled_for",
       )
       .eq("id", data.pageId)
       .single();
@@ -1010,9 +1010,11 @@ export const createGovernedPageShareToken = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertPageCapability(context, data.companyId, "pages.edit");
     const { createHmac } = await import("node:crypto");
-    const { SUPABASE_SERVICE_ROLE_KEY } = await import("@/integrations/supabase/client.server");
+    const { requireServiceRoleConfig } = await import("@/integrations/supabase/shared-client");
     const expiry = Date.now() + 7 * 24 * 3600 * 1000; // 7 days
     const payload = `${data.pageId}|${expiry}`;
-    const token = createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY).update(payload).digest("hex");
+    const token = createHmac("sha256", requireServiceRoleConfig().key)
+      .update(payload)
+      .digest("hex");
     return { token: `${expiry}.${token}` };
   });

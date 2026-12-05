@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -292,6 +291,7 @@ function CustomerPortal({ slug }: { slug: string }) {
           <Link
             to="/u/$slug/book"
             params={{ slug }}
+            search={{ embed: undefined, publication: undefined }}
             className="text-sm text-primary hover:underline"
           >
             Book again →

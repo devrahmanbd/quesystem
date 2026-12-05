@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Phase 7 integration status: calendar observability and unrelated payment
  * configuration only. Communication credentials and webhook delivery controls
@@ -118,7 +117,7 @@ function StatusPage() {
               <Link
                 className="underline"
                 to="/dashboard/calendar"
-                search={{ connected: undefined }}
+                search={{ connected: undefined, tab: "calendar" }}
               >
                 Calendar settings
               </Link>
@@ -203,7 +202,7 @@ function StatusPage() {
                         <StatusBadge status={feed.sync_status} error={feed.last_sync_error} />
                       </td>
                       <td className="p-3 text-muted-foreground">{timeAgo(feed.last_sync_at)}</td>
-                      <td className="p-3">{feed.last_sync_event_count}</td>
+                      <td className="p-3">{feed.last_event_count}</td>
                     </tr>
                   ))}
                 </tbody>

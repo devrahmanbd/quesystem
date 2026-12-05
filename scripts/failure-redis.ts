@@ -33,7 +33,7 @@ async function run() {
   console.log("1. Rate limiting (sensitive bucket, Redis unreachable):");
   try {
     const { rateLimit } = await import("@/lib/rate-limit.server");
-    const result = await rateLimit("booking.create:test-ip", "ANONYMOUS" as any);
+    const result = await rateLimit({ bucket: "booking.create", key: "test-ip", tier: "ANONYMOUS" });
     // Fail-closed: sensitive bucket should DENY when Redis is down
     const denied = result.ok === false;
     assert(
@@ -50,7 +50,7 @@ async function run() {
   console.log("\n2. Rate limiting (non-sensitive bucket, Redis unreachable):");
   try {
     const { rateLimit } = await import("@/lib/rate-limit.server");
-    const result = await rateLimit("pageview:test-ip", "ANONYMOUS" as any);
+    const result = await rateLimit({ bucket: "pageview", key: "test-ip", tier: "ANONYMOUS" });
     // Non-sensitive: should still work (may use in-memory fallback)
     // The key assertion is it doesn't throw or block
     assert("Non-sensitive bucket doesn't throw", true, `ok=${result.ok}`);

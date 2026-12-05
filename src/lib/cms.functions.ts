@@ -78,6 +78,12 @@ const UpsertSchema = z.object({
   operationId: z.string().uuid().optional(),
 });
 
+// The validated upsert payload, exported for client form state. (The server
+// fn's client-side call signature types `data` as unknown because the
+// inputValidator accepts unknown, so consumers cannot recover this type
+// from the fn's parameters.)
+export type CmsPostUpsertData = z.infer<typeof UpsertSchema>;
+
 export const adminUpsertPost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => UpsertSchema.parse(d))
@@ -94,7 +100,10 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
         .eq("operation_id", data.operationId)
         .maybeSingle();
       if (replayed) {
-        return { ...(replayed.result as Record<string, unknown>), __replayed: replayed.command };
+        // The result column holds exactly what this handler records below:
+        // { id, slug, published } of the saved row.
+        const recorded = replayed.result as { id: string; slug: string; published: boolean };
+        return { ...recorded, __replayed: replayed.command };
       }
     }
 

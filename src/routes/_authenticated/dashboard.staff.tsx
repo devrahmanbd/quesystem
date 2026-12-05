@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -365,7 +364,9 @@ function EditableRow({
     mutationFn: (nextEmail: string | null) => link({ data: { id: row.id!, email: nextEmail } }),
     onSuccess: async (result, nextEmail) => {
       await qc.invalidateQueries({ queryKey: ["my-staff"] });
-      const stored = qc.getQueryData<Row[]>(["my-staff"])?.find((profile) => profile.id === row.id);
+      const stored = qc
+        .getQueryData<Array<Row & { user_id?: string | null }>>(["my-staff"])
+        ?.find((profile) => profile.id === row.id);
       if (
         qc.getQueryState(["my-staff"])?.status !== "success" ||
         !stored ||

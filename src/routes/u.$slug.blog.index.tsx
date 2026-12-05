@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -24,7 +23,7 @@ import {
   BookOpen,
 } from "@/components/icons";
 import { Pin, Tag as TagIcon } from "@/components/editor/editor-glyphs";
-import { TenantPublicShell } from "@/components/public/tenant-public-shell";
+import { TenantPublicShell, type ShellSeoSettings } from "@/components/public/tenant-public-shell";
 
 interface BlogSearchParams {
   page?: number;
@@ -78,8 +77,12 @@ export const Route = createFileRoute("/u/$slug/blog/")({
     const description = company.tagline || `Read news, articles, and updates from ${company.name}.`;
     // §193 — Social image: priority chain
     const ogImage = resolveSocialImage({
-      defaultOgImage: (loaderData as any).seoSettings?.default_og_image,
-      heroImage: company.hero_image_url,
+      defaultOgImage: (
+        loaderData as PublicTenantBlogIndexData & {
+          seoSettings?: { default_og_image?: string | null };
+        }
+      ).seoSettings?.default_og_image,
+      heroImage: (company as typeof company & { hero_image_url?: string | null }).hero_image_url,
       companySlug: params.slug,
     });
     // §194 — Robots: no per-post overrides at index level
@@ -96,7 +99,7 @@ export const Route = createFileRoute("/u/$slug/blog/")({
         { property: "og:description", content: description },
         { property: "og:type", content: "website" },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
-        [{ name: "twitter:card" as const, content: twitterCard }],
+        ...[{ name: "twitter:card" as const, content: twitterCard }],
       ],
       links: [
         { rel: "canonical", href: canonicalUrl },
@@ -115,7 +118,7 @@ export const Route = createFileRoute("/u/$slug/blog/")({
 function TenantBlogIndexPage() {
   const { slug } = Route.useParams();
   const search = Route.useSearch();
-  const navigate = useNavigate();
+  const navigate = Route.useNavigate();
   const fetchBlogFn = useServerFn(getPublicTenantBlogIndex);
 
   const [searchInput, setSearchInput] = useState(search.search || "");
@@ -170,10 +173,12 @@ function TenantBlogIndexPage() {
         slug: company.slug,
         name: company.name,
         logo_url: company.logoUrl ?? null,
-        accent_color: (company as any).accent_color,
+        accent_color: (company as typeof company & { accent_color?: string | null }).accent_color,
       }}
       navItems={data.navItems ?? []}
-      seoSettings={(data as any).seoSettings}
+      seoSettings={
+        (data as PublicTenantBlogIndexData & { seoSettings?: ShellSeoSettings | null }).seoSettings
+      }
     >
       <div className="bg-background text-foreground">
         {/* Hero / Header Section */}

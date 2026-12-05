@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Quiet Momentum dashboard reminder: Recovery is a calm, owner-governed
  * reconciliation surface. The queue informs a verified human decision; it
@@ -221,6 +220,7 @@ function QueueMetric({
 }: {
   label: string;
   value: number;
+  description?: string;
   tone?: "default" | "attention";
 }) {
   return (

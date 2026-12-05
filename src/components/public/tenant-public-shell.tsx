@@ -214,7 +214,7 @@ export function TenantPublicShell({
                             {children.map((child) => (
                               <li key={child.id} role="none">
                                 <Link
-                                  to={resolveHref(child, company.slug) as any}
+                                  to={resolveHref(child, company.slug)}
                                   role="menuitem"
                                   className="block px-4 py-2 text-sm text-foreground/80 hover:bg-muted hover:text-foreground transition-colors"
                                   onClick={() => setOpenSubMenu(null)}
@@ -232,7 +232,7 @@ export function TenantPublicShell({
                   return (
                     <li key={item.id}>
                       <Link
-                        to={href as any}
+                        to={href}
                         className={`block rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted ${
                           active
                             ? "text-primary font-semibold"
@@ -325,7 +325,7 @@ export function TenantPublicShell({
                     return (
                       <li key={item.id}>
                         <Link
-                          to={href as any}
+                          to={href}
                           className={`block rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted ${
                             active ? "text-primary font-semibold bg-muted/60" : "text-foreground/80"
                           }`}
@@ -338,7 +338,7 @@ export function TenantPublicShell({
                             {subItems.map((child) => (
                               <li key={child.id}>
                                 <Link
-                                  to={resolveHref(child, company.slug) as any}
+                                  to={resolveHref(child, company.slug)}
                                   className="block rounded py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
                                 >
                                   {child.label}
@@ -424,7 +424,7 @@ export function TenantPublicShell({
                     {topLevelItems.map((item) => (
                       <li key={item.id}>
                         <Link
-                          to={resolveHref(item, company.slug) as any}
+                          to={resolveHref(item, company.slug)}
                           className="hover:text-foreground transition-colors"
                         >
                           {item.label}

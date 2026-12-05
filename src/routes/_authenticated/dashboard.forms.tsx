@@ -41,6 +41,17 @@ type FormDraft = Pick<FormRow, "name" | "slug" | "schema" | "settings" | "is_act
   id?: string;
 };
 
+// The settings column is Json; the builder edits exactly the keys the
+// saveForm validator accepts (forms-builder.functions.ts). Unknown keys
+// never reach the database — the validator strips them — so the state
+// type is the validator's shape, not the raw Json.
+type FormSettings = {
+  successMessage?: string;
+  submitLabel?: string;
+  redirectUrl?: string;
+  notifyEmail?: string;
+};
+
 // The schema column is Json; the builder reads the fields array out of
 // the schema object. A malformed schema narrows to no fields, exactly
 // as the old optional-chaining reads did.
@@ -150,7 +161,9 @@ function FormBuilder({ initial, onClose }: { initial: FormDraft; onClose: () => 
   const [slug, setSlug] = useState<string>(initial.slug);
   const [active, setActive] = useState<boolean>(initial.is_active ?? true);
   const [fields, setFields] = useState<FormField[]>(formFields(initial.schema));
-  const [settings, setSettings] = useState<any>(initial.settings ?? {});
+  const [settings, setSettings] = useState<FormSettings>(
+    () => (initial.settings ?? {}) as FormSettings,
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);

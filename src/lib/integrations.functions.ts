@@ -108,7 +108,7 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase
         .from("external_calendar_feeds")
-        .select("id,label,kind,url,sync_status,last_sync_at,last_sync_error,last_sync_event_count")
+        .select("id,label,kind,url,sync_status,last_sync_at,last_sync_error,last_event_count")
         .eq("company_id", companyId)
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase

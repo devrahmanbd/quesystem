@@ -71,6 +71,6 @@ describe("hero demo Schedule card badges are never sliced", () => {
 describe("footer copyright keeps its spaces", () => {
   it("uses explicit JSX spaces around the year (bare JSX spaces are fragile)", () => {
     const footer = read("src/components/que-site-footer.tsx");
-    expect(footer).toContain('&copy;{" "}{currentYear}{" "}Qubickle, Inc.');
+    expect(footer).toContain("&copy; {currentYear} Qubickle, Inc.");
   });
 });

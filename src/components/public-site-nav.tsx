@@ -82,9 +82,7 @@ export function PublicSiteNav() {
       <nav className="mkt-nav__inner" aria-label="Primary navigation">
         <Link to="/" onClick={closeMobileMenu} className="mkt-nav__brand" aria-label="QUE home">
           <QueLogo contextual />
-          <span className="mkt-nav__wordmark">
-            QUE
-          </span>
+          <span className="mkt-nav__wordmark">{"QUE"}</span>
         </Link>
 
         <ul className="mkt-nav__links">

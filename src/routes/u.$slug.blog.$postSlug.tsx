@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -8,13 +7,14 @@ import {
 } from "@/lib/posts.public.functions";
 import { sanitizePastedHtml } from "@/lib/editor/paste-sanitizer";
 import { ArrowLeft, Calendar, Clock, User, Check, BookOpen } from "@/components/icons";
+import { Share2, Tag as TagIcon } from "@/components/editor/editor-glyphs";
 import { BreadcrumbNav } from "@/components/seo/breadcrumb-nav";
 import {
   resolveSocialImage,
   resolveTwitterCard,
   buildRobotsDirective,
 } from "@/lib/public-rendering";
-import { TenantPublicShell } from "@/components/public/tenant-public-shell";
+import { TenantPublicShell, type ShellSeoSettings } from "@/components/public/tenant-public-shell";
 import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
 import { useState } from "react";
 
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/u/$slug/blog/$postSlug")({
 
     if (data.redirect) {
       throw redirect({
-        to: data.redirect.destination as any,
+        to: data.redirect.destination,
         statusCode: data.redirect.statusCode || 301,
       });
     }
@@ -61,13 +61,23 @@ export const Route = createFileRoute("/u/$slug/blog/$postSlug")({
     const ogImage = resolveSocialImage({
       seoMetaOgImage: (seo.ogImage as string) || null,
       contentImage: post.featuredImageUrl || null,
-      defaultOgImage: (loaderData as any).seoSettings?.default_og_image || null,
-      heroImage: company.heroImage || null,
+      defaultOgImage:
+        (
+          loaderData as PublicTenantBlogPostDetail & {
+            seoSettings?: { default_og_image?: string | null };
+          }
+        ).seoSettings?.default_og_image || null,
+      heroImage: (company as typeof company & { heroImage?: string | null }).heroImage || null,
       companySlug: params.slug,
     });
     // §194 — Robots: only published posts are indexable
     const robots = buildRobotsDirective({
-      contentStatus: (post.status as any) ?? "published",
+      contentStatus:
+        (
+          post as typeof post & {
+            status?: "published" | "draft" | "review" | "trashed" | "scheduled" | null;
+          }
+        ).status ?? "published",
       robotsIndex: (seo.robotsIndex as boolean | undefined) ?? null,
       robotsFollow: (seo.robotsFollow as boolean | undefined) ?? null,
     });
@@ -120,7 +130,7 @@ export const Route = createFileRoute("/u/$slug/blog/$postSlug")({
         { property: "og:url", content: canonicalUrl },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
         { property: "article:published_time", content: post.publishedAt },
-        [{ name: "twitter:card" as const, content: twitterCard }],
+        ...[{ name: "twitter:card" as const, content: twitterCard }],
         ...(ogImage ? [{ name: "twitter:image" as const, content: ogImage }] : []),
       ],
       links: [{ rel: "canonical", href: canonicalUrl }],
@@ -149,6 +159,11 @@ function TenantBlogPostDetailPage() {
   if (!data || !data.post) return null;
 
   const { company, post } = data;
+  // primaryCategory is never returned by getPublicTenantBlogPost; the
+  // breadcrumb category crumb below is therefore absent at runtime today.
+  const postWithCategory = post as typeof post & {
+    primaryCategory?: { name: string; slug: string } | null;
+  };
 
   const formattedDate = new Date(post.publishedAt).toLocaleDateString("en-US", {
     month: "long",
@@ -174,10 +189,12 @@ function TenantBlogPostDetailPage() {
         slug: company.slug,
         name: company.name,
         logo_url: company.logoUrl ?? null,
-        accent_color: (company as any).accent_color,
+        accent_color: (company as typeof company & { accent_color?: string | null }).accent_color,
       }}
       navItems={data.navItems ?? []}
-      seoSettings={(data as any).seoSettings}
+      seoSettings={
+        (data as PublicTenantBlogPostDetail & { seoSettings?: ShellSeoSettings | null }).seoSettings
+      }
     >
       <div className="bg-background text-foreground">
         {/* Main Post Container */}
@@ -197,11 +214,11 @@ function TenantBlogPostDetailPage() {
               items={[
                 { label: "Home", href: `/u/${company.slug}` },
                 { label: "Blog", href: `/u/${company.slug}/blog` },
-                ...(post.primaryCategory
+                ...(postWithCategory.primaryCategory
                   ? [
                       {
-                        label: post.primaryCategory.name,
-                        href: `/u/${company.slug}/blog?category=${post.primaryCategory.slug}`,
+                        label: postWithCategory.primaryCategory.name,
+                        href: `/u/${company.slug}/blog?category=${postWithCategory.primaryCategory.slug}`,
                       },
                     ]
                   : []),
@@ -331,6 +348,7 @@ function TenantBlogPostDetailPage() {
               <Link
                 to="/u/$slug/book"
                 params={{ slug: company.slug }}
+                search={{ embed: undefined, publication: undefined }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:opacity-90"
               >
                 Book an Appointment

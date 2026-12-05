@@ -221,7 +221,7 @@ describe("Step 96: Enterprise publish pipeline validation", () => {
 
   it("verifies the atomic database RPC contract in the migration", () => {
     expect(migrationSql).toContain(
-      "CREATE OR REPLACE FUNCTION public.publish_governed_page_builder_atomic",
+      'CREATE OR REPLACE FUNCTION public."publish_governed_page_builder_atomic"',
     );
     expect(migrationSql).toContain("PERFORM pg_advisory_xact_lock");
     expect(migrationSql).toContain("page_publish_version_conflict");

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
@@ -93,7 +92,7 @@ export const Route = createFileRoute("/u/$slug/$")({
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
-        [{ name: "twitter:card" as const, content: twitterCard }],
+        ...[{ name: "twitter:card" as const, content: twitterCard }],
         ...(ogImage ? [{ name: "twitter:image" as const, content: ogImage }] : []),
         ...(seoSettings?.twitter_handle
           ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }]
@@ -121,7 +120,7 @@ export const Route = createFileRoute("/u/$slug/$")({
   ),
   errorComponent: ({ error }) => (
     <div className="container-editorial py-20 text-center text-sm text-destructive" role="alert">
-      Failed to load: {error.message}
+      Failed to load: {error instanceof Error ? error.message : String(error)}
     </div>
   ),
   component: SplatPage,
