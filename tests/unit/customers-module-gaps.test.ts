@@ -204,7 +204,7 @@ describe("G2 — unbindCustomerAccount contract", () => {
     const source = read("src/lib/customer.functions.ts");
     expect(source).toContain("export const unbindCustomerAccount");
     // Rate-limited like bind, on its own bucket.
-    expect(source).toContain('\"customer_unbind\"');
+    expect(source).toContain('"customer_unbind"');
     // Owner path: server-resolved company + owner-only gate.
     expect(source).toContain("resolveCallerCompanyId");
     expect(source).toContain("requireCompanyOwner");

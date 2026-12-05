@@ -151,7 +151,7 @@ export const ACTION_TOOLS: ToolDefinition[] = [
  */
 export function isValidPhone(phone: string): boolean {
   if (!phone) return false;
-  const cleaned = phone.replace(/[\s\-\(\)\.]/g, "");
+  const cleaned = phone.replace(/[\s\-().]/g, "");
   return /^\+?[0-9]{7,15}$/.test(cleaned);
 }
 

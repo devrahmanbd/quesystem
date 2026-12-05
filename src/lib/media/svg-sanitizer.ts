@@ -53,7 +53,7 @@ export function sanitizeSvg(svgContent: string): SvgSanitizeResult {
   // 2. Strip XML entity declarations and DTD subsets (preventing billion-laughs entity expansion attacks)
   if (/<!ENTITY/i.test(cleaned) || /<!DOCTYPE/i.test(cleaned)) {
     removedThreats.push("Banned XML DTD entity declaration or DOCTYPE");
-    cleaned = cleaned.replace(/<!DOCTYPE\b[^>\[]*(?:\[[\s\S]*?\])?\s*>/gi, "");
+    cleaned = cleaned.replace(/<!DOCTYPE\b[^>[]*(?:\[[\s\S]*?\])?\s*>/gi, "");
     cleaned = cleaned.replace(/<!ENTITY\b[\s\S]*?>/gi, "");
     // Also remove custom entity references that aren't standard XML entities
     cleaned = cleaned.replace(

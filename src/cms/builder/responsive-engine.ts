@@ -284,7 +284,7 @@ export function validateVideoUrl(raw: string): {
 
   // Vimeo match: vimeo.com/ID
   const vimeoMatch = trimmed.match(
-    /vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^\/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/,
+    /vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/(?:[^/]*)\/videos\/|album\/(?:\d+)\/video\/|video\/|)(\d+)/,
   );
   if (vimeoMatch) {
     return {
