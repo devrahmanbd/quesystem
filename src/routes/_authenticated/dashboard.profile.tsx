@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { BusinessAvailabilitySettings } from "@/components/availability-settings";
 import { PERSONA_AUTHORITY_QUERY_KEY } from "@/hooks/use-persona";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";

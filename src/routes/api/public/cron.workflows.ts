@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
 import { timingSafeEqual } from "node:crypto";

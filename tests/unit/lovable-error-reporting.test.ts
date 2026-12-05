@@ -21,7 +21,7 @@ describe("reportLovableError", () => {
   });
 
   it("should do nothing if window is undefined", () => {
-    // @ts-ignore - simulating non-browser environment
+    // @ts-expect-error - simulating non-browser environment
     global.window = undefined;
 
     expect(() => {

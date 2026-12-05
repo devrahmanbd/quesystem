@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Phase 2.2 — waitlist offer page. A waiter who receives an offer opens
  * this link (from SMS/email) and accepts or declines the freed slot.

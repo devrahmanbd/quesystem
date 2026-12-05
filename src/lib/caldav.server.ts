@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Minimal CalDAV write-back support.
  * Pushes a single VEVENT to a CalDAV collection URL via HTTP PUT.

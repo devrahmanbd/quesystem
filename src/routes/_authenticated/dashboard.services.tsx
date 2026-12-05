@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { getMyCompany } from "@/lib/companies.functions";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
