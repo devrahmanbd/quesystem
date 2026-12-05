@@ -215,14 +215,14 @@ export function scrubToolPayload(payload: unknown, knownPii?: KnownPii): unknown
 /**
  * Anonymizes a visitor persona record for ML storage decoupling.
  */
-export function scrubVisitorPersona(persona: Record<string, any>): Record<string, any> {
+export function scrubVisitorPersona(persona: Record<string, unknown>): Record<string, unknown> {
   const scrubbed = { ...persona };
 
   if (scrubbed.ip_address) {
-    scrubbed.ip_address = hashIdentifier(scrubbed.ip_address, "IP");
+    scrubbed.ip_address = hashIdentifier(String(scrubbed.ip_address), "IP");
   }
   if (scrubbed.cf_connecting_ip) {
-    scrubbed.cf_connecting_ip = hashIdentifier(scrubbed.cf_connecting_ip, "IP");
+    scrubbed.cf_connecting_ip = hashIdentifier(String(scrubbed.cf_connecting_ip), "IP");
   }
   // Coarsen or scrub granular location
   if (scrubbed.city) {

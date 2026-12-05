@@ -92,8 +92,8 @@ async function defaultReader(): Promise<AiSettingsReader> {
     getCompanyAiSettings: async (companyId) => {
       // company_ai_settings is not in the generated types yet (5.4-bis
       // refresh pending); the `as any` cast follows the payments precedent.
-      const { data, error } = await (supabaseAdmin as any)
-        .from("company_ai_settings")
+      const { data, error } = await supabaseAdmin
+        .from("company_ai_settings" as never)
         .select(
           "company_id, gateway_key_encrypted, gateway_key_prefix, chat_model, embedding_model, byo_provider, byo_base_url, credit_budget",
         )
@@ -391,7 +391,7 @@ export async function testAiConnection(deps?: GatewayClientDeps): Promise<AiConn
       embeddingModel,
       sampleResponse: sample,
     };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
       provider: gatewayConfigured ? "gateway" : "openrouter-direct",
@@ -400,7 +400,7 @@ export async function testAiConnection(deps?: GatewayClientDeps): Promise<AiConn
       embeddingLatencyMs,
       chatModel,
       embeddingModel,
-      error: err?.message || String(err),
+      error: err instanceof Error ? err.message || String(err) : String(err),
     };
   }
 }
