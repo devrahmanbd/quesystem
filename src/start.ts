@@ -75,7 +75,7 @@ function randomNonce(): string {
 
 const securityHeadersMiddleware = createMiddleware().server(async ({ next, request }) => {
   const response = await next();
-  const res = (response as any)?.response as Response | undefined;
+  const res = response.response;
   if (!res || typeof res.headers?.set !== "function") return response;
   const url = new URL(request.url);
   const isPublicApi = url.pathname.startsWith("/api/public/");
@@ -106,7 +106,7 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, reque
         .replace(/<style(?![^>]*\bnonce=)/g, `<style nonce="${nonce}"`);
       const newHeaders = new Headers(res.headers);
       newHeaders.delete("content-length");
-      (response as any).response = new Response(rewritten, {
+      response.response = new Response(rewritten, {
         status: res.status,
         statusText: res.statusText,
         headers: newHeaders,

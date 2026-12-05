@@ -36,7 +36,7 @@ async function run() {
     // but we can test the underlying Supabase client behavior
     const { createClient } = await import("@supabase/supabase-js");
     const sb = createClient("http://127.0.0.1:1", "unreachable");
-    const { data, error } = await sb.from("bookings" as any).insert({
+    const { data, error } = await sb.from("bookings").insert({
       company_id: "test",
       customer_name: "Test",
       customer_email: "test@example.com",
@@ -58,10 +58,7 @@ async function run() {
   try {
     const { createClient } = await import("@supabase/supabase-js");
     const sb = createClient("http://127.0.0.1:1", "unreachable");
-    const { data, error } = await sb
-      .from("companies" as any)
-      .select("id")
-      .limit(1);
+    const { data, error } = await sb.from("companies").select("id").limit(1);
 
     assert(
       "Read returns error (not crash)",
@@ -78,7 +75,7 @@ async function run() {
     const { createClient } = await import("@supabase/supabase-js");
     const sb = createClient("http://127.0.0.1:1", "unreachable");
     const { data, error } = await sb
-      .from("user_sessions" as any)
+      .from("user_sessions")
       .select("*")
       .eq("user_id", "test")
       .limit(1);
@@ -101,14 +98,14 @@ async function run() {
     const sb = createClient("http://127.0.0.1:1", "unreachable");
 
     // Step 1: "Create customer" — will fail
-    const { error: customerError } = await sb.from("customers" as any).insert({
+    const { error: customerError } = await sb.from("customers").insert({
       company_id: "test",
       name: "Test Customer",
       email: "test@example.com",
     });
 
     // Step 2: "Create booking" — will also fail
-    const { error: bookingError } = await sb.from("bookings" as any).insert({
+    const { error: bookingError } = await sb.from("bookings").insert({
       company_id: "test",
       customer_name: "Test",
     });
