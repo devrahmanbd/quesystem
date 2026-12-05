@@ -12,7 +12,8 @@ import {
 } from "../../src/lib/governed-communication-intents";
 
 const repositoryRoot = resolve(__dirname, "../..");
-const source = (relativePath: string) => readFileSync(resolve(repositoryRoot, relativePath), "utf8");
+const source = (relativePath: string) =>
+  readFileSync(resolve(repositoryRoot, relativePath), "utf8");
 
 const migration = source(
   "supabase/migrations/20260827140000_governed_booking_communication_intents.sql",
@@ -85,20 +86,26 @@ describe("Phase 7 governed booking communication intents", () => {
       provenance: "booking_lifecycle_trigger",
       created_at: "2026-08-27T08:00:00.000Z",
     });
-    expect(
-      communicationIntentStateCopy("delivery_disabled", "outbound_delivery_not_enabled"),
-    ).toBe("Delivery disabled — no provider was contacted.");
+    expect(communicationIntentStateCopy("delivery_disabled", "outbound_delivery_not_enabled")).toBe(
+      "Delivery disabled — no provider was contacted.",
+    );
     expect(classifyGovernedCommunicationIntentError({ code: "42501" })).toBe("forbidden");
   });
 
   it("makes the database the only intent producer and protects tenant/audit integrity in migration source", () => {
     expect(migration).toContain("CREATE TABLE IF NOT EXISTS public.booking_communication_intents");
-    expect(migration).toContain("CREATE TABLE IF NOT EXISTS public.booking_communication_intent_events");
+    expect(migration).toContain(
+      "CREATE TABLE IF NOT EXISTS public.booking_communication_intent_events",
+    );
     expect(migration).toContain(
       "UNIQUE (booking_id, booking_operation_version, lifecycle_kind, recipient_class)",
     );
-    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.capture_governed_booking_communication_intent()");
-    expect(migration).toContain("AFTER INSERT OR UPDATE OF status, scheduled_at ON public.bookings");
+    expect(migration).toContain(
+      "CREATE OR REPLACE FUNCTION public.capture_governed_booking_communication_intent()",
+    );
+    expect(migration).toContain(
+      "AFTER INSERT OR UPDATE OF status, scheduled_at ON public.bookings",
+    );
     expect(migration).toContain("booking_lifecycle_trigger");
     expect(migration).toContain("delivery_disabled");
     expect(migration).toContain("outbound_delivery_not_enabled");
@@ -107,7 +114,9 @@ describe("Phase 7 governed booking communication intents", () => {
     expect(migration).toContain("booking_communication_intent_events_immutable");
     expect(migration).toContain("booking_communication_intent_event_integrity");
     expect(migration).toContain("booking_company_id <> NEW.company_id");
-    expect(migration).toContain('CREATE POLICY "governed booking communication intents manager read"');
+    expect(migration).toContain(
+      'CREATE POLICY "governed booking communication intents manager read"',
+    );
     expect(migration).toContain("has_permission(auth.uid(), 'communications.manage', company_id)");
     expect(migration).toContain("owner_id = auth.uid()");
     expect(migration).toContain("REVOKE ALL ON public.booking_communication_intents");
@@ -118,32 +127,52 @@ describe("Phase 7 governed booking communication intents", () => {
     expect(capabilityRegistry).toContain('"communications.manage"');
     expect(capabilityRegistry).not.toContain('"notifications.manage"');
     expect(capabilityRegistry).toContain('prefix: "/dashboard/communications"');
-    expect(migration).toContain("DELETE FROM public.role_permissions WHERE permission_key = 'notifications.manage'");
+    expect(migration).toContain(
+      "DELETE FROM public.role_permissions WHERE permission_key = 'notifications.manage'",
+    );
     expect(migration).toContain("INSERT INTO public.permissions (key, category, description)");
     expect(migration).toContain("'communications.manage'");
     expect(migration).toContain("block_legacy_communication_secret_mutation");
     expect(migration).toContain("legacy_communication_credentials_disabled");
-    expect(migration).toContain("REVOKE ALL ON public.notification_templates FROM PUBLIC, anon, authenticated, service_role");
-    expect(migration).toContain("REVOKE ALL ON public.notification_log FROM PUBLIC, anon, authenticated, service_role");
+    expect(migration).toContain(
+      "REVOKE ALL ON public.notification_templates FROM PUBLIC, anon, authenticated, service_role",
+    );
+    expect(migration).toContain(
+      "REVOKE ALL ON public.notification_log FROM PUBLIC, anon, authenticated, service_role",
+    );
     expect(bookingFunctions).not.toMatch(/dispatchBookingNotification|scheduleBookingReminders/);
-    expect(notificationFunctions).toContain('LEGACY_NOTIFICATION_DELIVERY_DISABLED = "outbound_delivery_not_enabled"');
+    expect(notificationFunctions).toContain(
+      'LEGACY_NOTIFICATION_DELIVERY_DISABLED = "outbound_delivery_not_enabled"',
+    );
     expect(notificationFunctions).toContain('status: "delivery_disabled"');
     expect(reminderCron).toContain("status: 410");
     expect(reminderCron).toContain('"Cache-Control": "no-store"');
-    expect(integrationFunctions).toContain("Webhook testing is disabled pending governed delivery controls.");
+    expect(integrationFunctions).toContain(
+      "Webhook testing is disabled pending governed delivery controls.",
+    );
     expect(integrationFunctions).not.toContain('from("outbound_webhooks")');
     expect(integrationFunctions).not.toContain("resend_api_key");
     expect(integrationFunctions).not.toContain("twilio_account_sid");
-    expect(companiesFunctions).toContain("Notification configuration is disabled pending governed delivery controls.");
+    expect(companiesFunctions).toContain(
+      "Notification configuration is disabled pending governed delivery controls.",
+    );
     expect(companiesFunctions).toContain("Legacy communication credential retrieval is disabled.");
-    expect(companiesFunctions).toContain("Legacy communication credential configuration is disabled.");
+    expect(companiesFunctions).toContain(
+      "Legacy communication credential configuration is disabled.",
+    );
   });
 
   it("keeps the canonical console redacted and retires the former notification configuration surface", () => {
-    expect(communicationsConsole).toContain("communicationIntentStateCopy(intent.status, intent.reason_code)");
-    expect(communicationsConsole).toContain("This phase cannot send, schedule, retry, configure, or claim delivery");
+    expect(communicationsConsole).toContain(
+      "communicationIntentStateCopy(intent.status, intent.reason_code)",
+    );
+    expect(communicationsConsole).toContain(
+      "This phase\n          cannot send, schedule, retry, configure, or claim delivery",
+    );
     expect(communicationsConsole).toContain("No delivery is assumed.");
-    expect(communicationsConsole).not.toMatch(/intent\.(email|phone|recipient|message_body|credential|template|webhook|provider)/);
+    expect(communicationsConsole).not.toMatch(
+      /intent\.(email|phone|recipient|message_body|credential|template|webhook|provider)/,
+    );
     expect(legacyNotificationsConsole).toContain("Notification configuration is unavailable");
     expect(legacyNotificationsConsole).toContain("intentionally disabled");
     expect(legacyNotificationsConsole).not.toMatch(/useServerFn|useMutation|onClick/);

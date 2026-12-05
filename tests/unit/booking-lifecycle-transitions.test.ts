@@ -14,9 +14,7 @@ const staffPortalSource = readFileSync(resolve(root, "src/lib/staff-portal.funct
 const sweepSource = readFileSync(resolve(root, "src/lib/confirm-release.server.ts"), "utf8");
 
 const transitionLockCalls = (
-  migrationSource.match(
-    /pg_advisory_xact_lock\(hashtextextended\('que:booking-transition:'/g,
-  ) ?? []
+  migrationSource.match(/pg_advisory_xact_lock\(hashtextextended\('que:booking-transition:'/g) ?? []
 ).length;
 
 describe("Booking lifecycle transitions (findings 8, 12, 13, 14, 5)", () => {
@@ -46,15 +44,15 @@ describe("Booking lifecycle transitions (findings 8, 12, 13, 14, 5)", () => {
     expect(transitionLockCalls).toBe(9);
     // The old per-path keys are gone from every lock call (they survive
     // only in prose comments describing what changed).
-    expect(
-      migrationSource,
-    ).not.toContain("pg_advisory_xact_lock(hashtextextended('que:booking-confirm:");
-    expect(
-      migrationSource,
-    ).not.toContain("pg_advisory_xact_lock(hashtextextended('que:booking-release:");
-    expect(
-      migrationSource,
-    ).not.toContain("pg_advisory_xact_lock(hashtextextended('que:booking-cancellation:");
+    expect(migrationSource).not.toContain(
+      "pg_advisory_xact_lock(hashtextextended('que:booking-confirm:",
+    );
+    expect(migrationSource).not.toContain(
+      "pg_advisory_xact_lock(hashtextextended('que:booking-release:",
+    );
+    expect(migrationSource).not.toContain(
+      "pg_advisory_xact_lock(hashtextextended('que:booking-cancellation:",
+    );
     // Token paths re-read the row under the lock; the old bare confirm
     // read is gone.
     expect(migrationSource).toContain("FOR UPDATE;");
@@ -131,7 +129,9 @@ describe("Booking lifecycle transitions (findings 8, 12, 13, 14, 5)", () => {
     expect(serverSource).toContain('rpc(\n      "reschedule_booking_for_operator"');
     expect(serverSource).toContain("_expected_version: data.expectedVersion");
     expect(serverSource).toContain("_operation_id: data.operationId");
-    expect(serverSource).toContain('if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT")');
+    expect(serverSource).toContain(
+      'if (error.code === "40001" || error.code === "PT409")\n        throw new Error("BOOKING_VERSION_CONFLICT")',
+    );
   });
 
   it("returns the recomputed deadline from token reschedule", () => {
@@ -153,9 +153,7 @@ describe("Booking lifecycle transitions (findings 8, 12, 13, 14, 5)", () => {
     expect(staffPortalSource).toContain(
       'if (kind === "forbidden") throw new Error("BOOKING_CANCELLATION_FORBIDDEN")',
     );
-    expect(classifyBookingCancellationFailure("booking_cancellation_forbidden")).toBe(
-      "forbidden",
-    );
+    expect(classifyBookingCancellationFailure("booking_cancellation_forbidden")).toBe("forbidden");
     expect(classifyBookingCancellationFailure("42501")).toBe("forbidden");
   });
 

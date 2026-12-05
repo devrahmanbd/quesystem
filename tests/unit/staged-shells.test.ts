@@ -27,7 +27,7 @@ describe("QUE Agent staged shell", () => {
     expect(page).toContain("No agent is running");
     expect(page).toContain("No provider key");
     expect(page).toContain("No agent action capability");
-    expect(page).toContain("tasks, no recommendations, no approval requests");
+    expect(page).toContain("tasks,\n              no recommendations, no approval requests");
   });
 
   it("shows the designed lifecycle with no runs, never a fake execution", () => {

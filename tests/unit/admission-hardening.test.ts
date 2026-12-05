@@ -17,9 +17,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  IDEMPOTENCY_KEY_TTL_HOURS,
-} from "../../src/lib/confirm-release-config";
+import { IDEMPOTENCY_KEY_TTL_HOURS } from "../../src/lib/confirm-release-config";
 import { replanReminderWaves } from "../../src/lib/reminder-orchestration";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -34,7 +32,9 @@ const types = read("src/integrations/supabase/types.ts");
 describe("admission hardening migration (A1–A16)", () => {
   it("A1: direct INSERT is revoked and both insert policies are dropped", () => {
     expect(migration).toContain("REVOKE INSERT ON public.bookings FROM anon, authenticated");
-    expect(migration).toContain('DROP POLICY IF EXISTS "bookings public create" ON public.bookings');
+    expect(migration).toContain(
+      'DROP POLICY IF EXISTS "bookings public create" ON public.bookings',
+    );
     expect(migration).toContain('DROP POLICY IF EXISTS "bookings anon create" ON public.bookings');
     // The policy helper dies with the policy it served.
     expect(migration).toContain("DROP FUNCTION IF EXISTS public.booking_parent_matches");
@@ -45,9 +45,7 @@ describe("admission hardening migration (A1–A16)", () => {
   it("A4: quota lock is keyed on the created month and the count excludes terminal outcomes", () => {
     expect(migration).toContain("to_char(now(), 'YYYY-MM')");
     expect(migration).not.toContain("to_char(_scheduled_at, 'YYYY-MM')");
-    expect(migration).toContain(
-      "AND b.status NOT IN ('cancelled', 'no_show')",
-    );
+    expect(migration).toContain("AND b.status NOT IN ('cancelled', 'no_show')");
   });
 
   it("A6: blocklist + DB-side rate cap run inside the RPC, once per call", () => {
@@ -59,7 +57,9 @@ describe("admission hardening migration (A1–A16)", () => {
       "REVOKE ALL ON FUNCTION public.que_check_booking_abuse(uuid, text) FROM PUBLIC",
     );
     // The wrapper runs the check, then delegates to the internal function.
-    expect(migration).toContain("PERFORM public.que_check_booking_abuse(_company_id, _customer_email);");
+    expect(migration).toContain(
+      "PERFORM public.que_check_booking_abuse(_company_id, _customer_email);",
+    );
     expect(migration).toContain("RETURN public.create_public_booking_serialized_internal(");
   });
 
@@ -74,9 +74,7 @@ describe("admission hardening migration (A1–A16)", () => {
     expect(migration).toContain(
       "staff_id_item = ANY(COALESCE(b.assigned_staff_ids, ARRAY[]::uuid[]))",
     );
-    expect(migration).toContain(
-      "COALESCE(b.assigned_staff_ids, ARRAY[]::uuid[]) && target_staff",
-    );
+    expect(migration).toContain("COALESCE(b.assigned_staff_ids, ARRAY[]::uuid[]) && target_staff");
     // The old single-member read is gone.
     expect(migration).not.toContain("b.staff_id = target_staff[1]");
   });
@@ -153,7 +151,9 @@ describe("admission hardening TS wiring", () => {
     expect(quotas).not.toContain("export async function getTenantQuotaStatus");
     expect(quotas).toContain("single monthly booking");
     expect(quotas).toContain("UNLIMITED");
-    expect(bookingFns).toContain("single monthly enforcement is the plan check inside the admission");
+    expect(bookingFns).toContain(
+      "single monthly enforcement is the plan check inside the admission",
+    );
   });
 
   it("A9: booking creation uses the series RPC and the old sibling loop is gone", () => {
@@ -192,7 +192,9 @@ describe("admission hardening TS wiring", () => {
 
   it("A3: confirm + reschedule pass the server-side version and map the conflict codes (PT409 domain, 40001 legacy)", () => {
     expect(bookingFns).toContain("_expected_version: expectedVersion");
-    expect(bookingFns).toContain('if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT")');
+    expect(bookingFns).toContain(
+      'if (error.code === "40001" || error.code === "PT409")\n        throw new Error("BOOKING_VERSION_CONFLICT")',
+    );
     expect(bookingFns).toContain("booking_by_management_token");
   });
 
@@ -200,7 +202,7 @@ describe("admission hardening TS wiring", () => {
     expect(bookingFns).toContain("replanReminderWaves(result.booking_id)");
     expect(typeof replanReminderWaves).toBe("function");
     expect(orchestrator).toContain("export async function replanReminderWaves");
-    expect(orchestrator).toContain('.delete()');
+    expect(orchestrator).toContain(".delete()");
     expect(orchestrator).toContain('.eq("status", "pending")');
     expect(orchestrator).toContain("return planReminderWaves(bookingId);");
   });

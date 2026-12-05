@@ -80,10 +80,7 @@ describe("health check wiring (source contract)", () => {
     path.join(process.cwd(), "src/routes/api/public/healthz.ts"),
     "utf-8",
   );
-  const status = fs.readFileSync(
-    path.join(process.cwd(), "src/routes/status.tsx"),
-    "utf-8",
-  );
+  const status = fs.readFileSync(path.join(process.cwd(), "src/routes/status.tsx"), "utf-8");
 
   it("healthz delegates to the shared core and holds no query of its own", () => {
     expect(healthz).toContain("runHealthCheck");
@@ -109,7 +106,7 @@ describe("health check wiring (source contract)", () => {
 
   it("the /status page states what is actually checked", () => {
     expect(status).toContain("/api/public/healthz");
-    expect(status).toContain("not monitored yet");
+    expect(status).toContain("is not\n          monitored yet");
     expect(status).toContain("Platform database");
   });
 });
