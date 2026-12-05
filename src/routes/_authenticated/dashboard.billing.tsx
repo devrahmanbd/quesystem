@@ -34,9 +34,9 @@ function BillingPage() {
   const [requesting, setRequesting] = useState<string | null>(null);
   const [requested, setRequested] = useState<ReadonlySet<string>>(new Set());
 
-  const currentPlanCode = (sub as any)?.plans?.code ?? "free";
+  const currentPlanCode = sub?.plans?.code ?? "free";
   const companyId =
-    (sub as any)?.company_id ?? (primaryCompany?.company as { id?: string } | null)?.id ?? null;
+    sub?.company_id ?? (primaryCompany?.company as { id?: string } | null)?.id ?? null;
 
   // Every card renders the SAME feature rows in the SAME order (the union
   // of keys across all plans), so the ✓/— marks line up card to card.
@@ -47,8 +47,8 @@ function BillingPage() {
     try {
       const res = await portalFn({ data: { returnUrl: window.location.href } });
       if (res?.url) window.location.href = res.url;
-    } catch (e: any) {
-      const message = e?.message ?? "Could not open billing portal";
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Could not open billing portal";
       if (/stripe not configured/i.test(message)) {
         toast.error(
           "The billing portal isn't available yet — plan changes are handled by our team. Use the Choose buttons below to request a change.",
@@ -65,7 +65,7 @@ function BillingPage() {
   // records a tenant ticket — the team confirms the change with the owner;
   // no payment is taken by this action. Enterprise keeps "Contact sales",
   // which records an enquiry the same way instead of being a dead button.
-  async function requestPlan(p: any) {
+  async function requestPlan(p: Awaited<ReturnType<typeof listPlans>>[number]) {
     if (!companyId) {
       toast.error("Could not determine your workspace. Please try again.");
       return;
@@ -79,7 +79,7 @@ function BillingPage() {
           subject: isEnterprise
             ? `Enterprise enquiry: ${p.name}`
             : `Plan upgrade request: ${p.name}`,
-          body: `Owner requested ${isEnterprise ? "an Enterprise discussion" : `a change to the ${p.name} plan`} from the billing page. Current plan: ${(sub as any)?.plans?.name ?? "Free"}. No payment has been taken; confirm the change with the owner before applying it.`,
+          body: `Owner requested ${isEnterprise ? "an Enterprise discussion" : `a change to the ${p.name} plan`} from the billing page. Current plan: ${sub?.plans?.name ?? "Free"}. No payment has been taken; confirm the change with the owner before applying it.`,
           priority: "normal",
         },
       });
@@ -89,8 +89,8 @@ function BillingPage() {
           ? "Enquiry recorded — our team will contact you about Enterprise."
           : `${p.name} upgrade requested — our team will confirm the change.`,
       );
-    } catch (e: any) {
-      toast.error(e?.message ?? "Could not record the request");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not record the request");
     } finally {
       setRequesting(null);
     }
@@ -106,7 +106,7 @@ function BillingPage() {
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold">Your plan</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Current plan: <strong>{(sub as any)?.plans?.name ?? "Free"}</strong>
+              Current plan: <strong>{sub?.plans?.name ?? "Free"}</strong>
               {sub?.status && <> · status {sub.status}</>}
             </p>
           </div>
@@ -120,7 +120,7 @@ function BillingPage() {
           </button>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {plans?.map((p: any) => {
+          {plans?.map((p) => {
             const active = p.code === currentPlanCode;
             const isEnterprise = p.code === "enterprise";
             const wasRequested = requested.has(p.id);
@@ -148,7 +148,11 @@ function BillingPage() {
                     <span>{planStaffLine(p.max_staff)}</span>
                   </li>
                   {featureKeys.map((k) => {
-                    const v = Boolean(p.features?.[k]);
+                    const features: Record<string, unknown> =
+                      p.features && typeof p.features === "object" && !Array.isArray(p.features)
+                        ? p.features
+                        : {};
+                    const v = Boolean(features[k]);
                     return (
                       <li
                         key={k}

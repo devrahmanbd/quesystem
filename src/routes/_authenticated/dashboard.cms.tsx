@@ -64,6 +64,7 @@ function CmsConsole() {
   const qc = useQueryClient();
   const listFn = useServerFn(adminListPosts);
   const upsertFn = useServerFn(adminUpsertPost);
+  type CmsForm = NonNullable<Parameters<typeof upsertFn>[0]>["data"];
   const deleteFn = useServerFn(adminDeletePost);
   const getFn = useServerFn(adminGetPost);
   const versionsFn = useServerFn(adminListVersions);
@@ -98,7 +99,8 @@ function CmsConsole() {
         ? listPostsV2Fn({
             data: {
               companyId,
-              status: postStatusFilter as any,
+              status: postStatusFilter as
+                "all" | "published" | "draft" | "scheduled" | "in_review" | "trashed",
               categoryId: postCategoryFilter || undefined,
               search: postSearch || undefined,
             },
@@ -132,7 +134,7 @@ function CmsConsole() {
     }),
     [kind],
   );
-  const [form, setForm] = useState<any>(blank);
+  const [form, setForm] = useState<CmsForm>(blank);
 
   useEffect(() => {
     if (editingId && editing) setForm(editing);
@@ -140,8 +142,8 @@ function CmsConsole() {
   }, [editing, editingId, blank]);
 
   const save = useMutation({
-    mutationFn: (data: any) => upsertFn({ data }),
-    onSuccess: (row: any) => {
+    mutationFn: (data: CmsForm) => upsertFn({ data }),
+    onSuccess: (row) => {
       toast.success("Saved — regenerating sitemap");
       setEditingId(row.id);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
@@ -151,7 +153,7 @@ function CmsConsole() {
       // server-side fetch was skipped (no PUBLIC_BASE_URL set).
       fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
-    onError: (e: any) => toast.error(e?.message ?? "Save failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Save failed"),
   });
 
   const del = useMutation({
@@ -173,7 +175,7 @@ function CmsConsole() {
       qc.invalidateQueries({ queryKey: ["cms-versions", editingId] });
       setShowHistory(false);
     },
-    onError: (e: any) => toast.error(e?.message ?? "Restore failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Restore failed"),
   });
 
   const slugify = (s: string) =>
@@ -290,21 +292,21 @@ function CmsConsole() {
           : `Uploaded (${(opt.blob.size / 1024).toFixed(0)}KB)`,
       );
       if (mode === "cover") {
-        setForm((f: any) => ({ ...f, cover_url: res.url }));
+        setForm((f) => ({ ...f, cover_url: res.url }));
       } else {
         const md = `\n\n![${opt.filename}](${res.url})\n\n`;
         const el = bodyRef.current;
         const cur = form.body_md ?? "";
         if (el) {
           const start = el.selectionStart ?? cur.length;
-          setForm((f: any) => ({ ...f, body_md: cur.slice(0, start) + md + cur.slice(start) }));
+          setForm((f) => ({ ...f, body_md: cur.slice(0, start) + md + cur.slice(start) }));
         } else {
-          setForm((f: any) => ({ ...f, body_md: cur + md }));
+          setForm((f) => ({ ...f, body_md: cur + md }));
         }
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.dismiss(t);
-      toast.error(e?.message ?? "Upload failed");
+      toast.error(e instanceof Error ? e.message : "Upload failed");
     }
   }
 
@@ -365,7 +367,7 @@ function CmsConsole() {
           canPublish={true}
           canDelete={true}
           isLoading={isLoadingV2}
-          onOpen={(id) => void navigate({ to: "/dashboard/cms/$id" as any, params: { id } })}
+          onOpen={(id) => void navigate({ to: "/dashboard/cms/$id", params: { id } })}
           onCreateNew={() => {
             setEditingId("new");
             setForm(blank);
@@ -402,7 +404,7 @@ function CmsConsole() {
                 + New {kind}
               </button>
               <ul className="space-y-1">
-                {posts.map((p: any) => (
+                {posts.map((p) => (
                   <li key={p.id}>
                     <button
                       onClick={() => setEditingId(p.id)}
@@ -431,14 +433,12 @@ function CmsConsole() {
                 <Field
                   label="Title"
                   value={form.title}
-                  onChange={(v) =>
-                    setForm((f: any) => ({ ...f, title: v, slug: f.slug || slugify(v) }))
-                  }
+                  onChange={(v) => setForm((f) => ({ ...f, title: v, slug: f.slug || slugify(v) }))}
                 />
                 <Field
                   label="Slug"
                   value={form.slug}
-                  onChange={(v) => setForm((f: any) => ({ ...f, slug: slugify(v) }))}
+                  onChange={(v) => setForm((f) => ({ ...f, slug: slugify(v) }))}
                 />
 
                 <div className="md:col-span-2">
@@ -448,7 +448,7 @@ function CmsConsole() {
                   <div className="flex flex-wrap items-center gap-2">
                     <input
                       value={form.cover_url ?? ""}
-                      onChange={(e) => setForm((f: any) => ({ ...f, cover_url: e.target.value }))}
+                      onChange={(e) => setForm((f) => ({ ...f, cover_url: e.target.value }))}
                       placeholder="https://… or upload"
                       className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
                     />
@@ -479,18 +479,18 @@ function CmsConsole() {
                 <Field
                   label="Excerpt"
                   value={form.excerpt ?? ""}
-                  onChange={(v) => setForm((f: any) => ({ ...f, excerpt: v }))}
+                  onChange={(v) => setForm((f) => ({ ...f, excerpt: v }))}
                   className="md:col-span-2"
                 />
                 <Field
                   label="SEO title"
                   value={form.seo_title ?? ""}
-                  onChange={(v) => setForm((f: any) => ({ ...f, seo_title: v }))}
+                  onChange={(v) => setForm((f) => ({ ...f, seo_title: v }))}
                 />
                 <Field
                   label="SEO description"
                   value={form.seo_description ?? ""}
-                  onChange={(v) => setForm((f: any) => ({ ...f, seo_description: v }))}
+                  onChange={(v) => setForm((f) => ({ ...f, seo_description: v }))}
                 />
               </div>
 
@@ -517,7 +517,7 @@ function CmsConsole() {
                   <textarea
                     ref={bodyRef}
                     value={form.body_md ?? ""}
-                    onChange={(e) => setForm((f: any) => ({ ...f, body_md: e.target.value }))}
+                    onChange={(e) => setForm((f) => ({ ...f, body_md: e.target.value }))}
                     className="min-h-[420px] w-full rounded-md border border-border bg-background p-3 font-mono text-sm"
                     placeholder={"# Heading\n\nWrite content in **Markdown**..."}
                   />
@@ -533,7 +533,7 @@ function CmsConsole() {
                   <input
                     type="checkbox"
                     checked={!!form.published}
-                    onChange={(e) => setForm((f: any) => ({ ...f, published: e.target.checked }))}
+                    onChange={(e) => setForm((f) => ({ ...f, published: e.target.checked }))}
                   />
                   Published
                 </label>
@@ -634,7 +634,7 @@ function HistoryDrawer({
   isRestoring,
 }: {
   postId: string;
-  versionsFn: any;
+  versionsFn: ReturnType<typeof useServerFn<typeof adminListVersions>>;
   onClose: () => void;
   onRestore: (id: string) => void;
   isRestoring: boolean;
@@ -656,7 +656,7 @@ function HistoryDrawer({
           </button>
         </div>
         <ul className="space-y-2">
-          {versions.map((v: any) => (
+          {versions.map((v) => (
             <li key={v.id} className="rounded-md border border-border p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">v{v.version_number}</span>
@@ -685,7 +685,13 @@ function HistoryDrawer({
   );
 }
 
-function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }) {
+function AuditPanel({
+  auditFn,
+  postId,
+}: {
+  auditFn: ReturnType<typeof useServerFn<typeof adminListCmsAudit>>;
+  postId: string | null;
+}) {
   const { data: rows = [] } = useQuery({
     queryKey: ["cms-audit", postId],
     queryFn: () => auditFn({ data: postId ? { postId } : {} }),
@@ -696,7 +702,7 @@ function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }
         {postId ? "Activity for this post" : "Recent CMS activity"}
       </div>
       <ul className="max-h-60 space-y-1 overflow-y-auto text-xs">
-        {rows.map((r: any) => (
+        {rows.map((r) => (
           <li
             key={r.id}
             className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5"
@@ -721,8 +727,8 @@ function RegenPanel({
   triggerFn,
   onTriggered,
 }: {
-  jobsFn: any;
-  triggerFn: any;
+  jobsFn: ReturnType<typeof useServerFn<typeof adminListRegenJobs>>;
+  triggerFn: ReturnType<typeof useServerFn<typeof adminTriggerRegen>>;
   onTriggered: () => void;
 }) {
   const { data: jobs = [], refetch } = useQuery({
@@ -731,7 +737,7 @@ function RegenPanel({
     refetchInterval: 10_000,
   });
   const latest = jobs[0];
-  const fail = jobs.find((j: any) => j.status === "failed");
+  const fail = jobs.find((j) => j.status === "failed");
   const trigger = useMutation({
     mutationFn: () => triggerFn(),
     onSuccess: () => {
@@ -739,7 +745,7 @@ function RegenPanel({
       onTriggered();
       refetch();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Regen failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Regen failed"),
   });
   const statusColor = (s: string) =>
     s === "completed"
@@ -775,7 +781,7 @@ function RegenPanel({
         </div>
       )}
       <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
-        {jobs.map((j: any) => (
+        {jobs.map((j) => (
           <li
             key={j.id}
             className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5"

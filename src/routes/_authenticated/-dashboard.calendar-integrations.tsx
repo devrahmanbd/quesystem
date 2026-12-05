@@ -66,7 +66,7 @@ function AddFeedForm({
   submit,
   onAdded,
 }: {
-  staff: any[];
+  staff: Awaited<ReturnType<typeof listMyStaff>>;
   submit: (v: {
     staffId: string;
     label: string;
@@ -113,7 +113,7 @@ function AddFeedForm({
         </div>
         <div>
           <Label>Type</Label>
-          <Select value={kind} onValueChange={(v) => setKind(v as any)}>
+          <Select value={kind} onValueChange={(v) => setKind(v as "ical" | "caldav")}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>
@@ -208,8 +208,8 @@ function AddFeedForm({
                 setWritable(false);
                 toast.success("Feed added — click Sync to pull events");
                 onAdded();
-              } catch (e: any) {
-                toast.error(e.message ?? "Failed");
+              } catch (e) {
+                toast.error(e instanceof Error ? e.message : "Failed");
               } finally {
                 setSaving(false);
               }
@@ -256,7 +256,7 @@ export function CalendarIntegrations() {
   });
   const [busy, setBusy] = useState<string | null>(null);
 
-  const connByStaff = new Map(((connsQ.data ?? []) as any[]).map((c) => [c.staff_id, c]));
+  const connByStaff = new Map((connsQ.data ?? []).map((c) => [c.staff_id, c]));
 
   return (
     <div className="workspace-settings-page space-y-8">
@@ -280,7 +280,7 @@ export function CalendarIntegrations() {
           {(staffQ.data ?? []).length === 0 && (
             <div className="p-6 text-sm text-muted-foreground">No staff members yet.</div>
           )}
-          {(staffQ.data ?? []).map((s: any) => {
+          {(staffQ.data ?? []).map((s) => {
             const c = connByStaff.get(s.id);
             return (
               <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
@@ -312,8 +312,8 @@ export function CalendarIntegrations() {
                           const r = await syncGoogle({ data: { staffId: s.id } });
                           toast.success(`Synced ${r.count} events`);
                           connsQ.refetch();
-                        } catch (e: any) {
-                          toast.error(e.message ?? "Sync failed");
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "Sync failed");
                         } finally {
                           setBusy(null);
                         }
@@ -333,8 +333,8 @@ export function CalendarIntegrations() {
                           await disconnect({ data: { staffId: s.id } });
                           toast.success("Disconnected");
                           connsQ.refetch();
-                        } catch (e: any) {
-                          toast.error(e.message ?? "Failed");
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "Failed");
                         } finally {
                           setBusy(null);
                         }
@@ -351,8 +351,8 @@ export function CalendarIntegrations() {
                         try {
                           const { url } = await startConnect({ data: { staffId: s.id } });
                           window.location.href = url;
-                        } catch (e: any) {
-                          toast.error(e.message ?? "Failed");
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "Failed");
                           setBusy(null);
                         }
                       }}
@@ -384,8 +384,8 @@ export function CalendarIntegrations() {
           {(feedsQ.data ?? []).length === 0 && (
             <div className="p-6 text-sm text-muted-foreground">No feeds yet.</div>
           )}
-          {(feedsQ.data ?? []).map((f: any) => {
-            const s = (staffQ.data ?? []).find((x: any) => x.id === f.staff_id);
+          {(feedsQ.data ?? []).map((f) => {
+            const s = (staffQ.data ?? []).find((x) => x.id === f.staff_id);
             return (
               <div key={f.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
@@ -417,8 +417,8 @@ export function CalendarIntegrations() {
                         const r = await syncFeed({ data: { id: f.id } });
                         toast.success(`Pulled ${r.count} events`);
                         feedsQ.refetch();
-                      } catch (e: any) {
-                        toast.error(e.message ?? "Sync failed");
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Sync failed");
                       } finally {
                         setBusy(null);
                       }
@@ -436,8 +436,8 @@ export function CalendarIntegrations() {
                       try {
                         await removeFeed({ data: { id: f.id } });
                         feedsQ.refetch();
-                      } catch (e: any) {
-                        toast.error(e.message ?? "Failed");
+                      } catch (e) {
+                        toast.error(e instanceof Error ? e.message : "Failed");
                       } finally {
                         setBusy(null);
                       }
