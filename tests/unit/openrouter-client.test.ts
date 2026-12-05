@@ -29,18 +29,18 @@ describe("OpenRouter Client - Key Resolution", () => {
   });
 
   it("returns configured key from platform_settings when available", async () => {
-    (getPlatformSetting as any).mockResolvedValue("sk-or-custom-key-12345");
+    vi.mocked(getPlatformSetting).mockResolvedValue("sk-or-custom-key-12345");
     const key = await getOpenRouterApiKey();
     expect(key).toBe("sk-or-custom-key-12345");
   });
 
   it("throws a clear error when no key is configured", async () => {
-    (getPlatformSetting as any).mockResolvedValue(null);
+    vi.mocked(getPlatformSetting).mockResolvedValue(null);
     await expect(getOpenRouterApiKey()).rejects.toThrow(/not configured/);
   });
 
   it("throws a clear error when the configured key is blank", async () => {
-    (getPlatformSetting as any).mockResolvedValue("   ");
+    vi.mocked(getPlatformSetting).mockResolvedValue("   ");
     await expect(getOpenRouterApiKey()).rejects.toThrow(/not configured/);
   });
 });
@@ -52,7 +52,7 @@ describe("OpenRouter Client - Chat Completion", () => {
   });
 
   it("constructs proper payload and handles successful chat completion", async () => {
-    (getPlatformSetting as any).mockResolvedValue("test-key");
+    vi.mocked(getPlatformSetting).mockResolvedValue("test-key");
 
     const mockResponse = {
       id: "gen-123",
@@ -71,7 +71,7 @@ describe("OpenRouter Client - Chat Completion", () => {
       ok: true,
       status: 200,
       json: async () => mockResponse,
-    } as any);
+    } as unknown as Response);
 
     const result = await callOpenRouterChat({
       messages: [{ role: "user", content: "Hi" }],
@@ -82,7 +82,7 @@ describe("OpenRouter Client - Chat Completion", () => {
     const [url, req] = fetchSpy.mock.calls[0];
     expect(url).toBe("https://openrouter.ai/api/v1/chat/completions");
     expect(req?.method).toBe("POST");
-    expect((req?.headers as any)["Authorization"]).toBe("Bearer test-key");
+    expect(new Headers(req?.headers).get("Authorization")).toBe("Bearer test-key");
 
     const body = JSON.parse(req?.body as string);
     expect(body.model).toBe(DEFAULT_CHAT_MODEL);
@@ -94,14 +94,14 @@ describe("OpenRouter Client - Chat Completion", () => {
   });
 
   it("throws descriptive error when API returns non-200", async () => {
-    (getPlatformSetting as any).mockResolvedValue("test-key");
+    vi.mocked(getPlatformSetting).mockResolvedValue("test-key");
 
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
       ok: false,
       status: 401,
       statusText: "Unauthorized",
       text: async () => '{"error": "Invalid API key"}',
-    } as any);
+    } as unknown as Response);
 
     await expect(
       callOpenRouterChat({
@@ -118,7 +118,7 @@ describe("OpenRouter Client - Streaming SSE", () => {
   });
 
   it("streams tokens progressively via SSE protocol", async () => {
-    (getPlatformSetting as any).mockResolvedValue("test-key");
+    vi.mocked(getPlatformSetting).mockResolvedValue("test-key");
 
     const sseChunks = [
       'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\n',
@@ -145,7 +145,7 @@ describe("OpenRouter Client - Streaming SSE", () => {
       ok: true,
       status: 200,
       body: mockStream,
-    } as any);
+    } as unknown as Response);
 
     const tokens: string[] = [];
     for await (const chunk of streamOpenRouterChat({
@@ -165,7 +165,7 @@ describe("OpenRouter Client - Circuit Breaker & Resilience", () => {
   });
 
   it("trips circuit breaker after consecutive 500 failures", async () => {
-    (getPlatformSetting as any).mockResolvedValue("test-key");
+    vi.mocked(getPlatformSetting).mockResolvedValue("test-key");
 
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
       async () =>
@@ -174,7 +174,7 @@ describe("OpenRouter Client - Circuit Breaker & Resilience", () => {
           status: 500,
           statusText: "Internal Server Error",
           text: async () => "Internal error",
-        }) as any,
+        }) as unknown as Response,
     );
 
     // Attempt calls to trip circuit breaker (max 5 failures)
@@ -235,7 +235,7 @@ describe("OpenRouter Client - Embeddings & Cosine Similarity", () => {
   });
 
   it("generates embeddings and orders them by index", async () => {
-    (getPlatformSetting as any).mockResolvedValue("test-key");
+    vi.mocked(getPlatformSetting).mockResolvedValue("test-key");
 
     const mockResponse = {
       object: "list",
@@ -251,7 +251,7 @@ describe("OpenRouter Client - Embeddings & Cosine Similarity", () => {
       ok: true,
       status: 200,
       json: async () => mockResponse,
-    } as any);
+    } as unknown as Response);
 
     const result = await generateNemotronEmbedding(["hello", "world"]);
     expect(result).toHaveLength(2);
@@ -267,7 +267,7 @@ describe("OpenRouter Client - Health Check Probe", () => {
   });
 
   it("returns ok: true when both chat and embedding probes succeed", async () => {
-    (getPlatformSetting as any).mockResolvedValue("test-key");
+    vi.mocked(getPlatformSetting).mockResolvedValue("test-key");
 
     vi.spyOn(globalThis, "fetch")
       .mockResolvedValueOnce({
@@ -280,7 +280,7 @@ describe("OpenRouter Client - Health Check Probe", () => {
             { index: 0, message: { role: "assistant", content: "PONG" }, finish_reason: "stop" },
           ],
         }),
-      } as any)
+      } as unknown as Response)
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -290,7 +290,7 @@ describe("OpenRouter Client - Health Check Probe", () => {
           model: DEFAULT_EMBEDDING_MODEL,
           usage: { prompt_tokens: 5, total_tokens: 5 },
         }),
-      } as any);
+      } as unknown as Response);
 
     const probe = await testOpenRouterConnection();
     expect(probe.ok).toBe(true);
