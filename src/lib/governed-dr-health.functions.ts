@@ -9,6 +9,8 @@ import {
   classifyGovernedDrHealthError,
   getGovernedDrOverallState,
 } from "@/lib/governed-dr-health";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Phase 9 design reminder: this boundary reads compact recovery evidence only.
@@ -26,7 +28,10 @@ function operationError(error: unknown): never {
   throw new Error(message[code]);
 }
 
-async function assertGovernedDrReader(context: any) {
+async function assertGovernedDrReader(context: {
+  supabase: SupabaseClient<Database>;
+  userId: string;
+}) {
   const { data, error } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",

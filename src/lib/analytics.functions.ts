@@ -2,10 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const RangeSchema = z.object({ days: z.number().int().min(1).max(90).default(30) });
 
-async function resolveTenantId(context: { supabase: any; userId: string }) {
+async function resolveTenantId(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await context.supabase
     .from("companies")
     .select("id")
@@ -43,10 +45,10 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
       .eq("tenant_id", tenantId)
       .gte("created_at", since);
     const checkouts = checkoutRows ?? [];
-    const abandoned = checkouts.filter((c: any) => c.abandoned_at && !c.completed_at);
-    const completed = checkouts.filter((c: any) => c.completed_at);
-    const inProgress = checkouts.filter((c: any) => !c.abandoned_at && !c.completed_at);
-    const lostRevenueCents = abandoned.reduce((s: number, c: any) => s + (c.amount_cents ?? 0), 0);
+    const abandoned = checkouts.filter((c) => c.abandoned_at && !c.completed_at);
+    const completed = checkouts.filter((c) => c.completed_at);
+    const inProgress = checkouts.filter((c) => !c.abandoned_at && !c.completed_at);
+    const lostRevenueCents = abandoned.reduce((s, c) => s + (c.amount_cents ?? 0), 0);
     const abandonByStep: Record<string, number> = {};
     for (const c of abandoned)
       abandonByStep[c.step ?? "unknown"] = (abandonByStep[c.step ?? "unknown"] ?? 0) + 1;
@@ -90,7 +92,7 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
       if (e.event_type === "checkout_started") funnel.checkout_started += 1;
       if (e.event_type === "checkout_completed") funnel.checkout_completed += 1;
       if (e.event_type === "checkout_step") {
-        const step = (e.props as any)?.step as string | undefined;
+        const step = (e.props as unknown as { step?: string } | null)?.step;
         if (step && step in funnel) funnel[step] += 1;
       }
     }

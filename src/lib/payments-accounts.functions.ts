@@ -5,7 +5,8 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
 import { mergeCredentialUpdate, redactPaymentCredentials } from "./payment-credentials.server";
 import { getRequestHost } from "@tanstack/react-start/server";
-import type { ProviderId } from "./payments/providers";
+import type { AccountMode, PaymentAccount, ProviderId } from "./payments/providers";
+import type { Json } from "@/integrations/supabase/types";
 import { STRIPE_BYO_REJECTED_MESSAGE } from "./payments.server";
 
 const ProviderEnum = z.enum(["stripe", "paypal", "twocheckout", "authorizenet"]);
@@ -16,7 +17,7 @@ export const listPaymentAccounts = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     // H-6: payment accounts are owner-only (was: any company member).
     await requireCompanyOwner(context.supabase, context.userId, data.companyId);
-    const { data: rows, error } = await (context.supabase as any)
+    const { data: rows, error } = await context.supabase
       .from("payment_accounts")
       .select("*")
       .eq("company_id", data.companyId)
@@ -25,7 +26,7 @@ export const listPaymentAccounts = createServerFn({ method: "POST" })
     // H-3: credential values never leave the server. The dashboard gets
     // presence markers only (`{ secret_key: "••••" }`); sending a marker
     // back in an update means "unchanged" (see mergeCredentialUpdate).
-    return (rows ?? []).map((row: any) => ({
+    return (rows ?? []).map((row) => ({
       ...row,
       credentials: redactPaymentCredentials(row.credentials),
     }));
@@ -65,7 +66,7 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
       throw new Error(STRIPE_BYO_REJECTED_MESSAGE);
     }
     if (data.is_default) {
-      await (context.supabase as any)
+      await context.supabase
         .from("payment_accounts")
         .update({ is_default: false })
         .eq("company_id", data.companyId);
@@ -76,7 +77,7 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
     // the payload carries no credentials at all, the stored row is left
     // exactly as it is (a legacy plaintext row keeps working and is
     // re-encrypted on its next credential update).
-    const { data: existing } = await (context.supabase as any)
+    const { data: existing } = await context.supabase
       .from("payment_accounts")
       .select("credentials")
       .eq("company_id", data.companyId)
@@ -86,7 +87,7 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
       data.credentials !== undefined
         ? mergeCredentialUpdate(existing?.credentials, data.credentials)
         : (existing?.credentials ?? {});
-    const { data: row, error } = await (context.supabase as any)
+    const { data: row, error } = await context.supabase
       .from("payment_accounts")
       .upsert(
         {
@@ -94,7 +95,9 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
           provider: data.provider,
           mode: data.mode,
           account_id: data.account_id ?? null,
-          credentials: storedCredentials,
+          // Encrypted blob or legacy JSON object — JSON-safe by
+          // construction (mergeCredentialUpdate always encrypts).
+          credentials: storedCredentials as Json,
           is_default: data.is_default ?? false,
         },
         { onConflict: "company_id,provider" },
@@ -103,7 +106,7 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
       .single();
     if (error) throw error;
     if (data.is_default) {
-      await (context.supabase as any)
+      await context.supabase
         .from("companies")
         .update({ default_payment_provider: data.provider })
         .eq("id", data.companyId);
@@ -117,17 +120,14 @@ export const deletePaymentAccount = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     // H-6: owner-only. Resolve the owning company from the row first;
     // a non-owner (or a missing row) gets the same "not found" outcome.
-    const { data: row } = await (context.supabase as any)
+    const { data: row } = await context.supabase
       .from("payment_accounts")
       .select("company_id")
       .eq("id", data.id)
       .maybeSingle();
     if (!row?.company_id) throw new Error("Payment account not found");
     await requireCompanyOwner(context.supabase, context.userId, row.company_id);
-    const { error } = await (context.supabase as any)
-      .from("payment_accounts")
-      .delete()
-      .eq("id", data.id);
+    const { error } = await context.supabase.from("payment_accounts").delete().eq("id", data.id);
     if (error) throw error;
     return { ok: true };
   });
@@ -153,7 +153,7 @@ export const startOnboarding = createServerFn({ method: "POST" })
         `${provider.label} doesn't support hosted onboarding. Enter credentials in BYO mode.`,
       );
     }
-    const { data: existing } = await (context.supabase as any)
+    const { data: existing } = await context.supabase
       .from("payment_accounts")
       .select("*")
       .eq("company_id", data.companyId)
@@ -164,14 +164,26 @@ export const startOnboarding = createServerFn({ method: "POST" })
     const proto = host.includes("localhost") ? "http" : "https";
     const origin = `${proto}://${host}`;
 
-    const { url, account_id } = await provider.createOnboardingLink(existing, {
+    // The payment_accounts Row is the PaymentAccount shape except
+    // for the provider/mode unions (stored as plain strings) —
+    // narrow them here; the row is only ever written through
+    // ProviderEnum-validated upserts, so the values are members.
+    const existingAccount: PaymentAccount | null = existing
+      ? {
+          ...existing,
+          provider: existing.provider as ProviderId,
+          mode: existing.mode as AccountMode,
+          credentials: existing.credentials as Record<string, unknown>,
+        }
+      : null;
+    const { url, account_id } = await provider.createOnboardingLink(existingAccount, {
       companyId: data.companyId,
       returnUrl: `${origin}/dashboard/payments?return=1`,
       refreshUrl: `${origin}/dashboard/payments?refresh=1`,
       email: context.claims?.email,
     });
 
-    await (context.supabase as any).from("payment_accounts").upsert(
+    await context.supabase.from("payment_accounts").upsert(
       {
         company_id: data.companyId,
         provider: data.provider,
@@ -189,12 +201,12 @@ export const startOnboarding = createServerFn({ method: "POST" })
 export const listCommissionSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "super_admin",
     });
     if (!isAdmin) throw new Error("Forbidden");
-    const { data, error } = await (context.supabase as any)
+    const { data, error } = await context.supabase
       .from("platform_payment_settings")
       .select("*")
       .order("provider");
@@ -216,12 +228,12 @@ export const updateCommissionSetting = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "super_admin",
     });
     if (!isAdmin) throw new Error("Forbidden");
-    const { data: row, error } = await (context.supabase as any)
+    const { data: row, error } = await context.supabase
       .from("platform_payment_settings")
       .upsert(data, { onConflict: "provider" })
       .select()
@@ -243,13 +255,13 @@ export const listPayouts = createServerFn({ method: "POST" })
     if (data.companyId) {
       await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     } else {
-      const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {
+      const { data: isAdmin } = await context.supabase.rpc("has_role", {
         _user_id: context.userId,
         _role: "super_admin",
       });
       if (!isAdmin) throw new Error("Forbidden");
     }
-    let q = (context.supabase as any)
+    let q = context.supabase
       .from("payouts")
       .select("*")
       .order("created_at", { ascending: false })
@@ -275,13 +287,13 @@ export const recordPayout = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await (context.supabase as any).rpc("has_role", {
+    const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
       _role: "super_admin",
     });
     if (!isAdmin) throw new Error("Forbidden");
     const net = data.amountCents - data.commissionCents;
-    const { data: row, error } = await (context.supabase as any)
+    const { data: row, error } = await context.supabase
       .from("payouts")
       .insert({
         company_id: data.companyId,
@@ -308,7 +320,7 @@ export const recordPayout = createServerFn({ method: "POST" })
     // its ledger row and the error is surfaced; making this atomic
     // belongs in an RPC when the payouts workflow gains a UI/caller.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error: ledgerError } = await (supabaseAdmin as any).from("wallet_ledger").insert({
+    const { error: ledgerError } = await supabaseAdmin.from("wallet_ledger").insert({
       company_id: data.companyId,
       booking_id: null,
       kind: "payout",

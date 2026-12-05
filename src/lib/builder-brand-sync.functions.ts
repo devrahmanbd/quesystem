@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 
 /**
  * Step 135: Brand sync & drift detection.
@@ -42,7 +43,18 @@ export const detectBrandDrift = createServerFn({ method: "GET" })
     ]);
 
     const company = coRes.data;
-    const siteTheme = (siteRes.data?.theme as any)?.brand ?? {};
+    // builder_sites.theme is a Json column holding { brand }.
+    const siteTheme =
+      (
+        siteRes.data?.theme as unknown as {
+          brand?: {
+            primary?: string | null;
+            secondary?: string | null;
+            font?: string | null;
+            logo?: string | null;
+          };
+        } | null
+      )?.brand ?? {};
 
     const driftFields: BrandDriftReport["driftFields"] = [];
 
@@ -96,20 +108,20 @@ export const syncBuilderThemeFromCompany = createServerFn({ method: "POST" })
     }
 
     // Resolve sites to update.
-    let sites: Array<{ id: string; company_id: string | null; theme: any }>;
+    let sites: Array<{ id: string; company_id: string | null; theme: Json | null }>;
     if (data.siteId) {
       const { data: s } = await supabase
         .from("builder_sites")
         .select("id, company_id, theme")
         .eq("id", data.siteId)
         .maybeSingle();
-      sites = s ? [s as any] : [];
+      sites = s ? [s] : [];
     } else if (data.companyId) {
       const { data: s } = await supabase
         .from("builder_sites")
         .select("id, company_id, theme")
         .eq("company_id", data.companyId);
-      sites = (s as any[]) ?? [];
+      sites = s ?? [];
     } else {
       return { synced: 0 };
     }
@@ -123,20 +135,33 @@ export const syncBuilderThemeFromCompany = createServerFn({ method: "POST" })
       .from("companies")
       .select("id, brand_primary, brand_secondary, brand_font, brand_logo_url, theme_settings")
       .in("id", companyIds);
-    const byId = new Map((companies ?? []).map((c: any) => [c.id, c]));
+    // companies.brand_* / theme_settings are absent from the generated
+    // companies Row (stale generated types); the select returns them.
+    const byId = new Map(
+      (
+        (companies ?? []) as unknown as Array<{
+          id: string;
+          brand_primary: string | null;
+          brand_secondary: string | null;
+          brand_font: string | null;
+          brand_logo_url: string | null;
+          theme_settings: Json | null;
+        }>
+      ).map((c) => [c.id, c]),
+    );
 
     let synced = 0;
     for (const site of sites) {
-      const co: any = site.company_id ? byId.get(site.company_id) : null;
+      const co = site.company_id ? byId.get(site.company_id) : null;
       if (!co) continue;
       const merged = {
-        ...(site.theme ?? {}),
+        ...((site.theme ?? {}) as { [key: string]: Json }),
         brand: {
           primary: co.brand_primary ?? null,
           secondary: co.brand_secondary ?? null,
           font: co.brand_font ?? null,
           logo: co.brand_logo_url ?? null,
-          ...(co.theme_settings ?? {}),
+          ...((co.theme_settings ?? {}) as { [key: string]: Json }),
         },
       };
       const { error } = await supabase

@@ -422,7 +422,7 @@ describe("F17 — onboarding duplicates, timezone, readiness, bootstrap repair",
     const source = read("src/lib/companies.functions.ts");
     expect(source).toContain("timezone: z");
     expect(source).toContain("isValidTimezone(tz)");
-    expect(source).toContain("classifyCompanyInsertError(error as any)");
+    expect(source).toContain("classifyCompanyInsertError(error)");
     expect(source).toContain("You already have a workspace.");
     expect(source).toContain("That URL is taken.");
   });

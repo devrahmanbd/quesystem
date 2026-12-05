@@ -3,6 +3,8 @@ import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export type ExperimentVariant = {
   key: string;
@@ -33,7 +35,7 @@ const UpsertSchema = z.object({
   variants: z.array(VariantSchema).min(1).max(8),
 });
 
-async function assertAdmin(ctx: { supabase: any; userId: string }) {
+async function assertAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await ctx.supabase.rpc("has_role", {
     _user_id: ctx.userId,
     _role: "super_admin",

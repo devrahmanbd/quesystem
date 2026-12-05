@@ -140,7 +140,9 @@ export const getMaintenanceConfig = createServerFn({ method: "GET" })
       .eq("company_id", data.companyId)
       .maybeSingle();
 
-    const stored = (site?.theme as any)?.maintenance as Partial<SiteMaintenanceConfig> | undefined;
+    const stored = (
+      site?.theme as unknown as { maintenance?: Partial<SiteMaintenanceConfig> } | null
+    )?.maintenance;
 
     return {
       enabled: stored?.enabled ?? DEFAULT_MAINTENANCE_CONFIG.enabled,

@@ -75,7 +75,7 @@ export const getRecoveryQueue = createServerFn({ method: "GET" })
       });
     }
 
-    const supabase = context.supabase as any;
+    const supabase = context.supabase;
     const companyId = await resolveBookingOperationsCompanyId(supabase, context.userId);
     if (!companyId) {
       throw new WorkspaceError({

@@ -22,6 +22,8 @@ import {
   getErasureStats,
   type ErasureRequestRow,
 } from "@/lib/erasure.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /** Erasure overview for the admin dashboard. */
 export interface ErasureOverview {
@@ -35,7 +37,7 @@ export interface ErasureOverview {
   recentRequests: ErasureRequestRow[];
 }
 
-async function assertSuperAdmin(supabase: any, userId: string) {
+async function assertSuperAdmin(supabase: SupabaseClient<Database>, userId: string) {
   const { data: isAdmin } = await supabase.rpc("has_role", {
     _user_id: userId,
     _role: "super_admin",

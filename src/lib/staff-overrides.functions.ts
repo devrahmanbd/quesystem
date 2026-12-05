@@ -3,8 +3,14 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { assertTimeRange, TIME_RE } from "./time-window";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-export async function companyForStaff(supabase: any, userId: string, staffId: string) {
+export async function companyForStaff(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  staffId: string,
+) {
   const { data: comp } = await supabase
     .from("companies")
     .select("id")
@@ -83,7 +89,7 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
         .eq("staff_id", data.staffId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     validateOverrideTimes(data);
     const row = {

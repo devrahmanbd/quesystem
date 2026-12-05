@@ -3,8 +3,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "./company-access";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function myCompanyId(supabase: any, userId: string): Promise<string> {
+async function myCompanyId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data, error } = await supabase
     .from("companies")
     .select("id")
@@ -74,7 +76,7 @@ export const upsertMyStaff = createServerFn({ method: "POST" })
         .eq("company_id", companyId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     if (!existingId) {
       const { enforceQuota } = await import("./quota-enforce");
@@ -139,14 +141,14 @@ export const deleteMyStaff = createServerFn({ method: "POST" })
       // The global 'staff' user_roles grant is left alone — it may
       // serve another company.
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: stillLinked } = await (supabaseAdmin as any)
+      const { data: stillLinked } = await supabaseAdmin
         .from("staff_members")
         .select("id")
         .eq("company_id", companyId)
         .eq("user_id", linkedUserId)
         .limit(1);
       if (!stillLinked || stillLinked.length === 0) {
-        const { error: removeError } = await (supabaseAdmin as any)
+        const { error: removeError } = await supabaseAdmin
           .from("company_members")
           .delete()
           .eq("company_id", companyId)
@@ -238,10 +240,10 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     if (userId) {
       const [roleGrant, membershipGrant] = await Promise.all([
-        (supabaseAdmin as any)
+        supabaseAdmin
           .from("user_roles")
           .upsert({ user_id: userId, role: "staff" }, { onConflict: "user_id,role" }),
-        (supabaseAdmin as any)
+        supabaseAdmin
           .from("company_members")
           .upsert(
             { company_id: companyId, user_id: userId, role: "staff" },
@@ -255,14 +257,14 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
       // Unlink: drop this company's membership when no other staff row
       // in the company still links the same login. The global 'staff'
       // user_roles grant is left alone - it may serve another company.
-      const { data: stillLinked } = await (supabaseAdmin as any)
+      const { data: stillLinked } = await supabaseAdmin
         .from("staff_members")
         .select("id")
         .eq("company_id", companyId)
         .eq("user_id", previousUserId)
         .limit(1);
       if (!stillLinked || stillLinked.length === 0) {
-        const { error: removeError } = await (supabaseAdmin as any)
+        const { error: removeError } = await supabaseAdmin
           .from("company_members")
           .delete()
           .eq("company_id", companyId)

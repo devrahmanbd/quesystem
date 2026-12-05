@@ -2,8 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function getOwnedCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getOwnedCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const { data } = await supabase
     .from("companies")
     .select("id")
@@ -13,7 +18,10 @@ async function getOwnedCompanyId(supabase: any, userId: string): Promise<string 
 }
 
 /** Tenant admin = owner OR has 'integrations.manage' permission for the tenant. */
-async function getAdminCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getAdminCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const owned = await getOwnedCompanyId(supabase, userId);
   if (owned) return owned;
   const { data: mem } = await supabase
@@ -43,7 +51,10 @@ async function getAdminCompanyId(supabase: any, userId: string): Promise<string 
 }
 
 /** Any membership (staff included) — view-only. */
-async function getViewerCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getViewerCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const admin = await getAdminCompanyId(supabase, userId);
   if (admin) return admin;
   const { data: mem } = await supabase
@@ -56,7 +67,7 @@ async function getViewerCompanyId(supabase: any, userId: string): Promise<string
 }
 
 async function audit(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   action: string,
   companyId: string,

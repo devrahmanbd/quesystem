@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 
 import { calculateEditorStats } from "@/lib/editor/editor-stats";
 
@@ -218,13 +219,24 @@ export const getPublicTenantBlogIndex = createServerFn({ method: "GET" })
         ? sb.from("profiles").select("id, display_name").in("id", authorIds)
         : { data: [] },
       mediaIds.length > 0
-        ? sb.from("media").select("id, public_url, alt_text").in("id", mediaIds)
+        ? sb
+            .from("media" as never)
+            .select("id, public_url, alt_text")
+            .in("id", mediaIds)
         : { data: [] },
     ]);
 
     const authorMap = new Map((authorsRes.data ?? []).map((a) => [a.id, a.display_name]));
+    // media is absent from the generated Tables union (stale
+    // generated types); the select returns these three columns.
     const mediaMap = new Map(
-      (mediaRes.data ?? []).map((m) => [m.id, { url: m.public_url, alt: m.alt_text }]),
+      (
+        (mediaRes.data ?? []) as unknown as Array<{
+          id: string;
+          public_url: string | null;
+          alt_text: string | null;
+        }>
+      ).map((m) => [m.id, { url: m.public_url, alt: m.alt_text }]),
     );
 
     const postCategoriesMap = new Map<string, Array<{ id: string; name: string; slug: string }>>();
@@ -327,8 +339,8 @@ export interface PublicTenantBlogPostDetail {
     featuredImageAlt: string | null;
     categories: Array<{ id: string; name: string; slug: string }>;
     tags: Array<{ id: string; name: string; slug: string }>;
-    seo: Record<string, unknown> | null;
-  };
+    seo: Json | null;
+  } | null;
   redirect?: {
     destination: string;
     statusCode: number;
@@ -395,7 +407,7 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
             logoUrl: company.logo_url,
             customDomain: company.custom_domain,
           },
-          post: null as any,
+          post: null,
           redirect: {
             destination: redirect.to_path,
             statusCode: redirect.status_code || 301,
@@ -420,7 +432,7 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
         : { data: null },
       post.featured_media_id
         ? sb
-            .from("media")
+            .from("media" as never)
             .select("id, public_url, alt_text")
             .eq("id", post.featured_media_id)
             .maybeSingle()
@@ -433,9 +445,23 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
     ]);
 
     const authorName = authorRes.data?.display_name || company.name;
-    const media = mediaRes.data;
-    const categories = (pcRes.data ?? []).map((r: any) => r.category).filter(Boolean);
-    const tags = (ptRes.data ?? []).map((r: any) => r.tag).filter(Boolean);
+    const media = mediaRes.data as unknown as {
+      public_url: string | null;
+      alt_text: string | null;
+    } | null;
+    // The category:/tag: joins are not declared in the generated
+    // Relationships, so the result rows carry SelectQueryError;
+    // the join returns the embedded object (or null) at runtime.
+    const categories = (
+      (pcRes.data ?? []) as unknown as Array<{
+        category: { id: string; name: string; slug: string } | null;
+      }>
+    ).flatMap((r) => (r.category ? [r.category] : []));
+    const tags = (
+      (ptRes.data ?? []) as unknown as Array<{
+        tag: { id: string; name: string; slug: string } | null;
+      }>
+    ).flatMap((r) => (r.tag ? [r.tag] : []));
 
     const stats = calculateEditorStats(post.content_text || "");
 
@@ -460,7 +486,7 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
         featuredImageAlt: media?.alt_text ?? post.title,
         categories,
         tags,
-        seo: (post.seo as Record<string, unknown>) ?? null,
+        seo: post.seo ?? null,
       },
     };
   });

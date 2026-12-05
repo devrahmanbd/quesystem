@@ -2,8 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function assertSuperAdmin(context: { supabase: any; userId: string }) {
+async function assertSuperAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",
@@ -111,7 +113,7 @@ export const getMyPrimaryCompany = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .limit(1)
       .maybeSingle();
-    return { company: (mem?.companies as any) ?? null, role: "member" as const };
+    return { company: mem?.companies ?? null, role: "member" as const };
   });
 
 export const listTenantTickets = createServerFn({ method: "POST" })

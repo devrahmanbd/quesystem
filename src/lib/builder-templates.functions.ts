@@ -5,6 +5,7 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { STARTER_TEMPLATES, getStarterTemplate } from "./builder-templates";
 import { BuilderTreeSchema, type BuilderTree } from "@/cms/blocks/builder-contract";
+import type { Json } from "@/integrations/supabase/types";
 
 /**
  * Step 129, 130, 131: Templates Server Functions.
@@ -94,7 +95,7 @@ export const saveAsCompanyTemplate = createServerFn({ method: "POST" })
         category: data.category?.trim() || "custom",
         owner_id: userId,
         is_system: false,
-        tree: parsed.data as any,
+        tree: parsed.data as Json,
       })
       .select("id, name, created_at")
       .single();

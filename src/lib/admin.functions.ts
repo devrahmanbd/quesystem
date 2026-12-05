@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * CRITICAL SECURITY: Email whitelist for super_admin access.
@@ -19,7 +21,7 @@ const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.
  * Both conditions must be met. This prevents accidental or malicious
  * super_admin assignments from granting admin access.
  */
-async function assertAdmin(context: { supabase: any; userId: string }) {
+async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data: roleData } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",

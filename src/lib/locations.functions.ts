@@ -59,7 +59,7 @@ export const upsertLocation = createServerFn({ method: "POST" })
         .eq("company_id", companyId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     if (!existingId) {
       const { enforceQuota } = await import("./quota-enforce");

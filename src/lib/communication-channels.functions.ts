@@ -19,6 +19,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export const COMMUNICATION_CHANNELS_CONTRACT_VERSION = "1.0.0";
 
@@ -61,7 +63,10 @@ function channelStatusError(error: unknown): never {
   throw new Error("Communication state could not be verified. No delivery was assumed.");
 }
 
-async function assertCommunicationsManager(context: any, companyId: string) {
+async function assertCommunicationsManager(
+  context: { supabase: SupabaseClient<Database>; userId: string },
+  companyId: string,
+) {
   const { data: isSuperAdmin, error: superAdminError } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",

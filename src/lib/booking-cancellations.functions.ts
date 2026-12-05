@@ -18,7 +18,7 @@ export const cancelBookingForAuthorizedOperator = createServerFn({ method: "POST
     // Resolve membership before the RPC so an unlinked session fails closed even
     // when it knows an otherwise-valid booking UUID.
     await resolveCallerCompanyId(context.supabase, context.userId);
-    const { data: updated, error } = await (context.supabase as any).rpc(
+    const { data: updated, error } = await context.supabase.rpc(
       "cancel_booking_for_authorized_operator",
       {
         _booking_id: data.id,

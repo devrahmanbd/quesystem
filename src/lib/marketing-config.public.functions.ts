@@ -3,6 +3,7 @@ import {
   createPublicClient,
   resolvePublishableConfig,
 } from "@/integrations/supabase/shared-client";
+import type { Json } from "@/integrations/supabase/types";
 
 export type MarketingPlan = {
   id: string;
@@ -47,14 +48,26 @@ const FALLBACK: MarketingConfig = {
   trustLogos: [],
 };
 
-function deriveFeatures(row: any): string[] {
+interface PlanFeatureRow {
+  features?: Json | null;
+  max_bookings_per_month?: number | null;
+  max_staff?: number | null;
+  max_locations?: number | null;
+  allow_custom_domain?: boolean | null;
+  allow_white_label?: boolean | null;
+  allow_remove_branding?: boolean | null;
+  allow_priority_support?: boolean | null;
+}
+
+function deriveFeatures(row: PlanFeatureRow): string[] {
   // Convention: features.display = ["..."] when admin curated copy
   const f = row.features;
   if (
     f &&
     typeof f === "object" &&
+    !Array.isArray(f) &&
     Array.isArray(f.display) &&
-    f.display.every((x: any) => typeof x === "string")
+    f.display.every((x) => typeof x === "string")
   ) {
     return f.display as string[];
   }
@@ -71,7 +84,7 @@ function deriveFeatures(row: any): string[] {
   if (row.allow_white_label) out.push("White-label branding");
   if (row.allow_remove_branding) out.push("Remove Que branding");
   if (row.allow_priority_support) out.push("Priority support");
-  if (f && typeof f === "object") {
+  if (f && typeof f === "object" && !Array.isArray(f)) {
     if (f.sso) out.push("SSO");
     if (f.ai) out.push("AI assistance");
     if (f.page_builder) out.push("Page builder");
@@ -93,7 +106,7 @@ export const getMarketingConfig = createServerFn({ method: "GET" }).handler(
         .eq("is_active", true)
         .order("sort_order", { ascending: true });
 
-      const plans: MarketingPlan[] = (planRows ?? []).map((p: any) => ({
+      const plans: MarketingPlan[] = (planRows ?? []).map((p) => ({
         id: p.id,
         code: p.code,
         name: p.name,
@@ -143,7 +156,7 @@ export const getMarketingConfig = createServerFn({ method: "GET" }).handler(
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
             trustLogos = parsed
-              .map((x: any) =>
+              .map((x) =>
                 x && typeof x.name === "string" ? { name: x.name, url: x.url ?? null } : null,
               )
               .filter(Boolean) as MarketingTrustLogo[];

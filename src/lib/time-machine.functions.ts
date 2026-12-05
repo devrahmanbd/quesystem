@@ -22,6 +22,8 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import { retiredDisasterRecoveryOperation } from "./disaster-recovery-retirement";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface SnapshotMeta {
   filename: string;
@@ -121,7 +123,10 @@ export function parseDrillEvidenceFile(content: string): VaultMetrics["lastDrill
 const BACKUP_DIR = process.env.BACKUP_TARGET_DIR || "/tmp/que_backups";
 const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/dr-rehearsals");
 
-async function assertSuperAdmin(context: { userId: string; supabase: any }): Promise<void> {
+async function assertSuperAdmin(context: {
+  userId: string;
+  supabase: SupabaseClient<Database>;
+}): Promise<void> {
   const { data: isAdmin } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",
@@ -137,7 +142,7 @@ async function assertSuperAdmin(context: { userId: string; supabase: any }): Pro
 export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
-    await assertSuperAdmin(context as any);
+    await assertSuperAdmin(context);
 
     const snapshots: Array<SnapshotMeta & { mtimeMs: number }> = [];
 
@@ -190,7 +195,7 @@ export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
 export const triggerTimeMachineSnapshot = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
-    await assertSuperAdmin(context as any);
+    await assertSuperAdmin(context);
     return retiredDisasterRecoveryOperation();
   });
 
@@ -203,7 +208,7 @@ export const triggerTimeMachineSnapshot = createServerFn({ method: "POST" })
 export const runRestoreDryRunDrill = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
-    await assertSuperAdmin(context as any);
+    await assertSuperAdmin(context);
     return retiredDisasterRecoveryOperation();
   });
 
@@ -216,15 +221,28 @@ export const runRestoreDryRunDrill = createServerFn({ method: "POST" })
 export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
-    await assertSuperAdmin(context as any);
+    await assertSuperAdmin(context);
 
     const supabase = context.supabase;
 
     type VaultTable = "conversation_sessions" | "conversation_messages" | "visitor_personas";
 
-    async function exactCount(table: VaultTable, filter?: (query: any) => any): Promise<number> {
+    async function exactCount<T extends VaultTable>(
+      table: T,
+      filter?: { column: keyof Database["public"]["Tables"][T]["Row"]; value: boolean },
+    ): Promise<number> {
       const query = supabase.from(table).select("id", { count: "exact", head: true });
-      const { count, error } = await (filter ? filter(query) : query);
+      // The generic column type defeats PostgREST's conditional eq
+      // signature, so call eq through a minimal structural type; the
+      // builder's eq genuinely accepts (string, boolean) here.
+      const filtered = filter
+        ? (
+            query as unknown as {
+              eq: (column: string, value: boolean) => typeof query;
+            }
+          ).eq(filter.column as string, filter.value)
+        : query;
+      const { count, error } = await filtered;
       if (error) {
         throw new Error(`Vault metrics unavailable (${table}): ${error.message}`);
       }
@@ -233,15 +251,17 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
 
     // 1. Query counts from conversation_sessions
     const totalSessions = await exactCount("conversation_sessions");
-    const immortalizedSessions = await exactCount("conversation_sessions", (q) =>
-      q.eq("is_immortalized", true),
-    );
+    const immortalizedSessions = await exactCount("conversation_sessions", {
+      column: "is_immortalized",
+      value: true,
+    });
 
     // 2. Query counts from conversation_messages
     const totalMessages = await exactCount("conversation_messages");
-    const pseudonymizedMessages = await exactCount("conversation_messages", (q) =>
-      q.eq("is_pseudonymized", true),
-    );
+    const pseudonymizedMessages = await exactCount("conversation_messages", {
+      column: "is_pseudonymized",
+      value: true,
+    });
 
     // 3. Query visitor personas
     const visitorPersonasCount = await exactCount("visitor_personas");

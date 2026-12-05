@@ -14,6 +14,7 @@ import {
 } from "./confirm-release-config";
 import { resolveVerifiedEmail } from "./verified-email";
 import { readAdmittedBookingState } from "./booking-readback.server";
+import type { Json } from "@/integrations/supabase/types";
 
 /** Public booking config: services + staff + availability for a slug. */
 export const getBookingConfig = createServerFn({ method: "GET" })
@@ -115,6 +116,44 @@ export type IdempotencyReplayRow = {
   customer_email?: string | null;
   customer_phone?: string | null;
 };
+
+/** find_booking_by_idempotency_key result: fingerprint fields + identity. */
+export type IdempotencyReplayResult = IdempotencyReplayRow & {
+  id: string;
+  created_at: string;
+};
+
+/** Public-booking admission RPC result (RETURNS jsonb). */
+export type AdmittedBookingResult = {
+  id: string;
+  scheduled_at: string;
+  [key: string]: Json;
+};
+
+/** booking_by_management_token result (RETURNS jsonb; see 20261120010000). */
+export interface BookingByTokenResult {
+  id: string;
+  scheduled_at: string;
+  status: string;
+  customer_name: string | null;
+  customer_email: string | null;
+  party_size: number;
+  notes: string | null;
+  company_id: string;
+  service_id: string | null;
+  staff_id: string | null;
+  confirm_deadline: string | null;
+  service: {
+    name: string | null;
+    duration_minutes: number | null;
+    cancellation_window_hours: number | null;
+    min_notice_minutes: number | null;
+    booking_window_days: number | null;
+    is_event: boolean | null;
+  } | null;
+  staff: { display_name: string | null } | null;
+  company: { name: string; slug: string; timezone: string | null };
+}
 
 /** The request identity a replay is compared against (A10 fingerprint). */
 export type IdempotencyRequestIdentity = {
@@ -319,10 +358,13 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // retry skip the overlap pre-check below. An expired key falls
     // through to the RPC, which raises 'Idempotency key expired.'
     if (data.idempotencyKey) {
-      const { data: replay } = await (sb as any).rpc("find_booking_by_idempotency_key", {
+      const { data: replayRaw } = await sb.rpc("find_booking_by_idempotency_key", {
         _company_id: data.companyId,
         _idempotency_key: data.idempotencyKey,
       });
+      // find_booking_by_idempotency_key RETURNS jsonb; the row carries
+      // the fingerprint fields plus id/created_at (see IdempotencyReplayResult).
+      const replay = replayRaw as unknown as IdempotencyReplayResult | null;
       if (replay?.id) {
         const createdAt = new Date(replay.created_at).getTime();
         const isExpired =
@@ -359,7 +401,15 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (partySize > capacity) throw new Error(`Party size exceeds capacity (${capacity}).`);
 
     // Validate required booking questions
-    const questions = Array.isArray(svc.booking_questions) ? (svc.booking_questions as any[]) : [];
+    interface BookingQuestion {
+      id: string;
+      label: string;
+      required?: boolean;
+      visibleIf?: { questionId: string; equals: unknown };
+    }
+    const questions = Array.isArray(svc.booking_questions)
+      ? (svc.booking_questions as unknown as BookingQuestion[])
+      : [];
     const answers = data.questionAnswers ?? {};
     for (const q of questions) {
       const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
@@ -403,7 +453,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // uses the buffered (occupied) window, exactly as the evaluator does.
     // These checks only give a specific message; admission re-decides.
     const precheck = bookingPrecheckWindows(
-      (company as any)?.timezone ?? "UTC",
+      company?.timezone ?? "UTC",
       slotStart,
       duration,
       svc.buffer_before_min ?? 0,
@@ -423,20 +473,22 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     let primaryStaffId = data.staffId;
     const team: string[] = Array.isArray(svc.assigned_staff_ids) ? svc.assigned_staff_ids : [];
     if (svc.assignment_mode === "round_robin" && team.length > 0) {
-      const { data: rrStaffId } = await (sb as any).rpc("booking_round_robin_staff", {
+      const { data: rrStaffId } = await sb.rpc("booking_round_robin_staff", {
         _company_id: data.companyId,
         _team: team,
       });
       primaryStaffId = rrStaffId ?? data.staffId;
       assignedStaffIds = [primaryStaffId];
     } else if (svc.assignment_mode === "collective" && team.length > 0) {
-      const { data: hasClash } = await (sb as any).rpc("booking_team_has_clash", {
+      const { data: hasClash } = await sb.rpc("booking_team_has_clash", {
         _company_id: data.companyId,
         _team: team,
         _slot_start: new Date(newStart).toISOString(),
         _slot_end: new Date(newEnd).toISOString(),
+        // SQL takes `_exclude_booking_id uuid DEFAULT NULL`; the
+        // generated Args wrongly require a string.
         _exclude_booking_id: null,
-      });
+      } as never);
       if (hasClash) {
         throw new Error("One or more team members are not available at that time.");
       }
@@ -465,20 +517,19 @@ export const createPublicBooking = createServerFn({ method: "POST" })
 
     // Capacity overlap on the same staff / event. Uses an RLS-safe RPC that
     // returns only aggregate party size, never another tenant/customer row.
-    const { data: overlapPartyRaw, error: overlapErr } = await (sb as any).rpc(
-      "booking_overlap_party",
-      {
-        _company_id: data.companyId,
-        _service_id: data.serviceId,
-        _staff_id: primaryStaffId,
-        _slot_start: new Date(slotStart).toISOString(),
-        _slot_end: new Date(slotEnd).toISOString(),
-        _buffer_before_minutes: svc.buffer_before_min ?? 0,
-        _buffer_after_minutes: svc.buffer_after_min ?? 0,
-        _is_event: Boolean(svc.is_event),
-        _exclude_booking_id: null,
-      },
-    );
+    const { data: overlapPartyRaw, error: overlapErr } = await sb.rpc("booking_overlap_party", {
+      _company_id: data.companyId,
+      _service_id: data.serviceId,
+      _staff_id: primaryStaffId,
+      _slot_start: new Date(slotStart).toISOString(),
+      _slot_end: new Date(slotEnd).toISOString(),
+      _buffer_before_minutes: svc.buffer_before_min ?? 0,
+      _buffer_after_minutes: svc.buffer_after_min ?? 0,
+      _is_event: Boolean(svc.is_event),
+      // SQL takes `_exclude_booking_id uuid DEFAULT NULL`; the
+      // generated Args wrongly require a string.
+      _exclude_booking_id: null,
+    } as never);
     if (overlapErr) throw overlapErr;
     const overlapParty = Number(overlapPartyRaw ?? 0);
     if (overlapParty + partySize > capacity) {
@@ -592,16 +643,22 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       _idempotency_key: data.idempotencyKey ?? null,
       _confirm_deadline: confirmDeadline.toISOString(),
     };
-    const { data: created, error: admissionError } = await (sb as any).rpc(
-      repeatCount > 0 ? "create_public_booking_series" : "create_public_booking_serialized",
-      repeatCount > 0
+    // create_public_booking_serialized / _series are absent from the
+    // generated Functions union (stale generated types); both RETURN
+    // jsonb (see 20260825190000_p3_authoritative_availability.sql).
+    const { data: createdRaw, error: admissionError } = await sb.rpc(
+      (repeatCount > 0
+        ? "create_public_booking_series"
+        : "create_public_booking_serialized") as never,
+      (repeatCount > 0
         ? {
             ...admissionArgs,
             _repeat_count: repeatCount,
             _repeat_interval_days: repeatInterval,
           }
-        : admissionArgs,
+        : admissionArgs) as never,
     );
+    const created = createdRaw as unknown as AdmittedBookingResult | null;
     if (admissionError) throw admissionError;
     if (!created?.id) throw new Error("Booking admission did not return a booking id.");
 
@@ -641,11 +698,13 @@ export const cancelPublicBooking = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const { data: result, error } = await (sb as any).rpc("cancel_booking_by_customer", {
+    const { data: result, error } = await sb.rpc("cancel_booking_by_customer", {
       _booking_id: data.bookingId,
       _customer_email: data.customerEmail,
+      // SQL takes `_reason text DEFAULT NULL` (20261125052000); the
+      // generated Args wrongly require a string.
       _reason: data.reason ?? null,
-    });
+    } as never);
     if (error) {
       // Phase 13: audit cross-tenant probing or email-mismatch attempts.
       // We don't have companyId here yet (the RPC failed), so we log what we have.
@@ -669,7 +728,7 @@ export const getBookingByToken = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => z.object({ token: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const { data: b, error } = await (sb as any).rpc("booking_by_management_token", {
+    const { data: b, error } = await sb.rpc("booking_by_management_token", {
       _token: data.token,
     });
     if (error) {
@@ -681,7 +740,7 @@ export const getBookingByToken = createServerFn({ method: "GET" })
       });
       throw error;
     }
-    return b ?? null;
+    return (b ?? null) as unknown as BookingByTokenResult | null;
   });
 
 /** Cancel a booking using its management token (enforces cancellation window). */
@@ -692,12 +751,16 @@ export const cancelByToken = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const sb = context.supabase;
-    const { data: result, error } = await (sb as any).rpc("cancel_booking_by_management_token", {
+    const { data: result, error } = await sb.rpc("cancel_booking_by_management_token", {
       _token: data.token,
+      // SQL takes `_reason text DEFAULT NULL` (20261125052000); the
+      // generated Args wrongly require a string.
       _reason: data.reason ?? null,
-    });
+    } as never);
     if (error) throw error;
-    return { ok: true, fee: result?.fee ?? 0 };
+    // cancel_booking_by_management_token RETURNS jsonb.
+    const cancelData = result as unknown as { fee?: number } | null;
+    return { ok: true, fee: cancelData?.fee ?? 0 };
   });
 
 /**
@@ -719,16 +782,18 @@ export const confirmBookingByToken = createServerFn({ method: "POST" })
     // an unknown token still falls through to the RPC's own error.
     let expectedVersion: number | null = null;
     try {
-      const { data: lookup } = await (sb as any).rpc("booking_by_management_token", {
+      const { data: lookupRaw } = await sb.rpc("booking_by_management_token", {
         _token: data.token,
       });
+      // booking_by_management_token RETURNS jsonb.
+      const lookup = lookupRaw as unknown as { operation_version?: number } | null;
       if (typeof lookup?.operation_version === "number") {
         expectedVersion = lookup.operation_version;
       }
     } catch {
       /* non-fatal: the RPC decides */
     }
-    const { data: result, error } = await (sb as any).rpc("confirm_booking_by_management_token", {
+    const { data: result, error } = await sb.rpc("confirm_booking_by_management_token", {
       _token: data.token,
       _expected_version: expectedVersion,
     });
@@ -737,7 +802,9 @@ export const confirmBookingByToken = createServerFn({ method: "POST" })
         throw new Error("BOOKING_VERSION_CONFLICT");
       throw error;
     }
-    return { ok: true, alreadyConfirmed: result?.already_confirmed ?? false };
+    // confirm_booking_by_management_token RETURNS jsonb.
+    const confirmData = result as unknown as { already_confirmed?: boolean } | null;
+    return { ok: true, alreadyConfirmed: confirmData?.already_confirmed ?? false };
   });
 
 /**
@@ -761,45 +828,50 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
     // transition that landed in between.
     let expectedVersion: number | null = null;
     try {
-      const { data: lookup } = await (sb as any).rpc("booking_by_management_token", {
+      const { data: lookupRaw } = await sb.rpc("booking_by_management_token", {
         _token: data.token,
       });
+      // booking_by_management_token RETURNS jsonb.
+      const lookup = lookupRaw as unknown as { operation_version?: number } | null;
       if (typeof lookup?.operation_version === "number") {
         expectedVersion = lookup.operation_version;
       }
     } catch {
       /* non-fatal: the RPC decides */
     }
-    const { data: result, error } = await (sb as any).rpc(
-      "reschedule_booking_by_management_token",
-      {
-        _token: data.token,
-        _scheduled_at: new Date(newStart).toISOString(),
-        _expected_version: expectedVersion,
-      },
-    );
+    const { data: result, error } = await sb.rpc("reschedule_booking_by_management_token", {
+      _token: data.token,
+      _scheduled_at: new Date(newStart).toISOString(),
+      _expected_version: expectedVersion,
+    });
     if (error) {
       if (error.code === "40001" || error.code === "PT409")
         throw new Error("BOOKING_VERSION_CONFLICT");
       throw error;
     }
+    // reschedule_booking_by_management_token RETURNS jsonb.
+    const rescheduleData = result as unknown as {
+      booking_id?: string;
+      scheduled_at?: string;
+      confirm_deadline?: string | null;
+    } | null;
     // A14 (with A2): the RPC recomputed the confirm deadline for the new
     // time; the reminder waves were planned against the old time and
     // deadline, so drop the still-pending ones and re-plan. Best-effort
     // and non-fatal — it never fails a reschedule that already moved.
-    if (result?.booking_id) {
+    if (rescheduleData?.booking_id) {
       try {
         const { replanReminderWaves } = await import("@/lib/reminder-orchestration");
-        await replanReminderWaves(result.booking_id);
+        await replanReminderWaves(rescheduleData.booking_id);
       } catch (e) {
-        console.error("[2.2] replanReminderWaves failed for booking", result.booking_id, e);
+        console.error("[2.2] replanReminderWaves failed for booking", rescheduleData.booking_id, e);
       }
     }
     return {
       ok: true,
-      scheduledAt: (result as any)?.scheduled_at ?? new Date(newStart).toISOString(),
-      confirmDeadline: (result as any)?.confirm_deadline ?? null,
-      confirm_deadline: result?.confirm_deadline ?? null,
+      scheduledAt: rescheduleData?.scheduled_at ?? new Date(newStart).toISOString(),
+      confirmDeadline: rescheduleData?.confirm_deadline ?? null,
+      confirm_deadline: rescheduleData?.confirm_deadline ?? null,
     };
   });
 
@@ -850,9 +922,14 @@ export const getRescheduleSlotsByToken = createServerFn({ method: "GET" })
     });
     if (!tokenRl.ok) throw new Error("Too many requests. Please try again later.");
 
-    const { data: rows, error } = await (sb as any).rpc(
-      "reschedule_offered_slots_by_management_token",
-      { _token: data.token, _local_date: data.date },
+    // reschedule_offered_slots_by_management_token is absent from the
+    // generated Functions union (stale generated types).
+    const { data: rows, error } = await sb.rpc(
+      "reschedule_offered_slots_by_management_token" as never,
+      {
+        _token: data.token,
+        _local_date: data.date,
+      } as never,
     );
     if (error) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
     const list = (rows ?? []) as { start_at: string }[];

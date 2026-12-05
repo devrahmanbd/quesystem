@@ -207,7 +207,7 @@ export const listWorkspaceCustomers = createServerFn({ method: "GET" })
     const fetchedAt = new Date().toISOString();
     const companyId = await resolveCallerCompanyId(context.supabase, context.userId);
 
-    const { data: canView, error: authorizationError } = await (context.supabase as any).rpc(
+    const { data: canView, error: authorizationError } = await context.supabase.rpc(
       "can_view_booking_queue",
       { _company_id: companyId },
     );

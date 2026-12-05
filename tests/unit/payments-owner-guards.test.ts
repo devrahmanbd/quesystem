@@ -56,8 +56,8 @@ describe("H-1: createBookingCheckout is authenticated and authorized", () => {
   });
 
   it("decrypts stored credentials at the point of use before the provider call", () => {
-    expect(block).toContain("decryptPaymentCredentials(account.credentials)");
-    expect(block).toContain("provider.createCheckout(accountForProvider, commission, {");
+    expect(block).toContain("decryptPaymentCredentials(account!.credentials)");
+    expect(block).toContain("provider.createCheckout(accountForProvider, platformCommission, {");
     expect(block).not.toContain("provider.createCheckout(account, commission, {");
   });
 });
@@ -129,7 +129,7 @@ describe("M-1: coupon redemption primitive", () => {
   it("redeemCoupon exists, is authenticated, and calls the atomic RPC", () => {
     const block = fnBlock(paymentsFn, "redeemCoupon");
     expect(block).toContain(".middleware([requireSupabaseAuth, requireActiveSession])");
-    expect(block).toContain('.rpc("redeem_coupon", {');
+    expect(block).toContain('.rpc(\n      "redeem_coupon" as never,');
     expect(block).toContain("p_company_id: data.companyId");
     expect(block).toContain("p_booking_id: data.bookingId");
     expect(block).toContain("alreadyRedeemed");

@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
+async function assertSuperAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data, error } = await ctx.supabase.rpc("has_role", {
     _user_id: ctx.userId,
     _role: "super_admin",
@@ -23,7 +25,7 @@ export const listPlatformSettings = createServerFn({ method: "GET" })
       .order("key", { ascending: true });
     if (error) throw error;
     // Mask secret values when not empty
-    return (data ?? []).map((r: any) => ({
+    return (data ?? []).map((r) => ({
       ...r,
       value: r.is_secret && r.value ? "••••••••" : (r.value ?? ""),
       has_value: Boolean(r.value),
@@ -47,7 +49,7 @@ export const upsertPlatformSetting = createServerFn({ method: "POST" })
       throw new Error("Key must be UPPER_SNAKE_CASE");
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const payload: any = {
+    const payload: Database["public"]["Tables"]["platform_settings"]["Insert"] = {
       key: data.key,
       value: data.value,
       updated_by: context.userId,
@@ -364,7 +366,7 @@ export const seedPlatformSettings = createServerFn({ method: "POST" })
       .from("platform_settings")
       .select("key");
     if (exErr) throw exErr;
-    const have = new Set((existing ?? []).map((r: any) => r.key));
+    const have = new Set((existing ?? []).map((r) => r.key));
     const missing = PLATFORM_SETTINGS_CATALOG.filter((c) => !have.has(c.key));
     if (missing.length === 0) return { inserted: 0 };
     const rows = missing.map((c) => ({

@@ -87,14 +87,16 @@ export const listMedia = createServerFn({ method: "GET" })
     if (mediaList.length === 0) return [];
 
     // Fetch author names
-    const creatorIds = Array.from(new Set(mediaList.map((m: any) => m.created_by).filter(Boolean)));
+    const creatorIds = Array.from(
+      new Set(mediaList.map((m) => m.created_by).filter((id): id is string => Boolean(id))),
+    );
     const authorMap = new Map<string, string>();
     if (creatorIds.length > 0) {
       const { data: profs } = await context.supabase
         .from("profiles")
         .select("id, display_name")
         .in("id", creatorIds);
-      (profs ?? []).forEach((p: any) => {
+      (profs ?? []).forEach((p) => {
         if (p.id && p.display_name) authorMap.set(p.id, p.display_name);
       });
     }
@@ -110,7 +112,7 @@ export const listMedia = createServerFn({ method: "GET" })
       string,
       { type: "post"; id: string; title: string; slug: string }
     >();
-    (attachedPosts ?? []).forEach((p: any) => {
+    (attachedPosts ?? []).forEach((p) => {
       if (p.featured_media_id) {
         attachedMap.set(p.featured_media_id, {
           type: "post",
@@ -121,7 +123,7 @@ export const listMedia = createServerFn({ method: "GET" })
       }
     });
 
-    return mediaList.map((item: any) => ({
+    return mediaList.map((item) => ({
       ...item,
       author_name: item.created_by ? authorMap.get(item.created_by) || "Admin" : "Admin",
       attached_to: attachedMap.get(item.id) ?? null,
@@ -372,7 +374,7 @@ export const checkMediaReferences = createServerFn({ method: "POST" })
       .in("id", data.assetIds)
       .eq("company_id", data.companyId);
 
-    const assetMap = new Map((assets ?? []).map((a: any) => [a.id, a.storage_path]));
+    const assetMap = new Map((assets ?? []).map((a) => [a.id, a.storage_path]));
 
     // 2. Check posts featured media
     const { data: featuredPosts } = await context.supabase
@@ -388,7 +390,9 @@ export const checkMediaReferences = createServerFn({ method: "POST" })
       title: string;
     }> = [];
 
-    (featuredPosts ?? []).forEach((p: any) => {
+    (featuredPosts ?? []).forEach((p) => {
+      // A post with no featured media is not in use for any asset.
+      if (!p.featured_media_id) return;
       inUseItems.push({
         assetId: p.featured_media_id,
         storagePath: assetMap.get(p.featured_media_id) || "unknown",
@@ -421,7 +425,7 @@ export const bulkDeleteMediaAssets = createServerFn({ method: "POST" })
     if (error) throw error;
     if (!assets || assets.length === 0) return { deletedCount: 0 };
 
-    const storagePaths = assets.map((a: any) => a.storage_path);
+    const storagePaths = assets.map((a) => a.storage_path);
 
     // Remove from storage bucket
     await context.supabase.storage.from("media").remove(storagePaths);
@@ -476,7 +480,7 @@ export const listMediaFolders = createServerFn({ method: "GET" })
 
     const countMap = new Map<string, number>();
     let unorganizedCount = 0;
-    (counts ?? []).forEach((c: any) => {
+    (counts ?? []).forEach((c) => {
       if (c.folder_id) {
         countMap.set(c.folder_id, (countMap.get(c.folder_id) || 0) + 1);
       } else {
@@ -485,7 +489,7 @@ export const listMediaFolders = createServerFn({ method: "GET" })
     });
 
     return {
-      folders: (folders ?? []).map((f: any) => ({
+      folders: (folders ?? []).map((f) => ({
         ...f,
         itemCount: countMap.get(f.id) || 0,
       })),

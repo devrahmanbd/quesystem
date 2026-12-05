@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { assertTimeRange } from "./time-window";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Owner-side company business hours (G2): the weekly template the evaluator
@@ -13,7 +15,7 @@ import { assertTimeRange } from "./time-window";
  * The UI that calls these fns is Codex's work; these are the server fns.
  */
 
-async function myCompanyId(supabase: any, userId: string): Promise<string> {
+async function myCompanyId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data, error } = await supabase
     .from("companies")
     .select("id")
@@ -62,7 +64,7 @@ export const upsertBusinessHours = createServerFn({ method: "POST" })
         .eq("company_id", companyId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     assertTimeRange(data.start_time, data.end_time, "Business hours");
     const row = {

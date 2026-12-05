@@ -9,6 +9,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /** Consolidated security-ops snapshot returned to the admin dashboard. */
 export interface SecurityOpsOverview {
@@ -74,7 +76,7 @@ export interface SecurityOpsOverview {
   }>;
 }
 
-async function assertSuperAdmin(supabase: any, userId: string) {
+async function assertSuperAdmin(supabase: SupabaseClient<Database>, userId: string) {
   const { data: isAdmin } = await supabase.rpc("has_role", {
     _user_id: userId,
     _role: "super_admin",
@@ -115,38 +117,35 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
       openAbuseReportsRes,
       blocklistRowsRes,
     ] = await Promise.all([
-      (supabase as any)
-        .from("abuse_reports" as never)
-        .select("id", { count: "exact" })
-        .eq("status", "open"),
-      (supabase as any)
-        .from("tenant_blocklists" as never)
+      supabase.from("abuse_reports").select("id", { count: "exact" }).eq("status", "open"),
+      supabase
+        .from("tenant_blocklists")
         .select("id", { count: "exact" })
         .gte("created_at", since7d),
-      (supabase as any)
+      supabase
         .from("api_keys" as never)
         .select("id", { count: "exact" })
         .in("status", ["review", "suspended"]),
-      (supabase as any)
+      supabase
         .from("api_keys" as never)
         .select("id", { count: "exact" })
         .eq("status", "banned"),
-      (supabase as any)
+      supabase
         .from("payment_disputes" as never)
         .select("id", { count: "exact" })
         .neq("status", "resolved"),
-      (supabase as any)
+      supabase
         .from("bookings")
         .select("id", { count: "exact" })
         .eq("status", "confirmed")
         .gte("created_at", since),
-      (supabase as any)
-        .from("security_events" as never)
+      supabase
+        .from("security_events")
         .select("id", { count: "exact" })
         .eq("event", "abuse.rate_limit_fail_closed")
         .gte("created_at", since),
-      (supabase as any)
-        .from("security_events" as never)
+      supabase
+        .from("security_events")
         .select("id", { count: "exact" })
         .in("event", [
           "cross_tenant.read_attempt",
@@ -154,8 +153,8 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
           "booking.foreign_uuid_access",
         ])
         .gte("created_at", since),
-      (supabase as any)
-        .from("security_events" as never)
+      supabase
+        .from("security_events")
         .select("id", { count: "exact" })
         .in("event", [
           "auth.signin_failed_burst",
@@ -164,39 +163,37 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
           "auth.mfa_totp_failed",
         ])
         .gte("created_at", since),
-      (supabase as any)
+      supabase
         .from("webhook_delivery_attempts" as never)
         .select("id", { count: "exact" })
         .eq("success", false)
         .gte("created_at", since),
-      (supabase as any)
-        .from("security_events" as never)
-        .select("id", { count: "exact", head: true }),
-      (supabase as any)
-        .from("security_events" as never)
+      supabase.from("security_events").select("id", { count: "exact", head: true }),
+      supabase
+        .from("security_events")
         .select("id", { count: "exact", head: true })
         .not("chain_hash", "is", null),
-      (supabase as any)
-        .from("security_events" as never)
+      supabase
+        .from("security_events")
         .select("id", { count: "exact", head: true })
         .is("chain_hash", null),
-      (supabase as any)
-        .from("security_events" as never)
+      supabase
+        .from("security_events")
         .select("id, tenant_id, event, severity, ip, created_at, chain_hash")
         .order("created_at", { ascending: false })
         .limit(20),
       import("@/lib/disaster-recovery.server").then((m) => m.getLastBackupAgeSeconds(supabase)),
       import("@/lib/disaster-recovery.server").then((m) => m.getLastVerifiedRestore(supabase)),
       // Open abuse reports (full rows, up to 20)
-      (supabase as any)
-        .from("abuse_reports" as never)
+      supabase
+        .from("abuse_reports")
         .select("id, booking_id, tenant_id, reported_by_email, reason, status, created_at")
         .eq("status", "open")
         .order("created_at", { ascending: false })
         .limit(20),
       // Recent blocklist entries (full rows, up to 20)
-      (supabase as any)
-        .from("tenant_blocklists" as never)
+      supabase
+        .from("tenant_blocklists")
         .select("id, tenant_id, scope, entry_type, entry_value, reason, created_at")
         .order("created_at", { ascending: false })
         .limit(20),
@@ -233,7 +230,7 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
       totalSecurityEvents: totalEventsRes.count ?? 0,
       chainedEvents: chainedEventsRes.count ?? 0,
       preChainEvents: preChainRes.count ?? 0,
-      recentEvents: (recentEventsRes.data ?? []).map((e: any) => ({
+      recentEvents: (recentEventsRes.data ?? []).map((e) => ({
         id: e.id,
         tenant_id: e.tenant_id,
         event: e.event,
@@ -242,16 +239,16 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
         created_at: e.created_at,
         chain_hash: e.chain_hash,
       })),
-      openAbuseReportRows: (openAbuseReportsRes.data ?? []).map((r: any) => ({
+      openAbuseReportRows: (openAbuseReportsRes.data ?? []).map((r) => ({
         id: r.id,
         booking_id: r.booking_id,
         tenant_id: r.tenant_id,
         reported_by_email: r.reported_by_email,
         reason: r.reason,
         status: r.status,
-        created_at: r.created_at,
+        created_at: r.created_at as string,
       })),
-      recentBlocklistRows: (blocklistRowsRes.data ?? []).map((b: any) => ({
+      recentBlocklistRows: (blocklistRowsRes.data ?? []).map((b) => ({
         id: b.id,
         tenant_id: b.tenant_id,
         scope: b.scope,

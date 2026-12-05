@@ -73,6 +73,8 @@ import {
 } from "@/lib/decision-deck";
 import { minutesInTimezone, timeOfDayToMinutes, weekdayOfDayString } from "@/lib/today-schedule";
 import { BOOKING_LIFECYCLE_STATUSES } from "@/lib/booking-lifecycle";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export const REPORTING_CONTRACT_VERSION = "1.0.0";
 export const HOME_REPORTING_ENDPOINT = "getHomeReporting";
@@ -524,7 +526,7 @@ export function authorizeReportingCaller(caller: ReportingCaller): {
  * no manager value in use today, so no manager path exists here.
  */
 export async function resolveReportingCompanyId(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
 ): Promise<string | null> {
   const { data: owned, error: ownedError } = await supabase
@@ -572,7 +574,7 @@ export const getHomeReporting = createServerFn({ method: "GET" })
       });
     }
 
-    const supabase = context.supabase as any;
+    const supabase = context.supabase;
 
     // Authorization first, before any aggregation: owner-only in this
     // round. resolveReportingCompanyId is the owner determination — it

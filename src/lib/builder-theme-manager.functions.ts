@@ -33,7 +33,8 @@ export const listThemeCatalog = createServerFn({ method: "GET" })
       .eq("company_id", data.companyId)
       .maybeSingle();
 
-    const activeKey = (site?.theme as any)?.activeThemeKey ?? "minimal";
+    const activeKey =
+      (site?.theme as unknown as { activeThemeKey?: string } | null)?.activeThemeKey ?? "minimal";
 
     const catalog = BUILDER_THEMES.map((theme) => ({
       key: theme.key,
@@ -100,7 +101,8 @@ export const activateTheme = createServerFn({ method: "POST" })
       site = created;
     }
 
-    const previousThemeKey = (site.theme as any)?.activeThemeKey ?? null;
+    const previousThemeKey =
+      (site.theme as unknown as { activeThemeKey?: string } | null)?.activeThemeKey ?? null;
 
     const nextThemeData = {
       ...(site.theme ?? {}),

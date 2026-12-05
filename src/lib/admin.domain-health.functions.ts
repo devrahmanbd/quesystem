@@ -10,6 +10,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { getDomainHealthSummary, type DomainHealthSummary } from "./domain-health.server";
 import { recheckVerifiedDomains, type RecheckOutcome } from "./domain-health.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Admin email whitelist — only these emails can access admin domain health functions.
@@ -18,7 +20,7 @@ import { recheckVerifiedDomains, type RecheckOutcome } from "./domain-health.ser
  */
 const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.com"]);
 
-async function assertAdminEmail(context: { supabase: any; userId: string }) {
+async function assertAdminEmail(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data: userData } = await context.supabase.auth.getUser();
   const userEmail = userData?.user?.email?.toLowerCase();
 

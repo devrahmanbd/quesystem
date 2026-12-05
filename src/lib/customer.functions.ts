@@ -7,6 +7,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner, resolveCallerCompanyId } from "./company-access";
 import { resolveVerifiedEmail } from "./verified-email";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Merge booking rows fetched by two identity lookups (account ids +
@@ -206,18 +207,29 @@ export function suppressedCompanyFilter(ids: ReadonlySet<string>): string | null
   return `(${[...ids].join(",")})`;
 }
 
-async function loadSuppressedCompanyIds(admin: any, userId: string): Promise<Set<string>> {
+async function loadSuppressedCompanyIds(
+  admin: SupabaseClient<Database>,
+  userId: string,
+): Promise<Set<string>> {
   const { data, error } = await admin
-    .from("customer_link_suppressions")
+    .from("customer_link_suppressions" as never)
     .select("company_id")
     .eq("user_id", userId);
   if (error) throw error;
-  return new Set((data ?? []).map((r: any) => r.company_id as string));
+  // customer_link_suppressions is absent from the generated Tables
+  // union (stale generated types); the select returns company_id.
+  return new Set(
+    ((data ?? []) as unknown as Array<{ company_id: string }>).map((r) => r.company_id),
+  );
 }
 
-async function isLinkSuppressed(admin: any, companyId: string, userId: string): Promise<boolean> {
+async function isLinkSuppressed(
+  admin: SupabaseClient<Database>,
+  companyId: string,
+  userId: string,
+): Promise<boolean> {
   const { data, error } = await admin
-    .from("customer_link_suppressions")
+    .from("customer_link_suppressions" as never)
     .select("id")
     .eq("company_id", companyId)
     .eq("user_id", userId)
@@ -227,23 +239,27 @@ async function isLinkSuppressed(admin: any, companyId: string, userId: string): 
 }
 
 async function recordLinkSuppression(
-  admin: any,
+  admin: SupabaseClient<Database>,
   companyId: string,
   userId: string,
   email: string | null,
 ): Promise<void> {
-  const { error } = await admin
-    .from("customer_link_suppressions")
-    .upsert(
-      { company_id: companyId, user_id: userId, email },
-      { onConflict: "company_id,user_id" },
-    );
+  const { error } = await admin.from("customer_link_suppressions" as never).upsert(
+    // Table absent from generated types; the payload matches its
+    // columns (company_id, user_id, email).
+    { company_id: companyId, user_id: userId, email } as never,
+    { onConflict: "company_id,user_id" },
+  );
   if (error) throw error;
 }
 
-async function clearLinkSuppression(admin: any, companyId: string, userId: string): Promise<void> {
+async function clearLinkSuppression(
+  admin: SupabaseClient<Database>,
+  companyId: string,
+  userId: string,
+): Promise<void> {
   const { error } = await admin
-    .from("customer_link_suppressions")
+    .from("customer_link_suppressions" as never)
     .delete()
     .eq("company_id", companyId)
     .eq("user_id", userId);
@@ -466,7 +482,7 @@ export function unbindModeForInput(input: {
  * are kept, unlinked, never deleted with the account.
  */
 async function clearCustomerAccountLinks(
-  admin: any,
+  admin: SupabaseClient<Database>,
   companyId: string,
   accountId: string,
 ): Promise<void> {
@@ -543,12 +559,7 @@ export const unbindCustomerAccount = createServerFn({ method: "POST" })
       if (error) throw error;
       // WS1d: tombstone the unlink so the login page's automatic bind
       // cannot silently undo it at the next sign-in.
-      await recordLinkSuppression(
-        supabaseAdmin,
-        company.id,
-        context.userId,
-        (acct as any).email ?? null,
-      );
+      await recordLinkSuppression(supabaseAdmin, company.id, context.userId, acct.email ?? null);
       return { unbound: true as const, accountId: acct.id as string };
     }
 

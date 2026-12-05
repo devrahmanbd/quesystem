@@ -199,7 +199,7 @@ describe("admission hardening TS wiring", () => {
   });
 
   it("A14: reschedule re-plans waves; the re-plan drops pending rows first", () => {
-    expect(bookingFns).toContain("replanReminderWaves(result.booking_id)");
+    expect(bookingFns).toContain("replanReminderWaves(rescheduleData.booking_id)");
     expect(typeof replanReminderWaves).toBe("function");
     expect(orchestrator).toContain("export async function replanReminderWaves");
     expect(orchestrator).toContain(".delete()");

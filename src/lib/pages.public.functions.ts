@@ -13,6 +13,7 @@ import { resolvePageByPermalink, type PageHierarchyItem } from "./public-permali
 import { buildDefault404Tree } from "./builder-404";
 import { BuilderTreeSchema } from "@/cms/blocks/builder-contract";
 import { recordNotFoundLog } from "./public-tenant.server";
+import type { Database, Json } from "@/integrations/supabase/types";
 
 // -----------------------------------------------------------------------------
 // PUBLIC, edge-cacheable read path. Uses the publishable key (no JWT verify per
@@ -87,6 +88,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
       .maybeSingle();
 
     const siteTheme = (site?.theme as Record<string, unknown>) ?? {};
+    // builder_sites nav/footer are Json columns holding { tree }.
+    const siteNav = site?.nav as unknown as { tree?: Json } | null;
+    const siteFooter = site?.footer as unknown as { tree?: Json } | null;
     const maintenance = siteTheme.maintenance as SiteMaintenanceConfig | undefined;
 
     // Step 138: Check owner/preview bypass for maintenance mode
@@ -200,7 +204,11 @@ export const getTenantPage = createServerFn({ method: "GET" })
     const pageSlug = data.pageSlug ?? "home";
     const isHomeRoute = !data.pageSlug || data.pageSlug === "home";
 
-    let page: any = null;
+    // published_pages is a VIEW, not a table.
+    let page: Pick<
+      Database["public"]["Views"]["published_pages"]["Row"],
+      "page_id" | "slug" | "title" | "page_seo" | "version_id" | "blocks" | "version_seo"
+    > | null = null;
     let resolvedPageId: string | null = null;
     let canonicalPath: string | null = null;
     let breadcrumbs: Array<{ label: string; href: string }> = [
@@ -437,8 +445,8 @@ export const getTenantPage = createServerFn({ method: "GET" })
         staff: [],
         gallery: [],
         posts: [],
-        siteHeader: (site?.nav as any)?.tree ?? null,
-        siteFooter: (site?.footer as any)?.tree ?? null,
+        siteHeader: siteNav?.tree ?? null,
+        siteFooter: siteFooter?.tree ?? null,
         themeCss: themeBundle.css,
         activeThemeKey,
         breadcrumbs: [
@@ -455,7 +463,8 @@ export const getTenantPage = createServerFn({ method: "GET" })
         ? "tenant_home"
         : "tenant_page"
       : "tenant_home";
-    const seoEntityId = page?.id ?? company.id;
+    // The view carries page_id, not id.
+    const seoEntityId = page?.page_id ?? company.id;
     const [seoMetaRes, seoSettingsRes] = await Promise.all([
       sb
         .from("seo_meta")
@@ -556,7 +565,7 @@ export const getTenantPage = createServerFn({ method: "GET" })
       page:
         hasPage && page
           ? {
-              id: page.id,
+              id: page.page_id,
               slug: page.slug,
               title: page.title,
               seoTitle: finalSeoTitle,
@@ -580,8 +589,8 @@ export const getTenantPage = createServerFn({ method: "GET" })
       staff: staffSigned,
       gallery: gallerySigned,
       posts: postsRes.data ?? [],
-      siteHeader: (site?.nav as any)?.tree ?? null,
-      siteFooter: (site?.footer as any)?.tree ?? null,
+      siteHeader: siteNav?.tree ?? null,
+      siteFooter: siteFooter?.tree ?? null,
       themeCss: themeBundle.css,
       activeThemeKey,
       is404: false,

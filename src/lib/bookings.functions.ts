@@ -11,6 +11,8 @@ import {
   type BookingLifecycleStatus,
   classifyBookingLifecycleFailure,
 } from "./booking-lifecycle";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // Owner OR member — matches the `is_company_member` rule used by RLS everywhere
 // else. The previous owner-only lookup silently locked staff out of bookings.
@@ -127,7 +129,7 @@ export function attachAssignedStaff<
  * come only from that company's already-filtered booking rows.
  */
 async function resolveAssignedStaffNames(
-  supabaseAdmin: any,
+  supabaseAdmin: SupabaseClient<Database>,
   companyId: string,
   rows: { staff_id?: string | null; assigned_staff_ids?: string[] | null }[],
 ): Promise<Map<string, string | null>> {
@@ -159,7 +161,7 @@ async function resolveAssignedStaffNames(
  * permission model — no grant or RLS access is widened here.
  */
 export async function resolveBookingNameScope(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   companyId: string,
 ): Promise<{ scope: BookingNameScope; viewerStaffId: string | null }> {
@@ -170,7 +172,7 @@ export async function resolveBookingNameScope(
       .eq("id", companyId)
       .eq("owner_id", userId)
       .maybeSingle(),
-    (supabase as any).rpc("has_role", { _user_id: userId, _role: "super_admin" }),
+    supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" }),
   ]);
   if (ownedCompany || isSuperAdmin === true) {
     return { scope: "company", viewerStaffId: null };
@@ -292,7 +294,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
   .inputValidator((data: unknown) => bookingQueueInputSchema.parse(data ?? {}))
   .handler(async ({ data: input, context }): Promise<BookingQueuePage> => {
     const companyId = await myCompanyId(context.supabase, context.userId);
-    const { data: canView, error: authorizationError } = await (context.supabase as any).rpc(
+    const { data: canView, error: authorizationError } = await context.supabase.rpc(
       "can_view_booking_queue",
       { _company_id: companyId },
     );
@@ -498,7 +500,7 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
   .handler(async ({ data: input, context }): Promise<BookingRangeResult> => {
     assertBookingRange(input.from, input.to);
     const companyId = await myCompanyId(context.supabase, context.userId);
-    const { data: canView, error: authorizationError } = await (context.supabase as any).rpc(
+    const { data: canView, error: authorizationError } = await context.supabase.rpc(
       "can_view_booking_queue",
       { _company_id: companyId },
     );
@@ -615,15 +617,12 @@ export const transitionBookingForOperator = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => transitionInput.parse(data))
   .handler(async ({ data, context }) => {
     await myCompanyId(context.supabase, context.userId);
-    const { data: updated, error } = await (context.supabase as any).rpc(
-      "transition_booking_for_operator",
-      {
-        _booking_id: data.id,
-        _expected_version: data.expectedVersion,
-        _next_status: data.status,
-        _operation_id: data.operationId,
-      },
-    );
+    const { data: updated, error } = await context.supabase.rpc("transition_booking_for_operator", {
+      _booking_id: data.id,
+      _expected_version: data.expectedVersion,
+      _next_status: data.status,
+      _operation_id: data.operationId,
+    });
     if (error) {
       const kind = classifyBookingLifecycleFailure(error.message);
       if (error.code === "40001" || error.code === "PT409")
@@ -667,14 +666,17 @@ export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
     await myCompanyId(context.supabase, context.userId);
     const newStart = new Date(data.scheduledAt).getTime();
     if (Number.isNaN(newStart)) throw new Error("BOOKING_TRANSITION_INVALID");
-    const { data: updated, error } = await (context.supabase as any).rpc(
-      "reschedule_booking_for_operator",
+    // reschedule_booking_for_operator is absent from the generated
+    // Functions union (stale generated types); it RETURNS TABLE, so
+    // the result is a one-row array (see 20261127120000).
+    const { data: updatedRaw, error } = await context.supabase.rpc(
+      "reschedule_booking_for_operator" as never,
       {
         _booking_id: data.id,
         _expected_version: data.expectedVersion,
         _scheduled_at: new Date(newStart).toISOString(),
         _operation_id: data.operationId,
-      },
+      } as never,
     );
     if (error) {
       if (error.code === "40001" || error.code === "PT409")
@@ -683,9 +685,7 @@ export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
       if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
       throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
     }
-    const row = Array.isArray(updated) ? updated[0] : updated;
-    if (!row?.id) throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
-    return row as {
+    type RescheduleOperatorRow = {
       id: string;
       status: BookingLifecycleStatus;
       operation_version: number;
@@ -695,6 +695,11 @@ export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
       cancel_reason: string | null;
       updated_at: string;
     };
+    const row = (Array.isArray(updatedRaw)
+      ? updatedRaw[0]
+      : updatedRaw) as unknown as RescheduleOperatorRow | null;
+    if (!row?.id) throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
+    return row;
   });
 
 // ─── Operator-scoped reschedule offered slots ────────────────────────
@@ -777,7 +782,7 @@ export type RescheduleOfferedSlotsResult =
  * identity is trusted.
  */
 export async function resolveRescheduleOfferedSlots(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   input: { bookingId: string; date: string },
 ): Promise<RescheduleOfferedSlotsResult> {
@@ -785,15 +790,26 @@ export async function resolveRescheduleOfferedSlots(
   // One protected round trip. The definer answers NULL for a
   // missing booking, a booking in another tenant, and a caller
   // without bookings.edit — one indistinguishable not-found.
-  const { data, error } = await supabase.rpc("get_reschedule_offered_slots_for_operator", {
-    _booking_id: input.bookingId,
-    _local_date: input.date,
-  });
+  // get_reschedule_offered_slots_for_operator is absent from the
+  // generated Functions union (stale generated types); it RETURNS
+  // jsonb: { supported, slots? | reason? } (see 20261128110000).
+  const { data: slotsRaw, error } = await supabase.rpc(
+    "get_reschedule_offered_slots_for_operator" as never,
+    {
+      _booking_id: input.bookingId,
+      _local_date: input.date,
+    } as never,
+  );
   if (error) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
+  const data = slotsRaw as unknown as {
+    supported?: boolean;
+    slots?: string[];
+    reason?: string;
+  } | null;
   if (data === null || data === undefined) throw new Error("BOOKING_NOT_FOUND");
   if (data.supported === true && Array.isArray(data.slots)) {
     // Offered timestamps only — the definer returns nothing else.
-    return { supported: true, slots: data.slots as string[] };
+    return { supported: true, slots: data.slots };
   }
   if (
     data.supported === false &&

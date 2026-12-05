@@ -75,7 +75,9 @@ export const getSiteRouteSettings = createServerFn({ method: "GET" })
     ]);
 
     const homeDocId = siteRes.data?.home_document_id ?? null;
-    const blogDocId = ((siteRes.data?.theme as any)?.blog_document_id as string) ?? null;
+    const blogDocId =
+      (siteRes.data?.theme as unknown as { blog_document_id?: string | null } | null)
+        ?.blog_document_id ?? null;
 
     const docs = docsRes.data ?? [];
     const docMap = new Map(docs.map((d) => [d.id, d]));

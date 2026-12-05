@@ -31,19 +31,17 @@ export const getGlobalHeaderFooter = createServerFn({ method: "GET" })
 
     const companyName = company?.name ?? "Aura Studio";
 
-    const header = (site?.nav as any)?.tree
-      ? (site?.nav as any).tree
-      : buildDefaultHeaderTree(companyName);
-
-    const footer = (site?.footer as any)?.tree
-      ? (site?.footer as any).tree
-      : buildDefaultFooterTree(companyName);
+    // builder_sites nav/footer are Json columns holding { tree }.
+    const nav = site?.nav as unknown as { tree?: BuilderTree } | null;
+    const footerDoc = site?.footer as unknown as { tree?: BuilderTree } | null;
+    const header = nav?.tree ? nav.tree : buildDefaultHeaderTree(companyName);
+    const footer = footerDoc?.tree ? footerDoc.tree : buildDefaultFooterTree(companyName);
 
     return {
-      header: header as BuilderTree,
-      footer: footer as BuilderTree,
-      isCustomHeader: Boolean((site?.nav as any)?.tree),
-      isCustomFooter: Boolean((site?.footer as any)?.tree),
+      header,
+      footer,
+      isCustomHeader: Boolean(nav?.tree),
+      isCustomFooter: Boolean(footerDoc?.tree),
     };
   });
 
