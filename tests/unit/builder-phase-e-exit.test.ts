@@ -10,6 +10,7 @@ import {
   updateBlockAdvanced,
   STRUCTURE_PRESETS,
 } from "@/cms/builder/tree-ops";
+import type { TreeOpResult } from "@/cms/builder/tree-ops";
 import { emptyBuilderTree, serializeForSave } from "@/lib/builder-normalize";
 import { validatePublishPayload } from "@/lib/builder-publish.server";
 import { PublicRendererV2 } from "@/cms/renderer-v2";
@@ -21,7 +22,7 @@ const mockTenant: TenantData = {
   slug: "apex-health",
 };
 
-function unwrap(res: { ok: true; tree: any } | { ok: false; detail: string }) {
+function unwrap(res: TreeOpResult) {
   expect(res.ok).toBe(true);
   if (!res.ok) throw new Error(res.detail);
   return res.tree;

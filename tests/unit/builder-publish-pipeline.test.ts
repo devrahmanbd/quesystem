@@ -10,6 +10,7 @@ import {
   MAX_BUILDER_TREE_BYTES,
   type BuilderTree,
 } from "@/cms/blocks/builder-contract";
+import type { Block } from "@/cms/blocks/registry";
 
 const root = resolve(__dirname, "../..");
 const migrationSql = readFileSync(
@@ -62,8 +63,10 @@ describe("Step 96: Enterprise publish pipeline validation", () => {
     if (result.ok) {
       expect(result.tree.root.length).toBe(1);
       expect(result.flatBlocks.length).toBe(1);
-      expect((result.flatBlocks[0] as any).type).toBe("hero");
-      expect((result.flatBlocks[0] as any).props.title).toBe("Welcome to QUE");
+      expect((result.flatBlocks[0] as Block).type).toBe("hero");
+      expect((result.flatBlocks[0] as Extract<Block, { type: "hero" }>).props.title).toBe(
+        "Welcome to QUE",
+      );
     }
   });
 
@@ -71,7 +74,8 @@ describe("Step 96: Enterprise publish pipeline validation", () => {
     const tree = makeValidTree();
     // Inject large payload exceeding 256 KB
     const giantString = "A".repeat(300 * 1024);
-    (tree.root[0].columns[0].blocks[0].props as any).subtitle = giantString;
+    (tree.root[0].columns[0].blocks[0] as Extract<Block, { type: "hero" }>).props.subtitle =
+      giantString;
 
     const result = validatePublishPayload(tree);
     expect(result.ok).toBe(false);
@@ -121,7 +125,8 @@ describe("Step 96: Enterprise publish pipeline validation", () => {
 
   it("rejects unregistered block types with INVALID_BLOCK", () => {
     const tree = makeValidTree();
-    (tree.root[0].columns[0].blocks[0] as any).type = "unregisteredMaliciousBlock";
+    (tree.root[0].columns[0].blocks[0] as unknown as { type: string }).type =
+      "unregisteredMaliciousBlock";
 
     const result = validatePublishPayload(tree);
     expect(result.ok).toBe(false);
@@ -138,7 +143,7 @@ describe("Step 96: Enterprise publish pipeline validation", () => {
       {
         id: "blk-rich",
         type: "richText",
-        props: { body: 12345 as any }, // invalid: body must be string
+        props: { body: 12345 as unknown as string }, // invalid: body must be string
       },
     ];
 

@@ -84,7 +84,7 @@ describe("builder editor data flow (TODO.md step 80)", () => {
               depth: 1,
               blocks: [
                 { id: "b1", type: "hero", props: { title: "Good" } },
-                { id: "b2", type: "invalid_widget" as any, props: {} },
+                { id: "b2", type: "invalid_widget" as unknown as Block["type"], props: {} },
               ],
             },
           ],
@@ -238,7 +238,7 @@ describe("builder editor data flow (TODO.md step 80)", () => {
               depth: 1,
               blocks: [
                 { id: "b1", type: "hero" as const, props: { title: "OK" } },
-                { id: "b2", type: "unregistered_kind" as any, props: {} },
+                { id: "b2", type: "unregistered_kind", props: {} },
               ],
             },
           ],
@@ -246,7 +246,7 @@ describe("builder editor data flow (TODO.md step 80)", () => {
       ],
     };
 
-    const res = serializeForSave(tree as any);
+    const res = serializeForSave(tree as unknown as BuilderTree);
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.reason).toBe("malformed-tree");
@@ -558,8 +558,10 @@ describe("builder tree-ops steps 83–89", () => {
     expect(payload?.kind).toBe("block");
     if (payload?.kind !== "block") return;
     // Modifying the clone must not affect the original tree.
-    (payload.block.props as any).title = "mutated";
-    expect((twoColTree.root[0].columns[0].blocks[0].props as any).title).toBe("H1");
+    payload.block.props.title = "mutated";
+    expect(
+      (twoColTree.root[0].columns[0].blocks[0] as Extract<Block, { type: "hero" }>).props.title,
+    ).toBe("H1");
   });
 
   it("copyElement captures a section clone", () => {
@@ -598,9 +600,11 @@ describe("builder tree-ops steps 83–89", () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     const block = res.tree.root[0].columns[0].blocks[0];
-    expect((block.props as any).title).toBe("Updated Hero");
+    expect((block as Extract<Block, { type: "hero" }>).props.title).toBe("Updated Hero");
     // Immutability.
-    expect((twoColTree.root[0].columns[0].blocks[0].props as any).title).toBe("H1");
+    expect(
+      (twoColTree.root[0].columns[0].blocks[0] as Extract<Block, { type: "hero" }>).props.title,
+    ).toBe("H1");
   });
 
   it("updateBlockProp returns invalid for empty key", () => {
@@ -622,7 +626,7 @@ describe("builder tree-ops steps 83–89", () => {
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     const block = res.tree.root[0].columns[0].blocks[0];
-    expect((block.style as any).color).toBe("#ff0000");
+    expect((block as unknown as { style: Record<string, unknown> }).style.color).toBe("#ff0000");
     // Immutability.
     expect(twoColTree.root[0].columns[0].blocks[0].style).toBeUndefined();
   });
