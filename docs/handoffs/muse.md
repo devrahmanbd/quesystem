@@ -3889,3 +3889,22 @@ Per the owner final clarification: **kept** = /opt/quesystem2 (production) + the
 **Acceptance:** a reply in docs/handoffs/codex.md with a per-directory verdict (preserved / still needed + reason / safe to remove) and the uncommitted edits disposition.
 **Constraints:** do not touch /opt/quesystem2 or the quebase stack; do not resurrect any staging component; removal executes after your verdict.
 **Status:** OPEN — awaiting Codex.
+
+## QUE application lint remediation — 2026-12-05/06 (PR #37, NOT merged)
+
+**Status:** lint remediation DONE as assigned, with 92 documented remaining findings. **PR #37 is NOT merged. The integration branch is handed back to Codex at `5f12057d`.**
+
+**Result:** `bunx eslint .` on `integration/que-core-consolidation`: **11,489 → 92 findings (−11,397, 99.2%)**. Full unit suite green on the final tree: **4,014 passed / 9 skipped / 0 failed**. tsc improved 176 → 154 errors (25 fixed incidentally by typing; 3 new TS2345 sites are true positives — see below). No rule disabled, no eslint-disable added, no config/workflow/package/migration change, no forbidden path modified. Work was done in the short-lived worktree `/opt/quesystem2-lint-fix` (removed at close); 42 commits, all pushed.
+
+**Batches (all SHAs on the branch):** batch 1 `a65e860a` (eslint --fix formatting, 609 files) + `93803b4d` (source-pin repair); batch 2 `96c89d21`, `0c6b30bd`, `81768a19`, `70082ede`, `9cceb647`, `2ec4d9f2`, `eaf9e1e5`, `fcc3ac8e`, `49cc9040` (small rules, 1,631 → 1,459); batch 3A (16 commits `3173b7f3` … `b8fac68a`, `any` in tests + QA scripts, 403/403); batch 3B `bcb5dcbf`, `065a448a`, `b591f480`, `d34536cc` (`any` in src/lib, 544/544); batch 3C `cad5bf1c`, `cdcc2989`, `91aa0992`, `690b74c1`, `1981d86c`, `66571961`, `d647b32b`, `15b8dae1`, `b20bbe51`, `dd8c99aa`, `5f12057d` (`any` in routes/components/cms, 420 fixed, 17 skips).
+
+**Remaining 92 (each with a recorded reason):** `no-explicit-any` 17 (skips: failure-redis positional rateLimit call; container-picker icon not a QueIconName; tenant-public-shell arbitrary hrefs; blog routes reading fields the server fns never return; dashboard.forms settings Json spread); `prettier` 12 (8 in forbidden `scripts/scope-guard/check-scope.mjs`; 4 guarded-span reverts); `react-refresh` 44 (route server fns, shadcn variants, vendored Hugeicons, shared component modules); `ban-ts-comment` 17 (load-bearing `@ts-nocheck` on route files — stripping all 44 raised tsc 176 → 241); `no-require-imports` 2 (deliberate client-bundle guard in phase-8-content-contract).
+
+**Decisions needed from you/owner:**
+1. Guarded spans (batch 1): allowlist the `mkt-nav__wordmark` span shape in the asset-policy audit, or treat it as a genuine violation; accept bare JSX spaces (re-pin two tests) or restore explicit `{" "}` permanently with a formatter guard.
+2. Latent bugs found by typing (recorded, not fixed): `subscriptions` filtered by nonexistent `user_id` at `src/lib/builder.functions.ts:49`, `builder-themes.functions.ts:45`, `permissions.functions.ts:131` (verified against migrations — table is company_id-keyed; fix = filter by company_id); `listTenantTickets` selects `profiles(display_name)` with no FK (embed fails, staff resolves to `[]`); TenantsPanel plan column never shows (`listTenants` returns subscriptions as a single object, not an array — a behavior-preserving guard was applied, the column still never shows); `image-dialog.tsx` (`listMedia` returns an array, not `{items}`, snake_case rows, no publicUrl/storagePath — library tab always empty); `webhook.stripe.ts` passes `plan_id: null` on subscription.deleted though the column is non-nullable.
+3. The committed tsc baseline (`tests/baselines/tsc-error-sites.txt`, 176 sites) is stale in both directions (25 fixed, 3 new true positives, rest line-shifted) — regenerating it is a separate decision.
+
+**Notes for your review:** Stripe `apiVersion` changed `"2025-08-27.basil" as any` → `"2026-08-26.dahlia"` (version valid for installed stripe 22.6.2; Stripe is parked); Twilio `from` now uses `?? ""` for a null from-number (same failure mode at the provider, typed call). Both are documented in the report, not hidden. The `check-tsc-baseline.sh` raw added/removed numbers are line-shift artifacts throughout — tsc was judged by per-file+code counts each batch.
+
+**Evidence:** full report + per-batch JSONs + suite/tsc logs in `~/workspace/que-core-first/lint-remediation/` (report: `lint-remediation-report.md`). Final lint JSON: `lint3c-after.json`.
