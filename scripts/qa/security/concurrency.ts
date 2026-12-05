@@ -62,15 +62,24 @@ async function signIn(email: string): Promise<{ token: string; userId: string }>
     body: JSON.stringify({ email, password: PASSWORD }),
   });
   if (!res.ok) throw new Error(`sign-in ${email}: ${res.status}`);
-  const b = (await res.json()) as any;
+  const b = (await res.json()) as { access_token: string; user: { id: string } };
   return { token: b.access_token, userId: b.user.id };
 }
 
 interface RpcOut {
   status: number;
-  body: any;
+  body: unknown;
   text: string;
 }
+/** Extract the booking id from an RPC body, if it carries one. */
+function bodyId(body: unknown): string | undefined {
+  if (body !== null && typeof body === "object" && "id" in body) {
+    const id = (body as Record<string, unknown>).id;
+    return typeof id === "string" ? id : undefined;
+  }
+  return undefined;
+}
+
 async function rpc(
   token: string | null,
   fn: string,
@@ -89,7 +98,7 @@ async function rpc(
     body: JSON.stringify(rpcArgs),
   });
   const text = await res.text();
-  let body: any = null;
+  let body: unknown = null;
   try {
     body = JSON.parse(text);
   } catch {
@@ -123,7 +132,7 @@ async function main() {
     .from("plans")
     .select("id, name, max_bookings_per_month")
     .order("max_bookings_per_month", { ascending: false });
-  const plan = (planRows as any[])[0];
+  const plan = planRows[0];
   const slugA = `ws2-${runId}`.toLowerCase();
   const { data: compA, error: compErr } = await admin
     .from("companies")
@@ -137,7 +146,7 @@ async function main() {
     .select("id")
     .single();
   if (compErr || !compA) throw new Error(`company A failed: ${compErr?.message}`);
-  const companyA = (compA as any).id as string;
+  const companyA = compA.id as string;
   const { data: sub, error: subErr } = await admin
     .from("subscriptions")
     .insert({ company_id: companyA, plan_id: plan.id, status: "active" })
@@ -160,7 +169,7 @@ async function main() {
     .select("id")
     .single();
   if (stErr || !staffRow) throw new Error(`staff failed: ${stErr?.message}`);
-  const staffId = (staffRow as any).id as string;
+  const staffId = staffRow.id as string;
   const { data: svc, error: svcErr } = await admin
     .from("services")
     .insert({
@@ -173,7 +182,7 @@ async function main() {
     .select("id")
     .single();
   if (svcErr || !svc) throw new Error(`service failed: ${svcErr?.message}`);
-  const serviceA = (svc as any).id as string;
+  const serviceA = svc.id as string;
 
   // Target day: 7 days out at 10:00 UTC; availability for its weekday.
   const day = new Date(Date.now() + 7 * 86_400_000);
@@ -202,7 +211,7 @@ async function main() {
     .select("id")
     .single();
   if (acctErr || !acctA) throw new Error(`account A failed: ${acctErr?.message}`);
-  const accountA = (acctA as any).id as string;
+  const accountA = acctA.id as string;
   const ownerB = await makeUser("ws2-owner-b");
   const { data: compB, error: compBErr } = await admin
     .from("companies")
@@ -216,7 +225,7 @@ async function main() {
     .select("id")
     .single();
   if (compBErr || !compB) throw new Error(`company B failed: ${compBErr?.message}`);
-  const companyB = (compB as any).id as string;
+  const companyB = compB.id as string;
   await admin.from("customer_accounts").insert({
     company_id: companyB,
     user_id: custB.userId,
@@ -242,13 +251,22 @@ async function main() {
     _idempotency_key: key,
     _confirm_deadline: new Date(Date.now() + 72 * 3_600_000).toISOString(),
   });
-  async function bookingRow(id: string) {
+  /** Booking row fields this harness reads back from the database. */
+  interface BookingRow {
+    id: string;
+    status: string;
+    operation_version: number;
+    management_token: string | null;
+    scheduled_at?: string;
+  }
+
+  async function bookingRow(id: string): Promise<BookingRow> {
     const { data } = await admin
       .from("bookings")
       .select("id, status, operation_version, management_token")
       .eq("id", id)
       .single();
-    return data as any;
+    return data as BookingRow;
   }
   async function eventCount(id: string) {
     const { count } = await admin
@@ -269,7 +287,7 @@ async function main() {
         ),
       ),
     );
-    const t1ok = t1.filter((r) => r.status === 200 && r.body?.id);
+    const t1ok = t1.filter((r) => r.status === 200 && bodyId(r.body));
     const { count: t1rows } = await admin
       .from("bookings")
       .select("id", { count: "exact", head: true })
@@ -296,7 +314,9 @@ async function main() {
         ),
       ),
     );
-    const t2ids = new Set(t2.filter((r) => r.body?.id).map((r) => r.body.id as string));
+    const t2ids = new Set(
+      t2.map((r) => bodyId(r.body)).filter((id): id is string => id !== undefined),
+    );
     const { count: t2rows } = await admin
       .from("bookings")
       .select("id", { count: "exact", head: true })
@@ -316,8 +336,9 @@ async function main() {
       "create_public_booking_serialized",
       admitArgs(crypto.randomUUID(), slot3, custA.email),
     );
-    if (!created.body?.id) throw new Error(`T3 fixture admission failed: ${created.text}`);
-    const bk = await bookingRow(created.body.id);
+    const createdId = bodyId(created.body);
+    if (!createdId) throw new Error(`T3 fixture admission failed: ${created.text}`);
+    const bk = await bookingRow(createdId);
     // Link the booking to customer A's account so the session actor owns it.
     await admin.from("bookings").update({ customer_account_id: accountA }).eq("id", bk.id);
     const eventsBefore = await eventCount(bk.id);
@@ -429,8 +450,9 @@ async function main() {
       "create_public_booking_serialized",
       admitArgs(crypto.randomUUID(), slot5, custA.email),
     );
-    if (!created5.body?.id) throw new Error(`T5 fixture admission failed: ${created5.text}`);
-    const bk5 = await bookingRow(created5.body.id);
+    const created5Id = bodyId(created5.body);
+    if (!created5Id) throw new Error(`T5 fixture admission failed: ${created5.text}`);
+    const bk5 = await bookingRow(created5Id);
     await admin
       .from("bookings")
       .update({
@@ -456,7 +478,7 @@ async function main() {
       .select("id")
       .single();
     if (wlErr || !wl) throw new Error(`waitlist fixture failed: ${wlErr?.message}`);
-    const wlId = (wl as any).id as string;
+    const wlId = wl.id as string;
     const cancelRes = await rpc(sessA.token, "cancel_booking_for_session_customer", {
       _booking_id: bk5.id,
       _expected_version: bk5v,
@@ -468,8 +490,8 @@ async function main() {
       .select("id, status")
       .eq("company_id", companyA)
       .eq("service_id", serviceA);
-    const rel = ((relRows as any[]) ?? []).find(
-      (r) => r.status === "open" || r.status === "offered",
+    const rel = (relRows ?? []).find(
+      (r: { id: string; status: string }) => r.status === "open" || r.status === "offered",
     );
     check(
       "T5a",
@@ -488,7 +510,11 @@ async function main() {
       sweepStatus = res.status;
     }
     // The staging service's own timer may also run the sweep; poll briefly.
-    let wlAfter: any = null;
+    let wlAfter: {
+      status?: string;
+      notify_token?: string | null;
+      offer_expires_at?: string | null;
+    } | null = null;
     for (let i = 0; i < 10; i++) {
       const { data } = await admin
         .from("waitlist")
@@ -496,17 +522,18 @@ async function main() {
         .eq("id", wlId)
         .single();
       wlAfter = data;
-      if ((wlAfter as any)?.status === "notified") break;
+      if (wlAfter?.status === "notified") break;
       await new Promise((r) => setTimeout(r, 3000));
     }
+    const wlToken = wlAfter?.notify_token;
     check(
       "T5b",
       "sweep offers the released slot to the waitlist with a persisted notify_token",
       sweepStatus === 200 &&
-        (wlAfter as any)?.status === "notified" &&
-        typeof (wlAfter as any)?.notify_token === "string" &&
-        ((wlAfter as any).notify_token as string).length > 0,
-      `sweepHttp=${sweepStatus} waitlist=${(wlAfter as any)?.status} token=${(wlAfter as any)?.notify_token ? "present" : "MISSING"}`,
+        wlAfter?.status === "notified" &&
+        typeof wlToken === "string" &&
+        wlToken.length > 0,
+      `sweepHttp=${sweepStatus} waitlist=${wlAfter?.status} token=${wlToken ? "present" : "MISSING"}`,
     );
 
     // ── T6: lifecycle events append-only under user JWTs ────────────
@@ -516,7 +543,7 @@ async function main() {
       .eq("booking_id", bk.id)
       .limit(1)
       .single();
-    const evId = (ev as any).id as string;
+    const evId = ev.id as string;
     const patchEv = await fetch(
       `${env.supabaseUrl}/rest/v1/booking_lifecycle_events?id=eq.${evId}`,
       {
@@ -550,8 +577,8 @@ async function main() {
     check(
       "T6",
       "lifecycle events cannot be updated or deleted under owner/staff JWTs",
-      (evAfter as any)?.next_status === (ev as any).next_status,
-      `patchHttp=${patchEv.status} patchBody=${patchText.slice(0, 80)} deleteHttp=${delEv.status} next_status=${(evAfter as any)?.next_status}`,
+      evAfter?.next_status === ev.next_status,
+      `patchHttp=${patchEv.status} patchBody=${patchText.slice(0, 80)} deleteHttp=${delEv.status} next_status=${evAfter?.next_status}`,
     );
 
     // ── T7: cross-tenant admission refused ──────────────────────────
@@ -572,12 +599,12 @@ async function main() {
         new Date(Date.parse(slotIso) + 6 * 3_600_000).toISOString(),
         `cross-${runId}@example.com`,
       ),
-      _service_id: (svcB as any).id,
+      _service_id: svcB.id,
     });
     check(
       "T7",
       "admission with another tenant's service is refused",
-      cross.status !== 200 || !cross.body?.id,
+      cross.status !== 200 || !bodyId(cross.body),
       `status=${cross.status} body=${cross.text.slice(0, 120)}`,
     );
   } finally {

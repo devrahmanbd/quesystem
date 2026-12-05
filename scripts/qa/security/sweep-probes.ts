@@ -45,13 +45,13 @@ async function signIn(email: string): Promise<Session> {
     body: JSON.stringify({ email, password: PASSWORD }),
   });
   if (!res.ok) throw new Error(`sign-in failed for ${email}: ${res.status}`);
-  const body = (await res.json()) as any;
+  const body = (await res.json()) as { access_token: string; user: { id: string } };
   return { accessToken: body.access_token, userId: body.user.id };
 }
 
 interface Resp {
   status: number;
-  rows: any[] | null;
+  rows: Array<Record<string, unknown>> | null;
   text: string;
 }
 async function pg(token: string | null, method: string, p: string, body?: unknown): Promise<Resp> {
@@ -72,7 +72,7 @@ async function pg(token: string | null, method: string, p: string, body?: unknow
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
-  let rows: any[] | null = null;
+  let rows: Array<Record<string, unknown>> | null = null;
   try {
     const parsed = JSON.parse(text);
     rows = Array.isArray(parsed) ? parsed : null;
@@ -107,21 +107,21 @@ async function main() {
     .select("id")
     .eq("slug", "acme-studio")
     .single();
-  const acmeId = (acme as any).id as string;
+  const acmeId = acme.id as string;
   const { data: staffRow } = await admin
     .from("staff_members")
     .select("id")
     .eq("company_id", acmeId)
     .eq("user_id", staff.userId)
     .single();
-  const staffProfileId = (staffRow as any).id as string;
+  const staffProfileId = staffRow.id as string;
   const { data: plan } = await admin
     .from("plans")
     .select("id")
     .order("created_at")
     .limit(1)
     .single();
-  const planId = (plan as any).id as string;
+  const planId = plan.id as string;
 
   // ── Pre-clean: remove fixtures leaked by an aborted earlier run ───
   await admin
@@ -146,7 +146,7 @@ async function main() {
   async function seed(table: string, row: Record<string, unknown>, key = "id") {
     const { data, error } = await admin.from(table).insert(row).select(key).single();
     if (error || !data) throw new Error(`seed ${table} failed: ${error?.message}`);
-    fx[table] = (data as any)[key] as string;
+    fx[table] = data[key] as string;
   }
   // company_secrets / company_ai_settings are 1:1 with the company and
   // may already exist on staging: probe the existing row read-only in
@@ -188,8 +188,8 @@ async function main() {
       .eq("company_id", acmeId)
       .maybeSingle();
     if (existingSub) {
-      fx.subscriptions = (existingSub as any).id as string;
-      subOriginalCancel = (existingSub as any).cancel_at_period_end as boolean;
+      fx.subscriptions = existingSub.id as string;
+      subOriginalCancel = existingSub.cancel_at_period_end as boolean;
     } else {
       await seed("subscriptions", {
         company_id: acmeId,
@@ -252,18 +252,18 @@ async function main() {
     .single();
   const otherFeed = await admin
     .from("external_calendar_feeds")
-    .insert(feedRow((otherStaff as any).id, MARK))
+    .insert(feedRow(otherStaff.id, MARK))
     .select("id")
     .single();
   if (otherFeed.error || !otherFeed.data)
     throw new Error(`seed other feed failed: ${otherFeed.error?.message}`);
-  fx.other_feed = (otherFeed.data as any).id as string;
+  fx.other_feed = otherFeed.data.id as string;
   const otherPhone = await admin
     .from("phone_numbers")
     .insert({
       company_id: acmeId,
       owner_type: "staff",
-      owner_id: (otherStaff as any).id,
+      owner_id: otherStaff.id,
       e164: "+15555550101",
       verified: false,
       consent_sms: false,
@@ -273,7 +273,7 @@ async function main() {
     .single();
   if (otherPhone.error || !otherPhone.data)
     throw new Error(`seed other phone failed: ${otherPhone.error?.message}`);
-  fx.other_phone = (otherPhone.data as any).id as string;
+  fx.other_phone = otherPhone.data.id as string;
 
   try {
     // ── company_secrets ─────────────────────────────────────────────
@@ -334,8 +334,8 @@ async function main() {
     check(
       "subs",
       "staff cannot UPDATE the company subscription",
-      (subAfter as any)?.cancel_at_period_end === subOriginalCancel,
-      `patchStatus=${r.status} original=${subOriginalCancel} persisted=${(subAfter as any)?.cancel_at_period_end}`,
+      subAfter?.cancel_at_period_end === subOriginalCancel,
+      `patchStatus=${r.status} original=${subOriginalCancel} persisted=${subAfter?.cancel_at_period_end}`,
     );
 
     // ── payment_accounts ────────────────────────────────────────────

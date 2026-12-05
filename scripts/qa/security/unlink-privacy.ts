@@ -62,7 +62,11 @@ let companyId = "";
 let serviceName = "";
 let tenantSlug = "";
 
-async function dbState() {
+async function dbState(): Promise<{
+  account: string | null;
+  suppression: string | null;
+  bookingLink: string | null;
+}> {
   const { data: acct } = await admin
     .from("customer_accounts")
     .select("id")
@@ -81,9 +85,9 @@ async function dbState() {
     .eq("id", bookingId)
     .maybeSingle();
   return {
-    account: (acct as any)?.id ?? null,
-    suppression: (supp as any)?.id ?? null,
-    bookingLink: (bk as any)?.customer_account_id ?? null,
+    account: acct?.id ?? null,
+    suppression: supp?.id ?? null,
+    bookingLink: bk?.customer_account_id ?? null,
   };
 }
 
@@ -123,7 +127,7 @@ async function main() {
   // Isolated per-run fixture tenant (published, own service) from
   // the shared scaffolding — the proof no longer books into the
   // shared seeded tenant.
-  const tenant = await ensureIsolatedTenant(admin as any, {
+  const tenant = await ensureIsolatedTenant(admin, {
     slug: `qa01-unlink-${runId}`,
     label: `Unlink Proof ${runId}`,
   });
@@ -136,7 +140,7 @@ async function main() {
     .eq("is_active", true)
     .limit(1)
     .single();
-  serviceName = (svc as any).name;
+  serviceName = svc.name;
   const { data: created, error: cErr } = await admin.auth.admin.createUser({
     email,
     password,
@@ -151,7 +155,7 @@ async function main() {
     .from("bookings")
     .insert({
       company_id: companyId,
-      service_id: (svc as any).id,
+      service_id: svc.id,
       staff_id: null,
       customer_account_id: null,
       customer_name: `Unlink Proof ${runId}`,
@@ -163,7 +167,7 @@ async function main() {
     .select("id")
     .single();
   if (bErr || !bk) throw new Error(`booking fixture failed: ${bErr?.message}`);
-  bookingId = (bk as any).id;
+  bookingId = bk.id;
   console.log(`fixtures: user=${email} booking=${bookingId} service="${serviceName}"`);
 
   const browser = await chromium.launch();
