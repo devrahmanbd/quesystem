@@ -2,6 +2,65 @@ import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listAllPlans, upsertPlan, deletePlan } from "@/lib/admin.functions";
+import type { Json } from "@/integrations/supabase/types";
+
+/**
+ * A plan row as the matrix reads it: id/name/code plus Json features and an
+ * index signature for the col:/num: cells, so a listAllPlans Row is
+ * assignable.
+ */
+type MatrixPlan = {
+  id: string;
+  name: string;
+  code: string;
+  features?: Json | null;
+  [key: string]: unknown;
+};
+
+/**
+ * Faithful mirror of the upsertPlan zod input (planSchema in admin.functions:
+ * defaults optional, features values boolean|string|number).
+ */
+type PlanSaveInput = {
+  id?: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  price_cents: number;
+  currency?: string;
+  is_active?: boolean;
+  highlight?: boolean;
+  sort_order?: number;
+  max_bookings_per_month?: number | null;
+  max_staff?: number | null;
+  max_forms?: number | null;
+  max_submissions_per_month?: number | null;
+  max_pages?: number | null;
+  max_locations?: number | null;
+  max_customers?: number | null;
+  max_branches?: number | null;
+  max_blog_posts?: number | null;
+  max_newsletter_subscribers?: number | null;
+  media_storage_mb?: number | null;
+  allow_remove_branding?: boolean;
+  allow_custom_domain?: boolean;
+  allow_white_label?: boolean;
+  allow_priority_support?: boolean;
+  billing_interval?: "month" | "year" | "week" | "one_time";
+  trial_days?: number;
+  stripe_price_id?: string | null;
+  features?: Record<string, boolean | string | number>;
+};
+
+/** Narrow a plan's Json features to the record planSchema allows. */
+function featureRecord(
+  features: Json | null | undefined,
+): Record<string, boolean | string | number> {
+  if (features && typeof features === "object" && !Array.isArray(features)) {
+    return features as Record<string, boolean | string | number>;
+  }
+  return {};
+}
 
 /**
  * Feature catalog — single source of truth for the matrix.
@@ -96,21 +155,24 @@ const CATALOG: Group[] = [
   },
 ];
 
-function readCell(plan: any, path: string): boolean {
+function readCell(plan: MatrixPlan, path: string): boolean {
   const [kind, key] = path.split(":");
   if (kind === "col") return !!plan?.[key];
   if (kind === "num") return Number(plan?.[key] ?? 0) > 0;
-  if (kind === "feat") return !!plan?.features?.[key];
+  if (kind === "feat") return !!featureRecord(plan?.features)[key];
   return false;
 }
 
-function writeCell(plan: any, path: string, value: boolean): any {
+function writeCell(plan: MatrixPlan, path: string, value: boolean): PlanSaveInput {
   const [kind, key] = path.split(":");
-  const next = { ...plan, features: { ...(plan.features ?? {}) } };
+  const features = { ...featureRecord(plan.features) };
+  const next: MatrixPlan = { ...plan, features };
   if (kind === "col") next[key] = value;
   else if (kind === "num") next[key] = value ? Math.max(1, Number(plan?.[key] ?? 0) || 1) : 0;
-  else if (kind === "feat") next.features[key] = value;
-  return next;
+  else if (kind === "feat") features[key] = value;
+  // The copy is a full plan row with one cell flipped; it satisfies the
+  // upsert input at runtime (the row came from the DB / the create literal).
+  return next as PlanSaveInput;
 }
 
 export function PlanMatrixPanel() {
@@ -124,7 +186,7 @@ export function PlanMatrixPanel() {
   const [filter, setFilter] = useState("");
 
   const save = useMutation({
-    mutationFn: (p: any) => saveFn({ data: p }),
+    mutationFn: (p: PlanSaveInput) => saveFn({ data: p }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["matrix-plans"] }),
   });
   const del = useMutation({
@@ -167,11 +229,11 @@ export function PlanMatrixPanel() {
       allow_white_label: false,
       allow_priority_support: false,
       features: {},
-    } as any);
+    });
     setNewName("");
   }
 
-  function toggle(plan: any, path: string, value: boolean) {
+  function toggle(plan: MatrixPlan, path: string, value: boolean) {
     save.mutate(writeCell(plan, path, value));
   }
 
@@ -217,7 +279,7 @@ export function PlanMatrixPanel() {
               <th className="sticky left-0 z-20 min-w-[240px] border-b border-r bg-muted/60 px-4 py-3 text-left font-medium">
                 Feature
               </th>
-              {plans.map((p: any) => (
+              {plans.map((p) => (
                 <th key={p.id} className="min-w-[160px] border-b px-3 py-3 text-left align-top">
                   <div className="font-semibold">{p.name}</div>
                   <div className="text-[11px] font-mono text-muted-foreground">{p.code}</div>
@@ -253,7 +315,7 @@ export function PlanMatrixPanel() {
                       <div>{cell.label}</div>
                       <div className="text-[10px] font-mono text-muted-foreground">{cell.path}</div>
                     </td>
-                    {plans.map((p: any) => {
+                    {plans.map((p) => {
                       const checked = readCell(p, cell.path);
                       return (
                         <td key={p.id} className="px-3 py-2 text-center">

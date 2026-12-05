@@ -86,7 +86,7 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
     refetchInterval: 5_000,
   });
 
-  const filteredSessions = sessions.filter((s: any) => {
+  const filteredSessions = sessions.filter((s) => {
     if (!filterTenant) return true;
     const q = filterTenant.toLowerCase();
     const tenantName = s.companies?.name?.toLowerCase() || "";
@@ -95,7 +95,7 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
   });
 
   const activeSession =
-    filteredSessions.find((s: any) => s.id === selectedSessionId) || filteredSessions[0] || null;
+    filteredSessions.find((s) => s.id === selectedSessionId) || filteredSessions[0] || null;
 
   const { data: messages = [], isLoading: msgsLoading } = useQuery({
     queryKey: ["admin-session-messages", activeSession?.id],
@@ -137,7 +137,12 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
   });
 
   const updateTriageMutation = useMutation({
-    mutationFn: async (payload: { priority?: any; status?: any; internalNotes?: string }) => {
+    mutationFn: async (payload: {
+      priority?: "low" | "medium" | "high" | "urgent";
+      status?:
+        "active" | "human_takeover" | "escalated" | "waiting_customer" | "resolved" | "closed";
+      internalNotes?: string;
+    }) => {
       if (!activeSession?.id) return;
       return updateTriage({
         data: {
@@ -210,12 +215,12 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
   useEffect(() => {
     if (!activeSession || msgsLoading) return;
     if (primedSessionRef.current !== activeSession.id) {
-      seedSeenMessages((messages as any[]).map((m) => m.id));
+      seedSeenMessages(messages.map((m) => m.id));
       primedSessionRef.current = activeSession.id;
       return;
     }
     onIncomingMessages(
-      (messages as any[]).map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
+      messages.map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
     );
   }, [messages, activeSession, msgsLoading, onIncomingMessages, seedSeenMessages]);
 
@@ -323,7 +328,7 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                 No sessions found.
               </div>
             ) : (
-              filteredSessions.map((s: any) => {
+              filteredSessions.map((s) => {
                 const isSelected = activeSession?.id === s.id;
                 const tenantName = s.companies?.name || "Platform Tenant";
 
@@ -469,7 +474,7 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                         No messages in session.
                       </div>
                     ) : (
-                      messages.map((m: any) => {
+                      messages.map((m) => {
                         const isUser = m.role === "user";
                         const isAgent = m.role === "assistant";
                         const isHuman = m.role === "human_agent";
@@ -560,7 +565,11 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                       </label>
                       <select
                         value={activeSession.priority || "medium"}
-                        onChange={(e) => updateTriageMutation.mutate({ priority: e.target.value })}
+                        onChange={(e) =>
+                          updateTriageMutation.mutate({
+                            priority: e.target.value as "low" | "medium" | "high" | "urgent",
+                          })
+                        }
                         className="w-full text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground"
                       >
                         <option value="low">Low</option>
@@ -577,7 +586,17 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                       </label>
                       <select
                         value={activeSession.status || "active"}
-                        onChange={(e) => updateTriageMutation.mutate({ status: e.target.value })}
+                        onChange={(e) =>
+                          updateTriageMutation.mutate({
+                            status: e.target.value as
+                              | "active"
+                              | "human_takeover"
+                              | "escalated"
+                              | "waiting_customer"
+                              | "resolved"
+                              | "closed",
+                          })
+                        }
                         className="w-full text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground"
                       >
                         <option value="active">Active</option>
@@ -620,7 +639,7 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                       </p>
                     ) : (
                       <ul className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                        {notes.map((n: any) => (
+                        {notes.map((n) => (
                           <li key={n.id} className="text-[11px] leading-relaxed">
                             <span className="text-foreground">{n.note}</span>{" "}
                             <span className="text-muted-foreground">
