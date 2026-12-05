@@ -9,6 +9,7 @@ vi.mock("@/lib/ai/gateway-client.server", () => ({
 }));
 
 import { callGatewayChat } from "@/lib/ai/gateway-client.server";
+import type { ChatCompletionResponse } from "@/lib/ai/gateway-client.server";
 import { executeActionTool, isValidPhone } from "../../src/lib/ai/action-tools.server";
 import { runAgentTurn } from "../../src/lib/ai/agent-loop.server";
 
@@ -179,7 +180,7 @@ describe("ReAct Execution Loop", () => {
     };
 
     // 1st LLM turn calls tool check_availability_slots
-    (callGatewayChat as any)
+    vi.mocked(callGatewayChat)
       .mockResolvedValueOnce({
         choices: [
           {
@@ -205,7 +206,7 @@ describe("ReAct Execution Loop", () => {
           },
         ],
         usage: { total_tokens: 35 },
-      })
+      } as unknown as ChatCompletionResponse)
       // 2nd LLM turn responds with grounded final answer
       .mockResolvedValueOnce({
         choices: [
@@ -218,7 +219,7 @@ describe("ReAct Execution Loop", () => {
           },
         ],
         usage: { total_tokens: 45 },
-      });
+      } as unknown as ChatCompletionResponse);
 
     const result = await runAgentTurn({
       companyId: "c1",
