@@ -69,8 +69,15 @@ async function signIn(env: QaEnv, email: string, password: string): Promise<Sess
 
 interface PgResult {
   status: number;
-  rows: any[];
+  rows: Array<Record<string, unknown>>;
   error: string | null;
+}
+
+/** Narrow a parsed PostgREST body to a record for error reads. */
+function parsedRecord(parsed: unknown): Record<string, unknown> | null {
+  return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : null;
 }
 
 async function pg(
@@ -92,7 +99,7 @@ async function pg(
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  let parsed: any = null;
+  let parsed: unknown = null;
   try {
     parsed = JSON.parse(text);
   } catch {
@@ -101,7 +108,7 @@ async function pg(
   return {
     status: res.status,
     rows: Array.isArray(parsed) ? parsed : [],
-    error: parsed && !Array.isArray(parsed) ? (parsed.message ?? null) : null,
+    error: (parsedRecord(parsed)?.message ?? null) as string | null,
   };
 }
 
@@ -122,9 +129,9 @@ async function main(): Promise<void> {
   // seeded tenant, so location counts and probe fixtures start from
   // a known state every run. Tenant B stays the seeded beam-co.
   const tenant = await ensureIsolatedTenant(admin, { slug: `qa01-q2-${runId}`, label: tag });
-  const tenantA = { id: tenant.companyId, slug: tenant.slug, is_published: true } as any;
+  const tenantA = { id: tenant.companyId, slug: tenant.slug, is_published: true };
   const { data: companies } = await admin.from("companies").select("id, slug, is_published");
-  const tenantB = (companies ?? []).find((c) => c.slug === "beam-co") as any;
+  const tenantB = (companies ?? []).find((c) => c.slug === "beam-co");
   if (!tenantB) throw new Error("seeded tenant B not found");
 
   const ownerA = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
@@ -135,8 +142,12 @@ async function main(): Promise<void> {
     .from("staff_members")
     .select("id, user_id, display_name")
     .eq("company_id", tenantA.id);
-  const staffAProfile = (staffRows ?? []).find((s: any) => s.user_id === staffA.userId) as any;
-  const otherProfile = (staffRows ?? []).find((s: any) => s.user_id !== staffA.userId) as any;
+  const staffAProfile = (staffRows ?? []).find(
+    (s: { id: string; user_id: string; display_name: string }) => s.user_id === staffA.userId,
+  );
+  const otherProfile = (staffRows ?? []).find(
+    (s: { id: string; user_id: string; display_name: string }) => s.user_id !== staffA.userId,
+  );
   if (!staffAProfile || !otherProfile) throw new Error("staff profiles for probes not found");
 
   // Sweep-probe fixtures: the probes below read an existing
@@ -210,7 +221,7 @@ async function main(): Promise<void> {
     check(
       "locations",
       "staff cannot update locations (owner-only write model)",
-      staffPatch.rows.length === 0 && (afterStaffPatch as any)?.name === `${tag} Location Renamed`,
+      staffPatch.rows.length === 0 && afterStaffPatch?.name === `${tag} Location Renamed`,
       `staff PATCH affected ${staffPatch.rows.length} rows`,
     );
     const staffInsert = await pg(env, staffA.accessToken, "POST", "locations", {
@@ -271,7 +282,7 @@ async function main(): Promise<void> {
     .from("locations")
     .select("id, is_active")
     .eq("company_id", tenantB.id);
-  const bActive = (bLocations ?? []).filter((l: any) => l.is_active).length;
+  const bActive = (bLocations ?? []).filter((l) => l.is_active).length;
   const aReadsB = await pg(
     env,
     ownerA.accessToken,
@@ -281,7 +292,7 @@ async function main(): Promise<void> {
   check(
     "locations",
     "cross-tenant location reads follow the public/member policy exactly (no inactive or member-only leakage)",
-    aReadsB.rows.every((r: any) => r.is_active === true) &&
+    aReadsB.rows.every((r) => r.is_active === true) &&
       aReadsB.rows.length === (tenantB.is_published ? bActive : 0),
     `tenant B published=${tenantB.is_published}; A reads ${aReadsB.rows.length} of ${(bLocations ?? []).length} B locations (${bActive} active)`,
   );
@@ -313,7 +324,7 @@ async function main(): Promise<void> {
       env,
       staffA.accessToken,
       "GET",
-      `followup_tasks?id=eq.${(aTask as any).id}&select=id,title`,
+      `followup_tasks?id=eq.${aTask.id}&select=id,title`,
     );
     check(
       "sweep",
@@ -344,7 +355,7 @@ async function main(): Promise<void> {
       env,
       staffA.accessToken,
       "GET",
-      `waitlist?id=eq.${(aWait as any).id}&select=id,notify_token,customer_email`,
+      `waitlist?id=eq.${aWait.id}&select=id,notify_token,customer_email`,
     );
     const exposed = staffReadsWait.rows.length > 0 && Boolean(staffReadsWait.rows[0]?.notify_token);
     check(
@@ -375,7 +386,7 @@ async function main(): Promise<void> {
     })
     .select("id")
     .single();
-  const probeOffId = (probeOff as any)?.id as string;
+  const probeOffId = probeOff?.id as string;
   const staffPatchOff = await pg(
     env,
     staffA.accessToken,
@@ -393,8 +404,8 @@ async function main(): Promise<void> {
   check(
     "sweep",
     "GAP-OWNER-DECISION OD-Q2-4: staff JWT can modify another staff member's time off via the API (product model is own-only + owner)",
-    staffPatchOff.rows.length === 0 && (offAfter as any)?.reason === `${tag} probe`,
-    `staff PATCH affected ${staffPatchOff.rows.length} rows; reason now "${(offAfter as any)?.reason}"`,
+    staffPatchOff.rows.length === 0 && offAfter?.reason === `${tag} probe`,
+    `staff PATCH affected ${staffPatchOff.rows.length} rows; reason now "${offAfter?.reason}"`,
   );
   await admin.from("staff_time_off").delete().eq("id", probeOffId);
 
@@ -424,7 +435,7 @@ async function main(): Promise<void> {
     env,
     staffA.accessToken,
     "PATCH",
-    `staff_availability?id=eq.${(ownRow as any).id}`,
+    `staff_availability?id=eq.${ownRow.id}`,
     {
       end_time: "12:45",
     },
@@ -444,7 +455,7 @@ async function main(): Promise<void> {
     env,
     staffA.accessToken,
     "PATCH",
-    `staff_availability?id=eq.${(otherRow as any).id}`,
+    `staff_availability?id=eq.${otherRow.id}`,
     {
       end_time: "12:45",
     },
@@ -455,14 +466,8 @@ async function main(): Promise<void> {
     otherPatch.rows.length === 0,
     `staff PATCH on other's row affected ${otherPatch.rows.length} rows`,
   );
-  await admin
-    .from("staff_availability")
-    .delete()
-    .eq("id", (ownRow as any).id);
-  await admin
-    .from("staff_availability")
-    .delete()
-    .eq("id", (otherRow as any).id);
+  await admin.from("staff_availability").delete().eq("id", ownRow.id);
+  await admin.from("staff_availability").delete().eq("id", otherRow.id);
 
   // ── Report ───────────────────────────────────────────────────────────
   const findings = checks.filter((c) => !c.ok);
