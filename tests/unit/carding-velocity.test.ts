@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("@/lib/security-events.server", () => ({
   logSecurityEvent: vi.fn().mockResolvedValue(undefined),
@@ -26,7 +27,7 @@ describe("checkCardingVelocity", () => {
       .mockResolvedValueOnce({ data: true, error: null }) // check_small_value_velocity
       .mockResolvedValueOnce({ data: true, error: null }); // check_emails_per_ip
 
-    const result = await checkCardingVelocity(mockSupabase as any, {
+    const result = await checkCardingVelocity(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       customerIp: "1.2.3.4",
       customerEmail: "test@example.com",
@@ -42,7 +43,7 @@ describe("checkCardingVelocity", () => {
     const { checkCardingVelocity } = await import("@/lib/carding-velocity.server");
     mockSupabase.rpc.mockResolvedValueOnce({ data: false, error: null });
 
-    const result = await checkCardingVelocity(mockSupabase as any, {
+    const result = await checkCardingVelocity(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       customerIp: "1.2.3.4",
       customerEmail: null,
@@ -59,7 +60,7 @@ describe("checkCardingVelocity", () => {
       .mockResolvedValueOnce({ data: true, error: null }) // IP check passes
       .mockResolvedValueOnce({ data: false, error: null }); // small value exceeded
 
-    const result = await checkCardingVelocity(mockSupabase as any, {
+    const result = await checkCardingVelocity(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       customerIp: "1.2.3.4",
       customerEmail: null,
@@ -76,7 +77,7 @@ describe("checkCardingVelocity", () => {
       .mockResolvedValueOnce({ data: true, error: null }) // IP check passes
       .mockResolvedValueOnce({ data: false, error: null }); // small value exceeded
 
-    const result = await checkCardingVelocity(mockSupabase as any, {
+    const result = await checkCardingVelocity(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       customerIp: "1.2.3.4",
       customerEmail: null,
@@ -94,7 +95,7 @@ describe("checkCardingVelocity", () => {
       .mockResolvedValueOnce({ data: true, error: null }) // small value passes
       .mockResolvedValueOnce({ data: false, error: null }); // emails per IP exceeded
 
-    const result = await checkCardingVelocity(mockSupabase as any, {
+    const result = await checkCardingVelocity(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       customerIp: "1.2.3.4",
       customerEmail: "test@example.com",
@@ -109,7 +110,7 @@ describe("checkCardingVelocity", () => {
     const { checkCardingVelocity } = await import("@/lib/carding-velocity.server");
     mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { message: "timeout" } });
 
-    const result = await checkCardingVelocity(mockSupabase as any, {
+    const result = await checkCardingVelocity(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       customerIp: "1.2.3.4",
       customerEmail: null,
@@ -132,7 +133,7 @@ describe("recordPaymentAttempt", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: null }),
     });
 
-    const result = await recordPaymentAttempt(mockSupabase as any, {
+    const result = await recordPaymentAttempt(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       bookingId: "booking-uuid",
       paymentIntentId: "pi_123",
@@ -159,7 +160,7 @@ describe("recordPaymentAttempt", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: null }),
     });
 
-    await recordPaymentAttempt(mockSupabase as any, {
+    await recordPaymentAttempt(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       bookingId: null,
       paymentIntentId: null,
@@ -188,7 +189,7 @@ describe("recordPaymentAttempt", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: { message: "constraint violation" } }),
     });
 
-    const result = await recordPaymentAttempt(mockSupabase as any, {
+    const result = await recordPaymentAttempt(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       bookingId: null,
       paymentIntentId: null,
@@ -229,7 +230,7 @@ describe("handleDisputeCreated", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: null }),
     });
 
-    const result = await handleDisputeCreated(mockSupabase as any, {
+    const result = await handleDisputeCreated(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       stripeDisputeId: "dp_123",
       stripeChargeId: "ch_123",
@@ -251,7 +252,7 @@ describe("handleDisputeCreated", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: null }),
     });
 
-    const result = await handleDisputeCreated(mockSupabase as any, {
+    const result = await handleDisputeCreated(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       stripeDisputeId: "dp_456",
       stripeChargeId: null,
@@ -273,7 +274,7 @@ describe("handleDisputeCreated", () => {
       insert: vi.fn().mockResolvedValueOnce({ error: { message: "duplicate key" } }),
     });
 
-    const result = await handleDisputeCreated(mockSupabase as any, {
+    const result = await handleDisputeCreated(mockSupabase as unknown as SupabaseClient, {
       companyId: "tenant-uuid",
       stripeDisputeId: "dp_duplicate",
       stripeChargeId: null,
@@ -301,7 +302,7 @@ describe("handleDisputeUpdated", () => {
       update: vi.fn().mockReturnValueOnce({ eq: vi.fn().mockResolvedValueOnce({ error: null }) }),
     });
 
-    const result = await handleDisputeUpdated(mockSupabase as any, {
+    const result = await handleDisputeUpdated(mockSupabase as unknown as SupabaseClient, {
       stripeDisputeId: "dp_123",
       status: "won",
     });
@@ -317,7 +318,7 @@ describe("handleDisputeUpdated", () => {
       }),
     });
 
-    const result = await handleDisputeUpdated(mockSupabase as any, {
+    const result = await handleDisputeUpdated(mockSupabase as unknown as SupabaseClient, {
       stripeDisputeId: "dp_missing",
       status: "lost",
     });
@@ -341,7 +342,7 @@ describe("checkCaptchaGating", () => {
       }),
     });
 
-    const result = await checkCaptchaGating(mockSupabase as any, {
+    const result = await checkCaptchaGating(mockSupabase as unknown as SupabaseClient, {
       customerIp: "1.2.3.4",
       companyConfig: null,
     });
@@ -360,7 +361,7 @@ describe("checkCaptchaGating", () => {
       }),
     });
 
-    const result = await checkCaptchaGating(mockSupabase as any, {
+    const result = await checkCaptchaGating(mockSupabase as unknown as SupabaseClient, {
       customerIp: "1.2.3.4",
       companyConfig: null,
     });
@@ -379,7 +380,7 @@ describe("checkCaptchaGating", () => {
       }),
     });
 
-    const result = await checkCaptchaGating(mockSupabase as any, {
+    const result = await checkCaptchaGating(mockSupabase as unknown as SupabaseClient, {
       customerIp: "1.2.3.4",
       companyConfig: null,
     });
@@ -391,7 +392,7 @@ describe("checkCaptchaGating", () => {
   it("never requires CAPTCHA when config disables it", async () => {
     const { checkCaptchaGating } = await import("@/lib/carding-velocity.server");
 
-    const result = await checkCaptchaGating(mockSupabase as any, {
+    const result = await checkCaptchaGating(mockSupabase as unknown as SupabaseClient, {
       customerIp: "1.2.3.4",
       companyConfig: {
         maxAttemptsPerIp24h: 15,
