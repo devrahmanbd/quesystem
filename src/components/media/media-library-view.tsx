@@ -23,7 +23,8 @@ import {
   updateMediaMetadata,
   listMediaFolders,
 } from "@/lib/media.functions";
-import { MediaUploadModal, mediaProxyUrl, formatBytes } from "./media-upload-modal";
+import { MediaUploadModal } from "./media-upload-modal";
+import { formatBytes, mediaProxyUrl } from "./media-utils";
 import { MediaFoldersBar } from "./media-folders-bar";
 import { MediaDetailsModal } from "./media-details-modal";
 

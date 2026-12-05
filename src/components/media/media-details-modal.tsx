@@ -26,7 +26,7 @@ import {
   bulkDeleteMediaAssets,
 } from "@/lib/media.functions";
 import { validateAltText, determineAspectRatio } from "@/lib/media/image-processor";
-import { mediaProxyUrl, formatBytes } from "./media-upload-modal";
+import { formatBytes, mediaProxyUrl } from "./media-utils";
 
 export interface MediaDetailsModalProps {
   isOpen: boolean;

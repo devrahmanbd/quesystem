@@ -47,7 +47,8 @@ import { SeoPanel } from "@/components/seo/SeoPanel";
 import { InternalLinkingPanel } from "@/components/seo/internal-linking-panel";
 import { analyzeSeo } from "@/lib/seo/analyzer";
 import { PostPublishBox } from "@/components/editor/post-publish-box";
-import { CategoriesBox, type CategoryItem } from "@/components/editor/categories-box";
+import { CategoriesBox } from "@/components/editor/categories-box";
+import type { CategoryItem } from "@/components/editor/category-tree";
 import { TagsBox, type TagItem } from "@/components/editor/tags-box";
 import {
   FeaturedImagePanel,

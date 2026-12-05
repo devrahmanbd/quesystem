@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { buildCategoryTree, type CategoryItem } from "@/components/editor/categories-box";
-import { computeTextDiff } from "@/components/editor/post-revisions-dialog";
+import { buildCategoryTree, type CategoryItem } from "@/components/editor/category-tree";
+import { computeTextDiff } from "@/components/editor/text-diff";
 import { slugify, RESERVED_SLUGS } from "@/lib/slug";
 import { calculateEditorStats } from "@/lib/editor/editor-stats";
 

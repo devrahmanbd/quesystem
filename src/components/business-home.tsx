@@ -1,10 +1,7 @@
 import { getTodaySchedule, TODAY_SCHEDULE_QUERY_KEY } from "@/lib/today-schedule.functions";
 import { useState } from "react";
-import {
-  AppointmentDetailDrawer,
-  DateNav,
-  scheduleBlockToBookingRow,
-} from "@/components/decision-deck";
+import { AppointmentDetailDrawer, DateNav } from "@/components/decision-deck";
+import { scheduleBlockToBookingRow } from "@/components/schedule-block-row";
 import { ArrowRight, CalendarDays, Check } from "@/components/icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";

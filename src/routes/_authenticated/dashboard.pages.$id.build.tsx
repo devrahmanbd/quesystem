@@ -12,7 +12,8 @@ import {
   transitionGovernedPage,
 } from "@/lib/governed-page-publishing.functions";
 import { publishGovernedPageBuilder } from "@/lib/builder-publish.server";
-import { BuilderShell, buildInitialTree } from "@/components/builder/builder-shell";
+import { BuilderShell } from "@/components/builder/builder-shell";
+import { buildInitialTree } from "@/components/builder/build-initial-tree";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { TenantData } from "@/cms/renderer";
 
