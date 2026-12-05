@@ -64,24 +64,26 @@ describe("correlation id + environment on the store payload", () => {
   });
 
   it("generates a different correlation id per event", () => {
-    const a = buildStorePayload({ message: "same" }) as any;
-    const b = buildStorePayload({ message: "same" }) as any;
-    expect(a.tags.correlation_id).not.toBe(b.tags.correlation_id);
+    const a = buildStorePayload({ message: "same" });
+    const b = buildStorePayload({ message: "same" });
+    expect((a.tags as Record<string, unknown>).correlation_id).not.toBe(
+      (b.tags as Record<string, unknown>).correlation_id,
+    );
   });
 
   it("honors a caller-supplied UUID correlation id", () => {
     const id = "96e7b67e-fa39-4396-854d-4126dcb31781";
-    const payload = buildStorePayload({ message: "boom", correlationId: id }) as any;
-    expect(payload.tags.correlation_id).toBe(id);
+    const payload = buildStorePayload({ message: "boom", correlationId: id });
+    expect((payload.tags as Record<string, unknown>).correlation_id).toBe(id);
   });
 
   it("replaces a non-UUID caller correlation id with a generated one", () => {
     const payload = buildStorePayload({
       message: "boom",
       correlationId: "not-a-uuid",
-    }) as any;
-    expect(payload.tags.correlation_id).toMatch(UUID_RE);
-    expect(payload.tags.correlation_id).not.toBe("not-a-uuid");
+    });
+    expect((payload.tags as Record<string, unknown>).correlation_id).toMatch(UUID_RE);
+    expect((payload.tags as Record<string, unknown>).correlation_id).not.toBe("not-a-uuid");
   });
 
   it("carries no release field — no release signal exists in the codebase", () => {
@@ -147,7 +149,7 @@ describe("redaction — secrets and customer data never reach a sink", () => {
 
   it("marks sensitive keys with the redaction marker instead of values", () => {
     const payload = buildStorePayload({ message: "boom", context: dirtyContext });
-    const extra = payload.extra as Record<string, any>;
+    const extra = payload.extra as Record<string, unknown>;
     expect(extra.customerEmail).toBe("[REDACTED]");
     expect(extra.password).toBe("[REDACTED]");
     expect(extra.authToken).toBe("[REDACTED]");
@@ -157,7 +159,7 @@ describe("redaction — secrets and customer data never reach a sink", () => {
 
   it("preserves benign operational context untouched", () => {
     const payload = buildStorePayload({ message: "boom", context: dirtyContext });
-    const extra = payload.extra as Record<string, any>;
+    const extra = payload.extra as Record<string, unknown>;
     expect(extra.origin).toBe("redaction-test");
     expect(extra.verified).toBe(3);
     // An opaque tenant identifier is an identifier, not customer data:
@@ -170,7 +172,7 @@ describe("redaction — secrets and customer data never reach a sink", () => {
     fetchMock.mockResolvedValue({ ok: false, status: 422 });
     await captureServerError({ message: "boom", context: dirtyContext });
     expect(insert).toHaveBeenCalledTimes(1);
-    const row = insert.mock.calls[0][0] as any;
+    const row = (insert.mock.calls as unknown[][])[0][0] as { context: Record<string, unknown> };
     const serialized = JSON.stringify(row);
     for (const bad of FORBIDDEN_SUBSTRINGS) {
       expect(serialized).not.toContain(bad);
@@ -206,7 +208,10 @@ describe("prepareErrorEvent / sanitizeErrorContext units", () => {
   });
 
   it("keeps short numeric fragments that are not phone numbers", () => {
-    const cleaned = sanitizeErrorContext({ note: "error 422 on attempt 3" }) as any;
+    const cleaned = sanitizeErrorContext({ note: "error 422 on attempt 3" }) as Record<
+      string,
+      unknown
+    >;
     expect(cleaned.note).toBe("error 422 on attempt 3");
   });
 });

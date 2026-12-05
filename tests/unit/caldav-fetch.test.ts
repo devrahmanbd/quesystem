@@ -90,10 +90,16 @@ describe("extractCalDavCalendarData", () => {
 
 describe("caldavFetchEvents", () => {
   it("REPORTs a time-range query and parses the returned VEVENTs", async () => {
-    const seen: Array<{ url: string; init: any }> = [];
+    // The SUT REPORTs with Record headers and a string body (see caldav.server.ts),
+    // so the observed init is that exact shape, not generic RequestInit.
+    type ReportInit = RequestInit & {
+      headers: Record<string, string>;
+      body: string;
+    };
+    const seen: Array<{ url: string | URL; init: ReportInit }> = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string, init: any) => {
+      vi.fn(async (url: string | URL, init: ReportInit) => {
         seen.push({ url, init });
         return new Response(MULTISTATUS, {
           status: 207,

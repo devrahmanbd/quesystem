@@ -115,8 +115,8 @@ describe("surface datum kinds and payload bounds", () => {
     expect(isSurfaceDatumKind("")).toBe(false);
     expect(isSurfaceDatumKind("123")).toBe(false);
     expect(isSurfaceDatumKind("LIST")).toBe(false); // Case sensitivity check
-    expect(isSurfaceDatumKind(null as any)).toBe(false);
-    expect(isSurfaceDatumKind(undefined as any)).toBe(false);
+    expect(isSurfaceDatumKind(null as unknown as string)).toBe(false);
+    expect(isSurfaceDatumKind(undefined as unknown as string)).toBe(false);
   });
 
   it("caps list payloads at MAX_LIST_PAYLOAD_ROWS", () => {

@@ -25,7 +25,26 @@ import {
   triggerTimeMachineSnapshot,
   runRestoreDryRunDrill,
   getVaultPreservationMetrics,
+  type VaultMetrics,
 } from "../../src/lib/time-machine.functions";
+
+/** Narrow an execSync failure to the child-process fields the tests assert. */
+function execFailure(err: unknown): { status?: number; stdout?: unknown; stderr?: unknown } {
+  if (typeof err === "object" && err !== null) {
+    const e = err as { status?: unknown; stdout?: unknown; stderr?: unknown };
+    return {
+      status: typeof e.status === "number" ? e.status : undefined,
+      stdout: e.stdout,
+      stderr: e.stderr,
+    };
+  }
+  return {};
+}
+
+/** Probe shape for the TanStack server-fn wrapper (handler is internal). */
+interface ServerFnProbe {
+  __handler?: (opts: { context: unknown }) => Promise<unknown>;
+}
 
 describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
   const projectRoot = path.resolve(__dirname, "../..");
@@ -80,8 +99,8 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
           env,
           encoding: "utf8",
         });
-      } catch (err: any) {
-        drillStatus = err.status ?? null;
+      } catch (err: unknown) {
+        drillStatus = execFailure(err).status ?? null;
       }
       expect(drillStatus).toBe(1);
 
@@ -150,19 +169,20 @@ describe("Phase 17.2: Super-Admin Time-Machine Server Functions Contract", () =>
   it("fails closed when unauthenticated context calls admin server function", async () => {
     // Attempting to call without valid auth middleware context throws
     try {
-      await (listTimeMachineSnapshots as any)();
-    } catch (err: any) {
+      await listTimeMachineSnapshots();
+    } catch (err: unknown) {
       expect(err).toBeDefined();
     }
   });
 
   it("retrieves vault preservation metrics structure", async () => {
-    const mockSupabase: any = {
+    const mockSupabase = {
       rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
       from: vi.fn((table: string) => ({
         select: vi.fn().mockReturnValue({
           eq: vi.fn().mockResolvedValue({ count: 42, error: null }),
-          then: (resolve: any) => Promise.resolve(resolve({ count: 42, error: null })),
+          then: (resolve: (value: { count: number; error: null }) => void) =>
+            Promise.resolve(resolve({ count: 42, error: null })),
         }),
       })),
     };
@@ -174,10 +194,11 @@ describe("Phase 17.2: Super-Admin Time-Machine Server Functions Contract", () =>
 
     // Execute server function handler directly with mocked context
     const handler =
-      (getVaultPreservationMetrics as any).__handler || (getVaultPreservationMetrics as any);
+      (getVaultPreservationMetrics as unknown as ServerFnProbe).__handler ||
+      (getVaultPreservationMetrics as unknown as (opts: { context: unknown }) => Promise<unknown>);
     if (typeof handler === "function") {
       try {
-        const result = await handler({ context });
+        const result = (await handler({ context })) as VaultMetrics | null;
         if (result) {
           // Health is derived from observed evidence, never assumed: with
           // no recorded successful drill it must not claim optimal.
