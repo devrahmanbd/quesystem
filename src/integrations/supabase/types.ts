@@ -8040,27 +8040,27 @@ export type Database = {
         Returns: Json;
       };
       assert_booking_cancellation_work_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       assert_booking_communication_intent_event_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       assert_booking_communication_intent_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       assert_booking_embed_event_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       assert_governed_developer_key_event_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       assert_governed_developer_key_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       assert_governed_developer_key_manager: {
@@ -8092,7 +8092,7 @@ export type Database = {
         Returns: Json;
       };
       block_legacy_communication_secret_mutation: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       booking_blocks_for_day: {
@@ -8156,11 +8156,11 @@ export type Database = {
         Returns: undefined;
       };
       bump_company_schedule_version_from_company_row: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       bump_company_schedule_version_from_staff_row: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       can_edit_cms: {
@@ -8206,7 +8206,7 @@ export type Database = {
         Returns: Json;
       };
       capture_governed_booking_communication_intent: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       change_booking_embed_origin: {
@@ -8393,7 +8393,7 @@ export type Database = {
         Returns: number;
       };
       cms_post_audit_trigger: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       complete_inbound_webhook_event: {
@@ -8458,27 +8458,27 @@ export type Database = {
         Returns: Json;
       };
       enforce_analytics_events_cap: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       enforce_cms_operation_event_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       enforce_company_member_role_history_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       enforce_page_lifecycle_event_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       enforce_page_versions_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       enforce_post_operation_event_integrity: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       fail_inbound_webhook_event: {
@@ -8530,7 +8530,7 @@ export type Database = {
         }[];
       };
       get_gtm_id: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: string;
       };
       get_platform_setting: {
@@ -8540,11 +8540,11 @@ export type Database = {
         Returns: string;
       };
       guard_super_admin_assignment: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       guard_super_admin_update: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       halfvec: {
@@ -8738,7 +8738,7 @@ export type Database = {
         Returns: number;
       };
       handle_new_user: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       has_permission: {
@@ -8890,7 +8890,7 @@ export type Database = {
         }[];
       };
       mark_abandoned_checkouts: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: number;
       };
       normalize_booking_embed_origin: {
@@ -8900,19 +8900,19 @@ export type Database = {
         Returns: string;
       };
       normalize_booking_lifecycle_operation_version: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       page_versions_fill_block_text: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       posts_fill_content_text: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       promote_scheduled_pages: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: number;
       };
       prune_observability: {
@@ -8936,15 +8936,15 @@ export type Database = {
         Returns: Record<string, unknown>[];
       };
       purge_stale_autosaves: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: number;
       };
       purge_trashed_pages: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: number;
       };
       record_company_member_role_history: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       record_embed_event: {
@@ -9038,7 +9038,7 @@ export type Database = {
         Returns: Json;
       };
       reset_db_hotspots: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: undefined;
       };
       resolve_booking_embed_frame_policy: {
@@ -9079,7 +9079,7 @@ export type Database = {
         Returns: Record<string, unknown>[];
       };
       set_updated_at: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       slugify: {
@@ -9242,7 +9242,7 @@ export type Database = {
         Returns: Json;
       };
       system_updates_audit: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       tenant_domain_edge_check: {
@@ -9252,11 +9252,11 @@ export type Database = {
         Returns: Record<string, unknown>[];
       };
       tenant_domains_force_pending_insert: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       tenant_domains_guard_privileged_columns: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       texticlike: {
@@ -9288,7 +9288,7 @@ export type Database = {
         Returns: boolean;
       };
       touch_updated_at: {
-        Args: {};
+        Args: Record<string, never>;
         Returns: Json;
       };
       transition_booking_for_operator: {
