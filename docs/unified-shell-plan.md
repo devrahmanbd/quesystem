@@ -36,6 +36,6 @@ DECISION: Build `GlobalSiteShell` (src/components/global-site-shell.tsx) = heade
 - Build: `rm -rf .output node_modules/.nitro .tanstack && NITRO_PRESET=node-server RUNTIME=node pnpm exec vite build`
 - Start: `env RUNTIME=node PORT=4321 HOST=0.0.0.0 NODE_ENV=production node .output/server/index.mjs` (from repo root with envs sourced: `source /home/ubuntu/.user_env`)
 - Port 4321 preview; expose via `expose` tool
-- Push: `git push origin main` — PAT REDACTED works (newer ghp_Y0lzp... invalid); remote currently set to https://x-access-token:TOKEN@github.com/devrahmanbd/quesystem2.git
+- Push: `git push origin main` — PAT [REDACTED-GITHUB-PAT] works (newer ghp_Y0lzp... invalid); remote currently set to https://x-access-token:TOKEN@github.com/devrahmanbd/quesystem2.git
 - Blog bug note: nested /blog/$slug renders because BlogIndex returns <Outlet /> when location.pathname !== "/blog" (useLocation). Article routes must stay as-is; do not regenerate route tree with new route files (causes vite circular chunk bug).
 - Current git state: main matches origin (4f60e4d). Working tree clean.
