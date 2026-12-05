@@ -33,7 +33,7 @@ export const Route = createFileRoute("/api/public/tenant-rss/$slug.xml")({
 
         const sb = createPublicClient();
 
-        const { data: company } = await (sb as any)
+        const { data: company } = await sb
           .from("companies")
           .select("id, slug, name, tagline")
           .eq("slug", slug)
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/api/public/tenant-rss/$slug.xml")({
         // host.toLowerCase().includes(company.custom_domain.toLowerCase());
         const prefix = onOwnHost ? "" : `/u/${company.slug}`;
 
-        const { data: posts } = await (sb as any)
+        const { data: posts } = await sb
           .from("posts")
           .select("id, slug, title, excerpt, published_at")
           .eq("company_id", company.id)
@@ -61,7 +61,7 @@ export const Route = createFileRoute("/api/public/tenant-rss/$slug.xml")({
         const channelTitle = `${company.name} Blog`;
         const channelDesc = company.tagline || `Latest updates and articles from ${company.name}.`;
 
-        const itemsXml = ((posts as any[]) ?? []).map((p: any) => {
+        const itemsXml = (posts ?? []).map((p) => {
           const postUrl = `${blogUrl}/${p.slug}`;
           const pubDate = p.published_at
             ? new Date(p.published_at).toUTCString()

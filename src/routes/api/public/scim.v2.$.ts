@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { AuthUser } from "@supabase/supabase-js";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
 
 // Minimal SCIM 2.0 Users endpoint. IdPs (Okta, Azure AD, OneLogin) call:
@@ -20,7 +21,7 @@ function scimError(status: number, detail: string) {
   );
 }
 
-function toScimUser(u: any) {
+function toScimUser(u: AuthUser) {
   const email = u.email ?? u.user_metadata?.email ?? "";
   return {
     schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"],
@@ -103,15 +104,14 @@ async function handle(request: Request, splat: string) {
         .from("company_members")
         .select("user_id")
         .eq("company_id", scope);
-      scopedIds = new Set((members ?? []).map((m: any) => m.user_id));
+      scopedIds = new Set((members ?? []).map((m) => m.user_id));
     }
     const filter = url.searchParams.get("filter") ?? "";
     const m = filter.match(/userName\s+eq\s+"([^"]+)"/i);
     if (m) {
       const { data: list } = await scimAdmin.listScimAuthUsers(1, 200);
       const found = (list?.users ?? []).find(
-        (u: any) =>
-          u.email?.toLowerCase() === m[1].toLowerCase() && (!scopedIds || scopedIds.has(u.id)),
+        (u) => u.email?.toLowerCase() === m[1].toLowerCase() && (!scopedIds || scopedIds.has(u.id)),
       );
       return Response.json({
         schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
@@ -123,7 +123,7 @@ async function handle(request: Request, splat: string) {
     }
     const { data: list } = await scimAdmin.listScimAuthUsers(1, 100);
     const users = (list?.users ?? [])
-      .filter((u: any) => !scopedIds || scopedIds.has(u.id))
+      .filter((u) => !scopedIds || scopedIds.has(u.id))
       .map(toScimUser);
     return Response.json({
       schemas: ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
@@ -171,7 +171,7 @@ async function handle(request: Request, splat: string) {
 
   if (request.method === "DELETE" && id) {
     const res = await scimAdmin.deleteScimAuthUser(id);
-    if ((res as any)?.error) return scimError(403, (res as any).error.message ?? "Forbidden");
+    if (res?.error) return scimError(403, res.error.message ?? "Forbidden");
     return new Response(null, { status: 204 });
   }
 

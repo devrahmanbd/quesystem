@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
@@ -25,7 +26,10 @@ import {
  * only adapts the wire (validation, company resolution, honest errors).
  */
 
-async function resolveCompany(context: { supabase: any; userId: string }): Promise<string | null> {
+async function resolveCompany(context: {
+  supabase: SupabaseDatabaseClient;
+  userId: string;
+}): Promise<string | null> {
   const [{ data: owned }, { data: member }] = await Promise.all([
     context.supabase.from("companies").select("id").eq("owner_id", context.userId).maybeSingle(),
     context.supabase
