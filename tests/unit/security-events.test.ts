@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   SECURITY_EVENTS,
   SECURITY_SEVERITY,
@@ -13,7 +14,7 @@ describe("Security Events Library", () => {
       insert: vi.fn().mockResolvedValue({ error: null }),
     };
 
-    await logSecurityEvent(sb as any, {
+    await logSecurityEvent(sb as unknown as SupabaseClient, {
       tenantId: "00000000-0000-0000-0000-000000000001",
       event: SECURITY_EVENTS.CROSS_TENANT_READ_ATTEMPT,
       severity: SECURITY_SEVERITY.HIGH,
@@ -31,7 +32,7 @@ describe("Security Events Library", () => {
       insert: vi.fn().mockResolvedValue({ error: null }),
     };
 
-    await logSecurityEvent(sb as any, {
+    await logSecurityEvent(sb as unknown as SupabaseClient, {
       tenantId: "00000000-0000-0000-0000-000000000001",
       event: SECURITY_EVENTS.SIGNIN_FAILED_BURST,
       severity: SECURITY_SEVERITY.WARNING,
@@ -41,7 +42,7 @@ describe("Security Events Library", () => {
     expect(sb.insert.mock.calls[0][0].ip).toBe("127.0.0.1");
 
     // IPv6 in expanded form is nullified; compressed form (::1) is allowed
-    await logSecurityEvent(sb as any, {
+    await logSecurityEvent(sb as unknown as SupabaseClient, {
       tenantId: "00000000-0000-0000-0000-000000000001",
       event: SECURITY_EVENTS.SIGNIN_FAILED_BURST,
       severity: SECURITY_SEVERITY.WARNING,
@@ -56,7 +57,7 @@ describe("Security Events Library", () => {
       insert: vi.fn().mockResolvedValue({ error: null }),
     };
 
-    await logSecurityEvent(sb as any, {
+    await logSecurityEvent(sb as unknown as SupabaseClient, {
       tenantId: "00000000-0000-0000-0000-000000000001",
       event: SECURITY_EVENTS.SIGNIN_FAILED_BURST,
       severity: SECURITY_SEVERITY.WARNING,
@@ -72,7 +73,7 @@ describe("Security Events Library", () => {
       insert: vi.fn().mockResolvedValue({ error: null }),
     };
 
-    await logSecurityEvent(sb as any, {
+    await logSecurityEvent(sb as unknown as SupabaseClient, {
       tenantId: "00000000-0000-0000-0000-000000000001",
       event: SECURITY_EVENTS.WEBHOOK_SIGNATURE_INVALID,
       severity: SECURITY_SEVERITY.CRITICAL,

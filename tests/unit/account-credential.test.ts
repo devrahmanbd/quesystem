@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   allowAccountCredentialAttempt,
   requireFreshAccountPassword,
@@ -25,7 +26,7 @@ const activeClient = (live: boolean) =>
         .fn()
         .mockResolvedValue({ data: { user: { id: "owned-user", email: "user@example.invalid" } } }),
     },
-  }) as any;
+  }) as unknown as SupabaseClient;
 
 beforeEach(() => {
   vi.resetAllMocks();
