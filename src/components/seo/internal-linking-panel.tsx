@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   getInternalLinkSuggestions,
@@ -55,9 +55,14 @@ export function InternalLinkingPanel({
     }
   };
 
+  // The debounced effect keeps its input deps; the loader is read
+  // through a ref so its per-render identity can't reset the timer.
+  const loadSuggestionsRef = useRef(loadSuggestions);
+  loadSuggestionsRef.current = loadSuggestions;
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      loadSuggestions();
+      loadSuggestionsRef.current();
     }, 800); // debounce input changes
     return () => clearTimeout(timer);
   }, [title, content, focusKeyword, companyId]);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import {
   listSeoRedirects,
@@ -60,8 +60,13 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
     }
   };
 
+  // The load effect keeps its companyId trigger; the loader is read
+  // through a ref so its per-render identity can't re-trigger it.
+  const loadDataRef = useRef(loadData);
+  loadDataRef.current = loadData;
+
   useEffect(() => {
-    loadData();
+    loadDataRef.current();
   }, [companyId]);
 
   const handleOpenCreate = (initialFrom = "", initialTo = "") => {

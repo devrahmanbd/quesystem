@@ -200,7 +200,7 @@ export function MediaUploadModal({
       if (newItems.length > 0) {
         setQueue((prev) => [...prev, ...newItems]);
         // Process the newly added files
-        newItems.forEach((item) => void processUpload(item));
+        newItems.forEach((item) => void processUploadRef.current(item));
       }
     },
     [allowedMimeTypes, maxSizeBytes],
@@ -320,6 +320,11 @@ export function MediaUploadModal({
       toast.error(`Error uploading ${item.file.name}: ${msg}`);
     }
   };
+
+  // handleFiles is defined above this loader; it reads the latest
+  // processUpload through a ref so its callback identity stays stable.
+  const processUploadRef = useRef(processUpload);
+  processUploadRef.current = processUpload;
 
   // Cancel an in-flight upload
   const cancelUpload = (id: string) => {

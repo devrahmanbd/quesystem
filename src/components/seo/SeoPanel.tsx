@@ -126,7 +126,7 @@ export function SeoPanel({
     return () => {
       alive = false;
     };
-  }, [entityType, entityId, defaultSchemaType]);
+  }, [entityType, entityId, defaultSchemaType, fetchMeta]);
 
   // Update primary focus keyword when chip list changes
   const handleAddKeyword = (e?: React.FormEvent) => {

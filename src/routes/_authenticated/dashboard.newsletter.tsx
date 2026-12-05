@@ -18,7 +18,7 @@ function NewsletterPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   const { data, isLoading } = useQuery({ queryKey: ["newsletter"], queryFn: () => listFn() });
-  const subs = data?.subscribers ?? [];
+  const subs = useMemo(() => data?.subscribers ?? [], [data?.subscribers]);
   const companyId = data?.companyId ?? "";
 
   const filtered = useMemo(() => {

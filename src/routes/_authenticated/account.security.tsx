@@ -19,7 +19,7 @@ import {
 } from "@/lib/account-credential.server";
 import { applyMfaCode, readMfaStatus, startMfaEnrollment } from "@/lib/mfa-enrollment.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 // ── Server Functions ──
@@ -191,9 +191,16 @@ function AccountSecurityContent() {
     }
   };
 
+  // Mount-once loads; the loaders are read through refs so their
+  // per-render identity can't re-trigger them.
+  const loadSessionsRef = useRef(loadSessions);
+  loadSessionsRef.current = loadSessions;
+  const loadMfaStatusRef = useRef(loadMfaStatus);
+  loadMfaStatusRef.current = loadMfaStatus;
+
   useEffect(() => {
-    void loadSessions();
-    void loadMfaStatus();
+    void loadSessionsRef.current();
+    void loadMfaStatusRef.current();
   }, []);
 
   const handleRevokeSession = async (sessionId: string | null) => {
