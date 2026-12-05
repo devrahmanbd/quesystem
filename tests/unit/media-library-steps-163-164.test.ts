@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatBytes } from "@/components/media/media-upload-modal";
+import { formatBytes } from "@/components/media/media-utils";
 import { sanitizeSvg } from "@/lib/media/svg-sanitizer";
 
 describe("Steps 163–164: Media Library & Upload Pipeline", () => {

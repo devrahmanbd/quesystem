@@ -4,14 +4,10 @@
  * page content there, preventing legacy route shells from mounting a second
  * header, navigation, and full-screen canvas inside the workspace main area.
  */
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-const WorkspaceShellContext = createContext(false);
+import { WorkspaceShellContext } from "./workspace-shell";
 
 export function WorkspaceShellProvider({ children }: { children: ReactNode }) {
   return <WorkspaceShellContext.Provider value>{children}</WorkspaceShellContext.Provider>;
-}
-
-export function useWorkspaceShell() {
-  return useContext(WorkspaceShellContext);
 }

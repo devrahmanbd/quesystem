@@ -1,7 +1,8 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
 import { renderToString } from "react-dom/server";
-import { PublicRendererV2, sanitizeLink, sanitizeImageUrl } from "@/cms/renderer-v2";
+import { PublicRendererV2 } from "@/cms/renderer-v2";
+import { sanitizeImageUrl, sanitizeLink } from "@/cms/renderer-helpers";
 import { compileBlockClasses } from "@/cms/builder/style-compiler";
 import { validatePublishPayload } from "@/lib/builder-publish.server";
 import {

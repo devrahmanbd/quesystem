@@ -30,19 +30,16 @@
  * @module src/components/workspace-health.tsx
  */
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getWorkspaceHealth, reportWorkspaceHealth } from "@/lib/workspace-health.functions";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
+import {
+  useWorkspaceHealth,
+  WorkspaceHealthContext,
+  type WorkspaceHealthState,
+} from "./workspace-health-context";
 
 /**
  * Re-export the pinned invalidation key list from the diagnostics module,
@@ -89,26 +86,6 @@ function useReducedMotionPreference(): boolean {
   }, []);
   return reduced;
 }
-
-export type WorkspaceHealthState =
-  | { kind: "healthy" }
-  | { kind: "degraded"; detail: string }
-  | { kind: "failing"; detail: string }
-  | { kind: "unknown" };
-
-interface HealthContextValue {
-  state: WorkspaceHealthState;
-  /** ISO timestamp of the last server aggregate received, or null. */
-  lastCheckedAt: string | null;
-  /** Classify and record an error observed by a workspace query. */
-  observeFailure: (endpoint: string, raw: unknown, latencyMs?: number) => void;
-  /** Explicit user-driven full refresh of workspace query caches. */
-  refreshWorkspace: () => void;
-  /** True while a refresh is in flight. */
-  refreshing: boolean;
-}
-
-const WorkspaceHealthContext = createContext<HealthContextValue | null>(null);
 
 const REFRESH_INTERVAL_MS = 30_000;
 const FAILURE_STALE_MS = 120_000;
@@ -251,14 +228,6 @@ export function WorkspaceHealthProvider({ children }: { children: React.ReactNod
       {children}
     </WorkspaceHealthContext.Provider>
   );
-}
-
-export function useWorkspaceHealth(): HealthContextValue {
-  const ctx = useContext(WorkspaceHealthContext);
-  if (!ctx) {
-    throw new Error("useWorkspaceHealth must be used inside WorkspaceHealthProvider");
-  }
-  return ctx;
 }
 
 /* ------------------------------------------------------------------ */

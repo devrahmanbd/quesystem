@@ -74,9 +74,10 @@ import {
   FLOW_VIEW_ENDPOINT,
   STAFF_SCHEDULE_QUERY_KEY,
 } from "@/lib/flow-view.functions";
-import { TodaySchedule, Workline, worklineBrief } from "@/components/today-schedule";
+import { TodaySchedule, Workline } from "@/components/today-schedule";
+import { worklineBrief } from "@/components/workline-brief";
 import type { ScheduleBlock } from "@/lib/today-schedule";
-import { useWorkspaceHealth } from "@/components/workspace-health";
+import { useWorkspaceHealth } from "@/components/workspace-health-context";
 import {
   FLOW_LEAD_COPY,
   FLOW_QUEUE_STATUS_LABELS,

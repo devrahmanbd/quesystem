@@ -36,7 +36,7 @@ import {
   type StructurePreset,
 } from "@/cms/builder/tree-ops";
 import type { DeviceMode } from "@/cms/builder/responsive-engine";
-import { newElementId, normalizeForEditor, serializeForSave } from "@/lib/builder-normalize";
+import { newElementId, serializeForSave } from "@/lib/builder-normalize";
 import { useBuilderHistory } from "@/lib/builder-history";
 import { ThemeGalleryModal } from "@/components/builder/theme-gallery-modal";
 import { applyThemeTokensToTree, type BuilderTheme } from "@/lib/builder-themes";
@@ -1136,15 +1136,3 @@ function BarSeparator() {
 }
 
 /** Load-side adapter: stored JSON → typed editor state (step 80 data flow). */
-export function buildInitialTree(stored: unknown):
-  | {
-      ok: true;
-      tree: BuilderTree;
-    }
-  | {
-      ok: false;
-      detail: string;
-    } {
-  const result = normalizeForEditor(stored);
-  return result.ok ? { ok: true, tree: result.tree } : { ok: false, detail: result.detail };
-}

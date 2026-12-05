@@ -14,6 +14,7 @@
  */
 
 import React, { useState, useRef, useCallback } from "react";
+import { formatBytes, mediaProxyUrl } from "./media-utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,18 +64,6 @@ interface UploadQueueItem {
   errorMessage?: string;
   uploadedAsset?: any;
   controller?: AbortController;
-}
-
-export function mediaProxyUrl(storagePath: string): string {
-  if (!storagePath) return "";
-  return `/api/public/m/${storagePath}`;
-}
-
-export function formatBytes(bytes?: number | null): string {
-  if (!bytes || bytes <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
 function readImageDimensions(blob: Blob): Promise<{ width: number; height: number }> {

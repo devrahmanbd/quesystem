@@ -5,14 +5,7 @@ import { toast } from "sonner";
 import { Plus, ChevronRight } from "@/components/icons";
 import { FolderTree } from "./editor-glyphs";
 import { createPostCategory } from "@/lib/posts.functions";
-
-export interface CategoryItem {
-  id: string;
-  name: string;
-  slug: string;
-  parent_id: string | null;
-  is_default: boolean;
-}
+import { buildCategoryTree, type CategoryItem, type CategoryTreeNode } from "./category-tree";
 
 export interface CategoriesBoxProps {
   companyId: string;
@@ -20,32 +13,6 @@ export interface CategoriesBoxProps {
   selectedCategoryIds: string[];
   onChange: (ids: string[]) => void;
   canEdit?: boolean;
-}
-
-export interface CategoryTreeNode extends CategoryItem {
-  children: CategoryTreeNode[];
-}
-
-export function buildCategoryTree(categories: CategoryItem[]): CategoryTreeNode[] {
-  const map = new Map<string, CategoryTreeNode>();
-  const roots: CategoryTreeNode[] = [];
-
-  // First pass: create node objects
-  for (const cat of categories) {
-    map.set(cat.id, { ...cat, children: [] });
-  }
-
-  // Second pass: link parent-child
-  for (const cat of categories) {
-    const node = map.get(cat.id)!;
-    if (cat.parent_id && map.has(cat.parent_id)) {
-      map.get(cat.parent_id)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-
-  return roots;
 }
 
 export function CategoriesBox({

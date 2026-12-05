@@ -15,7 +15,7 @@ import {
   resolvePageByPermalink,
   type PageHierarchyItem,
 } from "@/lib/public-permalinks";
-import { isPathActive, resolveHref, type NavItem } from "@/components/public/tenant-public-shell";
+import { isPathActive, resolveHref, type NavItem } from "@/components/public/tenant-nav";
 import { buildDefault404Tree } from "@/lib/builder-404";
 import { normalizeBuilderTree } from "@/lib/builder-normalize";
 

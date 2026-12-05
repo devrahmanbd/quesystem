@@ -12,7 +12,7 @@ import {
   prefersReducedMotionServerSafe,
   validateChoreography,
 } from "../../src/lib/motion-policy";
-import { scrubFactors } from "../../src/components/scrub-panel";
+import { scrubFactors } from "../../src/components/scrub-factors";
 
 /* =========================================================================
  * R16 §4 — Motion policy static audit (MOTION_POLICY_CONTRACT_VERSION 1.0.0).

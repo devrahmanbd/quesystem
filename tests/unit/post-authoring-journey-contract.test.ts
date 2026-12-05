@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { analyzeSeo } from "@/lib/seo/analyzer";
-import { computeTextDiff } from "@/components/editor/post-revisions-dialog";
+import { computeTextDiff } from "@/components/editor/text-diff";
 
 describe("Step 161: Post Authoring Journey & SEO Contract", () => {
   it("reactively calculates SEO analyzer score across authoring iterations", () => {

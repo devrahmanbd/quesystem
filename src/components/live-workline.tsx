@@ -51,7 +51,7 @@ import {
   classifySupabaseError,
   messageForClient,
 } from "@/lib/workspace-error.server";
-import { useWorkspaceHealth } from "@/components/workspace-health";
+import { useWorkspaceHealth } from "@/components/workspace-health-context";
 import {
   DETAIL_PANEL_BEHAVIOR,
   REFRESH_MIN_INTERVAL_MS,

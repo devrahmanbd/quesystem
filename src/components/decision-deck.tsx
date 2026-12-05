@@ -111,7 +111,8 @@ import {
   getTodaySchedule,
   TODAY_SCHEDULE_QUERY_KEY,
 } from "@/lib/today-schedule.functions";
-import { TodaySchedule, Workline, worklineBrief } from "@/components/today-schedule";
+import { TodaySchedule, Workline } from "@/components/today-schedule";
+import { worklineBrief } from "@/components/workline-brief";
 import {
   scheduleFeedFromDeckRows,
   minutesInTimezone,
@@ -135,7 +136,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useWorkspaceHealth } from "@/components/workspace-health";
+import { useWorkspaceHealth } from "@/components/workspace-health-context";
+import { scheduleBlockToBookingRow } from "./schedule-block-row";
 import {
   isLocalVisualDashboardFixture,
   LOCAL_VISUAL_DECISION_DECK,
@@ -144,19 +146,6 @@ import {
 /** Module-load sanity: the refresh policy must honor the contract floor. */
 if (!validateDecisionRefreshConfig({})) {
   throw new Error("Decision Deck refresh defaults violate the 6.1.0 contract.");
-}
-
-export function scheduleBlockToBookingRow(block: ScheduleBlock): DecisionRunSheetRow {
-  return {
-    id: block.id,
-    customerName: block.customerName,
-    scheduledAt: block.startIso,
-    status: block.status,
-    operationVersion: block.operationVersion,
-    serviceName: block.serviceName,
-    durationMinutes: block.durationMinutes,
-    staffDisplayName: block.staffDisplayName,
-  };
 }
 
 /**
