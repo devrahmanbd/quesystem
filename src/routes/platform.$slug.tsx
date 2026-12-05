@@ -175,6 +175,11 @@ const PAGES: Record<string, SolutionPageData & { description: string }> = {
   },
 };
 
+function PlatformPage() {
+  const page = Route.useLoaderData();
+  return <MarketingSolutionPage page={page} />;
+}
+
 export const Route = createFileRoute("/platform/$slug")({
   loader: ({ params }) => {
     const page = PAGES[params.slug];
@@ -274,5 +279,5 @@ export const Route = createFileRoute("/platform/$slug")({
       <QueSiteFooter />
     </div>
   ),
-  component: () => <MarketingSolutionPage page={Route.useLoaderData()} />,
+  component: PlatformPage,
 });

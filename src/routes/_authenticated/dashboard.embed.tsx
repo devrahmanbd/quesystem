@@ -57,8 +57,13 @@ function classifyMessage(error: unknown) {
 }
 
 function GovernedEmbedPage() {
+  // The fixture branch must not run hooks: the inner component mounts only
+  // on the real page, so no server query fires in fixture mode.
   if (isLocalVisualDashboardFixture()) return <GovernedEmbedLocalVisualFixture />;
+  return <GovernedEmbedPageInner />;
+}
 
+function GovernedEmbedPageInner() {
   const queryClient = useQueryClient();
   const getMine = useServerFn(getMyCompany);
   const listEmbeds = useServerFn(listGovernedBookingEmbeds);

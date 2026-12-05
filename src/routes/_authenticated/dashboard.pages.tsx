@@ -223,6 +223,7 @@ function PagesInner({
   const [newSlug, setNewSlug] = useState("home");
   const [newTitle, setNewTitle] = useState("Home");
   const [createErr, setCreateErr] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"pages" | "menus" | "themes" | "seo">("pages");
   const createOperationId = useRef<string | null>(null);
 
   const create = useMutation({
@@ -273,8 +274,6 @@ function PagesInner({
       </div>
     );
   }
-
-  const [activeTab, setActiveTab] = useState<"pages" | "menus" | "themes" | "seo">("pages");
 
   if (selectedId) {
     return (

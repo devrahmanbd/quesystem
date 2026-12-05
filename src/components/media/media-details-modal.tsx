@@ -59,8 +59,34 @@ export function MediaDetailsModal({
   onClose,
   onDeleted,
 }: MediaDetailsModalProps) {
+  // Hooks must run unconditionally: the inner component mounts only when the
+  // modal is open with an asset, so its hook state resets on each open
+  // exactly as the previous early return did.
   if (!isOpen || !asset) return null;
+  return (
+    <MediaDetailsModalInner
+      asset={asset}
+      companyId={companyId}
+      folders={folders}
+      onClose={onClose}
+      onDeleted={onDeleted}
+    />
+  );
+}
 
+function MediaDetailsModalInner({
+  asset,
+  companyId,
+  folders = [],
+  onClose,
+  onDeleted,
+}: {
+  asset: NonNullable<MediaDetailsModalProps["asset"]>;
+  companyId: string;
+  folders?: Array<{ id: string; name: string }>;
+  onClose: () => void;
+  onDeleted?: () => void;
+}) {
   const qc = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
