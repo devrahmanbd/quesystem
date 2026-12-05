@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Phase 2.2 — confirm / release / waitlist sweep trigger.
  *

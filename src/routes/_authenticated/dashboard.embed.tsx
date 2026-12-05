@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 /**
  * Phase 6 canonical embed console: compact operational UI for explicit opaque

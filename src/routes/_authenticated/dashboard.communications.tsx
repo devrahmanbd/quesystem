@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 /**
  * Phase 7.1 canonical communications console: a compact redacted read model
