@@ -39,7 +39,10 @@ export function fnv1aHash(str: string): string {
 /**
  * Categorizes device class based on screen width and user agent.
  */
-export function resolveDeviceClass(width: number, userAgent: string): "mobile" | "tablet" | "desktop" {
+export function resolveDeviceClass(
+  width: number,
+  userAgent: string,
+): "mobile" | "tablet" | "desktop" {
   const ua = userAgent.toLowerCase();
   if (/mobile|android|iphone|ipod/i.test(ua) || width < 768) {
     return "mobile";
@@ -82,7 +85,9 @@ export function collectVisitorTelemetry(): VisitorTelemetryPayload {
   const screen = window.screen;
   const userAgent = nav.userAgent || "";
   const language = nav.language || "en";
-  const screenRes = screen ? `${screen.width}x${screen.height}@${screen.colorDepth || 24}` : "unknown";
+  const screenRes = screen
+    ? `${screen.width}x${screen.height}@${screen.colorDepth || 24}`
+    : "unknown";
   const deviceClass = resolveDeviceClass(window.innerWidth || screen?.width || 1200, userAgent);
   const referrer = document.referrer || "";
   const utm = extractUtmParams(window.location.search);

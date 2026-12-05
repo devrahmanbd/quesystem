@@ -47,7 +47,9 @@ export const getGovernedDrHealth = createServerFn({ method: "GET" })
 
 export const listGovernedDrDrills = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((input: unknown) => Zod.object({ limit: Zod.number().int().min(1).max(50).default(12) }).parse(input))
+  .inputValidator((input: unknown) =>
+    Zod.object({ limit: Zod.number().int().min(1).max(50).default(12) }).parse(input),
+  )
   .handler(async ({ data, context }) => {
     await assertGovernedDrReader(context);
     const { data: drills, error } = await context.supabase.rpc("list_governed_dr_drills", {

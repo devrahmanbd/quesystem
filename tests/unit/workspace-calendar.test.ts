@@ -74,9 +74,7 @@ describe("workspace calendar helpers", () => {
 
   it("day keys use local getters (a locally-built noon date keeps its own day)", () => {
     expect(dayKeyOf(new Date(2026, 10, 20, 12, 0, 0))).toBe("2026-11-20");
-    expect(dayKeyOfIso("2026-11-20T12:00:00Z")).toBe(
-      dayKeyOf(new Date("2026-11-20T12:00:00Z")),
-    );
+    expect(dayKeyOfIso("2026-11-20T12:00:00Z")).toBe(dayKeyOf(new Date("2026-11-20T12:00:00Z")));
   });
 
   it("addMonths crosses the year boundary", () => {
@@ -121,9 +119,24 @@ describe("workspace calendar helpers", () => {
   it("staffLanes groups a day by staff, time-ordered, unassigned last", () => {
     const rows = [
       { id: "u1", scheduled_at: "2026-11-20T09:00:00Z", status: "confirmed", staff: null },
-      { id: "b", scheduled_at: "2026-11-20T14:00:00Z", status: "confirmed", staff: { display_name: "Staff B" } },
-      { id: "a2", scheduled_at: "2026-11-20T11:00:00Z", status: "pending", staff: { display_name: "Staff A" } },
-      { id: "a1", scheduled_at: "2026-11-20T10:00:00Z", status: "confirmed", staff: { display_name: "Staff A" } },
+      {
+        id: "b",
+        scheduled_at: "2026-11-20T14:00:00Z",
+        status: "confirmed",
+        staff: { display_name: "Staff B" },
+      },
+      {
+        id: "a2",
+        scheduled_at: "2026-11-20T11:00:00Z",
+        status: "pending",
+        staff: { display_name: "Staff A" },
+      },
+      {
+        id: "a1",
+        scheduled_at: "2026-11-20T10:00:00Z",
+        status: "confirmed",
+        staff: { display_name: "Staff A" },
+      },
     ];
     const lanes = staffLanes(rows);
     expect(lanes.map((l) => l.staffName)).toEqual(["Staff A", "Staff B", "Unassigned"]);
@@ -218,10 +231,15 @@ describe("workspace calendar range wiring", () => {
 
 it("puts a shared booking in each distinct assigned staff lane", () => {
   const shared = {
-    id: "shared", scheduled_at: "2026-11-28T10:00:00Z", status: "confirmed",
-    assigned_staff: [{ id: "staff-a", display_name: "Sam" }, { id: "staff-b", display_name: "Sam" }],
+    id: "shared",
+    scheduled_at: "2026-11-28T10:00:00Z",
+    status: "confirmed",
+    assigned_staff: [
+      { id: "staff-a", display_name: "Sam" },
+      { id: "staff-b", display_name: "Sam" },
+    ],
   };
   const lanes = staffLanes([shared]);
-  expect(lanes.map(lane => lane.staffKey)).toEqual(["staff-a", "staff-b"]);
-  expect(lanes.map(lane => lane.rows)).toEqual([[shared], [shared]]);
+  expect(lanes.map((lane) => lane.staffKey)).toEqual(["staff-a", "staff-b"]);
+  expect(lanes.map((lane) => lane.rows)).toEqual([[shared], [shared]]);
 });

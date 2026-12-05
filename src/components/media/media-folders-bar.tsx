@@ -232,7 +232,9 @@ export function MediaFoldersBar({
       {/* Move Selected Items Dropdown */}
       {selectedAssetIds.length > 0 && (
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">Move {selectedAssetIds.length} to:</span>
+          <span className="text-[11px] text-muted-foreground">
+            Move {selectedAssetIds.length} to:
+          </span>
           <select
             onChange={(e) => {
               const val = e.target.value;

@@ -27,10 +27,14 @@ describe("NativeTagCache (Zero-Fee In-Memory Engine)", () => {
   });
 
   it("stores and retrieves fresh items", () => {
-    cache.set("page:/u/drjane", { title: "Dr. Jane Clinic" }, {
-      ttlSeconds: 60,
-      tags: ["tenant:jane", "page:home"],
-    });
+    cache.set(
+      "page:/u/drjane",
+      { title: "Dr. Jane Clinic" },
+      {
+        ttlSeconds: 60,
+        tags: ["tenant:jane", "page:home"],
+      },
+    );
 
     const result = cache.get<{ title: string }>("page:/u/drjane");
     expect(result).not.toBeNull();

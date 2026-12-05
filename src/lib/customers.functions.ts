@@ -123,9 +123,7 @@ export function encodeCustomersCursor(offset: number): string {
 /** Decodes a cursor from `encodeCustomersCursor`; throws on anything else. */
 export function decodeCustomersCursor(cursor: string): number {
   try {
-    const parsed: unknown = JSON.parse(
-      Buffer.from(cursor, "base64url").toString("utf8"),
-    );
+    const parsed: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
     const offset = (parsed as { o?: unknown } | null)?.o;
     if (typeof offset !== "number" || !Number.isInteger(offset) || offset < 0) {
       throw new Error("bad cursor");

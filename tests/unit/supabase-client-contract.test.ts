@@ -106,10 +106,10 @@ describe("shared client factories: config and headers", () => {
   });
 
   function stubFetchCapturing(headersSeen: Headers[]) {
-    globalThis.fetch = (async (input: any, init: any) => {
+    globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
       headersSeen.push(new Headers(init?.headers));
       return new Response("[]", { headers: { "Content-Type": "application/json" } });
-    }) as typeof fetch;
+    };
   }
 
   it("resolves publishable config from the server env names, preferring SUPABASE_*", () => {
@@ -117,7 +117,10 @@ describe("shared client factories: config and headers", () => {
     vi.stubEnv("VITE_SUPABASE_URL", "https://fallback.example.co");
     vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "pk-primary");
     vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "pk-fallback");
-    expect(resolvePublishableConfig()).toEqual({ url: "https://primary.example.co", key: "pk-primary" });
+    expect(resolvePublishableConfig()).toEqual({
+      url: "https://primary.example.co",
+      key: "pk-primary",
+    });
   });
 
   it("falls back to the VITE_* pair for the publishable config when server names are absent", () => {
@@ -191,10 +194,10 @@ describe("shared client factories: config and headers", () => {
     expect(isNewSupabaseApiKey("sb_secret_abc")).toBe(true);
     expect(isNewSupabaseApiKey("eyJhbGciOi")).toBe(false);
     const seen: Headers[] = [];
-    globalThis.fetch = (async (_input: any, init: any) => {
+    globalThis.fetch = async (_input: string | URL | Request, init?: RequestInit) => {
       seen.push(new Headers(init?.headers));
       return new Response("{}");
-    }) as typeof fetch;
+    };
     const wrapped = createSupabaseFetch("sb_publishable_abc");
     await wrapped("https://primary.example.co/rest/v1/plans", {
       headers: { Authorization: "Bearer sb_publishable_abc" },

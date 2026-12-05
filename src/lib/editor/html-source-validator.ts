@@ -7,13 +7,41 @@ export interface HtmlValidationResult {
 }
 
 const FORBIDDEN_TAG_PATTERNS = [
-  { tag: "script", regex: /<\s*script\b[^>]*>/i, reason: "Script execution (<script>) is forbidden." },
-  { tag: "iframe", regex: /<\s*iframe\b[^>]*>/i, reason: "Embedded iframes (<iframe>) are forbidden in posts." },
-  { tag: "style", regex: /<\s*style\b[^>]*>/i, reason: "Style blocks (<style>) are forbidden; use theme typography." },
-  { tag: "form", regex: /<\s*form\b[^>]*>/i, reason: "Form elements (<form>) are forbidden in post bodies." },
-  { tag: "object", regex: /<\s*object\b[^>]*>/i, reason: "Object plugins (<object>) are forbidden." },
-  { tag: "embed", regex: /<\s*embed\b[^>]*>/i, reason: "Embedded objects (<embed>) are forbidden." },
-  { tag: "meta", regex: /<\s*meta\b[^>]*>/i, reason: "Meta tags (<meta>) are forbidden inside content." },
+  {
+    tag: "script",
+    regex: /<\s*script\b[^>]*>/i,
+    reason: "Script execution (<script>) is forbidden.",
+  },
+  {
+    tag: "iframe",
+    regex: /<\s*iframe\b[^>]*>/i,
+    reason: "Embedded iframes (<iframe>) are forbidden in posts.",
+  },
+  {
+    tag: "style",
+    regex: /<\s*style\b[^>]*>/i,
+    reason: "Style blocks (<style>) are forbidden; use theme typography.",
+  },
+  {
+    tag: "form",
+    regex: /<\s*form\b[^>]*>/i,
+    reason: "Form elements (<form>) are forbidden in post bodies.",
+  },
+  {
+    tag: "object",
+    regex: /<\s*object\b[^>]*>/i,
+    reason: "Object plugins (<object>) are forbidden.",
+  },
+  {
+    tag: "embed",
+    regex: /<\s*embed\b[^>]*>/i,
+    reason: "Embedded objects (<embed>) are forbidden.",
+  },
+  {
+    tag: "meta",
+    regex: /<\s*meta\b[^>]*>/i,
+    reason: "Meta tags (<meta>) are forbidden inside content.",
+  },
 ];
 
 /**
@@ -63,7 +91,9 @@ export function validateAndSanitizeSourceHtml(rawHtml: string): HtmlValidationRe
     if (fullTag.startsWith("</")) {
       const lastOpen = openTags.pop();
       if (lastOpen !== tagName) {
-        errors.push(`Mismatched closing tag: expected </${lastOpen || "none"}>, found </${tagName}>.`);
+        errors.push(
+          `Mismatched closing tag: expected </${lastOpen || "none"}>, found </${tagName}>.`,
+        );
       }
     } else {
       openTags.push(tagName);

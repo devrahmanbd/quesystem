@@ -12,11 +12,7 @@ import {
   sanitizeFontFamily,
 } from "@/lib/builder-theme-css";
 import { BUILDER_THEMES, getBuilderTheme } from "@/lib/builder-themes";
-import {
-  mapPostSummary,
-  formatRelativeTime,
-  type PostSummary,
-} from "@/lib/content-row-mappers";
+import { mapPostSummary, formatRelativeTime, type PostSummary } from "@/lib/content-row-mappers";
 import { STARTER_TEMPLATES, getStarterTemplate } from "@/lib/builder-templates";
 import { buildDefaultHeaderTree, buildDefaultFooterTree } from "@/lib/builder-header-footer";
 
@@ -28,7 +24,11 @@ describe("Step 138: Coming-Soon / Maintenance Mode", () => {
   });
 
   it("builds an honest, branded maintenance BuilderTree with non-indexed semantic content", () => {
-    const tree = buildDefaultMaintenanceTree("Lumina Wellness", "Scheduled Upgrade", "We are polishing our services.");
+    const tree = buildDefaultMaintenanceTree(
+      "Lumina Wellness",
+      "Scheduled Upgrade",
+      "We are polishing our services.",
+    );
     expect(tree.type).toBe("container");
     expect(tree.id).toBe("maintenance-root");
     expect(tree.children?.length).toBe(4);
@@ -48,7 +48,9 @@ describe("Step 139: Homepage + Blog-Index Route Assignment", () => {
 
     const validateRoutes = (home: string | null, blog: string | null) => {
       if (home && blog && home === blog) {
-        throw new SiteRouteValidationError("Homepage and Blog Index cannot be assigned to the same page document.");
+        throw new SiteRouteValidationError(
+          "Homepage and Blog Index cannot be assigned to the same page document.",
+        );
       }
     };
 

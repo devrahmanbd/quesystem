@@ -10,19 +10,12 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      CI: "true"
-      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      VITE_SUPABASE_PROJECT_ID: ${{ secrets.VITE_SUPABASE_PROJECT_ID }}
-      SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      PORT: 8080
-      BASE_URL: http://localhost:8080
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
@@ -30,15 +23,16 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install Playwright browsers
+      - name: Install Playwright
         run: bunx playwright install --with-deps chromium
 
-      - name: Seed multi-tenant test data
-        run: bun run tests/scripts/seed-test-data.ts
-        continue-on-error: true
+      - name: Provision and verify disposable QUE
+        uses: ./.github/actions/disposable-que
 
-      - name: Run E2E via smoke.sh
-        run: bash scripts/ops/smoke.sh --reporter=list
+      - name: Run Playwright
+        run: |
+          bunx playwright test
+          bun scripts/ci/playwright-report.mjs
 
       - name: Upload Playwright HTML report
         if: always()
@@ -66,9 +60,10 @@ jobs:
           path: tests/.artifacts/results
           retention-days: 14
 
-      - name: Publish JUnit summary
+      - name: Publish test job summary
+        if: always() && hashFiles('tests/.artifacts/results.json') != ''
+        run: bun scripts/ci/playwright-report.mjs --summary
+
+      - name: Destroy disposable QUE
         if: always()
-        uses: mikepenz/action-junit-report@v4
-        with:
-          report_paths: tests/.artifacts/junit.xml
-          require_tests: false
+        run: bash scripts/ci/stop-disposable-que.sh

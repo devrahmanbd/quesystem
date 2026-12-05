@@ -74,7 +74,9 @@ describe("staff status update reroute (A20)", () => {
     // (primary staff_id OR membership in assigned_staff_ids) via
     // isBookingAssignedToStaff. The primary-only select/eq shape is
     // superseded: it denied secondary assignees the RPC path entirely.
-    expect(source).toMatch(/\.from\("bookings"\)\s*\n\s*\.select\("id, staff_id, assigned_staff_ids"\)/);
+    expect(source).toMatch(
+      /\.from\("bookings"\)\s*\n\s*\.select\("id, staff_id, assigned_staff_ids"\)/,
+    );
     expect(source).toContain("isBookingAssignedToStaff(owned, staff.id)");
   });
 
@@ -88,7 +90,7 @@ describe("staff status update reroute (A20)", () => {
 describe("customer portal booking list", () => {
   it("selects an explicit display-only projection, never * or the token", () => {
     const page = read("src/routes/u.$slug.account.tsx");
-    expect(page).toContain("readCustomerBookingHistory(supabase, slug");
+    expect(page).toContain("readCustomerBookingHistory(\n        supabase,\n        slug,");
     expect(page).not.toContain('.from("bookings")');
     expect(page).not.toContain("b.management_token");
     expect(page).not.toMatch(/\.from\("bookings"\)\s*\n\s*\.select\("\*"/);
@@ -110,7 +112,9 @@ describe("bindCustomerAccount backfill", () => {
     expect(slice).toContain("resolveVerifiedEmail");
     expect(slice).toContain("if (emailVerified)");
     expect(slice).not.toContain("email_verified");
-    expect(slice).toMatch(/supabaseAdmin\s*\n\s*\.from\("bookings"\)\s*\n\s*\.update\(\{ customer_account_id/);
+    expect(slice).toMatch(
+      /supabaseAdmin\s*\n\s*\.from\("bookings"\)\s*\n\s*\.update\(\{ customer_account_id/,
+    );
   });
 
   it("no longer performs a silent user-client bookings update", () => {
@@ -121,7 +125,8 @@ describe("bindCustomerAccount backfill", () => {
 });
 
 describe("migration 20261124000000 policy set (decision A)", () => {
-  const migration = () => read("supabase/migrations/20261124000000_bookings_staff_customer_privacy.sql");
+  const migration = () =>
+    read("supabase/migrations/20261124000000_bookings_staff_customer_privacy.sql");
 
   it("drops the operator read policy and creates the owner raw read policy", () => {
     expect(migration()).toContain('DROP POLICY IF EXISTS "bookings operator read with permission"');
@@ -134,7 +139,9 @@ describe("migration 20261124000000 policy set (decision A)", () => {
   });
 
   it("the staff read policy still exists in the chain with its own-appointment predicate", () => {
-    const recreated = read("supabase/migrations/20260728092159_8ff8388f-e9c8-4822-a13d-121a800e5a82.sql");
+    const recreated = read(
+      "supabase/migrations/20260728092159_8ff8388f-e9c8-4822-a13d-121a800e5a82.sql",
+    );
     expect(recreated).toContain('create policy "bookings staff read" on public.bookings');
     expect(recreated).toContain("s.id = bookings.staff_id and s.user_id = auth.uid()");
   });
@@ -157,10 +164,7 @@ describe("C5: booking_round_robin_staff / booking_team_has_clash are SECURITY DE
       if (!name.endsWith(".sql")) return false;
       if (name === "20260627033500_public_booking_rls_rpc.sql") return false;
       const text = readFileSync(resolve(dir, name), "utf8");
-      return (
-        text.includes("booking_round_robin_staff") ||
-        text.includes("booking_team_has_clash")
-      );
+      return text.includes("booking_round_robin_staff") || text.includes("booking_team_has_clash");
     });
     expect(definers).toEqual([]);
   });

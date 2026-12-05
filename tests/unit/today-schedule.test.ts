@@ -195,15 +195,19 @@ describe("layout", () => {
   });
 
   it("deriveDayRange follows working windows, clamped to 06:00–22:00", () => {
-    expect(
-      deriveDayRange([{ startMinutes: 540, endMinutes: 1020 }], []),
-    ).toEqual({ startMinutes: 540, endMinutes: 1020, source: "windows" });
+    expect(deriveDayRange([{ startMinutes: 540, endMinutes: 1020 }], [])).toEqual({
+      startMinutes: 540,
+      endMinutes: 1020,
+      source: "windows",
+    });
   });
 
   it("deriveDayRange falls back to bookings, then to 09:00–17:00", () => {
-    expect(
-      deriveDayRange([], [{ startMinutes: 600, endMinutes: 630 }]),
-    ).toEqual({ startMinutes: 510, endMinutes: 750, source: "bookings" });
+    expect(deriveDayRange([], [{ startMinutes: 600, endMinutes: 630 }])).toEqual({
+      startMinutes: 510,
+      endMinutes: 750,
+      source: "bookings",
+    });
     expect(deriveDayRange([], [])).toEqual({
       startMinutes: 540,
       endMinutes: 1020,
@@ -244,10 +248,7 @@ describe("service eligibility", () => {
     expect(eligibleServicesForStaff(services, "staff-b").map((s) => s.id)).toEqual(["s1"]);
   });
   it("an assigned service is eligible only for its team", () => {
-    expect(eligibleServicesForStaff(services, "staff-a").map((s) => s.id)).toEqual([
-      "s1",
-      "s2",
-    ]);
+    expect(eligibleServicesForStaff(services, "staff-a").map((s) => s.id)).toEqual(["s1", "s2"]);
   });
 });
 
@@ -302,10 +303,35 @@ describe("blocks and conflicts", () => {
 
   it("markConflicts flags genuine same-staff overlaps only", () => {
     const rows = markConflicts([
-      block({ id: "a", startMinutes: 600, endMinutes: 630, startIso: "2026-11-28T10:00:00.000Z", endIso: "2026-11-28T10:30:00.000Z" }),
-      block({ id: "b", startMinutes: 615, endMinutes: 645, startIso: "2026-11-28T10:15:00.000Z", endIso: "2026-11-28T10:45:00.000Z" }),
-      block({ id: "c", startMinutes: 645, endMinutes: 675, startIso: "2026-11-28T10:45:00.000Z", endIso: "2026-11-28T11:15:00.000Z" }),
-      block({ id: "d", startMinutes: 600, endMinutes: 630, staffId: "staff-b", startIso: "2026-11-28T10:00:00.000Z", endIso: "2026-11-28T10:30:00.000Z" }),
+      block({
+        id: "a",
+        startMinutes: 600,
+        endMinutes: 630,
+        startIso: "2026-11-28T10:00:00.000Z",
+        endIso: "2026-11-28T10:30:00.000Z",
+      }),
+      block({
+        id: "b",
+        startMinutes: 615,
+        endMinutes: 645,
+        startIso: "2026-11-28T10:15:00.000Z",
+        endIso: "2026-11-28T10:45:00.000Z",
+      }),
+      block({
+        id: "c",
+        startMinutes: 645,
+        endMinutes: 675,
+        startIso: "2026-11-28T10:45:00.000Z",
+        endIso: "2026-11-28T11:15:00.000Z",
+      }),
+      block({
+        id: "d",
+        startMinutes: 600,
+        endMinutes: 630,
+        staffId: "staff-b",
+        startIso: "2026-11-28T10:00:00.000Z",
+        endIso: "2026-11-28T10:30:00.000Z",
+      }),
     ]);
     const flagged = rows.filter((row) => row.isConflict).map((row) => row.id);
     expect(flagged).toEqual(["a", "b"]);
@@ -313,9 +339,29 @@ describe("blocks and conflicts", () => {
 
   it("markConflicts ignores pending overlaps and adjacent slots", () => {
     const rows = markConflicts([
-      block({ id: "a", status: "pending", startMinutes: 600, endMinutes: 630, startIso: "2026-11-28T10:00:00.000Z", endIso: "2026-11-28T10:30:00.000Z" }),
-      block({ id: "b", status: "pending", startMinutes: 615, endMinutes: 645, startIso: "2026-11-28T10:15:00.000Z", endIso: "2026-11-28T10:45:00.000Z" }),
-      block({ id: "c", startMinutes: 630, endMinutes: 660, startIso: "2026-11-28T10:30:00.000Z", endIso: "2026-11-28T11:00:00.000Z" }),
+      block({
+        id: "a",
+        status: "pending",
+        startMinutes: 600,
+        endMinutes: 630,
+        startIso: "2026-11-28T10:00:00.000Z",
+        endIso: "2026-11-28T10:30:00.000Z",
+      }),
+      block({
+        id: "b",
+        status: "pending",
+        startMinutes: 615,
+        endMinutes: 645,
+        startIso: "2026-11-28T10:15:00.000Z",
+        endIso: "2026-11-28T10:45:00.000Z",
+      }),
+      block({
+        id: "c",
+        startMinutes: 630,
+        endMinutes: 660,
+        startIso: "2026-11-28T10:30:00.000Z",
+        endIso: "2026-11-28T11:00:00.000Z",
+      }),
     ]);
     expect(rows.some((row) => row.isConflict)).toBe(false);
   });
@@ -338,32 +384,44 @@ describe("Workline derivation", () => {
     const events = deriveWorkline({
       ...base,
       blocks: [
-        block({ id: "live", startMinutes: 570, endMinutes: 600, startIso: "2026-11-28T09:30:00.000Z", endIso: "2026-11-28T10:00:00.000Z" }),
-        block({ id: "soon", startMinutes: 600, endMinutes: 630, startIso: "2026-11-28T10:00:00.000Z", endIso: "2026-11-28T10:30:00.000Z" }),
-        block({ id: "later", startMinutes: 720, endMinutes: 750, startIso: "2026-11-28T12:00:00.000Z", endIso: "2026-11-28T12:30:00.000Z" }),
+        block({
+          id: "live",
+          startMinutes: 570,
+          endMinutes: 600,
+          startIso: "2026-11-28T09:30:00.000Z",
+          endIso: "2026-11-28T10:00:00.000Z",
+        }),
+        block({
+          id: "soon",
+          startMinutes: 600,
+          endMinutes: 630,
+          startIso: "2026-11-28T10:00:00.000Z",
+          endIso: "2026-11-28T10:30:00.000Z",
+        }),
+        block({
+          id: "later",
+          startMinutes: 720,
+          endMinutes: 750,
+          startIso: "2026-11-28T12:00:00.000Z",
+          endIso: "2026-11-28T12:30:00.000Z",
+        }),
       ],
     });
     expect(events.filter((e) => e.section === "now").map((e) => e.kind)).toEqual([
       "in-progress",
       "starting-soon",
     ]);
-    expect(events.filter((e) => e.section === "next").map((e) => e.kind)).toEqual([
-      "upcoming",
-    ]);
+    expect(events.filter((e) => e.section === "next").map((e) => e.kind)).toEqual(["upcoming"]);
   });
 
   it("a future day has no NOW section content", () => {
     const events = deriveWorkline({
       ...base,
       isToday: false,
-      blocks: [
-        block({ id: "first", startMinutes: 540, endMinutes: 570 }),
-      ],
+      blocks: [block({ id: "first", startMinutes: 540, endMinutes: 570 })],
     });
     expect(events.filter((e) => e.section === "now")).toEqual([]);
-    expect(events.filter((e) => e.section === "next").map((e) => e.kind)).toEqual([
-      "upcoming",
-    ]);
+    expect(events.filter((e) => e.section === "next").map((e) => e.kind)).toEqual(["upcoming"]);
   });
 
   it("a past day has neither NOW nor NEXT appointments", () => {
@@ -404,7 +462,13 @@ describe("Workline derivation", () => {
         }),
       ],
       reminderFailures: [
-        { id: "f1", bookingId: "p", channel: "sms", waveKey: "two_hours", error: "No sender configured" },
+        {
+          id: "f1",
+          bookingId: "p",
+          channel: "sms",
+          waveKey: "two_hours",
+          error: "No sender configured",
+        },
       ],
     });
     const atRisk = events.filter((e) => e.section === "at-risk").map((e) => e.kind);
@@ -436,7 +500,12 @@ describe("Workline derivation", () => {
         }),
       ],
       waiting: [
-        { id: "w1", customerName: "Waiting Person", preferredFrom: "2026-11-28T00:00:00.000Z", preferredTo: "2026-11-28T23:59:59.000Z" },
+        {
+          id: "w1",
+          customerName: "Waiting Person",
+          preferredFrom: "2026-11-28T00:00:00.000Z",
+          preferredTo: "2026-11-28T23:59:59.000Z",
+        },
       ],
     });
     expect(events.map((e) => e.kind)).toEqual(["recovery-opportunity"]);
@@ -447,7 +516,12 @@ describe("Workline derivation", () => {
       ...base,
       blocks: [],
       waiting: [
-        { id: "w1", customerName: "Waiting Person", preferredFrom: "2026-11-28T00:00:00.000Z", preferredTo: "2026-11-28T23:59:59.000Z" },
+        {
+          id: "w1",
+          customerName: "Waiting Person",
+          preferredFrom: "2026-11-28T00:00:00.000Z",
+          preferredTo: "2026-11-28T23:59:59.000Z",
+        },
       ],
     });
     expect(events.map((e) => e.kind)).toEqual(["waitlist-waiting"]);
@@ -458,7 +532,13 @@ describe("Workline derivation", () => {
       ...base,
       showCustomerNames: false,
       blocks: [
-        block({ id: "n", startMinutes: 720, endMinutes: 750, startIso: "2026-11-28T12:00:00.000Z", endIso: "2026-11-28T12:30:00.000Z" }),
+        block({
+          id: "n",
+          startMinutes: 720,
+          endMinutes: 750,
+          startIso: "2026-11-28T12:00:00.000Z",
+          endIso: "2026-11-28T12:30:00.000Z",
+        }),
       ],
     });
     const upcoming = events.find((e) => e.kind === "upcoming");
@@ -636,9 +716,7 @@ describe("Workline dedupe", () => {
         }),
       ],
     });
-    expect(events.filter((e) => e.section === "next").map((e) => e.kind)).toEqual([
-      "upcoming",
-    ]);
+    expect(events.filter((e) => e.section === "next").map((e) => e.kind)).toEqual(["upcoming"]);
     expect(events.find((e) => e.kind === "upcoming")?.bookingId).toBe("c");
   });
 
@@ -664,8 +742,18 @@ describe("Workline dedupe", () => {
 
   it("states a grouped release with its cancellation count", () => {
     const merged = aggregateReleasedBlocks([
-      block({ id: "c1", status: "cancelled", isReleased: true, cancelledAt: "2026-11-21T18:31:00.000Z" }),
-      block({ id: "c2", status: "cancelled", isReleased: true, cancelledAt: "2026-11-21T18:35:00.000Z" }),
+      block({
+        id: "c1",
+        status: "cancelled",
+        isReleased: true,
+        cancelledAt: "2026-11-21T18:31:00.000Z",
+      }),
+      block({
+        id: "c2",
+        status: "cancelled",
+        isReleased: true,
+        cancelledAt: "2026-11-21T18:35:00.000Z",
+      }),
     ]);
     const events = deriveWorkline({ ...base, blocks: [], releasedBlocks: merged });
     const released = events.find((e) => e.kind === "released-unfilled");
@@ -689,7 +777,13 @@ describe("Workline dedupe", () => {
         }),
       ],
       reminderFailures: [
-        { id: "f1", bookingId: "p", channel: "sms", waveKey: "two_hours", error: "No sender configured" },
+        {
+          id: "f1",
+          bookingId: "p",
+          channel: "sms",
+          waveKey: "two_hours",
+          error: "No sender configured",
+        },
       ],
     });
     const failed = events.find((e) => e.kind === "reminder-failed");
@@ -784,7 +878,13 @@ describe("overlap layout (D6)", () => {
 describe("refilled released blocks (D6)", () => {
   it("clears a released block once a live booking takes its time", () => {
     const kept = dropRefilledReleasedBlocks([
-      block({ id: "released", status: "cancelled", isReleased: true, startMinutes: 540, endMinutes: 570 }),
+      block({
+        id: "released",
+        status: "cancelled",
+        isReleased: true,
+        startMinutes: 540,
+        endMinutes: 570,
+      }),
       block({ id: "refill", status: "confirmed", startMinutes: 540, endMinutes: 570 }),
     ]);
     expect(kept.map((candidate) => candidate.id)).toEqual(["refill"]);
@@ -792,8 +892,20 @@ describe("refilled released blocks (D6)", () => {
 
   it("keeps a released block with no live overlap on the same staff", () => {
     const kept = dropRefilledReleasedBlocks([
-      block({ id: "released", status: "cancelled", isReleased: true, startMinutes: 540, endMinutes: 570 }),
-      block({ id: "other-staff", status: "confirmed", staffId: "staff-b", startMinutes: 540, endMinutes: 570 }),
+      block({
+        id: "released",
+        status: "cancelled",
+        isReleased: true,
+        startMinutes: 540,
+        endMinutes: 570,
+      }),
+      block({
+        id: "other-staff",
+        status: "confirmed",
+        staffId: "staff-b",
+        startMinutes: 540,
+        endMinutes: 570,
+      }),
       block({ id: "later", status: "confirmed", startMinutes: 600, endMinutes: 630 }),
     ]);
     expect(kept.map((candidate) => candidate.id)).toEqual(["released", "other-staff", "later"]);
@@ -969,6 +1081,6 @@ describe("staff schedule scope", () => {
     const source = read("src/lib/today-schedule.server.ts");
     expect(source).toContain('query = query.in("staff_id", options.staffIds)');
     expect(source).toContain('query = query.in("id", staffIds)');
-    expect(source).toContain('staffIds.includes(entry.staffId)');
+    expect(source).toContain("staffIds.includes(entry.staffId)");
   });
 });

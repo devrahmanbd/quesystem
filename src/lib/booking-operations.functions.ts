@@ -253,9 +253,7 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
                 occurredAt: typeof row.created_at === "string" ? row.created_at : "",
                 status: row.next_status,
                 customerName:
-                  typeof booking?.customer_name === "string"
-                    ? booking.customer_name
-                    : null,
+                  typeof booking?.customer_name === "string" ? booking.customer_name : null,
                 serviceName: service?.name ?? null,
               };
             })

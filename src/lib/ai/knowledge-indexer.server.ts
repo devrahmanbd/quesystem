@@ -8,6 +8,8 @@
  */
 
 import { generateGatewayEmbedding } from "@/lib/ai/gateway-client.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface KnowledgeItemInput {
   title: string;
@@ -101,7 +103,7 @@ export async function prepareKnowledgeRecords(
  * Automatically indexes all services and staff for a tenant.
  */
 export async function indexTenantCatalog(
-  supabaseClient: any,
+  supabaseClient: SupabaseClient<Database>,
   companyId: string,
 ): Promise<{ indexedServices: number; indexedStaff: number }> {
   // 1. Fetch published services
@@ -126,7 +128,15 @@ export async function indexTenantCatalog(
     chunks.push(formatServiceKnowledgeChunk(s));
   }
 
-  for (const st of staff ?? []) {
+  // staff_members has no `name` column in the generated Database Row type
+  // (stale types.ts): narrow the selected rows to the shape the chunk
+  // formatter consumes.
+  const staffRows = (staff ?? []) as unknown as Array<{
+    name: string;
+    bio: string | null;
+    role: string | null;
+  }>;
+  for (const st of staffRows) {
     chunks.push(formatStaffKnowledgeChunk(st));
   }
 
@@ -137,9 +147,7 @@ export async function indexTenantCatalog(
   const prepared = await prepareKnowledgeRecords(companyId, chunks);
 
   // Insert into company_knowledge_base
-  const { error: insErr } = await supabaseClient
-    .from("company_knowledge_base")
-    .insert(prepared);
+  const { error: insErr } = await supabaseClient.from("company_knowledge_base").insert(prepared);
 
   if (insErr) throw insErr;
 

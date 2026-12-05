@@ -74,9 +74,10 @@ import {
   FLOW_VIEW_ENDPOINT,
   STAFF_SCHEDULE_QUERY_KEY,
 } from "@/lib/flow-view.functions";
-import { TodaySchedule, Workline, worklineBrief } from "@/components/today-schedule";
+import { TodaySchedule, Workline } from "@/components/today-schedule";
+import { worklineBrief } from "@/components/workline-brief";
 import type { ScheduleBlock } from "@/lib/today-schedule";
-import { useWorkspaceHealth } from "@/components/workspace-health";
+import { useWorkspaceHealth } from "@/components/workspace-health-context";
 import {
   FLOW_LEAD_COPY,
   FLOW_QUEUE_STATUS_LABELS,
@@ -244,14 +245,10 @@ function prepTone(kind: FlowPrepKind): string {
  * customer's real name for the viewer's own appointment, so the drawer
  * receives it; the neutral fallback label maps back to null.
  */
-function flowRowToDeckRow(
-  row: FlowQueueRow,
-  staffDisplayName: string | null,
-): DecisionRunSheetRow {
+function flowRowToDeckRow(row: FlowQueueRow, staffDisplayName: string | null): DecisionRunSheetRow {
   return {
     id: row.id,
-    customerName:
-      row.customerLabel === "Customer booking" ? null : row.customerLabel,
+    customerName: row.customerLabel === "Customer booking" ? null : row.customerLabel,
     scheduledAt: row.scheduledAt,
     status: row.status,
     operationVersion: row.operationVersion,
@@ -517,15 +514,18 @@ export function StaffFlowView() {
     if (!next) return;
     const match = data.queue.find((row) => row.id === next.id);
     setSelectedRow(
-      flowRowToDeckRow(match ?? {
-        id: next.id,
-        customerLabel: "Customer booking" as const,
-        scheduledAt: next.scheduledAt,
-        status: "confirmed" as const,
-        operationVersion: null,
-        serviceName: next.serviceName,
-        durationMinutes: next.durationMinutes,
-      }, data.staffLabel),
+      flowRowToDeckRow(
+        match ?? {
+          id: next.id,
+          customerLabel: "Customer booking" as const,
+          scheduledAt: next.scheduledAt,
+          status: "confirmed" as const,
+          operationVersion: null,
+          serviceName: next.serviceName,
+          durationMinutes: next.durationMinutes,
+        },
+        data.staffLabel,
+      ),
     );
   };
 
@@ -544,7 +544,11 @@ export function StaffFlowView() {
         </div>
         {schedule && (
           <div className="today-header__actions">
-            <DateNav viewedDay={schedule.viewedDay} isToday={schedule.isToday} onSelect={setSelectedDay} />
+            <DateNav
+              viewedDay={schedule.viewedDay}
+              isToday={schedule.isToday}
+              onSelect={setSelectedDay}
+            />
           </div>
         )}
       </header>
@@ -552,15 +556,14 @@ export function StaffFlowView() {
 
       <div className="today-grid">
         {schedule && !schedule.sheetFailed && (
-            <details className="daybook-workline">
-              <summary>Workline <span>{worklineBrief(schedule.workline)}</span></summary>
-              <Workline
-          events={schedule?.workline ?? []}
-          onSelectBooking={openWorklineBooking}
-        />
-            </details>
-          )}
-          <TodaySchedule
+          <details className="daybook-workline">
+            <summary>
+              Workline <span>{worklineBrief(schedule.workline)}</span>
+            </summary>
+            <Workline events={schedule?.workline ?? []} onSelectBooking={openWorklineBooking} />
+          </details>
+        )}
+        <TodaySchedule
           feed={schedule}
           isLoading={scheduleLoading}
           error={scheduleError}
@@ -576,7 +579,9 @@ export function StaffFlowView() {
       </div>
 
       <section className="staff-shift-context" aria-label="Your shift">
-        <Link to="/staff" className="workspace-panel__link">My profile and availability</Link>
+        <Link to="/staff" className="workspace-panel__link">
+          My profile and availability
+        </Link>
         <div className="flow-view-root__context-chips">
           <AvailabilityChip kind={data.availabilityKind} />
           {data.handoffDue && (
@@ -597,7 +602,6 @@ export function StaffFlowView() {
             onSelect={openNextAppointment}
           />
         </div>
-
       </section>
 
       {pathValid && (

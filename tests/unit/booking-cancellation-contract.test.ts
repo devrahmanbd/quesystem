@@ -15,8 +15,14 @@ const migration = readFileSync(
   "utf8",
 );
 const serverFn = readFileSync(resolve(root, "src/lib/booking-cancellations.functions.ts"), "utf8");
-const workbench = readFileSync(resolve(root, "src/routes/_authenticated/dashboard.bookings.tsx"), "utf8");
-const customerCancellationSource = readFileSync(resolve(root, "src/lib/booking.functions.ts"), "utf8");
+const workbench = readFileSync(
+  resolve(root, "src/routes/_authenticated/dashboard.bookings.tsx"),
+  "utf8",
+);
+const customerCancellationSource = readFileSync(
+  resolve(root, "src/lib/booking.functions.ts"),
+  "utf8",
+);
 const authorityFixture = readFileSync(
   resolve(root, "tests/security/booking-cancellation-authority.local.sql"),
   "utf8",
@@ -45,8 +51,12 @@ describe("Phase 4 authorized-operator booking cancellation contract", () => {
       reason: "Customer asked to cancel.",
     };
     expect(authorizedOperatorBookingCancellationInput.parse(valid).reason).toBe(valid.reason);
-    expect(() => authorizedOperatorBookingCancellationInput.parse({ ...valid, expectedVersion: 0 })).toThrow();
-    expect(() => authorizedOperatorBookingCancellationInput.parse({ ...valid, reason: " " })).toThrow();
+    expect(() =>
+      authorizedOperatorBookingCancellationInput.parse({ ...valid, expectedVersion: 0 }),
+    ).toThrow();
+    expect(() =>
+      authorizedOperatorBookingCancellationInput.parse({ ...valid, reason: " " }),
+    ).toThrow();
     expect(() =>
       authorizedOperatorBookingCancellationInput.parse({
         ...valid,
@@ -61,7 +71,9 @@ describe("Phase 4 authorized-operator booking cancellation contract", () => {
     expect(isOperatorTransition("pending", "cancelled")).toBe(false);
     expect(isOperatorTransition("confirmed", "cancelled")).toBe(false);
     expect(migration).toContain("booking_transition_cancellation_required");
-    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.cancel_booking_for_authorized_operator");
+    expect(migration).toContain(
+      "CREATE OR REPLACE FUNCTION public.cancel_booking_for_authorized_operator",
+    );
   });
 
   it("uses the repository's real permission columns and least-privilege authorized-operator grants", () => {
@@ -73,7 +85,9 @@ describe("Phase 4 authorized-operator booking cancellation contract", () => {
     expect(migration).toContain("role = 'staff'::public.app_role");
     expect(migration).not.toContain("permission_id");
     expect(migration).not.toContain("p.id");
-    expect(migration).toContain("public.has_permission(auth.uid(), 'bookings.cancel', booking_row.company_id)");
+    expect(migration).toContain(
+      "public.has_permission(auth.uid(), 'bookings.cancel', booking_row.company_id)",
+    );
     expect(serverFn).toContain('"cancel_booking_for_authorized_operator"');
     expect(serverFn).toContain("resolveCallerCompanyId");
     expect(serverFn).toContain("BOOKING_CANCELLATION_FORBIDDEN");
@@ -89,9 +103,15 @@ describe("Phase 4 authorized-operator booking cancellation contract", () => {
     expect(migration).toContain("delivery_enabled boolean NOT NULL DEFAULT false");
     expect(migration).toContain("CASE WHEN delivery_is_enabled THEN 'pending' ELSE 'skipped' END");
     expect(migration).toContain("'delivery_disabled'");
-    expect(migration).toContain("ALTER TABLE public.booking_cancellation_delivery_controls ENABLE ROW LEVEL SECURITY");
-    expect(migration).toContain("REVOKE ALL ON public.booking_cancellation_delivery_controls FROM PUBLIC, anon, authenticated");
-    expect(migration).toContain("GRANT ALL ON public.booking_cancellation_delivery_controls TO service_role");
+    expect(migration).toContain(
+      "ALTER TABLE public.booking_cancellation_delivery_controls ENABLE ROW LEVEL SECURITY",
+    );
+    expect(migration).toContain(
+      "REVOKE ALL ON public.booking_cancellation_delivery_controls FROM PUBLIC, anon, authenticated",
+    );
+    expect(migration).toContain(
+      "GRANT ALL ON public.booking_cancellation_delivery_controls TO service_role",
+    );
     expect(migration).toContain("public.has_permission(auth.uid(), 'bookings.view', company_id)");
     expect(migration).not.toContain("net.http_post");
     expect(migration).not.toContain("pg_net");
@@ -105,7 +125,7 @@ describe("Phase 4 authorized-operator booking cancellation contract", () => {
       "It does not notify the customer, change a calendar, or trigger a provider action.",
     );
     expect(workbench).toContain("cancellationOperationIdRef");
-    expect(workbench).toContain("cancellation_work_status === \"skipped\"");
+    expect(workbench).toContain('cancellation_work_status === "skipped"');
     expect(workbench).toContain("No external provider action was sent by this command.");
     expect(workbench).toContain("classifyBookingCancellationFailure");
     expect(workbench).toContain("requestCancellation");
@@ -125,14 +145,20 @@ describe("Phase 4 authorized-operator booking cancellation contract", () => {
     expect(authorityFixture).toContain("same cancellation operation was not safely idempotent");
     expect(authorityFixture).toContain("stale cancellation version unexpectedly succeeded");
     expect(authorityFixture).toContain("direct booking update unexpectedly succeeded");
-    expect(authorityFixture).toContain("staff without bookings.cancel unexpectedly cancelled a booking");
+    expect(authorityFixture).toContain(
+      "staff without bookings.cancel unexpectedly cancelled a booking",
+    );
     expect(authorityFixture).toContain("cross-tenant cancellation unexpectedly succeeded");
-    expect(authorityFixture).toContain("foreign cancellation operation identifier unexpectedly succeeded");
+    expect(authorityFixture).toContain(
+      "foreign cancellation operation identifier unexpectedly succeeded",
+    );
     expect(authorityFixture).toContain("P4_LOCAL_BOOKING_CANCELLATION_AUTHORITY_OK");
     expect(authorityRunner).toContain("SECURITY_TEST_TARGET=p4-local-disposable");
     expect(authorityRunner).toContain("P4_LOCAL_DATABASE_URL");
     expect(authorityRunner).toContain("localhost, 127.0.0.1, or ::1 PostgreSQL host");
-    expect(authorityRunner).toContain("cancel_booking_for_authorized_operator(uuid,integer,uuid,text)");
+    expect(authorityRunner).toContain(
+      "cancel_booking_for_authorized_operator(uuid,integer,uuid,text)",
+    );
     expect(authorityRunner).toContain("booking_cancellation_work");
     expect(packageJson).toContain('"test:security:booking-cancellation-local"');
   });

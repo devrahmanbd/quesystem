@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Minimal CalDAV write-back support.
  * Pushes a single VEVENT to a CalDAV collection URL via HTTP PUT.
@@ -16,8 +15,7 @@ import type { IcalEvent } from "./ical-parser.server";
 
 function basicAuth(username: string, password: string) {
   // btoa is available on the workerd runtime
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const b = (globalThis as any).btoa ?? ((s: string) => Buffer.from(s).toString("base64"));
+  const b = globalThis.btoa ?? ((s: string) => Buffer.from(s).toString("base64"));
   return `Basic ${b(`${username}:${password}`)}`;
 }
 
@@ -73,7 +71,9 @@ export async function caldavPutEvent(opts: {
 }) {
   try {
     const collection = await validateOutboundUrl(opts.collectionUrl, "calendar");
-    const url = new URL(`${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`);
+    const url = new URL(
+      `${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`,
+    );
     const r = await fetch(url, {
       method: "PUT",
       redirect: "manual",
@@ -103,7 +103,9 @@ export async function caldavDeleteEvent(opts: {
 }) {
   try {
     const collection = await validateOutboundUrl(opts.collectionUrl, "calendar");
-    const url = new URL(`${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`);
+    const url = new URL(
+      `${collection.toString().replace(/\/$/, "")}/${encodeURIComponent(opts.uid)}.ics`,
+    );
     const r = await fetch(url, {
       method: "DELETE",
       redirect: "manual",
@@ -142,18 +144,18 @@ export async function pushBookingToCalDAVFeeds(bookingId: string) {
       .eq("kind", "caldav")
       .eq("writable", true);
     if (!feeds?.length) return;
-    const duration = (b.service as any)?.duration_minutes ?? 60;
+    const duration = b.service?.duration_minutes ?? 60;
     const start = new Date(b.scheduled_at);
     const end = new Date(start.getTime() + duration * 60_000);
     const ics = buildIcs({
       uid: `booking-${b.id}@que`,
       start,
       end,
-      summary: `${(b.service as any)?.name ?? "Booking"} — ${b.customer_name}`,
+      summary: `${b.service?.name ?? "Booking"} — ${b.customer_name}`,
       description: b.notes ?? "",
       attendeeEmail: b.customer_email ?? undefined,
     });
-    for (const f of feeds as any[]) {
+    for (const f of feeds) {
       const collection = f.caldav_home || f.url;
       if (!f.username || !f.password) continue;
       try {
@@ -211,8 +213,7 @@ function decodeXmlEntities(value: string): string {
 /** Extract every <*:calendar-data> body from a multistatus REPORT response. */
 export function extractCalDavCalendarData(xml: string): string[] {
   const out: string[] = [];
-  const re =
-    /(?:<[^:>\s]+:)?calendar-data[^>]*>([\s\S]*?)<\/(?:[^:>\s]+:)?calendar-data>/g;
+  const re = /(?:<[^:>\s]+:)?calendar-data[^>]*>([\s\S]*?)<\/(?:[^:>\s]+:)?calendar-data>/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(xml)) !== null) {
     const body = decodeXmlEntities(m[1]).trim();

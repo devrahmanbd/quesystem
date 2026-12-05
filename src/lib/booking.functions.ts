@@ -136,11 +136,17 @@ export function isSameBookingFingerprint(
   request: IdempotencyRequestIdentity,
 ): boolean {
   if (replay.service_id !== request.serviceId) return false;
-  if (new Date(replay.scheduled_at).getTime() !== new Date(request.scheduledAt).getTime()) return false;
+  if (new Date(replay.scheduled_at).getTime() !== new Date(request.scheduledAt).getTime())
+    return false;
   if ((replay.party_size ?? 1) !== (request.partySize ?? 1)) return false;
   if ((replay.customer_name ?? null) !== (request.customerName ?? null)) return false;
-  if ((replay.customer_email ?? "").toLowerCase() !== (request.customerEmail ?? "").toLowerCase()) return false;
-  if (normalizeFingerprintPhone(replay.customer_phone) !== normalizeFingerprintPhone(request.customerPhone)) return false;
+  if ((replay.customer_email ?? "").toLowerCase() !== (request.customerEmail ?? "").toLowerCase())
+    return false;
+  if (
+    normalizeFingerprintPhone(replay.customer_phone) !==
+    normalizeFingerprintPhone(request.customerPhone)
+  )
+    return false;
   return true;
 }
 
@@ -305,8 +311,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // service or time is a client error. The admission RPC re-checks
     // under its advisory lock, so a race between this lookup and
     // admission still admits exactly one booking.
-    const requestedAt =
-      svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
+    const requestedAt = svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
     // A10: the replay fingerprint is the full request identity (service
     // + time + party size + customer), and a key older than
     // IDEMPOTENCY_KEY_TTL_HOURS no longer replays — the admission RPC
@@ -517,7 +522,11 @@ export const createPublicBooking = createServerFn({ method: "POST" })
           sb,
           (context.claims as { email?: string } | null)?.email,
         );
-        if (userEmail && emailVerified && userEmail.toLowerCase() === data.customerEmail.toLowerCase()) {
+        if (
+          userEmail &&
+          emailVerified &&
+          userEmail.toLowerCase() === data.customerEmail.toLowerCase()
+        ) {
           // Refuse to mint a customer row if user is owner/staff of this tenant.
           const [{ data: mem }, { data: own }] = await Promise.all([
             sb
@@ -557,10 +566,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     // 24h before the appointment (per-company override), never sooner
     // than now + 60m grace for bookings made inside the window.
     const confirmConfig = getConfirmReleaseConfig(company);
-    const confirmDeadline = computeConfirmDeadline(
-      scheduledAt,
-      confirmConfig.confirmDeadlineHours,
-    );
+    const confirmDeadline = computeConfirmDeadline(scheduledAt, confirmConfig.confirmDeadlineHours);
     // A9: a series is admitted by ONE RPC (create_public_booking_series),
     // which admits the parent + siblings sequentially in one transaction,
     // links each sibling to the parent at insert, and returns a
@@ -727,7 +733,8 @@ export const confirmBookingByToken = createServerFn({ method: "POST" })
       _expected_version: expectedVersion,
     });
     if (error) {
-      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409")
+        throw new Error("BOOKING_VERSION_CONFLICT");
       throw error;
     }
     return { ok: true, alreadyConfirmed: result?.already_confirmed ?? false };
@@ -772,7 +779,8 @@ export const rescheduleByToken = createServerFn({ method: "POST" })
       },
     );
     if (error) {
-      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409")
+        throw new Error("BOOKING_VERSION_CONFLICT");
       throw error;
     }
     // A14 (with A2): the RPC recomputed the confirm deadline for the new

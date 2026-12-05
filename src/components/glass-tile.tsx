@@ -111,18 +111,10 @@ export function GlassTile({
   };
 
   return (
-    <div
-      className="que-glass-tile"
-      style={style}
-      aria-label={ariaLabel}
-      data-choreo={dataChoreo}
-    >
+    <div className="que-glass-tile" style={style} aria-label={ariaLabel} data-choreo={dataChoreo}>
       {/* Specular highlight — the light source; a single gradient sweep,
           never a repeating sheen. */}
-      <div
-        className="que-glass-tile__highlight"
-        aria-hidden="true"
-      />
+      <div className="que-glass-tile__highlight" aria-hidden="true" />
       <div className="que-glass-tile__content">{children}</div>
     </div>
   );
@@ -158,7 +150,10 @@ export function HeroScene({
     Math.max(reflectionOpacity, HERO_SCENE_REFLECTION_OPACITY_BAND[0]),
     HERO_SCENE_REFLECTION_OPACITY_BAND[1],
   );
-  const safeRotation = Math.max(-GLASS_TILE_MAX_TILT_DEG, Math.min(rotateYDeg, GLASS_TILE_MAX_TILT_DEG));
+  const safeRotation = Math.max(
+    -GLASS_TILE_MAX_TILT_DEG,
+    Math.min(rotateYDeg, GLASS_TILE_MAX_TILT_DEG),
+  );
 
   const sceneStyle: CSSProperties = {
     position: "relative",

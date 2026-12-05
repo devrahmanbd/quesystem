@@ -352,10 +352,13 @@ export const updateMyCompany = createServerFn({ method: "POST" })
       "reminder_hours_before",
     ];
     if (retiredNotificationFields.some((field) => Object.hasOwn(data, field))) {
-      throw new Response("Notification configuration is disabled pending governed delivery controls.", {
-        status: 410,
-        headers: { "Cache-Control": "no-store" },
-      });
+      throw new Response(
+        "Notification configuration is disabled pending governed delivery controls.",
+        {
+          status: 410,
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
     }
     const { data: updated, error } = await (context.supabase as any)
       .from("companies")

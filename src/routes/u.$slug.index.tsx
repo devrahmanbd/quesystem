@@ -10,7 +10,11 @@ import { metadataForRoute } from "@/lib/public-seo";
 import { BrandStyle } from "@/components/brand-style";
 import { buildFaviconChain } from "@/lib/builder-site-identity";
 import { normalizeBuilderTree } from "@/lib/builder-normalize";
-import { resolveSocialImage, resolveTwitterCard, buildRobotsDirective } from "@/lib/public-rendering";
+import {
+  resolveSocialImage,
+  resolveTwitterCard,
+  buildRobotsDirective,
+} from "@/lib/public-rendering";
 import { TenantPublicShell } from "@/components/public/tenant-public-shell";
 
 import { normalizeCanonicalUrl } from "@/lib/public-permalinks";
@@ -108,10 +112,7 @@ export const Route = createFileRoute("/u/$slug/")({
           ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }]
           : []),
       ],
-      links: [
-        { rel: "canonical", href: absoluteUrl },
-        ...buildFaviconChain(),
-      ],
+      links: [{ rel: "canonical", href: absoluteUrl }, ...buildFaviconChain()],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(ld) },
         ...(orgLd ? [{ type: "application/ld+json", children: JSON.stringify(orgLd) }] : []),
@@ -382,7 +383,6 @@ function TenantHome() {
     </div>
   );
 }
-
 
 function ReviewsSection({ slug }: { slug: string }) {
   const fetcher = useServerFn(listPublicReviews);

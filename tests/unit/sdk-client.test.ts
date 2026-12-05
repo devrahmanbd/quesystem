@@ -23,7 +23,7 @@ describe("QUE Client SDK (createQueClient)", () => {
     const client = createQueClient({
       apiKey: "que_live_test_key_123",
       baseUrl: "https://api.test.que.app",
-      fetch: mockFetch as any,
+      fetch: mockFetch as unknown as typeof fetch,
     });
 
     const bookings = await client.bookings.list({ limit: 10 });
@@ -50,15 +50,18 @@ describe("QUE Client SDK (createQueClient)", () => {
 
     const client = createQueClient({
       apiKey: "que_live_test_key",
-      fetch: mockFetch as any,
+      fetch: mockFetch as unknown as typeof fetch,
     });
 
     await expect(client.bookings.list()).rejects.toThrow(RateLimitError);
     try {
       await client.bookings.list();
-    } catch (err: any) {
-      expect(err.retryAfter).toBe(45);
-      expect(err.name).toBe("RateLimitError");
+    } catch (err: unknown) {
+      expect(err).toBeInstanceOf(RateLimitError);
+      if (err instanceof RateLimitError) {
+        expect(err.retryAfter).toBe(45);
+        expect(err.name).toBe("RateLimitError");
+      }
     }
   });
 
@@ -72,7 +75,7 @@ describe("QUE Client SDK (createQueClient)", () => {
 
     const client = createQueClient({
       apiKey: "invalid_key",
-      fetch: mockFetch as any,
+      fetch: mockFetch as unknown as typeof fetch,
     });
 
     await expect(client.bookings.list()).rejects.toThrow(UnauthorizedError);
@@ -88,7 +91,7 @@ describe("QUE Client SDK (createQueClient)", () => {
 
     const client = createQueClient({
       apiKey: "read_only_key",
-      fetch: mockFetch as any,
+      fetch: mockFetch as unknown as typeof fetch,
     });
 
     await expect(
@@ -112,7 +115,7 @@ describe("QUE Client SDK (createQueClient)", () => {
 
     const client = createQueClient({
       apiKey: "valid_key",
-      fetch: mockFetch as any,
+      fetch: mockFetch as unknown as typeof fetch,
     });
 
     await expect(
@@ -137,7 +140,7 @@ describe("QUE Client SDK (createQueClient)", () => {
 
     const client = createQueClient({
       apiKey: "valid_key",
-      fetch: mockFetch as any,
+      fetch: mockFetch as unknown as typeof fetch,
     });
 
     const slots = await client.availability.getSlots({

@@ -28,7 +28,7 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
         try {
           const json = await request.json();
           const data = Body.parse(json);
-          
+
           const rl = await rateLimit({
             bucket: "newsletter.subscribe",
             key: await clientIp(request),

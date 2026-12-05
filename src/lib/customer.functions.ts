@@ -101,9 +101,7 @@ export type CustomerRateLimitRpc = (
   windowSeconds: number,
 ) => Promise<boolean>;
 
-export type CustomerRateLimitDecision =
-  | { allowed: true }
-  | { allowed: false; message: string };
+export type CustomerRateLimitDecision = { allowed: true } | { allowed: false; message: string };
 
 /**
  * Pure decision core for the bind/unbind rate limit, driven by an
@@ -208,10 +206,7 @@ export function suppressedCompanyFilter(ids: ReadonlySet<string>): string | null
   return `(${[...ids].join(",")})`;
 }
 
-async function loadSuppressedCompanyIds(
-  admin: any,
-  userId: string,
-): Promise<Set<string>> {
+async function loadSuppressedCompanyIds(admin: any, userId: string): Promise<Set<string>> {
   const { data, error } = await admin
     .from("customer_link_suppressions")
     .select("company_id")
@@ -220,11 +215,7 @@ async function loadSuppressedCompanyIds(
   return new Set((data ?? []).map((r: any) => r.company_id as string));
 }
 
-async function isLinkSuppressed(
-  admin: any,
-  companyId: string,
-  userId: string,
-): Promise<boolean> {
+async function isLinkSuppressed(admin: any, companyId: string, userId: string): Promise<boolean> {
   const { data, error } = await admin
     .from("customer_link_suppressions")
     .select("id")
@@ -250,11 +241,7 @@ async function recordLinkSuppression(
   if (error) throw error;
 }
 
-async function clearLinkSuppression(
-  admin: any,
-  companyId: string,
-  userId: string,
-): Promise<void> {
+async function clearLinkSuppression(admin: any, companyId: string, userId: string): Promise<void> {
   const { error } = await admin
     .from("customer_link_suppressions")
     .delete()
@@ -280,15 +267,18 @@ export const listMyCustomerBookings = createServerFn({ method: "GET" })
     let query = context.supabase
       .from("bookings")
       .select(MY_CUSTOMER_BOOKINGS_SELECT)
-      .in("customer_account_id", accounts.map(account => account.id));
+      .in(
+        "customer_account_id",
+        accounts.map((account) => account.id),
+      );
     if (suppressedFilter) {
       query = query.not("company_id", "in", suppressedFilter);
     }
-    const { data, error } = await query
-      .order("scheduled_at", { ascending: false })
-      .limit(200);
+    const { data, error } = await query.order("scheduled_at", { ascending: false }).limit(200);
     if (error) throw error;
-    return ((data ?? []) as unknown as MyCustomerBookingSelectRow[]).map(flattenMyCustomerBookingRow);
+    return ((data ?? []) as unknown as MyCustomerBookingSelectRow[]).map(
+      flattenMyCustomerBookingRow,
+    );
   });
 
 const bookingActionFields = z.object({
@@ -299,14 +289,18 @@ const bookingActionFields = z.object({
 
 const customerBookingChange = z.discriminatedUnion("action", [
   bookingActionFields.extend({ action: z.literal("confirm") }).strict(),
-  bookingActionFields.extend({
-    action: z.literal("cancel"),
-    reason: z.string().trim().min(3).max(500),
-  }).strict(),
-  bookingActionFields.extend({
-    action: z.literal("reschedule"),
-    scheduledAt: z.string().datetime({ offset: true }),
-  }).strict(),
+  bookingActionFields
+    .extend({
+      action: z.literal("cancel"),
+      reason: z.string().trim().min(3).max(500),
+    })
+    .strict(),
+  bookingActionFields
+    .extend({
+      action: z.literal("reschedule"),
+      scheduledAt: z.string().datetime({ offset: true }),
+    })
+    .strict(),
 ]);
 
 export const changeCustomerBooking = createServerFn({ method: "POST" })
@@ -632,12 +626,14 @@ export const hasMyCustomerAppointmentContext = createServerFn({ method: "GET" })
     let query = context.supabase
       .from("bookings")
       .select("id")
-      .in("customer_account_id", accounts.map(account => account.id));
+      .in(
+        "customer_account_id",
+        accounts.map((account) => account.id),
+      );
     if (suppressedFilter) {
       query = query.not("company_id", "in", suppressedFilter);
     }
-    const { data, error } = await query
-      .limit(1);
+    const { data, error } = await query.limit(1);
     if (error) throw error;
     return Boolean(data?.length);
   });

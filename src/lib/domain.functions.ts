@@ -243,7 +243,10 @@ export async function resolveCustomDomainRouteConfig(
   pathname: string,
 ): Promise<DomainRouteResolution | null> {
   if (!host) return null;
-  const bareHost = host.toLowerCase().split(":")[0].replace(/^www\./, "");
+  const bareHost = host
+    .toLowerCase()
+    .split(":")[0]
+    .replace(/^www\./, "");
   const { resolveCompanyByDomain } = await import("@/lib/public-tenant.server");
   const company = await resolveCompanyByDomain(host);
 

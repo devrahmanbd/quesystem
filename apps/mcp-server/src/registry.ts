@@ -15,15 +15,19 @@ export interface McpToolDefinition {
   inputSchema: Record<string, unknown>;
   requiredScopes: string[];
   rateLimitTier: "standard" | "burst" | "heavy";
-  handler: (input: Record<string, unknown>, keyInfo: ApiKeyInfo, apiUrl: string) => Promise<unknown>;
+  handler: (
+    input: Record<string, unknown>,
+    keyInfo: ApiKeyInfo,
+    apiUrl: string,
+  ) => Promise<unknown>;
 }
 
 // --- Rate Limits (per tool, per minute) ---
 
 export const RATE_LIMITS: Record<string, number> = {
-  standard: 60,   // Most tools
-  burst: 120,     // Read-heavy tools
-  heavy: 20,      // Write tools
+  standard: 60, // Most tools
+  burst: 120, // Read-heavy tools
+  heavy: 20, // Write tools
 };
 
 // --- Helper: call API v1 ---
@@ -58,7 +62,9 @@ async function callApiV1(
     return await response.json();
   }
 
-  const errorBody = await response.json().catch(() => ({ error: { message: `HTTP ${response.status}` } }));
+  const errorBody = await response
+    .json()
+    .catch(() => ({ error: { message: `HTTP ${response.status}` } }));
   throw new McpToolError(response.status, errorBody);
 }
 
@@ -82,8 +88,7 @@ export const TOOLS: McpToolDefinition[] = [
     inputSchema: { type: "object", properties: {}, required: [] },
     requiredScopes: [],
     rateLimitTier: "burst",
-    handler: (_input, keyInfo, apiUrl) =>
-      callApiV1("GET", "/me", keyInfo, apiUrl),
+    handler: (_input, keyInfo, apiUrl) => callApiV1("GET", "/me", keyInfo, apiUrl),
   },
   {
     name: "update_me",
@@ -99,8 +104,7 @@ export const TOOLS: McpToolDefinition[] = [
     },
     requiredScopes: [],
     rateLimitTier: "standard",
-    handler: (input, keyInfo, apiUrl) =>
-      callApiV1("PATCH", "/me", keyInfo, apiUrl, input),
+    handler: (input, keyInfo, apiUrl) => callApiV1("PATCH", "/me", keyInfo, apiUrl, input),
   },
 
   // Event Types
@@ -123,7 +127,14 @@ export const TOOLS: McpToolDefinition[] = [
       if (input.active_only) params.active = "true";
       if (input.page) params.page = String(input.page);
       if (input.limit) params.limit = String(input.limit);
-      return callApiV1("GET", "/event-types", keyInfo, apiUrl, undefined, Object.keys(params).length > 0 ? params : undefined);
+      return callApiV1(
+        "GET",
+        "/event-types",
+        keyInfo,
+        apiUrl,
+        undefined,
+        Object.keys(params).length > 0 ? params : undefined,
+      );
     },
   },
   {
@@ -144,8 +155,7 @@ export const TOOLS: McpToolDefinition[] = [
     },
     requiredScopes: ["event_types:write"],
     rateLimitTier: "heavy",
-    handler: (input, keyInfo, apiUrl) =>
-      callApiV1("POST", "/event-types", keyInfo, apiUrl, input),
+    handler: (input, keyInfo, apiUrl) => callApiV1("POST", "/event-types", keyInfo, apiUrl, input),
   },
   {
     name: "update_event_type",
@@ -209,7 +219,14 @@ export const TOOLS: McpToolDefinition[] = [
       if (input.to) params.to = String(input.to);
       if (input.page) params.page = String(input.page);
       if (input.limit) params.limit = String(input.limit);
-      return callApiV1("GET", "/bookings", keyInfo, apiUrl, undefined, Object.keys(params).length > 0 ? params : undefined);
+      return callApiV1(
+        "GET",
+        "/bookings",
+        keyInfo,
+        apiUrl,
+        undefined,
+        Object.keys(params).length > 0 ? params : undefined,
+      );
     },
   },
   {
@@ -224,8 +241,7 @@ export const TOOLS: McpToolDefinition[] = [
     },
     requiredScopes: ["bookings:read"],
     rateLimitTier: "burst",
-    handler: (input, keyInfo, apiUrl) =>
-      callApiV1("GET", `/bookings/${input.id}`, keyInfo, apiUrl),
+    handler: (input, keyInfo, apiUrl) => callApiV1("GET", `/bookings/${input.id}`, keyInfo, apiUrl),
   },
   {
     name: "create_booking",
@@ -246,8 +262,7 @@ export const TOOLS: McpToolDefinition[] = [
     },
     requiredScopes: ["bookings:write"],
     rateLimitTier: "heavy",
-    handler: (input, keyInfo, apiUrl) =>
-      callApiV1("POST", "/bookings", keyInfo, apiUrl, input),
+    handler: (input, keyInfo, apiUrl) => callApiV1("POST", "/bookings", keyInfo, apiUrl, input),
   },
   {
     name: "update_booking",
@@ -336,7 +351,14 @@ export const TOOLS: McpToolDefinition[] = [
       const params: Record<string, string> = {};
       if (input.page) params.page = String(input.page);
       if (input.limit) params.limit = String(input.limit);
-      return callApiV1("GET", "/schedules", keyInfo, apiUrl, undefined, Object.keys(params).length > 0 ? params : undefined);
+      return callApiV1(
+        "GET",
+        "/schedules",
+        keyInfo,
+        apiUrl,
+        undefined,
+        Object.keys(params).length > 0 ? params : undefined,
+      );
     },
   },
   {
@@ -363,8 +385,7 @@ export const TOOLS: McpToolDefinition[] = [
     },
     requiredScopes: ["schedules:write"],
     rateLimitTier: "heavy",
-    handler: (input, keyInfo, apiUrl) =>
-      callApiV1("POST", "/schedules", keyInfo, apiUrl, input),
+    handler: (input, keyInfo, apiUrl) => callApiV1("POST", "/schedules", keyInfo, apiUrl, input),
   },
   {
     name: "update_schedule",
@@ -431,7 +452,14 @@ export const TOOLS: McpToolDefinition[] = [
       if (input.search) params.search = String(input.search);
       if (input.page) params.page = String(input.page);
       if (input.limit) params.limit = String(input.limit);
-      return callApiV1("GET", "/customers", keyInfo, apiUrl, undefined, Object.keys(params).length > 0 ? params : undefined);
+      return callApiV1(
+        "GET",
+        "/customers",
+        keyInfo,
+        apiUrl,
+        undefined,
+        Object.keys(params).length > 0 ? params : undefined,
+      );
     },
   },
   {
@@ -449,8 +477,7 @@ export const TOOLS: McpToolDefinition[] = [
     },
     requiredScopes: ["customers:write"],
     rateLimitTier: "heavy",
-    handler: (input, keyInfo, apiUrl) =>
-      callApiV1("POST", "/customers", keyInfo, apiUrl, input),
+    handler: (input, keyInfo, apiUrl) => callApiV1("POST", "/customers", keyInfo, apiUrl, input),
   },
 ];
 

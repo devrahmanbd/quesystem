@@ -88,7 +88,9 @@ function normalizeName(name: string | null | undefined): string {
 }
 
 /** Grouping key for one row. Email wins; name-only rows group by name. */
-export function customerKeyForRow(row: Pick<CustomerSourceRow, "customer_email" | "customer_name">): string {
+export function customerKeyForRow(
+  row: Pick<CustomerSourceRow, "customer_email" | "customer_name">,
+): string {
   const email = normalizeEmail(row.customer_email);
   if (email) return `email:${email}`;
   return `name:${normalizeName(row.customer_name).toLowerCase()}`;
@@ -136,13 +138,17 @@ export function aggregateWorkspaceCustomers(
         key,
         displayName: name || email || "Customer",
         email,
-        phone: typeof row.customer_phone === "string" && row.customer_phone.trim() ? row.customer_phone.trim() : null,
+        phone:
+          typeof row.customer_phone === "string" && row.customer_phone.trim()
+            ? row.customer_phone.trim()
+            : null,
         bookingCount: 1,
         firstBookingAt: row.scheduled_at,
         lastBookingAt: row.scheduled_at,
         firstVisitAt: isVisit ? row.scheduled_at : null,
         lastVisitAt: isVisit ? row.scheduled_at : null,
-        nextBookingAt: ACTIVE_STATUSES.has(row.status) && scheduledMs >= nowMs ? row.scheduled_at : null,
+        nextBookingAt:
+          ACTIVE_STATUSES.has(row.status) && scheduledMs >= nowMs ? row.scheduled_at : null,
         upcomingCount: ACTIVE_STATUSES.has(row.status) && scheduledMs >= nowMs ? 1 : 0,
         statusCounts: { [row.status]: 1 },
         lastServiceName: row.serviceName ?? null,
@@ -167,7 +173,8 @@ export function aggregateWorkspaceCustomers(
     }
     // Rows arrive newest-first, so the first row seen already holds the
     // latest name/email/phone/service/staff; only fill gaps, never overwrite.
-    if (!existing.displayName || existing.displayName === "Customer") existing.displayName = name || email || "Customer";
+    if (!existing.displayName || existing.displayName === "Customer")
+      existing.displayName = name || email || "Customer";
     if (!existing.email && email) existing.email = email;
     if (!existing.phone && typeof row.customer_phone === "string" && row.customer_phone.trim()) {
       existing.phone = row.customer_phone.trim();

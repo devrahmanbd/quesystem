@@ -36,7 +36,9 @@ const listSubscriptionsFn = createServerFn()
 
     const { data: subs, error } = await supabaseAdmin
       .from("customer_webhook_subscriptions" as never)
-      .select("id, url, kind, events, enabled, consecutive_failures, auto_disabled, last_delivery_status, last_delivery_at, created_at")
+      .select(
+        "id, url, kind, events, enabled, consecutive_failures, auto_disabled, last_delivery_status, last_delivery_at, created_at",
+      )
       .eq("company_id" as never, data.companyId)
       .order("created_at" as never, { ascending: false });
 

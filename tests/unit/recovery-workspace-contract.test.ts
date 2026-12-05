@@ -62,7 +62,9 @@ describe("E1 governed Recovery workspace contract", () => {
     const route = read("src/routes/_authenticated/dashboard.recovery.tsx");
 
     expect(route).toContain("Manual review only");
-    expect(route).toContain("Messaging, booking changes, retries, replay, and task closure remain unavailable.");
+    expect(route).toContain(
+      "Messaging, booking changes, retries, replay, and task closure remain unavailable.",
+    );
     expect(route).toContain("No queue data is shown until the operational source is available.");
     expect(route).not.toContain("Start call");
     expect(route).not.toContain("Reschedule booking");

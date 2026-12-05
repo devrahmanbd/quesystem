@@ -45,8 +45,18 @@ afterEach(() => {
 
 describe("no domain bypass", () => {
   it("a synthetic-persona-domain identity is limited exactly like any other", async () => {
-    const persona = { email: "owner-a@test.lovable.dev", action: "signin", ip: "127.0.0.1", rpc: fakeRpc };
-    const control = { email: "someone@example.com", action: "signin", ip: "127.0.0.1", rpc: fakeRpc };
+    const persona = {
+      email: "owner-a@test.lovable.dev",
+      action: "signin",
+      ip: "127.0.0.1",
+      rpc: fakeRpc,
+    };
+    const control = {
+      email: "someone@example.com",
+      action: "signin",
+      ip: "127.0.0.1",
+      rpc: fakeRpc,
+    };
     for (let i = 0; i < AUTH_RATE_LIMIT_PER_EMAIL_IP; i++) {
       expect((await evaluateAuthRateLimit(persona)).allowed).toBe(true);
       expect((await evaluateAuthRateLimit(control)).allowed).toBe(true);
@@ -126,7 +136,11 @@ describe("failure posture and retry accuracy", () => {
 
   it("denial retry is the exact seconds to the window reset", async () => {
     // nowSec % 900 === 300 → 600 seconds remain.
-    nowMs = (Math.floor(nowMs / (AUTH_RATE_LIMIT_WINDOW_SECONDS * 1000)) * AUTH_RATE_LIMIT_WINDOW_SECONDS + 300) * 1000;
+    nowMs =
+      (Math.floor(nowMs / (AUTH_RATE_LIMIT_WINDOW_SECONDS * 1000)) *
+        AUTH_RATE_LIMIT_WINDOW_SECONDS +
+        300) *
+      1000;
     const opts = { email: "a@example.com", action: "signin", ip: "203.0.113.1", rpc: fakeRpc };
     for (let i = 0; i < AUTH_RATE_LIMIT_PER_EMAIL_IP; i++) await evaluateAuthRateLimit(opts);
     const denied = await evaluateAuthRateLimit(opts);

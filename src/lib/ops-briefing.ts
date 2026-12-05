@@ -30,7 +30,11 @@
  *      try/catch and degrades to "unavailable" with the honest reason,
  *      because a broken briefing must never mask the booking data itself.
  */
-import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
+import {
+  createServiceClient,
+  resolveServiceRoleConfig,
+  type SupabaseDatabaseClient,
+} from "@/integrations/supabase/shared-client";
 
 import {
   computeNoShowRisk,
@@ -39,11 +43,7 @@ import {
 } from "./noshow-risk";
 import type { FollowUpTaskRow } from "./followup-tasks";
 import { listFollowUpTasks } from "./followup-tasks";
-import {
-  companyDayBounds,
-  companyLocalDateString,
-  companyTomorrowBounds,
-} from "./decision-deck";
+import { companyDayBounds, companyLocalDateString, companyTomorrowBounds } from "./decision-deck";
 
 export const OPS_BRIEFING_CONTRACT_VERSION = "1.1.0" as const;
 

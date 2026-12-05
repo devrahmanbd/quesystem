@@ -68,9 +68,7 @@ export function FeaturedImagePanel({
                 Alt: <span className="text-foreground">{featuredMedia.alt}</span>
               </p>
             )}
-            {featuredMedia.caption && (
-              <p className="truncate italic">"{featuredMedia.caption}"</p>
-            )}
+            {featuredMedia.caption && <p className="truncate italic">"{featuredMedia.caption}"</p>}
           </div>
         </div>
       ) : (

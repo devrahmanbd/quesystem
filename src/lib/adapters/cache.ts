@@ -13,7 +13,7 @@ function redisConfig() {
 }
 
 /** Execute a raw Redis command. Returns null when Redis is not configured. */
-export async function redisCommand(args: (string | number)[]): Promise<any | null> {
+export async function redisCommand(args: (string | number)[]): Promise<unknown> {
   const cfg = redisConfig();
   if (!cfg) return null;
   try {
@@ -23,8 +23,12 @@ export async function redisCommand(args: (string | number)[]): Promise<any | nul
         headers: { Authorization: `Basic ${btoa(cfg.token)}` },
       });
       if (!res.ok) return null;
-      const json: any = await res.json();
-      return json?.[String(args[0]).toUpperCase()] ?? Object.values(json ?? {})[0] ?? null;
+      const json: unknown = await res.json();
+      const obj = (typeof json === "object" && json !== null ? json : {}) as Record<
+        string,
+        unknown
+      >;
+      return obj[String(args[0]).toUpperCase()] ?? Object.values(obj)[0] ?? null;
     }
     const res = await fetch(cfg.url, {
       method: "POST",
@@ -32,8 +36,8 @@ export async function redisCommand(args: (string | number)[]): Promise<any | nul
       body: JSON.stringify(args.map(String)),
     });
     if (!res.ok) return null;
-    const json: any = await res.json();
-    return json?.result ?? null;
+    const json: unknown = await res.json();
+    return typeof json === "object" && json !== null && "result" in json ? json.result : null;
   } catch (e) {
     console.warn("[cache] redis command failed", (e as Error).message);
     return null;

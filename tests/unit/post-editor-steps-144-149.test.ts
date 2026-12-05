@@ -233,7 +233,7 @@ describe("Step 149: Word Count, Reading Time & Crash Recovery", () => {
         },
         length: 0,
         key: () => null,
-      } as any;
+      };
     });
 
     it("saves and loads local recovery snapshot", () => {

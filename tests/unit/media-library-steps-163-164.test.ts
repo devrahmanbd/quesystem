@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatBytes } from "@/components/media/media-upload-modal";
+import { formatBytes } from "@/components/media/media-utils";
 import { sanitizeSvg } from "@/lib/media/svg-sanitizer";
 
 describe("Steps 163–164: Media Library & Upload Pipeline", () => {
@@ -25,7 +25,11 @@ describe("Steps 163–164: Media Library & Upload Pipeline", () => {
     ];
     const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
 
-    function validateFile(name: string, type: string, size: number): { valid: boolean; error?: string } {
+    function validateFile(
+      name: string,
+      type: string,
+      size: number,
+    ): { valid: boolean; error?: string } {
       if (size > MAX_SIZE) {
         return { valid: false, error: `${name} exceeds the 10 MB upload limit.` };
       }

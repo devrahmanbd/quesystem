@@ -61,10 +61,7 @@ import {
   FollowUpTasksError,
   FOLLOWUP_TASKS_CONTRACT_VERSION,
 } from "@/lib/followup-tasks";
-import {
-  briefingWindow,
-  OPS_BRIEFING_CONTRACT_VERSION,
-} from "@/lib/ops-briefing";
+import { briefingWindow, OPS_BRIEFING_CONTRACT_VERSION } from "@/lib/ops-briefing";
 
 describe("telephony-provider contract", () => {
   it("normalizes +prefixed E.164", () => {
@@ -117,15 +114,15 @@ describe("telephony-provider contract", () => {
 
 describe("sms-gateway contract", () => {
   it("prefers twilio for sms when configured", () => {
-    expect(
-      selectSmsAdapter({ channel: "sms", secrets: { twilio_account_sid: "ACx" } }),
-    ).toBe("twilio");
+    expect(selectSmsAdapter({ channel: "sms", secrets: { twilio_account_sid: "ACx" } })).toBe(
+      "twilio",
+    );
   });
 
   it("falls back through ultramsg for sms, then whatsapp", () => {
-    expect(
-      selectSmsAdapter({ channel: "sms", secrets: { ultramsg_instance_id: "inst" } }),
-    ).toBe("ultramsg");
+    expect(selectSmsAdapter({ channel: "sms", secrets: { ultramsg_instance_id: "inst" } })).toBe(
+      "ultramsg",
+    );
     expect(
       selectSmsAdapter({ channel: "whatsapp", secrets: { ultramsg_instance_id: "inst" } }),
     ).toBe("ultramsg");
@@ -360,8 +357,12 @@ describe("followup-tasks contract", () => {
   });
 
   it("prioritizes recovery work ahead of goodwill", () => {
-    expect(DEFAULT_KIND_PRIORITY.noshow_recovery).toBeLessThan(DEFAULT_KIND_PRIORITY.rebook_declined);
-    expect(DEFAULT_KIND_PRIORITY.rebook_declined).toBeLessThan(DEFAULT_KIND_PRIORITY.review_request);
+    expect(DEFAULT_KIND_PRIORITY.noshow_recovery).toBeLessThan(
+      DEFAULT_KIND_PRIORITY.rebook_declined,
+    );
+    expect(DEFAULT_KIND_PRIORITY.rebook_declined).toBeLessThan(
+      DEFAULT_KIND_PRIORITY.review_request,
+    );
     expect(DEFAULT_KIND_PRIORITY.first_visit_welcome).toBe(3);
   });
 

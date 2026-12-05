@@ -69,7 +69,9 @@ for (const p of PERSONAS) {
       ([key, val]) => {
         try {
           localStorage.setItem(key, val);
-        } catch {}
+        } catch {
+          /* Storage may be unavailable (private mode / quota); the consent seed is best-effort. */
+        }
       },
       [COOKIE_KEY, COOKIE_VALUE],
     );

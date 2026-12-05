@@ -11,7 +11,17 @@
  */
 
 import { useState, useEffect, useRef } from "react";
-import { MessageSquare, X, Send, ThumbsUp, ThumbsDown, Phone, UserCheck, Calendar, LifeBuoy } from "@/components/icons";
+import {
+  MessageSquare,
+  X,
+  Send,
+  ThumbsUp,
+  ThumbsDown,
+  Phone,
+  UserCheck,
+  Calendar,
+  LifeBuoy,
+} from "@/components/icons";
 import { useServerFn } from "@tanstack/react-start";
 import { sendCustomerMessage, submitMessageFeedback } from "@/lib/ai/conversation.functions";
 import { collectVisitorTelemetry } from "@/lib/ai/visitor-telemetry";
@@ -43,7 +53,10 @@ export function SupportChatWidget({
 }: SupportChatWidgetProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [sessionId, setSessionId] = useState<string>(
-    initialSessionId || (typeof window !== "undefined" ? localStorage.getItem(`que_chat_session_${companyId}`) || "" : ""),
+    initialSessionId ||
+      (typeof window !== "undefined"
+        ? localStorage.getItem(`que_chat_session_${companyId}`) || ""
+        : ""),
   );
   const [messages, setMessages] = useState<ChatMessageDisplay[]>([]);
   const [inputText, setInputText] = useState("");
@@ -57,7 +70,8 @@ export function SupportChatWidget({
   // Initialize session ID if empty
   useEffect(() => {
     if (!sessionId && typeof window !== "undefined") {
-      const generated = "sess_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now().toString(36);
+      const generated =
+        "sess_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now().toString(36);
       setSessionId(generated);
       localStorage.setItem(`que_chat_session_${companyId}`, generated);
     }
@@ -129,7 +143,8 @@ export function SupportChatWidget({
         {
           id: "err_" + Date.now(),
           role: "assistant",
-          content: "Sorry, I encountered a temporary connection issue. Please try again or contact us directly.",
+          content:
+            "Sorry, I encountered a temporary connection issue. Please try again or contact us directly.",
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
@@ -175,11 +190,17 @@ export function SupportChatWidget({
           <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-3">
             <div className="flex items-center gap-2.5">
               <div className="relative flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
-                {isHumanActive ? <UserCheck className="h-4 w-4" /> : <LifeBuoy className="h-4 w-4" />}
+                {isHumanActive ? (
+                  <UserCheck className="h-4 w-4" />
+                ) : (
+                  <LifeBuoy className="h-4 w-4" />
+                )}
                 <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-card" />
               </div>
               <div>
-                <h3 className="font-display text-sm font-semibold leading-none">{companyName} Support</h3>
+                <h3 className="font-display text-sm font-semibold leading-none">
+                  {companyName} Support
+                </h3>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
                   {isHumanActive ? "Live representative connected" : "AI Assistant active"}
                 </p>
@@ -208,14 +229,17 @@ export function SupportChatWidget({
               const isHuman = msg.role === "human_agent";
 
               return (
-                <div key={msg.id} className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
+                <div
+                  key={msg.id}
+                  className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
+                >
                   <div
                     className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 whitespace-pre-wrap leading-relaxed ${
                       isUser
                         ? "bg-primary text-primary-foreground rounded-br-none"
                         : isHuman
-                        ? "bg-amber-500/10 text-amber-900 dark:text-amber-100 border border-amber-500/20 rounded-bl-none"
-                        : "bg-muted text-foreground rounded-bl-none border border-border"
+                          ? "bg-amber-500/10 text-amber-900 dark:text-amber-100 border border-amber-500/20 rounded-bl-none"
+                          : "bg-muted text-foreground rounded-bl-none border border-border"
                     }`}
                   >
                     {msg.content}

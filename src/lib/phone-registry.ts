@@ -27,7 +27,11 @@
  *      unreachable by phone; orchestration falls back to email/in-app. No
  *      silent failures, no guessed numbers.
  */
-import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
+import {
+  createServiceClient,
+  resolveServiceRoleConfig,
+  type SupabaseDatabaseClient,
+} from "@/integrations/supabase/shared-client";
 
 import { normalizeE164, type E164Number } from "./telephony-provider";
 
@@ -54,11 +58,7 @@ export interface PhoneNumberRecord {
 }
 
 export type PhoneRegistryErrorReason =
-  | "invalid_input"
-  | "not_normalized"
-  | "owner_type_unknown"
-  | "database_unavailable"
-  | "not_member";
+  "invalid_input" | "not_normalized" | "owner_type_unknown" | "database_unavailable" | "not_member";
 
 export class PhoneRegistryError extends Error {
   readonly reason: PhoneRegistryErrorReason;
@@ -76,10 +76,7 @@ export class PhoneRegistryError extends Error {
  */
 export function assertOwnerType(ownerType: string): PhoneOwnerType {
   if (!PHONE_OWNER_TYPES.includes(ownerType as PhoneOwnerType)) {
-    throw new PhoneRegistryError(
-      "owner_type_unknown",
-      `Unknown phone owner type: ${ownerType}`,
-    );
+    throw new PhoneRegistryError("owner_type_unknown", `Unknown phone owner type: ${ownerType}`);
   }
   return ownerType as PhoneOwnerType;
 }
@@ -166,10 +163,7 @@ export async function listPhoneNumbers(params: {
   consentSmsOnly?: boolean;
 }): Promise<PhoneNumberRecord[]> {
   const db = createRegistryClient();
-  let query = db
-    .from("phone_numbers")
-    .select("*")
-    .eq("company_id", params.companyId);
+  let query = db.from("phone_numbers").select("*").eq("company_id", params.companyId);
 
   if (params.ownerType) query = query.eq("owner_type", params.ownerType);
   if (params.ownerId) query = query.eq("owner_id", params.ownerId);
@@ -196,7 +190,10 @@ export async function setConsent(params: {
   const ownerType = assertOwnerType(params.ownerType);
   const col = params.channel === "sms" ? ("consent_sms" as const) : ("consent_voice" as const);
   const db = createRegistryClient();
-  const patch: Record<string, unknown> = { updated_at: new Date().toISOString(), [col]: params.granted };
+  const patch: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
+    [col]: params.granted,
+  };
   const { error } = await db
     .from("phone_numbers")
     .update(patch as never)

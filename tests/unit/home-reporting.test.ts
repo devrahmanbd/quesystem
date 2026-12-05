@@ -89,8 +89,7 @@ describe("reporting windows are N x one-day company-local bounds", () => {
     expect(w.current7.endDate).toBe("2026-11-01");
     expect(w.current7.endIso).toBe("2026-11-02T05:00:00.000Z");
     const dayMs =
-      new Date(w.current7.endIso).getTime() -
-      new Date("2026-11-01T04:00:00.000Z").getTime();
+      new Date(w.current7.endIso).getTime() - new Date("2026-11-01T04:00:00.000Z").getTime();
     expect(dayMs).toBe(25 * 60 * 60 * 1000);
   });
 
@@ -101,8 +100,7 @@ describe("reporting windows are N x one-day company-local bounds", () => {
     expect(w.current7.endDate).toBe("2027-03-14");
     expect(w.current7.endIso).toBe("2027-03-15T04:00:00.000Z");
     const dayMs =
-      new Date(w.current7.endIso).getTime() -
-      new Date("2027-03-14T05:00:00.000Z").getTime();
+      new Date(w.current7.endIso).getTime() - new Date("2027-03-14T05:00:00.000Z").getTime();
     expect(dayMs).toBe(23 * 60 * 60 * 1000);
   });
 
@@ -183,17 +181,15 @@ describe("booking buckets count distinct appointments in the window", () => {
     // boundary booking from its own window. The numeric comparison sees
     // the same instant.
     expect("2026-11-19T00:00:00+00:00" < "2026-11-19T00:00:00.000Z").toBe(true);
-    expect(Date.parse("2026-11-19T00:00:00+00:00")).toBe(
-      Date.parse("2026-11-19T00:00:00.000Z"),
-    );
+    expect(Date.parse("2026-11-19T00:00:00+00:00")).toBe(Date.parse("2026-11-19T00:00:00.000Z"));
     // And the bucket itself: the boundary row lands in its own window.
     const w = buildReportingWindows("UTC", "2026-11-25");
-    expect(
-      bucketBookings([row("confirmed", "2026-11-19T00:00:00+00:00")], w.current7).total,
-    ).toBe(1);
-    expect(
-      bucketBookings([row("confirmed", "2026-11-19T00:00:00+00:00")], w.previous7).total,
-    ).toBe(0);
+    expect(bucketBookings([row("confirmed", "2026-11-19T00:00:00+00:00")], w.current7).total).toBe(
+      1,
+    );
+    expect(bucketBookings([row("confirmed", "2026-11-19T00:00:00+00:00")], w.previous7).total).toBe(
+      0,
+    );
   });
 
   it("a midnight-exact booking in offset format lands in its own Toronto day (D-R1)", () => {
@@ -440,8 +436,7 @@ describe("revenue source availability is a source gate, not a row gate", () => {
 
   it("available only when payments are enabled AND an account is connected", () => {
     expect(
-      assessRevenueSourceAvailability({ paymentsEnabled: true, paymentAccountCount: 1 })
-        .available,
+      assessRevenueSourceAvailability({ paymentsEnabled: true, paymentAccountCount: 1 }).available,
     ).toBe(true);
   });
 });
@@ -573,9 +568,7 @@ describe("home reporting contract (source-level pins)", () => {
   });
 
   it("tightens the wallet ledger read path (RLS policy file + server guard)", () => {
-    const migration = read(
-      "supabase/migrations/20261125053000_wallet_ledger_owner_only_read.sql",
-    );
+    const migration = read("supabase/migrations/20261125053000_wallet_ledger_owner_only_read.sql");
     expect(migration).toContain('DROP POLICY IF EXISTS "members read ledger"');
     expect(migration).toContain('CREATE POLICY "owners read ledger"');
     expect(migration).toContain("owner_id = auth.uid()");
@@ -591,7 +584,6 @@ describe("home reporting contract (source-level pins)", () => {
     );
   });
 });
-
 
 describe("daily booking series", () => {
   it("keeps zero days and assigns starts to the company date across midnight", () => {
@@ -613,25 +605,36 @@ describe("daily booking series", () => {
   });
 });
 
-
 describe("booking demand from complete company-local days", () => {
   it("normalizes named weekday windows and includes cancellation as original demand", () => {
-    const demand = buildBookingDemand([
-      { status: "confirmed", scheduled_at: "2026-11-16T03:00:00Z" },
-      { status: "cancelled", scheduled_at: "2026-11-23T04:59:00Z" },
-      { status: "no_show", scheduled_at: "2026-11-23T05:00:00Z" },
-      { status: "pending", scheduled_at: "2026-11-23T02:59:00Z" },
-      { status: "completed", scheduled_at: "2026-11-25T03:00:00Z" },
-      { status: "confirmed", scheduled_at: "2026-10-27T03:00:00Z" },
-    ], [{ start_time: "09:00", end_time: "17:00" }], "Asia/Dhaka", "2026-11-25");
+    const demand = buildBookingDemand(
+      [
+        { status: "confirmed", scheduled_at: "2026-11-16T03:00:00Z" },
+        { status: "cancelled", scheduled_at: "2026-11-23T04:59:00Z" },
+        { status: "no_show", scheduled_at: "2026-11-23T05:00:00Z" },
+        { status: "pending", scheduled_at: "2026-11-23T02:59:00Z" },
+        { status: "completed", scheduled_at: "2026-11-25T03:00:00Z" },
+        { status: "confirmed", scheduled_at: "2026-10-27T03:00:00Z" },
+      ],
+      [{ start_time: "09:00", end_time: "17:00" }],
+      "Asia/Dhaka",
+      "2026-11-25",
+    );
     expect(demand?.startDate).toBe("2026-10-28");
     expect(demand?.endDate).toBe("2026-11-24");
     expect(demand?.windows).toEqual([
-      { start: 540, end: 660 }, { start: 660, end: 780 },
-      { start: 780, end: 900 }, { start: 900, end: 1020 },
+      { start: 540, end: 660 },
+      { start: 660, end: 780 },
+      { start: 780, end: 900 },
+      { start: 900, end: 1020 },
     ]);
-    expect(demand?.weekdays.map(row => row.sampleDays)).toEqual([4, 4, 4, 4, 4, 4, 4]);
-    expect(demand?.weekdays[0]).toEqual({ weekday: 1, sampleDays: 4, totals: [2, 1, 0, 0], bookingDays: [2, 1, 0, 0] });
+    expect(demand?.weekdays.map((row) => row.sampleDays)).toEqual([4, 4, 4, 4, 4, 4, 4]);
+    expect(demand?.weekdays[0]).toEqual({
+      weekday: 1,
+      sampleDays: 4,
+      totals: [2, 1, 0, 0],
+      bookingDays: [2, 1, 0, 0],
+    });
     expect(demand?.outsideHours).toBe(1);
     expect(buildBookingDemand([], [], "Asia/Dhaka", "2026-11-25")).toBeNull();
   });

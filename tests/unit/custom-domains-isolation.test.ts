@@ -12,10 +12,7 @@
  *   8. Security event key vocabulary
  */
 import { describe, it, expect } from "vitest";
-import {
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "../../src/lib/security-events.server";
+import { SECURITY_EVENTS, SECURITY_SEVERITY } from "../../src/lib/security-events.server";
 
 // --- 1. Hostname normalization ---
 describe("hostname normalization", () => {
@@ -128,7 +125,12 @@ describe("domain isolation resolver logic", () => {
   const domains: MockTenantDomain[] = [
     { id: "d1", company_id: "tenant-a-id", hostname: "book.tenant-a.com", status: "verified" },
     { id: "d2", company_id: "tenant-b-id", hostname: "cal.tenant-b.com", status: "verified" },
-    { id: "d3", company_id: "tenant-c-id", hostname: "unpublished.example.com", status: "verified" },
+    {
+      id: "d3",
+      company_id: "tenant-c-id",
+      hostname: "unpublished.example.com",
+      status: "verified",
+    },
     { id: "d4", company_id: "tenant-a-id", hostname: "pending.example.com", status: "pending" },
     { id: "d5", company_id: "tenant-a-id", hostname: "revoked.example.com", status: "revoked" },
   ];
@@ -226,7 +228,8 @@ describe("recheck outcome classification", () => {
       unverifiable: 5,
       failed: 2,
     };
-    const accounted = outcome.revoked + outcome.stillVerified + outcome.unverifiable + outcome.failed;
+    const accounted =
+      outcome.revoked + outcome.stillVerified + outcome.unverifiable + outcome.failed;
     expect(accounted).toBeLessThanOrEqual(outcome.rechecked);
   });
 
@@ -254,7 +257,11 @@ describe("domain risk classification", () => {
   };
 
   function classifyRisk(entry: DomainHealthEntry): "none" | "low" | "high" {
-    if (entry.status === "failed" || entry.certStatus === "renew_failed" || entry.checkAttempts >= 25) {
+    if (
+      entry.status === "failed" ||
+      entry.certStatus === "renew_failed" ||
+      entry.checkAttempts >= 25
+    ) {
       return "high";
     }
     if (
@@ -343,7 +350,19 @@ describe("rate-limit bucket naming for domain requests", () => {
   });
 
   it("bucket name is not in the fail-closed sensitive list", () => {
-    const failClosedPrefixes = ["auth", "login", "signin", "signup", "password", "mfa", "otp", "magic", "booking.create", "payment", "card"];
+    const failClosedPrefixes = [
+      "auth",
+      "login",
+      "signin",
+      "signup",
+      "password",
+      "mfa",
+      "otp",
+      "magic",
+      "booking.create",
+      "payment",
+      "card",
+    ];
     const bucket = "domain.request";
     const isSensitive = failClosedPrefixes.some((p) => bucket.toLowerCase().includes(p));
     expect(isSensitive).toBe(false);
@@ -369,7 +388,9 @@ describe("Phase 20 security event keys", () => {
   });
 
   it("has DOMAIN_SERVE_CROSS_TENANT_BLOCKED key", () => {
-    expect(SECURITY_EVENTS.DOMAIN_SERVE_CROSS_TENANT_BLOCKED).toBe("domains.serve_cross_tenant_blocked");
+    expect(SECURITY_EVENTS.DOMAIN_SERVE_CROSS_TENANT_BLOCKED).toBe(
+      "domains.serve_cross_tenant_blocked",
+    );
   });
 
   it("all domain event severities are valid", () => {

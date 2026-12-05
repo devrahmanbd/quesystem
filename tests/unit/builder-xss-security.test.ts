@@ -1,16 +1,19 @@
 import React from "react";
 import { describe, it, expect } from "vitest";
 import { renderToString } from "react-dom/server";
-import { PublicRendererV2, sanitizeLink, sanitizeImageUrl } from "@/cms/renderer-v2";
+import { PublicRendererV2 } from "@/cms/renderer-v2";
+import { sanitizeImageUrl, sanitizeLink } from "@/cms/renderer-helpers";
 import { compileBlockClasses } from "@/cms/builder/style-compiler";
 import { validatePublishPayload } from "@/lib/builder-publish.server";
 import {
   BUILDER_TREE_SCHEMA_VERSION,
   MAX_BUILDER_TREE_BYTES,
   type BuilderTree,
+  type StyledBlock,
 } from "@/cms/blocks/builder-contract";
+import type { Block } from "@/cms/blocks/registry";
 
-function makeBaseTree(blocks: any[]): BuilderTree {
+function makeBaseTree(blocks: StyledBlock[]): BuilderTree {
   return {
     schema_version: BUILDER_TREE_SCHEMA_VERSION,
     root: [
@@ -22,7 +25,7 @@ function makeBaseTree(blocks: any[]): BuilderTree {
             id: "col-test",
             width: 24,
             depth: 1,
-            blocks,
+            blocks: blocks as unknown as Block[],
           },
         ],
       },
@@ -38,7 +41,7 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
       "<img src=x onerror=alert(1)>",
       "<svg onload=alert(1)>",
       "<iframe src='javascript:alert(1)'></iframe>",
-      "\"><script>alert(document.cookie)</script>",
+      '"><script>alert(document.cookie)</script>',
     ];
 
     it("escapes script payloads in Hero widget text props", () => {
@@ -177,7 +180,9 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
       for (const url of DANGEROUS_URLS) {
         expect(sanitizeImageUrl(url)).toBeUndefined();
       }
-      expect(sanitizeImageUrl("https://cdn.example.com/photo.jpg")).toBe("https://cdn.example.com/photo.jpg");
+      expect(sanitizeImageUrl("https://cdn.example.com/photo.jpg")).toBe(
+        "https://cdn.example.com/photo.jpg",
+      );
       expect(sanitizeImageUrl("/images/hero.png")).toBe("/images/hero.png");
     });
 
@@ -231,7 +236,9 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
     it("handles non-object inputs gracefully in renderer and validator", () => {
       expect(renderToString(React.createElement(PublicRendererV2, { tree: null }))).toBe("");
       expect(renderToString(React.createElement(PublicRendererV2, { tree: undefined }))).toBe("");
-      expect(renderToString(React.createElement(PublicRendererV2, { tree: "invalid string" }))).toBe("");
+      expect(
+        renderToString(React.createElement(PublicRendererV2, { tree: "invalid string" })),
+      ).toBe("");
       expect(renderToString(React.createElement(PublicRendererV2, { tree: 42 }))).toBe("");
 
       expect(validatePublishPayload(null).ok).toBe(false);
@@ -242,11 +249,11 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
 
     it("rejects prototype pollution attempts", () => {
       const maliciousPayload = JSON.parse(
-        '{"schema_version":1,"root":[],"__proto__":{"polluted":true}}'
+        '{"schema_version":1,"root":[],"__proto__":{"polluted":true}}',
       );
       const result = validatePublishPayload(maliciousPayload);
       expect(result.ok).toBe(true);
-      expect((Object.prototype as any).polluted).toBeUndefined();
+      expect((Object.prototype as unknown as Record<string, unknown>).polluted).toBeUndefined();
     });
 
     it("rejects unregistered or smuggled block types", () => {
@@ -335,7 +342,7 @@ describe("Step 99: XSS Evidence & Fuzz Test Suite", () => {
 
   describe("6. CSS Injection Attempts in Custom Classes", () => {
     it("strips malicious CSS injection attempts from block classes and rejects invalid trees", () => {
-      const block: any = {
+      const block: StyledBlock = {
         id: "blk-css",
         type: "richText",
         props: { body: "Text content" },

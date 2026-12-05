@@ -27,10 +27,15 @@ export const IDEMPOTENCY_KEY_TTL_HOURS = 24;
 /** The confirm nudge goes out this long before the deadline. */
 export const CONFIRM_NUDGE_LEAD_MINUTES = 120;
 
-export function getConfirmReleaseConfig(row: {
-  confirm_deadline_hours?: number | null;
-  waitlist_hold_minutes?: number | null;
-} | null | undefined): { confirmDeadlineHours: number; waitlistHoldMinutes: number } {
+export function getConfirmReleaseConfig(
+  row:
+    | {
+        confirm_deadline_hours?: number | null;
+        waitlist_hold_minutes?: number | null;
+      }
+    | null
+    | undefined,
+): { confirmDeadlineHours: number; waitlistHoldMinutes: number } {
   const hours = row?.confirm_deadline_hours;
   const minutes = row?.waitlist_hold_minutes;
   return {

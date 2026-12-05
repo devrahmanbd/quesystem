@@ -61,19 +61,18 @@ export function BackupsPanel() {
         <div className="space-y-1">
           <h2 className="font-display text-2xl">Time-Machine Disaster Recovery Console</h2>
           <p className="text-sm text-muted-foreground">
-            Recorded snapshot archives and ML training vault metrics. Snapshot,
-            restore, and drill actions run outside the application boundary;
-            this console shows recorded evidence only and starts nothing.
+            Recorded snapshot archives and ML training vault metrics. Snapshot, restore, and drill
+            actions run outside the application boundary; this console shows recorded evidence only
+            and starts nothing.
           </p>
         </div>
 
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           <p className="font-medium">No WAL archiving is configured.</p>
           <p className="mt-1 text-muted-foreground">
-            Point-in-time recovery is not available: the database has WAL
-            archiving off and no archiver runs. Snapshots below are full
-            archives only. Tier-level backup, WAL, and drill evidence lives in
-            the reliability console.
+            Point-in-time recovery is not available: the database has WAL archiving off and no
+            archiver runs. Snapshots below are full archives only. Tier-level backup, WAL, and drill
+            evidence lives in the reliability console.
           </p>
           <Link
             to="/dashboard/reliability"
@@ -92,25 +91,25 @@ export function BackupsPanel() {
             <Archive className="h-4 w-4 text-emerald-500" />
           </div>
           <p className="mt-2 font-display text-2xl font-bold">
-            {loadingMetrics ? "…" : metrics?.immortalizedSessions ?? 0}
+            {loadingMetrics ? "…" : (metrics?.immortalizedSessions ?? 0)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Sessions flagged is_immortalized. Retention design: foreign keys
-            use ON DELETE SET NULL.
+            Sessions flagged is_immortalized. Retention design: foreign keys use ON DELETE SET NULL.
           </p>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between text-muted-foreground">
-            <span className="text-xs font-medium uppercase tracking-wider">Dialogue Turns in Vault</span>
+            <span className="text-xs font-medium uppercase tracking-wider">
+              Dialogue Turns in Vault
+            </span>
             <FileText className="h-4 w-4 text-blue-500" />
           </div>
           <p className="mt-2 font-display text-2xl font-bold">
-            {loadingMetrics ? "…" : metrics?.totalMessages ?? 0}
+            {loadingMetrics ? "…" : (metrics?.totalMessages ?? 0)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Conversation messages recorded. Exports use the RLHF dataset
-            exporter.
+            Conversation messages recorded. Exports use the RLHF dataset exporter.
           </p>
         </div>
 
@@ -120,11 +119,9 @@ export function BackupsPanel() {
             <ShieldCheck className="h-4 w-4 text-purple-500" />
           </div>
           <p className="mt-2 font-display text-2xl font-bold">
-            {loadingMetrics ? "…" : metrics?.pseudonymizedMessages ?? 0}
+            {loadingMetrics ? "…" : (metrics?.pseudonymizedMessages ?? 0)}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Messages flagged is_pseudonymized.
-          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Messages flagged is_pseudonymized.</p>
         </div>
 
         <div className="rounded-xl border border-border bg-card p-4">
@@ -133,7 +130,7 @@ export function BackupsPanel() {
             <Activity className="h-4 w-4 text-emerald-500" />
           </div>
           <p className="mt-2 font-display text-lg font-bold">
-            {loadingMetrics ? "…" : drill?.status ?? "No verified drill recorded"}
+            {loadingMetrics ? "…" : (drill?.status ?? "No verified drill recorded")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {drill?.durationSeconds !== undefined
@@ -150,9 +147,8 @@ export function BackupsPanel() {
           <div>
             <h3 className="font-display text-lg">Time-Machine Snapshots</h3>
             <p className="text-xs text-muted-foreground">
-              Archives found in the backup directory. Presence here is not a
-              restore guarantee; an archive is evidence only once a drill has
-              restored it and measured the result.
+              Archives found in the backup directory. Presence here is not a restore guarantee; an
+              archive is evidence only once a drill has restored it and measured the result.
             </p>
           </div>
           <button
@@ -171,8 +167,8 @@ export function BackupsPanel() {
             <DatabaseBackup className="mx-auto h-8 w-8 text-muted-foreground opacity-50" />
             <p className="mt-2 text-sm font-medium">No snapshots found</p>
             <p className="text-xs text-muted-foreground">
-              No snapshot archive has been recorded. Snapshots are created by
-              an operator from the host, outside the application.
+              No snapshot archive has been recorded. Snapshots are created by an operator from the
+              host, outside the application.
             </p>
           </div>
         ) : (
@@ -207,7 +203,9 @@ export function BackupsPanel() {
                         <span className="text-xs text-muted-foreground">No checksum</span>
                       )}
                     </td>
-                    <td className="py-3 font-mono text-xs text-muted-foreground">{snap.timestamp}</td>
+                    <td className="py-3 font-mono text-xs text-muted-foreground">
+                      {snap.timestamp}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -227,9 +225,8 @@ export function BackupHealthWidget() {
         <p className="text-xs font-semibold uppercase tracking-wider">Recovery evidence</p>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        No backup, WAL, or drill state is shown here. Recovery evidence lives
-        in the reliability console, which never treats missing evidence as
-        healthy.
+        No backup, WAL, or drill state is shown here. Recovery evidence lives in the reliability
+        console, which never treats missing evidence as healthy.
       </p>
       <Link
         to="/dashboard/reliability"

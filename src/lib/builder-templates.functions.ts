@@ -51,22 +51,23 @@ export const listCompanyTemplates = createServerFn({ method: "GET" })
 
 export const saveAsCompanyTemplate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((d: {
-    companyId: string;
-    name: string;
-    category?: string;
-    description?: string;
-    tree: unknown;
-  }) =>
-    z
-      .object({
-        companyId: z.string().uuid(),
-        name: z.string().min(1).max(100),
-        category: z.string().max(40).optional(),
-        description: z.string().max(250).optional(),
-        tree: z.unknown(),
-      })
-      .parse(d),
+  .inputValidator(
+    (d: {
+      companyId: string;
+      name: string;
+      category?: string;
+      description?: string;
+      tree: unknown;
+    }) =>
+      z
+        .object({
+          companyId: z.string().uuid(),
+          name: z.string().min(1).max(100),
+          category: z.string().max(40).optional(),
+          description: z.string().max(250).optional(),
+          tree: z.unknown(),
+        })
+        .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;

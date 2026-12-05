@@ -94,7 +94,9 @@ export type AuroraPolicyReport = {
  * component selectors. The audit is intentionally conservative: an unusual
  * nested rule is reported rather than silently accepted.
  */
-export function findAuroraGradientBlocks(source: string): Array<{ selector: string; declaration: string }> {
+export function findAuroraGradientBlocks(
+  source: string,
+): Array<{ selector: string; declaration: string }> {
   const blocks: Array<{ selector: string; declaration: string }> = [];
   const seenSelectors = new Set<string>();
   const rulePattern = /([^{}]+)\{([^{}]*)\}/g;
@@ -110,12 +112,8 @@ export function findAuroraGradientBlocks(source: string): Array<{ selector: stri
     // audit skips any rule where every gradient line is a custom-property
     // declaration, so token vocabulary (which motion-colors.ts governs)
     // cannot be accused of aurora drift.
-    const linesWithGradient = declaration.split(";").filter((d) =>
-      /gradient\s*\(/i.test(d),
-    );
-    const gradientSurfaces = linesWithGradient.filter(
-      (d) => !d.trim().startsWith("--"),
-    );
+    const linesWithGradient = declaration.split(";").filter((d) => /gradient\s*\(/i.test(d));
+    const gradientSurfaces = linesWithGradient.filter((d) => !d.trim().startsWith("--"));
     if (gradientSurfaces.length === 0) continue;
     // Stylesheet layers may intentionally refine the same approved owner. One
     // selector is one policy surface, so preserve its first authored gradient

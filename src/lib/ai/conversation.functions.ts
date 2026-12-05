@@ -33,6 +33,8 @@ import {
 } from "@/lib/ai/conversation-handlers.server";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export {
   ConversationError,
@@ -64,13 +66,14 @@ async function getClientIp(): Promise<string> {
   try {
     const { getRequestHeader } = await import("@tanstack/react-start/server");
     const raw =
-      getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? getRequestHeader("x-real-ip");
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for") ??
+      getRequestHeader("x-real-ip");
     return raw?.split(",")[0]?.trim() || "unknown";
   } catch {
     return "unknown";
   }
 }
-
 
 /**
  * Super-admin gate for console-exclusive functions (TODO 10.3), mirroring
@@ -79,7 +82,10 @@ async function getClientIp(): Promise<string> {
  * (operators need them); that broader question is a separate hardening
  * decision, not this item.
  */
-async function assertSuperAdmin(context: any): Promise<void> {
+async function assertSuperAdmin(context: {
+  supabase: SupabaseClient<Database>;
+  userId: string;
+}): Promise<void> {
   const { data: isAdmin } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",
@@ -106,9 +112,7 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
  */
 export const sendHumanAgentMessage = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => sendHumanAgentMessageSchema.parse(data))
-  .handler(async ({ data }) =>
-    handleHumanAgentMessage(data, { supabase: await getAdminClient() }),
-  );
+  .handler(async ({ data }) => handleHumanAgentMessage(data, { supabase: await getAdminClient() }));
 
 /**
  * Operator takeover toggle: Switches agent_paused on or off.

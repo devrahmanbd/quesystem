@@ -102,10 +102,9 @@ export function Reveal({
       style={{
         opacity: visible ? 1 : 0.001,
         transform: visible ? "translateY(0)" : `translateY(${ENTRANCE_RISE_PX}px)`,
-        transition:
-          spec.enabled
-            ? `opacity ${ENTRANCE_DURATION_MS}ms ${ENTRANCE_EASING}, transform ${ENTRANCE_DURATION_MS}ms ${ENTRANCE_EASING}`
-            : "none",
+        transition: spec.enabled
+          ? `opacity ${ENTRANCE_DURATION_MS}ms ${ENTRANCE_EASING}, transform ${ENTRANCE_DURATION_MS}ms ${ENTRANCE_EASING}`
+          : "none",
       }}
       aria-label={ariaLabel}
       data-choreo={dataChoreo}

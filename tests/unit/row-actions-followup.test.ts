@@ -160,9 +160,7 @@ describe("billing marks are consistent across all four cards", () => {
   });
 
   it("gives every row — allowances included — the same mark treatment", () => {
-    expect(billing).toContain(
-      '<li className="workspace-billing-feature is-included">',
-    );
+    expect(billing).toContain('<li className="workspace-billing-feature is-included">');
     expect(billing).toContain("{planBookingsLine(p.max_bookings_per_month)}");
     expect(billing).toContain("{planStaffLine(p.max_staff)}");
     // One fixed-width, centred mark slot; included reads money, excluded muted.
@@ -195,9 +193,7 @@ describe("reminder due-soon count is a separate axis from the status tiles", () 
   const css = read("src/styles/dashboard-fixes.css");
 
   it("keeps exactly the five status tiles in the metrics grid", () => {
-    const grid = bookings.split(
-      '<dl className="workspace-booking-operations__metrics">',
-    )[1];
+    const grid = bookings.split('<dl className="workspace-booking-operations__metrics">')[1];
     expect(grid).toBeDefined();
     const gridBody = grid.split("</dl>")[0];
     for (const label of ["Pending", "Sent", "Failed", "Suppressed", "Cancelled"]) {
@@ -219,17 +215,11 @@ describe("reminder due-soon count is a separate axis from the status tiles", () 
   });
 
   it("separates the due-soon group visually from the tile grid", () => {
-    const block = css.split(
-      ".que-workspace .workspace-booking-operations__soon {",
-    )[1];
+    const block = css.split(".que-workspace .workspace-booking-operations__soon {")[1];
     expect(block).toBeDefined();
     expect(block.split("}")[0]).toContain("border-top: 1px solid var(--que-hairline);");
-    expect(css).toContain(
-      ".que-workspace .workspace-booking-operations__soon-label {",
-    );
-    expect(css).toContain(
-      ".que-workspace .workspace-booking-operations__soon-note {",
-    );
+    expect(css).toContain(".que-workspace .workspace-booking-operations__soon-label {");
+    expect(css).toContain(".que-workspace .workspace-booking-operations__soon-note {");
   });
 });
 

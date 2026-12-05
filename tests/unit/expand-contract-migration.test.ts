@@ -12,13 +12,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import {
-  lintMigrationSql,
-} from "../../scripts/ops/verify-migration-safety.mjs";
-import {
-  applyDualWrite,
-  readCoalescedField,
-} from "../../src/lib/dual-write-adapter";
+import { lintMigrationSql } from "../../scripts/ops/verify-migration-safety.mjs";
+import { applyDualWrite, readCoalescedField } from "../../src/lib/dual-write-adapter";
 
 describe("Phase 13.1 — Migration Safety Linter Rules", () => {
   it("rejects immediate DROP COLUMN without Phase 4 contract header", () => {
@@ -153,7 +148,10 @@ describe("Phase 13.2 — Dual-Write Compatibility Adapters", () => {
 });
 
 describe("Phase 13.3 — Contract Migration Template & Checklist", () => {
-  const templatePath = resolve(__dirname, "../../supabase/migrations/templates/contract_template.sql");
+  const templatePath = resolve(
+    __dirname,
+    "../../supabase/migrations/templates/contract_template.sql",
+  );
 
   it("exists on disk and contains all pre-flight verification steps", () => {
     expect(existsSync(templatePath)).toBe(true);

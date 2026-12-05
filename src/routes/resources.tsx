@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { QueResourcesLibrary } from "@/components/que-resources-library";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
-import { FAQS, RESOURCE_GUIDES } from "@/components/que-resources-library";
+import { FAQS, RESOURCE_GUIDES } from "@/components/que-resources-data";
 
 /* SSR-only guard: the client-side head re-run would otherwise append a second
  * JSON-LD block every navigation, so schemas render only during SSR. */
@@ -31,7 +31,11 @@ export const Route = createFileRoute("/resources")({
               url: "https://que.qubickle.com/resources",
               description:
                 "Curated guides, playbooks and checklists for booking-led operations, published by QUE — a product of QUBICKLE.",
-              publisher: { "@type": "Organization", name: "QUBICKLE", url: "https://que.qubickle.com/" },
+              publisher: {
+                "@type": "Organization",
+                name: "QUBICKLE",
+                url: "https://que.qubickle.com/",
+              },
               mainEntity: {
                 "@type": "ItemList",
                 name: "QUE resource library",

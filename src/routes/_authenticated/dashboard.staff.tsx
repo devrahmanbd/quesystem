@@ -5,7 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Save, Trash2 } from "@/components/icons";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ChevronDown, Search, X } from "../../components/icons";
 import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
@@ -154,18 +160,39 @@ function Staff() {
 
   return (
     <div className="workspace-staff business-module space-y-6">
-      <BusinessModuleHeader title="Team" description="Manage bookable profiles and workspace access."
+      <BusinessModuleHeader
+        title="Team"
+        description="Manage bookable profiles and workspace access."
         action={isCreating ? "Close editor" : "Add team member"}
-        onAction={() => setIsCreating(current => !current)} expanded={isCreating}
-        summary={<>
-          <div><dt>Team members</dt><dd>{rows.length}</dd></div>
-          <div><dt>Account linked</dt><dd>{rows.filter(member => member.user_id).length}</dd></div>
-          <div><dt>Unlinked</dt><dd>{rows.filter(member => !member.user_id).length}</dd></div>
-        </>} />
-      {company && <div className="space-y-1">
-        <Link className="workspace-panel__link" to="/dashboard/staff-overrides">Manage staff availability</Link>
-        <p className="text-sm text-muted-foreground">Set weekly hours for new team members before they can take bookings.</p>
-      </div>}
+        onAction={() => setIsCreating((current) => !current)}
+        expanded={isCreating}
+        summary={
+          <>
+            <div>
+              <dt>Team members</dt>
+              <dd>{rows.length}</dd>
+            </div>
+            <div>
+              <dt>Account linked</dt>
+              <dd>{rows.filter((member) => member.user_id).length}</dd>
+            </div>
+            <div>
+              <dt>Unlinked</dt>
+              <dd>{rows.filter((member) => !member.user_id).length}</dd>
+            </div>
+          </>
+        }
+      />
+      {company && (
+        <div className="space-y-1">
+          <Link className="workspace-panel__link" to="/dashboard/staff-overrides">
+            Manage staff availability
+          </Link>
+          <p className="text-sm text-muted-foreground">
+            Set weekly hours for new team members before they can take bookings.
+          </p>
+        </div>
+      )}
       <section className="workspace-staff-controls" aria-label="Find staff">
         <label className="workspace-booking-search">
           <Search size={17} strokeWidth={1.9} aria-hidden="true" />
@@ -204,11 +231,18 @@ function Staff() {
           ))}
         </div>
       </section>
-      <Sheet open={isCreating} onOpenChange={value => { if (!save.isPending) setIsCreating(value); }}>
+      <Sheet
+        open={isCreating}
+        onOpenChange={(value) => {
+          if (!save.isPending) setIsCreating(value);
+        }}
+      >
         <SheetContent className="business-module-editor">
           <SheetHeader>
             <SheetTitle>Add team member</SheetTitle>
-            <SheetDescription>Manage the public profile and the linked QUE account.</SheetDescription>
+            <SheetDescription>
+              Manage the public profile and the linked QUE account.
+            </SheetDescription>
           </SheetHeader>
           <StaffForm
             value={draft}
@@ -331,9 +365,13 @@ function EditableRow({
     mutationFn: (nextEmail: string | null) => link({ data: { id: row.id!, email: nextEmail } }),
     onSuccess: async (result, nextEmail) => {
       await qc.invalidateQueries({ queryKey: ["my-staff"] });
-      const stored = qc.getQueryData<Row[]>(["my-staff"])?.find(profile => profile.id === row.id);
-      if (qc.getQueryState(["my-staff"])?.status !== "success" || !stored ||
-          stored.user_id !== result.user_id || Boolean(stored.user_id) !== Boolean(nextEmail)) {
+      const stored = qc.getQueryData<Row[]>(["my-staff"])?.find((profile) => profile.id === row.id);
+      if (
+        qc.getQueryState(["my-staff"])?.status !== "success" ||
+        !stored ||
+        stored.user_id !== result.user_id ||
+        Boolean(stored.user_id) !== Boolean(nextEmail)
+      ) {
         toast.error("Could not verify the account link. Reload Team before trying again.");
         return;
       }
@@ -343,9 +381,11 @@ function EditableRow({
     onError: (error) => {
       void qc.invalidateQueries({ queryKey: ["my-staff"] });
       const message = error instanceof Error ? error.message : "";
-      toast.error(message.includes("already linked to another staff member")
-        ? "This account is already linked to another team member."
-        : "Could not verify the account access change. Reload Team before trying again.");
+      toast.error(
+        message.includes("already linked to another staff member")
+          ? "This account is already linked to another team member."
+          : "Could not verify the account access change. Reload Team before trying again.",
+      );
     },
   });
 
@@ -353,7 +393,11 @@ function EditableRow({
     <article className={`workspace-staff-card ${isExpanded ? "is-expanded" : ""}`}>
       <button
         type="button"
-        onClick={() => { setV(row); setIsConfirmingDelete(false); setIsExpanded(true); }}
+        onClick={() => {
+          setV(row);
+          setIsConfirmingDelete(false);
+          setIsExpanded(true);
+        }}
         aria-expanded={isExpanded}
         aria-controls={editorId}
         className="workspace-staff-card__summary"
@@ -375,11 +419,18 @@ function EditableRow({
           className={`workspace-staff-card__chevron ${isExpanded ? "is-open" : ""}`}
         />
       </button>
-      <Sheet open={isExpanded} onOpenChange={value => { if (!saving && !deleting) setIsExpanded(value); }}>
+      <Sheet
+        open={isExpanded}
+        onOpenChange={(value) => {
+          if (!saving && !deleting) setIsExpanded(value);
+        }}
+      >
         <SheetContent id={editorId} className="business-module-editor">
           <SheetHeader>
             <SheetTitle>Edit team member</SheetTitle>
-            <SheetDescription>Manage the public profile and the linked QUE account.</SheetDescription>
+            <SheetDescription>
+              Manage the public profile and the linked QUE account.
+            </SheetDescription>
           </SheetHeader>
           <StaffForm
             value={v}

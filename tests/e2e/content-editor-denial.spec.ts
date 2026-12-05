@@ -17,7 +17,10 @@ const OWNER = {
   password: process.env.FIXTURE_OWNER_A_PASSWORD ?? "",
 };
 
-async function signIn(page: import("@playwright/test").Page, persona: { email: string; password: string }) {
+async function signIn(
+  page: import("@playwright/test").Page,
+  persona: { email: string; password: string },
+) {
   if (!persona.password) return false;
   await page.goto("/auth", { waitUntil: "domcontentloaded" });
   await page.getByPlaceholder(/email/i).fill(persona.email);

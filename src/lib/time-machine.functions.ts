@@ -67,18 +67,13 @@ export function parseSnapshotFilename(filename: string): {
   commitSha: string;
   timestamp: string;
 } | null {
-  const match = /^snapshot_([^_]+)_(\d{8}_\d{6}Z)\.tar\.(zst|gz|xz|bz2)$/.exec(
-    filename,
-  );
+  const match = /^snapshot_([^_]+)_(\d{8}_\d{6}Z)\.tar\.(zst|gz|xz|bz2)$/.exec(filename);
   if (!match) return null;
   return { commitSha: match[1], timestamp: match[2] };
 }
 
 /** Newest first, by filesystem modification time (the ground truth). */
-export function byNewestFirst(
-  a: { mtimeMs: number },
-  b: { mtimeMs: number },
-): number {
+export function byNewestFirst(a: { mtimeMs: number }, b: { mtimeMs: number }): number {
   return b.mtimeMs - a.mtimeMs;
 }
 
@@ -102,9 +97,7 @@ export function deriveVaultHealthStatus(input: {
  * for malformed content, a non-object document, or an empty file: unusable
  * evidence is no evidence.
  */
-export function parseDrillEvidenceFile(
-  content: string,
-): VaultMetrics["lastDrillEvidence"] {
+export function parseDrillEvidenceFile(content: string): VaultMetrics["lastDrillEvidence"] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
@@ -117,16 +110,10 @@ export function parseDrillEvidenceFile(
   const record = parsed as Record<string, unknown>;
   return {
     drillId: typeof record.drill_id === "string" ? record.drill_id : undefined,
-    timestamp:
-      typeof record.timestamp === "string" ? record.timestamp : undefined,
+    timestamp: typeof record.timestamp === "string" ? record.timestamp : undefined,
     durationSeconds:
-      typeof record.duration_seconds === "number"
-        ? record.duration_seconds
-        : undefined,
-    rtoCompliant:
-      typeof record.rto_compliant === "boolean"
-        ? record.rto_compliant
-        : undefined,
+      typeof record.duration_seconds === "number" ? record.duration_seconds : undefined,
+    rtoCompliant: typeof record.rto_compliant === "boolean" ? record.rto_compliant : undefined,
     status: typeof record.status === "string" ? record.status : undefined,
   };
 }
@@ -134,9 +121,7 @@ export function parseDrillEvidenceFile(
 const BACKUP_DIR = process.env.BACKUP_TARGET_DIR || "/tmp/que_backups";
 const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/dr-rehearsals");
 
-async function assertSuperAdmin(
-  context: { userId: string; supabase: any },
-): Promise<void> {
+async function assertSuperAdmin(context: { userId: string; supabase: any }): Promise<void> {
   const { data: isAdmin } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",
@@ -158,9 +143,7 @@ export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
 
     if (fs.existsSync(BACKUP_DIR)) {
       const files = fs.readdirSync(BACKUP_DIR);
-      const archives = files.filter(
-        (f) => f.startsWith("snapshot_") && !f.endsWith(".sha256"),
-      );
+      const archives = files.filter((f) => f.startsWith("snapshot_") && !f.endsWith(".sha256"));
 
       for (const archive of archives) {
         const fullPath = path.join(BACKUP_DIR, archive);
@@ -237,15 +220,9 @@ export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
 
     const supabase = context.supabase;
 
-    type VaultTable =
-      | "conversation_sessions"
-      | "conversation_messages"
-      | "visitor_personas";
+    type VaultTable = "conversation_sessions" | "conversation_messages" | "visitor_personas";
 
-    async function exactCount(
-      table: VaultTable,
-      filter?: (query: any) => any,
-    ): Promise<number> {
+    async function exactCount(table: VaultTable, filter?: (query: any) => any): Promise<number> {
       const query = supabase.from(table).select("id", { count: "exact", head: true });
       const { count, error } = await (filter ? filter(query) : query);
       if (error) {

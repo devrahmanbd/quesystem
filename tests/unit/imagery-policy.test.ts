@@ -92,7 +92,10 @@ describe("imagery-policy.ts contract integrity", () => {
     const resolved = sanitizeGlassMaterial({ name: "nonexistent" as never, value: "broken" });
     expect(resolved.value).toBe(GLASS_MATERIAL["glass-bg"]);
     expect(resolved.ok).toBe(false);
-    const sanctioned = sanitizeGlassMaterial({ name: "glass-border", value: GLASS_MATERIAL["glass-border"] });
+    const sanctioned = sanitizeGlassMaterial({
+      name: "glass-border",
+      value: GLASS_MATERIAL["glass-border"],
+    });
     expect(sanitizedRespects(sanctioned.value)).toBe(true);
   });
 
@@ -144,7 +147,13 @@ describe("imagery-policy.ts contract integrity", () => {
 
   it("FORBIDDEN_ASSET_PATTERNS covers the stock-photo and CDN ban", () => {
     const lower = FORBIDDEN_ASSET_PATTERNS.map((p) => p.toLowerCase());
-    for (const essential of ["unsplash.com", "pexels.com", "shutterstock.com", "stock", "cloudinary.com"]) {
+    for (const essential of [
+      "unsplash.com",
+      "pexels.com",
+      "shutterstock.com",
+      "stock",
+      "cloudinary.com",
+    ]) {
       expect(lower.includes(essential.toLowerCase()), `ban misses ${essential}`).toBe(true);
     }
     // No overlaps — each pattern must be a distinct ban, not a duplicate.
@@ -152,14 +161,12 @@ describe("imagery-policy.ts contract integrity", () => {
   });
 
   it("scanForbiddenAssets catches every banned reference", () => {
-    expect(
-      scanForbiddenAssets('src="https://images.unsplash.com/photo-123"'),
-    ).toBe("unsplash.com");
+    expect(scanForbiddenAssets('src="https://images.unsplash.com/photo-123"')).toBe("unsplash.com");
     expect(scanForbiddenAssets("/screenshots/workline-live.png")).toBeNull();
     expect(scanForbiddenAssets("/images/architecture.svg")).toBeNull();
-    expect(
-      scanForbiddenAssets('background: url("https://picsum.photos/seed/q/800")'),
-    ).toBe("picsum.photos");
+    expect(scanForbiddenAssets('background: url("https://picsum.photos/seed/q/800")')).toBe(
+      "picsum.photos",
+    );
   });
 
   it("sanctionedImageOrigin only accepts self-hosted sanctioned prefixes", () => {
@@ -180,10 +187,9 @@ describe("styles.css implements the imagery contract", () => {
     for (const name of GLASS_TOKEN_NAMES) {
       const token = GLASS_TOKENS[name];
       const value = GLASS_MATERIAL[name];
-      expect(
-        cssNoComments,
-        `token ${token} missing its sanctioned value "${value}"`,
-      ).toContain(`${token}: ${value};`);
+      expect(cssNoComments, `token ${token} missing its sanctioned value "${value}"`).toContain(
+        `${token}: ${value};`,
+      );
     }
   });
 
@@ -260,10 +266,9 @@ describe("glass-tile.tsx honors the imagery contract", () => {
     while (match) {
       const literal = match[0];
       const sanctioned = Object.values(GLASS_MATERIAL).some((v) => v.includes(literal));
-      expect(
-        sanctioned,
-        `ad-hoc rgba material "${literal}" outside the sanctioned glass set`,
-      ).toBe(true);
+      expect(sanctioned, `ad-hoc rgba material "${literal}" outside the sanctioned glass set`).toBe(
+        true,
+      );
       match = glassRgba.exec(codeNoAurora);
     }
   });

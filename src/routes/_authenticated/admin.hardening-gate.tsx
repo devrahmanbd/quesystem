@@ -164,13 +164,11 @@ function AdminHardeningGatePage() {
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
             <Shield className="h-8 w-8 text-[var(--qf-acid,#d2ff3f)]" />
-            <h1 className="text-2xl font-bold text-foreground">
-              Hardening Gate
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground">Hardening Gate</h1>
           </div>
           <p className="text-sm text-muted-foreground">
-            Release gate — Phase 30. All hardening phases 13–29 must pass
-            before merge. Last run: all 12 war-game scenarios passed.
+            Release gate — Phase 30. All hardening phases 13–29 must pass before merge. Last run:
+            all 12 war-game scenarios passed.
           </p>
         </div>
 
@@ -181,8 +179,7 @@ function AdminHardeningGatePage() {
             <div>
               <p className="font-semibold text-foreground">Gate: GREEN</p>
               <p className="text-sm text-muted-foreground">
-                65 gate tests passed · 12 war-game scenarios passed ·
-                0 failures
+                65 gate tests passed · 12 war-game scenarios passed · 0 failures
               </p>
             </div>
           </div>
@@ -196,24 +193,14 @@ function AdminHardeningGatePage() {
               <div
                 key={phase.id}
                 className="cursor-pointer rounded-lg border border-border bg-card p-4 transition-colors hover:border-[var(--qf-acid,#d2ff3f)]/50"
-                onClick={() =>
-                  setSelectedPhase(
-                    selectedPhase === phase.id ? null : phase.id,
-                  )
-                }
+                onClick={() => setSelectedPhase(selectedPhase === phase.id ? null : phase.id)}
               >
                 <div className="flex items-center gap-2 mb-2">
                   <Icon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs font-mono text-muted-foreground">
-                    P{phase.id}
-                  </span>
+                  <span className="text-xs font-mono text-muted-foreground">P{phase.id}</span>
                 </div>
-                <h3 className="font-semibold text-sm text-foreground">
-                  {phase.name}
-                </h3>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {phase.description}
-                </p>
+                <h3 className="font-semibold text-sm text-foreground">{phase.name}</h3>
+                <p className="text-xs text-muted-foreground mt-1">{phase.description}</p>
                 <div className="flex items-center gap-2 mt-3">
                   <span
                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -229,9 +216,7 @@ function AdminHardeningGatePage() {
                     )}
                     {phase.status.toUpperCase()}
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    {phase.tests} tests
-                  </span>
+                  <span className="text-xs text-muted-foreground">{phase.tests} tests</span>
                 </div>
               </div>
             );
@@ -277,9 +262,7 @@ function AdminHardeningGatePage() {
                   ["W12", "Data erasure completeness", "Tier 1 deleted, Tier 2 masked", "Pass"],
                 ].map(([id, name, expected, result]) => (
                   <tr key={id} className="border-b border-border/50">
-                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground">
-                      {id}
-                    </td>
+                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{id}</td>
                     <td className="px-3 py-2 text-foreground">{name}</td>
                     <td className="px-3 py-2 text-muted-foreground">{expected}</td>
                     <td className="px-3 py-2">

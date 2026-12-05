@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
 import { timingSafeEqual } from "node:crypto";
@@ -15,8 +14,7 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
         const expectedBuf = Buffer.from(secret);
         const gotBuf = Buffer.from(got);
         const ok =
-          expectedBuf.byteLength === gotBuf.byteLength &&
-          timingSafeEqual(gotBuf, expectedBuf);
+          expectedBuf.byteLength === gotBuf.byteLength && timingSafeEqual(gotBuf, expectedBuf);
         if (!ok) {
           return new Response("Unauthorized", { status: 401 });
         }

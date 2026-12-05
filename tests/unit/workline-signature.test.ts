@@ -746,11 +746,12 @@ describe("cross-file wiring", () => {
   });
 });
 
-
 describe("Phase 3.4 server wiring", () => {
   it("passes the nearest authorized booking into both Now/Next derivation paths", () => {
     const source = read("src/lib/workspace-pulse.functions.ts");
-    expect(source).toMatch(/nextItem:\s*next\s*\?\s*\{\s*scheduledAtMs:\s*new Date\(next\.scheduled_at\)\.getTime\(\)\s*\}/);
+    expect(source).toMatch(
+      /nextItem:\s*next\s*\?\s*\{\s*scheduledAtMs:\s*new Date\(next\.scheduled_at\)\.getTime\(\)\s*\}/,
+    );
     expect(source.match(/nextItem:\s*next\s*\?/g)?.length).toBe(2);
   });
 

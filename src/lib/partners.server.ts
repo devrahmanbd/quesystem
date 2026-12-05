@@ -13,6 +13,8 @@
  */
 
 import crypto from "crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -198,7 +200,7 @@ export interface RegisterPartnerResult {
  * Creates the partner record and returns the partner ID for app creation.
  */
 export async function registerPartner(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   input: RegisterPartnerInput,
 ): Promise<RegisterPartnerResult> {
   const id = crypto.randomUUID();
@@ -218,7 +220,7 @@ export async function registerPartner(
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await (supabase as any).from("partners" as never).insert(payload);
+  const { error } = await supabase.from("partners").insert(payload);
   if (error) {
     throw new Error(`Failed to register partner: ${error.message}`);
   }
@@ -253,7 +255,10 @@ export interface CreatePartnerAppResult {
   clientId: string;
   clientSecret: string; // plain text — only returned once
   webhookSecret: string | null; // plain text webhook secret — only returned once
-  app: Omit<PartnerAppRow, "id" | "client_secret_hash" | "webhook_secret_hash" | "created_at" | "updated_at">;
+  app: Omit<
+    PartnerAppRow,
+    "id" | "client_secret_hash" | "webhook_secret_hash" | "created_at" | "updated_at"
+  >;
 }
 
 /**
@@ -261,7 +266,7 @@ export interface CreatePartnerAppResult {
  * Returns client_id and client_secret (plain text, only once).
  */
 export async function createPartnerApp(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   input: CreatePartnerAppInput,
 ): Promise<CreatePartnerAppResult> {
   // Validate scopes
@@ -301,7 +306,7 @@ export async function createPartnerApp(
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await (supabase as any).from("partner_apps" as never).insert(payload);
+  const { error } = await supabase.from("partner_apps").insert(payload);
   if (error) {
     throw new Error(`Failed to create partner app: ${error.message}`);
   }
@@ -340,13 +345,13 @@ export interface ExchangeTokenResult {
  * In production, this would use the client_secret to authenticate.
  */
 export async function exchangeClientCredentials(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   clientId: string,
   clientSecret: string,
 ): Promise<ExchangeTokenResult> {
   // Find the app by client_id
-  const { data: app, error } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { data: app, error } = await supabase
+    .from("partner_apps")
     .select("*")
     .eq("client_id", clientId)
     .eq("status", "active")
@@ -377,7 +382,7 @@ export async function exchangeClientCredentials(
     created_at: new Date().toISOString(),
   };
 
-  const { error: tokenError } = await (supabase as any).from("oauth_tokens" as never).insert(tokenPayload);
+  const { error: tokenError } = await supabase.from("oauth_tokens").insert(tokenPayload);
   if (tokenError) {
     throw new Error(`Failed to create OAuth token: ${tokenError.message}`);
   }
@@ -394,11 +399,11 @@ export async function exchangeClientCredentials(
 
 /** Look up a partner app by client_id for request authentication. */
 export async function lookupPartnerAppByClientId(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   clientId: string,
 ): Promise<PartnerAppRow | null> {
-  const { data, error } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { data, error } = await supabase
+    .from("partner_apps")
     .select("*")
     .eq("client_id", clientId)
     .eq("status", "active")
@@ -411,10 +416,10 @@ export async function lookupPartnerAppByClientId(
 
 /** List all partner apps for admin review. */
 export async function listPartnerApps(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   options?: { status?: string; limit?: number },
 ): Promise<PartnerAppRow[]> {
-  let query = (supabase as any).from("partner_apps" as never).select("*");
+  let query = supabase.from("partner_apps").select("*");
   if (options?.status) query = query.eq("status", options.status);
   query = query.order("created_at", { ascending: false });
   if (options?.limit) query = query.limit(options.limit);
@@ -426,10 +431,10 @@ export async function listPartnerApps(
 
 /** List all partners for admin review. */
 export async function listPartners(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   options?: { status?: string; limit?: number },
 ): Promise<PartnerRow[]> {
-  let query = (supabase as any).from("partners" as never).select("*");
+  let query = supabase.from("partners").select("*");
   if (options?.status) query = query.eq("status", options.status);
   query = query.order("created_at", { ascending: false });
   if (options?.limit) query = query.limit(options.limit);
@@ -446,12 +451,12 @@ export async function listPartners(
  * Returns true if the request is allowed, false if quota exceeded.
  */
 export async function consumePartnerQuota(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   partnerAppId: string,
 ): Promise<{ allowed: boolean; remaining: number; resetAt: string }> {
   // Fetch current quota state
-  const { data: app, error } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { data: app, error } = await supabase
+    .from("partner_apps")
     .select("daily_quota, daily_requests_used, quota_reset_at")
     .eq("id", partnerAppId)
     .limit(1)
@@ -465,11 +470,18 @@ export async function consumePartnerQuota(
   const resetAt = new Date(app.quota_reset_at);
   if (new Date() >= resetAt) {
     // Reset quota
-    await (supabase as any)
-      .from("partner_apps" as never)
-      .update({ daily_requests_used: 1, quota_reset_at: new Date(Date.now() + 86400000).toISOString() })
+    await supabase
+      .from("partner_apps")
+      .update({
+        daily_requests_used: 1,
+        quota_reset_at: new Date(Date.now() + 86400000).toISOString(),
+      })
       .eq("id", partnerAppId);
-    return { allowed: true, remaining: app.daily_quota - 1, resetAt: new Date(Date.now() + 86400000).toISOString() };
+    return {
+      allowed: true,
+      remaining: app.daily_quota - 1,
+      resetAt: new Date(Date.now() + 86400000).toISOString(),
+    };
   }
 
   // Check quota
@@ -478,8 +490,8 @@ export async function consumePartnerQuota(
   }
 
   // Consume one atomically — use Supabase RPC for atomic increment to avoid race conditions
-  const { data: updated, error: updateError } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { data: updated, error: updateError } = await supabase
+    .from("partner_apps")
     .update({ daily_requests_used: (app.daily_requests_used as number) + 1 })
     .eq("id", partnerAppId)
     .select("daily_requests_used, daily_quota, quota_reset_at")
@@ -492,7 +504,10 @@ export async function consumePartnerQuota(
 
   return {
     allowed: true,
-    remaining: Math.max(0, (updated.daily_quota as number) - (updated.daily_requests_used as number)),
+    remaining: Math.max(
+      0,
+      (updated.daily_quota as number) - (updated.daily_requests_used as number),
+    ),
     resetAt: updated.quota_reset_at,
   };
 }

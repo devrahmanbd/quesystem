@@ -12,6 +12,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -35,14 +36,26 @@ describe("Phase 16.1: Permanent Training Vault Architecture & Migrations", () =>
     const sql = fs.readFileSync(migrationPath, "utf8");
 
     // Check DROP NOT NULL on foreign keys
-    expect(sql).toContain("ALTER TABLE public.visitor_personas \n    ALTER COLUMN company_id DROP NOT NULL;");
-    expect(sql).toContain("ALTER TABLE public.conversation_sessions \n    ALTER COLUMN company_id DROP NOT NULL;");
-    expect(sql).toContain("ALTER TABLE public.conversation_messages \n    ALTER COLUMN session_id DROP NOT NULL;");
-    expect(sql).toContain("ALTER TABLE public.conversation_messages \n    ALTER COLUMN company_id DROP NOT NULL;");
+    expect(sql).toContain(
+      "ALTER TABLE public.visitor_personas \n    ALTER COLUMN company_id DROP NOT NULL;",
+    );
+    expect(sql).toContain(
+      "ALTER TABLE public.conversation_sessions \n    ALTER COLUMN company_id DROP NOT NULL;",
+    );
+    expect(sql).toContain(
+      "ALTER TABLE public.conversation_messages \n    ALTER COLUMN session_id DROP NOT NULL;",
+    );
+    expect(sql).toContain(
+      "ALTER TABLE public.conversation_messages \n    ALTER COLUMN company_id DROP NOT NULL;",
+    );
 
     // Check ON DELETE SET NULL constraint enforcement
-    expect(sql).toContain("FOREIGN KEY (company_id) \n    REFERENCES public.companies(id) \n    ON DELETE SET NULL;");
-    expect(sql).toContain("FOREIGN KEY (session_id) \n    REFERENCES public.conversation_sessions(id) \n    ON DELETE SET NULL;");
+    expect(sql).toContain(
+      "FOREIGN KEY (company_id) \n    REFERENCES public.companies(id) \n    ON DELETE SET NULL;",
+    );
+    expect(sql).toContain(
+      "FOREIGN KEY (session_id) \n    REFERENCES public.conversation_sessions(id) \n    ON DELETE SET NULL;",
+    );
 
     // Check explicit vault preservation flag
     expect(sql).toContain("is_immortalized");
@@ -119,7 +132,21 @@ describe("Phase 16.2: Deterministic PII Pseudonymization Engine", () => {
       confirmed: true,
     };
 
-    const scrubbed: any = scrubToolPayload(toolCallArgs);
+    // scrubToolPayload preserves the tool-call structure, redacting only
+    // the PII values, so the scrubbed payload keeps this shape.
+    interface ScrubbedToolCall {
+      service_id: unknown;
+      appointment_time: unknown;
+      duration_minutes: unknown;
+      confirmed: unknown;
+      customer_details: {
+        customer_name: unknown;
+        customer_email: unknown;
+        customer_phone: unknown;
+        billing_address: unknown;
+      };
+    }
+    const scrubbed = scrubToolPayload(toolCallArgs) as ScrubbedToolCall;
 
     // Assert structural preservation
     expect(scrubbed.service_id).toBe("srv_plumbing_consult");
@@ -173,23 +200,32 @@ describe("Phase 16.2: Deterministic PII Pseudonymization Engine", () => {
 
 describe("Phase 16.3: ML Data Immortality & Hard-Delete Retention Simulation", () => {
   let mockDatabase: {
-    companies: any[];
-    customers: any[];
-    visitor_personas: any[];
-    conversation_sessions: any[];
-    conversation_messages: any[];
+    companies: Array<Record<string, unknown>>;
+    customers: Array<Record<string, unknown>>;
+    visitor_personas: Array<Record<string, unknown>>;
+    conversation_sessions: Array<Record<string, unknown>>;
+    conversation_messages: Array<Record<string, unknown>>;
   };
 
   beforeEach(() => {
     mockDatabase = {
-      companies: [
-        { id: "comp-100", name: "Apex Dental" },
-      ],
+      companies: [{ id: "comp-100", name: "Apex Dental" }],
       customers: [
-        { id: "cust-200", company_id: "comp-100", full_name: "Jane Doe", email: "jane@dental.com", phone: "555-9000" },
+        {
+          id: "cust-200",
+          company_id: "comp-100",
+          full_name: "Jane Doe",
+          email: "jane@dental.com",
+          phone: "555-9000",
+        },
       ],
       visitor_personas: [
-        { id: "vp-300", company_id: "comp-100", fingerprint_hash: "hash_abc", ip_address: "203.0.113.19" },
+        {
+          id: "vp-300",
+          company_id: "comp-100",
+          fingerprint_hash: "hash_abc",
+          ip_address: "203.0.113.19",
+        },
       ],
       conversation_sessions: [
         {
@@ -288,14 +324,20 @@ describe("Phase 16.3: ML Data Immortality & Hard-Delete Retention Simulation", (
 
   it("executes pseudonymizeUserData to satisfy GDPR Article 17 and retain ML utility", async () => {
     // Setup Mock Supabase Client
-    const mockSupabase: any = {
+    const mockSupabase = {
       from: vi.fn((table: string) => {
         return {
           select: vi.fn().mockReturnThis(),
           eq: vi.fn().mockReturnThis(),
           in: vi.fn().mockReturnThis(),
           maybeSingle: vi.fn().mockResolvedValue({
-            data: { id: "cust-200", full_name: "Jane Doe", email: "jane@dental.com", phone: "555-9000", company_id: "comp-100" },
+            data: {
+              id: "cust-200",
+              full_name: "Jane Doe",
+              email: "jane@dental.com",
+              phone: "555-9000",
+              company_id: "comp-100",
+            },
           }),
           update: vi.fn().mockReturnValue({
             eq: vi.fn().mockResolvedValue({ error: null }),
@@ -306,7 +348,7 @@ describe("Phase 16.3: ML Data Immortality & Hard-Delete Retention Simulation", (
     };
 
     const result = await pseudonymizeUserData("cust-200", {
-      supabase: mockSupabase,
+      supabase: mockSupabase as unknown as SupabaseClient,
       knownPii: {
         name: "Jane Doe",
         email: "jane@dental.com",

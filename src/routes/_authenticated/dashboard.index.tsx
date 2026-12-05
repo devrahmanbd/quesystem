@@ -134,7 +134,11 @@ function WorkspaceAccessResolutionError({ onRetry }: { onRetry: () => void }) {
  */
 function OwnerDashboard() {
   const { view, day } = Route.useSearch();
-  return view === "schedule" ? <DecisionDeck key={day ?? "today"} companyName={null} initialDay={day} /> : <BusinessHome />;
+  return view === "schedule" ? (
+    <DecisionDeck key={day ?? "today"} companyName={null} initialDay={day} />
+  ) : (
+    <BusinessHome />
+  );
 }
 
 function FirstWorkspace({ onCreated }: { onCreated: () => void }) {
@@ -174,8 +178,7 @@ function WorkspaceAccessCheck() {
         <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
       </div>
       <p className="workspace-decision__why" role="status">
-        Confirming your access — one moment while we check which QUE experience this account
-        uses.
+        Confirming your access — one moment while we check which QUE experience this account uses.
       </p>
     </section>
   );

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,7 +12,8 @@ import {
   transitionGovernedPage,
 } from "@/lib/governed-page-publishing.functions";
 import { publishGovernedPageBuilder } from "@/lib/builder-publish.server";
-import { BuilderShell, buildInitialTree } from "@/components/builder/builder-shell";
+import { BuilderShell } from "@/components/builder/builder-shell";
+import { buildInitialTree } from "@/components/builder/build-initial-tree";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { TenantData } from "@/cms/renderer";
 
@@ -105,7 +105,12 @@ const loadBuilderContext = createServerFn({ method: "GET" })
       blocks: versionRes.data?.blocks ?? [],
       seo: versionRes.data?.seo ?? {},
       tenant: {
-        company: companyRes.data ?? { id: page.company_id, slug: page.slug, name: page.title, accent_color: null },
+        company: companyRes.data ?? {
+          id: page.company_id,
+          slug: page.slug,
+          name: page.title,
+          accent_color: null,
+        },
         services: servicesRes.data ?? [],
         staff: staffRes.data ?? [],
         gallery: galleryRes.data ?? [],
@@ -116,10 +121,7 @@ const loadBuilderContext = createServerFn({ method: "GET" })
 
 export const Route = createFileRoute("/_authenticated/dashboard/pages/$id/build")({
   head: () => ({
-    meta: [
-      { title: "Builder | QUE" },
-      { name: "robots", content: "noindex, nofollow, noarchive" },
-    ],
+    meta: [{ title: "Builder | QUE" }, { name: "robots", content: "noindex, nofollow, noarchive" }],
   }),
   component: BuilderRoute,
 });

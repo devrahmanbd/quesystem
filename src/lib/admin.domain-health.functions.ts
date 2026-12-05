@@ -16,10 +16,7 @@ import { recheckVerifiedDomains, type RecheckOutcome } from "./domain-health.ser
  * Defense-in-depth: even if has_role() returns true incorrectly, the email
  * must also be in this whitelist.
  */
-const ADMIN_EMAIL_WHITELIST = new Set([
-  "admin@qubickle.com",
-  "devrahmanbd@gmail.com",
-]);
+const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.com"]);
 
 async function assertAdminEmail(context: { supabase: any; userId: string }) {
   const { data: userData } = await context.supabase.auth.getUser();

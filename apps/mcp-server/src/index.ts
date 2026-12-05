@@ -68,7 +68,9 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  console.error(`[mcp-server] API key validated: ${keyInfo.companySlug} (scopes: ${keyInfo.scopes.join(", ")})`);
+  console.error(
+    `[mcp-server] API key validated: ${keyInfo.companySlug} (scopes: ${keyInfo.scopes.join(", ")})`,
+  );
 
   switch (config.mode) {
     case "stdio":

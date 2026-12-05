@@ -55,7 +55,8 @@ export const listMerchantSupportSessions = createServerFn({ method: "GET" })
 
     const { data: sessions, error } = await supabaseAdmin
       .from("conversation_sessions")
-      .select(`
+      .select(
+        `
         id,
         channel,
         status,
@@ -66,7 +67,8 @@ export const listMerchantSupportSessions = createServerFn({ method: "GET" })
         last_message_at,
         turn_count,
         created_at
-      `)
+      `,
+      )
       .eq("company_id", member.company_id)
       .order("last_message_at", { ascending: false })
       .limit(50);
@@ -242,7 +244,9 @@ function DashboardSupportPage() {
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-medium">Session {s.id.slice(0, 8)}</span>
+                    <span className="font-mono text-xs font-medium">
+                      Session {s.id.slice(0, 8)}
+                    </span>
                     <span className="flex items-center gap-2">
                       {newMessageSessionIds.has(s.id) && (
                         <span
@@ -255,16 +259,16 @@ function DashboardSupportPage() {
                         </span>
                       )}
                       <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded font-medium uppercase ${
-                        isUrgent
-                          ? "bg-destructive/10 text-destructive"
-                          : s.priority === "high"
-                          ? "bg-amber-500/10 text-amber-600"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {s.priority}
-                    </span>
+                        className={`text-[10px] px-1.5 py-0.5 rounded font-medium uppercase ${
+                          isUrgent
+                            ? "bg-destructive/10 text-destructive"
+                            : s.priority === "high"
+                              ? "bg-amber-500/10 text-amber-600"
+                              : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {s.priority}
+                      </span>
                     </span>
                   </div>
 
@@ -280,7 +284,12 @@ function DashboardSupportPage() {
                         </span>
                       )}
                     </span>
-                    <span>{new Date(s.last_message_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                    <span>
+                      {new Date(s.last_message_at).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
                   </div>
                 </button>
               );
@@ -361,20 +370,32 @@ function DashboardSupportPage() {
                 const isHumanAgent = m.role === "human_agent";
 
                 return (
-                  <div key={m.id} className={`flex flex-col ${isUser ? "items-start" : "items-end"}`}>
+                  <div
+                    key={m.id}
+                    className={`flex flex-col ${isUser ? "items-start" : "items-end"}`}
+                  >
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground mb-0.5">
-                      {isUser ? <User className="h-2.5 w-2.5" /> : <MessageSquare className="h-2.5 w-2.5" />}
+                      {isUser ? (
+                        <User className="h-2.5 w-2.5" />
+                      ) : (
+                        <MessageSquare className="h-2.5 w-2.5" />
+                      )}
                       <span className="capitalize">{isHumanAgent ? "Live Staff" : m.role}</span>
                       <span>·</span>
-                      <span>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                      <span>
+                        {new Date(m.created_at).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
                     </div>
                     <div
                       className={`max-w-[80%] rounded-xl px-3.5 py-2.5 leading-relaxed ${
                         isUser
                           ? "bg-muted text-foreground border border-border"
                           : isHumanAgent
-                          ? "bg-amber-500/10 text-amber-950 dark:text-amber-100 border border-amber-500/30"
-                          : "bg-primary text-primary-foreground"
+                            ? "bg-amber-500/10 text-amber-950 dark:text-amber-100 border border-amber-500/30"
+                            : "bg-primary text-primary-foreground"
                       }`}
                     >
                       {m.content}
@@ -383,7 +404,9 @@ function DashboardSupportPage() {
                 );
               })}
 
-              {msgsLoading && <div className="text-xs text-muted-foreground">Loading dialogue...</div>}
+              {msgsLoading && (
+                <div className="text-xs text-muted-foreground">Loading dialogue...</div>
+              )}
             </div>
 
             {/* Operator Reply & Staff Notes */}

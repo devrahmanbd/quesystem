@@ -1,6 +1,8 @@
 // Plan gating + add-on accounting for tenant custom domains (§3.3).
 // Server-only: never imported from client code.
 import { enforceQuota } from "./quota-enforce";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export type DomainQuota = {
   allowed: boolean;
@@ -10,16 +12,19 @@ export type DomainQuota = {
   planName: string | null;
 };
 
-async function loadPlan(supabase: any, companyId: string) {
+async function loadPlan(supabase: SupabaseClient<Database>, companyId: string) {
   const { data: sub } = await supabase
     .from("subscriptions")
     .select("plan_id, plans(*)")
     .eq("company_id", companyId)
     .maybeSingle();
-  return (sub as any)?.plans ?? null;
+  return sub?.plans ?? null;
 }
 
-export async function getDomainQuota(supabase: any, companyId: string): Promise<DomainQuota> {
+export async function getDomainQuota(
+  supabase: SupabaseClient<Database>,
+  companyId: string,
+): Promise<DomainQuota> {
   const plan = await loadPlan(supabase, companyId);
   const { count } = await supabase
     .from("tenant_domains")
@@ -39,14 +44,16 @@ export async function getDomainQuota(supabase: any, companyId: string): Promise<
  * disallows custom domains, or when the included count is exhausted and the
  * plan has no paid add-on SKU configured.
  */
-export async function assertCanAddDomain(supabase: any, companyId: string): Promise<DomainQuota> {
+export async function assertCanAddDomain(
+  supabase: SupabaseClient<Database>,
+  companyId: string,
+): Promise<DomainQuota> {
   const q = await getDomainQuota(supabase, companyId);
   if (!q.allowed) {
-    const err: any = new Error(
-      "Your plan does not include custom domains. Upgrade to connect one.",
+    const err = Object.assign(
+      new Error("Your plan does not include custom domains. Upgrade to connect one."),
+      { status: 402, code: "feature_locked" },
     );
-    err.status = 402;
-    err.code = "feature_locked";
     throw err;
   }
   if (q.addonPriceCents > 0) return q; // extras are billable — allow, charge below
@@ -56,7 +63,7 @@ export async function assertCanAddDomain(supabase: any, companyId: string): Prom
 
 /** Record a per-domain add-on charge in the existing wallet ledger. */
 export async function recordDomainAddonCharge(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   companyId: string,
   hostname: string,
   quota: DomainQuota,
@@ -76,7 +83,7 @@ export async function recordDomainAddonCharge(
 
 /** Credit back a pro-rated amount when a billable domain is released. */
 export async function recordDomainAddonCredit(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   companyId: string,
   hostname: string,
 ): Promise<void> {

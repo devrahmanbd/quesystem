@@ -346,8 +346,7 @@ function sleep(ms: number): Promise<void> {
 function toInternalContext(raw: unknown): { detail?: string; hint?: string; httpStatus?: number } {
   const ctx: { detail?: string; hint?: string; httpStatus?: number } = {};
   const error = raw as
-    | { details?: string; hint?: string; status?: number | string; message?: string }
-    | undefined;
+    { details?: string; hint?: string; status?: number | string; message?: string } | undefined;
   if (typeof error?.details === "string") ctx.detail = error.details;
   if (typeof error?.hint === "string") ctx.hint = error.hint;
   if (typeof error?.status === "number") ctx.httpStatus = error.status;

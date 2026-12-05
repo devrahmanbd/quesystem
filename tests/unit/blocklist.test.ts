@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("@/lib/security-events.server", () => ({
   logSecurityEvent: vi.fn().mockResolvedValue(undefined),
@@ -24,7 +25,12 @@ describe("checkBlocklist", () => {
 
   it("returns hit=true for empty/invalid email", async () => {
     const { checkBlocklist } = await import("@/lib/blocklist.server");
-    const result = await checkBlocklist(mockSupabase as any, "tenant-uuid", "", { ip: "1.2.3.4" });
+    const result = await checkBlocklist(
+      mockSupabase as unknown as SupabaseClient,
+      "tenant-uuid",
+      "",
+      { ip: "1.2.3.4" },
+    );
     expect(result.hit).toBe(true);
     expect(mockSupabase.rpc).not.toHaveBeenCalled();
   });
@@ -32,10 +38,15 @@ describe("checkBlocklist", () => {
   it("returns hit=true when RPC indicates blocklisted", async () => {
     const { checkBlocklist } = await import("@/lib/blocklist.server");
     mockSupabase.rpc.mockResolvedValueOnce({ data: true, error: null });
-    const result = await checkBlocklist(mockSupabase as any, "tenant-uuid", "spam@test.com", {
-      ip: "1.2.3.4",
-      userAgent: "Mozilla/5.0",
-    });
+    const result = await checkBlocklist(
+      mockSupabase as unknown as SupabaseClient,
+      "tenant-uuid",
+      "spam@test.com",
+      {
+        ip: "1.2.3.4",
+        userAgent: "Mozilla/5.0",
+      },
+    );
     expect(result.hit).toBe(true);
     expect(mockSupabase.rpc).toHaveBeenCalledWith("is_email_blocklisted", {
       _email: "spam@test.com",
@@ -46,18 +57,28 @@ describe("checkBlocklist", () => {
   it("returns hit=false when RPC indicates clean", async () => {
     const { checkBlocklist } = await import("@/lib/blocklist.server");
     mockSupabase.rpc.mockResolvedValueOnce({ data: false, error: null });
-    const result = await checkBlocklist(mockSupabase as any, "tenant-uuid", "legit@example.com", {
-      ip: "1.2.3.4",
-    });
+    const result = await checkBlocklist(
+      mockSupabase as unknown as SupabaseClient,
+      "tenant-uuid",
+      "legit@example.com",
+      {
+        ip: "1.2.3.4",
+      },
+    );
     expect(result.hit).toBe(false);
   });
 
   it("fails closed when RPC errors (treats as blocked)", async () => {
     const { checkBlocklist } = await import("@/lib/blocklist.server");
     mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { message: "timeout" } });
-    const result = await checkBlocklist(mockSupabase as any, "tenant-uuid", "suspect@example.com", {
-      ip: "1.2.3.4",
-    });
+    const result = await checkBlocklist(
+      mockSupabase as unknown as SupabaseClient,
+      "tenant-uuid",
+      "suspect@example.com",
+      {
+        ip: "1.2.3.4",
+      },
+    );
     expect(result.hit).toBe(true);
     expect(result.entryValue).toBe("infra_fail");
   });
@@ -65,7 +86,14 @@ describe("checkBlocklist", () => {
   it("rejects email longer than 320 chars", async () => {
     const { checkBlocklist } = await import("@/lib/blocklist.server");
     const longEmail = "a".repeat(321) + "@test.com";
-    const result = await checkBlocklist(mockSupabase as any, "tenant-uuid", longEmail, { ip: "1.2.3.4" });
+    const result = await checkBlocklist(
+      mockSupabase as unknown as SupabaseClient,
+      "tenant-uuid",
+      longEmail,
+      {
+        ip: "1.2.3.4",
+      },
+    );
     expect(result.hit).toBe(true);
   });
 });
@@ -80,7 +108,7 @@ describe("reportAbuse", () => {
     const insertResult = { data: null, error: null };
     mockSupabase.from.mockReturnValueOnce({ insert: vi.fn().mockResolvedValueOnce(insertResult) });
     const result = await reportAbuse({
-      supabase: mockSupabase as any,
+      supabase: mockSupabase as unknown as SupabaseClient,
       bookingId: "booking-uuid",
       tenantId: "tenant-uuid",
       reportedByEmail: "reporter@example.com",
@@ -95,7 +123,7 @@ describe("reportAbuse", () => {
     const insertResult = { data: null, error: { message: "constraint violation" } };
     mockSupabase.from.mockReturnValueOnce({ insert: vi.fn().mockResolvedValueOnce(insertResult) });
     const result = await reportAbuse({
-      supabase: mockSupabase as any,
+      supabase: mockSupabase as unknown as SupabaseClient,
       bookingId: "booking-uuid",
       tenantId: "tenant-uuid",
       reportedByEmail: "reporter@example.com",
@@ -114,7 +142,7 @@ describe("addBlocklistEntry", () => {
   it("rejects invalid email format", async () => {
     const { addBlocklistEntry } = await import("@/lib/blocklist.server");
     const result = await addBlocklistEntry({
-      supabase: mockSupabase as any,
+      supabase: mockSupabase as unknown as SupabaseClient,
       tenantId: "tenant-uuid",
       scope: "global",
       entryType: "email",
@@ -129,7 +157,7 @@ describe("addBlocklistEntry", () => {
   it("rejects domain with @", async () => {
     const { addBlocklistEntry } = await import("@/lib/blocklist.server");
     const result = await addBlocklistEntry({
-      supabase: mockSupabase as any,
+      supabase: mockSupabase as unknown as SupabaseClient,
       tenantId: "tenant-uuid",
       scope: "global",
       entryType: "domain",
@@ -147,7 +175,7 @@ describe("addBlocklistEntry", () => {
       insert: vi.fn().mockResolvedValueOnce({ data: null, error: null }),
     });
     const result = await addBlocklistEntry({
-      supabase: mockSupabase as any,
+      supabase: mockSupabase as unknown as SupabaseClient,
       tenantId: "tenant-uuid",
       scope: "global",
       entryType: "email",
@@ -167,7 +195,7 @@ describe("addBlocklistEntry", () => {
       insert: vi.fn().mockResolvedValueOnce({ data: null, error: { code: "23505" } }),
     });
     const result = await addBlocklistEntry({
-      supabase: mockSupabase as any,
+      supabase: mockSupabase as unknown as SupabaseClient,
       tenantId: "tenant-uuid",
       scope: "global",
       entryType: "email",

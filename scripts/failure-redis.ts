@@ -64,7 +64,11 @@ async function run() {
     const { redisCommand } = await import("@/lib/adapters/cache");
     const result = await redisCommand(["GET", "test-key"]);
     // Should return null (Redis unreachable) — not throw
-    assert("Cache returns null without throwing", result === null, `result=${JSON.stringify(result)}`);
+    assert(
+      "Cache returns null without throwing",
+      result === null,
+      `result=${JSON.stringify(result)}`,
+    );
   } catch (e) {
     assert("Cache returns null without throwing", false, (e as Error).message);
   }

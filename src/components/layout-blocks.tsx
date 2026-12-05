@@ -30,7 +30,7 @@ import { SKELETON_PROPORTIONS } from "@/lib/layout-policy";
 function parseStatTarget(value: string): { target: number; suffix: string } {
   const digits = value.match(/^[\s0-9.]+/);
   const target = digits ? parseFloat(digits[0].trim()) : 0;
-  const suffix = value.slice((digits?.[0].length ?? 0)).trim();
+  const suffix = value.slice(digits?.[0].length ?? 0).trim();
   return Number.isFinite(target) ? { target, suffix } : { target: 0, suffix: value };
 }
 
@@ -148,7 +148,10 @@ export function ZigZag({ blocks }: { blocks: ZigZagBlock[] }) {
         return (
           <div key={block.slug} className="que-zigzag-block">
             <Reveal>
-              <section className={`que-zigzag-section que-zigzag--${direction}`} aria-label={block.heading}>
+              <section
+                className={`que-zigzag-section que-zigzag--${direction}`}
+                aria-label={block.heading}
+              >
                 <div className="que-zigzag-copy">
                   <h2>{block.heading}</h2>
                   <p>{block.body}</p>
@@ -173,17 +176,30 @@ export function ZigZag({ blocks }: { blocks: ZigZagBlock[] }) {
  * column renders in muted text — and the whole block is a GlassTile, so
  * the material stays in the closed set.
  */
-export function CompareTable({ rows, columns }: { rows: CompareRow[]; columns?: { need: string; legacy: string; que: string } }) {
+export function CompareTable({
+  rows,
+  columns,
+}: {
+  rows: CompareRow[];
+  columns?: { need: string; legacy: string; que: string };
+}) {
   if (rows.length === 0) return null;
   const headers = columns ?? { need: "Your need", legacy: "Legacy tooling", que: "QUE" };
   return (
     <div className="que-compare-wrap" role="region" aria-label="Platform comparison">
-      <table className="que-compare-table" aria-label={`${headers.que} compared with ${headers.legacy}`}>
+      <table
+        className="que-compare-table"
+        aria-label={`${headers.que} compared with ${headers.legacy}`}
+      >
         <thead>
           <tr>
             <th scope="col">{headers.need}</th>
-            <th scope="col" className="que-compare-head--legacy">{headers.legacy}</th>
-            <th scope="col" className="que-compare-head--que">{headers.que}</th>
+            <th scope="col" className="que-compare-head--legacy">
+              {headers.legacy}
+            </th>
+            <th scope="col" className="que-compare-head--que">
+              {headers.que}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -217,7 +233,10 @@ export function StatBand({ stats }: { stats: Stat[] }) {
       {stats.map((stat, i) => (
         <div key={`${stat.label}-${i}`} className="que-hairline-divider" style={{ flex: 1 }}>
           <div className="que-stat-number">
-            <CountUp target={parseStatTarget(stat.value).target} suffix={parseStatTarget(stat.value).suffix} />
+            <CountUp
+              target={parseStatTarget(stat.value).target}
+              suffix={parseStatTarget(stat.value).suffix}
+            />
           </div>
           <div className="que-stat-label">{stat.label}</div>
           {stat.note && <div className="que-stat-note">{stat.note}</div>}
@@ -244,7 +263,8 @@ export function TestimonialWall({ quotes }: { quotes: EvidenceQuote[] }) {
   if (gated.length === 0) {
     return (
       <p className="que-testimonial-empty" role="status">
-        No evidence-gated testimonials yet — quotes appear only when a seeded-demo capture backs them.
+        No evidence-gated testimonials yet — quotes appear only when a seeded-demo capture backs
+        them.
       </p>
     );
   }
@@ -360,7 +380,13 @@ export function PricingCards({ cards }: { cards: PricingCard[] }) {
         <div
           key={card.name}
           className={`que-pricing-card ${card.featured ? "que-pricing-card--featured" : ""}`}
-          style={card.featured ? { minHeight: `calc(100% * ${1 + SKELETON_PROPORTIONS.pricingFeaturedTallerPct / 100})` } : undefined}
+          style={
+            card.featured
+              ? {
+                  minHeight: `calc(100% * ${1 + SKELETON_PROPORTIONS.pricingFeaturedTallerPct / 100})`,
+                }
+              : undefined
+          }
           role="listitem"
         >
           <div className="que-pricing-name">{card.name}</div>

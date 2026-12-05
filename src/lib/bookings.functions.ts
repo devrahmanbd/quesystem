@@ -5,11 +5,7 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import type { Json } from "@/integrations/supabase/types";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
 import { resolveCallerCompanyId } from "./company-access";
-import {
-  addCompanyDays,
-  companyDayBoundsForDate,
-  companyLocalDateString,
-} from "./decision-deck";
+import { addCompanyDays, companyDayBoundsForDate, companyLocalDateString } from "./decision-deck";
 import {
   BOOKING_LIFECYCLE_STATUSES,
   type BookingLifecycleStatus,
@@ -53,8 +49,7 @@ export function maskBookingRowsForViewer<
       scope === "own" &&
       viewerStaffId != null &&
       ((row.staff_id != null && row.staff_id === viewerStaffId) ||
-        (Array.isArray(row.assigned_staff_ids) &&
-          row.assigned_staff_ids.includes(viewerStaffId)));
+        (Array.isArray(row.assigned_staff_ids) && row.assigned_staff_ids.includes(viewerStaffId)));
     if (own) return row;
     return {
       ...row,
@@ -119,8 +114,7 @@ export function attachAssignedStaff<
     assigned_staff: assignedStaffIdsForBooking(row).map((id) => ({
       id,
       display_name:
-        displayNameById.get(id) ??
-        (id === row.staff_id ? (row.staff?.display_name ?? null) : null),
+        displayNameById.get(id) ?? (id === row.staff_id ? (row.staff?.display_name ?? null) : null),
     })),
   }));
 }
@@ -170,7 +164,12 @@ export async function resolveBookingNameScope(
   companyId: string,
 ): Promise<{ scope: BookingNameScope; viewerStaffId: string | null }> {
   const [{ data: ownedCompany }, { data: isSuperAdmin }] = await Promise.all([
-    supabase.from("companies").select("id").eq("id", companyId).eq("owner_id", userId).maybeSingle(),
+    supabase
+      .from("companies")
+      .select("id")
+      .eq("id", companyId)
+      .eq("owner_id", userId)
+      .maybeSingle(),
     (supabase as any).rpc("has_role", { _user_id: userId, _role: "super_admin" }),
   ]);
   if (ownedCompany || isSuperAdmin === true) {
@@ -189,12 +188,109 @@ export async function resolveBookingNameScope(
   return { scope: "none", viewerStaffId: null };
 }
 
+/**
+ * Booking queue pagination (queue-reliability fix, 2026-12-04).
+ *
+ * The queue previously ordered by scheduled_at DESC and applied the
+ * caller's limit (max 100) with no pagination: the rows returned were
+ * the 100 bookings with the LATEST scheduled_at company-wide, so
+ * whenever a company held more than 100 bookings scheduled further
+ * out, the soonest actionable bookings never reached the client and
+ * silently disappeared from the Bookings page. Rows sharing a
+ * scheduled_at also had no stable order at the cap boundary.
+ *
+ * The queue is now a keyset-paginated walk in a deterministic total
+ * order — scheduled_at ASC (soonest first), id ASC as the unique
+ * tiebreaker. Each page is bounded (limit ≤ BOOKING_QUEUE_MAX_PAGE,
+ * with one lookahead row fetched to decide whether a next page
+ * exists), the exact company total rides along, and `nextCursor` is
+ * null exactly when the walk is complete: a consumer can page through
+ * the ENTIRE queue with no silent drops, no duplicates, and no
+ * unbounded fetch.
+ */
+export const BOOKING_QUEUE_MAX_PAGE = 100;
+
+export interface BookingQueueCursor {
+  scheduled_at: string;
+  id: string;
+}
+
+export const bookingQueueInputSchema = z.object({
+  limit: z.number().int().min(1).max(BOOKING_QUEUE_MAX_PAGE).default(BOOKING_QUEUE_MAX_PAGE),
+  cursor: z
+    .object({ scheduled_at: z.string().datetime({ offset: true }), id: z.string().uuid() })
+    .optional(),
+});
+
+export interface BookingQueuePage {
+  /** This page's rows in queue order, D7-masked like before. */
+  rows: BookingRangeRow[];
+  /** Exact count of bookings in the caller's company (the whole queue). */
+  total: number;
+  /** Rows in this page (rows.length). */
+  returned: number;
+  /** Cursor for the next page, or null when the walk is complete. */
+  nextCursor: BookingQueueCursor | null;
+}
+
+/** The queue's total order: earliest appointment first, id as the
+ * unique tiebreaker. Pure, so the walk semantics are unit-testable. */
+export function compareBookingQueueRows(
+  a: { scheduled_at: string; id: string },
+  b: { scheduled_at: string; id: string },
+): number {
+  if (a.scheduled_at !== b.scheduled_at) return a.scheduled_at < b.scheduled_at ? -1 : 1;
+  if (a.id === b.id) return 0;
+  return a.id < b.id ? -1 : 1;
+}
+
+/** True when `row` sorts strictly after `cursor` in queue order.
+ * Pure — mirrors the keyset filter the handler issues to PostgREST. */
+export function isBookingRowAfterCursor(
+  row: { scheduled_at: string; id: string },
+  cursor: BookingQueueCursor,
+): boolean {
+  return compareBookingQueueRows(row, cursor) > 0;
+}
+
+export function bookingQueueCursorOf(row: {
+  scheduled_at: string;
+  id: string;
+}): BookingQueueCursor {
+  return { scheduled_at: row.scheduled_at, id: row.id };
+}
+
+/** Split a limit+1 fetch (already in queue order) into the page and
+ * the next cursor. Pure. nextCursor is null exactly when no lookahead
+ * row exists, i.e. the walk is complete. */
+/** The PostgREST or-filter that selects rows strictly after the
+ * cursor in queue order. The timestamp is canonicalized to the UTC
+ * `Z` form: the `+00:00` offset form PostgREST returns must never
+ * reach the filter raw — an unencoded `+` decodes to a space in the
+ * query string and Postgres rejects the timestamp (SQLSTATE 22007),
+ * which is exactly how a naive cursor breaks page 2. */
+export function bookingQueueCursorFilter(cursor: BookingQueueCursor): string {
+  const utc = new Date(cursor.scheduled_at).toISOString();
+  // Date normalizes the time zone at millisecond precision. PostgreSQL can
+  // return smaller fractions, which must still participate in the keyset.
+  const subMilliseconds = cursor.scheduled_at.match(/\.\d{3}(\d+)/)?.[1] ?? "";
+  const ts = utc.slice(0, -1) + subMilliseconds + "Z";
+  return `scheduled_at.gt.${ts},and(scheduled_at.eq.${ts},id.gt.${cursor.id})`;
+}
+
+export function deriveBookingQueuePage<T extends { scheduled_at: string; id: string }>(
+  fetched: T[],
+  limit: number,
+): { pageRows: T[]; nextCursor: BookingQueueCursor | null } {
+  if (fetched.length <= limit) return { pageRows: fetched, nextCursor: null };
+  const pageRows = fetched.slice(0, limit);
+  return { pageRows, nextCursor: bookingQueueCursorOf(pageRows[pageRows.length - 1]) };
+}
+
 export const listMyBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((data: unknown) =>
-    z.object({ limit: z.number().int().min(1).max(100).default(100) }).parse(data ?? {}),
-  )
-  .handler(async ({ data: input, context }) => {
+  .inputValidator((data: unknown) => bookingQueueInputSchema.parse(data ?? {}))
+  .handler(async ({ data: input, context }): Promise<BookingQueuePage> => {
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data: canView, error: authorizationError } = await (context.supabase as any).rpc(
       "can_view_booking_queue",
@@ -214,23 +310,46 @@ export const listMyBookings = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // The permission check above authorizes the operational queue. Only
     // the projected, viewer-masked rows leave this server function.
-    const { data: rows, error } = await supabaseAdmin
+    // Keyset page in queue order (scheduled_at ASC, id ASC): the cursor
+    // predicate is applied in the query itself, one lookahead row
+    // decides nextCursor, and the exact company total rides along —
+    // the same count-exact pattern as listBookingsInRange.
+    let pageQuery = supabaseAdmin
       .from("bookings")
-      .select("id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
+      .select(
+        "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+      )
       .eq("company_id", companyId)
-      .order("scheduled_at", { ascending: false })
-      .limit(input.limit);
+      .order("scheduled_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(input.limit + 1);
+    if (input.cursor) {
+      pageQuery = pageQuery.or(bookingQueueCursorFilter(input.cursor));
+    }
+    const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
+      pageQuery,
+      supabaseAdmin
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", companyId),
+    ]);
     if (error) throw error;
+    if (countError) throw countError;
+    const { pageRows, nextCursor } = deriveBookingQueuePage(rows ?? [], input.limit);
     // WS33 — project party_size + the complete assigned-staff set
     // (primary + assigned_staff_ids, with display names) alongside the
     // D7 mask, whose "own" test now covers the full assignee set.
-    const safeRows = rows ?? [];
-    const displayNameById = await resolveAssignedStaffNames(supabaseAdmin, companyId, safeRows);
-    return maskBookingRowsForViewer(
-      attachAssignedStaff(safeRows, displayNameById),
-      scope,
-      viewerStaffId,
-    );
+    const displayNameById = await resolveAssignedStaffNames(supabaseAdmin, companyId, pageRows);
+    return {
+      rows: maskBookingRowsForViewer(
+        attachAssignedStaff(pageRows, displayNameById),
+        scope,
+        viewerStaffId,
+      ) as BookingRangeRow[],
+      total: typeof total === "number" ? total : pageRows.length,
+      returned: pageRows.length,
+      nextCursor,
+    };
   });
 
 /**
@@ -310,12 +429,9 @@ export function deriveRangeTruncation(params: {
   const { rows, total, from, to, timezone } = params;
   if (total <= rows.length) return { truncated: false, truncatedDays: [] };
   const last = rows.length > 0 ? rows[rows.length - 1] : null;
-  const lastIso =
-    last && typeof last.scheduled_at === "string" ? last.scheduled_at : null;
+  const lastIso = last && typeof last.scheduled_at === "string" ? last.scheduled_at : null;
   const firstIncomplete =
-    lastIso !== null
-      ? companyLocalDateString(timezone, new Date(lastIso))
-      : from;
+    lastIso !== null ? companyLocalDateString(timezone, new Date(lastIso)) : from;
   const days: string[] = [];
   let day = firstIncomplete;
   for (let guard = 0; guard <= BOOKING_RANGE_MAX_DAYS && day <= to; guard += 1) {
@@ -414,7 +530,9 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
     const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
       supabaseAdmin
         .from("bookings")
-        .select("id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)")
+        .select(
+          "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+        )
         .eq("company_id", companyId)
         .gte("scheduled_at", bounds.startIso)
         .lt("scheduled_at", bounds.endIso)
@@ -433,11 +551,7 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
     // WS33 — same projection as listMyBookings: party_size rides the
     // select above; the complete assigned-staff set is attached here
     // so the two reads keep returning the same row shape.
-    const displayNameById = await resolveAssignedStaffNames(
-      supabaseAdmin,
-      companyId,
-      returnedRows,
-    );
+    const displayNameById = await resolveAssignedStaffNames(supabaseAdmin, companyId, returnedRows);
     const projectedRows = attachAssignedStaff(returnedRows, displayNameById);
     const exactTotal = typeof total === "number" ? total : returnedRows.length;
     const { truncated, truncatedDays } = deriveRangeTruncation({
@@ -512,7 +626,8 @@ export const transitionBookingForOperator = createServerFn({ method: "POST" })
     );
     if (error) {
       const kind = classifyBookingLifecycleFailure(error.message);
-      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409")
+        throw new Error("BOOKING_VERSION_CONFLICT");
       if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
       if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
       if (kind === "unavailable") throw new Error("BOOKING_OPERATIONS_UNAVAILABLE");
@@ -562,7 +677,8 @@ export const rescheduleBookingForOperator = createServerFn({ method: "POST" })
       },
     );
     if (error) {
-      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409")
+        throw new Error("BOOKING_VERSION_CONFLICT");
       if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
       if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
       throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
@@ -629,9 +745,7 @@ export const rescheduleOfferedSlotsInputSchema = z
   .strict();
 
 export type RescheduleSlotsUnsupportedReason =
-  | "booking_not_reschedulable"
-  | "event_booking"
-  | "no_primary_staff";
+  "booking_not_reschedulable" | "event_booking" | "no_primary_staff";
 
 export type RescheduleOfferedSlotsResult =
   | { supported: true; slots: string[] }
@@ -671,10 +785,10 @@ export async function resolveRescheduleOfferedSlots(
   // One protected round trip. The definer answers NULL for a
   // missing booking, a booking in another tenant, and a caller
   // without bookings.edit — one indistinguishable not-found.
-  const { data, error } = await supabase.rpc(
-    "get_reschedule_offered_slots_for_operator",
-    { _booking_id: input.bookingId, _local_date: input.date },
-  );
+  const { data, error } = await supabase.rpc("get_reschedule_offered_slots_for_operator", {
+    _booking_id: input.bookingId,
+    _local_date: input.date,
+  });
   if (error) throw new Error("BOOKING_SLOTS_UNAVAILABLE");
   if (data === null || data === undefined) throw new Error("BOOKING_NOT_FOUND");
   if (data.supported === true && Array.isArray(data.slots)) {

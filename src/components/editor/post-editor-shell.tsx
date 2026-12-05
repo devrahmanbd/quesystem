@@ -47,17 +47,17 @@ import { SeoPanel } from "@/components/seo/SeoPanel";
 import { InternalLinkingPanel } from "@/components/seo/internal-linking-panel";
 import { analyzeSeo } from "@/lib/seo/analyzer";
 import { PostPublishBox } from "@/components/editor/post-publish-box";
-import { CategoriesBox, type CategoryItem } from "@/components/editor/categories-box";
+import { CategoriesBox } from "@/components/editor/categories-box";
+import type { CategoryItem } from "@/components/editor/category-tree";
 import { TagsBox, type TagItem } from "@/components/editor/tags-box";
-import { FeaturedImagePanel, type FeaturedMediaItem } from "@/components/editor/featured-image-panel";
+import {
+  FeaturedImagePanel,
+  type FeaturedMediaItem,
+} from "@/components/editor/featured-image-panel";
 import { ExcerptPanel } from "@/components/editor/excerpt-panel";
 import { SlugPermalinkEditor } from "@/components/editor/slug-permalink-editor";
 import { PostRevisionsDialog } from "@/components/editor/post-revisions-dialog";
-import {
-  savePostDraft,
-  savePostAutosave,
-  transitionPost,
-} from "@/lib/posts.functions";
+import { savePostDraft, savePostAutosave, transitionPost } from "@/lib/posts.functions";
 
 export const CustomImageNode = Node.create({
   name: "image",
@@ -168,7 +168,9 @@ export function PostEditorShell({
   // Taxonomy state
   const [categoryIds, setCategoryIds] = useState<string[]>(initialAssignedCatIds || []);
   const [tagIds, setTagIds] = useState<string[]>(initialAssignedTagIds || []);
-  const [featuredMedia, setFeaturedMedia] = useState<FeaturedMediaItem | null>(initialFeaturedMedia || null);
+  const [featuredMedia, setFeaturedMedia] = useState<FeaturedMediaItem | null>(
+    initialFeaturedMedia || null,
+  );
 
   // Editor modes & toolbars
   const [viewMode, setViewMode] = useState<"visual" | "source">("visual");
@@ -214,14 +216,22 @@ export function PostEditorShell({
   const stats = useMemo(() => calculateEditorStats(editorHtml), [editorHtml]);
 
   // Initialize Tiptap
+  // The editor is created once per post id; its initial content is read
+  // through a ref so content-only prop updates don't recreate the instance
+  // (and wipe focus / undo history).
+  const postRef = useRef(post);
+  postRef.current = post;
+  const editorHtmlRef = useRef(editorHtml);
+  editorHtmlRef.current = editorHtml;
+
   useEffect(() => {
     if (!editorContainerRef.current) return;
 
     let initialContent: any = "<p></p>";
-    if (post.content_json) {
-      initialContent = (post.content_json as any).tree || post.content_json;
-    } else if (post.content_text) {
-      initialContent = post.content_text;
+    if (postRef.current.content_json) {
+      initialContent = (postRef.current.content_json as any).tree || postRef.current.content_json;
+    } else if (postRef.current.content_text) {
+      initialContent = postRef.current.content_text;
     }
 
     const instance = new Editor({
@@ -270,7 +280,12 @@ export function PostEditorShell({
     const local = crashRecovery.load(post.id);
     const postUpdatedAt = new Date(post.updated_at).getTime();
 
-    if (local && local.timestamp > postUpdatedAt + 10000 && local.html && local.html !== editorHtml) {
+    if (
+      local &&
+      local.timestamp > postUpdatedAt + 10000 &&
+      local.html &&
+      local.html !== editorHtmlRef.current
+    ) {
       setRecoveryBanner({
         type: "local",
         timestamp: new Date(local.timestamp).toLocaleTimeString(),
@@ -286,7 +301,7 @@ export function PostEditorShell({
         setRecoveryBanner({
           type: "server",
           timestamp: new Date(latestAutosave.createdAt).toLocaleTimeString(),
-          title: (latestAutosave.snapshot.title as string) || post.title,
+          title: (latestAutosave.snapshot.title as string) || postRef.current.title,
           content: latestAutosave.snapshot.content_json,
         });
       }
@@ -321,7 +336,17 @@ export function PostEditorShell({
       clearTimeout(localTimer);
       clearTimeout(serverTimer);
     };
-  }, [isDirty, title, editor, editorHtml, post.id, post.company_id, visibility, isSticky]);
+  }, [
+    isDirty,
+    title,
+    editor,
+    editorHtml,
+    post.id,
+    post.company_id,
+    visibility,
+    isSticky,
+    saveAutosaveFn,
+  ]);
 
   // Save draft mutation
   const saveMutation = useMutation({
@@ -380,7 +405,10 @@ export function PostEditorShell({
 
   // Status transition mutation
   const transitionMutation = useMutation({
-    mutationFn: async (payload: { command: "publish_reviewed" | "return_to_draft" | "trash" | "schedule"; scheduledFor?: string }) => {
+    mutationFn: async (payload: {
+      command: "publish_reviewed" | "return_to_draft" | "trash" | "schedule";
+      scheduledFor?: string;
+    }) => {
       return transitionFn({
         data: {
           postId: post.id,
@@ -491,20 +519,21 @@ export function PostEditorShell({
       if (updatedPost.content_text) {
         editor.commands.setContent(updatedPost.content_text);
       } else if (updatedPost.content_json) {
-        editor.commands.setContent(
-          updatedPost.content_json.tree || updatedPost.content_json,
-        );
+        editor.commands.setContent(updatedPost.content_json.tree || updatedPost.content_json);
       }
       setEditorHtml(editor.getHTML());
     }
     setIsDirty(false);
   };
 
-  // Document Outline extractor
+  // Document Outline extractor. The doc object is read during render so
+  // the memo tracks it (the editor instance itself is stable; its doc
+  // changes on every transaction).
+  const doc = editor?.state.doc;
   const headings = useMemo(() => {
-    if (!editor) return [];
+    if (!editor || !doc) return [];
     const items: Array<{ level: number; text: string }> = [];
-    editor.state.doc.descendants((node) => {
+    doc.descendants((node) => {
       if (node.type.name === "heading") {
         items.push({
           level: node.attrs.level,
@@ -513,18 +542,21 @@ export function PostEditorShell({
       }
     });
     return items;
-  }, [editor, editorHtml]);
+  }, [editor, doc]);
 
-  // Step 161: Live SEO report from Phase J analyzer
+  // Step 161: Live SEO report from Phase J analyzer. The editor text is
+  // read during render (a pure read) so the memo tracks content changes;
+  // the editor instance itself is stable.
+  const editorText = editor?.getText() ?? "";
   const seoReport = useMemo(() => {
     return analyzeSeo({
       title,
       slug,
       description: excerpt,
-      content: editor?.getText() || post.content_text || "",
+      content: editorText || post.content_text || "",
       ogImage: featuredMedia?.storage_path,
     });
-  }, [title, slug, excerpt, editor?.state.doc, post.content_text, featuredMedia?.storage_path]);
+  }, [title, slug, excerpt, editorText, post.content_text, featuredMedia?.storage_path]);
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground overflow-hidden">
@@ -869,8 +901,8 @@ export function PostEditorShell({
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 text-amber-400 shrink-0" />
             <span>
-              An unsaved backup from <strong>{recoveryBanner.timestamp}</strong> was recovered for this
-              post.
+              An unsaved backup from <strong>{recoveryBanner.timestamp}</strong> was recovered for
+              this post.
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -908,7 +940,9 @@ export function PostEditorShell({
             type="button"
             onClick={() => editor.chain().focus().toggleBold().run()}
             className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-              editor.isActive("bold") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              editor.isActive("bold")
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
             }`}
             title="Bold (⌘B)"
             aria-label="Bold"
@@ -921,7 +955,9 @@ export function PostEditorShell({
             type="button"
             onClick={() => editor.chain().focus().toggleItalic().run()}
             className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-              editor.isActive("italic") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              editor.isActive("italic")
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
             }`}
             title="Italic (⌘I)"
             aria-label="Italic"
@@ -934,7 +970,9 @@ export function PostEditorShell({
             type="button"
             onClick={() => editor.chain().focus().toggleStrike().run()}
             className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-              editor.isActive("strike") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              editor.isActive("strike")
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
             }`}
             title="Strikethrough"
             aria-label="Strikethrough"
@@ -998,7 +1036,9 @@ export function PostEditorShell({
             type="button"
             onClick={() => editor.chain().focus().toggleBulletList().run()}
             className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-              editor.isActive("bulletList") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              editor.isActive("bulletList")
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
             }`}
             title="Bullet List"
             aria-label="Bullet list"
@@ -1011,7 +1051,9 @@ export function PostEditorShell({
             type="button"
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
             className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-              editor.isActive("orderedList") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              editor.isActive("orderedList")
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
             }`}
             title="Ordered List"
             aria-label="Numbered list"
@@ -1025,7 +1067,9 @@ export function PostEditorShell({
             type="button"
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
             className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-              editor.isActive("blockquote") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              editor.isActive("blockquote")
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
             }`}
             title="Blockquote"
             aria-label="Blockquote"
@@ -1053,7 +1097,9 @@ export function PostEditorShell({
               setLinkDialogOpen(true);
             }}
             className={`flex h-7 w-7 items-center justify-center rounded text-xs transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-              editor.isActive("link") ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+              editor.isActive("link")
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted"
             }`}
             title="Insert / Edit Link (⌘K)"
             aria-label="Insert or edit link"
@@ -1432,11 +1478,7 @@ export function PostEditorShell({
             .setLink({
               href: link.url,
               target: link.openInNewTab ? "_blank" : null,
-              rel: link.nofollow
-                ? "nofollow"
-                : link.openInNewTab
-                  ? "noopener noreferrer"
-                  : null,
+              rel: link.nofollow ? "nofollow" : link.openInNewTab ? "noopener noreferrer" : null,
             })
             .run();
           setIsDirty(true);

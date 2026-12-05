@@ -19,8 +19,12 @@ describe("canonical dashboard shell containment", () => {
     expect(shell).toContain("const insideWorkspaceShell = useWorkspaceShell()");
     expect(shell).toMatch(/if \(insideWorkspaceShell\)[\s\S]*?<TrialBanner \/>[\s\S]*?<section/);
     expect(shell).toContain('import { TeamShell } from "@/components/team-shell"');
-    expect(shell).toContain('import { WorkspaceShellProvider } from "@/components/workspace-shell-context"');
-    expect(shell).toMatch(/return \(\s*<WorkspaceShellProvider>\s*<TeamShell>[\s\S]*?<TrialBanner \/>[\s\S]*?<section/);
+    expect(shell).toContain(
+      'import { WorkspaceShellProvider } from "@/components/workspace-shell-context"',
+    );
+    expect(shell).toMatch(
+      /return \(\s*<WorkspaceShellProvider>\s*<TeamShell>[\s\S]*?<TrialBanner \/>[\s\S]*?<section/,
+    );
     expect(shell).not.toContain("LegacyDashboardShell");
   });
 

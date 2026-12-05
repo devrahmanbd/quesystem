@@ -41,7 +41,12 @@ async function myStaffId(supabase: any, userId: string): Promise<string> {
   return staff.id as string;
 }
 
-function timeOffRow(data: { staffId: string; starts_at: string; ends_at: string; reason?: string | null }) {
+function timeOffRow(data: {
+  staffId: string;
+  starts_at: string;
+  ends_at: string;
+  reason?: string | null;
+}) {
   return {
     staff_id: data.staffId,
     starts_at: data.starts_at,

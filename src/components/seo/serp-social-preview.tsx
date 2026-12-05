@@ -49,11 +49,20 @@ export function SerpSocialPreview({
   const titlePixels = Math.round((title || "").length * 8.6);
   const descPixels = Math.round((description || "").length * 6.2);
 
-  const titleCharPercent = Math.min(100, Math.round(((title || "").length / SERP_LIMITS.titleChars) * 100));
-  const descCharPercent = Math.min(100, Math.round(((description || "").length / SERP_LIMITS.descriptionChars) * 100));
+  const titleCharPercent = Math.min(
+    100,
+    Math.round(((title || "").length / SERP_LIMITS.titleChars) * 100),
+  );
+  const descCharPercent = Math.min(
+    100,
+    Math.round(((description || "").length / SERP_LIMITS.descriptionChars) * 100),
+  );
 
-  const isTitleOverBudget = (title || "").length > SERP_LIMITS.titleChars || titlePixels > SERP_LIMITS.titlePixels;
-  const isDescOverBudget = (description || "").length > SERP_LIMITS.descriptionChars || descPixels > SERP_LIMITS.descriptionPixels;
+  const isTitleOverBudget =
+    (title || "").length > SERP_LIMITS.titleChars || titlePixels > SERP_LIMITS.titlePixels;
+  const isDescOverBudget =
+    (description || "").length > SERP_LIMITS.descriptionChars ||
+    descPixels > SERP_LIMITS.descriptionPixels;
 
   return (
     <div className="space-y-4 rounded-xl border border-border bg-card p-4 text-card-foreground shadow-sm">
@@ -176,7 +185,8 @@ export function SerpSocialPreview({
                       isTitleOverBudget ? "text-rose-500 font-bold" : "text-muted-foreground"
                     }`}
                   >
-                    {(title || "").length} / {SERP_LIMITS.titleChars} chars ({titlePixels}px / {SERP_LIMITS.titlePixels}px)
+                    {(title || "").length} / {SERP_LIMITS.titleChars} chars ({titlePixels}px /{" "}
+                    {SERP_LIMITS.titlePixels}px)
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -185,8 +195,8 @@ export function SerpSocialPreview({
                       isTitleOverBudget
                         ? "bg-rose-500"
                         : titleCharPercent >= 50
-                        ? "bg-emerald-500"
-                        : "bg-amber-500"
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
                     }`}
                     style={{ width: `${Math.min(100, titleCharPercent)}%` }}
                   />
@@ -202,7 +212,8 @@ export function SerpSocialPreview({
                       isDescOverBudget ? "text-rose-500 font-bold" : "text-muted-foreground"
                     }`}
                   >
-                    {(description || "").length} / {SERP_LIMITS.descriptionChars} chars ({descPixels}px / {SERP_LIMITS.descriptionPixels}px)
+                    {(description || "").length} / {SERP_LIMITS.descriptionChars} chars (
+                    {descPixels}px / {SERP_LIMITS.descriptionPixels}px)
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -211,8 +222,8 @@ export function SerpSocialPreview({
                       isDescOverBudget
                         ? "bg-rose-500"
                         : descCharPercent >= 50
-                        ? "bg-emerald-500"
-                        : "bg-amber-500"
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
                     }`}
                     style={{ width: `${Math.min(100, descCharPercent)}%` }}
                   />
@@ -229,7 +240,11 @@ export function SerpSocialPreview({
           <div className="mx-auto max-w-[500px] overflow-hidden rounded-lg border border-[#dadde1] bg-white shadow-sm">
             {ogImage ? (
               <div className="relative aspect-[1.91/1] w-full overflow-hidden bg-slate-100">
-                <img src={ogImage} alt="Social card preview" className="h-full w-full object-cover" />
+                <img
+                  src={ogImage}
+                  alt="Social card preview"
+                  className="h-full w-full object-cover"
+                />
               </div>
             ) : (
               <div className="flex aspect-[1.91/1] w-full items-center justify-center bg-slate-100 text-xs text-muted-foreground">
@@ -257,7 +272,11 @@ export function SerpSocialPreview({
           <div className="mx-auto max-w-[500px] overflow-hidden rounded-2xl border border-[#2f3336] bg-[#000000]">
             {ogImage ? (
               <div className="relative aspect-[1.91/1] w-full overflow-hidden bg-[#16181c]">
-                <img src={ogImage} alt="Twitter card preview" className="h-full w-full object-cover" />
+                <img
+                  src={ogImage}
+                  alt="Twitter card preview"
+                  className="h-full w-full object-cover"
+                />
               </div>
             ) : (
               <div className="flex aspect-[1.91/1] w-full items-center justify-center bg-[#16181c] text-xs text-[#71767b]">

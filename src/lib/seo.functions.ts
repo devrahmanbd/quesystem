@@ -248,10 +248,7 @@ export const listNotFoundLogs = createServerFn({ method: "GET" })
     if (data.company_id) {
       await assertSeoCapability(context, data.company_id, "global");
     }
-    let q = context.supabase
-      .from("not_found_log")
-      .select("*")
-      .order("hits", { ascending: false });
+    let q = context.supabase.from("not_found_log").select("*").order("hits", { ascending: false });
     if (data.company_id) q = q.eq("company_id", data.company_id);
     const { data: rows, error } = await q;
     if (error) throw new Response(error.message, { status: 500 });

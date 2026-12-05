@@ -148,7 +148,11 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
       (supabase as any)
         .from("security_events" as never)
         .select("id", { count: "exact" })
-        .in("event", ["cross_tenant.read_attempt", "cross_tenant.write_attempt", "booking.foreign_uuid_access"])
+        .in("event", [
+          "cross_tenant.read_attempt",
+          "cross_tenant.write_attempt",
+          "booking.foreign_uuid_access",
+        ])
         .gte("created_at", since),
       (supabase as any)
         .from("security_events" as never)
@@ -204,12 +208,14 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
 
     // DR age: default to 0 when no backup has ever run (falsy-safe for the
     // dashboard rather than an unbounded sentinel).
-    const backupAgeSeconds = typeof backupHealthRes === "number" && backupHealthRes > 0 ? backupHealthRes : 0;
+    const backupAgeSeconds =
+      typeof backupHealthRes === "number" && backupHealthRes > 0 ? backupHealthRes : 0;
     const drillAgeSeconds =
       typeof drillHealthRes === "object" && drillHealthRes !== null && drillHealthRes.age_seconds
         ? drillHealthRes.age_seconds
         : 0;
-    const lastDrillAgeSeconds = typeof drillAgeSeconds === "number" && drillAgeSeconds > 0 ? drillAgeSeconds : 0;
+    const lastDrillAgeSeconds =
+      typeof drillAgeSeconds === "number" && drillAgeSeconds > 0 ? drillAgeSeconds : 0;
 
     const safe: SecurityOpsOverview = {
       openAbuseReports: openAbuseRes.count ?? 0,

@@ -23,11 +23,8 @@ import {
   updateMediaMetadata,
   listMediaFolders,
 } from "@/lib/media.functions";
-import {
-  MediaUploadModal,
-  mediaProxyUrl,
-  formatBytes,
-} from "./media-upload-modal";
+import { MediaUploadModal } from "./media-upload-modal";
+import { formatBytes, mediaProxyUrl } from "./media-utils";
 import { MediaFoldersBar } from "./media-folders-bar";
 import { MediaDetailsModal } from "./media-details-modal";
 
@@ -141,11 +138,14 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
 
       // Type filter
       if (typeFilter === "images") {
-        if (!item.mime_type?.startsWith("image/") || item.mime_type === "image/svg+xml") return false;
+        if (!item.mime_type?.startsWith("image/") || item.mime_type === "image/svg+xml")
+          return false;
       } else if (typeFilter === "svgs") {
-        if (item.mime_type !== "image/svg+xml" && !item.storage_path?.endsWith(".svg")) return false;
+        if (item.mime_type !== "image/svg+xml" && !item.storage_path?.endsWith(".svg"))
+          return false;
       } else if (typeFilter === "pdfs") {
-        if (item.mime_type !== "application/pdf" && !item.storage_path?.endsWith(".pdf")) return false;
+        if (item.mime_type !== "application/pdf" && !item.storage_path?.endsWith(".pdf"))
+          return false;
       }
 
       // Date filter

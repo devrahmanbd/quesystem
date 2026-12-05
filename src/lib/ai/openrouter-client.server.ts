@@ -210,10 +210,14 @@ async function fetchWithRetry(
       }
 
       return res;
-    } catch (err: any) {
+    } catch (err) {
       clearTimeout(timeoutId);
-      const isAbort = err.name === "AbortError";
-      const isNetwork = err.name === "FetchError" || err.code === "ECONNRESET" || err.code === "ETIMEDOUT";
+      const errorName = err instanceof Error ? err.name : "";
+      const errorCode =
+        typeof err === "object" && err !== null && "code" in err ? err.code : undefined;
+      const isAbort = errorName === "AbortError";
+      const isNetwork =
+        errorName === "FetchError" || errorCode === "ECONNRESET" || errorCode === "ETIMEDOUT";
 
       if (attempt < maxRetries && isNetwork && !isAbort) {
         attempt++;
@@ -423,9 +427,7 @@ export async function generateNemotronEmbedding(
   }
 
   const data = (await response.json()) as EmbeddingResponse;
-  return data.data
-    .sort((a, b) => a.index - b.index)
-    .map((item) => normalizeVector(item.embedding));
+  return data.data.sort((a, b) => a.index - b.index).map((item) => normalizeVector(item.embedding));
 }
 
 /**
@@ -485,14 +487,14 @@ export async function testOpenRouterConnection(): Promise<{
       embeddingModel: DEFAULT_EMBEDDING_MODEL,
       sampleResponse: sample,
     };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
       chatLatencyMs: chatLatencyMs || Date.now() - t0,
       embeddingLatencyMs,
       chatModel: DEFAULT_CHAT_MODEL,
       embeddingModel: DEFAULT_EMBEDDING_MODEL,
-      error: err.message || String(err),
+      error: err instanceof Error ? err.message || String(err) : String(err),
     };
   }
 }

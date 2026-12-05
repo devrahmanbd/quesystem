@@ -100,13 +100,15 @@ function buildSearchIndex(): SearchEntry[] {
 }
 
 function tokenize(query: string): string[] {
-  return query.toLowerCase().split(/[\s,;:.]+/).filter((t) => t.length > 1);
+  return query
+    .toLowerCase()
+    .split(/[\s,;:.]+/)
+    .filter((t) => t.length > 1);
 }
 
 function score(entry: SearchEntry, tokens: string[]): number {
   const text = (
-    entry.heading ??
-    entry.pageTitle + " " + entry.group + " " + entry.text
+    entry.heading ?? entry.pageTitle + " " + entry.group + " " + entry.text
   ).toLowerCase();
   let score = 0;
   for (const token of tokens) {

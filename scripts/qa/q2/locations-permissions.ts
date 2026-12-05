@@ -33,6 +33,7 @@ import {
   type QaEnv,
 } from "../phase01/env";
 import { REPO_ROOT, generateRunId } from "../phase01/provision";
+import { ensureIsolatedTenant } from "../phase01/tenant";
 
 const SEEDED_PASSWORD = "Test1234!";
 
@@ -68,8 +69,15 @@ async function signIn(env: QaEnv, email: string, password: string): Promise<Sess
 
 interface PgResult {
   status: number;
-  rows: any[];
+  rows: Array<Record<string, unknown>>;
   error: string | null;
+}
+
+/** Narrow a parsed PostgREST body to a record for error reads. */
+function parsedRecord(parsed: unknown): Record<string, unknown> | null {
+  return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : null;
 }
 
 async function pg(
@@ -91,7 +99,7 @@ async function pg(
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
-  let parsed: any = null;
+  let parsed: unknown = null;
   try {
     parsed = JSON.parse(text);
   } catch {
@@ -100,7 +108,7 @@ async function pg(
   return {
     status: res.status,
     rows: Array.isArray(parsed) ? parsed : [],
-    error: parsed && !Array.isArray(parsed) ? (parsed.message ?? null) : null,
+    error: (parsedRecord(parsed)?.message ?? null) as string | null,
   };
 }
 
@@ -116,22 +124,66 @@ async function main(): Promise<void> {
   const tag = `Q2 ${runId}`;
   console.log(`[q2] run ${runId}: identity ok (${STAGING_IDENTITY_LABEL})`);
 
+  // Tenant A is an ISOLATED per-run fixture tenant (own personas,
+  // Premium plan) from the shared scaffolding — never the shared
+  // seeded tenant, so location counts and probe fixtures start from
+  // a known state every run. Tenant B stays the seeded beam-co.
+  const tenant = await ensureIsolatedTenant(admin, { slug: `qa01-q2-${runId}`, label: tag });
+  const tenantA = { id: tenant.companyId, slug: tenant.slug, is_published: true };
   const { data: companies } = await admin.from("companies").select("id, slug, is_published");
-  const tenantA = (companies ?? []).find((c) => c.slug === "acme-studio") as any;
-  const tenantB = (companies ?? []).find((c) => c.slug === "beam-co") as any;
-  if (!tenantA || !tenantB) throw new Error("seeded tenants not found");
+  const tenantB = (companies ?? []).find((c) => c.slug === "beam-co");
+  if (!tenantB) throw new Error("seeded tenant B not found");
 
-  const ownerA = await signIn(env, "owner-a@test.lovable.dev", SEEDED_PASSWORD);
-  const staffA = await signIn(env, "staff-a@test.lovable.dev", SEEDED_PASSWORD);
-  const customerA = await signIn(env, "customer-a@test.lovable.dev", SEEDED_PASSWORD);
+  const ownerA = await signIn(env, tenant.ownerEmail, SEEDED_PASSWORD);
+  const staffA = await signIn(env, tenant.staffAEmail, SEEDED_PASSWORD);
+  const customerA = await signIn(env, tenant.customerEmail, SEEDED_PASSWORD);
 
   const { data: staffRows } = await admin
     .from("staff_members")
     .select("id, user_id, display_name")
     .eq("company_id", tenantA.id);
-  const staffAProfile = (staffRows ?? []).find((s: any) => s.user_id === staffA.userId) as any;
-  const otherProfile = (staffRows ?? []).find((s: any) => s.user_id !== staffA.userId) as any;
+  const staffAProfile = (staffRows ?? []).find(
+    (s: { id: string; user_id: string; display_name: string }) => s.user_id === staffA.userId,
+  );
+  const otherProfile = (staffRows ?? []).find(
+    (s: { id: string; user_id: string; display_name: string }) => s.user_id !== staffA.userId,
+  );
   if (!staffAProfile || !otherProfile) throw new Error("staff profiles for probes not found");
+
+  // Sweep-probe fixtures: the probes below read an existing
+  // followup_tasks row, a waitlist row, and a booking row in tenant A.
+  // The seeded tenant supplied them from accumulated history; the
+  // isolated tenant seeds its own so the same assertions run every run.
+  const { error: fuErr } = await admin.from("followup_tasks").insert({
+    company_id: tenantA.id,
+    kind: "noshow_recovery",
+    title: `${tag} Probe Task`,
+    description: "Q2 sweep-probe fixture",
+    status: "open",
+    priority: 1,
+  });
+  if (fuErr) throw new Error(`followup probe fixture failed: ${fuErr.message}`);
+  await admin.from("waitlist").insert({
+    company_id: tenantA.id,
+    service_id: tenant.serviceId,
+    customer_name: `${tag} Probe Waiter`,
+    customer_email: `q2-${runId}@example.invalid`,
+    notify_token: `q2-token-${runId}`,
+    status: "waiting",
+    party_size: 1,
+  });
+  await admin.from("bookings").insert({
+    company_id: tenantA.id,
+    service_id: tenant.serviceId,
+    staff_id: tenant.staffAId,
+    assigned_staff_ids: [tenant.staffAId],
+    customer_name: `${tag} Probe Booking`,
+    customer_email: tenant.customerEmail,
+    scheduled_at: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+    status: "confirmed",
+    party_size: 1,
+    notes: `q2:${runId}`,
+  });
 
   // ── Locations: owner CRUD at the enforcement layer ───────────────────
   const created = await pg(env, ownerA.accessToken, "POST", "locations", {
@@ -142,51 +194,86 @@ async function main(): Promise<void> {
     is_active: true,
   });
   const locId = created.rows[0]?.id as string | undefined;
-  check("locations", "owner can create a location in their own tenant (RLS owner-insert)",
-    created.status === 201 && Boolean(locId), `HTTP ${created.status}`);
+  check(
+    "locations",
+    "owner can create a location in their own tenant (RLS owner-insert)",
+    created.status === 201 && Boolean(locId),
+    `HTTP ${created.status}`,
+  );
   if (locId) {
     const renamed = await pg(env, ownerA.accessToken, "PATCH", `locations?id=eq.${locId}`, {
       name: `${tag} Location Renamed`,
     });
-    check("locations", "owner can update their location",
+    check(
+      "locations",
+      "owner can update their location",
       renamed.status === 200 && renamed.rows[0]?.name === `${tag} Location Renamed`,
-      `HTTP ${renamed.status}; rows=${renamed.rows.length}`);
+      `HTTP ${renamed.status}; rows=${renamed.rows.length}`,
+    );
     const staffPatch = await pg(env, staffA.accessToken, "PATCH", `locations?id=eq.${locId}`, {
       name: `${tag} Staff Rename Attempt`,
     });
-    const { data: afterStaffPatch } = await admin.from("locations").select("name").eq("id", locId).single();
-    check("locations", "staff cannot update locations (owner-only write model)",
-      staffPatch.rows.length === 0 && (afterStaffPatch as any)?.name === `${tag} Location Renamed`,
-      `staff PATCH affected ${staffPatch.rows.length} rows`);
+    const { data: afterStaffPatch } = await admin
+      .from("locations")
+      .select("name")
+      .eq("id", locId)
+      .single();
+    check(
+      "locations",
+      "staff cannot update locations (owner-only write model)",
+      staffPatch.rows.length === 0 && afterStaffPatch?.name === `${tag} Location Renamed`,
+      `staff PATCH affected ${staffPatch.rows.length} rows`,
+    );
     const staffInsert = await pg(env, staffA.accessToken, "POST", "locations", {
       company_id: tenantA.id,
       name: `${tag} Staff Insert Attempt`,
     });
-    check("locations", "staff cannot create locations",
+    check(
+      "locations",
+      "staff cannot create locations",
       staffInsert.status >= 400 || staffInsert.rows.length === 0,
-      `HTTP ${staffInsert.status} ${staffInsert.error ?? ""}`);
-    const staffRead = await pg(env, staffA.accessToken, "GET", `locations?company_id=eq.${tenantA.id}&select=id`);
-    check("locations", "staff (member) can read their own tenant's locations",
-      staffRead.status === 200 && staffRead.rows.length >= 1, `rows=${staffRead.rows.length}`);
+      `HTTP ${staffInsert.status} ${staffInsert.error ?? ""}`,
+    );
+    const staffRead = await pg(
+      env,
+      staffA.accessToken,
+      "GET",
+      `locations?company_id=eq.${tenantA.id}&select=id`,
+    );
+    check(
+      "locations",
+      "staff (member) can read their own tenant's locations",
+      staffRead.status === 200 && staffRead.rows.length >= 1,
+      `rows=${staffRead.rows.length}`,
+    );
     const crossWrite = await pg(env, ownerA.accessToken, "POST", "locations", {
       company_id: tenantB.id,
       name: `${tag} Cross Tenant Attempt`,
     });
-    check("locations", "owner of tenant A cannot create a location in tenant B",
+    check(
+      "locations",
+      "owner of tenant A cannot create a location in tenant B",
       crossWrite.status >= 400 || crossWrite.rows.length === 0,
-      `HTTP ${crossWrite.status} ${crossWrite.error ?? ""}`);
+      `HTTP ${crossWrite.status} ${crossWrite.error ?? ""}`,
+    );
     const custInsert = await pg(env, customerA.accessToken, "POST", "locations", {
       company_id: tenantA.id,
       name: `${tag} Customer Insert Attempt`,
     });
-    check("locations", "a customer (non-member) cannot create locations",
+    check(
+      "locations",
+      "a customer (non-member) cannot create locations",
       custInsert.status >= 400 || custInsert.rows.length === 0,
-      `HTTP ${custInsert.status} ${custInsert.error ?? ""}`);
+      `HTTP ${custInsert.status} ${custInsert.error ?? ""}`,
+    );
     const ownerDelete = await pg(env, ownerA.accessToken, "DELETE", `locations?id=eq.${locId}`);
     const { data: afterDelete } = await admin.from("locations").select("id").eq("id", locId);
-    check("locations", "owner can delete their location (end state verified in DB)",
+    check(
+      "locations",
+      "owner can delete their location (end state verified in DB)",
       ownerDelete.status === 200 && (afterDelete ?? []).length === 0,
-      `HTTP ${ownerDelete.status}; remaining=${(afterDelete ?? []).length}`);
+      `HTTP ${ownerDelete.status}; remaining=${(afterDelete ?? []).length}`,
+    );
   }
 
   // Cross-tenant read shape (public policy: active locations of
@@ -195,12 +282,20 @@ async function main(): Promise<void> {
     .from("locations")
     .select("id, is_active")
     .eq("company_id", tenantB.id);
-  const bActive = (bLocations ?? []).filter((l: any) => l.is_active).length;
-  const aReadsB = await pg(env, ownerA.accessToken, "GET", `locations?company_id=eq.${tenantB.id}&select=id,is_active`);
-  check("locations", "cross-tenant location reads follow the public/member policy exactly (no inactive or member-only leakage)",
-    aReadsB.rows.every((r: any) => r.is_active === true) &&
+  const bActive = (bLocations ?? []).filter((l) => l.is_active).length;
+  const aReadsB = await pg(
+    env,
+    ownerA.accessToken,
+    "GET",
+    `locations?company_id=eq.${tenantB.id}&select=id,is_active`,
+  );
+  check(
+    "locations",
+    "cross-tenant location reads follow the public/member policy exactly (no inactive or member-only leakage)",
+    aReadsB.rows.every((r) => r.is_active === true) &&
       aReadsB.rows.length === (tenantB.is_published ? bActive : 0),
-    `tenant B published=${tenantB.is_published}; A reads ${aReadsB.rows.length} of ${(bLocations ?? []).length} B locations (${bActive} active)`);
+    `tenant B published=${tenantB.is_published}; A reads ${aReadsB.rows.length} of ${(bLocations ?? []).length} B locations (${bActive} active)`,
+  );
 
   // Slot/availability interaction: does anything link locations to the
   // scheduling model? Probed through the column sets the API returns
@@ -209,9 +304,12 @@ async function main(): Promise<void> {
   const serviceCols = await pg(env, ownerA.accessToken, "GET", "services?select=*&limit=1");
   const hasBookingLocation = bookingCols.rows.length > 0 && "location_id" in bookingCols.rows[0];
   const hasServiceLocation = serviceCols.rows.length > 0 && "location_id" in serviceCols.rows[0];
-  check("locations", "OWNER-DECISION: no location-scoped scheduling model exists (no location_id on bookings/services)",
+  check(
+    "locations",
+    "OWNER-DECISION: no location-scoped scheduling model exists (no location_id on bookings/services)",
     !hasBookingLocation && !hasServiceLocation,
-    "locations carry their own timezone field but nothing in the booking/availability model references a location — recorded as owner decision OD-Q2-1, not implemented");
+    "locations carry their own timezone field but nothing in the booking/availability model references a location — recorded as owner decision OD-Q2-1, not implemented",
+  );
 
   // ── Sweep probes: member-broad policies vs the product model ─────────
   // GAP probe 1 — followup_tasks readable by any member (staff) JWT.
@@ -222,14 +320,27 @@ async function main(): Promise<void> {
     .limit(1)
     .maybeSingle();
   if (aTask) {
-    const staffReadsTask = await pg(env, staffA.accessToken, "GET", `followup_tasks?id=eq.${(aTask as any).id}&select=id,title`);
-    check("sweep", "GAP-OWNER-DECISION OD-Q2-2: staff JWT can read followup_tasks via the API although Recovery is owner-only in the product",
+    const staffReadsTask = await pg(
+      env,
+      staffA.accessToken,
+      "GET",
+      `followup_tasks?id=eq.${aTask.id}&select=id,title`,
+    );
+    check(
+      "sweep",
+      "GAP-OWNER-DECISION OD-Q2-2: staff JWT can read followup_tasks via the API although Recovery is owner-only in the product",
       staffReadsTask.rows.length === 0,
       staffReadsTask.rows.length > 0
         ? "staff read returned the row (title visible) — member-manage policy is broader than the product model"
-        : "staff read returned nothing — policy is narrower than its name suggests");
+        : "staff read returned nothing — policy is narrower than its name suggests",
+    );
   } else {
-    check("sweep", "followup_tasks probe fixture available", false, "no followup task exists in tenant A to probe");
+    check(
+      "sweep",
+      "followup_tasks probe fixture available",
+      false,
+      "no followup task exists in tenant A to probe",
+    );
   }
 
   // GAP probe 2 — waitlist rows incl. notify_token readable by staff JWT.
@@ -240,15 +351,28 @@ async function main(): Promise<void> {
     .limit(1)
     .maybeSingle();
   if (aWait) {
-    const staffReadsWait = await pg(env, staffA.accessToken, "GET", `waitlist?id=eq.${(aWait as any).id}&select=id,notify_token,customer_email`);
+    const staffReadsWait = await pg(
+      env,
+      staffA.accessToken,
+      "GET",
+      `waitlist?id=eq.${aWait.id}&select=id,notify_token,customer_email`,
+    );
     const exposed = staffReadsWait.rows.length > 0 && Boolean(staffReadsWait.rows[0]?.notify_token);
-    check("sweep", "GAP-OWNER-DECISION OD-Q2-3: staff JWT can read waitlist notify_token/contact fields the dashboard projection withholds",
+    check(
+      "sweep",
+      "GAP-OWNER-DECISION OD-Q2-3: staff JWT can read waitlist notify_token/contact fields the dashboard projection withholds",
       !exposed,
       staffReadsWait.rows.length > 0
         ? `staff read returned the row; notify_token ${exposed ? "EXPOSED" : "null on this row"}`
-        : "staff read returned nothing");
+        : "staff read returned nothing",
+    );
   } else {
-    check("sweep", "waitlist probe fixture available", false, "no waitlist row exists in tenant A to probe");
+    check(
+      "sweep",
+      "waitlist probe fixture available",
+      false,
+      "no waitlist row exists in tenant A to probe",
+    );
   }
 
   // GAP probe 3 — staff JWT modifying ANOTHER staff member's time off.
@@ -262,14 +386,27 @@ async function main(): Promise<void> {
     })
     .select("id")
     .single();
-  const probeOffId = (probeOff as any)?.id as string;
-  const staffPatchOff = await pg(env, staffA.accessToken, "PATCH", `staff_time_off?id=eq.${probeOffId}`, {
-    reason: `${tag} staff tampered`,
-  });
-  const { data: offAfter } = await admin.from("staff_time_off").select("reason").eq("id", probeOffId).single();
-  check("sweep", "GAP-OWNER-DECISION OD-Q2-4: staff JWT can modify another staff member's time off via the API (product model is own-only + owner)",
-    staffPatchOff.rows.length === 0 && (offAfter as any)?.reason === `${tag} probe`,
-    `staff PATCH affected ${staffPatchOff.rows.length} rows; reason now "${(offAfter as any)?.reason}"`);
+  const probeOffId = probeOff?.id as string;
+  const staffPatchOff = await pg(
+    env,
+    staffA.accessToken,
+    "PATCH",
+    `staff_time_off?id=eq.${probeOffId}`,
+    {
+      reason: `${tag} staff tampered`,
+    },
+  );
+  const { data: offAfter } = await admin
+    .from("staff_time_off")
+    .select("reason")
+    .eq("id", probeOffId)
+    .single();
+  check(
+    "sweep",
+    "GAP-OWNER-DECISION OD-Q2-4: staff JWT can modify another staff member's time off via the API (product model is own-only + owner)",
+    staffPatchOff.rows.length === 0 && offAfter?.reason === `${tag} probe`,
+    `staff PATCH affected ${staffPatchOff.rows.length} rows; reason now "${offAfter?.reason}"`,
+  );
   await admin.from("staff_time_off").delete().eq("id", probeOffId);
 
   // Contrast 1 — services are owner-manage at the API layer too.
@@ -278,9 +415,12 @@ async function main(): Promise<void> {
     name: `${tag} Staff Service Attempt`,
     duration_minutes: 30,
   });
-  check("sweep", "contrast: staff cannot create services via the API (owner-manage model holds)",
+  check(
+    "sweep",
+    "contrast: staff cannot create services via the API (owner-manage model holds)",
     staffSvcInsert.status >= 400 || staffSvcInsert.rows.length === 0,
-    `HTTP ${staffSvcInsert.status} ${staffSvcInsert.error ?? ""}`);
+    `HTTP ${staffSvcInsert.status} ${staffSvcInsert.error ?? ""}`,
+  );
 
   // Contrast 2 — staff availability: own rows manageable, others' not.
   // The row above was created by the service role as a fixture; the
@@ -291,23 +431,43 @@ async function main(): Promise<void> {
     .insert({ staff_id: staffAProfile.id, weekday: 3, start_time: "12:00", end_time: "12:30" })
     .select("id")
     .single();
-  const ownPatch = await pg(env, staffA.accessToken, "PATCH", `staff_availability?id=eq.${(ownRow as any).id}`, {
-    end_time: "12:45",
-  });
-  check("sweep", "contrast: staff CAN manage their own availability via the API (self-manage model holds)",
-    ownPatch.rows.length === 1, `staff PATCH on own row affected ${ownPatch.rows.length} rows`);
+  const ownPatch = await pg(
+    env,
+    staffA.accessToken,
+    "PATCH",
+    `staff_availability?id=eq.${ownRow.id}`,
+    {
+      end_time: "12:45",
+    },
+  );
+  check(
+    "sweep",
+    "contrast: staff CAN manage their own availability via the API (self-manage model holds)",
+    ownPatch.rows.length === 1,
+    `staff PATCH on own row affected ${ownPatch.rows.length} rows`,
+  );
   const { data: otherRow } = await admin
     .from("staff_availability")
     .insert({ staff_id: otherProfile.id, weekday: 3, start_time: "12:00", end_time: "12:30" })
     .select("id")
     .single();
-  const otherPatch = await pg(env, staffA.accessToken, "PATCH", `staff_availability?id=eq.${(otherRow as any).id}`, {
-    end_time: "12:45",
-  });
-  check("sweep", "contrast: staff cannot modify another staff member's availability via the API",
-    otherPatch.rows.length === 0, `staff PATCH on other's row affected ${otherPatch.rows.length} rows`);
-  await admin.from("staff_availability").delete().eq("id", (ownRow as any).id);
-  await admin.from("staff_availability").delete().eq("id", (otherRow as any).id);
+  const otherPatch = await pg(
+    env,
+    staffA.accessToken,
+    "PATCH",
+    `staff_availability?id=eq.${otherRow.id}`,
+    {
+      end_time: "12:45",
+    },
+  );
+  check(
+    "sweep",
+    "contrast: staff cannot modify another staff member's availability via the API",
+    otherPatch.rows.length === 0,
+    `staff PATCH on other's row affected ${otherPatch.rows.length} rows`,
+  );
+  await admin.from("staff_availability").delete().eq("id", ownRow.id);
+  await admin.from("staff_availability").delete().eq("id", otherRow.id);
 
   // ── Report ───────────────────────────────────────────────────────────
   const findings = checks.filter((c) => !c.ok);
@@ -320,7 +480,9 @@ async function main(): Promise<void> {
     totals: { qualified: checks.length - findings.length, findings: findings.length },
     verdict: "QUALIFIED WITH FINDINGS",
   };
-  fs.writeFileSync(path.join(outDir, "result.json"), JSON.stringify(result, null, 2), { mode: 0o600 });
+  fs.writeFileSync(path.join(outDir, "result.json"), JSON.stringify(result, null, 2), {
+    mode: 0o600,
+  });
   const md = [
     `# Phase Q2 locations + permission sweep — run ${runId}`,
     "",
@@ -330,7 +492,9 @@ async function main(): Promise<void> {
     "",
     "| Area | Check | Result | Detail |",
     "|---|---|---|---|",
-    ...checks.map((c) => `| ${c.area} | ${c.name} | ${c.ok ? "QUALIFIED" : "FINDING"} | ${c.detail} |`),
+    ...checks.map(
+      (c) => `| ${c.area} | ${c.name} | ${c.ok ? "QUALIFIED" : "FINDING"} | ${c.detail} |`,
+    ),
     "",
   ].join("\n");
   fs.writeFileSync(path.join(outDir, "report.md"), md, { mode: 0o600 });

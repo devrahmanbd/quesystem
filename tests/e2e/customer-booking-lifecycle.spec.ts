@@ -7,8 +7,13 @@ const rescheduleDay = process.env.QUE_E2E_CUSTOMER_RESCHEDULE_DAY;
 
 test.use({ trace: "off", screenshot: "off", video: "off", timezoneId: "Pacific/Honolulu" });
 
-test("customer changes a disposable booking and sees authoritative status after reload", async ({ browser }) => {
-  test.skip(!token || !rescheduleDay, "Requires a disposable pending booking and an offered reschedule day in staging.");
+test("customer changes a disposable booking and sees authoritative status after reload", async ({
+  browser,
+}) => {
+  test.skip(
+    !token || !rescheduleDay,
+    "Requires a disposable pending booking and an offered reschedule day in staging.",
+  );
   const invalid = "00000000-0000-4000-8000-000000000000";
 
   const visitor = await browser.newPage();
@@ -35,10 +40,14 @@ test("customer changes a disposable booking and sees authoritative status after 
   const reschedule = customer.locator("section").filter({
     has: customer.getByRole("heading", { name: "Reschedule", exact: true }),
   });
-  await reschedule.getByRole("button").filter({ hasText: /\d:\d{2}/ }).first().click();
+  await reschedule
+    .getByRole("button")
+    .filter({ hasText: /\d:\d{2}/ })
+    .first()
+    .click();
   await expect(customer.getByText("Booking rescheduled.", { exact: true })).toBeVisible();
 
-  customer.once("dialog", dialog => void dialog.accept());
+  customer.once("dialog", (dialog) => void dialog.accept());
   await customer.getByRole("button", { name: "Cancel booking" }).click();
   await expect(customer.getByText("Booking cancelled.", { exact: true })).toBeVisible();
   await customer.reload();

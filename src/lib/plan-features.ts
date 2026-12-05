@@ -33,11 +33,7 @@ export function humanizeFeatureKey(key: string): string {
     .filter(Boolean);
   if (words.length === 0) return "Feature";
   return words
-    .map((word, index) =>
-      index === 0
-        ? word.charAt(0).toUpperCase() + word.slice(1)
-        : word,
-    )
+    .map((word, index) => (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
     .join(" ");
 }
 
@@ -118,7 +114,5 @@ export function orderedPlanFeatureKeys(
 
 /** Descriptive line for a plan's staff allowance. */
 export function planStaffLine(maxStaff: number | null | undefined): string {
-  return maxStaff == null
-    ? "Unlimited staff members"
-    : `Up to ${maxStaff} staff members`;
+  return maxStaff == null ? "Unlimited staff members" : `Up to ${maxStaff} staff members`;
 }

@@ -6,8 +6,13 @@ const password = process.env.QUE_E2E_ONBOARDING_PASSWORD;
 const slug = process.env.QUE_E2E_ONBOARDING_SLUG;
 test.use({ trace: "off", screenshot: "off", video: "off", viewport: { width: 390, height: 844 } });
 
-test("new owner resumes saved setup on reload and finds the configured service in public booking", async ({ browser }) => {
-  test.skip(!email || !password || !slug, "Requires a fresh disposable staging account and unique workspace slug.");
+test("new owner resumes saved setup on reload and finds the configured service in public booking", async ({
+  browser,
+}) => {
+  test.skip(
+    !email || !password || !slug,
+    "Requires a fresh disposable staging account and unique workspace slug.",
+  );
   test.setTimeout(75_000);
   const owner = await browser.newPage();
   const visitor = await browser.newPage();
@@ -48,7 +53,9 @@ test("new owner resumes saved setup on reload and finds the configured service i
   await expect(owner.getByText("QA onboarding studio", { exact: true })).toBeVisible();
 
   await owner.goto("/dashboard/staff-overrides");
-  await owner.getByRole("region", { name: "Choose a staff member" }).getByRole("combobox")
+  await owner
+    .getByRole("region", { name: "Choose a staff member" })
+    .getByRole("combobox")
     .selectOption({ label: "QA onboarding team" });
   const hours = owner.locator("section").filter({
     has: owner.getByRole("heading", { name: "Weekly availability", exact: true }),
@@ -63,12 +70,15 @@ test("new owner resumes saved setup on reload and finds the configured service i
 
   await visitor.goto(`/u/${slug}/book`);
   await visitor.waitForLoadState("networkidle");
-  await expect(visitor.getByRole("heading", { name: "QA onboarding consultation", exact: true })).toBeVisible();
+  await expect(
+    visitor.getByRole("heading", { name: "QA onboarding consultation", exact: true }),
+  ).toBeVisible();
   await visitor.getByRole("button", { name: /QA onboarding consultation.*35 min/ }).click();
   await visitor.getByRole("button", { name: "QA onboarding team", exact: true }).click();
   const calendar = visitor.getByRole("group", { name: "Choose a day" });
   const dayLabel = new Intl.DateTimeFormat("en-US", {
-    dateStyle: "full", timeZone: "UTC",
+    dateStyle: "full",
+    timeZone: "UTC",
   }).format(offeredDay);
   let dateButton = calendar.getByRole("button", { name: dayLabel, exact: true });
   if (!(await dateButton.count())) {
@@ -76,7 +86,9 @@ test("new owner resumes saved setup on reload and finds the configured service i
     dateButton = calendar.getByRole("button", { name: dayLabel, exact: true });
   }
   await dateButton.click();
-  await expect(visitor.getByRole("radiogroup", { name: "Choose a time" }).getByRole("radio").first()).toBeVisible();
+  await expect(
+    visitor.getByRole("radiogroup", { name: "Choose a time" }).getByRole("radio").first(),
+  ).toBeVisible();
   await owner.close();
   await visitor.close();
 });

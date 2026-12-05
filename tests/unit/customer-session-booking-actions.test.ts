@@ -20,9 +20,7 @@ describe("Customer session booking actions (Phase Q1 migration)", () => {
     expect(migrationSource).toContain(
       "CHECK (actor_kind IN ('operator', 'customer_token', 'customer_email', 'system', 'customer_session'))",
     );
-    expect(migrationSource).toContain(
-      "DROP CONSTRAINT booking_lifecycle_events_actor_kind_check",
-    );
+    expect(migrationSource).toContain("DROP CONSTRAINT booking_lifecycle_events_actor_kind_check");
   });
 
   it("defines exactly the four session functions, all SECURITY DEFINER with a pinned search_path", () => {
@@ -61,8 +59,9 @@ describe("Customer session booking actions (Phase Q1 migration)", () => {
 
   it("serializes the mutations on the shared per-booking transition lock", () => {
     const locks =
-      migrationSource.match(/pg_advisory_xact_lock\(hashtextextended\('que:booking-transition:'/g) ??
-      [];
+      migrationSource.match(
+        /pg_advisory_xact_lock\(hashtextextended\('que:booking-transition:'/g,
+      ) ?? [];
     expect(locks.length).toBe(3);
     const rereads = migrationSource.match(/FOR UPDATE OF bk;/g) ?? [];
     expect(rereads.length).toBe(3);
@@ -88,7 +87,9 @@ describe("Customer session booking actions (Phase Q1 migration)", () => {
     expect(migrationSource).toContain("Self-reschedule is disabled for this service.");
     expect(migrationSource).toContain("public.is_booking_slot_available_authoritative(");
     expect(migrationSource).toContain("public.is_offered_slot_authoritative(");
-    expect(migrationSource).toContain("IF updated_row.operation_version > b.operation_version THEN");
+    expect(migrationSource).toContain(
+      "IF updated_row.operation_version > b.operation_version THEN",
+    );
     // Offered-slots read: resolve-then-limit ordering, own bucket.
     expect(migrationSource).toContain("'reschedule.session.read'");
     expect(migrationSource).toContain("public.reschedule_offered_slots_authoritative(");
@@ -109,10 +110,18 @@ describe("Customer session booking actions (Phase Q1 migration)", () => {
   });
 
   it("touches no existing function, policy, or table grant", () => {
-    expect(migrationSource).not.toContain("CREATE OR REPLACE FUNCTION public.confirm_booking_by_management_token");
-    expect(migrationSource).not.toContain("CREATE OR REPLACE FUNCTION public.cancel_booking_by_management_token");
-    expect(migrationSource).not.toContain("CREATE OR REPLACE FUNCTION public.reschedule_booking_by_management_token");
-    expect(migrationSource).not.toContain("CREATE OR REPLACE FUNCTION public.transition_booking_for_operator");
+    expect(migrationSource).not.toContain(
+      "CREATE OR REPLACE FUNCTION public.confirm_booking_by_management_token",
+    );
+    expect(migrationSource).not.toContain(
+      "CREATE OR REPLACE FUNCTION public.cancel_booking_by_management_token",
+    );
+    expect(migrationSource).not.toContain(
+      "CREATE OR REPLACE FUNCTION public.reschedule_booking_by_management_token",
+    );
+    expect(migrationSource).not.toContain(
+      "CREATE OR REPLACE FUNCTION public.transition_booking_for_operator",
+    );
     expect(migrationSource).not.toMatch(/CREATE POLICY|ALTER POLICY|DROP POLICY/);
     expect(migrationSource).not.toMatch(/GRANT (SELECT|INSERT|UPDATE|DELETE)/);
   });

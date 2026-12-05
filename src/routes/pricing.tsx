@@ -75,9 +75,15 @@ function PricingPage() {
                 <thead>
                   <tr>
                     <th scope="col">Feature</th>
-                    <th scope="col" className="mkt-table__plan">Solo</th>
-                    <th scope="col" className="mkt-table__plan">Floor</th>
-                    <th scope="col" className="mkt-table__plan">Multi-Location</th>
+                    <th scope="col" className="mkt-table__plan">
+                      Solo
+                    </th>
+                    <th scope="col" className="mkt-table__plan">
+                      Floor
+                    </th>
+                    <th scope="col" className="mkt-table__plan">
+                      Multi-Location
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

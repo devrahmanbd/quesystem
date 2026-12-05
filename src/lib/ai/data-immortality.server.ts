@@ -79,7 +79,8 @@ const PATTERNS = {
   PHONE: /(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g,
   SSN_ID: /\b\d{3}-\d{2}-\d{4}\b/g,
   CREDIT_CARD: /\b(?:\d{4}[- ]?){3}\d{4}\b/g,
-  STREET_ADDRESS: /\b\d{1,5}\s+[A-Za-z0-9\s.,#-]+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way)\b/gi,
+  STREET_ADDRESS:
+    /\b\d{1,5}\s+[A-Za-z0-9\s.,#-]+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Drive|Dr|Lane|Ln|Court|Ct|Way)\b/gi,
   IPV4: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
 };
 
@@ -214,14 +215,14 @@ export function scrubToolPayload(payload: unknown, knownPii?: KnownPii): unknown
 /**
  * Anonymizes a visitor persona record for ML storage decoupling.
  */
-export function scrubVisitorPersona(persona: Record<string, any>): Record<string, any> {
+export function scrubVisitorPersona(persona: Record<string, unknown>): Record<string, unknown> {
   const scrubbed = { ...persona };
 
   if (scrubbed.ip_address) {
-    scrubbed.ip_address = hashIdentifier(scrubbed.ip_address, "IP");
+    scrubbed.ip_address = hashIdentifier(String(scrubbed.ip_address), "IP");
   }
   if (scrubbed.cf_connecting_ip) {
-    scrubbed.cf_connecting_ip = hashIdentifier(scrubbed.cf_connecting_ip, "IP");
+    scrubbed.cf_connecting_ip = hashIdentifier(String(scrubbed.cf_connecting_ip), "IP");
   }
   // Coarsen or scrub granular location
   if (scrubbed.city) {
@@ -300,7 +301,9 @@ export async function pseudonymizeUserData(
       piiReplacementsCount += piiCount;
 
       const scrubbedArgs = msg.tool_args ? scrubToolPayload(msg.tool_args, combinedKnownPii) : null;
-      const scrubbedResult = msg.tool_result ? scrubToolPayload(msg.tool_result, combinedKnownPii) : null;
+      const scrubbedResult = msg.tool_result
+        ? scrubToolPayload(msg.tool_result, combinedKnownPii)
+        : null;
 
       await supabase
         .from("conversation_messages")

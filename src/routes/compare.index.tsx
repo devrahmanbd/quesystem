@@ -136,8 +136,8 @@ function CompareIndexPage() {
           <div className="mkt-container">
             <h2 className="mkt-section-head">What every comparison turns on</h2>
             <p className="mkt-lede mt-6">
-              The capabilities below are the same on every comparison page. They are what QUE
-              does, stated as mechanisms.
+              The capabilities below are the same on every comparison page. They are what QUE does,
+              stated as mechanisms.
             </p>
 
             <div className="mkt-table-wrap">

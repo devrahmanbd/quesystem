@@ -1,6 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { getInternalLinkSuggestions, type InternalLinkSuggestion } from "@/lib/seo/internal-linking.functions";
+import {
+  getInternalLinkSuggestions,
+  type InternalLinkSuggestion,
+} from "@/lib/seo/internal-linking.functions";
 import { QueIcon } from "@/components/icon";
 import { toast } from "sonner";
 
@@ -52,9 +55,14 @@ export function InternalLinkingPanel({
     }
   };
 
+  // The debounced effect keeps its input deps; the loader is read
+  // through a ref so its per-render identity can't reset the timer.
+  const loadSuggestionsRef = useRef(loadSuggestions);
+  loadSuggestionsRef.current = loadSuggestions;
+
   useEffect(() => {
     const timer = setTimeout(() => {
-      loadSuggestions();
+      loadSuggestionsRef.current();
     }, 800); // debounce input changes
     return () => clearTimeout(timer);
   }, [title, content, focusKeyword, companyId]);
@@ -85,7 +93,8 @@ export function InternalLinkingPanel({
         </div>
       ) : suggestions.length === 0 ? (
         <p className="py-2 text-xs text-muted-foreground">
-          No related content matches yet. Write more content or set a focus keyword to discover internal linking opportunities.
+          No related content matches yet. Write more content or set a focus keyword to discover
+          internal linking opportunities.
         </p>
       ) : (
         <ul className="space-y-2 text-xs">
@@ -98,7 +107,9 @@ export function InternalLinkingPanel({
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`rounded px-1.5 py-0.2 text-[9px] font-semibold uppercase ${
-                      item.type === "post" ? "bg-primary/10 text-primary" : "bg-purple-500/10 text-purple-600"
+                      item.type === "post"
+                        ? "bg-primary/10 text-primary"
+                        : "bg-purple-500/10 text-purple-600"
                     }`}
                   >
                     {item.type}

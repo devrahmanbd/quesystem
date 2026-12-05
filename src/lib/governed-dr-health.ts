@@ -51,13 +51,13 @@ export type GovernedDrDrill = z.infer<typeof GovernedDrDrillSchema>;
 export const DR_READ_ONLY_DISCLOSURE =
   "Read-only recovery evidence. This page cannot run backups, restore data, update WAL, start drills, or send alerts.";
 
-export function classifyGovernedDrHealthError(error: unknown):
-  | "unauthenticated"
-  | "forbidden"
-  | "invalid"
-  | "unavailable" {
-  const source = error instanceof Error ? `${error.message} ${(error as any).code ?? ""}` : String(error ?? "");
-  if (/42501|unauthenticated/i.test(source)) return /unauthenticated/i.test(source) ? "unauthenticated" : "forbidden";
+export function classifyGovernedDrHealthError(
+  error: unknown,
+): "unauthenticated" | "forbidden" | "invalid" | "unavailable" {
+  const source =
+    error instanceof Error ? `${error.message} ${(error as any).code ?? ""}` : String(error ?? "");
+  if (/42501|unauthenticated/i.test(source))
+    return /unauthenticated/i.test(source) ? "unauthenticated" : "forbidden";
   if (/22023|invalid_limit/i.test(source)) return "invalid";
   return "unavailable";
 }

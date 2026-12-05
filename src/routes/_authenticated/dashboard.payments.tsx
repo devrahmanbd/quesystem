@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -161,9 +160,7 @@ function PaymentsPage() {
                         className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
                         disabled={PAYMENTS_PARKED || onboardM.isPending}
                         title={
-                          PAYMENTS_PARKED
-                            ? "Payments are paused while Stripe is parked"
-                            : undefined
+                          PAYMENTS_PARKED ? "Payments are paused while Stripe is parked" : undefined
                         }
                       >
                         Connect with {p.label}
@@ -265,8 +262,8 @@ function ByoForm({
 function KycBanner({ company }: { company: any }) {
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
-      <strong>Payments are paused.</strong> Stripe is parked, so onboarding stays disabled and
-      no customer payment can be collected through the booking flow. Stored company state: KYC{" "}
+      <strong>Payments are paused.</strong> Stripe is parked, so onboarding stays disabled and no
+      customer payment can be collected through the booking flow. Stored company state: KYC{" "}
       <span className="font-mono">{company.kyc_status}</span>, payments{" "}
       {company.payments_enabled ? "enabled" : "not enabled"}.
     </div>

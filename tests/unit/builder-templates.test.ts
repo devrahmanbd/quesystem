@@ -38,7 +38,10 @@ describe("Step 129: Starter Template Library", () => {
 
       // Verify schema conformance
       const parseResult = BuilderTreeSchema.safeParse(tree);
-      expect(parseResult.success, `Template ${tpl.key} failed Zod validation: ${JSON.stringify(parseResult.error)}`).toBe(true);
+      expect(
+        parseResult.success,
+        `Template ${tpl.key} failed Zod validation: ${JSON.stringify(parseResult.error)}`,
+      ).toBe(true);
 
       // Verify root sections and columns exist
       expect(tree.root.length).toBeGreaterThanOrEqual(1);

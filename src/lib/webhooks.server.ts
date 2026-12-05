@@ -5,13 +5,7 @@
  */
 
 export type WebhookKind =
-  | "generic"
-  | "zapier"
-  | "make"
-  | "n8n"
-  | "hubspot"
-  | "salesforce"
-  | "slack";
+  "generic" | "zapier" | "make" | "n8n" | "hubspot" | "salesforce" | "slack";
 
 const RETIRED = "Outbound webhook delivery is not enabled.";
 

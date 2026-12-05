@@ -44,9 +44,7 @@ export async function assertNoAvailabilityOverlap(
   for (const row of rows ?? []) {
     if (excludeId && row.id === excludeId) continue;
     if (windowsOverlap(startTime, endTime, row.start_time, row.end_time)) {
-      throw new Error(
-        "That window overlaps existing hours for this staff member on this weekday.",
-      );
+      throw new Error("That window overlaps existing hours for this staff member on this weekday.");
     }
   }
 }

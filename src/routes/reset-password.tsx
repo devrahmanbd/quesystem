@@ -8,7 +8,10 @@ import { QueLogo } from "@/components/que-logo";
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
-    meta: [{ title: "Reset password — Que" }, { name: "robots", content: "noindex, nofollow, noarchive" }],
+    meta: [
+      { title: "Reset password — Que" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
+    ],
   }),
   component: ResetPasswordPage,
 });

@@ -19,7 +19,7 @@ import {
 } from "@/lib/account-credential.server";
 import { applyMfaCode, readMfaStatus, startMfaEnrollment } from "@/lib/mfa-enrollment.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 // ── Server Functions ──
@@ -31,18 +31,23 @@ const listSessionsServerFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireLiveAccountSession(context.supabase);
-    const { data, error } = await (context.supabase as SupabaseClient)
-      .rpc("list_my_account_auth_sessions");
+    const { data, error } = await (context.supabase as SupabaseClient).rpc(
+      "list_my_account_auth_sessions",
+    );
     if (error || !Array.isArray(data)) throw new Error("Sessions could not be loaded.");
     return data as ActiveSession[];
   });
 
 const revokeSessionsServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({
-    sessionId: z.string().uuid().nullable(),
-    password: passwordSchema,
-  }).parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        sessionId: z.string().uuid().nullable(),
+        password: passwordSchema,
+      })
+      .parse(input),
+  )
   .handler(async ({ context, data }) => {
     const session = z.string().uuid().safeParse(context.claims.session_id);
     if (!session.success || data.sessionId === session.data) {
@@ -56,7 +61,11 @@ const startEnrollmentServerFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ password: passwordSchema }).parse(input))
   .handler(async ({ context, data }) => {
-    const email = await requireFreshAccountPassword(context.supabase, context.userId, data.password);
+    const email = await requireFreshAccountPassword(
+      context.supabase,
+      context.userId,
+      data.password,
+    );
     return startMfaEnrollment({ userId: context.userId, email });
   });
 
@@ -182,9 +191,16 @@ function AccountSecurityContent() {
     }
   };
 
+  // Mount-once loads; the loaders are read through refs so their
+  // per-render identity can't re-trigger them.
+  const loadSessionsRef = useRef(loadSessions);
+  loadSessionsRef.current = loadSessions;
+  const loadMfaStatusRef = useRef(loadMfaStatus);
+  loadMfaStatusRef.current = loadMfaStatus;
+
   useEffect(() => {
-    void loadSessions();
-    void loadMfaStatus();
+    void loadSessionsRef.current();
+    void loadMfaStatusRef.current();
   }, []);
 
   const handleRevokeSession = async (sessionId: string | null) => {
@@ -391,7 +407,8 @@ function AccountSecurityContent() {
           </h2>
           <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
             <p className="text-sm text-[var(--qf-ink)]/70 mb-4">
-              Manage the QUE authenticator factor and its backup codes. Sign-in verification is managed by the authentication provider.
+              Manage the QUE authenticator factor and its backup codes. Sign-in verification is
+              managed by the authentication provider.
             </p>
 
             {!mfaStatusLoaded ? (
@@ -399,7 +416,9 @@ function AccountSecurityContent() {
             ) : mfaStatusUnavailable ? (
               <div role="alert">
                 <p>Authenticator status could not be verified.</p>
-                <button type="button" className="underline" onClick={() => void loadMfaStatus()}>Try again</button>
+                <button type="button" className="underline" onClick={() => void loadMfaStatus()}>
+                  Try again
+                </button>
               </div>
             ) : mfaEnabled ? (
               /* MFA is active */
@@ -516,7 +535,6 @@ function AccountSecurityContent() {
             )}
           </div>
         </div>
-
       </div>
     </div>
   );

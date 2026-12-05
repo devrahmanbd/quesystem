@@ -96,15 +96,14 @@ export function PublicSiteNav() {
                     <ChevronDown
                       aria-hidden="true"
                       size={16}
-                      className={isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"}
+                      className={
+                        isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"
+                      }
                     />
                   </button>
 
                   {isOpen && (
-                    <div
-                      className="mkt-nav__dropdown"
-                      onMouseLeave={() => setActiveDropdown(null)}
-                    >
+                    <div className="mkt-nav__dropdown" onMouseLeave={() => setActiveDropdown(null)}>
                       {item.items?.map((subItem) => (
                         <Link
                           key={subItem.to}
@@ -132,11 +131,7 @@ export function PublicSiteNav() {
         </ul>
 
         <div className="mkt-nav__action">
-          <Link
-            to="/auth"
-            search={{ mode: "signup" }}
-            className="mkt-btn mkt-btn-primary"
-          >
+          <Link to="/auth" search={{ mode: "signup" }} className="mkt-btn mkt-btn-primary">
             Create your workspace
           </Link>
         </div>
@@ -174,7 +169,9 @@ export function PublicSiteNav() {
                     <ChevronDown
                       aria-hidden="true"
                       size={20}
-                      className={isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"}
+                      className={
+                        isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"
+                      }
                     />
                   </button>
                   {isOpen &&

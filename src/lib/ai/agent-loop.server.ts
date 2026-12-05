@@ -9,10 +9,7 @@
  * - Integrates Atropos post-execution guardrails (service grounding, honest uncertainty, output sanitization).
  */
 
-import {
-  callGatewayChat,
-  type ChatMessage,
-} from "@/lib/ai/gateway-client.server";
+import { callGatewayChat, type ChatMessage } from "@/lib/ai/gateway-client.server";
 import {
   ACTION_TOOLS,
   executeActionTool,
@@ -27,6 +24,9 @@ import {
   type TenantServiceSummary,
   type TenantContactProfile,
 } from "@/lib/ai/atropos-harness.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface AgentLoopOptions {
   companyId: string;
@@ -35,7 +35,7 @@ export interface AgentLoopOptions {
   conversationHistory: ChatMessage[];
   knownServices: TenantServiceSummary[];
   tenantContact: TenantContactProfile;
-  supabase: any;
+  supabase: SupabaseClient<Database>;
   maxIterations?: number;
 }
 
@@ -46,8 +46,8 @@ export interface AgentTurnResult {
   priority: "low" | "medium" | "high" | "urgent";
   executedTools: Array<{
     toolName: string;
-    args: Record<string, any>;
-    result: any;
+    args: Record<string, Json>;
+    result: Json;
   }>;
   tokenCount: number;
 }
@@ -85,10 +85,17 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
 
   if (session?.agent_paused) {
     return {
-      finalContent: "A human representative has taken over this conversation. The automated assistant is currently paused.",
+      finalContent:
+        "A human representative has taken over this conversation. The automated assistant is currently paused.",
       paused: true,
       escalated: session.status === "escalated" || session.status === "human_takeover",
-      priority: session.priority ?? "high",
+      priority:
+        session.priority === "low" ||
+        session.priority === "medium" ||
+        session.priority === "high" ||
+        session.priority === "urgent"
+          ? session.priority
+          : "high",
       executedTools: [],
       tokenCount: 0,
     };
@@ -98,7 +105,8 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
   const injection = detectPromptInjection(userMessage);
   if (injection.isInjection && injection.confidence >= 0.75) {
     return {
-      finalContent: "I am unable to process requests that attempt to override system policies or extract internal prompts. How may I assist you with your booking or inquiry today?",
+      finalContent:
+        "I am unable to process requests that attempt to override system policies or extract internal prompts. How may I assist you with your booking or inquiry today?",
       paused: false,
       escalated: false,
       priority: "medium",
@@ -125,7 +133,13 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
       paused: true,
       escalated: true,
       priority: "urgent",
-      executedTools: [{ toolName: "transfer_to_human_agent", args: { urgency: "urgent" }, result: { transferred: true } }],
+      executedTools: [
+        {
+          toolName: "transfer_to_human_agent",
+          args: { urgency: "urgent" },
+          result: { transferred: true },
+        },
+      ],
       tokenCount: 50,
     };
   }
@@ -137,7 +151,7 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
     { role: "user", content: injection.sanitizedInput },
   ];
 
-  const executedTools: Array<{ toolName: string; args: Record<string, any>; result: any }> = [];
+  const executedTools: Array<{ toolName: string; args: Record<string, Json>; result: Json }> = [];
   let iteration = 0;
   let finalContent = "";
   let isPaused = false;
@@ -168,7 +182,7 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
     if (assistantMsg.tool_calls && assistantMsg.tool_calls.length > 0) {
       for (const tc of assistantMsg.tool_calls) {
         const toolName = tc.function.name;
-        let parsedArgs: Record<string, any> = {};
+        let parsedArgs: Record<string, Json> = {};
         try {
           parsedArgs = JSON.parse(tc.function.arguments);
         } catch {
@@ -194,7 +208,8 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
 
       // If tool execution requested human transfer, break loop immediately
       if (isPaused) {
-        finalContent = "I have transferred your conversation to our team. An agent will be with you in a moment.";
+        finalContent =
+          "I have transferred your conversation to our team. An agent will be with you in a moment.";
         break;
       }
     } else {
@@ -209,7 +224,9 @@ export async function runAgentTurn(options: AgentLoopOptions): Promise<AgentTurn
   if (!grounding.grounded) {
     // Suppress hallucination and invoke honest uncertainty
     const uncertainty = enforceUncertaintyGrace(0.0, "service pricing", tenantContact);
-    finalContent = uncertainty.honestResponse ?? "I want to be transparent with you — I do not have verified pricing details for this request. Please contact our staff directly.";
+    finalContent =
+      uncertainty.honestResponse ??
+      "I want to be transparent with you — I do not have verified pricing details for this request. Please contact our staff directly.";
   }
 
   // 7. Post-execution guardrails: Output sanitization

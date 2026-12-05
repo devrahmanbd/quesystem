@@ -18,11 +18,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "./security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 export type ServingTenant = {
   companyId: string;
@@ -137,7 +133,9 @@ export async function resolveTenantForHost(
 export async function enforceDomainOwnership(
   hostname: string | null | undefined,
   expectedCompanyId: string,
-): Promise<{ allowed: true; source: "custom_domain" | "platform" } | { allowed: false; reason: string }> {
+): Promise<
+  { allowed: true; source: "custom_domain" | "platform" } | { allowed: false; reason: string }
+> {
   const host = normalizeHost(hostname);
   if (!host || isPlatformHost(host)) {
     return { allowed: true, source: "platform" };

@@ -23,11 +23,18 @@ export function bookingAccountError(code: string) {
   switch (code) {
     case "PT409":
     case "40001":
-      return { refresh: true, message: "This booking or its availability changed. Review the latest details and try again." };
+      return {
+        refresh: true,
+        message:
+          "This booking or its availability changed. Review the latest details and try again.",
+      };
     case "PT404":
       return { refresh: true, message: "This booking is no longer available in your account." };
     case "PT422":
-      return { refresh: true, message: "This action is no longer allowed under the business’s booking policy." };
+      return {
+        refresh: true,
+        message: "This action is no longer allowed under the business’s booking policy.",
+      };
     case "PT429":
       return { refresh: false, message: "Too many availability requests. Try again later." };
     default:
@@ -35,7 +42,11 @@ export function bookingAccountError(code: string) {
   }
 }
 
-export async function readCustomerBookingHistory(client: SupabaseClient, slug: string, offset: number) {
+export async function readCustomerBookingHistory(
+  client: SupabaseClient,
+  slug: string,
+  offset: number,
+) {
   const { data, error } = await client.rpc("list_customer_account_bookings", {
     _slug: slug,
     _offset: offset,

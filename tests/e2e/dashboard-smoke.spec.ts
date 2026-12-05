@@ -47,7 +47,9 @@ test.describe.serial("dashboard smoke (authenticated)", () => {
           "que_cookie_consent_v1",
           JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
         );
-      } catch {}
+      } catch {
+        /* Storage may be unavailable (private mode / quota); the consent seed is best-effort. */
+      }
     });
     await page.goto("/auth");
     await page.getByLabel(/email/i).first().fill(CREDS.email);

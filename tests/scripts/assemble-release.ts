@@ -110,7 +110,7 @@ function main(): void {
           state: "closed_broken",
           reason:
             error instanceof Error
-                ? error.message.replace(/^RELEASE_READINESS \[(?:R10|RG-5)\]: /, "")
+              ? error.message.replace(/^RELEASE_READINESS \[(?:R10|RG-5)\]: /, "")
               : String(error),
         });
         log("door", `door ${door.id} is closed: ${doorStates.at(-1)?.reason}`);
@@ -175,7 +175,10 @@ function main(): void {
   log("info", `wrote ${outPath}`);
 
   for (const entry of RELEASE_CONTRACT_VERSIONS) {
-    log("contract", `registered ${entry.id}@${entry.version} (historical source §${entry.section})`);
+    log(
+      "contract",
+      `registered ${entry.id}@${entry.version} (historical source §${entry.section})`,
+    );
   }
 
   if (report.verdict === "sealed") {

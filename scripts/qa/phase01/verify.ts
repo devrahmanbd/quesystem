@@ -48,15 +48,25 @@ async function eventsFor(sb: SupabaseClient, bookingId: string): Promise<EventRo
   return (data ?? []) as EventRow[];
 }
 
-function expectEvents(actual: EventRow[], expected: Array<[string, string, number, number, string]>): string | null {
-  const fmt = (e: EventRow) => `${e.previous_status}->${e.next_status} v${e.previous_version}->v${e.next_version} by ${e.actor_kind}`;
+function expectEvents(
+  actual: EventRow[],
+  expected: Array<[string, string, number, number, string]>,
+): string | null {
+  const fmt = (e: EventRow) =>
+    `${e.previous_status}->${e.next_status} v${e.previous_version}->v${e.next_version} by ${e.actor_kind}`;
   if (actual.length !== expected.length) {
     return `expected ${expected.length} event(s), found ${actual.length}: [${actual.map(fmt).join("; ")}]`;
   }
   for (let i = 0; i < expected.length; i++) {
     const [ps, ns, pv, nv, ak] = expected[i];
     const a = actual[i];
-    if (a.previous_status !== ps || a.next_status !== ns || a.previous_version !== pv || a.next_version !== nv || a.actor_kind !== ak) {
+    if (
+      a.previous_status !== ps ||
+      a.next_status !== ns ||
+      a.previous_version !== pv ||
+      a.next_version !== nv ||
+      a.actor_kind !== ak
+    ) {
       return `event ${i}: got ${fmt(a)}, expected ${ps}->${ns} v${pv}->v${nv} by ${ak}`;
     }
   }
@@ -78,7 +88,11 @@ export async function verifyRun(env: QaEnv, manifest: FixtureManifest): Promise<
   const checks: DbCheck[] = [];
   const add = (name: string, ok: boolean, detail: string) => checks.push({ name, ok, detail });
 
-  const { data: company } = await sb.from("companies").select("timezone").eq("id", manifest.companyId).single();
+  const { data: company } = await sb
+    .from("companies")
+    .select("timezone")
+    .eq("id", manifest.companyId)
+    .single();
   const tz = (company?.timezone as string) || "UTC";
 
   // ── Operator lifecycle (ops0: confirm + complete; ops1: no-show) ──────
@@ -156,7 +170,11 @@ export async function verifyRun(env: QaEnv, manifest: FixtureManifest): Promise<
 
   // ── Complete assignment model persisted ────────────────────────────────
   {
-    const ids = [manifest.bookings.ops0.id, manifest.bookings.ops1.id, manifest.bookings.staffPending.id];
+    const ids = [
+      manifest.bookings.ops0.id,
+      manifest.bookings.ops1.id,
+      manifest.bookings.staffPending.id,
+    ];
     let ok = true;
     const details: string[] = [];
     for (const id of ids) {
@@ -167,7 +185,9 @@ export async function verifyRun(env: QaEnv, manifest: FixtureManifest): Promise<
         assigned.includes(manifest.staffAId) &&
         assigned.includes(manifest.staffBId);
       if (!good) ok = false;
-      details.push(`${id.slice(0, 8)}: staff_id=${b.staff_id === manifest.staffAId ? "A" : "?"}, assigned={${assigned.length}}`);
+      details.push(
+        `${id.slice(0, 8)}: staff_id=${b.staff_id === manifest.staffAId ? "A" : "?"}, assigned={${assigned.length}}`,
+      );
     }
     add("assignment model: staff_id + assigned_staff_ids persisted", ok, details.join("; "));
   }

@@ -21,13 +21,19 @@ export const Route = createFileRoute("/status")({
         },
         ...(keywords ? [{ name: "keywords", content: keywords }] : []),
         { property: "og:title", content: "System status — QUE" },
-        { property: "og:description", content: "Current platform status, checked live against the database." },
+        {
+          property: "og:description",
+          content: "Current platform status, checked live against the database.",
+        },
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "QUE" },
         { property: "og:url", content: url },
         { name: "twitter:card", content: "summary" },
         { name: "twitter:title", content: "QUE Platform Status" },
-        { name: "twitter:description", content: "Current platform status, checked live against the database." },
+        {
+          name: "twitter:description",
+          content: "Current platform status, checked live against the database.",
+        },
       ],
       links: [{ rel: "canonical", href: url }],
     };
@@ -77,9 +83,7 @@ function StatusPage() {
             {health.ts}
           </time>
           {isOk ? (
-            <>
-              {" "}— the database answered in {health.db_ms} ms.
-            </>
+            <> — the database answered in {health.db_ms} ms.</>
           ) : (
             <> — the database check failed, so the platform is degraded.</>
           )}
@@ -89,7 +93,9 @@ function StatusPage() {
           <ul className="divide-y divide-hairline">
             <li className="flex items-center justify-between gap-4 px-4 py-4 sm:px-6 transition-colors hover:bg-surface-2/40 rounded-xl">
               <div>
-                <div className="font-display font-semibold text-ink text-base">Platform database</div>
+                <div className="font-display font-semibold text-ink text-base">
+                  Platform database
+                </div>
                 <div className="text-xs text-ink-muted mt-0.5">
                   Live check: one read from the plans table, the same check{" "}
                   <code className="font-mono">/api/public/healthz</code> runs.
@@ -102,7 +108,13 @@ function StatusPage() {
                     : "inline-flex shrink-0 items-center gap-2 rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-400"
                 }
               >
-                <span className={isOk ? "h-2 w-2 rounded-full bg-emerald-500" : "h-2 w-2 rounded-full bg-amber-500"} />
+                <span
+                  className={
+                    isOk
+                      ? "h-2 w-2 rounded-full bg-emerald-500"
+                      : "h-2 w-2 rounded-full bg-amber-500"
+                  }
+                />
                 {isOk ? "Operational" : "Degraded"}
               </span>
             </li>
@@ -110,8 +122,9 @@ function StatusPage() {
         </div>
 
         <p className="mt-4 text-sm leading-relaxed text-ink-muted">
-          Per-subsystem status (API, dashboard, bookings, payments, notifications, CMS) is not monitored yet.
-          This page reports only the database check until subsystem monitoring exists.
+          Per-subsystem status (API, dashboard, bookings, payments, notifications, CMS) is not
+          monitored yet. This page reports only the database check until subsystem monitoring
+          exists.
         </p>
       </div>
       <div className="que-site-palette">

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { getMyCompany } from "@/lib/companies.functions";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -6,7 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDeferredValue, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Trash2, Plus, Save } from "@/components/icons";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
@@ -147,7 +152,11 @@ function Services() {
   const router = useRouter();
   const list = useServerFn(listMyServices);
   const getCompany = useServerFn(getMyCompany);
-  const { data: company } = useQuery({ queryKey: ["my-company"], queryFn: () => getCompany(), staleTime: 60_000 });
+  const { data: company } = useQuery({
+    queryKey: ["my-company"],
+    queryFn: () => getCompany(),
+    staleTime: 60_000,
+  });
   const currency = company?.default_currency?.toUpperCase();
   const upsert = useServerFn(upsertMyService);
   const del = useServerFn(deleteMyService);
@@ -184,11 +193,18 @@ function Services() {
     mutationFn: (row: Row) => upsert({ data: row }),
     onSuccess: async (result, row) => {
       const catalog = await refreshServiceViews();
-      const stored = catalog.data?.find(service => service.id === result.id);
-      if (catalog.isError || !stored || stored.name !== result.name ||
-          stored.is_active !== result.is_active || stored.duration_minutes !== result.duration_minutes ||
-          stored.price_cents !== result.price_cents) {
-        toast.error("Could not verify the saved service. Reload the catalogue before trying again.");
+      const stored = catalog.data?.find((service) => service.id === result.id);
+      if (
+        catalog.isError ||
+        !stored ||
+        stored.name !== result.name ||
+        stored.is_active !== result.is_active ||
+        stored.duration_minutes !== result.duration_minutes ||
+        stored.price_cents !== result.price_cents
+      ) {
+        toast.error(
+          "Could not verify the saved service. Reload the catalogue before trying again.",
+        );
       } else {
         toast.success(row.id ? "Service updated" : "Service created");
       }
@@ -199,14 +215,18 @@ function Services() {
     },
     onError: (error) => {
       const quota = error instanceof Error && /Plan limit reached for services/.test(error.message);
-      toast.error(quota ? "Your plan’s service limit has been reached." : "We couldn’t save that service. Please try again.");
+      toast.error(
+        quota
+          ? "Your plan’s service limit has been reached."
+          : "We couldn’t save that service. Please try again.",
+      );
     },
   });
   const remove = useMutation({
     mutationFn: (id: string) => del({ data: { id } }),
     onSuccess: async (_, id) => {
       const catalog = await refreshServiceViews();
-      if (catalog.isError || catalog.data?.some(service => service.id === id)) {
+      if (catalog.isError || catalog.data?.some((service) => service.id === id)) {
         toast.error("Could not verify deletion. Reload the catalogue before trying again.");
       } else {
         toast.success("Service deleted");
@@ -236,14 +256,29 @@ function Services() {
 
   return (
     <div className="workspace-services business-module space-y-6">
-      <BusinessModuleHeader title="Services" description="Manage the appointments customers can book."
+      <BusinessModuleHeader
+        title="Services"
+        description="Manage the appointments customers can book."
         action={isCreating ? "Close editor" : "New service"}
-        onAction={() => setIsCreating(current => !current)} expanded={isCreating}
-        summary={<>
-          <div><dt>Services</dt><dd>{rows.length}</dd></div>
-          <div><dt>Active</dt><dd>{rows.filter(service => service.is_active).length}</dd></div>
-          <div><dt>Inactive</dt><dd>{rows.filter(service => !service.is_active).length}</dd></div>
-        </>} />
+        onAction={() => setIsCreating((current) => !current)}
+        expanded={isCreating}
+        summary={
+          <>
+            <div>
+              <dt>Services</dt>
+              <dd>{rows.length}</dd>
+            </div>
+            <div>
+              <dt>Active</dt>
+              <dd>{rows.filter((service) => service.is_active).length}</dd>
+            </div>
+            <div>
+              <dt>Inactive</dt>
+              <dd>{rows.filter((service) => !service.is_active).length}</dd>
+            </div>
+          </>
+        }
+      />
 
       <section className="workspace-service-controls" aria-label="Find services">
         <label className="workspace-booking-search">
@@ -280,11 +315,18 @@ function Services() {
         </div>
       </section>
 
-      <Sheet open={isCreating} onOpenChange={value => { if (!save.isPending) setIsCreating(value); }}>
+      <Sheet
+        open={isCreating}
+        onOpenChange={(value) => {
+          if (!save.isPending) setIsCreating(value);
+        }}
+      >
         <SheetContent className="business-module-editor">
           <SheetHeader>
             <SheetTitle>New service</SheetTitle>
-            <SheetDescription>Configure pricing, scheduling, staff assignments and booking questions.</SheetDescription>
+            <SheetDescription>
+              Configure pricing, scheduling, staff assignments and booking questions.
+            </SheetDescription>
           </SheetHeader>
           <ServiceForm value={draft} onChange={setDraft} errors={draftErrors} />
           <div className="workspace-service-editor__actions">
@@ -384,15 +426,22 @@ function ServiceRow({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const validationErrors = getServiceValidationErrors(v);
   const editorId = `service-editor-${row.id}`;
-  const price = currency && /^[A-Z]{3}$/.test(currency)
-    ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(row.price_cents / 100)
-    : `${row.price_cents.toLocaleString()} cents`;
+  const price =
+    currency && /^[A-Z]{3}$/.test(currency)
+      ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(
+          row.price_cents / 100,
+        )
+      : `${row.price_cents.toLocaleString()} cents`;
 
   return (
     <article className={`workspace-service-card ${isExpanded ? "is-expanded" : ""}`}>
       <button
         type="button"
-        onClick={() => { setV(row); setIsConfirmingDelete(false); setIsExpanded(true); }}
+        onClick={() => {
+          setV(row);
+          setIsConfirmingDelete(false);
+          setIsExpanded(true);
+        }}
         aria-expanded={isExpanded}
         aria-controls={editorId}
         className="workspace-service-card__summary"
@@ -424,11 +473,18 @@ function ServiceRow({
         />
       </button>
 
-      <Sheet open={isExpanded} onOpenChange={value => { if (!saving && !deleting) setIsExpanded(value); }}>
+      <Sheet
+        open={isExpanded}
+        onOpenChange={(value) => {
+          if (!saving && !deleting) setIsExpanded(value);
+        }}
+      >
         <SheetContent id={editorId} className="business-module-editor">
           <SheetHeader>
             <SheetTitle>Edit service</SheetTitle>
-            <SheetDescription>Configure pricing, scheduling, staff assignments and booking questions.</SheetDescription>
+            <SheetDescription>
+              Configure pricing, scheduling, staff assignments and booking questions.
+            </SheetDescription>
           </SheetHeader>
           <ServiceForm value={v} onChange={setV} errors={validationErrors} />
           <div className="workspace-service-card__actions">
@@ -541,7 +597,9 @@ function ServiceForm({
           onChange={(e) => onChange({ ...value, description: e.target.value })}
         />
       </label>
-      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">Price and duration</h3>
+      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">
+        Price and duration
+      </h3>
       <label>
         <span className="text-xs uppercase tracking-widest text-muted-foreground">
           Duration (min)
@@ -569,7 +627,9 @@ function ServiceForm({
           onChange={(e) => onChange({ ...value, price_cents: Number(e.target.value) })}
         />
       </label>
-      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">Visibility and order</h3>
+      <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">
+        Visibility and order
+      </h3>
       <label>
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Sort</span>
         <input

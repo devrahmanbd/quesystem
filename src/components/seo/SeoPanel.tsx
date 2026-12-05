@@ -84,7 +84,8 @@ export function SeoPanel({
     setLoading(true);
 
     // Map entityType to db allowed enum if needed
-    const dbEntityType: any = entityType === "post" ? "cms_post" : entityType === "page" ? "tenant_page" : entityType;
+    const dbEntityType: any =
+      entityType === "post" ? "cms_post" : entityType === "page" ? "tenant_page" : entityType;
 
     fetchMeta({ data: { entity_type: dbEntityType, entity_id: entityId } })
       .then((row: any) => {
@@ -125,7 +126,7 @@ export function SeoPanel({
     return () => {
       alive = false;
     };
-  }, [entityType, entityId, defaultSchemaType]);
+  }, [entityType, entityId, defaultSchemaType, fetchMeta]);
 
   // Update primary focus keyword when chip list changes
   const handleAddKeyword = (e?: React.FormEvent) => {
@@ -210,7 +211,8 @@ export function SeoPanel({
         }
       }
 
-      const dbEntityType: any = entityType === "post" ? "cms_post" : entityType === "page" ? "tenant_page" : entityType;
+      const dbEntityType: any =
+        entityType === "post" ? "cms_post" : entityType === "page" ? "tenant_page" : entityType;
 
       await persist({
         data: {
@@ -249,8 +251,8 @@ export function SeoPanel({
     seoReport.score >= 80
       ? "text-emerald-500 stroke-emerald-500"
       : seoReport.score >= 50
-      ? "text-amber-500 stroke-amber-500"
-      : "text-rose-500 stroke-rose-500";
+        ? "text-amber-500 stroke-amber-500"
+        : "text-rose-500 stroke-rose-500";
 
   const tabs: Array<[typeof tab, string]> = [
     ["seo", "SEO"],
@@ -261,7 +263,11 @@ export function SeoPanel({
   ];
 
   if (loading) {
-    return <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">Loading SEO meta…</div>;
+    return (
+      <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">
+        Loading SEO meta…
+      </div>
+    );
   }
 
   return (
@@ -293,7 +299,11 @@ export function SeoPanel({
           <div>
             <div className="font-display text-xs font-bold leading-tight">Rank Math SEO Suite</div>
             <div className="text-[11px] text-muted-foreground">
-              {seoReport.score >= 80 ? "Great SEO Score" : seoReport.score >= 50 ? "Needs Improvement" : "Critical Fixes Needed"}
+              {seoReport.score >= 80
+                ? "Great SEO Score"
+                : seoReport.score >= 50
+                  ? "Needs Improvement"
+                  : "Critical Fixes Needed"}
             </div>
           </div>
         </div>
@@ -349,10 +359,7 @@ export function SeoPanel({
                     </button>
                   </span>
                 ))}
-                <form
-                  onSubmit={handleAddKeyword}
-                  className="flex-1 min-w-[120px]"
-                >
+                <form onSubmit={handleAddKeyword} className="flex-1 min-w-[120px]">
                   <input
                     type="text"
                     value={newKeywordInput}
@@ -363,7 +370,9 @@ export function SeoPanel({
                         handleAddKeyword();
                       }
                     }}
-                    placeholder={keywords.length === 0 ? "Add focus keyword and press Enter…" : "Add another…"}
+                    placeholder={
+                      keywords.length === 0 ? "Add focus keyword and press Enter…" : "Add another…"
+                    }
                     className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-none"
                   />
                 </form>
@@ -386,7 +395,9 @@ export function SeoPanel({
                   className={inp + " min-h-[70px]"}
                   value={state.description}
                   onChange={(e) => setState({ ...state, description: e.target.value })}
-                  placeholder={effectiveDescription || "Enter meta description for search snippets…"}
+                  placeholder={
+                    effectiveDescription || "Enter meta description for search snippets…"
+                  }
                 />
               </Field>
             </div>
@@ -499,7 +510,8 @@ export function SeoPanel({
               />
             </Field>
             <p className="text-[11px] text-muted-foreground">
-              When empty, QUE automatically renders structured JSON-LD based on the selected schema type during SSR.
+              When empty, QUE automatically renders structured JSON-LD based on the selected schema
+              type during SSR.
             </p>
           </div>
         )}
@@ -576,7 +588,8 @@ export function SeoPanel({
   );
 }
 
-const inp = "w-full rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary";
+const inp =
+  "w-full rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

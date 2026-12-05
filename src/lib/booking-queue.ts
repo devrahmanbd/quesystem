@@ -66,5 +66,5 @@ export async function refreshBookingWorkspaces(client: QueryClient) {
     "recovery-queue",
     "operator-waitlist",
   ];
-  await Promise.all(queries.map(query => client.invalidateQueries({ queryKey: [query] })));
+  await Promise.all(queries.map((query) => client.invalidateQueries({ queryKey: [query] })));
 }

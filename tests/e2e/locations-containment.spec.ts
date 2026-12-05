@@ -129,10 +129,15 @@ test.describe("locations containment (F-1)", () => {
       await otherTab.locator(".business-location-row", { hasText: NAME_PROBE }).first().click();
       await otherTab.getByRole("button", { name: "Remove location" }).click();
       await otherTab.getByRole("button", { name: "Confirm removal" }).click();
-      await expect(otherTab.locator(".business-location-row", { hasText: NAME_PROBE })).toHaveCount(0, { timeout: 30_000 });
+      await expect(otherTab.locator(".business-location-row", { hasText: NAME_PROBE })).toHaveCount(
+        0,
+        { timeout: 30_000 },
+      );
 
       await save.click();
-      await expect(page.getByRole("dialog").getByRole("alert")).toContainText("This location was removed");
+      await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+        "This location was removed",
+      );
       await expect(row).toHaveCount(0);
     } finally {
       await otherTab.close();

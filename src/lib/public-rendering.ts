@@ -51,7 +51,14 @@ export interface SocialImageOptions {
  * Always returns an absolute URL or null.
  */
 export function resolveSocialImage(opts: SocialImageOptions): string | null {
-  const { seoMetaOgImage, contentImage, defaultOgImage, heroImage, companySlug, origin = "" } = opts;
+  const {
+    seoMetaOgImage,
+    contentImage,
+    defaultOgImage,
+    heroImage,
+    companySlug,
+    origin = "",
+  } = opts;
 
   const toAbsolute = (url: string | null | undefined): string | null => {
     if (!url) return null;
@@ -88,10 +95,7 @@ export type TwitterCardType = "summary" | "summary_large_image" | "app" | "playe
  * Resolves the appropriate Twitter card type. If a large image is available,
  * prefer `summary_large_image`; otherwise fall back to `summary`.
  */
-export function resolveTwitterCard(
-  override?: string | null,
-  hasImage?: boolean,
-): TwitterCardType {
+export function resolveTwitterCard(override?: string | null, hasImage?: boolean): TwitterCardType {
   if (override === "summary_large_image" || override === "app" || override === "player") {
     return override as TwitterCardType;
   }
@@ -229,10 +233,7 @@ export interface CanonicalHostIssue {
  * is needed. The actual redirect is performed at the edge (Cloudflare Worker /
  * nginx), but this function provides the application-level signal.
  */
-export function checkCanonicalHost(
-  host: string,
-  canonicalHost: string,
-): CanonicalHostIssue | null {
+export function checkCanonicalHost(host: string, canonicalHost: string): CanonicalHostIssue | null {
   const clean = host.split(":")[0].toLowerCase();
   const expected = canonicalHost.split(":")[0].toLowerCase();
 

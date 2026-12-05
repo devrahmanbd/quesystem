@@ -338,9 +338,7 @@ function DropIndicator({
 }) {
   return (
     <div
-      className={`h-1 rounded-full transition-colors ${
-        visible ? "bg-primary" : "bg-transparent"
-      }`}
+      className={`h-1 rounded-full transition-colors ${visible ? "bg-primary" : "bg-transparent"}`}
       aria-hidden
       onDragOver={onDragOver}
       onDrop={onDrop}
@@ -401,7 +399,11 @@ function EditableBlock({
   const supportsInlineEdit = ["hero", "richText", "cta"].includes(block.type);
   const isVisible = isElementVisibleOnDevice(block.responsive, device);
   const effectiveStyle = resolveResponsiveStyle(block.style, block.responsive, device);
-  const { className: compiledClasses, styleObject } = compileBlockClasses(block, device, globalStyles);
+  const { className: compiledClasses, styleObject } = compileBlockClasses(
+    block,
+    device,
+    globalStyles,
+  );
   const combinedStyle = { ...(effectiveStyle as React.CSSProperties), ...(styleObject ?? {}) };
 
   return (
@@ -542,7 +544,10 @@ function EditableBlock({
         </div>
       ) : (
         <div aria-hidden className="pointer-events-none select-none">
-          <BlockRenderer blocks={[{ id: block.id, type: block.type, props: block.props }]} tenant={tenant} />
+          <BlockRenderer
+            blocks={[{ id: block.id, type: block.type, props: block.props }]}
+            tenant={tenant}
+          />
         </div>
       )}
     </div>
@@ -599,9 +604,13 @@ function columnsWidth(columns: BuilderTree["root"][number]["columns"]): string {
 /** Which prop key is edited via inline contenteditable for a given widget type. */
 function inlinePropKey(type: string): string | null {
   switch (type) {
-    case "hero": return "title";
-    case "richText": return "body";
-    case "cta": return "title";
-    default: return null;
+    case "hero":
+      return "title";
+    case "richText":
+      return "body";
+    case "cta":
+      return "title";
+    default:
+      return null;
   }
 }

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -103,7 +102,12 @@ function Gallery() {
                 className="group relative overflow-hidden rounded-xl border border-border bg-card"
               >
                 {src ? (
-                  <img src={src} alt={r.title ?? ""} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <img
+                    src={src}
+                    alt={r.title ?? ""}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover"
+                  />
                 ) : (
                   <div className="aspect-[4/3] w-full bg-muted" />
                 )}

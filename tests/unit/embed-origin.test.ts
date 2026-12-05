@@ -97,10 +97,14 @@ describe("Phase 6 governed booking embed contract", () => {
 
   it("copies an absolute QUE loader URL rather than a URL relative to the third-party host", () => {
     const snippet = governedEmbedSnippet("https://que.qubickle.com", "acme-studio", publicationId);
-    expect(snippet).toContain('src="https://que.qubickle.com/embed/que-embed/v2?booking=acme-studio&publication=');
+    expect(snippet).toContain(
+      'src="https://que.qubickle.com/embed/que-embed/v2?booking=acme-studio&publication=',
+    );
     expect(snippet).toContain(`data-que-booking-publication="${publicationId}"`);
     expect(snippet).not.toContain('src="/embed/');
-    expect(() => governedEmbedSnippet("javascript:alert(1)", "acme-studio", publicationId)).toThrow();
+    expect(() =>
+      governedEmbedSnippet("javascript:alert(1)", "acme-studio", publicationId),
+    ).toThrow();
   });
 
   it("uses one owner-aware `embeds.manage` capability without preserving a parallel legacy key", () => {
@@ -110,23 +114,31 @@ describe("Phase 6 governed booking embed contract", () => {
     expect(migration).toContain("public.has_permission(auth.uid(), 'embeds.manage'");
     expect(capabilityRegistry).toContain('"embeds.manage"');
     expect(capabilityRegistry).not.toContain('"embed.manage"');
-    expect(serverBoundary).toContain('_user_id: context.userId');
-    expect(serverBoundary).toContain('_company_id: companyId');
-    expect(serverBoundary).toContain('company.owner_id === context.userId');
+    expect(serverBoundary).toContain("_user_id: context.userId");
+    expect(serverBoundary).toContain("_company_id: companyId");
+    expect(serverBoundary).toContain("company.owner_id === context.userId");
   });
 
   it("makes persistence atomic, versioned, replay-safe, immutable, tenant-scoped, and least-privilege", () => {
     expect(migration).toContain("CREATE TABLE IF NOT EXISTS public.booking_embed_publications");
-    expect(migration).toContain("CREATE TABLE IF NOT EXISTS public.booking_embed_publication_origins");
+    expect(migration).toContain(
+      "CREATE TABLE IF NOT EXISTS public.booking_embed_publication_origins",
+    );
     expect(migration).toContain("CREATE TABLE IF NOT EXISTS public.booking_embed_lifecycle_events");
     expect(migration).toContain("operation_id uuid NOT NULL UNIQUE");
     expect(migration).toContain("pg_advisory_xact_lock");
     expect(migration).toContain("booking_embed_operation_conflict");
     expect(migration).toContain("booking_embed_replay_unavailable");
     expect(migration).toContain("booking_embed_lifecycle_events_immutable");
-    expect(migration).toContain("REVOKE ALL ON public.booking_embed_lifecycle_events FROM PUBLIC, anon, authenticated, service_role");
-    expect(migration).toContain("GRANT SELECT ON public.booking_embed_lifecycle_events TO service_role");
-    expect(migration).not.toContain("GRANT ALL ON public.booking_embed_lifecycle_events TO service_role");
+    expect(migration).toContain(
+      "REVOKE ALL ON public.booking_embed_lifecycle_events FROM PUBLIC, anon, authenticated, service_role",
+    );
+    expect(migration).toContain(
+      "GRANT SELECT ON public.booking_embed_lifecycle_events TO service_role",
+    );
+    expect(migration).not.toContain(
+      "GRANT ALL ON public.booking_embed_lifecycle_events TO service_role",
+    );
     expect(migration).toContain("REVOKE EXECUTE ON FUNCTION public.record_embed_event");
     expect(migration).toContain("REVOKE EXECUTE ON FUNCTION public.check_embed_allowed");
   });
@@ -135,20 +147,28 @@ describe("Phase 6 governed booking embed contract", () => {
     expect(migration).toContain("company.is_published = true");
     expect(migration).toContain("company.is_suspended = false");
     expect(migration).toContain("coalesce(array_length(origins, 1), 0) = 0");
-    expect(serverBoundary).toContain('frameAncestors: "frame-ancestors \'none\'", isActive: false');
+    expect(serverBoundary).toContain("frameAncestors: \"frame-ancestors 'none'\", isActive: false");
     expect(bookingRoute).toContain("await applyEmbedFrameAncestors(embedPolicy.frameAncestors)");
     expect(bookingRoute).toContain("isEmbed && !embedPolicy.isActive");
     expect(bookingRoute).toContain("Open booking page");
   });
 
   it("constrains loader resize messages by QUE origin, frame source, and opaque publication", () => {
-    expect(loaderRoute).toContain('event.origin !== expectedQueOrigin');
-    expect(loaderRoute).toContain('event.data.queEmbedPublication !== publicationId');
+    expect(loaderRoute).toContain("event.origin !== expectedQueOrigin");
+    expect(loaderRoute).toContain("event.data.queEmbedPublication !== publicationId");
     expect(loaderRoute).toContain("event.source === frame.contentWindow");
-    expect(loaderRoute).toContain('frame.setAttribute("sandbox", "allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox")');
+    expect(loaderRoute).toContain(
+      'frame.setAttribute("sandbox", "allow-forms allow-scripts allow-popups allow-popups-to-escape-sandbox")',
+    );
     expect(bookingRoute).toContain("queEmbedPublication: publicationId");
     expect(bookingRoute).toContain("parentOrigin,");
-    expect(bookingRoute).not.toContain('postMessage(' + "\n" + '        { type: "que:height", queEmbedPublication: publicationId, height: h },' + "\n" + '        "*"');
+    expect(bookingRoute).not.toContain(
+      "postMessage(" +
+        "\n" +
+        '        { type: "que:height", queEmbedPublication: publicationId, height: h },' +
+        "\n" +
+        '        "*"',
+    );
   });
 
   it("retires all legacy public authority and anonymous analytics routes with no-store 410 responses", () => {
@@ -160,7 +180,9 @@ describe("Phase 6 governed booking embed contract", () => {
       expect(source).not.toContain("check_embed_allowed");
     }
     expect(dashboardConsole).toContain("Does not verify domain ownership");
-    expect(dashboardConsole).toContain("Does not configure custom domains, standalone forms, email, webhooks, queues, or providers");
+    expect(dashboardConsole).toContain(
+      "Does not configure custom domains, standalone forms, email, webhooks, queues, or\n              providers.",
+    );
     expect(contracts).not.toContain("wildcard");
   });
 });

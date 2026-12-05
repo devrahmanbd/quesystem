@@ -8,35 +8,46 @@ import path from "path";
 
 import {
   ConversationError,
+  type DbDeps,
   addSupportNoteSchema,
   handleAddSupportNote,
   handleGetSupportModerationStats,
   handleListSupportNotes,
 } from "../../src/lib/ai/conversation-handlers.server";
 
-type QueryResult = { data: any; error: any };
+type QueryResult = { data: unknown; error: unknown };
 
 /** Chainable Supabase query fake: every builder method returns itself, terminal calls resolve the canned result. */
-function makeQuery(result: QueryResult, calls: string[]) {
-  const builder: any = {};
-  builder.select = (...args: any[]) => {
-    calls.push(`select:${args[0]}`);
-    return builder;
+interface QueryBuilderFake {
+  select: (...args: unknown[]) => QueryBuilderFake;
+  eq: (...args: unknown[]) => QueryBuilderFake;
+  order: (...args: unknown[]) => QueryBuilderFake;
+  limit: (...args: unknown[]) => QueryBuilderFake;
+  insert: (row: unknown) => Promise<QueryResult>;
+  then: (resolve: (v: QueryResult) => void) => void;
+}
+
+function makeQuery(result: QueryResult, calls: string[]): QueryBuilderFake {
+  const builder: QueryBuilderFake = {
+    select: (...args: unknown[]) => {
+      calls.push(`select:${args[0]}`);
+      return builder;
+    },
+    eq: (...args: unknown[]) => {
+      calls.push(`eq:${args[0]}=${args[1]}`);
+      return builder;
+    },
+    order: () => builder,
+    limit: (...args: unknown[]) => {
+      calls.push(`limit:${args[0]}`);
+      return builder;
+    },
+    insert: async (row: unknown) => {
+      calls.push(`insert:${JSON.stringify(row)}`);
+      return result;
+    },
+    then: (resolve) => resolve(result),
   };
-  builder.eq = (...args: any[]) => {
-    calls.push(`eq:${args[0]}=${args[1]}`);
-    return builder;
-  };
-  builder.order = () => builder;
-  builder.limit = (...args: any[]) => {
-    calls.push(`limit:${args[0]}`);
-    return builder;
-  };
-  builder.insert = async (row: any) => {
-    calls.push(`insert:${JSON.stringify(row)}`);
-    return result;
-  };
-  builder.then = (resolve: (v: QueryResult) => void) => resolve(result);
   return builder;
 }
 
@@ -45,7 +56,7 @@ let calls: string[];
 let fromFn: ReturnType<typeof vi.fn>;
 
 function dbDeps() {
-  return { supabase: { from: fromFn } } as any;
+  return { supabase: { from: fromFn } } as unknown as DbDeps;
 }
 
 beforeEach(() => {
@@ -90,7 +101,11 @@ describe("handleGetSupportModerationStats", () => {
     expect(empty.satisfactionAvg).toBeNull();
     expect(empty.ratedSessions).toBe(0);
     tableResults.conversation_messages = {
-      data: Array.from({ length: 5000 }, () => ({ tokens_used: 1, latency_ms: null, role: "user" })),
+      data: Array.from({ length: 5000 }, () => ({
+        tokens_used: 1,
+        latency_ms: null,
+        role: "user",
+      })),
       error: null,
     };
     const capped = await handleGetSupportModerationStats(dbDeps());
@@ -109,12 +124,8 @@ describe("handleGetSupportModerationStats", () => {
 
 describe("support note cores", () => {
   it("rejects empty and overlong notes at the schema", () => {
-    expect(() =>
-      addSupportNoteSchema.parse({ sessionId: "s1", note: "  " }),
-    ).toThrow();
-    expect(() =>
-      addSupportNoteSchema.parse({ sessionId: "s1", note: "x".repeat(2001) }),
-    ).toThrow();
+    expect(() => addSupportNoteSchema.parse({ sessionId: "s1", note: "  " })).toThrow();
+    expect(() => addSupportNoteSchema.parse({ sessionId: "s1", note: "x".repeat(2001) })).toThrow();
     expect(
       addSupportNoteSchema.parse({ sessionId: "s1", note: "hello", authorId: "u1" }).note,
     ).toBe("hello");
@@ -159,9 +170,9 @@ describe("support note cores", () => {
 
   it("fails closed with generic messages on note errors", async () => {
     tableResults.audit_log = { data: null, error: { message: "boom" } };
-    await expect(
-      handleAddSupportNote({ sessionId: "s1", note: "x" }, dbDeps()),
-    ).rejects.toThrow("Failed to save coordination note.");
+    await expect(handleAddSupportNote({ sessionId: "s1", note: "x" }, dbDeps())).rejects.toThrow(
+      "Failed to save coordination note.",
+    );
     await expect(handleListSupportNotes({ sessionId: "s1" }, dbDeps())).rejects.toThrow(
       "Failed to load coordination notes.",
     );
@@ -188,7 +199,7 @@ describe("moderation console wiring (source contract)", () => {
     }
     expect(wrappers).toContain("requireSupabaseAuth");
     expect(wrappers).toContain("assertSuperAdmin");
-    expect(wrappers).toContain('has_role');
+    expect(wrappers).toContain("has_role");
   });
 
   it("the panel renders stats, the coordination log, and the dataset button", () => {

@@ -21,7 +21,7 @@ export interface ThemeCssBundle {
   headers: {
     "Content-Type": string;
     "Cache-Control": string;
-    "ETag": string;
+    ETag: string;
   };
 }
 
@@ -35,7 +35,8 @@ export interface TokenOverrides {
 }
 
 // Strict sanitizer: allow only safe color formats (hex, rgb, hsl)
-const SAFE_COLOR_REGEX = /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$|^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$|^hsla?\(\s*\d+\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/;
+const SAFE_COLOR_REGEX =
+  /^#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$|^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$|^hsla?\(\s*\d+\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/;
 
 export function sanitizeColor(color: string | undefined, fallback: string): string {
   if (!color) return fallback;
@@ -117,7 +118,10 @@ export function compileThemeCss(theme: BuilderTheme, overrides?: TokenOverrides)
   const fontBody = sanitizeFontFamily(overrides?.fontBody, "'Manrope', sans-serif");
   const radius = resolveRadius(overrides?.buttonRadius || styles.buttons?.radius);
   const fontWeight = resolveFontWeight(styles.buttons?.fontWeight);
-  const maxWidth = Math.max(480, Math.min(2560, Number(overrides?.maxWidth || styles.layout?.maxWidth || 1152)));
+  const maxWidth = Math.max(
+    480,
+    Math.min(2560, Number(overrides?.maxWidth || styles.layout?.maxWidth || 1152)),
+  );
   const sectionGap = resolveSectionGap(styles.layout?.sectionGap);
 
   // 2. Build sorted map of CSS custom properties for absolute determinism
@@ -134,9 +138,7 @@ export function compileThemeCss(theme: BuilderTheme, overrides?: TokenOverrides)
   };
 
   const sortedVarKeys = Object.keys(vars).sort();
-  const rootDeclarations = sortedVarKeys
-    .map((k) => `  ${k}: ${vars[k]};`)
-    .join("\n");
+  const rootDeclarations = sortedVarKeys.map((k) => `  ${k}: ${vars[k]};`).join("\n");
 
   // 3. Assemble canonical deterministic CSS bundle
   const css = `/**
@@ -200,7 +202,8 @@ export function generateThemeCssBundle(
   themeOrKey: BuilderTheme | string,
   overrides?: TokenOverrides,
 ): ThemeCssBundle {
-  const theme = typeof themeOrKey === "string" ? (getBuilderTheme(themeOrKey) || BUILDER_THEMES[0]) : themeOrKey;
+  const theme =
+    typeof themeOrKey === "string" ? getBuilderTheme(themeOrKey) || BUILDER_THEMES[0] : themeOrKey;
   const css = compileThemeCss(theme, overrides);
   const hash = createHash("sha256").update(css).digest("hex").slice(0, 10);
   const filename = `theme-${theme.key}-v${theme.version}-${hash}.css`;
@@ -214,7 +217,7 @@ export function generateThemeCssBundle(
     headers: {
       "Content-Type": "text/css; charset=utf-8",
       "Cache-Control": "public, max-age=31536000, immutable",
-      "ETag": `"${hash}"`,
+      ETag: `"${hash}"`,
     },
   };
 }

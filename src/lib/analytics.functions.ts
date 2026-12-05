@@ -22,9 +22,15 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
     if (!tenantId) return null;
     const since = new Date(Date.now() - data.days * 86400_000).toISOString();
 
-    const { data: rows, count: eventCount, error } = await context.supabase
+    const {
+      data: rows,
+      count: eventCount,
+      error,
+    } = await context.supabase
       .from("analytics_events")
-      .select("event_type, path, referrer, utm_source, country, session_id, created_at, props", { count: "exact" })
+      .select("event_type, path, referrer, utm_source, country, session_id, created_at, props", {
+        count: "exact",
+      })
       .eq("tenant_id", tenantId)
       .gte("created_at", since)
       .order("created_at", { ascending: false })
@@ -74,7 +80,9 @@ export const getTenantAnalytics = createServerFn({ method: "GET" })
         try {
           const host = new URL(e.referrer).host;
           topReferrers[host] = (topReferrers[host] ?? 0) + 1;
-        } catch {}
+        } catch {
+          /* Unparseable referrer URL; skip it rather than dropping the event. */
+        }
       }
       if (e.country) topCountries[e.country] = (topCountries[e.country] ?? 0) + 1;
       if (e.utm_source) utm[e.utm_source] = (utm[e.utm_source] ?? 0) + 1;

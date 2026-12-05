@@ -15,16 +15,8 @@
 import { describe, expect, it } from "vitest";
 
 import { evaluateVerdict } from "../scripts/launch-gate-evaluator";
-import type {
-  GateStatus,
-  LaunchGateResult,
-} from "../scripts/launch-gate-evaluator";
-import {
-  checkProperty,
-  genBool,
-  genInt,
-  genOneOf,
-} from "./property-harness";
+import type { GateStatus, LaunchGateResult } from "../scripts/launch-gate-evaluator";
+import { checkProperty, genBool, genInt, genOneOf } from "./property-harness";
 
 const VERSION = "32.0.0";
 const COMMIT = "a".repeat(40);
@@ -222,9 +214,9 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields"))).toBe(
+      true,
+    );
   });
 
   it("fails on a result carrying both a status and legacy boolean fields", () => {
@@ -239,9 +231,9 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields"))).toBe(
+      true,
+    );
   });
 
   it("fails on an invalid status value", () => {
@@ -256,16 +248,18 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("invalid status")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("invalid status"))).toBe(true);
   });
 
   it("fails on a result with an empty reason", () => {
     const verdict = evaluateVerdict(
       VERSION,
       CONTRACT,
-      [result("alpha", "passed", { reason: "" }), result("beta", "passed"), result("gamma", "passed")],
+      [
+        result("alpha", "passed", { reason: "" }),
+        result("beta", "passed"),
+        result("gamma", "passed"),
+      ],
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
@@ -334,12 +328,7 @@ describe("evaluateVerdict — integrity failures", () => {
   });
 
   it("fails when the contract is not an array", () => {
-    const verdict = evaluateVerdict(
-      VERSION,
-      null as unknown as readonly unknown[],
-      [],
-      COMMIT,
-    );
+    const verdict = evaluateVerdict(VERSION, null as unknown as readonly unknown[], [], COMMIT);
     expect(verdict.overall).toBe("fail");
     expect(verdict.integrityErrors).toContain("gate contract is not an array");
   });
@@ -366,9 +355,9 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("no boolean 'required' flag")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("no boolean 'required' flag"))).toBe(
+      true,
+    );
   });
 
   it("fails when the results are not an array", () => {
@@ -423,34 +412,21 @@ describe("evaluateVerdict — properties", () => {
   };
 
   it("passes exactly when every required gate passed, for any complete valid input", () => {
-    checkProperty(
-      "verdict-equivalence",
-      completeSetGen,
-      300,
-      101,
-      ({ contract, results }) => {
-        const verdict = evaluateVerdict(VERSION, contract, results, COMMIT, {
-          timestamp: TIMESTAMP,
-        });
-        expect(verdict.integrityErrors).toEqual([]);
-        const allRequiredPassed = contract.every((g) =>
-          g.required
-            ? results.find((r) => r.id === g.id)?.status === "passed"
-            : true,
-        );
-        expect(verdict.overall).toBe(allRequiredPassed ? "pass" : "fail");
-        expect(
-          verdict.passed + verdict.failed + verdict.skipped + verdict.blocked,
-        ).toBe(contract.length);
-        expect(verdict.passRate).toBeCloseTo(
-          verdict.passed / contract.length,
-          10,
-        );
-        expect(verdict.durationMs).toBe(
-          results.reduce((sum, r) => sum + r.durationMs, 0),
-        );
-      },
-    );
+    checkProperty("verdict-equivalence", completeSetGen, 300, 101, ({ contract, results }) => {
+      const verdict = evaluateVerdict(VERSION, contract, results, COMMIT, {
+        timestamp: TIMESTAMP,
+      });
+      expect(verdict.integrityErrors).toEqual([]);
+      const allRequiredPassed = contract.every((g) =>
+        g.required ? results.find((r) => r.id === g.id)?.status === "passed" : true,
+      );
+      expect(verdict.overall).toBe(allRequiredPassed ? "pass" : "fail");
+      expect(verdict.passed + verdict.failed + verdict.skipped + verdict.blocked).toBe(
+        contract.length,
+      );
+      expect(verdict.passRate).toBeCloseTo(verdict.passed / contract.length, 10);
+      expect(verdict.durationMs).toBe(results.reduce((sum, r) => sum + r.durationMs, 0));
+    });
   });
 
   it("always fails when any result is duplicated", () => {
@@ -468,32 +444,63 @@ describe("evaluateVerdict — properties", () => {
           timestamp: TIMESTAMP,
         });
         expect(verdict.overall).toBe("fail");
-        expect(
-          verdict.integrityErrors.some((e) => e.startsWith("duplicate result")),
-        ).toBe(true);
+        expect(verdict.integrityErrors.some((e) => e.startsWith("duplicate result"))).toBe(true);
       },
     );
   });
 
   it("is independent of result submission order", () => {
-    checkProperty(
-      "order-independence",
-      completeSetGen,
-      200,
-      107,
-      ({ contract, results }) => {
-        const forward = evaluateVerdict(VERSION, contract, results, COMMIT, {
-          timestamp: TIMESTAMP,
-        });
-        const reversed = evaluateVerdict(
-          VERSION,
-          contract,
-          [...results].reverse(),
-          COMMIT,
-          { timestamp: TIMESTAMP },
-        );
-        expect(reversed).toEqual(forward);
-      },
+    checkProperty("order-independence", completeSetGen, 200, 107, ({ contract, results }) => {
+      const forward = evaluateVerdict(VERSION, contract, results, COMMIT, {
+        timestamp: TIMESTAMP,
+      });
+      const reversed = evaluateVerdict(VERSION, contract, [...results].reverse(), COMMIT, {
+        timestamp: TIMESTAMP,
+      });
+      expect(reversed).toEqual(forward);
+    });
+  });
+});
+
+describe("release profile applicability", () => {
+  const contract = [
+    { id: "e2e-webhook-ssrf", required: true },
+    { id: "formal-spec", required: true },
+  ];
+
+  it("records the Core webhook exclusion separately from executed passes", () => {
+    const verdict = evaluateVerdict(
+      VERSION,
+      contract,
+      [result("e2e-webhook-ssrf", "not_applicable"), result("formal-spec", "passed")],
+      COMMIT,
+      { profile: "phase01-core" },
     );
+    expect(verdict).toMatchObject({ overall: "pass", passed: 1, notApplicable: 1 });
+  });
+
+  it("keeps the webhook gate required in Phase 03", () => {
+    const verdict = evaluateVerdict(
+      VERSION,
+      contract,
+      [result("e2e-webhook-ssrf", "blocked"), result("formal-spec", "passed")],
+      COMMIT,
+      { profile: "phase03" },
+    );
+    expect(verdict.requiredBlocked).toEqual(["e2e-webhook-ssrf"]);
+    expect(verdict.overall).toBe("fail");
+  });
+
+  it("rejects claiming non-applicability for a required or Phase 03 gate", () => {
+    const results = [
+      result("e2e-webhook-ssrf", "not_applicable"),
+      result("formal-spec", "not_applicable"),
+    ];
+    expect(
+      evaluateVerdict(VERSION, contract, results, COMMIT, { profile: "phase01-core" }).overall,
+    ).toBe("fail");
+    expect(
+      evaluateVerdict(VERSION, contract, results, COMMIT, { profile: "phase03" }).overall,
+    ).toBe("fail");
   });
 });

@@ -4,18 +4,21 @@ import { signIn } from "./fixtures/auth";
 
 test.use({ deviceScaleFactor: 2, timezoneId: "Pacific/Honolulu" });
 
-test("a signed-in customer can load and reload the tenant account without hydration errors", async ({ page }, testInfo) => {
+test("a signed-in customer can load and reload the tenant account without hydration errors", async ({
+  page,
+}, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", (error) => errors.push(error.message));
   await signIn(page, TENANT_A.customerEmail!);
 
   const portal = `/u/${TENANT_A.slug}/account`;
   let historyRequests = 0;
   const bookingsEndpoint = /\/rest\/v1\/rpc\/list_customer_account_bookings$/;
-  await page.route(bookingsEndpoint, async route => {
+  await page.route(bookingsEndpoint, async (route) => {
     historyRequests++;
-    if (historyRequests === 1) return route.fulfill({ status: 400, json: { message: "Unavailable" } });
+    if (historyRequests === 1)
+      return route.fulfill({ status: 400, json: { message: "Unavailable" } });
     return route.continue();
   });
   await page.goto(portal);
@@ -43,7 +46,7 @@ test("a signed-in customer can load and reload the tenant account without hydrat
   // does not need 21 new bookings or a permanent change to its history.
   await page.unroute(bookingsEndpoint);
   const requestedOffsets: number[] = [];
-  await page.route(bookingsEndpoint, async route => {
+  await page.route(bookingsEndpoint, async (route) => {
     const { _offset: offset } = route.request().postDataJSON();
     requestedOffsets.push(offset);
     const size = offset === 0 ? 21 : 1;

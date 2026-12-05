@@ -43,7 +43,9 @@ function easeOutCubic(t: number): number {
  * posture respected.
  */
 export function CountUp({ target, suffix = "", locale = "en-US", dataChoreo }: CountUpProps) {
-  const [value, setValue] = useState<number>(() => (effectiveMotionSpec("count-up", { prefersReducedMotion: true }).times === 0 ? target : 0));
+  const [value, setValue] = useState<number>(() =>
+    effectiveMotionSpec("count-up", { prefersReducedMotion: true }).times === 0 ? target : 0,
+  );
   const [reduced, setReduced] = useState<boolean>(() => true);
   const rootRef = useRef<HTMLSpanElement | null>(null);
   const startedRef = useRef(false);

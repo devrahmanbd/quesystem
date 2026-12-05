@@ -50,9 +50,9 @@ describe("H-1: createBookingCheckout is authenticated and authorized", () => {
     );
     // The authorization runs before the paid check, so a non-member
     // learns nothing about the booking's payment state.
-    expect(
-      block.indexOf("requireCompanyAccess(context.supabase"),
-    ).toBeLessThan(block.indexOf('throw new Error("Already paid")'));
+    expect(block.indexOf("requireCompanyAccess(context.supabase")).toBeLessThan(
+      block.indexOf('throw new Error("Already paid")'),
+    );
   });
 
   it("decrypts stored credentials at the point of use before the provider call", () => {
@@ -158,9 +158,7 @@ describe("M-1: coupon redemption primitive", () => {
   it("N2: a replay returns the originally redeemed coupon's terms, not the new code's", () => {
     expect(migration).toContain("join public.coupons orig on orig.id = red.coupon_id");
     expect(migration).toContain("where red.booking_id = p_booking_id");
-    expect(migration).toContain(
-      "select v_original.id, v_original.code, v_original.discount_type,",
-    );
+    expect(migration).toContain("select v_original.id, v_original.code, v_original.discount_type,");
   });
 });
 
@@ -199,16 +197,10 @@ describe("H-2 + H-6: migration drops member-level policies", () => {
 
   it("replaces member policies with owner-only policies", () => {
     // This migration: payment accounts + coupons.
-    for (const name of [
-      '"members manage payment accounts"',
-      '"members manage coupons"',
-    ]) {
+    for (const name of ['"members manage payment accounts"', '"members manage coupons"']) {
       expect(migration).toContain(`drop policy if exists ${name}`);
     }
-    for (const name of [
-      '"owners manage payment accounts"',
-      '"owners manage coupons"',
-    ]) {
+    for (const name of ['"owners manage payment accounts"', '"owners manage coupons"']) {
       expect(migration).toContain(`create policy ${name}`);
     }
     // Wallet ledger: deduped at the WS21 merge — the policy lives in
@@ -238,12 +230,18 @@ describe("H-2 + H-6: migration drops member-level policies", () => {
     // payments file must never carry that timestamp again.
     expect(
       existsSync(
-        resolve(root, "supabase/migrations/20261125060000_payments_owner_only_and_coupon_redemption.sql"),
+        resolve(
+          root,
+          "supabase/migrations/20261125060000_payments_owner_only_and_coupon_redemption.sql",
+        ),
       ),
     ).toBe(false);
     expect(
       existsSync(
-        resolve(root, "supabase/migrations/20261125050000_payments_owner_only_and_coupon_redemption.sql"),
+        resolve(
+          root,
+          "supabase/migrations/20261125050000_payments_owner_only_and_coupon_redemption.sql",
+        ),
       ),
     ).toBe(false);
   });

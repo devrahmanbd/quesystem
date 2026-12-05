@@ -11,8 +11,17 @@ describe("Phase 26: Failure Matrices", () => {
   describe("Redis failure — rate limiting fail-closed", () => {
     it("should identify sensitive buckets that must fail-closed", () => {
       const sensitivePrefixes = [
-        "auth", "login", "signin", "signup", "password", "mfa",
-        "otp", "magic", "booking.create", "payment", "card",
+        "auth",
+        "login",
+        "signin",
+        "signup",
+        "password",
+        "mfa",
+        "otp",
+        "magic",
+        "booking.create",
+        "payment",
+        "card",
       ];
 
       for (const prefix of sensitivePrefixes) {

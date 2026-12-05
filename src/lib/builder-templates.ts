@@ -1,5 +1,8 @@
 import type { BuilderTree } from "@/cms/blocks/builder-contract";
-import { BUILDER_TREE_SCHEMA_VERSION, createDefaultGlobalStyles } from "@/cms/blocks/builder-contract";
+import {
+  BUILDER_TREE_SCHEMA_VERSION,
+  createDefaultGlobalStyles,
+} from "@/cms/blocks/builder-contract";
 
 /**
  * Step 129: Starter Template Library per §U3 Pattern-Chooser.
@@ -20,14 +23,16 @@ export interface StarterTemplate {
 }
 
 let _tplCounter = 0;
-const uid = (prefix: string) => `tpl_${prefix}_${Date.now().toString(36)}_${(_tplCounter++).toString(36)}`;
+const uid = (prefix: string) =>
+  `tpl_${prefix}_${Date.now().toString(36)}_${(_tplCounter++).toString(36)}`;
 
 export const STARTER_TEMPLATES: StarterTemplate[] = [
   {
     key: "starter_home",
     name: "Homepage Standard",
     category: "home",
-    description: "Full-fidelity landing layout with hero, service highlights, social proof, and booking callout.",
+    description:
+      "Full-fidelity landing layout with hero, service highlights, social proof, and booking callout.",
     version: 1,
     previewGradient: "linear-gradient(135deg, #07111f 0%, #1e293b 100%)",
     buildTree: (companyName = "Aura Studio") => ({
@@ -53,7 +58,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   props: {
                     eyebrow: "Welcome",
                     title: `Welcome to ${companyName}`,
-                    subtitle: "Experience clinical craftsmanship, tailored care, and verified excellence.",
+                    subtitle:
+                      "Experience clinical craftsmanship, tailored care, and verified excellence.",
                     ctaLabel: "Schedule Appointment",
                     ctaHref: "/book",
                   },
@@ -121,7 +127,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   props: {
                     eyebrow: "Our Heritage",
                     title: `The Story of ${companyName}`,
-                    subtitle: "Built on rigorous scientific foundations and relentless commitment to patient outcomes.",
+                    subtitle:
+                      "Built on rigorous scientific foundations and relentless commitment to patient outcomes.",
                   },
                   style: { bg: "bg-muted", color: "fg", paddingTop: "xl", paddingBottom: "xl" },
                 },
@@ -222,7 +229,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   props: {
                     eyebrow: "Connect",
                     title: "Get in Touch With Our Team",
-                    subtitle: "Have questions about our procedures or scheduling? We're here to assist.",
+                    subtitle:
+                      "Have questions about our procedures or scheduling? We're here to assist.",
                   },
                   style: { bg: "bg-muted", color: "fg", paddingTop: "xl", paddingBottom: "xl" },
                 },
@@ -232,7 +240,10 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   props: {
                     title: "Common Inquiries",
                     items: [
-                      { q: "What is your cancellation policy?", a: "We ask for 24 hours notice for standard appointment adjustments." },
+                      {
+                        q: "What is your cancellation policy?",
+                        a: "We ask for 24 hours notice for standard appointment adjustments.",
+                      },
                     ],
                   },
                 },
@@ -275,7 +286,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   props: {
                     eyebrow: "Memberships & Pricing",
                     title: "Transparent Care. No Hidden Fees.",
-                    subtitle: "Choose from monthly wellness tiers or pay-as-you-go clinical packages.",
+                    subtitle:
+                      "Choose from monthly wellness tiers or pay-as-you-go clinical packages.",
                     ctaLabel: "View All Plans",
                     ctaHref: "#plans",
                   },
@@ -307,7 +319,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     key: "starter_coming_soon",
     name: "Coming Soon & Pre-Launch",
     category: "coming-soon",
-    description: "High-impact countdown and announcement layout for new location openings or launches.",
+    description:
+      "High-impact countdown and announcement layout for new location openings or launches.",
     version: 1,
     previewGradient: "linear-gradient(135deg, #18181b 0%, #27272a 100%)",
     buildTree: (companyName = "Aura Studio") => ({
@@ -331,7 +344,8 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
                   props: {
                     eyebrow: "Opening Soon",
                     title: `Something Exceptional is Coming to ${companyName}`,
-                    subtitle: "We are putting the finishing touches on our new clinical sanctuary. Subscribe for early access privileges.",
+                    subtitle:
+                      "We are putting the finishing touches on our new clinical sanctuary. Subscribe for early access privileges.",
                     ctaLabel: "Join Waitlist",
                     ctaHref: "/contact",
                   },

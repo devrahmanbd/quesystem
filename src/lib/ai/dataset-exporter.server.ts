@@ -28,12 +28,7 @@ export interface RlhfDataPoint {
  */
 export const exportRlhfDataset = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: {
-      minReward?: number;
-      limit?: number;
-    }) => input,
-  )
+  .inputValidator((input: { minReward?: number; limit?: number }) => input)
   .handler(async ({ data, context }) => {
     // Assert super admin access
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
@@ -61,7 +56,11 @@ export const exportRlhfDataset = createServerFn({ method: "POST" })
     // through the pure core (rlhf-pairing.ts). Channels resolve in one query;
     // the per-message prompt lookup keeps the previous query shape (the N+1
     // is a known follow-up, not changed here).
-    const sessionIds = [...new Set((messages ?? []).map((m) => m.session_id).filter((id): id is string => id !== null))];
+    const sessionIds = [
+      ...new Set(
+        (messages ?? []).map((m) => m.session_id).filter((id): id is string => id !== null),
+      ),
+    ];
     const channelBySession = new Map<string, string | null>();
     if (sessionIds.length > 0) {
       const { data: sessions } = await supabaseAdmin

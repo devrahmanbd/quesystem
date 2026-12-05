@@ -178,8 +178,8 @@ export async function gcalListEvents(
       id: string;
       status: string;
       transparency?: string;
-      start?: any;
-      end?: any;
+      start?: { dateTime?: string; date?: string; timeZone?: string };
+      end?: { dateTime?: string; date?: string; timeZone?: string };
       summary?: string;
     }>;
     nextSyncToken?: string;

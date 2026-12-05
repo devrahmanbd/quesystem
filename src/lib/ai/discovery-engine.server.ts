@@ -32,24 +32,50 @@ export function generateDiscoveryQuestions(ctx: DiscoveryContext): DiscoveryQues
   const serviceNames = ctx.services.map((s) => s.name.toLowerCase()).join(" ");
 
   // 1. Beauty, Hair & Wellness
-  if (serviceNames.includes("hair") || serviceNames.includes("salon") || serviceNames.includes("cut") || serviceNames.includes("color")) {
+  if (
+    serviceNames.includes("hair") ||
+    serviceNames.includes("salon") ||
+    serviceNames.includes("cut") ||
+    serviceNames.includes("color")
+  ) {
     questions.push({
       id: "hair_goal",
       focusArea: "Styling Goals",
-      question: "Are you looking for a routine maintenance trim, a dramatic restyle, or color treatment?",
-      suggestedOptions: ["Maintenance Trim", "Fresh New Cut", "Color / Balayage", "Special Event Styling"],
+      question:
+        "Are you looking for a routine maintenance trim, a dramatic restyle, or color treatment?",
+      suggestedOptions: [
+        "Maintenance Trim",
+        "Fresh New Cut",
+        "Color / Balayage",
+        "Special Event Styling",
+      ],
     });
-  } else if (serviceNames.includes("facial") || serviceNames.includes("skin") || serviceNames.includes("massage") || serviceNames.includes("spa")) {
+  } else if (
+    serviceNames.includes("facial") ||
+    serviceNames.includes("skin") ||
+    serviceNames.includes("massage") ||
+    serviceNames.includes("spa")
+  ) {
     questions.push({
       id: "skin_wellness_goal",
       focusArea: "Treatment Goals",
       question: "What is your primary focus for today's treatment?",
-      suggestedOptions: ["Deep Hydration & Glow", "Stress & Tension Relief", "Anti-Aging / Firming", "Acne / Clarifying"],
+      suggestedOptions: [
+        "Deep Hydration & Glow",
+        "Stress & Tension Relief",
+        "Anti-Aging / Firming",
+        "Acne / Clarifying",
+      ],
     });
   }
 
   // 2. Fitness, Studio & Group Sessions
-  if (serviceNames.includes("pilates") || serviceNames.includes("yoga") || serviceNames.includes("fitness") || serviceNames.includes("training")) {
+  if (
+    serviceNames.includes("pilates") ||
+    serviceNames.includes("yoga") ||
+    serviceNames.includes("fitness") ||
+    serviceNames.includes("training")
+  ) {
     questions.push({
       id: "fitness_experience",
       focusArea: "Experience Level",
@@ -59,12 +85,21 @@ export function generateDiscoveryQuestions(ctx: DiscoveryContext): DiscoveryQues
   }
 
   // 3. Consultation, Legal, Financial & Coaching
-  if (serviceNames.includes("consult") || serviceNames.includes("advisory") || serviceNames.includes("coaching") || serviceNames.includes("audit")) {
+  if (
+    serviceNames.includes("consult") ||
+    serviceNames.includes("advisory") ||
+    serviceNames.includes("coaching") ||
+    serviceNames.includes("audit")
+  ) {
     questions.push({
       id: "consultation_urgency",
       focusArea: "Timeline & Priority",
       question: "What is your target timeline for solving this objective?",
-      suggestedOptions: ["Urgent (Within 48 hours)", "Next 1-2 weeks", "Planning / Exploring options"],
+      suggestedOptions: [
+        "Urgent (Within 48 hours)",
+        "Next 1-2 weeks",
+        "Planning / Exploring options",
+      ],
     });
   }
 
@@ -75,7 +110,10 @@ export function generateDiscoveryQuestions(ctx: DiscoveryContext): DiscoveryQues
       id: "general_intent",
       focusArea: "Service Selection",
       question: `Which of our popular offerings are you most interested in exploring today?`,
-      suggestedOptions: topServices.length > 0 ? topServices : ["Consultation", "General Appointment", "Custom Request"],
+      suggestedOptions:
+        topServices.length > 0
+          ? topServices
+          : ["Consultation", "General Appointment", "Custom Request"],
     });
   }
 

@@ -24,7 +24,12 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import { CircleAlert, RefreshCw } from "@/components/icons";
-import { RUN_SHEET_STATUS_LABELS, businessTimezoneSentence, companyLocalDateString, formatCompanyDay } from "@/lib/decision-deck";
+import {
+  RUN_SHEET_STATUS_LABELS,
+  businessTimezoneSentence,
+  companyLocalDateString,
+  formatCompanyDay,
+} from "@/lib/decision-deck";
 import {
   SCHEDULE_HOUR_PX,
   companyMinutesToIso,
@@ -206,8 +211,7 @@ function LaneColumn({
     startMinutes: block.startMinutes,
     endMinutes: block.endMinutes,
   }));
-  const showGaps =
-    lane.capacityState === "available" || lane.capacityState === "partial";
+  const showGaps = lane.capacityState === "available" || lane.capacityState === "partial";
   const gaps = showGaps
     ? subtractWindows(lane.workingWindows, [...lane.freeIntervals, ...bookedWindows])
     : [];
@@ -225,10 +229,7 @@ function LaneColumn({
     return lines;
   }, [rangeStart, rangeEnd]);
   // Side-by-side columns for blocks sharing a time in this lane (D6).
-  const overlapLayout = useMemo(
-    () => layoutOverlappingColumns(lane.blocks),
-    [lane.blocks],
-  );
+  const overlapLayout = useMemo(() => layoutOverlappingColumns(lane.blocks), [lane.blocks]);
 
   return (
     <div className="today-schedule__lane-wrap">
@@ -241,143 +242,138 @@ function LaneColumn({
         style={{ height: `${totalHeightPx}px` }}
         aria-label={lane.staffDisplayName}
       >
-      {hourLines.map((minutes) => {
-        const { topPct } = layoutInRange(minutes, minutes, rangeStart, rangeEnd);
-        return (
+        {hourLines.map((minutes) => {
+          const { topPct } = layoutInRange(minutes, minutes, rangeStart, rangeEnd);
+          return (
+            <div
+              key={`line-${minutes}`}
+              className="today-schedule__gridline"
+              style={{ top: `${topPct}%` }}
+              aria-hidden="true"
+            />
+          );
+        })}
+        {lane.closedByOverride && (
           <div
-            key={`line-${minutes}`}
-            className="today-schedule__gridline"
-            style={{ top: `${topPct}%` }}
-            aria-hidden="true"
-          />
-        );
-      })}
-      {lane.closedByOverride && (
-        <div
-          className="today-schedule__band today-schedule__band--closed"
-          style={{ top: "0%", height: "100%" }}
-        >
-          <span>Closed today</span>
-        </div>
-      )}
-      {!lane.closedByOverride &&
-        closedSegments.map((segment, index) => {
+            className="today-schedule__band today-schedule__band--closed"
+            style={{ top: "0%", height: "100%" }}
+          >
+            <span>Closed today</span>
+          </div>
+        )}
+        {!lane.closedByOverride &&
+          closedSegments.map((segment, index) => {
+            const { topPct, heightPct } = layoutInRange(
+              segment.startMinutes,
+              segment.endMinutes,
+              rangeStart,
+              rangeEnd,
+            );
+            return (
+              <div
+                key={`closed-${index}`}
+                className="today-schedule__band today-schedule__band--closed"
+                style={{ top: `${topPct}%`, height: `${heightPct}%` }}
+                aria-hidden="true"
+              >
+                {segment.endMinutes - segment.startMinutes >= 60 && <span>Closed</span>}
+              </div>
+            );
+          })}
+        {lane.timeOffSpans.map((span, index) => {
           const { topPct, heightPct } = layoutInRange(
-            segment.startMinutes,
-            segment.endMinutes,
+            span.startMinutes,
+            span.endMinutes,
             rangeStart,
             rangeEnd,
           );
           return (
             <div
-              key={`closed-${index}`}
-              className="today-schedule__band today-schedule__band--closed"
+              key={`off-${index}`}
+              className="today-schedule__band today-schedule__band--timeoff"
               style={{ top: `${topPct}%`, height: `${heightPct}%` }}
-              aria-hidden="true"
             >
-              {segment.endMinutes - segment.startMinutes >= 60 && <span>Closed</span>}
+              <span>Time off</span>
             </div>
           );
         })}
-      {lane.timeOffSpans.map((span, index) => {
-        const { topPct, heightPct } = layoutInRange(
-          span.startMinutes,
-          span.endMinutes,
-          rangeStart,
-          rangeEnd,
-        );
-        return (
-          <div
-            key={`off-${index}`}
-            className="today-schedule__band today-schedule__band--timeoff"
-            style={{ top: `${topPct}%`, height: `${heightPct}%` }}
-          >
-            <span>Time off</span>
-          </div>
-        );
-      })}
-      {gaps.map((gap, index) => {
-        const { topPct, heightPct } = layoutInRange(
-          gap.startMinutes,
-          gap.endMinutes,
-          rangeStart,
-          rangeEnd,
-        );
-        return (
-          <div
-            key={`gap-${index}`}
-            className="today-schedule__band today-schedule__band--unavailable"
-            style={{ top: `${topPct}%`, height: `${heightPct}%` }}
-            aria-hidden="true"
-          >
-            {gap.endMinutes - gap.startMinutes >= 30 && <span>Not bookable</span>}
-          </div>
-        );
-      })}
-      {futureFree.map((interval, index) => {
-        const { topPct, heightPct } = layoutInRange(
-          interval.startMinutes,
-          interval.endMinutes,
-          rangeStart,
-          rangeEnd,
-        );
-        const slotIso = companyMinutesToIso(
-          viewedDay,
-          interval.startMinutes,
-          timezone,
-        );
-        // Keep the label inside the actual interval. Smaller openings still
-        // expose their exact times through the accessible booking link.
-        const tallEnough = interval.endMinutes - interval.startMinutes >= 15;
-        const bookHref =
-          companySlug && slotIso
-            ? `/u/${companySlug}/book?staff=${lane.staffId}&date=${viewedDay}&slot=${encodeURIComponent(slotIso)}`
-            : null;
-        const inner = (
-          <>
-            {tallEnough && (
-              <span className="today-schedule__free-label">
-                Available{" "}
-                <span className="today-schedule__mono">
-                  {minutesToClock(interval.startMinutes)}–
-                  {minutesToClock(interval.endMinutes)}
+        {gaps.map((gap, index) => {
+          const { topPct, heightPct } = layoutInRange(
+            gap.startMinutes,
+            gap.endMinutes,
+            rangeStart,
+            rangeEnd,
+          );
+          return (
+            <div
+              key={`gap-${index}`}
+              className="today-schedule__band today-schedule__band--unavailable"
+              style={{ top: `${topPct}%`, height: `${heightPct}%` }}
+              aria-hidden="true"
+            >
+              {gap.endMinutes - gap.startMinutes >= 30 && <span>Not bookable</span>}
+            </div>
+          );
+        })}
+        {futureFree.map((interval, index) => {
+          const { topPct, heightPct } = layoutInRange(
+            interval.startMinutes,
+            interval.endMinutes,
+            rangeStart,
+            rangeEnd,
+          );
+          const slotIso = companyMinutesToIso(viewedDay, interval.startMinutes, timezone);
+          // Keep the label inside the actual interval. Smaller openings still
+          // expose their exact times through the accessible booking link.
+          const tallEnough = interval.endMinutes - interval.startMinutes >= 15;
+          const bookHref =
+            companySlug && slotIso
+              ? `/u/${companySlug}/book?staff=${lane.staffId}&date=${viewedDay}&slot=${encodeURIComponent(slotIso)}`
+              : null;
+          const inner = (
+            <>
+              {tallEnough && (
+                <span className="today-schedule__free-label">
+                  Available{" "}
+                  <span className="today-schedule__mono">
+                    {minutesToClock(interval.startMinutes)}–{minutesToClock(interval.endMinutes)}
+                  </span>
                 </span>
-              </span>
-            )}
-          </>
-        );
-        return bookHref ? (
-          <a
-            key={`free-${index}`}
-            href={bookHref}
-            className="today-schedule__free"
-            style={{ top: `${topPct}%`, height: `${heightPct}%` }}
-            aria-label={`Open ${minutesToClock(interval.startMinutes)} to ${minutesToClock(interval.endMinutes)} with ${lane.staffDisplayName} — book this time`}
-          >
-            {inner}
-          </a>
-        ) : (
-          <div
-            key={`free-${index}`}
-            className="today-schedule__free"
-            style={{ top: `${topPct}%`, height: `${heightPct}%` }}
-            aria-label={`Open ${minutesToClock(interval.startMinutes)} to ${minutesToClock(interval.endMinutes)}`}
-          >
-            {inner}
-          </div>
-        );
-      })}
-      {lane.blocks.map((block) => (
-        <ScheduleBlockButton
-          key={block.id}
-          block={block}
-          rangeStart={rangeStart}
-          rangeEnd={rangeEnd}
-          showCustomerNames={showCustomerNames}
-          overlap={overlapLayout.get(block.id)}
-          onSelect={onSelectBlock}
-        />
-      ))}
+              )}
+            </>
+          );
+          return bookHref ? (
+            <a
+              key={`free-${index}`}
+              href={bookHref}
+              className="today-schedule__free"
+              style={{ top: `${topPct}%`, height: `${heightPct}%` }}
+              aria-label={`Open ${minutesToClock(interval.startMinutes)} to ${minutesToClock(interval.endMinutes)} with ${lane.staffDisplayName} — book this time`}
+            >
+              {inner}
+            </a>
+          ) : (
+            <div
+              key={`free-${index}`}
+              className="today-schedule__free"
+              style={{ top: `${topPct}%`, height: `${heightPct}%` }}
+              aria-label={`Open ${minutesToClock(interval.startMinutes)} to ${minutesToClock(interval.endMinutes)}`}
+            >
+              {inner}
+            </div>
+          );
+        })}
+        {lane.blocks.map((block) => (
+          <ScheduleBlockButton
+            key={block.id}
+            block={block}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            showCustomerNames={showCustomerNames}
+            overlap={overlapLayout.get(block.id)}
+            onSelect={onSelectBlock}
+          />
+        ))}
       </div>
     </div>
   );
@@ -483,8 +479,7 @@ function EmptyDayContext({
       )}
       {workingDay && (
         <p>
-          Next working day:{" "}
-          {formatCompanyDay(feed.companyTimezone, workingDay.date)} —{" "}
+          Next working day: {formatCompanyDay(feed.companyTimezone, workingDay.date)} —{" "}
           {workingDay.staff
             .map(
               (member) =>
@@ -519,10 +514,7 @@ export function TodaySchedule({
   const nowMinutes = useNowMinutes(feed?.companyTimezone ?? null, feed?.isToday ?? false);
   const rangeStart = feed?.rangeStartMinutes ?? 9 * 60;
   const rangeEnd = feed?.rangeEndMinutes ?? 17 * 60;
-  const totalHeightPx = Math.max(
-    240,
-    ((rangeEnd - rangeStart) * SCHEDULE_HOUR_PX) / 60,
-  );
+  const totalHeightPx = Math.max(240, ((rangeEnd - rangeStart) * SCHEDULE_HOUR_PX) / 60);
   const hourLabels = useMemo(() => {
     const labels: number[] = [];
     const firstHour = Math.ceil(rangeStart / 60);
@@ -532,8 +524,8 @@ export function TodaySchedule({
     return labels;
   }, [rangeStart, rangeEnd]);
   const [staffFocus, setStaffFocus] = useState("");
-  const focus = feed?.lanes.find(lane => lane.staffId === staffFocus);
-  const lanes = focus ? [focus] : feed?.lanes ?? [];
+  const focus = feed?.lanes.find((lane) => lane.staffId === staffFocus);
+  const lanes = focus ? [focus] : (feed?.lanes ?? []);
   const multiLane = lanes.length > 1;
 
   if (isLoading) return <ScheduleSkeleton />;
@@ -574,10 +566,17 @@ export function TodaySchedule({
       <div className="daybook-tools">
         <h2 className="today-schedule__heading">Schedule</h2>
         {feed.lanes.length > 1 && (
-          <select aria-label="Staff shown in schedule" value={focus?.staffId ?? ""}
-            onChange={event => setStaffFocus(event.target.value)}>
+          <select
+            aria-label="Staff shown in schedule"
+            value={focus?.staffId ?? ""}
+            onChange={(event) => setStaffFocus(event.target.value)}
+          >
             <option value="">All staff</option>
-            {feed.lanes.map(lane => <option key={lane.staffId} value={lane.staffId}>{lane.staffDisplayName}</option>)}
+            {feed.lanes.map((lane) => (
+              <option key={lane.staffId} value={lane.staffId}>
+                {lane.staffDisplayName}
+              </option>
+            ))}
           </select>
         )}
       </div>
@@ -599,11 +598,16 @@ export function TodaySchedule({
       >
         {lanes.length > 0 && (
           <div className="today-schedule__lane-heads" role="row">
-            <span className="today-schedule__corner" aria-hidden="true">Time</span>
+            <span className="today-schedule__corner" aria-hidden="true">
+              Time
+            </span>
             {lanes.map((lane) => (
               <div key={lane.staffId} className="today-schedule__lane-head" role="columnheader">
                 <strong>{lane.staffDisplayName}</strong>
-                <small>{lane.blocks.length} {lane.blocks.length === 1 ? "schedule entry" : "schedule entries"}</small>
+                <small>
+                  {lane.blocks.length}{" "}
+                  {lane.blocks.length === 1 ? "schedule entry" : "schedule entries"}
+                </small>
                 {lane.closedByOverride && <span> · Closed today</span>}
                 {laneCapacityNote(lane) && <span> · {laneCapacityNote(lane)}</span>}
               </div>
@@ -648,17 +652,22 @@ export function TodaySchedule({
               />
             ))}
           </div>
-          {feed.isToday && nowMinutes !== null && nowMinutes >= rangeStart && nowMinutes <= rangeEnd && (
-            <div
-              className="today-schedule__now"
-              style={{
-                top: `${layoutInRange(nowMinutes, nowMinutes, rangeStart, rangeEnd).topPct}%`,
-              }}
-              aria-label={`Now, ${minutesToClock(nowMinutes)}`}
-            >
-              <span className="today-schedule__now-label">Now · {minutesToClock(nowMinutes)}</span>
-            </div>
-          )}
+          {feed.isToday &&
+            nowMinutes !== null &&
+            nowMinutes >= rangeStart &&
+            nowMinutes <= rangeEnd && (
+              <div
+                className="today-schedule__now"
+                style={{
+                  top: `${layoutInRange(nowMinutes, nowMinutes, rangeStart, rangeEnd).topPct}%`,
+                }}
+                aria-label={`Now, ${minutesToClock(nowMinutes)}`}
+              >
+                <span className="today-schedule__now-label">
+                  Now · {minutesToClock(nowMinutes)}
+                </span>
+              </div>
+            )}
         </div>
       </div>
     </section>
@@ -682,14 +691,6 @@ const WORKLINE_SECTIONS: {
   { key: "next", heading: "Coming up" },
 ];
 
-export function worklineBrief(events: WorklineEvent[]) {
-  const attention = events.filter(event => event.section === "at-risk").length;
-  if (attention) return `${attention} need${attention === 1 ? "s" : ""} attention`;
-  const active = events.filter(event => event.section === "now").length;
-  if (active) return `${active} in progress`;
-  return events.length ? `${events.length} coming up` : "All clear";
-}
-
 export function Workline({
   events,
   onSelectBooking,
@@ -699,15 +700,27 @@ export function Workline({
 }) {
   if (events.length === 0) {
     return (
-      <section id="today-workline" className="today-workline" aria-labelledby="today-workline-heading">
-        <h2 id="today-workline-heading" className="today-workline__heading">Workline</h2>
+      <section
+        id="today-workline"
+        className="today-workline"
+        aria-labelledby="today-workline-heading"
+      >
+        <h2 id="today-workline-heading" className="today-workline__heading">
+          Workline
+        </h2>
         <p className="today-workline__empty">Nothing needs attention right now.</p>
       </section>
     );
   }
   return (
-    <section id="today-workline" className="today-workline" aria-labelledby="today-workline-heading">
-      <h2 id="today-workline-heading" className="today-workline__heading">Workline</h2>
+    <section
+      id="today-workline"
+      className="today-workline"
+      aria-labelledby="today-workline-heading"
+    >
+      <h2 id="today-workline-heading" className="today-workline__heading">
+        Workline
+      </h2>
       {WORKLINE_SECTIONS.map((section) => {
         const items = events.filter((event) => event.section === section.key);
         if (items.length === 0) return null;

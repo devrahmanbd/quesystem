@@ -9,10 +9,7 @@ import {
   buildHowToJsonLd,
   buildBreadcrumbListJsonLd,
 } from "@/lib/seo/schema-builder";
-import {
-  generateSitemapXml,
-  generateSitemapIndexXml,
-} from "@/lib/seo/sitemap-generator";
+import { generateSitemapXml, generateSitemapIndexXml } from "@/lib/seo/sitemap-generator";
 import { SEO_SCHEMA_TYPES, SEO_REDIRECT_STATUS_CODES } from "@/lib/seo-suite-contract";
 
 describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
@@ -40,8 +37,8 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
       expect(article["@context"]).toBe("https://schema.org");
       expect(article["@type"]).toBe("Article");
       expect(article.headline).toBe("Ultimate Skincare Guide 2026");
-      expect((article.publisher as any).name).toBe("Aura MedSpa");
-      expect((article.author as any).name).toBe("Dr. Elena Vance");
+      expect((article.publisher as Record<string, unknown>).name).toBe("Aura MedSpa");
+      expect((article.author as Record<string, unknown>).name).toBe("Dr. Elena Vance");
     });
 
     it("generates valid schema.org Service JSON-LD with offer pricing", () => {
@@ -59,8 +56,8 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
 
       expect(service["@type"]).toBe("Service");
       expect(service.name).toBe("Deep Cleansing Hydrafacial");
-      expect((service.offers as any).price).toBe("185");
-      expect((service.offers as any).priceCurrency).toBe("USD");
+      expect((service.offers as Record<string, unknown>).price).toBe("185");
+      expect((service.offers as Record<string, unknown>).priceCurrency).toBe("USD");
     });
 
     it("generates valid schema.org LocalBusiness with address & geo coordinates", () => {
@@ -82,20 +79,25 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
       );
 
       expect(business["@type"]).toBe("LocalBusiness");
-      expect((business.address as any).addressLocality).toBe("New York");
-      expect((business.geo as any).latitude).toBe(40.7128);
+      expect((business.address as Record<string, unknown>).addressLocality).toBe("New York");
+      expect((business.geo as Record<string, unknown>).latitude).toBe(40.7128);
     });
 
     it("generates valid schema.org FAQPage with question/answer pairs", () => {
       const faqs = [
         { question: "How long does the facial take?", answer: "Approximately 45 to 60 minutes." },
-        { question: "Is there any recovery downtime?", answer: "No downtime; you can resume normal routines immediately." },
+        {
+          question: "Is there any recovery downtime?",
+          answer: "No downtime; you can resume normal routines immediately.",
+        },
       ];
       const faqSchema = buildFaqPageJsonLd(faqs);
 
       expect(faqSchema["@type"]).toBe("FAQPage");
-      expect((faqSchema.mainEntity as any[]).length).toBe(2);
-      expect((faqSchema.mainEntity as any[])[0].name).toBe("How long does the facial take?");
+      expect((faqSchema.mainEntity as Array<Record<string, unknown>>).length).toBe(2);
+      expect((faqSchema.mainEntity as Array<Record<string, unknown>>)[0].name).toBe(
+        "How long does the facial take?",
+      );
     });
 
     it("generates valid schema.org HowTo with sequential steps", () => {
@@ -105,13 +107,16 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
         totalTime: "PT15M",
         steps: [
           { name: "Cleanse skin", text: "Wash face thoroughly with a gentle cleanser." },
-          { name: "Avoid sun exposure", text: "Do not sunbathe or use tanning beds for 48 hours prior." },
+          {
+            name: "Avoid sun exposure",
+            text: "Do not sunbathe or use tanning beds for 48 hours prior.",
+          },
         ],
       });
 
       expect(howTo["@type"]).toBe("HowTo");
-      expect((howTo.step as any[]).length).toBe(2);
-      expect((howTo.step as any[])[0].position).toBe(1);
+      expect((howTo.step as Array<Record<string, unknown>>).length).toBe(2);
+      expect((howTo.step as Array<Record<string, unknown>>)[0].position).toBe(1);
     });
 
     it("generates valid schema.org BreadcrumbList with normalized URLs", () => {
@@ -123,7 +128,7 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
       const list = buildBreadcrumbListJsonLd(breadcrumbs, baseCtx);
 
       expect(list["@type"]).toBe("BreadcrumbList");
-      const items = list.itemListElement as any[];
+      const items = list.itemListElement as Array<Record<string, unknown>>;
       expect(items.length).toBe(3);
       expect(items[0].item).toBe("https://aura.que.qubickle.com/");
       expect(items[2].item).toBe("https://aura.que.qubickle.com/treatments/hydrafacial");
@@ -133,8 +138,16 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
   describe("Step 177: Sitemap Generation & Exclusion Directives", () => {
     it("generates standard XML sitemap output with properly formatted lastmod dates", () => {
       const items = [
-        { loc: "https://aura.que.qubickle.com/", lastmod: "2026-03-01T12:00:00Z", changefreq: "weekly" as const },
-        { loc: "https://aura.que.qubickle.com/services", lastmod: "2026-02-28T09:30:00Z", changefreq: "weekly" as const },
+        {
+          loc: "https://aura.que.qubickle.com/",
+          lastmod: "2026-03-01T12:00:00Z",
+          changefreq: "weekly" as const,
+        },
+        {
+          loc: "https://aura.que.qubickle.com/services",
+          lastmod: "2026-02-28T09:30:00Z",
+          changefreq: "weekly" as const,
+        },
       ];
 
       const xml = generateSitemapXml(items);
@@ -152,7 +165,9 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
       ];
       const indexXml = generateSitemapIndexXml(sitemaps);
 
-      expect(indexXml).toContain(`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`);
+      expect(indexXml).toContain(
+        `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+      );
       expect(indexXml).toContain(`<loc>https://aura.que.qubickle.com/sitemap-pages.xml</loc>`);
     });
   });
@@ -170,8 +185,8 @@ describe("Phase J: SEO Suite Steps 176-180 Unit & Contract Tests", () => {
       expect(content).toContain('"/dashboard"');
       expect(content).toContain('"/admin"');
       expect(content).toContain('"/api/"');
-      expect(content).toContain('Sitemap:');
-      expect(content).toContain('allow_ai_bots');
+      expect(content).toContain("Sitemap:");
+      expect(content).toContain("allow_ai_bots");
     });
   });
 

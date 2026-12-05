@@ -27,13 +27,28 @@ const MALFORMED_KEY = "invalid_prefix_abcdef1234567890";
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
+/** Narrow a decoded API JSON body to its envelope record, if it is one. */
+function asRecord(body: unknown): Record<string, unknown> | undefined {
+  return body !== null && typeof body === "object" && !Array.isArray(body)
+    ? (body as Record<string, unknown>)
+    : undefined;
+}
+
+/** The envelope's data payload as a record, if it is one. */
+function dataRecord(body: unknown): Record<string, unknown> | undefined {
+  const data = asRecord(body)?.data;
+  return data !== null && typeof data === "object" && !Array.isArray(data)
+    ? (data as Record<string, unknown>)
+    : undefined;
+}
+
 function apiRequest(
   method: string,
   path: string,
   apiKey: string = FULL_ACCESS_KEY,
   body?: unknown,
   params?: Record<string, string>,
-): Promise<{ status: number; json: () => Promise<any>; headers: Headers }> {
+): Promise<{ status: number; json: () => Promise<unknown>; headers: Headers }> {
   let url = `${BASE_URL}/api/v1${path}`;
   if (params && Object.keys(params).length > 0) {
     url += "?" + new URLSearchParams(params).toString();
@@ -42,12 +57,13 @@ function apiRequest(
     Authorization: `Bearer ${apiKey}`,
     "Content-Type": "application/json",
   };
-  return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined })
-    .then(async (res) => ({
+  return fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined }).then(
+    async (res) => ({
       status: res.status,
       json: () => res.json().catch(() => ({})),
       headers: res.headers,
-    }));
+    }),
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -140,11 +156,12 @@ describe("Positive Path Tests", () => {
       const res = await apiRequest("GET", "/me");
       expect(res.status).toBe(200);
       const body = await res.json();
-      expect(body.data).toBeDefined();
-      expect(body.data.company_id).toBeDefined();
-      expect(body.data.company_slug).toBeDefined();
-      expect(body.data.scopes).toBeInstanceOf(Array);
-      expect(body.data.environment).toBeDefined();
+      const data = dataRecord(body);
+      expect(data).toBeDefined();
+      expect(data?.company_id).toBeDefined();
+      expect(data?.company_slug).toBeDefined();
+      expect(data?.scopes).toBeInstanceOf(Array);
+      expect(data?.environment).toBeDefined();
     });
   });
 
@@ -172,7 +189,7 @@ describe("Positive Path Tests", () => {
       const res = await apiRequest("GET", "/schedules");
       expect(res.status).toBe(200);
       const body = await res.json();
-      expect(body.data).toBeInstanceOf(Array);
+      expect(asRecord(body)?.data).toBeInstanceOf(Array);
     });
   });
 
@@ -245,10 +262,11 @@ describe("Positive Path Tests", () => {
       });
       expect(res.status).toBe(201);
       const body = await res.json();
-      expect(body.data).toBeDefined();
-      expect(body.data.name).toBe("Integration Test Schedule");
-      expect(body.data.timezone).toBe("America/New_York");
-      expect(body.data.working_hours).toHaveLength(5);
+      const data = dataRecord(body);
+      expect(data).toBeDefined();
+      expect(data?.name).toBe("Integration Test Schedule");
+      expect(data?.timezone).toBe("America/New_York");
+      expect(data?.working_hours).toHaveLength(5);
     });
   });
 
@@ -263,13 +281,15 @@ describe("Positive Path Tests", () => {
       const listRes = await apiRequest("GET", "/event-types");
       if (listRes.status === 200) {
         const listBody = await listRes.json();
-        if (listBody.data?.length > 0) {
-          const firstId = listBody.data[0].id;
+        const listData = asRecord(listBody)?.data;
+        if (Array.isArray(listData) && listData.length > 0) {
+          const firstId = (listData[0] as Record<string, unknown>).id as string;
           const res = await apiRequest("GET", `/event-types/${firstId}`);
           expect(res.status).toBe(200);
           const body = await res.json();
-          expect(body.data).toBeDefined();
-          expect(body.data.id).toBe(firstId);
+          const data = dataRecord(body);
+          expect(data).toBeDefined();
+          expect(data?.id).toBe(firstId);
         }
       }
     });
@@ -291,14 +311,12 @@ describe("Positive Path Tests", () => {
       const listRes = await apiRequest("GET", "/event-types");
       if (listRes.status === 200) {
         const listBody = await listRes.json();
-        if (listBody.data?.length > 0) {
-          const firstId = listBody.data[0].id;
-          const res = await apiRequest(
-            "PATCH",
-            `/event-types/${firstId}`,
-            FULL_ACCESS_KEY,
-            { duration_min: -5 },
-          );
+        const listData = asRecord(listBody)?.data;
+        if (Array.isArray(listData) && listData.length > 0) {
+          const firstId = (listData[0] as Record<string, unknown>).id as string;
+          const res = await apiRequest("PATCH", `/event-types/${firstId}`, FULL_ACCESS_KEY, {
+            duration_min: -5,
+          });
           expect(res.status).toBe(400);
         }
       }
@@ -308,14 +326,12 @@ describe("Positive Path Tests", () => {
       const listRes = await apiRequest("GET", "/event-types");
       if (listRes.status === 200) {
         const listBody = await listRes.json();
-        if (listBody.data?.length > 0) {
-          const firstId = listBody.data[0].id;
-          const res = await apiRequest(
-            "PATCH",
-            `/event-types/${firstId}`,
-            FULL_ACCESS_KEY,
-            { name: "Updated Via Integration Test" },
-          );
+        const listData = asRecord(listBody)?.data;
+        if (Array.isArray(listData) && listData.length > 0) {
+          const firstId = (listData[0] as Record<string, unknown>).id as string;
+          const res = await apiRequest("PATCH", `/event-types/${firstId}`, FULL_ACCESS_KEY, {
+            name: "Updated Via Integration Test",
+          });
           expect([200, 204]).toContain(res.status);
         }
       }
@@ -338,7 +354,7 @@ describe("Positive Path Tests", () => {
       });
       if (createRes.status === 201) {
         const createBody = await createRes.json();
-        const id = createBody.data?.id;
+        const id = dataRecord(createBody)?.id as string | undefined;
         if (id) {
           const deleteRes = await apiRequest("DELETE", `/event-types/${id}`);
           expect([200, 204]).toContain(deleteRes.status);
@@ -367,7 +383,7 @@ describe("Positive Path Tests", () => {
       });
       if (createRes.status === 201) {
         const createBody = await createRes.json();
-        const id = createBody.data?.id;
+        const id = dataRecord(createBody)?.id as string | undefined;
         if (id) {
           const updateRes = await apiRequest("PATCH", `/schedules/${id}`, FULL_ACCESS_KEY, {
             name: "Updated Schedule Name",
@@ -393,7 +409,7 @@ describe("Positive Path Tests", () => {
       });
       if (createRes.status === 201) {
         const createBody = await createRes.json();
-        const id = createBody.data?.id;
+        const id = dataRecord(createBody)?.id as string | undefined;
         if (id) {
           const deleteRes = await apiRequest("DELETE", `/schedules/${id}`);
           expect([200, 204]).toContain(deleteRes.status);

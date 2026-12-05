@@ -3762,3 +3762,130 @@ Authorization: the owner deferred the three owner-executed items as "Optional fo
 **Owner-deferred items (recorded, not actioned):** gate 7 SMTP placement + the two production delivery proofs (they run the moment the values are placed); the two GitHub PAT revocations (owner, at GitHub); the OpenRouter key confirmation (owner, at the provider). **Standing non-blocking note:** the audit-immutability retention from WS37 stands — production's empty Acme shell company row, the stripped owner-a/staff-a accounts, and the single append-only `company_member_role_history` row (plus staging's 104 audit-locked fixtures from WS26-E) remain because removing them requires defeating append-only audit triggers; removal is a governance decision for the owner, not a blocker for beta.
 
 **Programme state at this record:** every item on the 2026-11-30 list that Muse can execute is complete and verified on the final tree (WS26–WS39). What remains open is exactly: the three owner-deferred items above, the Phase 03 webhook-delivery build behind the blocked gate, and Codex's integration-side items (his port merge under the decided Path 2 lanes, incl. the `dashboard-ui-fixes` pin update). Final main at this record: see the landing commit of this section.
+
+## Phase 01 Booking Queue Reliability (2026-12-04, Muse)
+
+Full evidence: `docs/evidence/queue-reliability/report.md`. Worked on
+`integration/que-core-consolidation` from base `ae6dec49`; commits
+`75e8bc37` (Task A pagination), `19e8f65a` (Task B isolated fixture
+tenants), `de445f40` + `497e6bcf` (queue verification spec),
+`ee34fc90` (cursor timestamp canonicalization), `48b13f3b` (count
+line stays mounted), `867f4834` (staffAEmail field fix),
+`121fbe45` (Q1 waitlist fixture mirrors product join), `84869f6c`
+(Q2 follow-up fixture columns).
+
+- **Step 0:** live verification — remote branches exactly `main`
+  @ `5b3d7d0b` + the consolidation branch @ `ae6dec49`; 17 annotated
+  archive tags; PR #36 closed + MERGED into main (merge commit =
+  main tip; tree diff empty). The relayed "PR #36 still open" line
+  was superseded by the owner merge.
+- **Task A:** `listMyBookings` ordered `scheduled_at DESC` with a
+  hard 100 cap and no tiebreaker — it returned the 100
+  latest-scheduled bookings, so near-term actionable bookings
+  silently disappeared. Fixed with keyset pagination
+  (`scheduled_at ASC, id ASC`, limit+1 lookahead, exact total);
+  consumer walks pages via `useInfiniteQuery`. Two further defects
+  found by live verification and fixed: the cursor `+00:00` offset
+  broke page 2 at PostgREST (22007 — canonicalized to `Z`), and the
+  "Showing N of M" notice unmounted when the last page loaded.
+  Verified on staging against a 155-booking fixture tenant: the
+  rendered set equals the persisted set exactly (155 = 155).
+- **Task B:** the provisioner + Q1/Q2/security harnesses now build
+  isolated per-run tenants (`scripts/qa/phase01/tenant.ts`,
+  Premium plan — fixture setup only, quota enforcement untouched)
+  with 150 bulk future bookings in the acceptance tenant; seeded
+  acme-studio is no longer seeded into. Proof: acceptance runs
+  `qrun1`/`qrun2` (evidence in `docs/evidence/qa-phase01/`) — zero
+  P0001/accumulation failures, DB readback 9/10 and 10/10, the only
+  failures single browser tests at the 30 s timeout under load
+  10.6–14.8; Q1 30/30 (was 26/30), Q2 15 qualified + OD-Q2-1,
+  api-probes 16/16. The consolidation record's "transitions did
+  not persist" failure did not reproduce — operator and
+  customer-token transitions persisted exactly in both runs.
+- **Battery (final tree):** suite 3998/0/9 (baseline 3983/1/9 — the
+  one baseline failure is the window-properties load flake); tsc
+  176, site-identical to baseline; scope guard OK.
+- **Remaining:** two consecutive fully-green acceptance runs still
+  not met (browser 30 s timeouts under shared-host load only).
+  unlink-privacy steps 3/6b fail on staging for every tenant:
+  migration `20261203090000` (customer account booking lifecycle
+  RPCs) is in the repo but absent from the staging database
+  (PGRST202) — flagged as a staging-apply candidate for the owner,
+  alongside the eight production-pending migrations; applying it
+  was outside this assignment's boundaries. Data-layer unlink
+  steps pass on the isolated tenant.
+
+## Completion of the two open items — 2026-12-05
+
+Full record: `docs/evidence/queue-reliability/completion-record-20261205.md`.
+Staging only; production untouched; no code changes (docs-only record).
+
+- **Item 1 — migration `20261203090000` to staging: BLOCKED, not
+  applied.** A transactional dry run (`BEGIN; … ROLLBACK;`) proved
+  the file does not apply cleanly as committed: it fails at line 16
+  with `check constraint "booking_lifecycle_events_actor_kind_check"
+  … violated by some row`. Root cause: the file's replacement CHECK
+  omits `customer_session` (authored before `20261203210000`
+  existed); staging already carries `20261203210000` and holds 41
+  `customer_session` lifecycle rows, so the ADD CONSTRAINT fails
+  validation — and applying it alone would also regress the
+  constraint for the live session-actions feature. The branch chain
+  restores the union only at `20261204170000`. The committed file was
+  not edited, no variant improvised, staging verified byte-identical
+  afterwards (constraint, policies, PGRST202 all as before).
+  unlink-privacy steps 3/6b therefore remain failing on staging.
+  Recommended: an owner-directed sequenced staging apply of the
+  remaining chain (`20261203090000` → `20261204160000` →
+  `20261204170000` → `20261204180000`) with per-file verification.
+- **Item 2 — two consecutive fully green acceptance runs: NOT MET;
+  stop rule reached.** Six attempts (`streak-a1`…`streak-a6`, systemd
+  units `phase01-streak-a1`…`a6`), every one started at load < 8
+  (4.20–6.90), all failed; 48 executions, 0 skipped, zero
+  P0001/accumulation failures, DB verification 10/10, 9/10, 9/10,
+  9/10, 9/10, 8/10 (DB checks failed only where the browser never
+  performed the action). Nothing weakened. Notable pattern: the
+  operator spec's Calendar-agenda 5 s visibility assertion failed in
+  6/6 attempts while its DB readback passed 6/6 — the same spec
+  passed twice on this tree in the queue round at higher loads, so
+  the blocker is no longer explainable by load alone; every failure
+  remains a browser visibility/timeout class and no product or
+  persistence failure was observed in any attempt.
+
+## OWNER DIRECTIVE 2026-12-05 — ONE-DIRECTORY POLICY (alert for Codex)
+
+The owner has directed an end to the per-round worktree sprawl (48G+ across ~44 checkouts, cited as token and disk waste). Effective now:
+
+- **Kept directories (the only QUE checkouts on this server):** /opt/quesystem2 (main deployment, production), /opt/quesystem2-staging (staging deployment), /opt/que-home-handoff (Codex current working directory — untouched, including its uncommitted state), /opt/que-codex-core and /opt/que-home-run-preview (kept because Codex processes were actively running from them at cleanup time).
+- **Removed in this action (38 checkouts):** all Muse round worktrees (ws14–ws33 series, muse-backend, muse-frontend, muse-payments, muse-recheck, assurance, assurance-db, inspect, integration, obs-context, polish-build, protect, regress, security, auth, qa-runner, v2, verify, workspace, docs-honesty, f6-*, queue, queue-base) and Codex lane checkouts with clean trees, no running processes, and branches already archived by the consolidation (que-dashboard-main, que-dashboard-main-48ddb143, que-phase01-29, que-phase01-main-check-29, que-phase01-staff-customer-29, que-product-phase-docs, quesystem2-codex-frontend). Two idle preview processes were stopped (ports 3221, 3227). /opt went 49G → ~24G.
+- **Restore path:** every removed checkout sat on a branch preserved by the consolidation archive tags (or on main / the consolidation branch). Any directory can be recreated in one command: git worktree add /opt/<name> <branch-or-tag>.
+- **The standing rule going forward:** ONE working directory per agent need; a new checkout is created only for a named task and removed when the task closes. **Other directories will remain only if Codex is using them** — Codex: if you actively need any directory beyond the kept set, declare it in docs/handoffs/codex.md (name + branch + purpose); undeclared clean checkouts are removed on sight in future passes.
+- This entry is the final commit made from /opt/quesystem2-queue, which is removed as part of the same action. Muse works from the kept set from here.
+
+## OWNER DIRECTIVE 2026-12-05 (second, supersedes the keep-set above) — TWO DIRECTORIES ONLY
+
+The owner has tightened the policy: **only /opt/quesystem2 (production) and /opt/quesystem2-staging (staging) remain.** Removed in this action: /opt/que-codex-core, /opt/que-home-handoff, /opt/que-home-run-preview (processes running from them were stopped first), plus the leftover disposable QUE database container que-payments-dbg (postgres:17, from 2026-11-25) and its volume. QUE Supabase is now only quebase-supabase + que-staging-supabase; ShieldGate and Framique stacks untouched. /opt is 22G.
+
+**Codex — your uncommitted work was preserved before removal:** the modified src/components/workspace-calendar.tsx (+87/-96) from que-home-handoff exists nowhere on GitHub, so it was archived first: /var/lib/que/backups/codex-home-handoff-uncommitted-20261205.patch (sha256 4790585a477b81a5...) plus a full copy of the file beside it (mode 600). Re-apply with git apply in any fresh checkout. All committed states of the removed directories are recoverable from GitHub (main / consolidation branch / the 17 archive tags). Future checkouts: one working directory, created only for a named task and removed at close.
+
+## CORRECTION 2026-12-05 — Codex directories restored and kept
+
+The owner reversed the removal of the Codex directories minutes later: **/opt/que-codex-core (2e7899aa, clean), /opt/que-home-run-preview (0c293f6c, clean) and /opt/que-home-handoff (6bb62cb5 + the preserved workspace-calendar.tsx patch re-applied, exactly the pre-removal state) are restored with dependencies installed and KEPT for Codex checkup.** The processes that were running from them were stopped during the removal and cannot be restored — they restart when Codex resumes. Final server state: /opt/quesystem2 + /opt/quesystem2-staging + the three Codex directories; QUE Supabase remains quebase + que-staging only.
+
+## OWNER DIRECTIVE 2026-12-05 (final form) — STAGING REMOVED; PRODUCTION + CODEX DIRECTORIES ONLY
+
+Per the owner final clarification: **kept** = /opt/quesystem2 (production) + the three Codex directories (que-codex-core, que-home-handoff, que-home-run-preview). **Removed:** the staging deployment — que-staging.service stopped + disabled, the que-staging-supabase stack composed down, /opt/quesystem2-staging and /root/supabase-docker-que-staging deleted, staging Docker volumes removed. The staging stack directory was archived first: /var/lib/que/backups/staging-stack-supabase-docker-que-staging-20261205.tar.gz (sha256-verified, DB data confirmed inside) — the staging environment is rebuildable from the migration chain or restorable from that archive. QUE Supabase is now production-only (quebase-supabase). Production verified active + healthy after the teardown; Codex directories untouched. Leftovers deliberately not touched: /etc/que-staging.env (dead credentials file for the owner to delete at will) and the staging subdomain edge routing (now has no backend).
+
+## FOR CODEX — check and clean up your three directories (owner directive, 2026-12-05)
+
+**Recipient:** Codex. **Action:** check your three remaining directories and clean them up. **Reason:** the owner has set the production directory (/opt/quesystem2) as the only working directory; your directories were kept solely so you can do this checkup. Staging is fully removed (see the teardown record above).
+
+**State as verified by Muse (live, 2026-12-05):**
+- /opt/que-codex-core — codex/core-booking-ui @ 2e7899aa, clean. This commit is NOT in main or the consolidation branch; it survives on GitHub only via the archive tag que-archive-2026-12-04--integration--que-home-reporting.
+- /opt/que-home-handoff — integration/home-handoff-work @ 6bb62cb5, commit contained in main + consolidation. PLUS your uncommitted edit: src/components/workspace-calendar.tsx (+87/-96) — the only copies are in this checkout and the preserved patch at /var/lib/que/backups/codex-home-handoff-uncommitted-20261205.patch (sha256 4790585a477b81a5...).
+- /opt/que-home-run-preview — integration/que-home-reporting @ 0c293f6c, clean, contained in main + consolidation.
+- All three branches were deleted from GitHub in your 2026-12-04 consolidation (46 branches -> 2, preserved via 17 archive tags); the local refs exist only because these checkouts hold them. Processes that were running from these directories were stopped during the cleanup and cannot be restored.
+
+**Your job:** (1) verify per directory that the committed work is preserved where you expect it; (2) decide the uncommitted calendar edits disposition — commit it somewhere durable, or confirm the preserved patch is sufficient and it can be dropped; (3) declare in docs/handoffs/codex.md which directories, if any, you still actively need and why — anything not declared active will be removed; (4) confirm the three local branch refs can be retired with the directories, or name what must be kept.
+**Acceptance:** a reply in docs/handoffs/codex.md with a per-directory verdict (preserved / still needed + reason / safe to remove) and the uncommitted edits disposition.
+**Constraints:** do not touch /opt/quesystem2 or the quebase stack; do not resurrect any staging component; removal executes after your verdict.
+**Status:** OPEN — awaiting Codex.

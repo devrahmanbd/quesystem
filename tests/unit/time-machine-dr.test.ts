@@ -21,10 +21,20 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
 
-import {
-  WORKLOAD_TIERS,
-  assessWalArchiveEvidence,
-} from "../../src/lib/disaster-recovery.server";
+import { WORKLOAD_TIERS, assessWalArchiveEvidence } from "../../src/lib/disaster-recovery.server";
+
+/** Narrow an execSync failure to the child-process fields the tests assert. */
+function execFailure(err: unknown): { status?: number; stdout?: unknown; stderr?: unknown } {
+  if (typeof err === "object" && err !== null) {
+    const e = err as { status?: unknown; stdout?: unknown; stderr?: unknown };
+    return {
+      status: typeof e.status === "number" ? e.status : undefined,
+      stdout: e.stdout,
+      stderr: e.stderr,
+    };
+  }
+  return {};
+}
 
 describe("Phase 15: WORKLOAD_TIERS.tier_0 Time-Machine Engine", () => {
   it("registers tier_0 with continuous RPO and 300s RTO", () => {
@@ -212,17 +222,16 @@ exit 0
             stdio: "pipe",
           },
         );
-      } catch (err: any) {
+      } catch (err: unknown) {
         failed = true;
-        expect(err.status).toBe(1);
-        expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+        const failure = execFailure(err);
+        expect(failure.status).toBe(1);
+        expect(String(failure.stdout ?? "") + String(failure.stderr ?? "")).toContain(
           "DATABASE_URL is not set",
         );
       }
       expect(failed).toBe(true);
-      expect(
-        fs.readdirSync(emptyDir).filter((f) => f.startsWith("snapshot_")),
-      ).toEqual([]);
+      expect(fs.readdirSync(emptyDir).filter((f) => f.startsWith("snapshot_"))).toEqual([]);
     } finally {
       fs.rmSync(emptyDir, { recursive: true, force: true });
     }
@@ -259,10 +268,11 @@ exit 0
           stdio: "pipe",
         },
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       failed = true;
-      expect(err.status).toBe(1);
-      expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+      const failure = execFailure(err);
+      expect(failure.status).toBe(1);
+      expect(String(failure.stdout ?? "") + String(failure.stderr ?? "")).toContain(
         "WAL archiving is not configured",
       );
     }
@@ -274,19 +284,17 @@ exit 0
     try {
       let failed = false;
       try {
-        execSync(
-          `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}"`,
-          {
-            cwd: projectRoot,
-            env: { ...stubEnv(), BACKUP_TARGET_DIR: emptyDir },
-            encoding: "utf8",
-            stdio: "pipe",
-          },
-        );
-      } catch (err: any) {
+        execSync(`bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}"`, {
+          cwd: projectRoot,
+          env: { ...stubEnv(), BACKUP_TARGET_DIR: emptyDir },
+          encoding: "utf8",
+          stdio: "pipe",
+        });
+      } catch (err: unknown) {
         failed = true;
-        expect(err.status).toBe(1);
-        expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+        const failure = execFailure(err);
+        expect(failure.status).toBe(1);
+        expect(String(failure.stdout ?? "") + String(failure.stderr ?? "")).toContain(
           "no snapshot archive found",
         );
       }
@@ -312,10 +320,11 @@ exit 0
           stdio: "pipe",
         },
       );
-    } catch (err: any) {
+    } catch (err: unknown) {
       failed = true;
-      expect(err.status).toBe(1);
-      expect(String(err.stdout ?? "") + String(err.stderr ?? "")).toContain(
+      const failure = execFailure(err);
+      expect(failure.status).toBe(1);
+      expect(String(failure.stdout ?? "") + String(failure.stderr ?? "")).toContain(
         "DATABASE_URL is not set",
       );
     }
@@ -341,9 +350,10 @@ exit 0
     try {
       const cmd = `bash "${path.join(projectRoot, "scripts/ops/time-machine-restore.sh")}" "${archivePath}"`;
       execSync(cmd, { cwd: projectRoot, env, stdio: "pipe" });
-    } catch (err: any) {
+    } catch (err: unknown) {
       failed = true;
-      expect(err.status).toBe(1);
+      const failure = execFailure(err);
+      expect(failure.status).toBe(1);
     }
 
     expect(failed).toBe(true);

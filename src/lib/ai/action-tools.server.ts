@@ -15,13 +15,22 @@ import { searchSemanticKnowledge } from "@/lib/ai/semantic-search.server";
 import { generateDiscoveryQuestions } from "@/lib/ai/discovery-engine.server";
 import { queryAuthoritativeSlots } from "@/lib/availability-authority.server";
 import { isCompanyLocalDate } from "@/lib/availability-contract";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
+
+/** Tool-call arguments arrive as untyped JSON: narrow to the expected scalar. */
+function asString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
 
 export const ACTION_TOOLS: ToolDefinition[] = [
   {
     type: "function",
     function: {
       name: "create_support_ticket",
-      description: "Creates a formal support ticket when an issue cannot be resolved immediately or requires staff intervention.",
+      description:
+        "Creates a formal support ticket when an issue cannot be resolved immediately or requires staff intervention.",
       parameters: {
         type: "object",
         properties: {
@@ -29,8 +38,15 @@ export const ACTION_TOOLS: ToolDefinition[] = [
           customer_email: { type: "string", description: "Email address for ticket updates" },
           customer_phone: { type: "string", description: "Phone number (optional)" },
           subject: { type: "string", description: "Short subject of the issue" },
-          description: { type: "string", description: "Detailed description of the customer problem" },
-          priority: { type: "string", enum: ["low", "medium", "high", "urgent"], description: "Urgency priority" },
+          description: {
+            type: "string",
+            description: "Detailed description of the customer problem",
+          },
+          priority: {
+            type: "string",
+            enum: ["low", "medium", "high", "urgent"],
+            description: "Urgency priority",
+          },
         },
         required: ["customer_name", "subject", "description"],
       },
@@ -45,9 +61,19 @@ export const ACTION_TOOLS: ToolDefinition[] = [
         type: "object",
         properties: {
           customer_name: { type: "string", description: "Name of the customer" },
-          phone_e164: { type: "string", description: "Phone number in international or local format (e.g. +15551234567)" },
-          preferred_window: { type: "string", description: "Preferred callback time window (e.g. 'Morning 9-11am' or 'Today after 3pm')" },
-          reason: { type: "string", description: "Brief summary of what the customer wants to discuss" },
+          phone_e164: {
+            type: "string",
+            description: "Phone number in international or local format (e.g. +15551234567)",
+          },
+          preferred_window: {
+            type: "string",
+            description:
+              "Preferred callback time window (e.g. 'Morning 9-11am' or 'Today after 3pm')",
+          },
+          reason: {
+            type: "string",
+            description: "Brief summary of what the customer wants to discuss",
+          },
         },
         required: ["customer_name", "phone_e164"],
       },
@@ -57,11 +83,15 @@ export const ACTION_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "ask_discovery_question",
-      description: "Generates tailored qualification questions to help understand customer preferences before booking.",
+      description:
+        "Generates tailored qualification questions to help understand customer preferences before booking.",
       parameters: {
         type: "object",
         properties: {
-          focus_area: { type: "string", description: "Specific topic area (e.g. 'styling', 'fitness_level', 'urgency')" },
+          focus_area: {
+            type: "string",
+            description: "Specific topic area (e.g. 'styling', 'fitness_level', 'urgency')",
+          },
         },
       },
     },
@@ -75,7 +105,11 @@ export const ACTION_TOOLS: ToolDefinition[] = [
         type: "object",
         properties: {
           service_id: { type: "string", description: "UUID of the requested service" },
-          staff_id: { type: "string", description: "UUID of a specific staff member. When omitted, every staff member of the business is checked." },
+          staff_id: {
+            type: "string",
+            description:
+              "UUID of a specific staff member. When omitted, every staff member of the business is checked.",
+          },
           date: { type: "string", description: "Target date in YYYY-MM-DD format" },
           party_size: { type: "integer", description: "Party size, 1 to 50. Defaults to 1." },
         },
@@ -87,7 +121,8 @@ export const ACTION_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "search_knowledge_base",
-      description: "Searches the official company knowledge base for answers regarding policies, services, staff, and pricing.",
+      description:
+        "Searches the official company knowledge base for answers regarding policies, services, staff, and pricing.",
       parameters: {
         type: "object",
         properties: {
@@ -101,12 +136,17 @@ export const ACTION_TOOLS: ToolDefinition[] = [
     type: "function",
     function: {
       name: "transfer_to_human_agent",
-      description: "Immediately pauses the autonomous AI agent and transfers the conversation to a human operator.",
+      description:
+        "Immediately pauses the autonomous AI agent and transfers the conversation to a human operator.",
       parameters: {
         type: "object",
         properties: {
           reason: { type: "string", description: "Reason why human assistance is required" },
-          urgency: { type: "string", enum: ["medium", "high", "urgent"], description: "Escalation urgency level" },
+          urgency: {
+            type: "string",
+            enum: ["medium", "high", "urgent"],
+            description: "Escalation urgency level",
+          },
         },
         required: ["reason"],
       },
@@ -119,7 +159,7 @@ export const ACTION_TOOLS: ToolDefinition[] = [
  */
 export function isValidPhone(phone: string): boolean {
   if (!phone) return false;
-  const cleaned = phone.replace(/[\s\-\(\)\.]/g, "");
+  const cleaned = phone.replace(/[\s\-().]/g, "");
   return /^\+?[0-9]{7,15}$/.test(cleaned);
 }
 
@@ -133,7 +173,7 @@ export function isUuid(value: unknown): value is string {
 export interface ActionExecutionContext {
   companyId: string;
   sessionId?: string;
-  supabase: any;
+  supabase: SupabaseClient<Database>;
 }
 
 /**
@@ -141,13 +181,18 @@ export interface ActionExecutionContext {
  */
 export async function executeActionTool(
   toolName: string,
-  args: Record<string, any>,
+  args: Record<string, unknown>,
   ctx: ActionExecutionContext,
-): Promise<{ success: boolean; result: any; error?: string }> {
+): Promise<{ success: boolean; result: Json; error?: string }> {
   try {
     switch (toolName) {
       case "create_support_ticket": {
-        const { customer_name, customer_email, customer_phone, subject, description, priority = "medium" } = args;
+        const customer_name = asString(args.customer_name);
+        const customer_email = asString(args.customer_email);
+        const customer_phone = asString(args.customer_phone);
+        const subject = asString(args.subject);
+        const description = asString(args.description);
+        const priority = asString(args.priority) ?? "medium";
         if (!customer_name || !subject || !description) {
           return { success: false, result: null, error: "Missing required ticket parameters" };
         }
@@ -162,29 +207,50 @@ export async function executeActionTool(
             customer_phone: customer_phone ?? null,
             subject,
             description,
+            // The generated support_tickets Insert type is the colliding
+            // PLATFORM shape (user_id/contact_email/message), not the tenant
+            // shape this tool writes (see the migration note in
+            // 20260910000000_ai_support_agent_tables.sql); the payload is
+            // opaque to the checker. priority is TEXT in the DB although the
+            // generated type claims number.
             priority,
             status: "open",
-          })
+          } as never)
           .select("ticket_number, id")
           .single();
 
         if (error) throw error;
+        // ticket_number is selected from support_tickets but is absent from
+        // the generated Database Row type (stale types.ts): narrow the
+        // returned row to the selected columns.
+        const ticketRow = ticket as unknown as { ticket_number: string; id: string };
         return {
           success: true,
           result: {
-            ticket_number: ticket.ticket_number,
-            message: `Support ticket ${ticket.ticket_number} created successfully. Our team has been notified.`,
+            ticket_number: ticketRow.ticket_number,
+            message: `Support ticket ${ticketRow.ticket_number} created successfully. Our team has been notified.`,
           },
         };
       }
 
       case "submit_callback_request": {
-        const { customer_name, phone_e164, preferred_window, reason } = args;
+        const customer_name = asString(args.customer_name);
+        const phone_e164 = asString(args.phone_e164);
+        const preferred_window = asString(args.preferred_window);
+        const reason = asString(args.reason);
         if (!customer_name || !phone_e164) {
-          return { success: false, result: null, error: "Customer name and phone number are required" };
+          return {
+            success: false,
+            result: null,
+            error: "Customer name and phone number are required",
+          };
         }
         if (!isValidPhone(phone_e164)) {
-          return { success: false, result: null, error: "Invalid phone format. Please provide a valid phone number." };
+          return {
+            success: false,
+            result: null,
+            error: "Invalid phone format. Please provide a valid phone number.",
+          };
         }
 
         const { data: cb, error } = await ctx.supabase
@@ -226,13 +292,13 @@ export async function executeActionTool(
         return {
           success: true,
           result: {
-            questions: questions.slice(0, 2),
+            questions: questions.slice(0, 2).map((q) => ({ ...q })),
           },
         };
       }
 
       case "search_knowledge_base": {
-        const query = args.query ?? "";
+        const query = asString(args.query) ?? "";
         const searchRes = await searchSemanticKnowledge(ctx.supabase, ctx.companyId, query, 3);
         return {
           success: true,
@@ -249,8 +315,8 @@ export async function executeActionTool(
       }
 
       case "transfer_to_human_agent": {
-        const reason = args.reason ?? "Customer requested human operator";
-        const urgency = args.urgency ?? "high";
+        const reason = asString(args.reason) ?? "Customer requested human operator";
+        const urgency = asString(args.urgency) ?? "high";
 
         if (ctx.sessionId) {
           await ctx.supabase
@@ -269,7 +335,8 @@ export async function executeActionTool(
           result: {
             transferred: true,
             status: "escalated",
-            message: "Autonomous loop paused. Live human agent has been alerted and will respond in this chat momentarily.",
+            message:
+              "Autonomous loop paused. Live human agent has been alerted and will respond in this chat momentarily.",
           },
         };
       }
@@ -279,19 +346,42 @@ export async function executeActionTool(
         // availability_slots_authoritative via the shared authority module
         // — the same evaluator the booking page uses. Invalid input fails
         // closed before any database call; nothing here may guess a time.
-        const { service_id, staff_id, date, party_size } = args;
+        const { service_id, staff_id, date } = args;
+        // party_size arrives as untyped JSON: only a real number passes
+        // (a numeric string such as "3" must fail closed, as before).
+        const partySize: unknown = args.party_size ?? 1;
         if (!isUuid(service_id)) {
-          return { success: false, result: null, error: "A valid service_id (UUID) is required to check availability." };
+          return {
+            success: false,
+            result: null,
+            error: "A valid service_id (UUID) is required to check availability.",
+          };
         }
         if (typeof date !== "string" || !isCompanyLocalDate(date)) {
-          return { success: false, result: null, error: "A valid date in YYYY-MM-DD format is required." };
+          return {
+            success: false,
+            result: null,
+            error: "A valid date in YYYY-MM-DD format is required.",
+          };
         }
-        const partySize = party_size ?? 1;
-        if (!Number.isInteger(partySize) || partySize < 1 || partySize > 50) {
-          return { success: false, result: null, error: "party_size must be a whole number between 1 and 50." };
+        if (
+          typeof partySize !== "number" ||
+          !Number.isInteger(partySize) ||
+          partySize < 1 ||
+          partySize > 50
+        ) {
+          return {
+            success: false,
+            result: null,
+            error: "party_size must be a whole number between 1 and 50.",
+          };
         }
         if (staff_id !== undefined && staff_id !== null && !isUuid(staff_id)) {
-          return { success: false, result: null, error: "staff_id must be a valid UUID when provided." };
+          return {
+            success: false,
+            result: null,
+            error: "staff_id must be a valid UUID when provided.",
+          };
         }
 
         // The evaluator is per-staff. A named member is checked alone;
@@ -353,7 +443,11 @@ export async function executeActionTool(
       default:
         return { success: false, result: null, error: `Unknown tool: ${toolName}` };
     }
-  } catch (err: any) {
-    return { success: false, result: null, error: err.message || String(err) };
+  } catch (err) {
+    return {
+      success: false,
+      result: null,
+      error: err instanceof Error ? err.message || String(err) : String(err),
+    };
   }
 }

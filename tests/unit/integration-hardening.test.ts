@@ -75,7 +75,8 @@ describe("Secret Encryption (Phase 25)", () => {
     const secret = "my-secret";
     const encrypted = encryptSecret(secret);
     // Flip a character in the middle
-    const tampered = encrypted.slice(0, 10) + (encrypted[10] === "a" ? "b" : "a") + encrypted.slice(11);
+    const tampered =
+      encrypted.slice(0, 10) + (encrypted[10] === "a" ? "b" : "a") + encrypted.slice(11);
     expect(decryptSecret(tampered)).toBeNull();
   });
 
@@ -259,8 +260,12 @@ describe("Degradation Classification (Phase 25)", () => {
 
   it("should provide guidance for each degradation class", () => {
     const classes: DegradationClass[] = [
-      "healthy", "auth_expired", "rate_limited",
-      "upstream_outage", "connectivity_error", "unknown",
+      "healthy",
+      "auth_expired",
+      "rate_limited",
+      "upstream_outage",
+      "connectivity_error",
+      "unknown",
     ];
 
     for (const cls of classes) {

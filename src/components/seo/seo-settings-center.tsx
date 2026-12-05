@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { getSeoSettings, saveSeoSettings } from "@/lib/seo.functions";
 import { runTenantCrawlAudit, type CrawlAuditResult } from "@/lib/seo/crawl-audit";
@@ -88,8 +88,13 @@ export function SeoSettingsCenter({
     }
   };
 
+  // The load effect keeps its companyId trigger; the loader is read
+  // through a ref so its per-render identity can't re-trigger it.
+  const loadSettingsRef = useRef(loadSettings);
+  loadSettingsRef.current = loadSettings;
+
   useEffect(() => {
-    loadSettings();
+    loadSettingsRef.current();
   }, [companyId]);
 
   const handleSave = async (e?: React.FormEvent) => {
@@ -173,7 +178,11 @@ export function SeoSettingsCenter({
     healthScore >= 80 ? "text-emerald-500" : healthScore >= 60 ? "text-amber-500" : "text-rose-500";
 
   if (loading) {
-    return <div className="p-8 text-center text-xs text-muted-foreground">Loading SEO settings center…</div>;
+    return (
+      <div className="p-8 text-center text-xs text-muted-foreground">
+        Loading SEO settings center…
+      </div>
+    );
   }
 
   return (
@@ -203,7 +212,9 @@ export function SeoSettingsCenter({
 
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="font-display text-base font-bold text-foreground">Global SEO Health</h2>
+              <h2 className="font-display text-base font-bold text-foreground">
+                Global SEO Health
+              </h2>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   healthScore >= 80
@@ -215,7 +226,8 @@ export function SeoSettingsCenter({
               </span>
             </div>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Site identity, title templates, Open Graph social images, sitemaps, and robots configuration.
+              Site identity, title templates, Open Graph social images, sitemaps, and robots
+              configuration.
             </p>
           </div>
         </div>
@@ -331,7 +343,8 @@ export function SeoSettingsCenter({
             />
           </Field>
           <p className="text-[11px] text-muted-foreground">
-            Used as the fallback social preview graphic when an individual page or post lacks a featured image.
+            Used as the fallback social preview graphic when an individual page or post lacks a
+            featured image.
           </p>
         </div>
       )}
@@ -365,7 +378,9 @@ export function SeoSettingsCenter({
                 onChange={(e) => setFormData({ ...formData, noindex_archives: e.target.checked })}
                 className="rounded border-border"
               />
-              <span className="font-medium text-foreground">Noindex Taxonomy &amp; Date Archives</span>
+              <span className="font-medium text-foreground">
+                Noindex Taxonomy &amp; Date Archives
+              </span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer">
@@ -375,7 +390,9 @@ export function SeoSettingsCenter({
                 onChange={(e) => setFormData({ ...formData, enable_breadcrumbs: e.target.checked })}
                 className="rounded border-border"
               />
-              <span className="font-medium text-foreground">Enable Structured BreadcrumbList JSON-LD</span>
+              <span className="font-medium text-foreground">
+                Enable Structured BreadcrumbList JSON-LD
+              </span>
             </label>
           </div>
         </div>
@@ -480,7 +497,8 @@ export function SeoSettingsCenter({
                 Site-wide SEO Crawl Audit Runbook
               </h3>
               <p className="text-muted-foreground">
-                Simulate search crawler indexing to detect broken internal links, orphan pages, duplicate titles, and missing metadata.
+                Simulate search crawler indexing to detect broken internal links, orphan pages,
+                duplicate titles, and missing metadata.
               </p>
             </div>
             <button
@@ -555,8 +573,8 @@ export function SeoSettingsCenter({
                           issue.severity === "error"
                             ? "border-destructive/30 bg-destructive/5"
                             : issue.severity === "warning"
-                            ? "border-amber-500/30 bg-amber-500/5"
-                            : "border-border bg-background"
+                              ? "border-amber-500/30 bg-amber-500/5"
+                              : "border-border bg-background"
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -567,8 +585,8 @@ export function SeoSettingsCenter({
                                   issue.severity === "error"
                                     ? "bg-destructive/20 text-destructive"
                                     : issue.severity === "warning"
-                                    ? "bg-amber-500/20 text-amber-700 dark:text-amber-400"
-                                    : "bg-muted text-muted-foreground"
+                                      ? "bg-amber-500/20 text-amber-700 dark:text-amber-400"
+                                      : "bg-muted text-muted-foreground"
                                 }`}
                               >
                                 {issue.severity}
@@ -601,7 +619,8 @@ export function SeoSettingsCenter({
   );
 }
 
-const inp = "w-full rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary";
+const inp =
+  "w-full rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (

@@ -180,7 +180,8 @@ export const saveGovernedPageDraft = createServerFn({ method: "POST" })
     if (serializedSize > PAYLOAD_CAP_BYTES) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+          await import("@/lib/security-events.server");
         await logSecurityEvent(supabaseAdmin, {
           tenantId: pageRow.company_id,
           event: SECURITY_EVENTS.CONTENT_PAYLOAD_TOO_LARGE,
@@ -212,7 +213,8 @@ export const saveGovernedPageDraft = createServerFn({ method: "POST" })
     if (!saveRl.ok) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+          await import("@/lib/security-events.server");
         await logSecurityEvent(supabaseAdmin, {
           tenantId: pageRow.company_id,
           event: SECURITY_EVENTS.CONTENT_RATE_LIMITED,
@@ -268,7 +270,8 @@ export const transitionGovernedPage = createServerFn({ method: "POST" })
     if (!publishRl.ok) {
       try {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import("@/lib/security-events.server");
+        const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+          await import("@/lib/security-events.server");
         await logSecurityEvent(supabaseAdmin, {
           tenantId: pageRow.company_id,
           event: SECURITY_EVENTS.CONTENT_RATE_LIMITED,

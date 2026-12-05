@@ -197,7 +197,9 @@ export function ThemeManager({
               <div className="flex flex-1 flex-col justify-between p-4">
                 <div>
                   <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm font-semibold text-foreground">{theme.name}</h3>
+                    <h3 className="font-display text-sm font-semibold text-foreground">
+                      {theme.name}
+                    </h3>
                     <span className="text-[10px] font-medium text-muted-foreground capitalize">
                       {theme.industry}
                     </span>

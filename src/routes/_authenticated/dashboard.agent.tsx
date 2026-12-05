@@ -60,8 +60,8 @@ function AgentPage() {
         <div className="workspace-module-state" role="status">
           <h2 className="workspace-module-state__title">QUE Agent is an owner surface</h2>
           <p className="workspace-module-state__body">
-            Agent configuration and approvals belong to the workspace owner. Staff work from
-            Today — their own day, their own appointments.
+            Agent configuration and approvals belong to the workspace owner. Staff work from Today —
+            their own day, their own appointments.
           </p>
         </div>
       ) : (
@@ -69,9 +69,9 @@ function AgentPage() {
           <div className="workspace-module-state" role="status">
             <h2 className="workspace-module-state__title">No agent is running</h2>
             <p className="workspace-module-state__body">
-              Nothing is analyzing, preparing, executing, or awaiting approval. There are no
-              tasks, no recommendations, no approval requests, and no activity history — because
-              nothing is executing. Three pieces are missing, and each one is a real blocker:
+              Nothing is analyzing, preparing, executing, or awaiting approval. There are no tasks,
+              no recommendations, no approval requests, and no activity history — because nothing is
+              executing. Three pieces are missing, and each one is a real blocker:
             </p>
             <ul className="workspace-module-state__list">
               <li>
@@ -84,9 +84,9 @@ function AgentPage() {
                 agent could not book, confirm, or reschedule anything even if it could think.
               </li>
               <li>
-                <strong>No approval or audit surface for agent actions.</strong> Autonomous
-                actions need pre-authorized scope plus approval for consequential steps, with
-                activity visible, auditable, and recoverable. None of that is wired to an agent.
+                <strong>No approval or audit surface for agent actions.</strong> Autonomous actions
+                need pre-authorized scope plus approval for consequential steps, with activity
+                visible, auditable, and recoverable. None of that is wired to an agent.
               </li>
             </ul>
           </div>
@@ -94,9 +94,9 @@ function AgentPage() {
           <div className="workspace-module-state">
             <h2 className="workspace-module-state__title">The designed execution lifecycle</h2>
             <p className="workspace-module-state__body">
-              When an agent exists, every run will move through these states — and a run will
-              never appear completed while it is still processing. Today every state reads the
-              same: no runs yet.
+              When an agent exists, every run will move through these states — and a run will never
+              appear completed while it is still processing. Today every state reads the same: no
+              runs yet.
             </p>
             <ol className="workspace-agent-lifecycle">
               {LIFECYCLE.map((state) => (
@@ -112,9 +112,9 @@ function AgentPage() {
             <p>What enabling the agent would require, in order:</p>
             <p>
               1. A real provider key, configured securely for the LiteLLM gateway. 2. An agent
-              booking tool with tenant-scoped permissions. 3. An approval policy for
-              consequential actions, with audit and recovery. 4. The owner explicitly re-staging
-              the agent into the product — the scope call that has not been made.
+              booking tool with tenant-scoped permissions. 3. An approval policy for consequential
+              actions, with audit and recovery. 4. The owner explicitly re-staging the agent into
+              the product — the scope call that has not been made.
             </p>
           </div>
         </>

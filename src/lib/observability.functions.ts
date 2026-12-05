@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { Json } from "@/integrations/supabase/types";
 
 async function assertAdmin(context: { supabase: any; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
@@ -109,9 +110,7 @@ export const reportClientError = createServerFn({ method: "POST" })
     // classification of the error, the reported route, and the class of
     // the request's User-Agent header. Client-supplied context keys are
     // preserved; the derived fields are authoritative.
-    const { buildClientErrorContext } = await import(
-      "@/lib/client-error-context.server"
-    );
+    const { buildClientErrorContext } = await import("@/lib/client-error-context.server");
     let userAgent: string | undefined;
     try {
       const { getRequestHeader } = await import("@tanstack/react-start/server");
@@ -132,7 +131,7 @@ export const reportClientError = createServerFn({ method: "POST" })
       url: scrub(data.url ?? null),
       level: data.level,
       source: "client",
-      context,
+      context: context as Json,
     });
     return { ok: true };
   });

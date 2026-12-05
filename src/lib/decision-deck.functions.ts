@@ -177,11 +177,7 @@ function isActiveStatus(status: string): status is (typeof DECISION_ACTIVE_STATU
 export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
-    z
-      .object({ day: CompanyLocalDateSchema.optional() })
-      .optional()
-      .default({})
-      .parse(data),
+    z.object({ day: CompanyLocalDateSchema.optional() }).optional().default({}).parse(data),
   )
   .handler(async ({ data, context }) => {
     const request = getRequest();
@@ -347,14 +343,25 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     // The count and rows share one database snapshot. A capped result cannot
     // establish complete counts for any status.
     const dayStatusCounts = (async () => {
-      const { data: statuses, error, count } = await context.supabase.from("bookings")
+      const {
+        data: statuses,
+        error,
+        count,
+      } = await context.supabase
+        .from("bookings")
         .select("status", { count: "exact" })
         .eq("company_id", companyId as string)
         .gte("scheduled_at", day.startIso)
         .lt("scheduled_at", day.endIso)
         .limit(5000);
       if (error || !statuses || count !== statuses.length) return null;
-      const totals: DayStatusCounts = { confirmed: 0, pending: 0, completed: 0, cancelled: 0, no_show: 0 };
+      const totals: DayStatusCounts = {
+        confirmed: 0,
+        pending: 0,
+        completed: 0,
+        cancelled: 0,
+        no_show: 0,
+      };
       for (const row of statuses) {
         if (!BOOKING_LIFECYCLE_STATUSES.includes(row.status)) return null;
         totals[row.status] += 1;
@@ -474,26 +481,20 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const shapeSlotRow = (row: Record<string, unknown>) => {
             const service = row.service as { duration_minutes?: number | null } | null;
             return {
-              scheduledAt:
-                typeof row.scheduled_at === "string" ? row.scheduled_at : "",
+              scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
               durationMinutes:
                 typeof service?.duration_minutes === "number"
                   ? (service.duration_minutes as number)
                   : null,
-              staffKey:
-                typeof row.staff_id === "string" ? (row.staff_id as string) : null,
+              staffKey: typeof row.staff_id === "string" ? (row.staff_id as string) : null,
             };
           };
-          const cancelledSlots = (Array.isArray(releasedRowsResult.data)
-            ? releasedRowsResult.data
-            : []
+          const cancelledSlots = (
+            Array.isArray(releasedRowsResult.data) ? releasedRowsResult.data : []
           )
             .map((row) => shapeSlotRow(row as Record<string, unknown>))
             .filter((row) => row.scheduledAt.length > 0);
-          const liveSlots = (Array.isArray(liveRowsResult.data)
-            ? liveRowsResult.data
-            : []
-          )
+          const liveSlots = (Array.isArray(liveRowsResult.data) ? liveRowsResult.data : [])
             .map((row) => shapeSlotRow(row as Record<string, unknown>))
             .filter((row) => row.scheduledAt.length > 0);
           releasedCount = countDistinctReleasedSlots(cancelledSlots, liveSlots);
@@ -570,52 +571,45 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
             // the 51st–200th confirmed bookings is no longer invisible.
             .limit(200);
           if (error) throw error;
-          const shaped = (Array.isArray(rows) ? rows : []).map(
-            (row: Record<string, unknown>) => {
-              const service = row.service as {
-                name?: string | null;
-                duration_minutes?: number | null;
-              } | null;
-              const staff = row.staff as { display_name?: string | null } | null;
-              return {
-                row: {
-                  id: String(row.id ?? ""),
-                  customerName:
-                    typeof row.customer_name === "string" ? row.customer_name : null,
-                  scheduledAt:
-                    typeof row.scheduled_at === "string" ? row.scheduled_at : "",
-                  status: "confirmed" as const,
-                  operationVersion:
-                    typeof row.operation_version === "number"
-                      ? (row.operation_version as number)
-                      : null,
-                  serviceName: service?.name ?? null,
-                  durationMinutes:
-                    typeof service?.duration_minutes === "number"
-                      ? (service.duration_minutes as number)
-                      : null,
-                  staffDisplayName: staff?.display_name ?? null,
-                  staffId: typeof row.staff_id === "string" ? row.staff_id : null,
-                } satisfies DecisionRunSheetRow,
-                candidate: {
-                  id: String(row.id ?? ""),
-                  scheduledAt:
-                    typeof row.scheduled_at === "string" ? row.scheduled_at : "",
-                  durationMinutes:
-                    typeof service?.duration_minutes === "number"
-                      ? (service.duration_minutes as number)
-                      : null,
-                  staffKey: typeof row.staff_id === "string" ? row.staff_id : null,
-                } satisfies OverlapCandidate,
-              };
-            },
-          );
+          const shaped = (Array.isArray(rows) ? rows : []).map((row: Record<string, unknown>) => {
+            const service = row.service as {
+              name?: string | null;
+              duration_minutes?: number | null;
+            } | null;
+            const staff = row.staff as { display_name?: string | null } | null;
+            return {
+              row: {
+                id: String(row.id ?? ""),
+                customerName: typeof row.customer_name === "string" ? row.customer_name : null,
+                scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
+                status: "confirmed" as const,
+                operationVersion:
+                  typeof row.operation_version === "number"
+                    ? (row.operation_version as number)
+                    : null,
+                serviceName: service?.name ?? null,
+                durationMinutes:
+                  typeof service?.duration_minutes === "number"
+                    ? (service.duration_minutes as number)
+                    : null,
+                staffDisplayName: staff?.display_name ?? null,
+                staffId: typeof row.staff_id === "string" ? row.staff_id : null,
+              } satisfies DecisionRunSheetRow,
+              candidate: {
+                id: String(row.id ?? ""),
+                scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
+                durationMinutes:
+                  typeof service?.duration_minutes === "number"
+                    ? (service.duration_minutes as number)
+                    : null,
+                staffKey: typeof row.staff_id === "string" ? row.staff_id : null,
+              } satisfies OverlapCandidate,
+            };
+          });
           // A full 50-row probe means a 51st confirmed booking could
           // overlap one of them — the conflict set may be truncated.
           conflictProbeTruncated = shaped.length >= 50;
-          const involved = findOverlappingCandidates(
-            shaped.map((entry) => entry.candidate),
-          );
+          const involved = findOverlappingCandidates(shaped.map((entry) => entry.candidate));
           const involvedIds = new Set(involved.map((candidate) => candidate.id));
           conflictRows = shaped
             .filter((entry) => involvedIds.has(entry.row.id) && entry.row.id.length > 0)
@@ -682,8 +676,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                   const rowStatus = row.status as string;
                   return {
                     id: String(row.id ?? ""),
-                    customerName:
-                      typeof row.customer_name === "string" ? row.customer_name : null,
+                    customerName: typeof row.customer_name === "string" ? row.customer_name : null,
                     scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
                     status: isActiveStatus(rowStatus) ? rowStatus : "confirmed",
                     operationVersion:
@@ -758,8 +751,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                   const staff = row.staff as { display_name?: string | null } | null;
                   return {
                     id: String(row.id ?? ""),
-                    customerName:
-                      typeof row.customer_name === "string" ? row.customer_name : null,
+                    customerName: typeof row.customer_name === "string" ? row.customer_name : null,
                     scheduledAt: typeof row.scheduled_at === "string" ? row.scheduled_at : "",
                     status: "cancelled" as const,
                     operationVersion:
@@ -817,21 +809,20 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           // P9: the exact total rides along — the touching count below is
           // read through a 20-row window, so without the total the deck
           // could not say whether a 21st waiter exists.
-          const [{ data, error }, { count: totalWaiting, error: totalError }] =
-            await Promise.all([
-              context.supabase
-                .from("waitlist")
-                .select("id, customer_name, preferred_from, preferred_to, created_at")
-                .eq("company_id", companyId as string)
-                .eq("status", "waiting")
-                .order("created_at", { ascending: true })
-                .limit(20),
-              context.supabase
-                .from("waitlist")
-                .select("id", { count: "exact", head: true })
-                .eq("company_id", companyId as string)
-                .eq("status", "waiting"),
-            ]);
+          const [{ data, error }, { count: totalWaiting, error: totalError }] = await Promise.all([
+            context.supabase
+              .from("waitlist")
+              .select("id, customer_name, preferred_from, preferred_to, created_at")
+              .eq("company_id", companyId as string)
+              .eq("status", "waiting")
+              .order("created_at", { ascending: true })
+              .limit(20),
+            context.supabase
+              .from("waitlist")
+              .select("id", { count: "exact", head: true })
+              .eq("company_id", companyId as string)
+              .eq("status", "waiting"),
+          ]);
           if (error) throw error;
           if (totalError) throw totalError;
           waitingTotal = totalWaiting ?? 0;
@@ -846,10 +837,8 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                 typeof row.customer_name === "string" && row.customer_name.length > 0
                   ? row.customer_name
                   : "Customer booking",
-              preferredFrom:
-                typeof row.preferred_from === "string" ? row.preferred_from : null,
-              preferredTo:
-                typeof row.preferred_to === "string" ? row.preferred_to : null,
+              preferredFrom: typeof row.preferred_from === "string" ? row.preferred_from : null,
+              preferredTo: typeof row.preferred_to === "string" ? row.preferred_to : null,
             }))
             .filter((row) => row.id.length > 0);
           const touching = shaped.filter((row) =>
@@ -926,8 +915,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           for (const row of [...rows, ...cancelledRows]) byId.set(row.id, row);
           reminderFailedRows = (Array.isArray(data) ? data : [])
             .map((row: Record<string, unknown>) => {
-              const bookingId =
-                typeof row.booking_id === "string" ? row.booking_id : "";
+              const bookingId = typeof row.booking_id === "string" ? row.booking_id : "";
               if (bookingId.length === 0) return null;
               const booking = byId.get(bookingId);
               return {
@@ -939,8 +927,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               } satisfies ReminderFailedRow;
             })
             .filter((row): row is ReminderFailedRow => row !== null);
-          reminderTruncated =
-            reminderTruncated || (Array.isArray(data) ? data.length : 0) >= 20;
+          reminderTruncated = reminderTruncated || (Array.isArray(data) ? data.length : 0) >= 20;
           reminderFailedCount = reminderFailedRows.length;
           return reminderFailedRows;
         },
@@ -996,9 +983,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
     const nowMs = Date.parse(nowIso);
     const nextTodayRow = isToday ? selectNextUpcoming(rows, nowMs) : undefined;
     const nextConfirmedTodayRow = isToday
-      ? rows.find(
-          (row) => row.status === "confirmed" && Date.parse(row.scheduledAt) >= nowMs,
-        )
+      ? rows.find((row) => row.status === "confirmed" && Date.parse(row.scheduledAt) >= nowMs)
       : undefined;
     if (nextTodayRow) {
       nextUpcomingAt = nextTodayRow.scheduledAt;
@@ -1049,8 +1034,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
               const status = upcomingResult.data.status;
               if (typeof at === "string") {
                 nextUpcomingAt = at;
-                nextUpcomingStatus =
-                  status === "pending" || status === "confirmed" ? status : null;
+                nextUpcomingStatus = status === "pending" || status === "confirmed" ? status : null;
               }
             }
             if (

@@ -1,0 +1,14 @@
+name: Disposable QUE test environment
+description: Provision repository migrations and fixtures into local Supabase, then start QUE.
+runs:
+  using: composite
+  steps:
+    - uses: supabase/setup-cli@v1
+      with:
+        version: 2.45.5
+    - name: Start disposable Supabase and verify fixtures
+      shell: bash
+      run: bash scripts/ci/start-disposable-supabase.sh
+    - name: Build and start QUE
+      shell: bash
+      run: bash scripts/ci/start-que.sh
