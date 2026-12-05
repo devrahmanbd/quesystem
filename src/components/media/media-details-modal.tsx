@@ -172,8 +172,8 @@ function MediaDetailsModalInner({
       qc.invalidateQueries({ queryKey: ["media-folders", companyId] });
       toast.success("Media details updated successfully.");
       onClose();
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to save details.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save details.");
     } finally {
       setIsSaving(false);
     }
@@ -230,8 +230,8 @@ function MediaDetailsModalInner({
         "File replaced successfully. Existing links and post references are preserved.",
       );
       onClose();
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to replace file.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to replace file.");
     } finally {
       setIsReplacing(false);
     }
@@ -255,8 +255,8 @@ function MediaDetailsModalInner({
           await executeDelete();
         }
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Reference verification failed.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Reference verification failed.");
     }
   };
 
@@ -274,8 +274,8 @@ function MediaDetailsModalInner({
       qc.invalidateQueries({ queryKey: ["media-folders", companyId] });
       onDeleted?.();
       onClose();
-    } catch (err: any) {
-      toast.error(err?.message || "Deletion failed.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Deletion failed.");
     }
   };
 

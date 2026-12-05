@@ -62,7 +62,16 @@ interface UploadQueueItem {
   status:
     "queued" | "sanitizing" | "uploading" | "registering" | "complete" | "error" | "cancelled";
   errorMessage?: string;
-  uploadedAsset?: any;
+  uploadedAsset?: {
+    id: string;
+    storage_path: string;
+    mime_type?: string | null;
+    size_bytes?: number | null;
+    width?: number | null;
+    height?: number | null;
+    alt?: string | null;
+    caption?: string | null;
+  };
   controller?: AbortController;
 }
 
@@ -106,10 +115,10 @@ export function MediaUploadModal({
     storage_path: string;
     alt: string;
     caption: string;
-    mime_type?: string;
-    width?: number;
-    height?: number;
-    size_bytes?: number;
+    mime_type?: string | null;
+    width?: number | null;
+    height?: number | null;
+    size_bytes?: number | null;
   } | null>(null);
   const [isSavingMeta, setIsSavingMeta] = useState(false);
 
@@ -130,7 +139,7 @@ export function MediaUploadModal({
     "all",
   );
 
-  const filteredLibraryItems = (mediaItems as any[]).filter((item) => {
+  const filteredLibraryItems = mediaItems.filter((item) => {
     if (librarySearch.trim()) {
       const q = librarySearch.toLowerCase();
       const matchName = (item.storage_path || "").toLowerCase().includes(q);
@@ -299,8 +308,8 @@ export function MediaUploadModal({
 
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
       toast.success(`${item.file.name} uploaded successfully.`);
-    } catch (err: any) {
-      const msg = err?.message || "Upload failed. Please try again.";
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Upload failed. Please try again.";
       setQueue((prev) =>
         prev.map((i) =>
           i.id === item.id ? { ...i, status: "error", progress: 0, errorMessage: msg } : i,
@@ -344,8 +353,8 @@ export function MediaUploadModal({
       });
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
       toast.success("Media details saved.");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to save media metadata.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save media metadata.");
     } finally {
       setIsSavingMeta(false);
     }
@@ -754,7 +763,9 @@ export function MediaUploadModal({
                   <div className="flex items-center gap-2">
                     <select
                       value={libraryTypeFilter}
-                      onChange={(e) => setLibraryTypeFilter(e.target.value as any)}
+                      onChange={(e) =>
+                        setLibraryTypeFilter(e.target.value as "all" | "images" | "pdfs" | "svgs")
+                      }
                       className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs focus:border-primary focus:outline-none text-foreground"
                     >
                       <option value="all">All media types</option>
@@ -786,7 +797,7 @@ export function MediaUploadModal({
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {filteredLibraryItems.map((item: any) => {
+                    {filteredLibraryItems.map((item) => {
                       const isSelected = selectedAssetId === item.id;
                       const isPdf =
                         item.mime_type === "application/pdf" || item.storage_path?.endsWith(".pdf");

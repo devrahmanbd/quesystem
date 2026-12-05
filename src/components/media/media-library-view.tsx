@@ -32,6 +32,22 @@ export interface MediaLibraryViewProps {
   companyId: string;
 }
 
+// Item shape returned by listMedia: the media_assets row plus the author
+// name and attachment resolved by the server function.
+type MediaLibraryItem = {
+  id: string;
+  storage_path: string;
+  mime_type?: string | null;
+  size_bytes?: number | null;
+  width?: number | null;
+  height?: number | null;
+  alt?: string | null;
+  caption?: string | null;
+  created_at?: string | null;
+  author_name?: string | null;
+  attached_to?: { type: "post"; id: string; title: string; slug: string } | null;
+};
+
 function formatRelativeDate(isoString?: string | null): string {
   if (!isoString) return "—";
   const date = new Date(isoString);
@@ -73,7 +89,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
 
   // Modals
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
-  const [attachingAsset, setAttachingAsset] = useState<any | null>(null);
+  const [attachingAsset, setAttachingAsset] = useState<MediaLibraryItem | null>(null);
   const [referenceWarningData, setReferenceWarningData] = useState<{
     inUse: Array<{ assetId: string; storagePath: string; title: string }>;
     pendingDeleteIds: string[];
@@ -81,7 +97,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
   const [armedConfirmDelete, setArmedConfirmDelete] = useState(false);
 
   // Detail modal for single asset (Step 168)
-  const [inspectingAsset, setInspectingAsset] = useState<any | null>(null);
+  const [inspectingAsset, setInspectingAsset] = useState<MediaLibraryItem | null>(null);
 
   // Load folders
   const { data: folderData } = useQuery({
@@ -111,7 +127,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
   // Extract unique month buckets for date filter dropdown
   const monthBuckets = useMemo(() => {
     const buckets = new Set<string>();
-    for (const item of mediaItems as any[]) {
+    for (const item of mediaItems) {
       if (item.created_at) {
         const d = new Date(item.created_at);
         const label = d.toLocaleDateString(undefined, { month: "long", year: "numeric" });
@@ -123,7 +139,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
 
   // Filtered media items
   const filteredItems = useMemo(() => {
-    return (mediaItems as any[]).filter((item) => {
+    return mediaItems.filter((item) => {
       // Search filter
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -162,7 +178,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
   }, [mediaItems, searchQuery, typeFilter, dateFilter]);
 
   // Toggle single item selection
-  const toggleSelect = (id: string, e?: React.MouseEvent) => {
+  const toggleSelect = (id: string, e?: { stopPropagation: () => void }) => {
     e?.stopPropagation();
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
@@ -174,7 +190,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
     if (selectedIds.length === filteredItems.length && filteredItems.length > 0) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(filteredItems.map((item: any) => item.id));
+      setSelectedIds(filteredItems.map((item) => item.id));
     }
   };
 
@@ -208,8 +224,8 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
           await executeBulkDelete(selectedIds);
         }
       }
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to verify media references.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to verify media references.");
     }
   };
 
@@ -227,8 +243,8 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
       setReferenceWarningData(null);
       setInspectingAsset(null);
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
-    } catch (err: any) {
-      toast.error(err?.message || "Deletion failed.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Deletion failed.");
     }
   };
 
@@ -247,13 +263,13 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
       toast.success("Media attached to post.");
       setAttachingAsset(null);
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to attach media.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to attach media.");
     }
   };
 
   // Detach asset
-  const handleDetach = async (asset: any) => {
+  const handleDetach = async (asset: MediaLibraryItem) => {
     if (!asset.attached_to) return;
     try {
       await detachFn({
@@ -266,8 +282,8 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
       });
       toast.success("Media unattached.");
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to detach media.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to detach media.");
     }
   };
 
@@ -387,7 +403,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
           <div className="flex items-center gap-1.5">
             <select
               value={bulkAction}
-              onChange={(e) => setBulkAction(e.target.value as any)}
+              onChange={(e) => setBulkAction(e.target.value as "none" | "delete")}
               className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
             >
               <option value="none">Bulk actions</option>
@@ -408,7 +424,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
           {/* Type Filter */}
           <select
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as any)}
+            onChange={(e) => setTypeFilter(e.target.value as "all" | "images" | "svgs" | "pdfs")}
             className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:border-primary focus:outline-none"
           >
             <option value="all">All media items</option>
@@ -498,7 +514,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
         /* GRID VIEW: Thumbnail Cards with Multi-Select Checkboxes                 */
         /* ======================================================================= */
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {filteredItems.map((item: any) => {
+          {filteredItems.map((item) => {
             const isSelected = selectedIds.includes(item.id);
             const isPdf =
               item.mime_type === "application/pdf" || item.storage_path?.endsWith(".pdf");
@@ -588,7 +604,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-foreground">
-              {filteredItems.map((item: any) => {
+              {filteredItems.map((item) => {
                 const isSelected = selectedIds.includes(item.id);
                 const isPdf =
                   item.mime_type === "application/pdf" || item.storage_path?.endsWith(".pdf");
@@ -606,7 +622,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={(e) => toggleSelect(item.id, e as any)}
+                        onChange={(e) => toggleSelect(item.id, e)}
                         className="h-3.5 w-3.5 rounded border-border text-primary focus:ring-0 cursor-pointer"
                       />
                     </td>
@@ -746,7 +762,7 @@ export function MediaLibraryView({ companyId }: MediaLibraryViewProps) {
                   No published or draft posts found.
                 </div>
               ) : (
-                attachablePosts.map((post: any) => (
+                attachablePosts.map((post) => (
                   <div
                     key={post.id}
                     onClick={() => handleAttach(post.id)}

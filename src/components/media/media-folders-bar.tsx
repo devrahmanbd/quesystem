@@ -73,8 +73,8 @@ export function MediaFoldersBar({
       setNewFolderName("");
       setIsCreating(false);
       qc.invalidateQueries({ queryKey: ["media-folders", companyId] });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to create folder.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to create folder.");
     }
   };
 
@@ -92,8 +92,8 @@ export function MediaFoldersBar({
       toast.success("Folder renamed.");
       setEditingFolder(null);
       qc.invalidateQueries({ queryKey: ["media-folders", companyId] });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to rename folder.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to rename folder.");
     }
   };
 
@@ -116,8 +116,8 @@ export function MediaFoldersBar({
       if (selectedFolderId === folder.id) onSelectFolder("all");
       qc.invalidateQueries({ queryKey: ["media-folders", companyId] });
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to delete folder.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete folder.");
     }
   };
 
@@ -135,8 +135,8 @@ export function MediaFoldersBar({
       qc.invalidateQueries({ queryKey: ["media-folders", companyId] });
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
       onMoved?.();
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to move media.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to move media.");
     }
   };
 
