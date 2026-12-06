@@ -24,6 +24,12 @@ const PERSONAS = [
   { email: "owner-a@test.lovable.dev", file: "tests/.artifacts/owner.json" },
   { email: "staff-a@test.lovable.dev", file: "tests/.artifacts/staff.json" },
   { email: "customer-a@test.lovable.dev", file: "tests/.artifacts/customer.json" },
+  // The platform console (/root) requires super_admin AND the code-level
+  // admin email whitelist (src/lib/admin.functions.ts) — admin@test.local
+  // holds the role but is not whitelisted, so its console content is the
+  // Restricted-area page by design. admin@qubickle.com satisfies both and
+  // is the console's real authorized persona (admin-responsive.spec.ts).
+  { email: "admin@qubickle.com", file: "tests/.artifacts/platform.json" },
 ] as const;
 
 for (const persona of PERSONAS) {
