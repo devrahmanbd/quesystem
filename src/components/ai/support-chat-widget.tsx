@@ -70,8 +70,7 @@ export function SupportChatWidget({
   // Initialize session ID if empty
   useEffect(() => {
     if (!sessionId && typeof window !== "undefined") {
-      const generated =
-        "sess_" + Math.random().toString(36).substring(2, 11) + "_" + Date.now().toString(36);
+      const generated = `sess_${crypto.randomUUID()}_${Date.now().toString(36)}`;
       setSessionId(generated);
       localStorage.setItem(`que_chat_session_${companyId}`, generated);
     }
