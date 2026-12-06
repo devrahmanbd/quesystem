@@ -18,6 +18,12 @@ export default defineConfig({
   // Global default: 1 retry in CI. Specific flaky specs can opt into more via
   // `test.describe.configure({ retries: N })` inside the file.
   retries: isCI ? 2 : 0,
+  // 60s per-test budget: Playwright's 30s default is exactly the sign-in
+  // helper's own waitForURL timeout (tests/e2e/fixtures/auth.ts), so under
+  // full-suite CI load a slow sign-in consumed the entire test budget and
+  // cascaded into skipped serial sign-ins + dozens of storage-state ENOENT
+  // failures (run 47581692241). Assertions keep their own explicit timeouts.
+  timeout: 60_000,
   reporter: [
     ["list"],
     ["./tests/reporters/retry-diagnostics.ts"],
@@ -42,8 +48,16 @@ export default defineConfig({
     },
   },
   projects: [
+    // Auth setup runs once, before every dependent project, and produces the
+    // persona storage states (tests/.artifacts/*.json) that specs consume.
+    // Without it the states were produced only as a side effect of
+    // personas.spec.ts' serial sign-in describe, so any consumer scheduled
+    // earlier — or a single sign-in timeout aborting the serial group —
+    // failed with storage-state ENOENT instead of the real cause.
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
     {
       name: "chromium",
+      dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],
         // Local sandbox ships chromium-1194; CI uses the Playwright-managed binary.

@@ -41,7 +41,9 @@ function deriveStorageKey(supabaseUrl: string): string {
 const STORAGE_KEY = deriveStorageKey(SUPABASE_URL);
 
 const PERSONAS = [
-  { file: "tests/.artifacts/super.json", email: "super@test.lovable.dev" },
+  // admin@test.local holds the super_admin role (whitelist-guarded);
+  // super@test.lovable.dev can never hold it — mirrors personas.spec.ts.
+  { file: "tests/.artifacts/super.json", email: "admin@test.local" },
   { file: "tests/.artifacts/owner.json", email: "owner-a@test.lovable.dev" },
   { file: "tests/.artifacts/staff.json", email: "staff-a@test.lovable.dev" },
   { file: "tests/.artifacts/customer.json", email: "customer-a@test.lovable.dev" },
