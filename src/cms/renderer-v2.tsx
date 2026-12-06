@@ -1,8 +1,13 @@
 import React, { createContext, useContext, useMemo } from "react";
-import { QueIcon } from "@/components/icon";
-import type { BuilderTree, StyledBlock, TreeColumn, TreeSection } from "@/cms/blocks/builder-contract";
+import { QueIcon, type QueIconName } from "@/components/icon";
+import type {
+  BuilderTree,
+  StyledBlock,
+  TreeColumn,
+  TreeSection,
+} from "@/cms/blocks/builder-contract";
 import { BuilderTreeSchema } from "@/cms/blocks/builder-contract";
-import type { TenantData } from "@/cms/renderer";
+import type { TenantData, TenantPostItem } from "@/cms/renderer";
 import {
   compileBlockClasses,
   compileColumnClasses,
@@ -10,6 +15,7 @@ import {
 } from "@/cms/builder/style-compiler";
 import type { DeviceMode } from "@/cms/builder/responsive-engine";
 import { normalizeForEditor } from "@/lib/builder-normalize";
+import { parseVideoEmbed, sanitizeImageUrl, sanitizeLink } from "./renderer-helpers";
 
 /**
  * Step 97: Public Renderer v2.
@@ -29,32 +35,112 @@ export function useTenantV2(): TenantData | null {
   return useContext(TenantV2Context);
 }
 
-const DANGEROUS_PROTOCOLS = /^(javascript|data|vbscript|file):/i;
+// Widget props are builder JSON (StyledBlock props are z.record(z.unknown())
+// validated by BuilderTreeSchema. WidgetProps declares the optional fields
+// each widget reads, typed per use; renderTypedWidget casts the JSON props
+// to it once. A field that is absent or mistyped at runtime degrades to
+// undefined exactly as the untyped code did — no conversion happens here.
+type WidgetProps = {
+  headingLevel?: keyof React.JSX.IntrinsicElements;
+  level?: keyof React.JSX.IntrinsicElements;
+  align?: string;
+  ctaHref?: string;
+  secondaryHref?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  ctaLabel?: string;
+  secondaryLabel?: string;
+  linkTarget?: string;
+  body?: string;
+  features?: unknown;
+  images?: unknown;
+  items?: unknown;
+  fields?: unknown;
+  icons?: unknown;
+  columns?: string;
+  gap?: string;
+  variant?: string;
+  mode?: string;
+  selectedServiceId?: string;
+  publicationId?: string;
+  buttonLabel?: string;
+  formId?: string;
+  formSlug?: string;
+  formName?: string;
+  consentRequired?: boolean;
+  consentLabel?: string;
+  successMessage?: string;
+  description?: string;
+  submitLabel?: string;
+  count?: number;
+  category?: string;
+  layout?: string;
+  showDate?: boolean;
+  showExcerpt?: boolean;
+  readMoreLabel?: string;
+  avatarUrl?: string;
+  rating?: number;
+  quote?: string;
+  author?: string;
+  role?: string;
+  company?: string;
+  allowMultiple?: boolean;
+  defaultTab?: string;
+  code?: string;
+  link?: string;
+  text?: string;
+  url?: string;
+  alt?: string;
+  width?: number | string;
+  height?: number | string;
+  lazy?: boolean;
+  fit?: string;
+  aspectRatio?: string;
+  caption?: string;
+  href?: string;
+  size?: string | number;
+  target?: string;
+  label?: string;
+  fullWidth?: boolean;
+  style?: React.CSSProperties["borderTopStyle"];
+  weight?: number;
+  name?: QueIconName;
+  shape?: string;
+  autoplay?: boolean;
+  loop?: boolean;
+  controls?: boolean;
+};
 
-export function sanitizeLink(href?: string | null): string | undefined {
-  if (!href) return undefined;
-  const trimmed = href.trim();
-  if (DANGEROUS_PROTOCOLS.test(trimmed)) {
-    return "#";
-  }
-  return trimmed;
-}
-
-export function sanitizeImageUrl(url?: string | null): string | undefined {
-  if (!url) return undefined;
-  const trimmed = url.trim();
-  if (DANGEROUS_PROTOCOLS.test(trimmed)) {
-    return undefined;
-  }
-  return trimmed;
-}
+type WidgetFeatureItem = { title?: string; description?: string };
+type WidgetGalleryItem = {
+  id?: string;
+  url?: string;
+  image_url?: string;
+  alt?: string;
+  title?: string | null;
+  caption?: string | null;
+};
+type WidgetFormField = {
+  name: string;
+  label: string;
+  type: string;
+  required: boolean;
+  placeholder?: string;
+};
+type WidgetFaqItem = { q?: string; a?: string };
+type WidgetAccordionItem = { id: string; title?: string; content?: string };
+type WidgetTabItem = { id: string; label?: string; content?: string };
+type WidgetSocialIcon = { url?: string; platform?: string; label?: string };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Typed Widget Components (11 block kinds)
 // ─────────────────────────────────────────────────────────────────────────────
 
-function HeroWidget({ props }: { props: any }) {
-  const HeadingTag = (props.headingLevel ?? "h1") as keyof JSX.IntrinsicElements;
+function HeroWidget({ props }: { props: WidgetProps }) {
+  const HeadingTag = props.headingLevel ?? "h1";
   const alignClass = props.align === "left" ? "q-align-start" : "q-align-center";
   const safeHref = sanitizeLink(props.ctaHref);
   const safeImg = sanitizeImageUrl(props.imageUrl);
@@ -103,7 +189,7 @@ function HeroWidget({ props }: { props: any }) {
   );
 }
 
-function RichTextWidget({ props }: { props: any }) {
+function RichTextWidget({ props }: { props: WidgetProps }) {
   const body = String(props.body ?? "");
   const paragraphs = body
     .split(/\n{2,}/)
@@ -111,7 +197,10 @@ function RichTextWidget({ props }: { props: any }) {
     .filter(Boolean);
 
   return (
-    <div className="q-widget-richtext prose prose-neutral dark:prose-invert max-w-3xl py-4" data-testid="widget-richtext">
+    <div
+      className="q-widget-richtext prose prose-neutral dark:prose-invert max-w-3xl py-4"
+      data-testid="widget-richtext"
+    >
       {paragraphs.map((p, idx) => (
         <p key={idx} className="mb-4 text-base leading-relaxed text-foreground">
           {p}
@@ -121,8 +210,8 @@ function RichTextWidget({ props }: { props: any }) {
   );
 }
 
-function FeatureGridWidget({ props }: { props: any }) {
-  const features = Array.isArray(props.features) ? props.features : [];
+function FeatureGridWidget({ props }: { props: WidgetProps }) {
+  const features: WidgetFeatureItem[] = Array.isArray(props.features) ? props.features : [];
 
   return (
     <div className="q-widget-featuregrid py-8" data-testid="widget-featuregrid">
@@ -137,7 +226,7 @@ function FeatureGridWidget({ props }: { props: any }) {
         </h2>
       )}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {features.map((f: any, idx: number) => (
+        {features.map((f, idx: number) => (
           <div key={idx} className="rounded-xl border border-border bg-card p-6 shadow-sm">
             <h3 className="font-display text-lg font-semibold text-foreground">{f.title}</h3>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{f.description}</p>
@@ -148,7 +237,7 @@ function FeatureGridWidget({ props }: { props: any }) {
   );
 }
 
-function ServicesListWidget({ props }: { props: any }) {
+function ServicesListWidget({ props }: { props: WidgetProps }) {
   const tenant = useTenantV2();
   const services = tenant?.services ?? [];
 
@@ -167,7 +256,10 @@ function ServicesListWidget({ props }: { props: any }) {
       {services.length > 0 ? (
         <ul className="grid gap-4 sm:grid-cols-2">
           {services.map((s) => (
-            <li key={s.id} className="flex justify-between items-start rounded-xl border border-border bg-card p-5">
+            <li
+              key={s.id}
+              className="flex justify-between items-start rounded-xl border border-border bg-card p-5"
+            >
               <div>
                 <h4 className="font-semibold text-foreground">{s.name}</h4>
                 {s.description && (
@@ -190,7 +282,7 @@ function ServicesListWidget({ props }: { props: any }) {
   );
 }
 
-function StaffListWidget({ props }: { props: any }) {
+function StaffListWidget({ props }: { props: WidgetProps }) {
   const tenant = useTenantV2();
   const staff = tenant?.staff ?? [];
 
@@ -227,7 +319,9 @@ function StaffListWidget({ props }: { props: any }) {
                 )}
                 <h4 className="font-semibold text-foreground">{m.display_name}</h4>
                 {m.title && <p className="text-xs text-primary font-medium mt-0.5">{m.title}</p>}
-                {m.bio && <p className="mt-2 text-xs text-muted-foreground line-clamp-3">{m.bio}</p>}
+                {m.bio && (
+                  <p className="mt-2 text-xs text-muted-foreground line-clamp-3">{m.bio}</p>
+                )}
               </div>
             );
           })}
@@ -239,71 +333,7 @@ function StaffListWidget({ props }: { props: any }) {
   );
 }
 
-export interface ParsedVideoEmbed {
-  valid: boolean;
-  provider?: "youtube" | "vimeo";
-  embedUrl?: string;
-  videoId?: string;
-}
-
-export function parseVideoEmbed(
-  rawUrl?: string | null,
-  options: { autoplay?: boolean; loop?: boolean; controls?: boolean } = {},
-): ParsedVideoEmbed {
-  if (!rawUrl) return { valid: false };
-  const trimmed = rawUrl.trim();
-
-  // YouTube match:
-  // - youtube.com/watch?v=ID
-  // - youtu.be/ID
-  // - youtube.com/embed/ID
-  // - youtube-nocookie.com/embed/ID
-  // - youtube.com/shorts/ID
-  const ytMatch =
-    trimmed.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/ ]{11})/i);
-  if (ytMatch && ytMatch[1]) {
-    const id = ytMatch[1];
-    const params = new URLSearchParams();
-    if (options.autoplay) params.set("autoplay", "1");
-    if (options.loop) {
-      params.set("loop", "1");
-      params.set("playlist", id);
-    }
-    if (options.controls === false) params.set("controls", "0");
-    params.set("rel", "0");
-    params.set("modestbranding", "1");
-    const query = params.toString();
-    return {
-      valid: true,
-      provider: "youtube",
-      videoId: id,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${id}${query ? `?${query}` : ""}`,
-    };
-  }
-
-  // Vimeo match:
-  // - vimeo.com/ID
-  // - player.vimeo.com/video/ID
-  const vimeoMatch = trimmed.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)([0-9]+)/i);
-  if (vimeoMatch && vimeoMatch[1]) {
-    const id = vimeoMatch[1];
-    const params = new URLSearchParams();
-    params.set("dnt", "1"); // Privacy: Do Not Track
-    if (options.autoplay) params.set("autoplay", "1");
-    if (options.loop) params.set("loop", "1");
-    const query = params.toString();
-    return {
-      valid: true,
-      provider: "vimeo",
-      videoId: id,
-      embedUrl: `https://player.vimeo.com/video/${id}?${query}`,
-    };
-  }
-
-  return { valid: false };
-}
-
-function VideoWidget({ props }: { props: any }) {
+function VideoWidget({ props }: { props: WidgetProps }) {
   const parsed = parseVideoEmbed(props.url, {
     autoplay: props.autoplay,
     loop: props.loop,
@@ -329,7 +359,9 @@ function VideoWidget({ props }: { props: any }) {
       >
         <QueIcon name="video" size={32} className="mb-2 opacity-50" />
         <p className="font-medium">Valid YouTube or Vimeo URL required.</p>
-        <p className="text-xs mt-1 opacity-75">Arbitrary iframes are prohibited by security policy.</p>
+        <p className="text-xs mt-1 opacity-75">
+          Arbitrary iframes are prohibited by security policy.
+        </p>
       </div>
     );
   }
@@ -351,10 +383,11 @@ function VideoWidget({ props }: { props: any }) {
   );
 }
 
-function GalleryWidget({ props }: { props: any }) {
+function GalleryWidget({ props }: { props: WidgetProps }) {
   const tenant = useTenantV2();
-  const explicitImages = Array.isArray(props.images) && props.images.length > 0 ? props.images : null;
-  const items = explicitImages ?? tenant?.gallery ?? [];
+  const explicitImages: WidgetGalleryItem[] | null =
+    Array.isArray(props.images) && props.images.length > 0 ? props.images : null;
+  const items: WidgetGalleryItem[] = explicitImages ?? tenant?.gallery ?? [];
 
   const colClass =
     props.columns === "2"
@@ -379,7 +412,7 @@ function GalleryWidget({ props }: { props: any }) {
       )}
       {items.length > 0 ? (
         <div className={`grid ${colClass} ${gapClass}`}>
-          {items.map((item: any, idx: number) => {
+          {items.map((item, idx: number) => {
             const rawUrl = item.url ?? item.image_url;
             const src = sanitizeImageUrl(rawUrl);
             if (!src) return null;
@@ -404,8 +437,12 @@ function GalleryWidget({ props }: { props: any }) {
                 </div>
                 {(item.title || caption) && (
                   <figcaption className="p-3 bg-card">
-                    {item.title && <p className="text-xs font-medium text-foreground">{item.title}</p>}
-                    {caption && <p className="text-[11px] text-muted-foreground mt-0.5">{caption}</p>}
+                    {item.title && (
+                      <p className="text-xs font-medium text-foreground">{item.title}</p>
+                    )}
+                    {caption && (
+                      <p className="text-[11px] text-muted-foreground mt-0.5">{caption}</p>
+                    )}
                   </figcaption>
                 )}
               </figure>
@@ -419,8 +456,8 @@ function GalleryWidget({ props }: { props: any }) {
   );
 }
 
-function FAQWidget({ props }: { props: any }) {
-  const items = Array.isArray(props.items) ? props.items : [];
+function FAQWidget({ props }: { props: WidgetProps }) {
+  const items: WidgetFaqItem[] = Array.isArray(props.items) ? props.items : [];
 
   return (
     <div className="q-widget-faq py-8 max-w-3xl" data-testid="widget-faq">
@@ -435,15 +472,13 @@ function FAQWidget({ props }: { props: any }) {
         </h2>
       )}
       <div className="divide-y divide-border rounded-xl border border-border bg-card">
-        {items.map((item: any, idx: number) => (
+        {items.map((item, idx: number) => (
           <details key={idx} className="group p-5 first:rounded-t-xl last:rounded-b-xl">
             <summary className="flex cursor-pointer list-none items-center justify-between font-medium text-foreground outline-none">
               <span>{item.q}</span>
               <span className="ml-4 shrink-0 transition-transform group-open:rotate-180">↓</span>
             </summary>
-            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-              {item.a}
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{item.a}</p>
           </details>
         ))}
       </div>
@@ -451,7 +486,7 @@ function FAQWidget({ props }: { props: any }) {
   );
 }
 
-function CTAWidget({ props }: { props: any }) {
+function CTAWidget({ props }: { props: WidgetProps }) {
   const safeHref = sanitizeLink(props.ctaHref);
   const safeSecondaryHref = sanitizeLink(props.secondaryHref);
   const alignClass =
@@ -512,11 +547,13 @@ function CTAWidget({ props }: { props: any }) {
   );
 }
 
-function BookingWidgetWidget({ props }: { props: any }) {
+function BookingWidgetWidget({ props }: { props: WidgetProps }) {
   const tenant = useTenantV2();
   const slug = tenant?.company?.slug ?? "demo";
   const services = tenant?.services ?? [];
-  const [selectedService, setSelectedService] = React.useState<string>(props.selectedServiceId ?? (services[0]?.id ?? ""));
+  const [selectedService, setSelectedService] = React.useState<string>(
+    props.selectedServiceId ?? services[0]?.id ?? "",
+  );
   const mode = props.mode ?? "servicePicker";
 
   const bookingHref =
@@ -530,7 +567,10 @@ function BookingWidgetWidget({ props }: { props: any }) {
       : `/u/${slug}/book?embed=1`;
 
     return (
-      <div className="q-widget-booking my-6 overflow-hidden rounded-xl border border-border bg-card shadow-sm" data-testid="widget-booking-embed">
+      <div
+        className="q-widget-booking my-6 overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+        data-testid="widget-booking-embed"
+      >
         {props.title && (
           <div className="border-b border-border bg-muted/30 p-4 text-center">
             <h3 className="font-display text-xl font-bold text-foreground">{props.title}</h3>
@@ -549,19 +589,23 @@ function BookingWidgetWidget({ props }: { props: any }) {
   }
 
   return (
-    <div className="q-widget-booking rounded-xl border border-border bg-card p-6 text-center my-4" data-testid="widget-booking">
+    <div
+      className="q-widget-booking rounded-xl border border-border bg-card p-6 text-center my-4"
+      data-testid="widget-booking"
+    >
       <h3 className="font-display text-2xl font-bold text-foreground">
         {props.title ?? "Book an appointment"}
       </h3>
       {props.body && (
-        <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto">
-          {props.body}
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground max-w-md mx-auto">{props.body}</p>
       )}
 
       {mode === "servicePicker" && services.length > 0 && (
         <div className="mt-5 max-w-xs mx-auto text-left">
-          <label htmlFor="booking-service-picker" className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+          <label
+            htmlFor="booking-service-picker"
+            className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5"
+          >
             Select service
           </label>
           <select
@@ -596,15 +640,16 @@ function BookingWidgetWidget({ props }: { props: any }) {
   );
 }
 
-function FormWidget({ props }: { props: any }) {
+function FormWidget({ props }: { props: WidgetProps }) {
   const tenant = useTenantV2();
-  const fields = Array.isArray(props.fields) && props.fields.length > 0
-    ? props.fields
-    : [
-        { name: "name", label: "Your name", type: "text", required: true },
-        { name: "email", label: "Email", type: "email", required: true },
-        { name: "message", label: "Message", type: "textarea", required: true },
-      ];
+  const fields: WidgetFormField[] =
+    Array.isArray(props.fields) && props.fields.length > 0
+      ? props.fields
+      : [
+          { name: "name", label: "Your name", type: "text", required: true },
+          { name: "email", label: "Email", type: "email", required: true },
+          { name: "message", label: "Message", type: "textarea", required: true },
+        ];
 
   const [status, setStatus] = React.useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
@@ -629,7 +674,7 @@ function FormWidget({ props }: { props: any }) {
     }
 
     const collectedFields: Record<string, string> = {};
-    fields.forEach((f: any) => {
+    fields.forEach((f) => {
       const val = formData.get(f.name);
       if (typeof val === "string") {
         collectedFields[f.name] = val;
@@ -654,9 +699,11 @@ function FormWidget({ props }: { props: any }) {
       });
       setStatus("success");
       formEl.reset();
-    } catch (err: any) {
+    } catch (err) {
       setStatus("error");
-      setErrorMessage(err?.message ?? "Submission could not be completed. Please try again.");
+      setErrorMessage(
+        err instanceof Error ? err.message : "Submission could not be completed. Please try again.",
+      );
     }
   };
 
@@ -668,9 +715,7 @@ function FormWidget({ props }: { props: any }) {
         </p>
       )}
       {props.title && (
-        <h3 className="font-display text-2xl font-bold text-foreground mb-2">
-          {props.title}
-        </h3>
+        <h3 className="font-display text-2xl font-bold text-foreground mb-2">{props.title}</h3>
       )}
       {props.description && (
         <p className="text-sm text-muted-foreground mb-6">{props.description}</p>
@@ -686,7 +731,12 @@ function FormWidget({ props }: { props: any }) {
           <p>{props.successMessage ?? "Thanks — we'll be in touch shortly."}</p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4" role="form" aria-label={props.title ?? "Contact form"}>
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-4"
+          role="form"
+          aria-label={props.title ?? "Contact form"}
+        >
           {/* Honeypot field (hidden from assistive tech and visual users) */}
           <input
             type="text"
@@ -707,7 +757,7 @@ function FormWidget({ props }: { props: any }) {
             </div>
           )}
 
-          {fields.map((f: any, idx: number) => {
+          {fields.map((f, idx: number) => {
             const fieldId = `field-${f.name}-${idx}`;
             return (
               <div key={idx}>
@@ -773,13 +823,16 @@ function FormWidget({ props }: { props: any }) {
   );
 }
 
-function PostsWidget({ props }: { props: any }) {
+function PostsWidget({ props }: { props: WidgetProps }) {
   const tenant = useTenantV2();
   const slug = tenant?.company?.slug ?? "demo";
   const allPosts = tenant?.posts ?? [];
   const limit = typeof props.count === "number" ? props.count : 6;
+  // TenantPostItem declares no category, but a post loaded from builder JSON
+  // may carry one; read it optionally so the filter behaves as before.
+  const categorizedPosts = allPosts as Array<TenantPostItem & { category?: string }>;
   const filteredPosts = props.category
-    ? allPosts.filter((p: any) => p.category === props.category).slice(0, limit)
+    ? categorizedPosts.filter((p) => p.category === props.category).slice(0, limit)
     : allPosts.slice(0, limit);
 
   const isList = props.layout === "list";
@@ -821,7 +874,10 @@ function PostsWidget({ props }: { props: any }) {
                   </time>
                 )}
                 <h3 className="font-display text-lg font-semibold text-foreground leading-snug">
-                  <a href={`/u/${slug}/posts/${post.slug}`} className="hover:text-primary transition-colors">
+                  <a
+                    href={`/u/${slug}/posts/${post.slug}`}
+                    className="hover:text-primary transition-colors"
+                  >
                     {post.title}
                   </a>
                 </h3>
@@ -849,7 +905,7 @@ function PostsWidget({ props }: { props: any }) {
   );
 }
 
-function TestimonialWidget({ props }: { props: any }) {
+function TestimonialWidget({ props }: { props: WidgetProps }) {
   const avatar = sanitizeImageUrl(props.avatarUrl);
   const rating = typeof props.rating === "number" ? Math.min(Math.max(props.rating, 1), 5) : null;
   const layout = props.layout ?? "card";
@@ -908,10 +964,12 @@ function TestimonialWidget({ props }: { props: any }) {
   );
 }
 
-function AccordionWidget({ props }: { props: any }) {
-  const items = Array.isArray(props.items) ? props.items : [];
+function AccordionWidget({ props }: { props: WidgetProps }) {
+  const items: WidgetAccordionItem[] = Array.isArray(props.items) ? props.items : [];
   const allowMultiple = props.allowMultiple ?? false;
-  const [openIds, setOpenIds] = React.useState<Set<string>>(() => new Set([items[0]?.id].filter(Boolean)));
+  const [openIds, setOpenIds] = React.useState<Set<string>>(
+    () => new Set([items[0]?.id].filter(Boolean)),
+  );
 
   const toggleItem = (id: string) => {
     setOpenIds((prev) => {
@@ -928,11 +986,15 @@ function AccordionWidget({ props }: { props: any }) {
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      const nextBtn = document.getElementById(`accordion-header-${items[(index + 1) % items.length]?.id}`);
+      const nextBtn = document.getElementById(
+        `accordion-header-${items[(index + 1) % items.length]?.id}`,
+      );
       nextBtn?.focus();
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      const prevBtn = document.getElementById(`accordion-header-${items[(index - 1 + items.length) % items.length]?.id}`);
+      const prevBtn = document.getElementById(
+        `accordion-header-${items[(index - 1 + items.length) % items.length]?.id}`,
+      );
       prevBtn?.focus();
     } else if (e.key === "Home") {
       e.preventDefault();
@@ -958,13 +1020,16 @@ function AccordionWidget({ props }: { props: any }) {
         </h2>
       )}
       <div className="divide-y divide-border rounded-xl border border-border bg-card">
-        {items.map((item: any, idx: number) => {
+        {items.map((item, idx: number) => {
           const isOpen = openIds.has(item.id);
           const headerId = `accordion-header-${item.id}`;
           const panelId = `accordion-panel-${item.id}`;
 
           return (
-            <div key={item.id ?? idx} className="first:rounded-t-xl last:rounded-b-xl overflow-hidden">
+            <div
+              key={item.id ?? idx}
+              className="first:rounded-t-xl last:rounded-b-xl overflow-hidden"
+            >
               <h3>
                 <button
                   type="button"
@@ -1001,8 +1066,8 @@ function AccordionWidget({ props }: { props: any }) {
   );
 }
 
-function TabsWidget({ props }: { props: any }) {
-  const items = Array.isArray(props.items) ? props.items : [];
+function TabsWidget({ props }: { props: WidgetProps }) {
+  const items: WidgetTabItem[] = Array.isArray(props.items) ? props.items : [];
   const defaultTab = props.defaultTab ?? items[0]?.id ?? "";
   const [activeTab, setActiveTab] = React.useState<string>(defaultTab);
 
@@ -1048,7 +1113,7 @@ function TabsWidget({ props }: { props: any }) {
         aria-label="Tabs"
         className={`flex border-b border-border gap-2 ${alignClass}`}
       >
-        {items.map((item: any, idx: number) => {
+        {items.map((item, idx: number) => {
           const isSelected = activeTab === item.id;
           const tabId = `tab-${item.id}`;
           const panelId = `tabpanel-${item.id}`;
@@ -1076,7 +1141,7 @@ function TabsWidget({ props }: { props: any }) {
         })}
       </div>
 
-      {items.map((item: any) => {
+      {items.map((item) => {
         const isSelected = activeTab === item.id;
         const tabId = `tab-${item.id}`;
         const panelId = `tabpanel-${item.id}`;
@@ -1099,18 +1164,22 @@ function TabsWidget({ props }: { props: any }) {
   );
 }
 
-function ShortcodeWidget({ props }: { props: any }) {
+function ShortcodeWidget({ props }: { props: WidgetProps }) {
   return (
-    <div className="q-widget-shortcode rounded-md border border-border/70 bg-muted/40 p-4 font-mono text-xs text-muted-foreground" data-testid="widget-shortcode">
+    <div
+      className="q-widget-shortcode rounded-md border border-border/70 bg-muted/40 p-4 font-mono text-xs text-muted-foreground"
+      data-testid="widget-shortcode"
+    >
       <span>[Shortcode: {String(props.code ?? "").slice(0, 100)}]</span>
     </div>
   );
 }
 
-function HeadingWidget({ props }: { props: any }) {
+function HeadingWidget({ props }: { props: WidgetProps }) {
   const level = props.level ?? "h2";
-  const HeadingTag = (["h1", "h2", "h3", "h4", "h5", "h6"].includes(level) ? level : "h2") as keyof JSX.IntrinsicElements;
-  const alignClass = props.align === "center" ? "text-center" : props.align === "right" ? "text-right" : "text-left";
+  const HeadingTag = ["h1", "h2", "h3", "h4", "h5", "h6"].includes(level) ? level : "h2";
+  const alignClass =
+    props.align === "center" ? "text-center" : props.align === "right" ? "text-right" : "text-left";
   const safeLink = sanitizeLink(props.link);
 
   const content = safeLink ? (
@@ -1130,7 +1199,7 @@ function HeadingWidget({ props }: { props: any }) {
   );
 }
 
-function ImageWidget({ props }: { props: any }) {
+function ImageWidget({ props }: { props: WidgetProps }) {
   const safeUrl = sanitizeImageUrl(props.url);
   const safeLink = sanitizeLink(props.link);
   if (!safeUrl) return null;
@@ -1187,7 +1256,7 @@ function ImageWidget({ props }: { props: any }) {
   );
 }
 
-function ButtonWidget({ props }: { props: any }) {
+function ButtonWidget({ props }: { props: WidgetProps }) {
   const safeHref = sanitizeLink(props.href) ?? "#";
   const variant = props.variant ?? "primary";
   const size = props.size ?? "md";
@@ -1212,7 +1281,10 @@ function ButtonWidget({ props }: { props: any }) {
         : "px-4 py-2 text-sm font-medium";
 
   return (
-    <div className={`q-widget-button py-2 ${isFullWidth ? "w-full" : "inline-block"}`} data-testid="widget-button">
+    <div
+      className={`q-widget-button py-2 ${isFullWidth ? "w-full" : "inline-block"}`}
+      data-testid="widget-button"
+    >
       <a
         href={safeHref}
         target={props.target ?? "_self"}
@@ -1225,7 +1297,7 @@ function ButtonWidget({ props }: { props: any }) {
   );
 }
 
-function DividerWidget({ props }: { props: any }) {
+function DividerWidget({ props }: { props: WidgetProps }) {
   const style = props.style ?? "solid";
   const weight = props.weight ?? 1;
   const width =
@@ -1238,11 +1310,7 @@ function DividerWidget({ props }: { props: any }) {
           : "w-full";
 
   const alignClass =
-    props.align === "left"
-      ? "mr-auto"
-      : props.align === "right"
-        ? "ml-auto"
-        : "mx-auto";
+    props.align === "left" ? "mr-auto" : props.align === "right" ? "ml-auto" : "mx-auto";
 
   return (
     <div className="q-widget-divider py-4" data-testid="widget-divider" role="separator">
@@ -1257,7 +1325,7 @@ function DividerWidget({ props }: { props: any }) {
   );
 }
 
-function SpacerWidget({ props }: { props: any }) {
+function SpacerWidget({ props }: { props: WidgetProps }) {
   const height = Math.max(4, Math.min(300, Number(props.height) || 32));
   return (
     <div
@@ -1269,20 +1337,17 @@ function SpacerWidget({ props }: { props: any }) {
   );
 }
 
-function IconWidget({ props }: { props: any }) {
+function IconWidget({ props }: { props: WidgetProps }) {
   const size = Math.max(12, Math.min(120, Number(props.size) || 24));
   const safeLink = sanitizeLink(props.link);
 
-  const iconEl = (
-    <QueIcon
-      name={props.name || "star"}
-      size={size}
-      label={props.label}
-    />
-  );
+  const iconEl = <QueIcon name={props.name || "star"} size={size} label={props.label} />;
 
   return (
-    <div className="q-widget-icon inline-flex items-center justify-center py-2" data-testid="widget-icon">
+    <div
+      className="q-widget-icon inline-flex items-center justify-center py-2"
+      data-testid="widget-icon"
+    >
       {safeLink ? (
         <a
           href={safeLink}
@@ -1300,8 +1365,8 @@ function IconWidget({ props }: { props: any }) {
   );
 }
 
-function SocialIconsWidget({ props }: { props: any }) {
-  const icons = Array.isArray(props.icons) ? props.icons : [];
+function SocialIconsWidget({ props }: { props: WidgetProps }) {
+  const icons: WidgetSocialIcon[] = Array.isArray(props.icons) ? props.icons : [];
   const size = props.size === "sm" ? 16 : props.size === "lg" ? 24 : 20;
   const shapeClass =
     props.shape === "square"
@@ -1317,7 +1382,7 @@ function SocialIconsWidget({ props }: { props: any }) {
         ? "justify-end"
         : "justify-center";
 
-  const platformIcons: Record<string, string> = {
+  const platformIcons: Record<string, QueIconName> = {
     twitter: "twitter",
     github: "github",
     linkedin: "linkedin",
@@ -1335,10 +1400,10 @@ function SocialIconsWidget({ props }: { props: any }) {
       role="group"
       aria-label="Social links"
     >
-      {icons.map((item: any, idx: number) => {
+      {icons.map((item, idx: number) => {
         const safeUrl = sanitizeLink(item.url);
         if (!safeUrl) return null;
-        const iconName = platformIcons[item.platform] || "globe";
+        const iconName = platformIcons[item.platform ?? ""] || "globe";
 
         return (
           <a
@@ -1358,53 +1423,58 @@ function SocialIconsWidget({ props }: { props: any }) {
 }
 
 function renderTypedWidget(block: StyledBlock) {
+  // block.props is builder JSON (z.record(z.unknown())); WidgetProps only
+  // declares the optional fields each widget reads, so this cast cannot
+  // invent data — a missing or mistyped field degrades to undefined
+  // exactly as the untyped code did, with no runtime change.
+  const props = block.props as WidgetProps;
   switch (block.type) {
     case "hero":
-      return <HeroWidget props={block.props} />;
+      return <HeroWidget props={props} />;
     case "richText":
-      return <RichTextWidget props={block.props} />;
+      return <RichTextWidget props={props} />;
     case "featureGrid":
-      return <FeatureGridWidget props={block.props} />;
+      return <FeatureGridWidget props={props} />;
     case "servicesList":
-      return <ServicesListWidget props={block.props} />;
+      return <ServicesListWidget props={props} />;
     case "staffList":
-      return <StaffListWidget props={block.props} />;
+      return <StaffListWidget props={props} />;
     case "gallery":
-      return <GalleryWidget props={block.props} />;
+      return <GalleryWidget props={props} />;
     case "faq":
-      return <FAQWidget props={block.props} />;
+      return <FAQWidget props={props} />;
     case "cta":
-      return <CTAWidget props={block.props} />;
+      return <CTAWidget props={props} />;
     case "bookingWidget":
-      return <BookingWidgetWidget props={block.props} />;
+      return <BookingWidgetWidget props={props} />;
     case "form":
-      return <FormWidget props={block.props} />;
+      return <FormWidget props={props} />;
     case "shortcode":
-      return <ShortcodeWidget props={block.props} />;
+      return <ShortcodeWidget props={props} />;
     case "heading":
-      return <HeadingWidget props={block.props} />;
+      return <HeadingWidget props={props} />;
     case "image":
-      return <ImageWidget props={block.props} />;
+      return <ImageWidget props={props} />;
     case "button":
-      return <ButtonWidget props={block.props} />;
+      return <ButtonWidget props={props} />;
     case "divider":
-      return <DividerWidget props={block.props} />;
+      return <DividerWidget props={props} />;
     case "spacer":
-      return <SpacerWidget props={block.props} />;
+      return <SpacerWidget props={props} />;
     case "icon":
-      return <IconWidget props={block.props} />;
+      return <IconWidget props={props} />;
     case "socialIcons":
-      return <SocialIconsWidget props={block.props} />;
+      return <SocialIconsWidget props={props} />;
     case "video":
-      return <VideoWidget props={block.props} />;
+      return <VideoWidget props={props} />;
     case "posts":
-      return <PostsWidget props={block.props} />;
+      return <PostsWidget props={props} />;
     case "testimonial":
-      return <TestimonialWidget props={block.props} />;
+      return <TestimonialWidget props={props} />;
     case "accordion":
-      return <AccordionWidget props={block.props} />;
+      return <AccordionWidget props={props} />;
     case "tabs":
-      return <TabsWidget props={block.props} />;
+      return <TabsWidget props={props} />;
     default:
       return null;
   }
@@ -1425,7 +1495,11 @@ export function BlockRendererV2({
   device?: DeviceMode;
   globalStyles?: GlobalStyles;
 }) {
-  const { className, isHiddenOnDevice, styleObject } = compileBlockClasses(block, device, globalStyles);
+  const { className, isHiddenOnDevice, styleObject } = compileBlockClasses(
+    block,
+    device,
+    globalStyles,
+  );
   if (isHiddenOnDevice) return null;
 
   return (
@@ -1491,7 +1565,9 @@ export function PublicRendererV2({
                 ? "max-w-3xl mx-auto px-4"
                 : "container-editorial";
 
-          const containerStyle = section.maxWidth ? { maxWidth: `${section.maxWidth}px` } : undefined;
+          const containerStyle = section.maxWidth
+            ? { maxWidth: `${section.maxWidth}px` }
+            : undefined;
 
           return (
             <section
@@ -1506,7 +1582,11 @@ export function PublicRendererV2({
                     <div
                       key={column.id}
                       id={column.id}
-                      className={compileColumnClasses(column.width, column.depth, column.verticalAlign)}
+                      className={compileColumnClasses(
+                        column.width,
+                        column.depth,
+                        column.verticalAlign,
+                      )}
                       data-column-id={column.id}
                     >
                       {column.blocks.map((block) => (

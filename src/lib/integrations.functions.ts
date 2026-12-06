@@ -2,8 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function getOwnedCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getOwnedCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const { data } = await supabase
     .from("companies")
     .select("id")
@@ -13,7 +18,10 @@ async function getOwnedCompanyId(supabase: any, userId: string): Promise<string 
 }
 
 /** Tenant admin = owner OR has 'integrations.manage' permission for the tenant. */
-async function getAdminCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getAdminCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const owned = await getOwnedCompanyId(supabase, userId);
   if (owned) return owned;
   const { data: mem } = await supabase
@@ -43,7 +51,10 @@ async function getAdminCompanyId(supabase: any, userId: string): Promise<string 
 }
 
 /** Any membership (staff included) — view-only. */
-async function getViewerCompanyId(supabase: any, userId: string): Promise<string | null> {
+async function getViewerCompanyId(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<string | null> {
   const admin = await getAdminCompanyId(supabase, userId);
   if (admin) return admin;
   const { data: mem } = await supabase
@@ -56,7 +67,7 @@ async function getViewerCompanyId(supabase: any, userId: string): Promise<string
 }
 
 async function audit(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   action: string,
   companyId: string,
@@ -97,14 +108,12 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase
         .from("external_calendar_feeds")
-        .select("id,label,kind,url,sync_status,last_sync_at,last_sync_error,last_sync_event_count")
+        .select("id,label,kind,url,sync_status,last_sync_at,last_sync_error,last_event_count")
         .eq("company_id", companyId)
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase
         .from("company_secrets")
-        .select(
-          "stripe_secret_key,stripe_webhook_secret,updated_at",
-        )
+        .select("stripe_secret_key,stripe_webhook_secret,updated_at")
         .eq("company_id", companyId)
         .maybeSingle(),
     ]);
@@ -127,10 +136,12 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
     };
   });
 
-const SecretsSchema = z.object({
-  stripe_secret_key: z.string().optional().nullable(),
-  stripe_webhook_secret: z.string().optional().nullable(),
-}).strict();
+const SecretsSchema = z
+  .object({
+    stripe_secret_key: z.string().optional().nullable(),
+    stripe_webhook_secret: z.string().optional().nullable(),
+  })
+  .strict();
 
 export const saveCompanySecrets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
@@ -185,8 +196,7 @@ export const disconnectStaffCalendar = createServerFn({ method: "POST" })
   });
 
 export type IntegrationRateLimitDecision =
-  | { allowed: true }
-  | { allowed: false; reason: "exceeded" | "unavailable" };
+  { allowed: true } | { allowed: false; reason: "exceeded" | "unavailable" };
 
 /**
  * Pure decision core for the withGuards rate limit, driven by an
@@ -202,12 +212,7 @@ export async function evaluateIntegrationRateLimit(opts: {
   key: string;
   limit: number;
   windowSec: number;
-  rpc: (
-    bucket: string,
-    key: string,
-    limit: number,
-    windowSeconds: number,
-  ) => Promise<boolean>;
+  rpc: (bucket: string, key: string, limit: number, windowSeconds: number) => Promise<boolean>;
 }): Promise<IntegrationRateLimitDecision> {
   try {
     const ok = await opts.rpc(opts.bucket, opts.key, opts.limit, opts.windowSec);

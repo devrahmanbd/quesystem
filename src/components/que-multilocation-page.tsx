@@ -66,10 +66,7 @@ import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { QueLogo } from "@/components/que-logo";
-import {
-  createRevealTimeline,
-  readMotionContext,
-} from "@/lib/que-motion-choreography";
+import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -91,23 +88,54 @@ const HERO_LOCATIONS = [
 /* ---------------------------------------------------------------- growth curve */
 
 const GROWTH_STAGES = [
-  { n: "1", label: "One location", body: "One team knows everything. The business lives in people's heads and that is fine — the business fits in one room." },
-  { n: "3", label: "Three locations", body: "Shared processes start appearing. Someone writes the first version of 'how we do this everywhere.' The first process is born." },
-  { n: "10", label: "Ten locations", body: "Consistency becomes difficult. Ten local calendars, ten price conversations, ten versions of the same service. Growth starts producing drift." },
-  { n: "25+", label: "Twenty-five or more", body: "You need governance, visibility and local control at the same time. The business has become a system, whether or not anyone built one." },
+  {
+    n: "1",
+    label: "One location",
+    body: "One team knows everything. The business lives in people's heads and that is fine — the business fits in one room.",
+  },
+  {
+    n: "3",
+    label: "Three locations",
+    body: "Shared processes start appearing. Someone writes the first version of 'how we do this everywhere.' The first process is born.",
+  },
+  {
+    n: "10",
+    label: "Ten locations",
+    body: "Consistency becomes difficult. Ten local calendars, ten price conversations, ten versions of the same service. Growth starts producing drift.",
+  },
+  {
+    n: "25+",
+    label: "Twenty-five or more",
+    body: "You need governance, visibility and local control at the same time. The business has become a system, whether or not anyone built one.",
+  },
 ];
 
 /* ---------------------------------------------------------------- the split */
 
 const SPLIT_TOO_CENTRALIZED = [
-  { k: "HQ controls everything", v: "Central change requests queue for days while a local problem waits." },
-  { k: "Local teams can't react", v: "A branch that knows its own afternoon is still locked into someone else's schedule." },
-  { k: "Decisions travel upward", v: "Every exception becomes a message, a wait, and a compromise." },
+  {
+    k: "HQ controls everything",
+    v: "Central change requests queue for days while a local problem waits.",
+  },
+  {
+    k: "Local teams can't react",
+    v: "A branch that knows its own afternoon is still locked into someone else's schedule.",
+  },
+  {
+    k: "Decisions travel upward",
+    v: "Every exception becomes a message, a wait, and a compromise.",
+  },
 ];
 
 const SPLIT_TOO_DECENTRALIZED = [
-  { k: "Every location does its own thing", v: "Ten different processes for the same service, none of them comparable." },
-  { k: "Reporting fragments", v: "Leadership assembles the picture by hand — and by then it is a week old." },
+  {
+    k: "Every location does its own thing",
+    v: "Ten different processes for the same service, none of them comparable.",
+  },
+  {
+    k: "Reporting fragments",
+    v: "Leadership assembles the picture by hand — and by then it is a week old.",
+  },
   { k: "Inconsistent customers", v: "The same customer meets a different business at every door." },
 ];
 
@@ -118,8 +146,14 @@ const INHERITANCE_EXAMPLES = [
   { t: "Hours", detail: "One service, opening windows that respect each street's rhythm." },
   { t: "Language", detail: "Central definition, local language for the customer-facing copy." },
   { t: "Payment", detail: "Shared catalog, local payment methods where the region needs them." },
-  { t: "Local staff", detail: "The service definition travels; the people are hired where the work happens." },
-  { t: "Local availability", detail: "Each location's schedule filters what customers can actually book." },
+  {
+    t: "Local staff",
+    detail: "The service definition travels; the people are hired where the work happens.",
+  },
+  {
+    t: "Local availability",
+    detail: "Each location's schedule filters what customers can actually book.",
+  },
 ];
 
 /* ---------------------------------------------------------------- inheritance interactive */
@@ -129,29 +163,78 @@ type InheritState = "idle" | "changed" | "cascading" | "done";
 /* ---------------------------------------------------------------- roles */
 
 const ROLE_HIERARCHY = [
-  { id: "owner", label: "Owner", scope: "All locations · all regions · platform settings", view: "The whole business: every region, every location, consolidated numbers." },
-  { id: "regional", label: "Regional manager", scope: "Assigned region", view: "Their region's locations, drill-down into any of them, nothing outside it." },
-  { id: "location", label: "Location manager", scope: "One location", view: "Their own location — schedule, staff, customers, day-to-day." },
-  { id: "staff", label: "Staff", scope: "Their work", view: "The bookings and records they are assigned and granted access to." },
+  {
+    id: "owner",
+    label: "Owner",
+    scope: "All locations · all regions · platform settings",
+    view: "The whole business: every region, every location, consolidated numbers.",
+  },
+  {
+    id: "regional",
+    label: "Regional manager",
+    scope: "Assigned region",
+    view: "Their region's locations, drill-down into any of them, nothing outside it.",
+  },
+  {
+    id: "location",
+    label: "Location manager",
+    scope: "One location",
+    view: "Their own location — schedule, staff, customers, day-to-day.",
+  },
+  {
+    id: "staff",
+    label: "Staff",
+    scope: "Their work",
+    view: "The bookings and records they are assigned and granted access to.",
+  },
 ];
 
 /* ---------------------------------------------------------------- morning view */
 
 const MORNING_LOCATIONS = [
-  { name: "Downtown", status: "Healthy", note: "Openings filling steadily. No exceptions.", state: "healthy" },
-  { name: "Northside", status: "Busy", note: "Near capacity all afternoon. Worth watching.", state: "busy" },
-  { name: "Eastgate", status: "Staffing issue", note: "Two absences on the midday roster.", state: "issue" },
-  { name: "Harbor", status: "Unexpected demand", note: "A local event drove walk-in interest this morning.", state: "demand" },
+  {
+    name: "Downtown",
+    status: "Healthy",
+    note: "Openings filling steadily. No exceptions.",
+    state: "healthy",
+  },
+  {
+    name: "Northside",
+    status: "Busy",
+    note: "Near capacity all afternoon. Worth watching.",
+    state: "busy",
+  },
+  {
+    name: "Eastgate",
+    status: "Staffing issue",
+    note: "Two absences on the midday roster.",
+    state: "issue",
+  },
+  {
+    name: "Harbor",
+    status: "Unexpected demand",
+    note: "A local event drove walk-in interest this morning.",
+    state: "demand",
+  },
 ];
 
 /* ---------------------------------------------------------------- new location pipeline */
 
 const NEW_LOC_STEPS = [
-  { step: "Choose a template location", body: "Usually the flagship — the location whose operating model is closest to the new one." },
+  {
+    step: "Choose a template location",
+    body: "Usually the flagship — the location whose operating model is closest to the new one.",
+  },
   { step: "Clone", body: "Catalog, services, roles, forms and brand carry over as one operation." },
-  { step: "Override local details", body: "Hours, pricing, staff and local availability — the things that genuinely differ." },
+  {
+    step: "Override local details",
+    body: "Hours, pricing, staff and local availability — the things that genuinely differ.",
+  },
   { step: "Invite staff", body: "The local team joins with the roles the model already defines." },
-  { step: "Open", body: "The location books its first appointment on the same foundation as the rest of the business." },
+  {
+    step: "Open",
+    body: "The location books its first appointment on the same foundation as the rest of the business.",
+  },
 ];
 
 const NEW_LOC_INHERITED = [
@@ -168,20 +251,56 @@ const NEW_LOC_INHERITED = [
 /* ---------------------------------------------------------------- customer journey */
 
 const JOURNEY_DAYS = [
-  { day: "Monday", loc: "Downtown", body: "Books a consultation at the downtown branch. The record starts one identity — no new profile per branch." },
-  { day: "Wednesday", loc: "Northside", body: "Visits the northside branch. The team there sees the same customer, same history, same relationship." },
-  { day: "Friday", loc: "Eastgate", body: "Books again — this time at the eastgate location. The business still sees one customer, not three strangers." },
+  {
+    day: "Monday",
+    loc: "Downtown",
+    body: "Books a consultation at the downtown branch. The record starts one identity — no new profile per branch.",
+  },
+  {
+    day: "Wednesday",
+    loc: "Northside",
+    body: "Visits the northside branch. The team there sees the same customer, same history, same relationship.",
+  },
+  {
+    day: "Friday",
+    loc: "Eastgate",
+    body: "Books again — this time at the eastgate location. The business still sees one customer, not three strangers.",
+  },
 ];
 
 /* ---------------------------------------------------------------- multi-location day */
 
 const DAY_ENTRIES = [
-  { time: "8:00", title: "HQ sees all locations.", body: "The day opens with every location legible in one view — bookings, occupancy, staffing and exceptions on each site. The first decision of the day is made from the whole picture, not from whichever phone rang first." },
-  { time: "9:15", title: "One branch shows unusual demand.", body: "A location starts filling faster than its pattern. It surfaces in the overview without anyone refreshing anything or asking anyone — the pattern is visible because the data already flows there." },
-  { time: "10:30", title: "The regional manager drills in.", body: "From the region roll-up into the busy location: its schedule, its staff, its exceptions. The drill-down takes the manager to exactly the slice of the business they own — nothing more, nothing less." },
-  { time: "12:00", title: "A local schedule changes.", body: "The location manager adjusts the afternoon roster for the staffing issue. The change belongs to that location and stays there — central definitions untouched, local reality handled locally." },
-  { time: "2:00", title: "A central service update rolls out.", body: "HQ revises a shared service definition. Locations without a local override inherit the change; locations that deliberately differ keep theirs. One deliberate action, correct everywhere." },
-  { time: "5:00", title: "Leadership reviews the day.", body: "Roll-up numbers across the estate, drill-down into anything that needs it, and an audit trail recording who changed what — so tomorrow morning starts settled again." },
+  {
+    time: "8:00",
+    title: "HQ sees all locations.",
+    body: "The day opens with every location legible in one view — bookings, occupancy, staffing and exceptions on each site. The first decision of the day is made from the whole picture, not from whichever phone rang first.",
+  },
+  {
+    time: "9:15",
+    title: "One branch shows unusual demand.",
+    body: "A location starts filling faster than its pattern. It surfaces in the overview without anyone refreshing anything or asking anyone — the pattern is visible because the data already flows there.",
+  },
+  {
+    time: "10:30",
+    title: "The regional manager drills in.",
+    body: "From the region roll-up into the busy location: its schedule, its staff, its exceptions. The drill-down takes the manager to exactly the slice of the business they own — nothing more, nothing less.",
+  },
+  {
+    time: "12:00",
+    title: "A local schedule changes.",
+    body: "The location manager adjusts the afternoon roster for the staffing issue. The change belongs to that location and stays there — central definitions untouched, local reality handled locally.",
+  },
+  {
+    time: "2:00",
+    title: "A central service update rolls out.",
+    body: "HQ revises a shared service definition. Locations without a local override inherit the change; locations that deliberately differ keep theirs. One deliberate action, correct everywhere.",
+  },
+  {
+    time: "5:00",
+    title: "Leadership reviews the day.",
+    body: "Roll-up numbers across the estate, drill-down into anything that needs it, and an audit trail recording who changed what — so tomorrow morning starts settled again.",
+  },
 ];
 
 /* ---------------------------------------------------------------- models */
@@ -243,65 +362,177 @@ const HONEST_POOR = [
 /* ---------------------------------------------------------------- outcomes */
 
 const OUTCOMES = [
-  { t: "Consistency", body: "Shared definitions mean the same service, the same brand and the same standards everywhere — without forcing anyone to re-enter them anywhere." },
-  { t: "Local flexibility", body: "Explicit overrides mean a location can be different where it should be, and identical everywhere else. The difference is recorded, not improvised." },
-  { t: "Visibility", body: "Roll-up shows the business; drill-down shows the location. Leaders stop assembling the picture by hand and start acting on it while it is still true." },
-  { t: "Governance", body: "Role boundaries define who sees what; the audit trail records who changed what. Growth adds people, not unmanaged access." },
-  { t: "Expansion", body: "Reusable location templates turn 'open a new site' from a systems project into an afternoon — catalog, roles, forms and brand arrive already done." },
-  { t: "Customer continuity", body: "One relationship across locations, where supported. The customer books at any branch and the business recognizes them at all of them." },
+  {
+    t: "Consistency",
+    body: "Shared definitions mean the same service, the same brand and the same standards everywhere — without forcing anyone to re-enter them anywhere.",
+  },
+  {
+    t: "Local flexibility",
+    body: "Explicit overrides mean a location can be different where it should be, and identical everywhere else. The difference is recorded, not improvised.",
+  },
+  {
+    t: "Visibility",
+    body: "Roll-up shows the business; drill-down shows the location. Leaders stop assembling the picture by hand and start acting on it while it is still true.",
+  },
+  {
+    t: "Governance",
+    body: "Role boundaries define who sees what; the audit trail records who changed what. Growth adds people, not unmanaged access.",
+  },
+  {
+    t: "Expansion",
+    body: "Reusable location templates turn 'open a new site' from a systems project into an afternoon — catalog, roles, forms and brand arrive already done.",
+  },
+  {
+    t: "Customer continuity",
+    body: "One relationship across locations, where supported. The customer books at any branch and the business recognizes them at all of them.",
+  },
 ];
 
 /* ---------------------------------------------------------------- comparison */
 
 const COMPARE_ROWS = [
-  { problem: "Service changes", traditional: "Update location by location, site by site, manually.", que: "Shared definition with per-location overrides where it actually differs." },
-  { problem: "Reporting", traditional: "Combine numbers by hand from separate tools.", que: "Consolidated view with roll-up and drill-down across locations." },
-  { problem: "Permissions", traditional: "Basic admin and staff split, applied globally.", que: "Location-aware roles — visibility follows responsibility." },
-  { problem: "New location", traditional: "Rebuild the setup from scratch every time.", que: "Template-based setup — catalog, roles and forms cloned, locals overridden." },
-  { problem: "Customer continuity", traditional: "Separate customer records at each branch.", que: "Shared customer identity across locations, where supported." },
-  { problem: "Bulk changes", traditional: "Repetitive, screen by screen.", que: "Central bulk workflow — select, preview, apply — where supported." },
+  {
+    problem: "Service changes",
+    traditional: "Update location by location, site by site, manually.",
+    que: "Shared definition with per-location overrides where it actually differs.",
+  },
+  {
+    problem: "Reporting",
+    traditional: "Combine numbers by hand from separate tools.",
+    que: "Consolidated view with roll-up and drill-down across locations.",
+  },
+  {
+    problem: "Permissions",
+    traditional: "Basic admin and staff split, applied globally.",
+    que: "Location-aware roles — visibility follows responsibility.",
+  },
+  {
+    problem: "New location",
+    traditional: "Rebuild the setup from scratch every time.",
+    que: "Template-based setup — catalog, roles and forms cloned, locals overridden.",
+  },
+  {
+    problem: "Customer continuity",
+    traditional: "Separate customer records at each branch.",
+    que: "Shared customer identity across locations, where supported.",
+  },
+  {
+    problem: "Bulk changes",
+    traditional: "Repetitive, screen by screen.",
+    que: "Central bulk workflow — select, preview, apply — where supported.",
+  },
 ];
 
 /* ---------------------------------------------------------------- technical depth */
 
 const TECH_ITEMS = [
-  { icon: Network, t: "Tenant structure", body: "Every business is an organization record that owns its services, staff, locations, resources, bookings, customers, domains and payment accounts. The organization is the boundary the rest of the model is built around." },
-  { icon: Lock, t: "Role-based access", body: "App roles are checked both at the route layer and inside every server function — a permission cannot be bypassed by calling an endpoint directly. Navigation and server functions are filtered to real capabilities." },
-  { icon: Eye, t: "Regional scoping", body: "Role configuration and location-scoped views determine who sees what — regional managers work inside their region, location managers inside their site. Governance scales without exposing everything to everyone." },
-  { icon: GitBranch, t: "Audit trail", body: "A per-record audit log: who changed what, when, and from where. When something changes at a location, the answer to 'who did that?' is one lookup away." },
-  { icon: Server, t: "API & webhooks", body: "Booking operations, customers and schedules are exposed through a documented API, with webhooks per workspace for the integrations your stack already depends on." },
-  { icon: ShieldCheck, t: "Self-hosted & isolated", body: "The production architecture is self-hosted: a Docker stack on a dedicated host, every query executed under the tenant's role through row-level security. Tenant boundaries are enforced by the database, not assumed by application code." },
+  {
+    icon: Network,
+    t: "Tenant structure",
+    body: "Every business is an organization record that owns its services, staff, locations, resources, bookings, customers, domains and payment accounts. The organization is the boundary the rest of the model is built around.",
+  },
+  {
+    icon: Lock,
+    t: "Role-based access",
+    body: "App roles are checked both at the route layer and inside every server function — a permission cannot be bypassed by calling an endpoint directly. Navigation and server functions are filtered to real capabilities.",
+  },
+  {
+    icon: Eye,
+    t: "Regional scoping",
+    body: "Role configuration and location-scoped views determine who sees what — regional managers work inside their region, location managers inside their site. Governance scales without exposing everything to everyone.",
+  },
+  {
+    icon: GitBranch,
+    t: "Audit trail",
+    body: "A per-record audit log: who changed what, when, and from where. When something changes at a location, the answer to 'who did that?' is one lookup away.",
+  },
+  {
+    icon: Server,
+    t: "API & webhooks",
+    body: "Booking operations, customers and schedules are exposed through a documented API, with webhooks per workspace for the integrations your stack already depends on.",
+  },
+  {
+    icon: ShieldCheck,
+    t: "Self-hosted & isolated",
+    body: "The production architecture is self-hosted: a Docker stack on a dedicated host, every query executed under the tenant's role through row-level security. Tenant boundaries are enforced by the database, not assumed by application code.",
+  },
 ];
 
 /* ---------------------------------------------------------------- coming to QUE (roadmap) */
 
 const ROADMAP_ITEMS = [
-  { t: "Franchise royalty & brand-fund workflows", body: "Automated royalty calculation and brand-fund tracking per location, inside the platform rather than beside it." },
-  { t: "Enterprise data-residency options", body: "Deployment options that let large operators keep data within defined regions, alongside the existing self-hosted architecture." },
+  {
+    t: "Franchise royalty & brand-fund workflows",
+    body: "Automated royalty calculation and brand-fund tracking per location, inside the platform rather than beside it.",
+  },
+  {
+    t: "Enterprise data-residency options",
+    body: "Deployment options that let large operators keep data within defined regions, alongside the existing self-hosted architecture.",
+  },
 ];
 
 /* ---------------------------------------------------------------- FAQ */
 
 export const FAQ = [
-  { q: "How many locations can I manage?", a: "QUE's model treats locations as first-class records inside one organization — you manage as many as the business needs, each with its own schedule and assignments. Very large estates use the same model; governance comes from roles and scoping rather than from a location count." },
-  { q: "Can each location have different pricing?", a: "Yes. A shared service can carry a local price override at each location. The central definition stays connected; the price difference is explicit rather than duplicated." },
-  { q: "Can services be shared with local overrides?", a: "Yes — that is the core of the model. Services, staff roles, forms and brand are defined centrally; pricing, hours, language, payment methods and local availability can override per location while remaining tied to the shared definition." },
-  { q: "Can regional managers access only their region?", a: "Visibility follows responsibility: role configuration and location-scoped views keep each manager inside their slice of the business. The deep permission model is documented on the documentation and security pages." },
-  { q: "Can a customer use one account across locations?", a: "The customer record is one identity within the organization, so the same customer is recognized at every location where supported. Booking history and wallet or credit balances follow the customer across branches where the platform supports them." },
-  { q: "Can I update many locations at once?", a: "Yes. Bulk operations let you select locations, preview which ones are affected — and which are protected by a local override — and then apply the change once." },
-  { q: "Can I clone an existing location?", a: "Yes. A location template carries the catalog, roles, forms and brand into the new site; hours, pricing and staff are the things you customize before opening." },
-  { q: "Can locations have different hours?", a: "Yes. Each location carries its own schedule, and the availability engine filters offered slots to that location's working windows — a service cannot be booked into a place that is closed." },
-  { q: "Can different brands share infrastructure?", a: "Multi-brand groups run separate customer-facing identities on shared infrastructure where supported — one organization, multiple storefronts, common governance." },
-  { q: "How does auditing work?", a: "Changes are written to a per-record audit log — who changed what, when, and from where. It covers the configuration and booking operations teams need for governance, and it is readable afterward as history." },
-  { q: "Can QUE support franchise operations?", a: "The foundation is there today — shared catalogs, role-based visibility and consolidated reporting across locations. Franchise-specific automation such as royalty and brand-fund workflows is on the roadmap and clearly separated from what is available now." },
-  { q: "What is currently on the roadmap?", a: "Franchise royalty and brand-fund workflows, and enterprise data-residency options. Roadmap items are planned, not sold — anything described above as available is available; anything else is labeled as such." },
+  {
+    q: "How many locations can I manage?",
+    a: "QUE's model treats locations as first-class records inside one organization — you manage as many as the business needs, each with its own schedule and assignments. Very large estates use the same model; governance comes from roles and scoping rather than from a location count.",
+  },
+  {
+    q: "Can each location have different pricing?",
+    a: "Yes. A shared service can carry a local price override at each location. The central definition stays connected; the price difference is explicit rather than duplicated.",
+  },
+  {
+    q: "Can services be shared with local overrides?",
+    a: "Yes — that is the core of the model. Services, staff roles, forms and brand are defined centrally; pricing, hours, language, payment methods and local availability can override per location while remaining tied to the shared definition.",
+  },
+  {
+    q: "Can regional managers access only their region?",
+    a: "Visibility follows responsibility: role configuration and location-scoped views keep each manager inside their slice of the business. The deep permission model is documented on the documentation and security pages.",
+  },
+  {
+    q: "Can a customer use one account across locations?",
+    a: "The customer record is one identity within the organization, so the same customer is recognized at every location where supported. Booking history and wallet or credit balances follow the customer across branches where the platform supports them.",
+  },
+  {
+    q: "Can I update many locations at once?",
+    a: "Yes. Bulk operations let you select locations, preview which ones are affected — and which are protected by a local override — and then apply the change once.",
+  },
+  {
+    q: "Can I clone an existing location?",
+    a: "Yes. A location template carries the catalog, roles, forms and brand into the new site; hours, pricing and staff are the things you customize before opening.",
+  },
+  {
+    q: "Can locations have different hours?",
+    a: "Yes. Each location carries its own schedule, and the availability engine filters offered slots to that location's working windows — a service cannot be booked into a place that is closed.",
+  },
+  {
+    q: "Can different brands share infrastructure?",
+    a: "Multi-brand groups run separate customer-facing identities on shared infrastructure where supported — one organization, multiple storefronts, common governance.",
+  },
+  {
+    q: "How does auditing work?",
+    a: "Changes are written to a per-record audit log — who changed what, when, and from where. It covers the configuration and booking operations teams need for governance, and it is readable afterward as history.",
+  },
+  {
+    q: "Can QUE support franchise operations?",
+    a: "The foundation is there today — shared catalogs, role-based visibility and consolidated reporting across locations. Franchise-specific automation such as royalty and brand-fund workflows is on the roadmap and clearly separated from what is available now.",
+  },
+  {
+    q: "What is currently on the roadmap?",
+    a: "Franchise royalty and brand-fund workflows, and enterprise data-residency options. Roadmap items are planned, not sold — anything described above as available is available; anything else is labeled as such.",
+  },
 ];
 
 /* ================================================================ scenes */
 
 function HeroNetworkScene() {
   return (
-    <div className="que-multilocation-page__scene que-multilocation-page__hero-scene" role="img" aria-label="One central QUE system connected to four locations, each with different hours, pricing and staff">
+    <div
+      className="que-multilocation-page__scene que-multilocation-page__hero-scene"
+      role="img"
+      aria-label="One central QUE system connected to four locations, each with different hours, pricing and staff"
+    >
       {/* central */}
       <div className="que-multilocation-page__central">
         <div className="que-multilocation-page__central-mark" aria-hidden="true">
@@ -325,20 +556,29 @@ function HeroNetworkScene() {
             <div className="que-multilocation-page__loc-head">
               <Building2 size={14} strokeWidth={2.4} aria-hidden="true" />
               <b>{loc.name}</b>
-              <span className={`que-multilocation-page__loc-dot que-multilocation-page__loc-dot--${loc.open ? "on" : "off"}`} aria-hidden="true" />
+              <span
+                className={`que-multilocation-page__loc-dot que-multilocation-page__loc-dot--${loc.open ? "on" : "off"}`}
+                aria-hidden="true"
+              />
             </div>
             <p className="que-multilocation-page__loc-city">{loc.city}</p>
             <div className="que-multilocation-page__loc-props">
-              <span><Clock size={12} aria-hidden="true" /> {loc.hours}</span>
-              <span><DollarSign size={12} aria-hidden="true" /> {loc.price}</span>
-              <span><Users size={12} aria-hidden="true" /> {loc.staff}</span>
+              <span>
+                <Clock size={12} aria-hidden="true" /> {loc.hours}
+              </span>
+              <span>
+                <DollarSign size={12} aria-hidden="true" /> {loc.price}
+              </span>
+              <span>
+                <Users size={12} aria-hidden="true" /> {loc.staff}
+              </span>
             </div>
           </div>
         ))}
       </div>
       <p className="que-multilocation-page__scene-note">
-        One central system. Four locations with different hours, pricing and staff — all
-        inheriting the same operating model. Centralize what should be shared; localize what should be local.
+        One central system. Four locations with different hours, pricing and staff — all inheriting
+        the same operating model. Centralize what should be shared; localize what should be local.
       </p>
     </div>
   );
@@ -346,7 +586,11 @@ function HeroNetworkScene() {
 
 function GrowthScene() {
   return (
-    <div className="que-multilocation-page__scene que-multilocation-page__growth-scene" role="img" aria-label="Growth progression from one location to twenty-five plus, where consistency becomes a system problem">
+    <div
+      className="que-multilocation-page__scene que-multilocation-page__growth-scene"
+      role="img"
+      aria-label="Growth progression from one location to twenty-five plus, where consistency becomes a system problem"
+    >
       <div className="que-multilocation-page__growth-curve" aria-hidden="true">
         <svg viewBox="0 0 480 120" preserveAspectRatio="none">
           <path
@@ -363,7 +607,10 @@ function GrowthScene() {
       </div>
       <div className="que-multilocation-page__growth-stages">
         {GROWTH_STAGES.map((s, i) => (
-          <div key={s.n} className={`que-multilocation-page__growth-stage que-multilocation-page__growth-stage--${i}`}>
+          <div
+            key={s.n}
+            className={`que-multilocation-page__growth-stage que-multilocation-page__growth-stage--${i}`}
+          >
             <span className="que-multilocation-page__growth-n">{s.n}</span>
             <b>{s.label}</b>
             <p>{s.body}</p>
@@ -402,43 +649,79 @@ function InheritanceScene() {
             <span>Staff stylist</span>
             <span className="que-multilocation-page__inheritance-price">
               <span className="que-multilocation-page__inheritance-price-label">Price</span>
-              <b className={state === "idle" ? "" : "que-multilocation-page__inheritance-price--new"}>
+              <b
+                className={state === "idle" ? "" : "que-multilocation-page__inheritance-price--new"}
+              >
                 {state === "idle" ? "$40" : "$42"}
               </b>
-              {state !== "idle" && <span className="que-multilocation-page__inheritance-badge">edited</span>}
+              {state !== "idle" && (
+                <span className="que-multilocation-page__inheritance-badge">edited</span>
+              )}
             </span>
           </div>
         </div>
         <div className="que-multilocation-page__inheritance-actions">
-          <button type="button" className="que-flagship__cta que-flagship__cta--primary" onClick={run} disabled={state !== "idle"}>
+          <button
+            type="button"
+            className="que-flagship__cta que-flagship__cta--primary"
+            onClick={run}
+            disabled={state !== "idle"}
+          >
             Update central price
             <ArrowRight size={15} aria-hidden="true" />
           </button>
-          <button type="button" className="que-flagship__cta que-flagship__cta--link" onClick={reset} disabled={state === "idle"}>
+          <button
+            type="button"
+            className="que-flagship__cta que-flagship__cta--link"
+            onClick={reset}
+            disabled={state === "idle"}
+          >
             Reset
           </button>
         </div>
       </div>
       <div className="que-multilocation-page__inheritance-flow" aria-hidden="true">
-        <div className={`que-multilocation-page__inheritance-link ${state === "cascading" || state === "done" ? "que-multilocation-page__inheritance-link--active" : ""}`} />
-        <div className={`que-multilocation-page__inheritance-link que-multilocation-page__inheritance-link--skip ${state === "done" ? "que-multilocation-page__inheritance-link--skip-active" : ""}`} />
-        <div className={`que-multilocation-page__inheritance-link ${state === "cascading" || state === "done" ? "que-multilocation-page__inheritance-link--active" : ""}`} />
+        <div
+          className={`que-multilocation-page__inheritance-link ${state === "cascading" || state === "done" ? "que-multilocation-page__inheritance-link--active" : ""}`}
+        />
+        <div
+          className={`que-multilocation-page__inheritance-link que-multilocation-page__inheritance-link--skip ${state === "done" ? "que-multilocation-page__inheritance-link--skip-active" : ""}`}
+        />
+        <div
+          className={`que-multilocation-page__inheritance-link ${state === "cascading" || state === "done" ? "que-multilocation-page__inheritance-link--active" : ""}`}
+        />
       </div>
       <div className="que-multilocation-page__inheritance-branches">
         {[
           { name: "Branch A", price: "$40", note: "Inherits the central price", kind: "inherit" },
-          { name: "Branch B", price: "$46", note: "Local override — stays as set", kind: "override" },
+          {
+            name: "Branch B",
+            price: "$46",
+            note: "Local override — stays as set",
+            kind: "override",
+          },
           { name: "Branch C", price: "$40", note: "Selected in the bulk update", kind: "inherit" },
         ].map((b) => {
-          const updated = (state === "done" && b.kind === "inherit") || (state === "cascading" && b.kind === "inherit");
+          const updated =
+            (state === "done" && b.kind === "inherit") ||
+            (state === "cascading" && b.kind === "inherit");
           return (
-            <div key={b.name} className={`que-multilocation-page__inheritance-branch que-multilocation-page__inheritance-branch--${b.kind} ${updated && state === "done" ? "que-multilocation-page__inheritance-branch--updated" : ""} ${state === "cascading" && b.kind === "inherit" ? "que-multilocation-page__inheritance-branch--cascading" : ""}`}>
+            <div
+              key={b.name}
+              className={`que-multilocation-page__inheritance-branch que-multilocation-page__inheritance-branch--${b.kind} ${updated && state === "done" ? "que-multilocation-page__inheritance-branch--updated" : ""} ${state === "cascading" && b.kind === "inherit" ? "que-multilocation-page__inheritance-branch--cascading" : ""}`}
+            >
               <div className="que-multilocation-page__inheritance-branch-head">
                 <MapPin size={13} strokeWidth={2.4} aria-hidden="true" />
                 <b>{b.name}</b>
-                {b.kind === "override" && <span className="que-multilocation-page__inheritance-override-badge">local override</span>}
+                {b.kind === "override" && (
+                  <span className="que-multilocation-page__inheritance-override-badge">
+                    local override
+                  </span>
+                )}
               </div>
-              <p className={`que-multilocation-page__inheritance-branch-price ${b.kind === "override" ? "" : updated && state === "done" ? "que-multilocation-page__inheritance-branch-price--updated" : ""}`}>
+              <p
+                className={`que-multilocation-page__inheritance-branch-price ${b.kind === "override" ? "" : updated && state === "done" ? "que-multilocation-page__inheritance-branch-price--updated" : ""}`}
+              >
                 {b.price}
               </p>
               <span className="que-multilocation-page__inheritance-branch-note">{b.note}</span>
@@ -486,12 +769,17 @@ function ReportingDrilldown() {
                 <div key={loc.name} className="que-multilocation-page__reporting-row">
                   <span>{loc.city}</span>
                   <div className="que-multilocation-page__reporting-bar-wrap">
-                    <div className="que-multilocation-page__reporting-bar" style={{ width: `${(3 + HERO_LOCATIONS.indexOf(loc)) * 21}%` }} />
+                    <div
+                      className="que-multilocation-page__reporting-bar"
+                      style={{ width: `${(3 + HERO_LOCATIONS.indexOf(loc)) * 21}%` }}
+                    />
                   </div>
                 </div>
               ))}
             </div>
-            <p className="que-multilocation-page__reporting-hint">Click a region's location row to drill down →</p>
+            <p className="que-multilocation-page__reporting-hint">
+              Click a region's location row to drill down →
+            </p>
           </div>
         )}
         {level === "region" && (
@@ -502,17 +790,24 @@ function ReportingDrilldown() {
                 <div key={name} className="que-multilocation-page__reporting-row">
                   <span>{name}</span>
                   <div className="que-multilocation-page__reporting-bar-wrap">
-                    <div className="que-multilocation-page__reporting-bar que-multilocation-page__reporting-bar--region" style={{ width: `${78 - i * 12}%` }} />
+                    <div
+                      className="que-multilocation-page__reporting-bar que-multilocation-page__reporting-bar--region"
+                      style={{ width: `${78 - i * 12}%` }}
+                    />
                   </div>
                 </div>
               ))}
             </div>
-            <p className="que-multilocation-page__reporting-hint">Regional roll-up — open a location to see its day →</p>
+            <p className="que-multilocation-page__reporting-hint">
+              Regional roll-up — open a location to see its day →
+            </p>
           </div>
         )}
         {level === "location" && (
           <div className="que-multilocation-page__reporting-location">
-            <p className="que-multilocation-page__reporting-headline">Downtown · one location's day</p>
+            <p className="que-multilocation-page__reporting-headline">
+              Downtown · one location's day
+            </p>
             <div className="que-multilocation-page__reporting-metrics">
               {["Bookings", "Occupancy", "Openings"].map((m, i) => (
                 <div key={m} className="que-multilocation-page__reporting-metric">
@@ -521,7 +816,9 @@ function ReportingDrilldown() {
                 </div>
               ))}
             </div>
-            <p className="que-multilocation-page__reporting-hint">Drill-down shows this location's day, not the business's.</p>
+            <p className="que-multilocation-page__reporting-hint">
+              Drill-down shows this location's day, not the business's.
+            </p>
           </div>
         )}
       </div>
@@ -537,7 +834,10 @@ function BulkOpsScene() {
         <p className="que-multilocation-page__bulk-label">01 · Select</p>
         <div className="que-multilocation-page__bulk-chips">
           {[...Array(10)].map((_, i) => (
-            <span key={i} className={`que-multilocation-page__bulk-chip ${i < 10 ? "que-multilocation-page__bulk-chip--on" : ""}`}>
+            <span
+              key={i}
+              className={`que-multilocation-page__bulk-chip ${i < 10 ? "que-multilocation-page__bulk-chip--on" : ""}`}
+            >
               <Check size={12} strokeWidth={3} aria-hidden="true" /> Loc {i + 1}
             </span>
           ))}
@@ -558,23 +858,42 @@ function BulkOpsScene() {
           {[...Array(6)].map((_, i) => {
             const kind = i < 3 ? "apply" : i < 5 ? "skip" : "review";
             return (
-              <div key={i} className={`que-multilocation-page__bulk-item que-multilocation-page__bulk-item--${kind}`}>
+              <div
+                key={i}
+                className={`que-multilocation-page__bulk-item que-multilocation-page__bulk-item--${kind}`}
+              >
                 <span>Loc {i + 1}</span>
-                {kind === "apply" && <CircleCheck size={13} strokeWidth={2.6} aria-label="will be applied" />}
-                {kind === "skip" && <CircleAlert size={13} strokeWidth={2.6} aria-label="skipped, has local override" />}
-                {kind === "review" && <CircleHelp size={13} strokeWidth={2.6} aria-label="needs review" />}
+                {kind === "apply" && (
+                  <CircleCheck size={13} strokeWidth={2.6} aria-label="will be applied" />
+                )}
+                {kind === "skip" && (
+                  <CircleAlert
+                    size={13}
+                    strokeWidth={2.6}
+                    aria-label="skipped, has local override"
+                  />
+                )}
+                {kind === "review" && (
+                  <CircleHelp size={13} strokeWidth={2.6} aria-label="needs review" />
+                )}
               </div>
             );
           })}
         </div>
       </div>
-      <div className={`que-multilocation-page__bulk-actions ${step === 2 ? "que-multilocation-page__bulk-actions--done" : ""}`}>
+      <div
+        className={`que-multilocation-page__bulk-actions ${step === 2 ? "que-multilocation-page__bulk-actions--done" : ""}`}
+      >
         <button
           type="button"
           className="que-flagship__cta que-flagship__cta--primary"
           onClick={() => setStep((s) => ((s + 1) % 3) as 0 | 1 | 2)}
         >
-          {step === 0 ? "Preview the change" : step === 1 ? "Apply to affected locations" : "\u00A0"}
+          {step === 0
+            ? "Preview the change"
+            : step === 1
+              ? "Apply to affected locations"
+              : "\u00A0"}
           {step < 2 && <ArrowRight size={15} aria-hidden="true" />}
         </button>
         {step === 2 && (
@@ -593,12 +912,34 @@ function BulkOpsScene() {
 
 function AuditScene() {
   const entries = [
-    { who: "Regional manager · M. Okafor", what: "Updated shared service price", when: "10:42 AM", where: "East region", kind: "change" },
-    { who: "Location manager · T. Reid", what: "Overrode local hours — Harbor", when: "11:08 AM", where: "Harbor", kind: "override" },
-    { who: "Owner · J. Amadi", what: "Approved bulk hours change — 3 locations", when: "1:31 PM", where: "East region", kind: "approve" },
+    {
+      who: "Regional manager · M. Okafor",
+      what: "Updated shared service price",
+      when: "10:42 AM",
+      where: "East region",
+      kind: "change",
+    },
+    {
+      who: "Location manager · T. Reid",
+      what: "Overrode local hours — Harbor",
+      when: "11:08 AM",
+      where: "Harbor",
+      kind: "override",
+    },
+    {
+      who: "Owner · J. Amadi",
+      what: "Approved bulk hours change — 3 locations",
+      when: "1:31 PM",
+      where: "East region",
+      kind: "approve",
+    },
   ];
   return (
-    <div className="que-multilocation-page__audit" role="img" aria-label="Audit timeline showing who changed what and when">
+    <div
+      className="que-multilocation-page__audit"
+      role="img"
+      aria-label="Audit timeline showing who changed what and when"
+    >
       {entries.map((e, i) => (
         <div key={i} className="que-multilocation-page__audit-row">
           <div className="que-multilocation-page__audit-time">{e.when}</div>
@@ -606,7 +947,9 @@ function AuditScene() {
             <div className="que-multilocation-page__audit-dot" />
             {i < entries.length - 1 && <div className="que-multilocation-page__audit-seg" />}
           </div>
-          <div className={`que-multilocation-page__audit-card que-multilocation-page__audit-card--${e.kind}`}>
+          <div
+            className={`que-multilocation-page__audit-card que-multilocation-page__audit-card--${e.kind}`}
+          >
             <b>{e.who}</b>
             <p>{e.what}</p>
             <span>{e.where}</span>
@@ -623,7 +966,11 @@ function AuditScene() {
 
 function ClosingScene() {
   return (
-    <div className="que-multilocation-page__scene que-multilocation-page__closing-scene" role="img" aria-label="A growth path: existing operating model extending to the next location">
+    <div
+      className="que-multilocation-page__scene que-multilocation-page__closing-scene"
+      role="img"
+      aria-label="A growth path: existing operating model extending to the next location"
+    >
       <div className="que-multilocation-page__closing-source">
         <Building2 size={16} strokeWidth={2.2} aria-hidden="true" />
         <b>Operating model</b>
@@ -631,7 +978,11 @@ function ClosingScene() {
       </div>
       <div className="que-multilocation-page__closing-path" aria-hidden="true">
         <div className="que-multilocation-page__closing-path-line" />
-        <ArrowRight size={15} strokeWidth={2.4} className="que-multilocation-page__closing-path-arrow" />
+        <ArrowRight
+          size={15}
+          strokeWidth={2.4}
+          className="que-multilocation-page__closing-path-arrow"
+        />
       </div>
       <div className="que-multilocation-page__closing-targets">
         {["Next location", "Next region", "Next brand"].map((t) => (
@@ -667,9 +1018,7 @@ function Section({
       className={`que-flagship__section que-multilocation-page__section que-multilocation-page__section--${accent} ${className ?? ""}`}
       aria-labelledby={id ? `${id}-title` : undefined}
     >
-      <div className="que-flagship__container que-multilocation-page__container">
-        {children}
-      </div>
+      <div className="que-flagship__container que-multilocation-page__container">{children}</div>
     </section>
   );
 }
@@ -706,7 +1055,10 @@ function RegionalManagersSection() {
         lead="An owner needs everything. A regional manager needs their region. A location manager needs their site. Staff need their work. The same organization contains all four views, and the system's job is to hand each person precisely the slice they are responsible for — no less, so nothing is missed; no more, so nothing is noise."
       />
       <div className="que-multilocation-page__roles que-multilocation-page__reveal">
-        <div className="que-multilocation-page__roles-hierarchy" aria-label="Choose a workspace role to preview its scoped view">
+        <div
+          className="que-multilocation-page__roles-hierarchy"
+          aria-label="Choose a workspace role to preview its scoped view"
+        >
           {ROLE_HIERARCHY.map((r, i) => (
             <React.Fragment key={r.id}>
               <button
@@ -743,9 +1095,9 @@ function RegionalManagersSection() {
         </div>
       </div>
       <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-        The hierarchy is an organizational chart rendered as a working surface: each level
-        opens the layer below it and stops there. This is product behavior, not an RBAC
-        diagram — the deep permission model is documented on the documentation and security pages.
+        The hierarchy is an organizational chart rendered as a working surface: each level opens the
+        layer below it and stops there. This is product behavior, not an RBAC diagram — the deep
+        permission model is documented on the documentation and security pages.
       </p>
     </Section>
   );
@@ -803,9 +1155,9 @@ function ModelSelectorSection() {
         </div>
       </div>
       <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-        Only models the product's foundation can actually support are shown here. The tenant
-        model, role scoping and shared definitions are what make each of these four shapes
-        possible — the differences between them live in how the same mechanism is configured.
+        Only models the product's foundation can actually support are shown here. The tenant model,
+        role scoping and shared definitions are what make each of these four shapes possible — the
+        differences between them live in how the same mechanism is configured.
       </p>
     </Section>
   );
@@ -825,7 +1177,12 @@ export function QueMultilocationPage() {
       ".que-multilocation-page__hero-headline, .que-multilocation-page__hero-lede, .que-multilocation-page__hero-actions, .que-multilocation-page__hero-visual",
     );
     if (heroEls.length) {
-      createRevealTimeline(heroEls, { delayMs: 120, staggerMs: 110, distancePx: 26, durationMs: 800 });
+      createRevealTimeline(heroEls, {
+        delayMs: 120,
+        staggerMs: 110,
+        distancePx: 26,
+        durationMs: 800,
+      });
     }
     const intros = root.querySelectorAll<HTMLElement>(".que-multilocation-page__reveal");
     intros.forEach((el) => {
@@ -862,12 +1219,15 @@ export function QueMultilocationPage() {
               </p>
               <h1 className="que-multilocation-page__hero-headline">
                 Grow every location
-                <span className="que-multilocation-page__hero-accent"> without losing control.</span>
+                <span className="que-multilocation-page__hero-accent">
+                  {" "}
+                  without losing control.
+                </span>
               </h1>
               <p className="que-multilocation-page__hero-lede">
                 As a business grows, consistency becomes harder. One location changes its pricing.
-                Another shifts its hours. A regional manager needs visibility into places they
-                never walk into. A customer expects the same business at every door. QUE gives
+                Another shifts its hours. A regional manager needs visibility into places they never
+                walk into. A customer expects the same business at every door. QUE gives
                 multi-location teams a shared operational foundation — services, brand, roles and
                 reporting defined once — while letting each location operate according to its own
                 reality. Centralize what should be shared. Localize what should be local.
@@ -913,8 +1273,8 @@ export function QueMultilocationPage() {
           <p className="que-multilocation-page__growth-coda que-multilocation-page__reveal">
             The first location runs on memory. The third runs on habits. The tenth needs rules
             written down. The twenty-fifth needs rules that are enforced by the system rather than
-            by whoever happens to be diligent that week. This is not a warning about growth — it
-            is the reason growth stops being progress when the operations do not grow with it.
+            by whoever happens to be diligent that week. This is not a warning about growth — it is
+            the reason growth stops being progress when the operations do not grow with it.
           </p>
         </Section>
 
@@ -935,8 +1295,8 @@ export function QueMultilocationPage() {
                 </div>
               ))}
               <p className="que-multilocation-page__split-cost">
-                The cost: speed. Local teams know their own streets, but they have to ask
-                permission to act on it.
+                The cost: speed. Local teams know their own streets, but they have to ask permission
+                to act on it.
               </p>
             </div>
             <div className="que-multilocation-page__split-col que-multilocation-page__split-col--decentralized">
@@ -975,7 +1335,11 @@ export function QueMultilocationPage() {
             title={<>Define it once. Change it where it actually differs.</>}
             lead="Duplication is how most multi-location businesses keep consistency today: someone copies the service list into each site's tool, updates prices in three places, and hopes the versions stay in sync. They do not. QUE's model works the other way around — one central definition that every location inherits, with overrides only where something genuinely differs."
           />
-          <div className="que-multilocation-page__inherit-map que-multilocation-page__reveal" role="img" aria-label="Central haircut service inherited by three branches with different local prices and hours">
+          <div
+            className="que-multilocation-page__inherit-map que-multilocation-page__reveal"
+            role="img"
+            aria-label="Central haircut service inherited by three branches with different local prices and hours"
+          >
             <div className="que-multilocation-page__inherit-central">
               <Layers size={16} strokeWidth={2.2} aria-hidden="true" />
               <div>
@@ -997,8 +1361,12 @@ export function QueMultilocationPage() {
                 <div key={b.name} className="que-multilocation-page__inherit-branch-card">
                   <b>{b.name}</b>
                   <div className="que-multilocation-page__inherit-branch-meta">
-                    <span><DollarSign size={12} aria-hidden="true" /> {b.price}</span>
-                    <span><Clock size={12} aria-hidden="true" /> {b.hours}</span>
+                    <span>
+                      <DollarSign size={12} aria-hidden="true" /> {b.price}
+                    </span>
+                    <span>
+                      <Clock size={12} aria-hidden="true" /> {b.hours}
+                    </span>
                   </div>
                   <p className="que-multilocation-page__inherit-branch-note">
                     Same service definition — local price and hours are the only things that differ.
@@ -1017,8 +1385,8 @@ export function QueMultilocationPage() {
           </div>
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
             The central definition remains connected to every branch. What changes is only what
-            genuinely needs to differ — and because the difference is recorded as an override
-            rather than a copy, it can be reviewed, compared and changed back.
+            genuinely needs to differ — and because the difference is recorded as an override rather
+            than a copy, it can be reviewed, compared and changed back.
           </p>
         </Section>
 
@@ -1031,9 +1399,9 @@ export function QueMultilocationPage() {
           />
           <InheritanceScene />
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-            Micromanagement is central control without this mechanism — someone checking each
-            site's prices by hand. Autonomy without inheritance is the opposite failure: nobody
-            knowing what the business actually charges where. Inheritance is the difference.
+            Micromanagement is central control without this mechanism — someone checking each site's
+            prices by hand. Autonomy without inheritance is the opposite failure: nobody knowing
+            what the business actually charges where. Inheritance is the difference.
           </p>
         </Section>
 
@@ -1052,14 +1420,24 @@ export function QueMultilocationPage() {
               <p className="que-multilocation-page__perms-role-label">Regional manager</p>
               <div className="que-multilocation-page__perms-list">
                 <p className="que-multilocation-page__perms-list-label">Can</p>
-                {["View their region", "Manage their region's locations", "Drill into any location in the region"].map((c) => (
-                  <span key={c} className="que-multilocation-page__perms-item que-multilocation-page__perms-item--can">
+                {[
+                  "View their region",
+                  "Manage their region's locations",
+                  "Drill into any location in the region",
+                ].map((c) => (
+                  <span
+                    key={c}
+                    className="que-multilocation-page__perms-item que-multilocation-page__perms-item--can"
+                  >
                     <Check size={13} strokeWidth={3} aria-hidden="true" /> {c}
                   </span>
                 ))}
                 <p className="que-multilocation-page__perms-list-label">Cannot</p>
                 {["Change another region", "Touch platform-level settings"].map((c) => (
-                  <span key={c} className="que-multilocation-page__perms-item que-multilocation-page__perms-item--cannot">
+                  <span
+                    key={c}
+                    className="que-multilocation-page__perms-item que-multilocation-page__perms-item--cannot"
+                  >
                     <X size={13} strokeWidth={3} aria-hidden="true" /> {c}
                   </span>
                 ))}
@@ -1069,24 +1447,36 @@ export function QueMultilocationPage() {
               <p className="que-multilocation-page__perms-role-label">Location manager</p>
               <div className="que-multilocation-page__perms-list">
                 <p className="que-multilocation-page__perms-list-label">Can</p>
-                {["Manage their location's schedule and staff", "Override local hours and availability", "Read their location's customers and bookings"].map((c) => (
-                  <span key={c} className="que-multilocation-page__perms-item que-multilocation-page__perms-item--can">
+                {[
+                  "Manage their location's schedule and staff",
+                  "Override local hours and availability",
+                  "Read their location's customers and bookings",
+                ].map((c) => (
+                  <span
+                    key={c}
+                    className="que-multilocation-page__perms-item que-multilocation-page__perms-item--can"
+                  >
                     <Check size={13} strokeWidth={3} aria-hidden="true" /> {c}
                   </span>
                 ))}
                 <p className="que-multilocation-page__perms-list-label">Cannot</p>
-                {["See other locations' operations", "Change shared service definitions"].map((c) => (
-                  <span key={c} className="que-multilocation-page__perms-item que-multilocation-page__perms-item--cannot">
-                    <X size={13} strokeWidth={3} aria-hidden="true" /> {c}
-                  </span>
-                ))}
+                {["See other locations' operations", "Change shared service definitions"].map(
+                  (c) => (
+                    <span
+                      key={c}
+                      className="que-multilocation-page__perms-item que-multilocation-page__perms-item--cannot"
+                    >
+                      <X size={13} strokeWidth={3} aria-hidden="true" /> {c}
+                    </span>
+                  ),
+                )}
               </div>
             </div>
           </div>
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
             Roles are checked at the route layer and inside every server function — a permission
-            cannot be bypassed by calling an endpoint directly. For the full permission model,
-            read the <a href="/documentation?doc=access-control">documentation</a> and the{" "}
+            cannot be bypassed by calling an endpoint directly. For the full permission model, read
+            the <a href="/documentation?doc=access-control">documentation</a> and the{" "}
             <a href="/security">security page</a>.
           </p>
         </Section>
@@ -1100,9 +1490,9 @@ export function QueMultilocationPage() {
           />
           <ReportingDrilldown />
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-            The drill-down is the point: the overview exists so leadership knows where to look;
-            the location view exists so they can see why. Between them, the business stays legible
-            at whatever scale it has reached.
+            The drill-down is the point: the overview exists so leadership knows where to look; the
+            location view exists so they can see why. Between them, the business stays legible at
+            whatever scale it has reached.
           </p>
         </Section>
 
@@ -1115,7 +1505,10 @@ export function QueMultilocationPage() {
           />
           <div className="que-multilocation-page__morning que-multilocation-page__reveal">
             {MORNING_LOCATIONS.map((loc) => (
-              <div key={loc.name} className={`que-multilocation-page__morning-card que-multilocation-page__morning-card--${loc.state}`}>
+              <div
+                key={loc.name}
+                className={`que-multilocation-page__morning-card que-multilocation-page__morning-card--${loc.state}`}
+              >
                 <div className="que-multilocation-page__morning-head">
                   <MapPin size={14} strokeWidth={2.4} aria-hidden="true" />
                   <b>{loc.name}</b>
@@ -1128,8 +1521,8 @@ export function QueMultilocationPage() {
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
             You do not need four phone calls to know where to focus. The dashboard shows which
             location needs a manager today — and the drill-down opens that location's day in one
-            step. (The view reflects the data the system records; it does not claim
-            real-time telemetry beyond what the platform supports.)
+            step. (The view reflects the data the system records; it does not claim real-time
+            telemetry beyond what the platform supports.)
           </p>
         </Section>
 
@@ -1144,17 +1537,24 @@ export function QueMultilocationPage() {
             <div className="que-multilocation-page__newloc-pipeline">
               {NEW_LOC_STEPS.map((s, i) => (
                 <div key={s.step} className="que-multilocation-page__newloc-step">
-                  <span className="que-multilocation-page__newloc-num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="que-multilocation-page__newloc-num">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <b>{s.step}</b>
                   <p>{s.body}</p>
                 </div>
               ))}
             </div>
             <div className="que-multilocation-page__newloc-matrix">
-              <p className="que-multilocation-page__newloc-matrix-label">What the template carries</p>
+              <p className="que-multilocation-page__newloc-matrix-label">
+                What the template carries
+              </p>
               <div className="que-multilocation-page__newloc-items">
                 {NEW_LOC_INHERITED.map((it) => (
-                  <div key={it.k} className={`que-multilocation-page__newloc-item que-multilocation-page__newloc-item--${it.v}`}>
+                  <div
+                    key={it.k}
+                    className={`que-multilocation-page__newloc-item que-multilocation-page__newloc-item--${it.v}`}
+                  >
                     {it.v === "inherited" ? (
                       <CircleCheck size={14} strokeWidth={2.6} aria-hidden="true" />
                     ) : (
@@ -1202,8 +1602,8 @@ export function QueMultilocationPage() {
             </div>
           </div>
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-            The excitement of a new location deserves better than being buried under systems
-            work. The operating model should travel — that is what this page is really selling.
+            The excitement of a new location deserves better than being buried under systems work.
+            The operating model should travel — that is what this page is really selling.
           </p>
         </Section>
 
@@ -1232,11 +1632,26 @@ export function QueMultilocationPage() {
           </div>
           <div className="que-multilocation-page__journey-keeps que-multilocation-page__reveal">
             {[
-              { t: "One identity", body: "The same customer record at every branch — no new profile per location." },
-              { t: "Booking history", body: "What they booked, where and when — visible as one relationship." },
-              { t: "Wallet &amp; credits", body: "Balances follow the customer across locations where supported." },
-              { t: "Consistent brand", body: "The customer-facing experience carries the same identity at every door." },
-              { t: "Location choice", body: "Customers pick the branch that suits them — the system handles the rest." },
+              {
+                t: "One identity",
+                body: "The same customer record at every branch — no new profile per location.",
+              },
+              {
+                t: "Booking history",
+                body: "What they booked, where and when — visible as one relationship.",
+              },
+              {
+                t: "Wallet &amp; credits",
+                body: "Balances follow the customer across locations where supported.",
+              },
+              {
+                t: "Consistent brand",
+                body: "The customer-facing experience carries the same identity at every door.",
+              },
+              {
+                t: "Location choice",
+                body: "Customers pick the branch that suits them — the system handles the rest.",
+              },
             ].map((k) => (
               <div key={k.t} className="que-multilocation-page__journey-keep">
                 <b>{k.t}</b>
@@ -1246,10 +1661,10 @@ export function QueMultilocationPage() {
           </div>
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
             <b>To the customer, it should still feel like one business.</b> That sentence is the
-            entire test of a multi-location operation — and the reason continuity is an
-            operational capability, not a marketing line. Where the platform supports shared
-            identity, wallet and credits across locations, it does so on the same tenant model
-            that keeps everything else consistent.
+            entire test of a multi-location operation — and the reason continuity is an operational
+            capability, not a marketing line. Where the platform supports shared identity, wallet
+            and credits across locations, it does so on the same tenant model that keeps everything
+            else consistent.
           </p>
         </Section>
 
@@ -1263,7 +1678,13 @@ export function QueMultilocationPage() {
           <div className="que-multilocation-page__autonomy que-multilocation-page__reveal">
             <div className="que-multilocation-page__autonomy-col que-multilocation-page__autonomy-col--central">
               <p className="que-multilocation-page__autonomy-label">Central — defined once</p>
-              {["Brand", "Service definitions", "Roles &amp; permissions", "Templates &amp; forms", "Reporting model"].map((c) => (
+              {[
+                "Brand",
+                "Service definitions",
+                "Roles &amp; permissions",
+                "Templates &amp; forms",
+                "Reporting model",
+              ].map((c) => (
                 <span key={c} className="que-multilocation-page__autonomy-item">
                   <Layers size={13} strokeWidth={2.4} aria-hidden="true" /> {c}
                 </span>
@@ -1283,8 +1704,8 @@ export function QueMultilocationPage() {
           </div>
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
             Give locations room to operate without giving up the system. The line between the two
-            columns is drawn deliberately, recorded as overrides, and reviewable at any time —
-            which is what makes autonomy sustainable instead of accidental.
+            columns is drawn deliberately, recorded as overrides, and reviewable at any time — which
+            is what makes autonomy sustainable instead of accidental.
           </p>
         </Section>
 
@@ -1297,10 +1718,10 @@ export function QueMultilocationPage() {
           />
           <BulkOpsScene />
           <p className="que-multilocation-page__section-coda que-multilocation-page__reveal">
-            Notice the three results: applied, skipped because of a local override, and flagged
-            for review. A bulk change that silently overwrites a deliberate local decision is not
-            an improvement — it is centralization by another name. The preview step is what keeps
-            bulk operations honest.
+            Notice the three results: applied, skipped because of a local override, and flagged for
+            review. A bulk change that silently overwrites a deliberate local decision is not an
+            improvement — it is centralization by another name. The preview step is what keeps bulk
+            operations honest.
           </p>
         </Section>
 
@@ -1340,15 +1761,15 @@ export function QueMultilocationPage() {
               ))}
             </div>
             <p>
-              Monday, the customer books a consultation at Downtown. Wednesday, they visit
-              Northside — and the team there knows them, because the record is the same one.
-              Friday, they book again at Eastgate. The internal machinery — tenant model, role
-              scoping, per-record history — keeps the relationship continuous without anyone at
-              any branch doing anything special.
+              Monday, the customer books a consultation at Downtown. Wednesday, they visit Northside
+              — and the team there knows them, because the record is the same one. Friday, they book
+              again at Eastgate. The internal machinery — tenant model, role scoping, per-record
+              history — keeps the relationship continuous without anyone at any branch doing
+              anything special.
             </p>
             <p className="que-multilocation-page__story-emphasis">
-              The business still sees one relationship. The customer still feels one business.
-              That is what shared customer identity is for.
+              The business still sees one relationship. The customer still feels one business. That
+              is what shared customer identity is for.
             </p>
           </div>
         </Section>
@@ -1362,14 +1783,19 @@ export function QueMultilocationPage() {
           />
           <div className="que-multilocation-page__day">
             {DAY_ENTRIES.map((entry, i) => (
-              <div key={entry.time} className={`que-multilocation-page__day-entry que-multilocation-page__reveal`}>
+              <div
+                key={entry.time}
+                className={`que-multilocation-page__day-entry que-multilocation-page__reveal`}
+              >
                 <div className="que-multilocation-page__day-time">
                   <Clock size={14} strokeWidth={2.4} aria-hidden="true" />
                   <b>{entry.time}</b>
                 </div>
                 <div className="que-multilocation-page__day-track" aria-hidden="true">
                   <div className="que-multilocation-page__day-dot" />
-                  {i < DAY_ENTRIES.length - 1 && <div className="que-multilocation-page__day-seg" />}
+                  {i < DAY_ENTRIES.length - 1 && (
+                    <div className="que-multilocation-page__day-seg" />
+                  )}
                 </div>
                 <div className="que-multilocation-page__day-body">
                   <b>{entry.title}</b>
@@ -1452,7 +1878,9 @@ export function QueMultilocationPage() {
             </div>
             {COMPARE_ROWS.map((row) => (
               <div key={row.problem} className="que-multilocation-page__compare-row" role="row">
-                <span role="cell"><b>{row.problem}</b></span>
+                <span role="cell">
+                  <b>{row.problem}</b>
+                </span>
                 <span role="cell">{row.traditional}</span>
                 <span role="cell" className="que-multilocation-page__compare-que">
                   <Check size={14} strokeWidth={3} aria-hidden="true" /> {row.que}
@@ -1502,10 +1930,22 @@ export function QueMultilocationPage() {
           />
           <div className="que-multilocation-page__grow que-multilocation-page__reveal">
             {[
-              { t: "Dedicated deployment", body: "A Docker stack on a dedicated host: edge, application, database, queue and observability on private networks. Your data never shares infrastructure with another business." },
-              { t: "Database-enforced boundaries", body: "Every query executes under the tenant's role through row-level security. Tenant isolation is not assumed by application code — it is enforced where the data lives." },
-              { t: "Observability included", body: "The self-hosted stack ships with the monitoring and logging surfaces an operating business needs, so growth shows up in the dashboards before it shows up in the complaints." },
-              { t: "No cloud lock-in", body: "The architecture is portable: standard containers, standard databases, standard queues. The estate can move with the stack, because the stack is yours." },
+              {
+                t: "Dedicated deployment",
+                body: "A Docker stack on a dedicated host: edge, application, database, queue and observability on private networks. Your data never shares infrastructure with another business.",
+              },
+              {
+                t: "Database-enforced boundaries",
+                body: "Every query executes under the tenant's role through row-level security. Tenant isolation is not assumed by application code — it is enforced where the data lives.",
+              },
+              {
+                t: "Observability included",
+                body: "The self-hosted stack ships with the monitoring and logging surfaces an operating business needs, so growth shows up in the dashboards before it shows up in the complaints.",
+              },
+              {
+                t: "No cloud lock-in",
+                body: "The architecture is portable: standard containers, standard databases, standard queues. The estate can move with the stack, because the stack is yours.",
+              },
             ].map((g) => (
               <div key={g.t} className="que-multilocation-page__grow-item">
                 <Server size={15} strokeWidth={2.2} aria-hidden="true" />
@@ -1565,20 +2005,32 @@ export function QueMultilocationPage() {
                 <span> not multiplication.</span>
               </h2>
               <p>
-                Give every location the structure of the whole business — and the freedom to
-                operate its own day. The operating model that made the first location work extends
-                to the next one without being rebuilt, and the complexity stops growing faster
-                than the team.
+                Give every location the structure of the whole business — and the freedom to operate
+                its own day. The operating model that made the first location work extends to the
+                next one without being rebuilt, and the complexity stops growing faster than the
+                team.
               </p>
               <div className="que-flagship__closing-actions">
-                <a href={CTA_PRIMARY} className="que-flagship__cta que-flagship__cta--primary" onClick={() => CTA_CHILD("multi_cta_start")}>
+                <a
+                  href={CTA_PRIMARY}
+                  className="que-flagship__cta que-flagship__cta--primary"
+                  onClick={() => CTA_CHILD("multi_cta_start")}
+                >
                   Start with QUE
                   <ArrowRight size={17} aria-hidden="true" />
                 </a>
-                <a href={CTA_TALK} className="que-flagship__cta que-flagship__cta--ghost" onClick={() => CTA_CHILD("multi_cta_talk")}>
+                <a
+                  href={CTA_TALK}
+                  className="que-flagship__cta que-flagship__cta--ghost"
+                  onClick={() => CTA_CHILD("multi_cta_talk")}
+                >
                   Talk to sales
                 </a>
-                <a href="/pricing" className="que-flagship__cta que-flagship__cta--link" onClick={() => CTA_CHILD("multi_cta_pricing")}>
+                <a
+                  href="/pricing"
+                  className="que-flagship__cta que-flagship__cta--link"
+                  onClick={() => CTA_CHILD("multi_cta_pricing")}
+                >
                   See pricing
                 </a>
               </div>
@@ -1602,7 +2054,9 @@ export function QueMultilocationPage() {
 function FaqItem({ item, index }: { item: { q: string; a: string }; index: number }) {
   const [open, setOpen] = useState(index === 0);
   return (
-    <div className={`que-multilocation-page__faq-item ${open ? "que-multilocation-page__faq-item--open" : ""}`}>
+    <div
+      className={`que-multilocation-page__faq-item ${open ? "que-multilocation-page__faq-item--open" : ""}`}
+    >
       <button
         type="button"
         className="que-multilocation-page__faq-question"

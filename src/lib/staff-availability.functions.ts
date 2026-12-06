@@ -4,6 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { companyForStaff } from "./staff-overrides.functions";
 import { assertTimeRange, windowsOverlap } from "./time-window";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Owner-side staff availability (audit F5). Self-service can only set
@@ -28,7 +30,7 @@ const availInput = z.object({
  * duplicate slots). `excludeId` keeps an update of its own row legal.
  */
 export async function assertNoAvailabilityOverlap(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   staffId: string,
   weekday: number,
   startTime: string,
@@ -44,9 +46,7 @@ export async function assertNoAvailabilityOverlap(
   for (const row of rows ?? []) {
     if (excludeId && row.id === excludeId) continue;
     if (windowsOverlap(startTime, endTime, row.start_time, row.end_time)) {
-      throw new Error(
-        "That window overlaps existing hours for this staff member on this weekday.",
-      );
+      throw new Error("That window overlaps existing hours for this staff member on this weekday.");
     }
   }
 }
@@ -83,7 +83,7 @@ export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" }
         .eq("staff_id", data.staffId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     assertTimeRange(data.start_time, data.end_time, "Availability");
     await assertNoAvailabilityOverlap(

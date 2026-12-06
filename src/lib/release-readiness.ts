@@ -143,7 +143,8 @@ export const RELEASE_DOORS: readonly ReleaseDoor[] = [
   },
   {
     id: "executionLedger",
-    label: "Execution ledger (current engineering status, deferred milestones, no deployment claim)",
+    label:
+      "Execution ledger (current engineering status, deferred milestones, no deployment claim)",
     artifactPath: "docs/PLAN-RECONCILIATION-AND-EXECUTION-LEDGER-2026-08-26.md",
   },
 ] as const;

@@ -10,7 +10,8 @@ import {
 } from "../../src/lib/governed-developer-keys";
 
 const repositoryRoot = resolve(__dirname, "../..");
-const source = (relativePath: string) => readFileSync(resolve(repositoryRoot, relativePath), "utf8");
+const source = (relativePath: string) =>
+  readFileSync(resolve(repositoryRoot, relativePath), "utf8");
 
 const migration = source("supabase/migrations/20260827150000_governed_developer_key_lifecycle.sql");
 const capabilityRegistry = source("src/lib/capability-registry.ts");
@@ -74,14 +75,18 @@ describe("Phase 8 governed developer keys", () => {
     expect(migration).toContain("status text NOT NULL DEFAULT 'issuance_disabled'");
     expect(migration).toContain("CREATE OR REPLACE FUNCTION public.issue_governed_developer_key(");
     expect(migration).toContain("CREATE OR REPLACE FUNCTION public.revoke_governed_developer_key(");
-    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.list_governed_developer_keys(_company_id uuid)");
+    expect(migration).toContain(
+      "CREATE OR REPLACE FUNCTION public.list_governed_developer_keys(_company_id uuid)",
+    );
     expect(migration).toContain("governed_developer_keys_immutable");
     expect(migration).toContain("governed_developer_key_events_immutable");
     expect(migration).toContain("governed_developer_key_stale_revoke");
     expect(migration).toContain("has_permission(auth.uid(), 'developer_keys.manage', _company_id)");
     expect(migration).toContain("REVOKE ALL ON public.governed_developer_keys");
     expect(migration).toContain("REVOKE ALL ON public.governed_developer_key_events");
-    expect(migration).toContain("GRANT EXECUTE ON FUNCTION public.list_governed_developer_keys(uuid) TO authenticated");
+    expect(migration).toContain(
+      "GRANT EXECUTE ON FUNCTION public.list_governed_developer_keys(uuid) TO authenticated",
+    );
     expect(migration).toContain("REVOKE ALL ON public.api_keys");
     expect(migration).toContain("UPDATE public.api_keys\nSET status = 'revoked'");
     expect(governedKeyFunctions).toContain('rpc("list_governed_developer_keys"');

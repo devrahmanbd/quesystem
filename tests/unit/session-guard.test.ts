@@ -18,7 +18,9 @@ describe("isCallerSessionActive", () => {
   it("passes tokens that are not session-bound without calling the RPC", async () => {
     const ctx = ctxWith(async () => ({ data: false, error: null }), { sub: "u1" });
     await expect(isCallerSessionActive(ctx)).resolves.toBe(true);
-    expect((ctx as { supabase: { rpc: ReturnType<typeof vi.fn> } }).supabase.rpc).not.toHaveBeenCalled();
+    expect(
+      (ctx as { supabase: { rpc: ReturnType<typeof vi.fn> } }).supabase.rpc,
+    ).not.toHaveBeenCalled();
   });
 
   it("denies an authenticated user token without a session claim", async () => {
@@ -32,7 +34,10 @@ describe("isCallerSessionActive", () => {
   });
 
   it("returns false when the session was revoked (row gone / banned)", async () => {
-    const ctx = ctxWith(async () => ({ data: false, error: null }), { session_id: "s1", sub: "u1" });
+    const ctx = ctxWith(async () => ({ data: false, error: null }), {
+      session_id: "s1",
+      sub: "u1",
+    });
     await expect(isCallerSessionActive(ctx)).resolves.toBe(false);
   });
 
@@ -45,9 +50,9 @@ describe("isCallerSessionActive", () => {
   });
 
   it("fails closed when no client is available for a session-bound token", async () => {
-    await expect(
-      isCallerSessionActive({ claims: { session_id: "s1" } } as never),
-    ).rejects.toThrow(/Session validation unavailable/);
+    await expect(isCallerSessionActive({ claims: { session_id: "s1" } } as never)).rejects.toThrow(
+      /Session validation unavailable/,
+    );
   });
 });
 

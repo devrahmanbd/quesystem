@@ -470,8 +470,10 @@ describe("current release-governance evidence", () => {
     const contract = read("src/lib/interaction-contract.ts");
     expect(todo).toContain("### RG-5 — Reopen certification regressions discovered on 2026-08-26");
     expect(todo).toContain("do not mark historical R4–R10 delivery rows complete");
-    expect(ledger).toContain("A database table, route, service function, or dashboard card is a **foundation**, not a production capability");
-    expect(contract).toContain(`INTERACTION_CONTRACT_VERSION = \"${INTERACTION_CONTRACT_VERSION}\"`);
+    expect(ledger).toContain(
+      "A database table, route, service function, or dashboard card is a **foundation**, not a production capability",
+    );
+    expect(contract).toContain(`INTERACTION_CONTRACT_VERSION = "${INTERACTION_CONTRACT_VERSION}"`);
   });
 
   it("retains a fail-closed final evidence requirement", () => {
@@ -480,7 +482,6 @@ describe("current release-governance evidence", () => {
     expect(todo).toContain("exact deployment revision");
   });
 });
-
 
 /* ---------------------------------------------------------------------------
  * 9. Phase 3.3 responsive shell hardening.
@@ -492,8 +493,8 @@ describe("Phase 3.3 responsive shell hardening", () => {
     const foundation = read("src/components/workspace-foundation.tsx");
     expect(teamShell).toContain("useWorkspaceMotion(workspaceRootRef)");
     expect(foundation).toContain("trackWorkspaceDiagnostic");
-    expect(foundation).not.toContain("setAttribute(\"data-motion\"");
-    expect(foundation).not.toContain("setAttribute(\"data-transparency\"");
+    expect(foundation).not.toContain('setAttribute("data-motion"');
+    expect(foundation).not.toContain('setAttribute("data-transparency"');
   });
 
   it("cancels mobile focus work and avoids stealing focus from active text entry", () => {
@@ -537,12 +538,11 @@ describe("Phase 3.3 responsive shell hardening", () => {
 
 /* EOF */
 
-
 describe("Phase 5.3 source-of-truth release evidence", () => {
   it("ships a source-of-truth document aligned with the interaction contract", () => {
     const document = read("docs/interaction-contract-source-of-truth.md");
     expect(document).toContain("Recovery Plan Phase 5.3");
-    expect(document).toContain(`INTERACTION_CONTRACT_VERSION = \"${INTERACTION_CONTRACT_VERSION}\"`);
+    expect(document).toContain(`INTERACTION_CONTRACT_VERSION = "${INTERACTION_CONTRACT_VERSION}"`);
     expect(document).toContain("Motion Must Not Conceal Truth");
     expect(document).toContain("reduced motion, increased contrast, reduced transparency");
   });

@@ -1,7 +1,11 @@
+import type { Database, Json } from "@/integrations/supabase/types";
 // Queue adapter — RabbitMQ via the HTTP management API, with a Postgres
 // table fallback (`workflow_runs`-style polling handled by the cron routes).
 
 export type QueueMessage = { queue: string; payload: unknown };
+
+/** One row of the Postgres fallback queue (job_queue has no generated Row use here). */
+export type JobQueueRow = Database["public"]["Tables"]["job_queue"]["Row"];
 
 function rabbitConfig() {
   const url = process.env.RABBITMQ_HTTP_URL; // e.g. https://mq.internal:15672
@@ -42,9 +46,9 @@ export async function enqueue(msg: QueueMessage, opts?: { runAt?: Date }): Promi
   }
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await (supabaseAdmin as any).from("job_queue").insert({
+    const { error } = await supabaseAdmin.from("job_queue").insert({
       queue: msg.queue,
-      payload: msg.payload as any,
+      payload: msg.payload as Json,
       run_at: (opts?.runAt ?? new Date()).toISOString(),
     });
     if (error) {
@@ -59,9 +63,9 @@ export async function enqueue(msg: QueueMessage, opts?: { runAt?: Date }): Promi
 }
 
 /** Claim up to `limit` due jobs from the Postgres fallback queue. */
-export async function claimJobs(queue: string, limit = 20): Promise<any[]> {
+export async function claimJobs(queue: string, limit = 20): Promise<JobQueueRow[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await (supabaseAdmin as any)
+  const { data } = await supabaseAdmin
     .from("job_queue")
     .select("*")
     .eq("queue", queue)
@@ -74,7 +78,7 @@ export async function claimJobs(queue: string, limit = 20): Promise<any[]> {
 
 export async function completeJob(id: string, error?: string): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  await (supabaseAdmin as any)
+  await supabaseAdmin
     .from("job_queue")
     .update({ completed_at: new Date().toISOString(), last_error: error ?? null })
     .eq("id", id);
@@ -82,16 +86,16 @@ export async function completeJob(id: string, error?: string): Promise<void> {
 
 export async function rescheduleJob(id: string, runAt: Date, error: string): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await (supabaseAdmin as any)
+  const { data } = await supabaseAdmin
     .from("job_queue")
     .select("attempts")
     .eq("id", id)
     .maybeSingle();
-  await (supabaseAdmin as any)
+  await supabaseAdmin
     .from("job_queue")
     .update({
       run_at: runAt.toISOString(),
-      attempts: ((data as any)?.attempts ?? 0) + 1,
+      attempts: (data?.attempts ?? 0) + 1,
       last_error: error,
     })
     .eq("id", id);

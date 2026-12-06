@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -46,12 +45,12 @@ function BrandingPage() {
     setForm((f) => ({
       ...f,
       accent_color: company.accent_color ?? "#af3003",
-      secondary_color: (company as any).secondary_color ?? "#1f2937",
-      font_heading: (company as any).font_heading ?? "",
-      font_body: (company as any).font_body ?? "",
-      custom_css: (company as any).custom_css ?? "",
-      custom_domain: (company as any).custom_domain ?? "",
-      template_key: ((company as any).template_key as any) ?? "editorial",
+      secondary_color: company.secondary_color ?? "#1f2937",
+      font_heading: company.font_heading ?? "",
+      font_body: company.font_body ?? "",
+      custom_css: company.custom_css ?? "",
+      custom_domain: company.custom_domain ?? "",
+      template_key: (company.template_key as "editorial" | "minimal" | "bold") ?? "editorial",
     }));
   }, [company]);
 
@@ -73,7 +72,7 @@ function BrandingPage() {
       toast.success("Branding saved");
       qc.invalidateQueries({ queryKey: ["my-company"] });
     },
-    onError: (e: any) => toast.error(e?.message ?? "Could not save."),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save."),
   });
 
   if (isLoading) return <p className="text-muted-foreground">Loading…</p>;
@@ -273,7 +272,7 @@ function SeoDefaultsCard({ companyId }: { companyId: string }) {
   }, [data]);
   const save = useMutation({
     mutationFn: async () => {
-      let orgJson: any = null;
+      let orgJson: unknown = null;
       if (form.organization_json.trim()) {
         try {
           orgJson = JSON.parse(form.organization_json);
@@ -298,7 +297,7 @@ function SeoDefaultsCard({ companyId }: { companyId: string }) {
       toast.success("SEO defaults saved");
       qc.invalidateQueries({ queryKey: ["seo-settings", companyId] });
     },
-    onError: (e: any) => toast.error(e?.message ?? "Could not save"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save"),
   });
 
   if (isLoading) return null;

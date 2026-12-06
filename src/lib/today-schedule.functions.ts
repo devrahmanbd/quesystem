@@ -26,10 +26,7 @@ import {
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { recordWorkspaceDiagnostic } from "@/lib/workspace-diagnostics.server";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
-import {
-  companyDayBoundsForDate,
-  companyLocalDateString,
-} from "@/lib/decision-deck";
+import { companyDayBoundsForDate, companyLocalDateString } from "@/lib/decision-deck";
 import { composeTodaySchedule } from "@/lib/today-schedule.server";
 import type {
   BookingHistory,
@@ -43,10 +40,7 @@ export const TODAY_SCHEDULE_BUCKET = "workspace.schedule";
 export const TODAY_SCHEDULE_QUERY_KEY = "today-schedule";
 export const BOOKING_HISTORY_ENDPOINT = "getBookingHistory";
 
-function emptyScheduleFeed(
-  companyTimezone: string | null,
-  viewedDay: string,
-): ScheduleFeed {
+function emptyScheduleFeed(companyTimezone: string | null, viewedDay: string): ScheduleFeed {
   return {
     companyName: null,
     companySlug: null,
@@ -82,11 +76,7 @@ function emptyScheduleFeed(
 export const getTodaySchedule = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
-    z
-      .object({ day: CompanyLocalDateSchema.optional() })
-      .optional()
-      .default({})
-      .parse(data),
+    z.object({ day: CompanyLocalDateSchema.optional() }).optional().default({}).parse(data),
   )
   .handler(async ({ data, context }) => {
     const request = getRequest();
@@ -147,10 +137,7 @@ export const getTodaySchedule = createServerFn({ method: "GET" })
         latencyMs: Math.max(0, Math.min(Date.now() - startedAt, 30_000)),
         source: TODAY_SCHEDULE_QUERY_KEY,
       });
-      return emptyScheduleFeed(
-        null,
-        companyLocalDateString(null, new Date()),
-      );
+      return emptyScheduleFeed(null, companyLocalDateString(null, new Date()));
     }
 
     const now = new Date();
@@ -184,9 +171,7 @@ export const getTodaySchedule = createServerFn({ method: "GET" })
  */
 export const getBookingHistory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((data: unknown) =>
-    z.object({ bookingId: z.string().uuid() }).parse(data),
-  )
+  .inputValidator((data: unknown) => z.object({ bookingId: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }): Promise<BookingHistory> => {
     const userId = context.userId;
     const startedAt = Date.now();
@@ -202,12 +187,14 @@ export const getBookingHistory = createServerFn({ method: "GET" })
       ...(ownedCompanies ?? []).map((company) => company.id),
       ...(memberships ?? []).map((membership) => membership.company_id),
     ];
-    const { data: booking, error: bookingError } = companies.length ? await supabaseAdmin
-      .from("bookings")
-      .select("id, company_id, staff_id, status")
-      .eq("id", data.bookingId)
-      .in("company_id", companies)
-      .maybeSingle() : { data: null, error: null };
+    const { data: booking, error: bookingError } = companies.length
+      ? await supabaseAdmin
+          .from("bookings")
+          .select("id, company_id, staff_id, status")
+          .eq("id", data.bookingId)
+          .in("company_id", companies)
+          .maybeSingle()
+      : { data: null, error: null };
     if (bookingError) throw bookingError;
     if (!booking) {
       throw new WorkspaceError({
@@ -218,8 +205,7 @@ export const getBookingHistory = createServerFn({ method: "GET" })
       });
     }
     const companyId = booking.company_id as string;
-    const bookingStatus =
-      typeof booking.status === "string" ? (booking.status as string) : null;
+    const bookingStatus = typeof booking.status === "string" ? (booking.status as string) : null;
 
     const [{ data: owned }, { data: staffRow }] = await Promise.all([
       context.supabase
@@ -254,21 +240,21 @@ export const getBookingHistory = createServerFn({ method: "GET" })
     const [{ data: events }, { data: reminders }, { data: company }] = await Promise.all([
       supabaseAdmin
         .from("booking_lifecycle_events")
-        .select("id, previous_status, next_status, previous_version, next_version, created_at, actor_id")
+        .select(
+          "id, previous_status, next_status, previous_version, next_version, created_at, actor_id",
+        )
         .eq("booking_id", data.bookingId)
         .order("created_at", { ascending: true })
         .limit(20),
-      mayReadReminders ? supabaseAdmin
-        .from("reminders")
-        .select("id, channel, wave_key, status, scheduled_at, sent_at, error, provider")
-        .eq("booking_id", data.bookingId)
-        .order("scheduled_at", { ascending: true })
-        .limit(20) : Promise.resolve({ data: [] }),
-      supabaseAdmin
-        .from("companies")
-        .select("owner_id")
-        .eq("id", companyId)
-        .maybeSingle(),
+      mayReadReminders
+        ? supabaseAdmin
+            .from("reminders")
+            .select("id, channel, wave_key, status, scheduled_at, sent_at, error, provider")
+            .eq("booking_id", data.bookingId)
+            .order("scheduled_at", { ascending: true })
+            .limit(20)
+        : Promise.resolve({ data: [] }),
+      supabaseAdmin.from("companies").select("owner_id").eq("id", companyId).maybeSingle(),
     ]);
 
     const staffNames = new Map<string, string>();
@@ -309,8 +295,7 @@ export const getBookingHistory = createServerFn({ method: "GET" })
           nextStatus: String(record.next_status ?? ""),
           previousVersion:
             typeof record.previous_version === "number" ? record.previous_version : 0,
-          nextVersion:
-            typeof record.next_version === "number" ? record.next_version : 0,
+          nextVersion: typeof record.next_version === "number" ? record.next_version : 0,
           createdAt: String(record.created_at ?? ""),
           actorKind,
           actorLabel:
@@ -322,9 +307,7 @@ export const getBookingHistory = createServerFn({ method: "GET" })
         };
       },
     );
-    const historyReminders: BookingReminderEntry[] = (
-      Array.isArray(reminders) ? reminders : []
-    )
+    const historyReminders: BookingReminderEntry[] = (Array.isArray(reminders) ? reminders : [])
       // Pending reminders were never cleared when a booking was
       // cancelled, so a cancelled booking still carries pending rows.
       // They are not pending work — never surface them as such.
@@ -334,18 +317,18 @@ export const getBookingHistory = createServerFn({ method: "GET" })
           String((reminder as Record<string, unknown>).status ?? "") !== "pending",
       )
       .map((reminder) => {
-      const record = reminder as Record<string, unknown>;
-      return {
-        id: String(record.id ?? ""),
-        channel: String(record.channel ?? ""),
-        waveKey: String(record.wave_key ?? ""),
-        status: String(record.status ?? ""),
-        scheduledAt: String(record.scheduled_at ?? ""),
-        sentAt: typeof record.sent_at === "string" ? record.sent_at : null,
-        error: null,
-        provider: typeof record.provider === "string" ? record.provider : null,
-      };
-    });
+        const record = reminder as Record<string, unknown>;
+        return {
+          id: String(record.id ?? ""),
+          channel: String(record.channel ?? ""),
+          waveKey: String(record.wave_key ?? ""),
+          status: String(record.status ?? ""),
+          scheduledAt: String(record.scheduled_at ?? ""),
+          sentAt: typeof record.sent_at === "string" ? record.sent_at : null,
+          error: null,
+          provider: typeof record.provider === "string" ? record.provider : null,
+        };
+      });
 
     return {
       bookingId: data.bookingId,

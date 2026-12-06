@@ -13,11 +13,7 @@
  * which day is on screen.
  */
 import { describe, expect, it } from "vitest";
-import {
-  availabilityKindForToday,
-  deriveFlowLead,
-  weekdayAndMinutesInZone,
-} from "@/lib/flow-view";
+import { availabilityKindForToday, deriveFlowLead, weekdayAndMinutesInZone } from "@/lib/flow-view";
 import { sanitizeQueueRow } from "@/lib/flow-view.functions";
 
 describe("deriveFlowLead with day-bounded inputs", () => {
@@ -25,9 +21,9 @@ describe("deriveFlowLead with day-bounded inputs", () => {
     // The recency window is gone from the pending read: a pending booking
     // last touched days ago still counts while it sits on the viewed day.
     // The lead must say queue-wait, not calm.
-    expect(
-      deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 1, isEmpty: false }),
-    ).toBe("queue-wait");
+    expect(deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 1, isEmpty: false })).toBe(
+      "queue-wait",
+    );
   });
 
   it("pending rows in the queue wait even when the count reads 0 (defence in depth)", () => {
@@ -42,15 +38,15 @@ describe("deriveFlowLead with day-bounded inputs", () => {
   });
 
   it("a day with no upcoming confirmed and no pending is calm", () => {
-    expect(
-      deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 0, isEmpty: true }),
-    ).toBe("calm");
+    expect(deriveFlowLead({ upcomingConfirmedCount: 0, pendingCount: 0, isEmpty: true })).toBe(
+      "calm",
+    );
   });
 
   it("an upcoming confirmed booking on the viewed day leads", () => {
-    expect(
-      deriveFlowLead({ upcomingConfirmedCount: 1, pendingCount: 2, isEmpty: false }),
-    ).toBe("next-appointment");
+    expect(deriveFlowLead({ upcomingConfirmedCount: 1, pendingCount: 2, isEmpty: false })).toBe(
+      "next-appointment",
+    );
   });
 });
 
@@ -58,7 +54,10 @@ describe("weekdayAndMinutesInZone", () => {
   it("reads the company-local weekday and minute, not the server clock", () => {
     // 2026-11-21T23:30:00Z is Saturday 18:30 in Toronto (UTC-5) but
     // Saturday 23:30 in UTC — same weekday, different minute-of-day.
-    const toronto = weekdayAndMinutesInZone(new Date("2026-11-21T23:30:00.000Z"), "America/Toronto");
+    const toronto = weekdayAndMinutesInZone(
+      new Date("2026-11-21T23:30:00.000Z"),
+      "America/Toronto",
+    );
     expect(toronto).toEqual({ weekday: 6, minutes: 18 * 60 + 30 });
     const utc = weekdayAndMinutesInZone(new Date("2026-11-21T23:30:00.000Z"), "UTC");
     expect(utc).toEqual({ weekday: 6, minutes: 23 * 60 + 30 });
@@ -76,9 +75,10 @@ describe("weekdayAndMinutesInZone", () => {
   });
 
   it("falls back to UTC for an invalid zone, never throws", () => {
-    expect(
-      weekdayAndMinutesInZone(new Date("2026-11-21T23:30:00.000Z"), "Mars/Olympus"),
-    ).toEqual({ weekday: 6, minutes: 23 * 60 + 30 });
+    expect(weekdayAndMinutesInZone(new Date("2026-11-21T23:30:00.000Z"), "Mars/Olympus")).toEqual({
+      weekday: 6,
+      minutes: 23 * 60 + 30,
+    });
   });
 
   it("without a zone keeps the server-local clock (historical behaviour)", () => {
@@ -113,9 +113,7 @@ describe("availabilityKindForToday with a company timezone", () => {
       local.getDay() === 6
         ? localMinutes >= 18 * 60 && localMinutes < 19 * 60
         : local.getDay() === 0;
-    expect(availabilityKindForToday(rows, instant)).toBe(
-      localOnDuty ? "on-duty" : "off-duty",
-    );
+    expect(availabilityKindForToday(rows, instant)).toBe(localOnDuty ? "on-duty" : "off-duty");
   });
 
   it("DST spring-forward: 03:30 EDT is on-duty, 01:30 EST is not", () => {
@@ -167,9 +165,9 @@ describe("sanitizeQueueRow", () => {
       "Customer booking",
     );
     expect(sanitizeQueueRow({ ...base })?.customerLabel).toBe("Customer booking");
-    expect(
-      sanitizeQueueRow({ ...base, customer_name: "Mara Haddad" })?.customerLabel,
-    ).toBe("Mara Haddad");
+    expect(sanitizeQueueRow({ ...base, customer_name: "Mara Haddad" })?.customerLabel).toBe(
+      "Mara Haddad",
+    );
   });
 
   it("keeps a cancelled row cancelled — never re-labelled confirmed", () => {

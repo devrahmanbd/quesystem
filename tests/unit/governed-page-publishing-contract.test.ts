@@ -14,9 +14,15 @@ const migration = readFileSync(
   resolve(root, "supabase/migrations/20260827120000_governed_page_publishing.sql"),
   "utf8",
 );
-const serverFn = readFileSync(resolve(root, "src/lib/governed-page-publishing.functions.ts"), "utf8");
+const serverFn = readFileSync(
+  resolve(root, "src/lib/governed-page-publishing.functions.ts"),
+  "utf8",
+);
 const publicReader = readFileSync(resolve(root, "src/lib/pages.public.functions.ts"), "utf8");
-const pagesRoute = readFileSync(resolve(root, "src/routes/_authenticated/dashboard.pages.tsx"), "utf8");
+const pagesRoute = readFileSync(
+  resolve(root, "src/routes/_authenticated/dashboard.pages.tsx"),
+  "utf8",
+);
 const authorityFixture = readFileSync(
   resolve(root, "tests/security/governed-page-publishing-authority.local.sql"),
   "utf8",
@@ -29,7 +35,9 @@ const packageJson = readFileSync(resolve(root, "package.json"), "utf8");
 const capabilityRegistry = readFileSync(resolve(root, "src/lib/capability-registry.ts"), "utf8");
 const permissionsServer = readFileSync(resolve(root, "src/lib/permissions.functions.ts"), "utf8");
 
-const heroBlocks = [{ id: "11111111-1111-4111-8111-111111111111", type: "hero", props: { title: "A page" } }];
+const heroBlocks = [
+  { id: "11111111-1111-4111-8111-111111111111", type: "hero", props: { title: "A page" } },
+];
 const baseCreateInput = {
   companyId: "22222222-2222-4222-8222-222222222222",
   slug: "landing",
@@ -65,7 +73,13 @@ describe("Phase 5 governed page publishing contract", () => {
 
   it("accepts typed presentational blocks but fences deferred capture and markup blocks", () => {
     expect(CreateGovernedPageInputSchema.parse(baseCreateInput).blocks).toEqual(heroBlocks);
-    expect(SaveGovernedPageInputSchema.parse({ ...baseCreateInput, pageId: "44444444-4444-4444-8444-444444444444", expectedVersion: 1 }).blocks).toEqual(heroBlocks);
+    expect(
+      SaveGovernedPageInputSchema.parse({
+        ...baseCreateInput,
+        pageId: "44444444-4444-4444-8444-444444444444",
+        expectedVersion: 1,
+      }).blocks,
+    ).toEqual(heroBlocks);
     expect(() =>
       GovernedBlocksSchema.parse([
         { id: "66666666-6666-4666-8666-666666666666", type: "form", props: { fields: [] } },
@@ -73,7 +87,11 @@ describe("Phase 5 governed page publishing contract", () => {
     ).toThrow("not enabled");
     expect(() =>
       GovernedBlocksSchema.parse([
-        { id: "77777777-7777-4777-8777-777777777777", type: "shortcode", props: { code: "[booking]" } },
+        {
+          id: "77777777-7777-4777-8777-777777777777",
+          type: "shortcode",
+          props: { code: "[booking]" },
+        },
       ]),
     ).toThrow("not enabled");
   });
@@ -91,7 +109,9 @@ describe("Phase 5 governed page publishing contract", () => {
   });
 
   it("makes privileged page writes atomic, versioned, replay-safe, and audit-backed", () => {
-    expect(migration).toContain("ADD COLUMN IF NOT EXISTS operation_version integer NOT NULL DEFAULT 1");
+    expect(migration).toContain(
+      "ADD COLUMN IF NOT EXISTS operation_version integer NOT NULL DEFAULT 1",
+    );
     expect(migration).toContain("CREATE TABLE IF NOT EXISTS public.page_lifecycle_events");
     expect(migration).toContain("operation_id uuid NOT NULL UNIQUE");
     expect(migration).toContain("page_create_replay_inconsistent");
@@ -99,7 +119,9 @@ describe("Phase 5 governed page publishing contract", () => {
     expect(migration).toContain("page_transition_replay_inconsistent");
     expect(migration).toContain("page_transition_version_conflict");
     expect(migration).toContain("REVOKE INSERT, UPDATE, DELETE ON public.pages FROM authenticated");
-    expect(migration).toContain("REVOKE INSERT, UPDATE, DELETE ON public.page_versions FROM authenticated");
+    expect(migration).toContain(
+      "REVOKE INSERT, UPDATE, DELETE ON public.page_versions FROM authenticated",
+    );
     expect(serverFn).toContain('"create_page_draft_for_editor"');
     expect(serverFn).toContain('"save_page_draft_for_editor"');
     expect(serverFn).toContain('"transition_page_for_governed_publication"');
@@ -111,7 +133,7 @@ describe("Phase 5 governed page publishing contract", () => {
     expect(migration).toContain("JOIN public.page_versions v ON v.id = p.published_version_id");
     expect(migration).toContain("REVOKE SELECT ON public.pages FROM anon");
     expect(migration).toContain("REVOKE SELECT ON public.page_versions FROM anon");
-    expect(migration).toContain('GRANT SELECT ON public.published_pages TO anon, authenticated');
+    expect(migration).toContain("GRANT SELECT ON public.published_pages TO anon, authenticated");
     expect(migration).not.toContain("published_version_id IS NOT NULL\n    OR public.has_role");
     expect(publicReader).toContain('from("published_pages")');
     expect(publicReader).not.toContain('from("page_versions")');
@@ -119,12 +141,18 @@ describe("Phase 5 governed page publishing contract", () => {
   });
 
   it("keeps lifecycle audit rows immutable and foreign-row consistent", () => {
-    expect(migration).toContain("CREATE OR REPLACE FUNCTION public.enforce_page_lifecycle_event_integrity()");
+    expect(migration).toContain(
+      "CREATE OR REPLACE FUNCTION public.enforce_page_lifecycle_event_integrity()",
+    );
     expect(migration).toContain("page_lifecycle_event_immutable");
     expect(migration).toContain("page_lifecycle_event_company_mismatch");
     expect(migration).toContain("page_lifecycle_event_version_mismatch");
-    expect(migration).toContain("BEFORE INSERT OR UPDATE OR DELETE ON public.page_lifecycle_events");
-    expect(migration).toContain("REVOKE ALL ON public.page_lifecycle_events FROM PUBLIC, anon, authenticated, service_role");
+    expect(migration).toContain(
+      "BEFORE INSERT OR UPDATE OR DELETE ON public.page_lifecycle_events",
+    );
+    expect(migration).toContain(
+      "REVOKE ALL ON public.page_lifecycle_events FROM PUBLIC, anon, authenticated, service_role",
+    );
     expect(migration).toContain("GRANT SELECT ON public.page_lifecycle_events TO service_role");
     expect(migration).not.toContain("GRANT ALL ON public.page_lifecycle_events TO service_role");
   });
@@ -134,7 +162,9 @@ describe("Phase 5 governed page publishing contract", () => {
     expect(capabilityRegistry).toContain('"pages.publish"');
     expect(capabilityRegistry).toContain('prefix: "/dashboard/pages"');
     expect(capabilityRegistry).toContain('requirement: ["pages.edit", "pages.publish"]');
-    expect(permissionsServer).toContain('supabaseAdmin.from("companies").select("id").eq("owner_id", context.userId)');
+    expect(permissionsServer).toContain(
+      'supabaseAdmin.from("companies").select("id").eq("owner_id", context.userId)',
+    );
     expect(permissionsServer).toContain('roleSet.add("owner")');
     expect(pagesRoute).toContain('has("pages.edit")');
     expect(pagesRoute).toContain('has("pages.publish")');
@@ -148,7 +178,9 @@ describe("Phase 5 governed page publishing contract", () => {
     expect(authorityRunner).toContain("SECURITY_TEST_TARGET=p5-local-disposable");
     expect(authorityRunner).toContain("P5_LOCAL_DATABASE_URL");
     expect(authorityRunner).toContain("localhost, 127.0.0.1, or ::1 PostgreSQL host");
-    expect(authorityRunner).toContain("transition_page_for_governed_publication(uuid,integer,uuid,text,text)");
+    expect(authorityRunner).toContain(
+      "transition_page_for_governed_publication(uuid,integer,uuid,text,text)",
+    );
     expect(packageJson).toContain('"test:security:governed-page-publishing-local"');
   });
 });

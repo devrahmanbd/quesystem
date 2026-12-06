@@ -14,17 +14,13 @@
 
 import { describe, expect, it } from "vitest";
 
-import { evaluateVerdict } from "../scripts/launch-gate-evaluator";
-import type {
-  GateStatus,
-  LaunchGateResult,
-} from "../scripts/launch-gate-evaluator";
 import {
-  checkProperty,
-  genBool,
-  genInt,
-  genOneOf,
-} from "./property-harness";
+  collectUnexpectedSpecs,
+  evaluateVerdict,
+  summarisePlaywrightReport,
+} from "../scripts/launch-gate-evaluator";
+import type { GateStatus, LaunchGateResult } from "../scripts/launch-gate-evaluator";
+import { checkProperty, genBool, genInt, genOneOf } from "./property-harness";
 
 const VERSION = "32.0.0";
 const COMMIT = "a".repeat(40);
@@ -222,9 +218,9 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields"))).toBe(
+      true,
+    );
   });
 
   it("fails on a result carrying both a status and legacy boolean fields", () => {
@@ -239,9 +235,9 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("contradictory legacy fields"))).toBe(
+      true,
+    );
   });
 
   it("fails on an invalid status value", () => {
@@ -256,16 +252,18 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("invalid status")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("invalid status"))).toBe(true);
   });
 
   it("fails on a result with an empty reason", () => {
     const verdict = evaluateVerdict(
       VERSION,
       CONTRACT,
-      [result("alpha", "passed", { reason: "" }), result("beta", "passed"), result("gamma", "passed")],
+      [
+        result("alpha", "passed", { reason: "" }),
+        result("beta", "passed"),
+        result("gamma", "passed"),
+      ],
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
@@ -334,12 +332,7 @@ describe("evaluateVerdict — integrity failures", () => {
   });
 
   it("fails when the contract is not an array", () => {
-    const verdict = evaluateVerdict(
-      VERSION,
-      null as unknown as readonly unknown[],
-      [],
-      COMMIT,
-    );
+    const verdict = evaluateVerdict(VERSION, null as unknown as readonly unknown[], [], COMMIT);
     expect(verdict.overall).toBe("fail");
     expect(verdict.integrityErrors).toContain("gate contract is not an array");
   });
@@ -366,9 +359,9 @@ describe("evaluateVerdict — integrity failures", () => {
       COMMIT,
     );
     expect(verdict.overall).toBe("fail");
-    expect(
-      verdict.integrityErrors.some((e) => e.includes("no boolean 'required' flag")),
-    ).toBe(true);
+    expect(verdict.integrityErrors.some((e) => e.includes("no boolean 'required' flag"))).toBe(
+      true,
+    );
   });
 
   it("fails when the results are not an array", () => {
@@ -423,34 +416,21 @@ describe("evaluateVerdict — properties", () => {
   };
 
   it("passes exactly when every required gate passed, for any complete valid input", () => {
-    checkProperty(
-      "verdict-equivalence",
-      completeSetGen,
-      300,
-      101,
-      ({ contract, results }) => {
-        const verdict = evaluateVerdict(VERSION, contract, results, COMMIT, {
-          timestamp: TIMESTAMP,
-        });
-        expect(verdict.integrityErrors).toEqual([]);
-        const allRequiredPassed = contract.every((g) =>
-          g.required
-            ? results.find((r) => r.id === g.id)?.status === "passed"
-            : true,
-        );
-        expect(verdict.overall).toBe(allRequiredPassed ? "pass" : "fail");
-        expect(
-          verdict.passed + verdict.failed + verdict.skipped + verdict.blocked,
-        ).toBe(contract.length);
-        expect(verdict.passRate).toBeCloseTo(
-          verdict.passed / contract.length,
-          10,
-        );
-        expect(verdict.durationMs).toBe(
-          results.reduce((sum, r) => sum + r.durationMs, 0),
-        );
-      },
-    );
+    checkProperty("verdict-equivalence", completeSetGen, 300, 101, ({ contract, results }) => {
+      const verdict = evaluateVerdict(VERSION, contract, results, COMMIT, {
+        timestamp: TIMESTAMP,
+      });
+      expect(verdict.integrityErrors).toEqual([]);
+      const allRequiredPassed = contract.every((g) =>
+        g.required ? results.find((r) => r.id === g.id)?.status === "passed" : true,
+      );
+      expect(verdict.overall).toBe(allRequiredPassed ? "pass" : "fail");
+      expect(verdict.passed + verdict.failed + verdict.skipped + verdict.blocked).toBe(
+        contract.length,
+      );
+      expect(verdict.passRate).toBeCloseTo(verdict.passed / contract.length, 10);
+      expect(verdict.durationMs).toBe(results.reduce((sum, r) => sum + r.durationMs, 0));
+    });
   });
 
   it("always fails when any result is duplicated", () => {
@@ -468,32 +448,155 @@ describe("evaluateVerdict — properties", () => {
           timestamp: TIMESTAMP,
         });
         expect(verdict.overall).toBe("fail");
-        expect(
-          verdict.integrityErrors.some((e) => e.startsWith("duplicate result")),
-        ).toBe(true);
+        expect(verdict.integrityErrors.some((e) => e.startsWith("duplicate result"))).toBe(true);
       },
     );
   });
 
   it("is independent of result submission order", () => {
-    checkProperty(
-      "order-independence",
-      completeSetGen,
-      200,
-      107,
-      ({ contract, results }) => {
-        const forward = evaluateVerdict(VERSION, contract, results, COMMIT, {
-          timestamp: TIMESTAMP,
-        });
-        const reversed = evaluateVerdict(
-          VERSION,
-          contract,
-          [...results].reverse(),
-          COMMIT,
-          { timestamp: TIMESTAMP },
-        );
-        expect(reversed).toEqual(forward);
-      },
+    checkProperty("order-independence", completeSetGen, 200, 107, ({ contract, results }) => {
+      const forward = evaluateVerdict(VERSION, contract, results, COMMIT, {
+        timestamp: TIMESTAMP,
+      });
+      const reversed = evaluateVerdict(VERSION, contract, [...results].reverse(), COMMIT, {
+        timestamp: TIMESTAMP,
+      });
+      expect(reversed).toEqual(forward);
+    });
+  });
+});
+
+describe("release profile applicability", () => {
+  const contract = [
+    { id: "e2e-webhook-ssrf", required: true },
+    { id: "formal-spec", required: true },
+  ];
+
+  it("records the Core webhook exclusion separately from executed passes", () => {
+    const verdict = evaluateVerdict(
+      VERSION,
+      contract,
+      [result("e2e-webhook-ssrf", "not_applicable"), result("formal-spec", "passed")],
+      COMMIT,
+      { profile: "phase01-core" },
     );
+    expect(verdict).toMatchObject({ overall: "pass", passed: 1, notApplicable: 1 });
+  });
+
+  it("keeps the webhook gate required in Phase 03", () => {
+    const verdict = evaluateVerdict(
+      VERSION,
+      contract,
+      [result("e2e-webhook-ssrf", "blocked"), result("formal-spec", "passed")],
+      COMMIT,
+      { profile: "phase03" },
+    );
+    expect(verdict.requiredBlocked).toEqual(["e2e-webhook-ssrf"]);
+    expect(verdict.overall).toBe("fail");
+  });
+
+  it("rejects claiming non-applicability for a required or Phase 03 gate", () => {
+    const results = [
+      result("e2e-webhook-ssrf", "not_applicable"),
+      result("formal-spec", "not_applicable"),
+    ];
+    expect(
+      evaluateVerdict(VERSION, contract, results, COMMIT, { profile: "phase01-core" }).overall,
+    ).toBe("fail");
+    expect(
+      evaluateVerdict(VERSION, contract, results, COMMIT, { profile: "phase03" }).overall,
+    ).toBe("fail");
+  });
+});
+
+describe("summarisePlaywrightReport — gate failure reasons name the failing specs", () => {
+  const report = JSON.stringify({
+    stats: { expected: 47, unexpected: 1, flaky: 0, skipped: 0 },
+    suites: [
+      {
+        title: "tests/e2e/personas.spec.ts",
+        file: "tests/e2e/personas.spec.ts",
+        suites: [
+          {
+            title: "Persona: customer",
+            specs: [
+              {
+                title: "customer blocked from /dashboard",
+                file: "tests/e2e/personas.spec.ts",
+                tests: [{ status: "unexpected" }],
+              },
+              {
+                title: "customer sees /account/bookings",
+                file: "tests/e2e/personas.spec.ts",
+                tests: [{ status: "expected" }],
+              },
+            ],
+          },
+        ],
+        specs: [
+          {
+            title: "sign in: owner",
+            file: "tests/e2e/personas.spec.ts",
+            tests: [{ status: "flaky" }],
+          },
+        ],
+      },
+    ],
+  });
+
+  it("names the unexpected spec with its suite trail and reports the counts", () => {
+    const summary = summarisePlaywrightReport(report);
+    expect(summary).toContain("48 tests: 1 failed, 47 passed, 0 flaky, 0 skipped.");
+    expect(summary).toContain(
+      "tests/e2e/personas.spec.ts › Persona: customer › customer blocked from /dashboard",
+    );
+    // A flaky-then-passed spec is not a failure and is not named.
+    expect(summary).not.toContain("sign in: owner");
+  });
+
+  it("returns just the counts head when nothing is unexpected", () => {
+    const summary = summarisePlaywrightReport(
+      JSON.stringify({ stats: { expected: 3, unexpected: 0, flaky: 1, skipped: 2 }, suites: [] }),
+    );
+    expect(summary).toBe("Playwright ran 6 tests: 0 failed, 3 passed, 1 flaky, 2 skipped.");
+  });
+
+  it("returns null for non-JSON output so the caller falls back to a raw tail", () => {
+    expect(summarisePlaywrightReport("Test timeout of 30000ms exceeded")).toBeNull();
+    expect(summarisePlaywrightReport("")).toBeNull();
+  });
+
+  it("caps the named failures at 10 and counts the rest", () => {
+    const specs = Array.from({ length: 12 }, (_, i) => ({
+      title: `spec ${i}`,
+      file: "f.spec.ts",
+      tests: [{ status: "unexpected" }],
+    }));
+    const summary = summarisePlaywrightReport(
+      JSON.stringify({
+        stats: { expected: 0, unexpected: 12, flaky: 0, skipped: 0 },
+        suites: [{ title: "f.spec.ts", file: "f.spec.ts", specs }],
+      }),
+    );
+    expect(summary).toContain("spec 9");
+    expect(summary).not.toContain("spec 10");
+    expect(summary).toContain("+2 more");
+  });
+
+  it("collectUnexpectedSpecs walks nested suites in order", () => {
+    expect(
+      collectUnexpectedSpecs([
+        {
+          title: "outer",
+          file: "a.spec.ts",
+          suites: [
+            {
+              title: "inner",
+              specs: [{ title: "deep failure", tests: [{ status: "unexpected" }] }],
+            },
+          ],
+        },
+      ]),
+    ).toEqual(["a.spec.ts › outer › inner › deep failure"]);
   });
 });

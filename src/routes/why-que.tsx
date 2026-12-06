@@ -95,9 +95,7 @@ function WhyQuePage() {
                   </tr>
                   <tr>
                     <th scope="row">Multiple storefronts</th>
-                    <td>
-                      Multi-storefront support on one account, with advanced analytics.
-                    </td>
+                    <td>Multi-storefront support on one account, with advanced analytics.</td>
                     <td>
                       Running more than one storefront shouldn’t mean logging into multiple
                       accounts.

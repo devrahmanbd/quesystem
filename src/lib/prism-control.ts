@@ -286,7 +286,10 @@ export function auditPrismControlCss(css: string): PrismFinding[] {
   const findings: PrismFinding[] = [];
   const scopeStart = css.indexOf("Prism Control foundation");
   if (scopeStart < 0) {
-    findings.push({ rule: "unknown-token", detail: "Prism Control foundation marker is missing from CSS." });
+    findings.push({
+      rule: "unknown-token",
+      detail: "Prism Control foundation marker is missing from CSS.",
+    });
     return findings;
   }
   for (const token of PRISM_CONTROL_CSS_VARIABLES) {

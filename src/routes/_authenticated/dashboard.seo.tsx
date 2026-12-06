@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -14,7 +13,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/seo")({
       { title: "SEO Settings Center — Que workspace" },
       {
         name: "description",
-        content: "Manage search engine optimization, meta templates, sitemaps, redirects, and robots configuration.",
+        content:
+          "Manage search engine optimization, meta templates, sitemaps, redirects, and robots configuration.",
       },
     ],
   }),
@@ -30,9 +30,7 @@ function SeoDashboardPage() {
   });
 
   const canManage =
-    hasPermission("seo.manage") ||
-    hasPermission("pages.publish") ||
-    hasPermission("company.owner" as any);
+    hasPermission("seo.manage") || hasPermission("pages.publish") || hasPermission("company.owner");
 
   if (isCompanyLoading || isPermissionsLoading) {
     return (
@@ -78,7 +76,8 @@ function SeoDashboardPage() {
             Search Engine Optimization
           </h1>
           <p className="text-sm text-muted-foreground">
-            Configure site-wide metadata templates, XML sitemaps, URL redirects, and search engine directives.
+            Configure site-wide metadata templates, XML sitemaps, URL redirects, and search engine
+            directives.
           </p>
         </div>
 

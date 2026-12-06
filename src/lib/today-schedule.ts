@@ -98,11 +98,7 @@ export const SCHEDULE_PENDING_AT_RISK_MS = 4 * 60 * 60 * 1000;
 export const SCHEDULE_MAX_SLOT_QUERIES = 16;
 
 /** A lane's capacity provenance — rendered as text, never guessed. */
-export type ScheduleCapacityState =
-  | "available"
-  | "none-configured"
-  | "past-day"
-  | "partial";
+export type ScheduleCapacityState = "available" | "none-configured" | "past-day" | "partial";
 
 export interface ScheduleTimeWindow {
   /** Minutes since company-local midnight. */
@@ -110,12 +106,7 @@ export interface ScheduleTimeWindow {
   endMinutes: number;
 }
 
-export type ScheduleBlockStatus =
-  | "pending"
-  | "confirmed"
-  | "completed"
-  | "cancelled"
-  | "no_show";
+export type ScheduleBlockStatus = "pending" | "confirmed" | "completed" | "cancelled" | "no_show";
 
 /** One cancelled booking inside an aggregated released slot. The
  *  cancellation reason is the recorded audit text; it is shown only in
@@ -407,7 +398,8 @@ export function weekdayOfDayString(dateString: string): number | null {
 }
 
 /** "HH:MM" (time without timezone) to minutes since midnight, or null. */
-export function timeOfDayToMinutes(value: string | null | undefined): number | null {  if (typeof value !== "string") return null;
+export function timeOfDayToMinutes(value: string | null | undefined): number | null {
+  if (typeof value !== "string") return null;
   const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
   if (!match) return null;
   const hour = Number(match[1]);
@@ -470,14 +462,8 @@ export function layoutInRange(
   rangeEndMinutes: number,
 ): { topPct: number; heightPct: number } {
   const span = Math.max(1, rangeEndMinutes - rangeStartMinutes);
-  const topPct = Math.max(
-    0,
-    Math.min(100, ((startMinutes - rangeStartMinutes) / span) * 100),
-  );
-  const heightPct = Math.max(
-    0,
-    Math.min(100 - topPct, ((endMinutes - startMinutes) / span) * 100),
-  );
+  const topPct = Math.max(0, Math.min(100, ((startMinutes - rangeStartMinutes) / span) * 100));
+  const heightPct = Math.max(0, Math.min(100 - topPct, ((endMinutes - startMinutes) / span) * 100));
   return { topPct, heightPct };
 }
 
@@ -555,8 +541,7 @@ export function blockFromRow(
     startMinutes,
     endMinutes,
     durationMinutes: typeof row.durationMinutes === "number" ? row.durationMinutes : null,
-    bufferBeforeMin:
-      typeof row.bufferBeforeMin === "number" ? row.bufferBeforeMin : 0,
+    bufferBeforeMin: typeof row.bufferBeforeMin === "number" ? row.bufferBeforeMin : 0,
     bufferAfterMin: typeof row.bufferAfterMin === "number" ? row.bufferAfterMin : 0,
     status: row.status,
     operationVersion: row.operationVersion,
@@ -584,15 +569,14 @@ export function eligibleServicesForStaff<T extends ServiceEligibilityRow>(
   staffId: string,
 ): T[] {
   return services.filter((service) => {
-    const team = Array.isArray(service.assigned_staff_ids)
-      ? service.assigned_staff_ids
-      : [];
+    const team = Array.isArray(service.assigned_staff_ids) ? service.assigned_staff_ids : [];
     return team.length === 0 || team.includes(staffId);
   });
 }
 
 /** Mark the confirmed blocks that genuinely overlap on the same staff. */
-export function markConflicts(blocks: ScheduleBlock[]): ScheduleBlock[] {  const candidates = blocks
+export function markConflicts(blocks: ScheduleBlock[]): ScheduleBlock[] {
+  const candidates = blocks
     .filter((block) => block.status === "confirmed")
     .map((block) => ({
       id: block.id,
@@ -627,9 +611,7 @@ export function layoutOverlappingColumns(
 ): Map<string, OverlapColumnLayout> {
   const sorted = [...blocks].sort(
     (a, b) =>
-      a.startMinutes - b.startMinutes ||
-      a.endMinutes - b.endMinutes ||
-      a.id.localeCompare(b.id),
+      a.startMinutes - b.startMinutes || a.endMinutes - b.endMinutes || a.id.localeCompare(b.id),
   );
   const layout = new Map<string, OverlapColumnLayout>();
   let cluster: typeof sorted = [];
@@ -729,8 +711,7 @@ export function aggregateReleasedBlocks(blocks: ScheduleBlock[]): ScheduleBlock[
     }
     const sorted = [...list].sort(
       (a, b) =>
-        (a.cancelledAt ?? "").localeCompare(b.cancelledAt ?? "") ||
-        a.id.localeCompare(b.id),
+        (a.cancelledAt ?? "").localeCompare(b.cancelledAt ?? "") || a.id.localeCompare(b.id),
     );
     const first = sorted[0] as ScheduleBlock;
     const groupBlock: ScheduleBlock = {
@@ -783,12 +764,7 @@ export function countDistinctReleasedSlots(blocks: ScheduleBlock[]): number {
   for (const block of blocks) {
     if (!block.isReleased) continue;
     keys.add(
-      [
-        block.staffId ?? "",
-        block.startMinutes,
-        block.endMinutes,
-        block.serviceId ?? "",
-      ].join("|"),
+      [block.staffId ?? "", block.startMinutes, block.endMinutes, block.serviceId ?? ""].join("|"),
     );
   }
   return keys.size;
@@ -818,9 +794,20 @@ export interface WorklineInput {
   blocks: ScheduleBlock[];
   releasedBlocks: ScheduleBlock[];
   /** Waiting waitlist entries touching the viewed day (name + window only). */
-  waiting: { id: string; customerName: string; preferredFrom: string | null; preferredTo: string | null }[];
+  waiting: {
+    id: string;
+    customerName: string;
+    preferredFrom: string | null;
+    preferredTo: string | null;
+  }[];
   /** Failed reminder attempts for the viewed day's bookings. */
-  reminderFailures: { id: string; bookingId: string; channel: string; waveKey: string; error: string | null }[];
+  reminderFailures: {
+    id: string;
+    bookingId: string;
+    channel: string;
+    waveKey: string;
+    error: string | null;
+  }[];
   nowMs: number;
   isToday: boolean;
   isPastDay: boolean;
@@ -847,7 +834,11 @@ export function scheduleCustomerNameForRow(args: {
   customerName?: string | null;
 }): string | null {
   if (args.includeCustomerNames) return args.customerName ?? null;
-  if (args.viewerStaffId != null && args.rowStaffId != null && args.viewerStaffId === args.rowStaffId) {
+  if (
+    args.viewerStaffId != null &&
+    args.rowStaffId != null &&
+    args.viewerStaffId === args.rowStaffId
+  ) {
     return args.customerName ?? null;
   }
   // Complete assignment model (D7 / WS33 parity): a secondary assignee
@@ -863,9 +854,7 @@ export function scheduleCustomerNameForRow(args: {
 }
 
 function blockTitle(block: ScheduleBlock, showCustomerNames: boolean): string {
-  const who = showCustomerNames
-    ? block.customerName || "Customer booking"
-    : "Customer booking";
+  const who = showCustomerNames ? block.customerName || "Customer booking" : "Customer booking";
   const what = block.serviceName || "Appointment";
   return `${who} · ${what}`;
 }
@@ -981,7 +970,8 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
         waiting.length === 1
           ? "1 person waiting for an opening"
           : `${waiting.length} people waiting for an opening`,
-      detail: "No released slot on this day yet — the next cancellation can refill from the waitlist.",
+      detail:
+        "No released slot on this day yet — the next cancellation can refill from the waitlist.",
       bookingId: null,
       severity: "low",
       timeMinutes: null,
@@ -1018,7 +1008,7 @@ export function deriveWorkline(input: WorklineInput): WorklineEvent[] {
       return { block, deadlineMs, deadlinePassed, waitingTooLong };
     })
     .sort((a, b) => {
-      const rank = (entry: (typeof a)): number =>
+      const rank = (entry: typeof a): number =>
         entry.deadlinePassed || entry.waitingTooLong ? 0 : 1;
       return rank(a) - rank(b) || a.block.startMinutes - b.block.startMinutes;
     });

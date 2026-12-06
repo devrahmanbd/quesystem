@@ -27,7 +27,8 @@ export interface BuilderTheme {
 }
 
 let _uidCounter = 0;
-const uid = (prefix: string) => `thm_${prefix}_${Date.now().toString(36)}_${(_uidCounter++).toString(36)}`;
+const uid = (prefix: string) =>
+  `thm_${prefix}_${Date.now().toString(36)}_${(_uidCounter++).toString(36)}`;
 
 export const BUILDER_THEMES: BuilderTheme[] = [
   {
@@ -35,7 +36,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     name: "Momentum Coaching",
     industry: "Coach / Consultant",
     tagline: "High-impact personal brand with discovery call booking.",
-    description: "Bold display typography, high-contrast action CTA buttons, and structured discovery consultation modules.",
+    description:
+      "Bold display typography, high-contrast action CTA buttons, and structured discovery consultation modules.",
     version: 1,
     tier: "free",
     previewGradient: "linear-gradient(135deg, #07111f 0%, #1e293b 100%)",
@@ -61,7 +63,12 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     buildTree: (companyName = "Momentum Coaching") => ({
       schema_version: BUILDER_TREE_SCHEMA_VERSION,
       globalStyles: {
-        typography: { headingRole: "display", headingColor: "fg", bodyRole: "body", bodyColor: "fg-muted" },
+        typography: {
+          headingRole: "display",
+          headingColor: "fg",
+          bodyRole: "body",
+          bodyColor: "fg-muted",
+        },
         buttons: { bg: "accent", fg: "bg", radius: "md", fontWeight: "semibold" },
         layout: { containerWidth: "boxed", sectionGap: "lg" },
       },
@@ -84,7 +91,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
                   type: "hero",
                   props: {
                     title: "Get clearer on your next 90 days",
-                    subtitle: "Executive coaching for ambitious founders and creators. Clarity in 90 days or your money back.",
+                    subtitle:
+                      "Executive coaching for ambitious founders and creators. Clarity in 90 days or your money back.",
                     ctaLabel: "Book a Discovery Call",
                     ctaHref: "#booking",
                   },
@@ -115,7 +123,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
                   id: uid("blk_testim"),
                   type: "testimonial",
                   props: {
-                    quote: "Working with this program doubled our executive team's execution speed in two quarters.",
+                    quote:
+                      "Working with this program doubled our executive team's execution speed in two quarters.",
                     author: "Alex Morgan",
                     role: "Founder & CEO",
                     rating: 5,
@@ -159,7 +168,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     name: "Luxe Aesthetics & MedSpa",
     industry: "Clinic / MedSpa",
     tagline: "Serene aesthetic clinical site with online service booking.",
-    description: "Soothing violet accents, refined body typography, and integrated treatment consultation booking.",
+    description:
+      "Soothing violet accents, refined body typography, and integrated treatment consultation booking.",
     version: 1,
     tier: "pro",
     previewGradient: "linear-gradient(135deg, #2e1065 0%, #0f172a 100%)",
@@ -185,7 +195,12 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     buildTree: (companyName = "Luxe Aesthetics") => ({
       schema_version: BUILDER_TREE_SCHEMA_VERSION,
       globalStyles: {
-        typography: { headingRole: "display", headingColor: "fg", bodyRole: "body", bodyColor: "fg-muted" },
+        typography: {
+          headingRole: "display",
+          headingColor: "fg",
+          bodyRole: "body",
+          bodyColor: "fg-muted",
+        },
         buttons: { bg: "violet", fg: "bg", radius: "pill", fontWeight: "medium" },
         layout: { containerWidth: "boxed", sectionGap: "xl" },
       },
@@ -208,7 +223,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
                   type: "hero",
                   props: {
                     title: "Advanced Medical Aesthetics & Wellness",
-                    subtitle: "Physician-led treatments designed to enhance your natural beauty with precision care.",
+                    subtitle:
+                      "Physician-led treatments designed to enhance your natural beauty with precision care.",
                     ctaLabel: "Schedule Treatment",
                     ctaHref: "#services",
                   },
@@ -223,8 +239,14 @@ export const BUILDER_THEMES: BuilderTheme[] = [
                   props: {
                     title: "Common Treatment Questions",
                     items: [
-                      { q: "How do I prepare for my first aesthetic consultation?", a: "Arrive makeup-free with a clean skin surface and list of current skincare regimens." },
-                      { q: "What is the expected recovery downtime?", a: "Most non-invasive treatments require zero downtime, allowing immediate resumption of daily activities." },
+                      {
+                        q: "How do I prepare for my first aesthetic consultation?",
+                        a: "Arrive makeup-free with a clean skin surface and list of current skincare regimens.",
+                      },
+                      {
+                        q: "What is the expected recovery downtime?",
+                        a: "Most non-invasive treatments require zero downtime, allowing immediate resumption of daily activities.",
+                      },
                     ],
                   },
                   anchor: "services",
@@ -245,7 +267,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     name: "Apex Trades & Contracting",
     industry: "Contractor / Trades",
     tagline: "Reliable commercial and residential contracting site.",
-    description: "Monospace detail accents, crisp structural borders, and instant service quote requests.",
+    description:
+      "Monospace detail accents, crisp structural borders, and instant service quote requests.",
     version: 1,
     tier: "free",
     previewGradient: "linear-gradient(135deg, #0b1528 0%, #172554 100%)",
@@ -271,7 +294,12 @@ export const BUILDER_THEMES: BuilderTheme[] = [
     buildTree: (companyName = "Apex Trades") => ({
       schema_version: BUILDER_TREE_SCHEMA_VERSION,
       globalStyles: {
-        typography: { headingRole: "display", headingColor: "fg", bodyRole: "mono", bodyColor: "fg-muted" },
+        typography: {
+          headingRole: "display",
+          headingColor: "fg",
+          bodyRole: "mono",
+          bodyColor: "fg-muted",
+        },
         buttons: { bg: "accent", fg: "bg", radius: "sm", fontWeight: "bold" },
         layout: { containerWidth: "boxed", sectionGap: "md" },
       },
@@ -294,7 +322,8 @@ export const BUILDER_THEMES: BuilderTheme[] = [
                   type: "hero",
                   props: {
                     title: "Quality Construction. Built to Last.",
-                    subtitle: "Licensed & bonded master contractors. Accurate estimates delivered within 24 hours.",
+                    subtitle:
+                      "Licensed & bonded master contractors. Accurate estimates delivered within 24 hours.",
                     ctaLabel: "Request Free Estimate",
                     ctaHref: "/contact",
                   },

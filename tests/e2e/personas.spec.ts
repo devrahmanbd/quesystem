@@ -7,24 +7,32 @@
  *
  *   Personas: super_admin, owner, staff, customer, visitor (anon), tracker (anon POST)
  *
- * Each persona signs in via the /auth UI, persists storage to
- * tests/.artifacts/<persona>.json, and then asserts:
+ * Persona sessions are produced by the setup project
+ * (tests/e2e/auth.setup.ts), which performs the real /auth UI sign-in
+ * per persona and persists storage to tests/.artifacts/<persona>.json.
+ * This file then asserts, per persona:
  *   - allowed routes render real content (>20 chars, no pageerror)
  *   - forbidden routes either redirect to /auth (visitor) or to /dashboard or
  *     /unauthorized (wrong-role authenticated user) — never crash / 500
  */
 import { test, expect, type BrowserContext } from "@playwright/test";
-// TM-1: shared chooser-aware sign-in (tests/e2e/fixtures/auth.ts).
-import { signIn } from "./fixtures/auth";
 
 const PERSONAS = {
   // admin@test.local holds the actual super_admin role row (whitelisted by
   // the guard_super_admin_assignment trigger); super@test.lovable.dev can
   // never hold it — see fixtures/tenants.ts (Phase 01 continuation).
-  superAdmin: { email: "admin@test.local", file: "tests/.artifacts/super.json" },
-  owner: { email: "owner-a@test.lovable.dev", file: "tests/.artifacts/owner.json" },
-  staff: { email: "staff-a@test.lovable.dev", file: "tests/.artifacts/staff.json" },
-  customer: { email: "customer-a@test.lovable.dev", file: "tests/.artifacts/customer.json" },
+  superAdmin: { email: "admin@test.local", file: "tests/.artifacts/super.json", home: "/admin" },
+  owner: {
+    email: "owner-a@test.lovable.dev",
+    file: "tests/.artifacts/owner.json",
+    home: "/dashboard",
+  },
+  staff: { email: "staff-a@test.lovable.dev", file: "tests/.artifacts/staff.json", home: "/staff" },
+  customer: {
+    email: "customer-a@test.lovable.dev",
+    file: "tests/.artifacts/customer.json",
+    home: "/account/bookings",
+  },
 } as const;
 
 // Surfaces grouped by who *should* see real content (HTTP <500 + no redirect to /auth).
@@ -97,11 +105,22 @@ async function expectBlocked(ctx: BrowserContext, route: string, allowedRedirect
 }
 
 // ---------- session warm-up ----------
+// The credential sign-in itself is exercised once per persona by the
+// setup project (tests/e2e/auth.setup.ts), which also writes cfg.file.
+// This describe used to sign in again and re-save the state, but the
+// product's auth guard allows only 5 password sign-ins per email+IP
+// per 15 minutes (src/lib/auth-protection.functions.ts) — with the
+// setup project, auth.spec and dashboard-smoke also signing owner-a
+// in through the UI, the suite exhausted the budget and these tests
+// timed out in CI (run 47639297748). What remains persona-specific —
+// that the produced session authenticates the persona's own surface —
+// is asserted here against the setup-produced state.
 test.describe.serial("Persona sessions", () => {
   for (const [name, cfg] of Object.entries(PERSONAS)) {
-    test(`sign in: ${name}`, async ({ page, context }) => {
-      await signIn(page, cfg.email);
-      await context.storageState({ path: cfg.file });
+    test(`sign in: ${name}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ storageState: cfg.file });
+      await expectRenders(ctx, cfg.home);
+      await ctx.close();
     });
   }
 });
@@ -216,9 +235,7 @@ test.describe("Persona: visitor (anon)", () => {
 // sends no Origin by default, so these specs send the served origin
 // explicitly. The 403s they used to hit were the gate working, not
 // an endpoint defect.
-const SERVED_ORIGIN = new URL(
-  process.env.BASE_URL ?? "https://staging.qubickle.com",
-).origin;
+const SERVED_ORIGIN = new URL(process.env.BASE_URL ?? "https://staging.qubickle.com").origin;
 
 test.describe("Persona: tracker (anonymous POST)", () => {
   test("can POST analytics event without auth", async ({ request }) => {

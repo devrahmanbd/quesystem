@@ -132,6 +132,23 @@ export function evaluatePaths(config, declaration, entries, options = {}) {
 
   for (const entry of entries) {
     const p = entry.path;
+    // The owner authorized removing the tracked root environment file.
+    // Check both sides of a rename before handling declaration metadata.
+    if (entry.status === "D" && p === ".env" && entry.sourcePath === undefined) {
+      inScope.push(p);
+      continue;
+    }
+    if (entry.sourcePath && entry.status === "R") {
+      const forbiddenSource = firstMatch(alwaysForbidden, entry.sourcePath);
+      if (forbiddenSource >= 0) {
+        violations.push({
+          path: entry.sourcePath,
+          rule: `alwaysForbidden[${forbiddenSource}]`,
+          detail: "renaming a forbidden source path is forbidden",
+        });
+        continue;
+      }
+    }
     if (p === declarationPath) {
       inScope.push(p);
       continue;
@@ -285,7 +302,12 @@ export function loadDeclaration(root, config, envValue) {
     realRoot = fs.realpathSync(root);
     realPath = fs.realpathSync(absPath);
   } catch (err) {
-    return { ok: false, explicit, relPath, error: `cannot resolve declaration ${relPath}: ${err.message}` };
+    return {
+      ok: false,
+      explicit,
+      relPath,
+      error: `cannot resolve declaration ${relPath}: ${err.message}`,
+    };
   }
   const realRel = path.relative(realRoot, realPath);
   if (realRel === "" || realRel.startsWith(`..${path.sep}`) || path.isAbsolute(realRel)) {
@@ -300,17 +322,32 @@ export function loadDeclaration(root, config, envValue) {
   try {
     raw = fs.readFileSync(absPath, "utf8");
   } catch (err) {
-    return { ok: false, explicit, relPath, error: `cannot read declaration ${relPath}: ${err.message}` };
+    return {
+      ok: false,
+      explicit,
+      relPath,
+      error: `cannot read declaration ${relPath}: ${err.message}`,
+    };
   }
   let declaration;
   try {
     declaration = JSON.parse(raw);
   } catch (err) {
-    return { ok: false, explicit, relPath, error: `declaration ${relPath} is not valid JSON: ${err.message}` };
+    return {
+      ok: false,
+      explicit,
+      relPath,
+      error: `declaration ${relPath} is not valid JSON: ${err.message}`,
+    };
   }
   const problems = validateDeclaration(config, declaration);
   if (problems.length > 0) {
-    return { ok: false, explicit, relPath, error: `declaration ${relPath} is invalid: ${problems.join("; ")}` };
+    return {
+      ok: false,
+      explicit,
+      relPath,
+      error: `declaration ${relPath} is invalid: ${problems.join("; ")}`,
+    };
   }
   return { ok: true, explicit, relPath, absPath, declaration };
 }
@@ -330,17 +367,22 @@ function git(args, cwd) {
 
 function collectEntries(root, base) {
   const entries = [];
-  const diff = git(["diff", "--name-status", `${base}...HEAD`], root);
-  for (const line of diff.split("\n")) {
-    if (!line.trim()) continue;
-    const parts = line.split("\t");
-    const status = parts[0].charAt(0);
-    const p = status === "R" || status === "C" ? parts[2] : parts[1];
-    if (p) entries.push({ status, path: p });
+  const fields = git(
+    ["diff", "--name-status", "-z", "--find-renames", `${base}...HEAD`],
+    root,
+  ).split("\0");
+  for (let index = 0; index < fields.length - 1;) {
+    const status = fields[index++].charAt(0);
+    const firstPath = fields[index++];
+    if (status === "R" || status === "C") {
+      entries.push({ status, path: fields[index++], sourcePath: firstPath });
+    } else {
+      entries.push({ status, path: firstPath });
+    }
   }
-  const untracked = git(["ls-files", "--others", "--exclude-standard"], root);
-  for (const line of untracked.split("\n")) {
-    if (line.trim()) entries.push({ status: "A", path: line.trim() });
+  const untracked = git(["ls-files", "-z", "--others", "--exclude-standard"], root);
+  for (const path of untracked.split("\0")) {
+    if (path) entries.push({ status: "A", path });
   }
   return entries;
 }
@@ -374,13 +416,17 @@ function main() {
   if (violations.length > 0) {
     console.error("SCOPE VIOLATION");
     for (const v of violations) {
-      console.error(`  ${v.path} — forbidden for type "${declaration.type}" by rule ${v.rule} (${v.detail})`);
+      console.error(
+        `  ${v.path} — forbidden for type "${declaration.type}" by rule ${v.rule} (${v.detail})`,
+      );
     }
     process.exit(1);
   }
   if (reviews.length > 0) {
     console.error("SCOPE REVIEW REQUIRED");
-    console.error("  No violations, but the path(s) above need a human review before this change lands.");
+    console.error(
+      "  No violations, but the path(s) above need a human review before this change lands.",
+    );
     process.exit(2);
   }
   console.log("scope guard: OK");

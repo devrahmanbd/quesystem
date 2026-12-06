@@ -75,28 +75,32 @@ export const getSiteRouteSettings = createServerFn({ method: "GET" })
     ]);
 
     const homeDocId = siteRes.data?.home_document_id ?? null;
-    const blogDocId = ((siteRes.data?.theme as any)?.blog_document_id as string) ?? null;
+    const blogDocId =
+      (siteRes.data?.theme as unknown as { blog_document_id?: string | null } | null)
+        ?.blog_document_id ?? null;
 
     const docs = docsRes.data ?? [];
     const docMap = new Map(docs.map((d) => [d.id, d]));
 
-    const homeDoc = homeDocId && docMap.has(homeDocId)
-      ? {
-          id: homeDocId,
-          name: docMap.get(homeDocId)!.name,
-          slug: docMap.get(homeDocId)!.slug,
-          status: docMap.get(homeDocId)!.status,
-        }
-      : null;
+    const homeDoc =
+      homeDocId && docMap.has(homeDocId)
+        ? {
+            id: homeDocId,
+            name: docMap.get(homeDocId)!.name,
+            slug: docMap.get(homeDocId)!.slug,
+            status: docMap.get(homeDocId)!.status,
+          }
+        : null;
 
-    const blogDoc = blogDocId && docMap.has(blogDocId)
-      ? {
-          id: blogDocId,
-          name: docMap.get(blogDocId)!.name,
-          slug: docMap.get(blogDocId)!.slug,
-          status: docMap.get(blogDocId)!.status,
-        }
-      : null;
+    const blogDoc =
+      blogDocId && docMap.has(blogDocId)
+        ? {
+            id: blogDocId,
+            name: docMap.get(blogDocId)!.name,
+            slug: docMap.get(blogDocId)!.slug,
+            status: docMap.get(blogDocId)!.status,
+          }
+        : null;
 
     return {
       homeDocumentId: homeDocId,
@@ -115,18 +119,15 @@ export const getSiteRouteSettings = createServerFn({ method: "GET" })
 
 export const updateSiteRouteSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((d: {
-    companyId: string;
-    homeDocumentId: string | null;
-    blogDocumentId: string | null;
-  }) =>
-    z
-      .object({
-        companyId: z.string().uuid(),
-        homeDocumentId: z.string().uuid().nullable(),
-        blogDocumentId: z.string().uuid().nullable(),
-      })
-      .parse(d),
+  .inputValidator(
+    (d: { companyId: string; homeDocumentId: string | null; blogDocumentId: string | null }) =>
+      z
+        .object({
+          companyId: z.string().uuid(),
+          homeDocumentId: z.string().uuid().nullable(),
+          blogDocumentId: z.string().uuid().nullable(),
+        })
+        .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -176,7 +177,10 @@ export const updateSiteRouteSettings = createServerFn({ method: "POST" })
         }
 
         // Guard 4: Reserved slug collision check
-        if (data.homeDocumentId === id && (RESERVED_SLUGS as readonly string[]).includes(found.slug)) {
+        if (
+          data.homeDocumentId === id &&
+          (RESERVED_SLUGS as readonly string[]).includes(found.slug)
+        ) {
           if (found.slug !== "home" && found.slug !== "index") {
             throw new SiteRouteValidationError(
               `Document with slug "${found.slug}" cannot be used as homepage due to system reservation.`,

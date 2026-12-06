@@ -102,9 +102,9 @@ describe("WS33 — complete assigned-staff set (assignedStaffIdsForBooking)", ()
   });
 
   it("handles null primary and missing/empty assignee lists", () => {
-    expect(assignedStaffIdsForBooking({ staff_id: null, assigned_staff_ids: ["staff-b"] })).toEqual([
-      "staff-b",
-    ]);
+    expect(assignedStaffIdsForBooking({ staff_id: null, assigned_staff_ids: ["staff-b"] })).toEqual(
+      ["staff-b"],
+    );
     expect(assignedStaffIdsForBooking({ staff_id: "staff-a", assigned_staff_ids: null })).toEqual([
       "staff-a",
     ]);
@@ -201,7 +201,7 @@ describe("WS33 — listMyBookings / range projection wiring (source pins)", () =
   });
 
   it("no customer contact column is added beyond the pre-WS33 projection", () => {
-    const selects = source.match(/\.select\("id, staff_id[^"]*"\)/g) ?? [];
+    const selects = source.match(/\.select\(\s*"id, staff_id[^"]*"\s*,?\s*\)/g) ?? [];
     expect(selects.length).toBe(2);
     for (const sel of selects) {
       expect(sel).not.toContain("management_token");

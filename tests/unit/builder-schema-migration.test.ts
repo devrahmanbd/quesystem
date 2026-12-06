@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  migrateBuilderTree,
-  CURRENT_BUILDER_SCHEMA_VERSION,
-} from "@/cms/builder/schema-migrator";
+import { migrateBuilderTree, CURRENT_BUILDER_SCHEMA_VERSION } from "@/cms/builder/schema-migrator";
 import { BuilderTreeSchema } from "@/cms/blocks/builder-contract";
 
 describe("Step 121: Block-Schema Migration Chain", () => {
@@ -54,7 +51,12 @@ describe("Step 121: Block-Schema Migration Chain", () => {
       const v2Tree = {
         schema_version: CURRENT_BUILDER_SCHEMA_VERSION,
         globalStyles: {
-          typography: { headingRole: "mono", headingColor: "coral", bodyRole: "mono", bodyColor: "subtle" },
+          typography: {
+            headingRole: "mono",
+            headingColor: "coral",
+            bodyRole: "mono",
+            bodyColor: "subtle",
+          },
           buttons: { bg: "accent", fg: "bg", radius: "pill", fontWeight: "bold" },
           layout: { containerWidth: "narrow", sectionGap: "lg" },
         },

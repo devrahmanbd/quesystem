@@ -65,48 +65,20 @@ test.describe("embed loader (retired)", () => {
     });
   }
 
-  test("embedded booker iframe loads and posts a height message", async ({ page, baseURL }) => {
-    // Navigate to a real same-origin page first so the iframe's relative src resolves.
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.evaluate(
-      (src) => {
-        (window as unknown as { __heights: number[] }).__heights = [];
-        window.addEventListener("message", (e: MessageEvent) => {
-          const d = e.data as { height?: number } | null;
-          if (d && typeof d === "object" && typeof d.height === "number") {
-            (window as unknown as { __heights: number[] }).__heights.push(d.height);
-          }
-        });
-        const f = document.createElement("iframe");
-        f.id = "booker-frame";
-        f.src = src;
-        f.style.cssText = "width:600px;height:400px;border:0";
-        document.body.appendChild(f);
-      },
-      `${baseURL ?? ""}/u/${TENANTS[0]}/book?embed=1`,
-    );
-
-    const frame = page.frameLocator("#booker-frame");
-    await frame
-      .locator("body")
-      .waitFor({ timeout: 20_000 })
-      .catch(() => {});
-    // Wait for at least one postMessage height tick, or fall through after a bounded wait.
-    await page
-      .waitForFunction(
-        () => (window as unknown as { __heights: number[] }).__heights.length > 0,
-        undefined,
-        { timeout: 8_000 },
-      )
-      .catch(() => {});
-    const heights = await page.evaluate(
-      () => (window as unknown as { __heights: number[] }).__heights,
-    );
-    const text = await frame
-      .locator("body")
-      .innerText()
-      .catch(() => "");
-    expect(heights.length > 0 || text.trim().length > 0).toBeTruthy();
+  test("embedded booker without an approved publication is frame-blocked", async ({ request }) => {
+    // Governed frame authority (src/lib/governed-booking-embeds.functions.ts):
+    // with no publication id the book route's loader resolves
+    // frame-ancestors 'none' (fail closed) and the SSR response carries
+    // that CSP, so no host can frame the booker. The previous assertion
+    // (an iframe on this origin loads the booker and receives height
+    // messages) described the retired pre-governance surface and cannot
+    // hold while framing is fail-closed — the same reason the embed.js
+    // assertions above pin the 410 retirement contract. This pins the
+    // governed contract instead: the book page itself answers 200, and
+    // its framing policy denies every ancestor.
+    const res = await request.get(`/u/${TENANTS[0]}/book?embed=1`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-security-policy"] ?? "").toContain("frame-ancestors 'none'");
   });
 });
 
@@ -119,8 +91,7 @@ test.describe("anonymous REST consumer", () => {
   // longer resolves, plus a baked-in anon JWT. Values come from the run
   // environment (the repo .env locally; CI secrets in CI).
   const SUPABASE_URL = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
-  const ANON =
-    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
+  const ANON = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
 
   function requireSupabase(): { url: string; anon: string } {
     test.skip(!SUPABASE_URL || !ANON, "Supabase URL/publishable key not set for this run");

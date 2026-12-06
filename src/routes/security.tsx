@@ -7,7 +7,7 @@ import { keywordsFor } from "@/lib/seo-keywords";
 export const Route = createFileRoute("/security")({
   head: () => ({
     meta: publicMetaFor("/security", {
-        keywords: keywordsFor("/security"),
+      keywords: keywordsFor("/security"),
       title: "Security Trust Surface — QUE",
       description:
         "QUE’s security boundaries: disclosure route, tenant isolation, credential handling, self-hosting duties, incident process.",

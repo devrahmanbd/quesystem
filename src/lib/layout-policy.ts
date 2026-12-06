@@ -93,12 +93,7 @@ export type SkeletonProportions = typeof SKELETON_PROPORTIONS;
  * ========================================================================= */
 
 export type LayoutFinding = {
-  rule:
-    | "unknown-block"
-    | "reorder"
-    | "skip-required"
-    | "duplicate-block"
-    | "empty-skeleton";
+  rule: "unknown-block" | "reorder" | "skip-required" | "duplicate-block" | "empty-skeleton";
   detail: string;
 };
 
@@ -117,7 +112,10 @@ export function validateSkeleton(order: string[]): { valid: boolean; findings: L
   let cursor = 0;
   for (const block of order) {
     if (!MARKETING_BLOCKS.includes(block)) {
-      findings.push({ rule: "unknown-block", detail: `block "${block}" is not in the closed grammar` });
+      findings.push({
+        rule: "unknown-block",
+        detail: `block "${block}" is not in the closed grammar`,
+      });
       continue;
     }
     if (seen.has(block)) {
@@ -166,14 +164,16 @@ export const SKELETON_LINE_PREFIX = "Skeleton:" as const;
 export function parseSkeletonLine(content: string): string[] | null {
   const match = content.match(/Skeleton:\s*([^\n]*)/i);
   if (!match) return null;
-  return match[1]
-    // The marker lives inside a Markdown bold token (`**Skeleton:** …`),
-    // so any leftover `*` or `:` from the markdown emphasis must be
-    // stripped before the block names are split.
-    .replace(/→|,|\||\/|-{2,}|[*:]/g, " ")
-    .split(/\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+  return (
+    match[1]
+      // The marker lives inside a Markdown bold token (`**Skeleton:** …`),
+      // so any leftover `*` or `:` from the markdown emphasis must be
+      // stripped before the block names are split.
+      .replace(/→|,|\||\/|-{2,}|[*:]/g, " ")
+      .split(/\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0)
+  );
 }
 
 export type SkeletonCoverageReport = {

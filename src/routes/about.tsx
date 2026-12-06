@@ -25,10 +25,12 @@ function AboutPage() {
       <main id="que-main-content">
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
-            <h1 className="mkt-display">We build calm tools for businesses that care about craft</h1>
+            <h1 className="mkt-display">
+              We build calm tools for businesses that care about craft
+            </h1>
             <p className="mkt-lede">
-              QUE is a product of Qubickle, Inc. We believe software should stay out of your way
-              so you can focus on delivering great service.
+              QUE is a product of Qubickle, Inc. We believe software should stay out of your way so
+              you can focus on delivering great service.
             </p>
           </div>
         </section>
@@ -39,9 +41,9 @@ function AboutPage() {
             <div className="mkt-prose mt-14">
               <p className="mkt-body">
                 We started QUE because booking software is bloated, ugly, and slow. We watched
-                appointment businesses juggle four different tools just to run a standard floor:
-                one app for booking, another for deposits, a third for marketing, and a fourth
-                for staff scheduling.
+                appointment businesses juggle four different tools just to run a standard floor: one
+                app for booking, another for deposits, a third for marketing, and a fourth for staff
+                scheduling.
               </p>
               <p className="mkt-body">
                 The result? Fragmented calendars, double bookings, and endless phone tag.
@@ -59,7 +61,9 @@ function AboutPage() {
               </div>
               <div className="mkt-ruled__row">
                 <h3 className="mkt-ruled__title">Clarity over clutter</h3>
-                <p className="mkt-ruled__body">If you need a manual to use it, we designed it wrong.</p>
+                <p className="mkt-ruled__body">
+                  If you need a manual to use it, we designed it wrong.
+                </p>
               </div>
               <div className="mkt-ruled__row">
                 <h3 className="mkt-ruled__title">Craft over growth</h3>
@@ -75,8 +79,8 @@ function AboutPage() {
           <div className="mkt-container mkt-statement">
             <h2 className="mkt-section-head">Built by a small team</h2>
             <p className="mkt-lede">
-              QUE is built by a small team at Qubickle: engineers, designers, and operators
-              working on one product, calm booking software for appointment businesses.
+              QUE is built by a small team at Qubickle: engineers, designers, and operators working
+              on one product, calm booking software for appointment businesses.
             </p>
             <p className="mkt-body">
               If you care about craft and want to build calm software, write to us.

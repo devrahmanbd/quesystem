@@ -30,10 +30,7 @@ import {
   resolveCallerCompanyId,
   resolveOwnedCompanyId,
 } from "@/lib/company-access";
-import {
-  CONTENT_PERMISSION_KEYS,
-  evaluateContentCapability,
-} from "@/lib/content-authority.server";
+import { CONTENT_PERMISSION_KEYS, evaluateContentCapability } from "@/lib/content-authority.server";
 
 type Scenario = {
   ownedCompanyId?: string;
@@ -44,40 +41,48 @@ type Scenario = {
   memberRpc?: boolean | "error";
 };
 
+interface MockChain {
+  select: ReturnType<typeof vi.fn>;
+  eq: ReturnType<typeof vi.fn>;
+  insert: ReturnType<typeof vi.fn>;
+  update: ReturnType<typeof vi.fn>;
+  maybeSingle: ReturnType<typeof vi.fn>;
+}
+
 /** Chainable supabase stub resolving per-table from the scenario. */
 function mockSupabase(s: Scenario) {
   const from = vi.fn((table: string) => {
     const values: unknown[] = [];
-    const chain: any = {};
-    chain.select = vi.fn(() => chain);
-    chain.eq = vi.fn((_col: string, val: unknown) => {
-      values.push(val);
-      return chain;
-    });
-    chain.insert = vi.fn(() => chain);
-    chain.update = vi.fn(() => chain);
-    chain.maybeSingle = vi.fn(async () => {
-      // Call sites eq() on different columns: an eq value that names a
-      // company is an id filter; anything else is an owner/user filter.
-      const idFilters = values.filter(
-        (v): v is string => typeof v === "string" && v.startsWith("company-"),
-      );
-      if (table === "companies") {
-        const hit =
-          !!s.ownedCompanyId &&
-          (idFilters.length === 0 || idFilters.includes(s.ownedCompanyId));
-        return { data: hit ? { id: s.ownedCompanyId } : null };
-      }
-      if (table === "company_members") {
-        const hit =
-          !!s.memberCompanyId &&
-          (idFilters.length === 0 || idFilters.includes(s.memberCompanyId));
-        return {
-          data: hit ? { user_id: "user", company_id: s.memberCompanyId } : null,
-        };
-      }
-      return { data: null };
-    });
+    const chain: MockChain = {
+      select: vi.fn(() => chain),
+      eq: vi.fn((_col: string, val: unknown) => {
+        values.push(val);
+        return chain;
+      }),
+      insert: vi.fn(() => chain),
+      update: vi.fn(() => chain),
+      maybeSingle: vi.fn(async () => {
+        // Call sites eq() on different columns: an eq value that names a
+        // company is an id filter; anything else is an owner/user filter.
+        const idFilters = values.filter(
+          (v): v is string => typeof v === "string" && v.startsWith("company-"),
+        );
+        if (table === "companies") {
+          const hit =
+            !!s.ownedCompanyId && (idFilters.length === 0 || idFilters.includes(s.ownedCompanyId));
+          return { data: hit ? { id: s.ownedCompanyId } : null };
+        }
+        if (table === "company_members") {
+          const hit =
+            !!s.memberCompanyId &&
+            (idFilters.length === 0 || idFilters.includes(s.memberCompanyId));
+          return {
+            data: hit ? { user_id: "user", company_id: s.memberCompanyId } : null,
+          };
+        }
+        return { data: null };
+      }),
+    };
     return chain;
   });
   const rpc = vi.fn(async (name: string, _args?: unknown) => {
@@ -142,9 +147,9 @@ describe("authorization-gates: company access", () => {
 
   it("resolvers: owner resolves owned, member resolves member company, outsider throws", async () => {
     await expect(resolveCallerCompanyId(mockSupabase({ ownedCompanyId: A }), "o")).resolves.toBe(A);
-    await expect(
-      resolveCallerCompanyId(mockSupabase({ memberCompanyId: B }), "s"),
-    ).resolves.toBe(B);
+    await expect(resolveCallerCompanyId(mockSupabase({ memberCompanyId: B }), "s")).resolves.toBe(
+      B,
+    );
     await expect(resolveCallerCompanyId(mockSupabase({}), "x")).rejects.toThrow();
   });
 
@@ -170,9 +175,7 @@ describe("authorization-gates: permission grants require membership", () => {
       expect(evaluateContentCapability(role, "posts.delete", { isMember: true })).toBe(false);
     }
     expect(evaluateContentCapability("owner", "posts.publish", { isMember: true })).toBe(true);
-    expect(evaluateContentCapability("super_admin", "posts.delete", { isMember: true })).toBe(
-      true,
-    );
+    expect(evaluateContentCapability("super_admin", "posts.delete", { isMember: true })).toBe(true);
   });
 
   it("a role grant does not travel across tenants: non-members get nothing", () => {

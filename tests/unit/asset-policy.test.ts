@@ -257,9 +257,7 @@ describe("identity usage audit across surfaces", () => {
     // and does not visually substitute for a brand mark. Remove only these
     // exact table-header shapes before applying the visual wordmark scan. All
     // other plain-text `QUE` renderings remain violations.
-    const approved = new Set([
-      "src/routes/api/public/og.$slug[.]svg.ts",
-    ]);
+    const approved = new Set(["src/routes/api/public/og.$slug[.]svg.ts"]);
     const violations: string[] = [];
     for (const { rel, content } of sources) {
       if (approved.has(rel)) continue;

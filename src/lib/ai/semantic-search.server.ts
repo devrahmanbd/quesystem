@@ -8,6 +8,8 @@
  */
 
 import { generateGatewayEmbedding, cosineSimilarity } from "@/lib/ai/gateway-client.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface SemanticMatchResult {
   id: string;
@@ -21,7 +23,7 @@ export interface SemanticMatchResult {
  * Searches the tenant knowledge base for the top-k most relevant semantic chunks.
  */
 export async function searchSemanticKnowledge(
-  supabaseClient: any,
+  supabaseClient: SupabaseClient<Database>,
   companyId: string,
   query: string,
   limit = 4,
@@ -50,10 +52,10 @@ export async function searchSemanticKnowledge(
 
   // 3. Compute cosine similarity for each candidate
   const scored = rows
-    .map((row: any) => {
+    .map((row) => {
       let embedding: number[] = [];
       if (Array.isArray(row.embedding)) {
-        embedding = row.embedding;
+        embedding = row.embedding as number[];
       } else if (typeof row.embedding === "string") {
         try {
           embedding = JSON.parse(row.embedding);
@@ -71,7 +73,7 @@ export async function searchSemanticKnowledge(
         confidence: score,
       };
     })
-    .sort((a: any, b: any) => b.confidence - a.confidence)
+    .sort((a, b) => b.confidence - a.confidence)
     .slice(0, limit);
 
   const topConfidence = scored.length > 0 ? scored[0].confidence : 0.0;

@@ -10,7 +10,9 @@ const route = source("src/routes/_authenticated/dashboard.index.tsx");
 
 describe("owner Home acceptance", () => {
   it("defines a persistent desktop rail with independently scrollable navigation", () => {
-    expect(shellCss).toMatch(/\.que-workspace--mineral \.workspace-sidebar-v2\s*\{[^}]*block-size:\s*100dvh[^}]*display:\s*flex[^}]*flex-direction:\s*column/s);
+    expect(shellCss).toMatch(
+      /\.que-workspace--mineral \.workspace-sidebar-v2\s*\{[^}]*block-size:\s*100dvh[^}]*display:\s*flex[^}]*flex-direction:\s*column/s,
+    );
     expect(shellCss).toMatch(/\.workspace-sidebar-v2__nav--desktop\s*\{[^}]*overflow-y:\s*auto/s);
     const sidebar = source("src/components/workspace-sidebar-v2.tsx");
     expect(sidebar).toContain("aria-expanded={!collapsed}");
@@ -45,9 +47,9 @@ describe("owner Home acceptance", () => {
 
   it("preserves day scope, role separation and the shared booking drawer", () => {
     expect(home).toContain("getOwnerDecisionDeck");
-    expect(home).toContain('day: selectedDay ?? undefined');
+    expect(home).toContain("day: selectedDay ?? undefined");
     expect(home).toContain("<AppointmentDetailDrawer");
-    expect(home).toContain('canOpen(destinations.bookings)');
+    expect(home).toContain("canOpen(destinations.bookings)");
     expect(route).toMatch(/if \(isStaff\) return <StaffDashboard/);
   });
 
@@ -58,7 +60,7 @@ describe("owner Home acceptance", () => {
     expect(performance).toContain('aria-label="Selected-day booking status"');
     expect(home).toContain("deck?.dayStatusCounts");
     expect(performance).toContain("layoutInRange(span.startMinutes, span.endMinutes, start, end)");
-    expect(performance).toContain("filter(status => status.count > 0)");
+    expect(performance).toContain("filter((status) => status.count > 0)");
     expect(feed).toContain('select("status", { count: "exact" })');
     expect(feed).toContain("count !== statuses.length");
     expect(performance).not.toMatch(/runSheet/);
@@ -66,7 +68,14 @@ describe("owner Home acceptance", () => {
 
   it("keeps the contextual rail focused on actionable booking decisions", () => {
     expect(home).toContain("item.show && canOpen(item.path)");
-    for (const duplicate of ["BusyTimes", "Business insights", "Business tools", "Team availability", "View schedule &amp; Workline", "Next appointment"]) {
+    for (const duplicate of [
+      "BusyTimes",
+      "Business insights",
+      "Business tools",
+      "Team availability",
+      "View schedule &amp; Workline",
+      "Next appointment",
+    ]) {
       expect(home).not.toContain(duplicate);
     }
   });

@@ -24,7 +24,7 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
         const base = `${proto}://${host}`;
 
         const sb = createPublicClient();
-        const { data: company } = await (sb as any)
+        const { data: company } = await sb
           .from("companies")
           .select("id, slug, updated_at, custom_domain, custom_domain_status")
           .eq("slug", slug)
@@ -33,32 +33,32 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
         if (!company) return new Response("not found", { status: 404 });
 
         const onOwnHost = false; //
-          // company.custom_domain_status === "verified" &&
-          // company.custom_domain &&
-          // host.toLowerCase().includes(company.custom_domain.toLowerCase());
+        // company.custom_domain_status === "verified" &&
+        // company.custom_domain &&
+        // host.toLowerCase().includes(company.custom_domain.toLowerCase());
         const prefix = onOwnHost ? "" : `/u/${company.slug}`;
 
         // Fetch pages and posts plus per-object SEO exclusion directives
         const [{ data: pages }, { data: posts }, { data: seoMetaList }] = await Promise.all([
-          (sb as any)
+          sb
             .from("pages")
             .select("id, slug, updated_at, status")
             .eq("company_id", company.id)
             .eq("status", "published"),
-          (sb as any)
+          sb
             .from("posts")
             .select("id, slug, updated_at, status, published_at")
             .eq("company_id", company.id)
             .eq("status", "published")
             .lte("published_at", new Date().toISOString()),
-          (sb as any)
+          sb
             .from("seo_meta")
             .select("entity_id, robots_index")
             .eq("company_id", company.id)
             .eq("robots_index", false),
         ]);
 
-        const noindexSet = new Set(((seoMetaList as any[]) ?? []).map((m: any) => m.entity_id));
+        const noindexSet = new Set((seoMetaList ?? []).map((m) => m.entity_id));
 
         const items: Array<{ loc: string; lastmod?: string; changefreq?: "weekly" }> = [
           { loc: `${base}${prefix || "/"}`, lastmod: company.updated_at, changefreq: "weekly" },
@@ -66,7 +66,11 @@ export const Route = createFileRoute("/api/public/tenant-sitemap/$slug.xml")({
 
         for (const p of pages ?? []) {
           if (!noindexSet.has(p.id)) {
-            items.push({ loc: `${base}${prefix}/${p.slug}`, lastmod: p.updated_at, changefreq: "weekly" });
+            items.push({
+              loc: `${base}${prefix}/${p.slug}`,
+              lastmod: p.updated_at,
+              changefreq: "weekly",
+            });
           }
         }
 

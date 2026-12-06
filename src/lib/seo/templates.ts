@@ -74,24 +74,26 @@ export function interpolateSeoTemplate(
     day: "numeric",
   });
 
-  return template
-    .replace(/%site_title%/gi, siteTitle)
-    .replace(/%page_title%/gi, pageTitle)
-    .replace(/%post_title%/gi, pageTitle)
-    .replace(/%title%/gi, pageTitle)
-    .replace(/%excerpt%/gi, excerpt)
-    .replace(/%description%/gi, excerpt)
-    .replace(/%focus_keyword%/gi, keyword)
-    .replace(/%category%/gi, category)
-    .replace(/%author%/gi, author)
-    .replace(/%current_year%/gi, year)
-    .replace(/%year%/gi, year)
-    .replace(/%current_date%/gi, formattedDate)
-    .replace(/%date%/gi, formattedDate)
-    .replace(/%sep%/gi, sep)
-    // Clean up duplicate spaces or orphan separators
-    .replace(/\s{2,}/g, " ")
-    .trim();
+  return (
+    template
+      .replace(/%site_title%/gi, siteTitle)
+      .replace(/%page_title%/gi, pageTitle)
+      .replace(/%post_title%/gi, pageTitle)
+      .replace(/%title%/gi, pageTitle)
+      .replace(/%excerpt%/gi, excerpt)
+      .replace(/%description%/gi, excerpt)
+      .replace(/%focus_keyword%/gi, keyword)
+      .replace(/%category%/gi, category)
+      .replace(/%author%/gi, author)
+      .replace(/%current_year%/gi, year)
+      .replace(/%year%/gi, year)
+      .replace(/%current_date%/gi, formattedDate)
+      .replace(/%date%/gi, formattedDate)
+      .replace(/%sep%/gi, sep)
+      // Clean up duplicate spaces or orphan separators
+      .replace(/\s{2,}/g, " ")
+      .trim()
+  );
 }
 
 /**

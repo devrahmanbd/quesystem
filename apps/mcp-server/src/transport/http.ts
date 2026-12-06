@@ -49,16 +49,23 @@ export async function startHttpServer(
     }
     const body = Buffer.concat(chunks).toString("utf8");
 
-    let request: { jsonrpc: string; id: number | string; method: string; params?: Record<string, unknown> };
+    let request: {
+      jsonrpc: string;
+      id: number | string;
+      method: string;
+      params?: Record<string, unknown>;
+    };
     try {
       request = JSON.parse(body);
     } catch {
       res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({
-        jsonrpc: "2.0",
-        id: null,
-        error: { code: -32700, message: "Parse error" },
-      }));
+      res.end(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: null,
+          error: { code: -32700, message: "Parse error" },
+        }),
+      );
       return;
     }
 
@@ -83,7 +90,12 @@ export async function startHttpServer(
 }
 
 async function handleMcpRequest(
-  request: { jsonrpc: string; id: number | string; method: string; params?: Record<string, unknown> },
+  request: {
+    jsonrpc: string;
+    id: number | string;
+    method: string;
+    params?: Record<string, unknown>;
+  },
   keyInfo: ApiKeyInfo,
   apiUrl: string,
   headers: Record<string, string | string[] | undefined>,
@@ -134,7 +146,12 @@ async function handleMcpRequest(
 }
 
 async function handleToolCall(
-  request: { jsonrpc: string; id: number | string; method: string; params?: Record<string, unknown> },
+  request: {
+    jsonrpc: string;
+    id: number | string;
+    method: string;
+    params?: Record<string, unknown>;
+  },
   keyInfo: ApiKeyInfo,
   apiUrl: string,
 ): Promise<unknown> {

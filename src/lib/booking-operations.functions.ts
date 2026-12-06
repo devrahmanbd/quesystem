@@ -27,6 +27,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { WorkspaceError } from "@/lib/workspace-error.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export const BOOKING_OPERATIONS_ENDPOINT = "getBookingOperationsSnapshot";
 
@@ -136,7 +138,7 @@ function unavailableReason() {
  * separately governed role-schema and authorization change.
  */
 export async function resolveBookingOperationsCompanyId(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
 ): Promise<string | null> {
   const { data: owned, error: ownedError } = await supabase
@@ -177,7 +179,7 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
       });
     }
 
-    const supabase = context.supabase as any;
+    const supabase = context.supabase;
     const companyId = await resolveBookingOperationsCompanyId(supabase, context.userId);
     if (!companyId) {
       throw new WorkspaceError({
@@ -253,9 +255,7 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
                 occurredAt: typeof row.created_at === "string" ? row.created_at : "",
                 status: row.next_status,
                 customerName:
-                  typeof booking?.customer_name === "string"
-                    ? booking.customer_name
-                    : null,
+                  typeof booking?.customer_name === "string" ? booking.customer_name : null,
                 serviceName: service?.name ?? null,
               };
             })
@@ -317,12 +317,22 @@ export const getBookingOperationsSnapshot = createServerFn({ method: "GET" })
     }
 
     try {
-      const { data, error } = await supabase.rpc("booking_operations_followup_summary", {
-        _company_id: companyId,
-        _limit: BOOKING_OPERATIONS_FOLLOW_UP_LIMIT,
-      });
+      // booking_operations_followup_summary is absent from the generated
+      // Functions union (stale generated types); the result is Json.
+      const { data, error } = await supabase.rpc(
+        "booking_operations_followup_summary" as never,
+        {
+          _company_id: companyId,
+          _limit: BOOKING_OPERATIONS_FOLLOW_UP_LIMIT,
+        } as never,
+      );
       if (error || !Array.isArray(data)) throw error ?? new Error("Invalid follow-up summary");
-      for (const row of data) {
+      for (const row of data as unknown as Array<{
+        total: number;
+        urgent: number;
+        overdue: number;
+        kind: string;
+      }>) {
         snapshot.followUps.open += row.total;
         snapshot.followUps.urgent += row.urgent;
         snapshot.followUps.overdue += row.overdue;

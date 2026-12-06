@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export type Permission = { key: string; category: string; description: string };
 
@@ -32,14 +34,14 @@ export const getMyPermissions = createServerFn({ method: "GET" })
     if (rolesError || ownedWorkspacesError) {
       throw new Error("Unable to resolve workspace permissions");
     }
-    const roleSet = new Set((roles ?? []).map((r: any) => r.role));
+    const roleSet = new Set((roles ?? []).map((r) => r.role));
     // Company ownership is authoritative in database RPCs but is not guaranteed to be
     // mirrored in user_roles. Include its built-in role grants for route/action discovery;
     // individual commands still prove tenant scope and capability in Postgres.
     if ((ownedWorkspaces ?? []).length > 0) roleSet.add("owner");
     if (roleSet.has("super_admin")) {
       const { data: all } = await context.supabase.from("permissions").select("key");
-      return { permissions: (all ?? []).map((p: any) => p.key), isSuperAdmin: true };
+      return { permissions: (all ?? []).map((p) => p.key), isSuperAdmin: true };
     }
     const { data: rp } = await context.supabase
       .from("role_permissions")
@@ -50,9 +52,16 @@ export const getMyPermissions = createServerFn({ method: "GET" })
       .select("custom_role_id, custom_role_permissions(permission_key)")
       .eq("user_id", context.userId);
     const perms = new Set<string>();
-    (rp ?? []).forEach((r: any) => perms.add(r.permission_key));
-    (ucr ?? []).forEach((row: any) =>
-      (row.custom_role_permissions ?? []).forEach((p: any) => perms.add(p.permission_key)),
+    (rp ?? []).forEach((r) => perms.add(r.permission_key));
+    // The custom_role_permissions join is not declared in the generated
+    // Relationships, so the result rows carry SelectQueryError; the
+    // join returns the embedded permission rows at runtime.
+    (
+      (ucr ?? []) as unknown as Array<{
+        custom_role_permissions: Array<{ permission_key: string }> | null;
+      }>
+    ).forEach((row) =>
+      (row.custom_role_permissions ?? []).forEach((p) => perms.add(p.permission_key)),
     );
     return { permissions: Array.from(perms), isSuperAdmin: false };
   });
@@ -106,7 +115,11 @@ export const setRolePermission = createServerFn({ method: "POST" })
   });
 
 // Custom roles (Team / Enterprise)
-async function assertCustomRolesEnabled(supabase: any, userId: string, companyId: string) {
+async function assertCustomRolesEnabled(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  companyId: string,
+) {
   const { data: company } = await supabase
     .from("companies")
     .select("owner_id")
@@ -125,7 +138,7 @@ async function assertCustomRolesEnabled(supabase: any, userId: string, companyId
     .eq("user_id", company?.owner_id ?? userId)
     .eq("status", "active")
     .maybeSingle();
-  const enabled = (sub as any)?.plans?.custom_roles_enabled;
+  const enabled = sub?.plans?.custom_roles_enabled;
   if (!enabled) throw new Error("Custom roles require a Team or Enterprise plan.");
 }
 
@@ -137,7 +150,7 @@ async function assertCustomRolesEnabled(supabase: any, userId: string, companyId
  * existing apparatus is the whole job.
  */
 export async function requireCustomRoleOwner(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
   customRoleId: string,
 ): Promise<string> {
@@ -162,11 +175,11 @@ export const listCustomRoles = createServerFn({ method: "GET" })
       .eq("company_id", data.company_id)
       .order("name");
     if (error) throw error;
-    return (rows ?? []).map((r: any) => ({
+    return (rows ?? []).map((r) => ({
       id: r.id,
       name: r.name,
       description: r.description,
-      permissions: (r.custom_role_permissions ?? []).map((p: any) => p.permission_key),
+      permissions: (r.custom_role_permissions ?? []).map((p) => p.permission_key),
     }));
   });
 

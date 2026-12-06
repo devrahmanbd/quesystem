@@ -1,0 +1,55 @@
+{
+  "runId": "rmx8yr0dv3cf2c1",
+  "label": "queue2",
+  "base": "http://127.0.0.1:3231",
+  "email": "unlink-rmx8yr0dv3cf2c1@example.com",
+  "bookingId": "03b4a7b5-80ee-4d40-9102-a2ffc47fb5ca",
+  "checks": [
+    {
+      "step": "2",
+      "name": "login bind creates the account and backfills the booking",
+      "pass": true,
+      "detail": "account=568136c7-53ca-4232-836e-89f542f26b18 bookingLink=568136c7-53ca-4232-836e-89f542f26b18"
+    },
+    {
+      "step": "3",
+      "name": "account page shows the booking after bind",
+      "pass": false,
+      "detail": "service \"Consultation\" ABSENT"
+    },
+    {
+      "step": "4",
+      "name": "unlink deletes the account, writes the suppression, de-links the booking",
+      "pass": true,
+      "detail": "account=null suppression=469cbb9f-29db-4b4a-bfeb-ba3f3c094d63 bookingLink=null"
+    },
+    {
+      "step": "5a",
+      "name": "second login does NOT recreate the account (suppression respected)",
+      "pass": true,
+      "detail": "account=null suppression=469cbb9f-29db-4b4a-bfeb-ba3f3c094d63 bookingLink=null"
+    },
+    {
+      "step": "5b",
+      "name": "account page shows no history after the suppressed re-login",
+      "pass": true,
+      "detail": "service \"Consultation\" absent"
+    },
+    {
+      "step": "6",
+      "name": "explicit re-link restores the account, the history link, and clears the suppression",
+      "pass": true,
+      "detail": "account=ca9a5232-c84b-4176-b28f-f28faa84bfc2 bookingLink=ca9a5232-c84b-4176-b28f-f28faa84bfc2 suppression=null intercepted=true"
+    },
+    {
+      "step": "6b",
+      "name": "account page shows the booking again after re-link",
+      "pass": false,
+      "detail": "service \"Consultation\" ABSENT"
+    }
+  ],
+  "summary": {
+    "passed": 5,
+    "total": 7
+  }
+}

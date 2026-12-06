@@ -68,10 +68,7 @@ export function walletRowNetCents(row: WalletLedgerRowLike): number {
   switch (row.kind) {
     case "earning":
       // amount_cents is gross; the business keeps the net.
-      return (
-        row.net_to_tenant_cents ??
-        row.amount_cents - (row.platform_fee_cents ?? 0)
-      );
+      return row.net_to_tenant_cents ?? row.amount_cents - (row.platform_fee_cents ?? 0);
     case "refund":
     case "domain_addon":
     case "domain_addon_credit":
@@ -113,10 +110,7 @@ export function computeWalletBalance(rows: WalletLedgerRowLike[]): WalletBalance
 
   const currencies = Object.keys(byCurrency).sort();
   return {
-    balanceCents:
-      currencies.length <= 1
-        ? (byCurrency[currencies[0]] ?? 0)
-        : null,
+    balanceCents: currencies.length <= 1 ? (byCurrency[currencies[0]] ?? 0) : null,
     byKind,
     byCurrency,
     currencies,

@@ -1,9 +1,21 @@
 import { describe, it, expect } from "vitest";
-import { metadataForRoute, PUBLIC_ROBOTS_DIRECTIVE, AUTHENTICATED_ROBOTS_DIRECTIVE } from "@/lib/public-seo";
+import {
+  metadataForRoute,
+  PUBLIC_ROBOTS_DIRECTIVE,
+  AUTHENTICATED_ROBOTS_DIRECTIVE,
+} from "@/lib/public-seo";
 import { generateSitemapXml, type SitemapUrlItem } from "@/lib/seo/sitemap-generator";
 import { buildArticleJsonLd } from "@/lib/seo/schema-builder";
 import { redirectForSlugChange } from "@/lib/slug";
 import { SERP_LIMITS } from "@/lib/seo-suite-contract";
+
+interface JsonLdNamedEntity {
+  name?: unknown;
+}
+
+interface JsonLdNamedEntity {
+  name?: unknown;
+}
 
 describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () => {
   const companySlug = "que-clinic";
@@ -13,9 +25,11 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
     id: "post-12345",
     title: "Clinical Guide to Non-Surgical Rhinoplasty",
     slug: "non-surgical-rhinoplasty-guide",
-    excerpt: "Comprehensive clinical overview of liquid rhinoplasty, recovery timelines, and ideal candidate selection.",
+    excerpt:
+      "Comprehensive clinical overview of liquid rhinoplasty, recovery timelines, and ideal candidate selection.",
     seo_title: "Non-Surgical Rhinoplasty Guide — QUE Clinic",
-    seo_description: "Discover modern non-surgical liquid rhinoplasty techniques, longevity, and recovery expectations at QUE Clinic.",
+    seo_description:
+      "Discover modern non-surgical liquid rhinoplasty techniques, longevity, and recovery expectations at QUE Clinic.",
     focus_keyword: "non-surgical rhinoplasty",
     canonical_url: "https://que-clinic.qubickle.com/blog/non-surgical-rhinoplasty-guide",
     is_noindex: false,
@@ -39,7 +53,7 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
         schemaType: "Article",
         twitterCard: "summary_large_image",
       },
-      baseUrl
+      baseUrl,
     );
 
     // SSR Title Tag
@@ -48,11 +62,13 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
 
     // SSR Meta Description
     expect(meta.description).toBe(
-      "Discover modern non-surgical liquid rhinoplasty techniques, longevity, and recovery expectations at QUE Clinic."
+      "Discover modern non-surgical liquid rhinoplasty techniques, longevity, and recovery expectations at QUE Clinic.",
     );
 
     // Canonical link — uses canonical override
-    expect(meta.canonical).toBe("https://que-clinic.qubickle.com/blog/non-surgical-rhinoplasty-guide");
+    expect(meta.canonical).toBe(
+      "https://que-clinic.qubickle.com/blog/non-surgical-rhinoplasty-guide",
+    );
 
     // Robots directive — index=true → public
     expect(meta.robots).toBe(PUBLIC_ROBOTS_DIRECTIVE);
@@ -90,8 +106,8 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
 
     // Regular sitemap emission
     const xml = generateSitemapXml(sitemapItems);
-    expect(xml).toContain("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-    expect(xml).toContain("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">");
+    expect(xml).toContain('<?xml version="1.0" encoding="UTF-8"?>');
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
     expect(xml).toContain(`<loc>${baseUrl}/blog/non-surgical-rhinoplasty-guide</loc>`);
     // lastmod is date-only slice (T split)
     expect(xml).toContain("<lastmod>2026-09-08</lastmod>");
@@ -122,7 +138,7 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
         baseUrl,
         siteName: "QUE Clinic",
         logoUrl: `${baseUrl}/logo.png`,
-      }
+      },
     );
 
     expect(jsonLd["@context"]).toBe("https://schema.org");
@@ -131,8 +147,8 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
     expect(jsonLd.datePublished).toBe("2026-09-08T12:00:00.000Z");
     expect(jsonLd.dateModified).toBe("2026-09-08T14:30:00.000Z");
     expect(jsonLd.articleSection).toBe("Aesthetic Medicine");
-    expect((jsonLd.author as any).name).toBe("Dr. Elena Rostova");
-    expect((jsonLd.publisher as any).name).toBe("QUE Clinic");
+    expect((jsonLd.author as JsonLdNamedEntity).name).toBe("Dr. Elena Rostova");
+    expect((jsonLd.publisher as JsonLdNamedEntity).name).toBe("QUE Clinic");
   });
 
   it("4. Asserts SERP and social preview budget constraints", () => {
@@ -140,7 +156,9 @@ describe("E2E Post Publishing with Full SEO Meta Contract Suite (Step 187)", () 
     expect(publishedPostFixture.seo_title.length).toBeLessThanOrEqual(SERP_LIMITS.titleChars);
 
     // Description within SERP char budget (<= 160 chars)
-    expect(publishedPostFixture.seo_description.length).toBeLessThanOrEqual(SERP_LIMITS.descriptionChars);
+    expect(publishedPostFixture.seo_description.length).toBeLessThanOrEqual(
+      SERP_LIMITS.descriptionChars,
+    );
     expect(publishedPostFixture.seo_description.length).toBeGreaterThanOrEqual(50);
   });
 

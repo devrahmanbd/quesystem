@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { QueIcon } from "@/components/icon";
+import { QueIcon, type QueIconName } from "@/components/icon";
 import { STRUCTURE_PRESETS, type StructurePreset } from "@/cms/builder/tree-ops";
 
 /**
@@ -52,9 +52,7 @@ export function ContainerPicker({
               </button>
             )}
             <h2 className="text-sm font-semibold">
-              {step === "layout"
-                ? "Which layout would you like to use?"
-                : "Select your structure"}
+              {step === "layout" ? "Which layout would you like to use?" : "Select your structure"}
             </h2>
           </div>
           <button
@@ -74,7 +72,7 @@ export function ContainerPicker({
               <LayoutCard
                 title="Flexbox"
                 description="Row-based, automatic shrink/grow"
-                icon="layout-panel-left"
+                icon="panel-left"
                 selected={layout === "flex"}
                 onClick={() => setLayout("flex")}
               />
@@ -101,17 +99,9 @@ export function ContainerPicker({
         {/* Step 2: Structure preset grid */}
         {step === "structure" && (
           <div className="p-5">
-            <div
-              className="grid grid-cols-3 gap-2"
-              role="listbox"
-              aria-label="Structure presets"
-            >
+            <div className="grid grid-cols-3 gap-2" role="listbox" aria-label="Structure presets">
               {filteredPresets.map((preset) => (
-                <PresetCard
-                  key={preset.id}
-                  preset={preset}
-                  onClick={() => onConfirm(preset)}
-                />
+                <PresetCard key={preset.id} preset={preset} onClick={() => onConfirm(preset)} />
               ))}
               {/* If layout=grid has fewer presets, pad to align grid */}
               {filteredPresets.length < 3 && (
@@ -136,7 +126,7 @@ function LayoutCard({
 }: {
   title: string;
   description: string;
-  icon: string;
+  icon: QueIconName;
   selected: boolean;
   onClick: () => void;
 }) {
@@ -152,7 +142,11 @@ function LayoutCard({
           : "border-border hover:border-primary/40 hover:bg-accent"
       }`}
     >
-      <QueIcon name={icon as any} size={24} className={selected ? "text-primary" : "text-muted-foreground"} />
+      <QueIcon
+        name={icon}
+        size={24}
+        className={selected ? "text-primary" : "text-muted-foreground"}
+      />
       <div>
         <p className="text-sm font-medium">{title}</p>
         <p className="text-xs text-muted-foreground">{description}</p>
@@ -161,13 +155,7 @@ function LayoutCard({
   );
 }
 
-function PresetCard({
-  preset,
-  onClick,
-}: {
-  preset: StructurePreset;
-  onClick: () => void;
-}) {
+function PresetCard({ preset, onClick }: { preset: StructurePreset; onClick: () => void }) {
   const total = preset.widths.reduce((s, w) => s + w, 0);
 
   return (
@@ -203,7 +191,9 @@ function PresetCard({
           );
         })}
       </svg>
-      <span className="text-xs text-muted-foreground group-hover:text-foreground">{preset.label}</span>
+      <span className="text-xs text-muted-foreground group-hover:text-foreground">
+        {preset.label}
+      </span>
     </button>
   );
 }

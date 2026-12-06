@@ -49,7 +49,7 @@ After route tree regeneration (blog routes now have blog._$slug-style entries /b
 
 ## Git status
 Ahead of origin by 9 commits (6bf057a, 3c287df, 3a19c98 + phases). Uncommitted: see above. Stash: stash@{0} "blog-routes-refactor" (contains blog.index.tsx, blog.layout.tsx, blog.$slug.tsx edits — applied/pop'd, contains no longer needed layout file).
-Push blocked: SSH "Permission denied (publickey)"; no .keys/que-deploy. Old PAT REDACTED EXPOSED (advise revoke); user later provided REDACTED.
+Push blocked: SSH "Permission denied (publickey)"; no .keys/que-deploy. Old PAT [REDACTED-GITHUB-PAT] EXPOSED (advise revoke); user later provided [REDACTED-GITHUB-PAT].
 Production https://que.qubickle.com/ serves old build (article 404s).
 
 ## Verification helper

@@ -100,7 +100,8 @@ function CustomersPage() {
   }, [envelope, query]);
 
   const selected = useMemo(
-    () => envelope?.linked ? envelope.customers.find((c) => c.key === selectedKey) ?? null : null,
+    () =>
+      envelope?.linked ? (envelope.customers.find((c) => c.key === selectedKey) ?? null) : null,
     [envelope, selectedKey],
   );
 
@@ -109,9 +110,7 @@ function CustomersPage() {
       <WorkspaceModuleHeader
         title="Customers"
         description="People who have booked with you, built from your booking records — visits, last service, and next booking. Customer account profile fields are not visible to operators, so they are not shown here."
-        countLabel={
-          envelope?.linked ? `${envelope.customers.length} customers` : undefined
-        }
+        countLabel={envelope?.linked ? `${envelope.customers.length} customers` : undefined}
       />
 
       {customersQuery.isPending ? (
@@ -215,7 +214,8 @@ function CustomersPage() {
                         </span>
                         <span className="workspace-customers__meta">
                           <span className="workspace-customers__count">
-                            {customer.bookingCount} {customer.bookingCount === 1 ? "booking" : "bookings"}
+                            {customer.bookingCount}{" "}
+                            {customer.bookingCount === 1 ? "booking" : "bookings"}
                           </span>
                           <span className="workspace-customers__dates">
                             {customer.lastVisitAt
@@ -239,11 +239,13 @@ function CustomersPage() {
                   onClose={() => setSelectedKey(null)}
                 />
               ) : (
-                <div className="workspace-module-state workspace-customers__detail-empty" role="status">
+                <div
+                  className="workspace-module-state workspace-customers__detail-empty"
+                  role="status"
+                >
                   <h2 className="workspace-module-state__title">Select a customer</h2>
                   <p className="workspace-module-state__body">
-                    Visit history, contact details from bookings, and the next booking appear
-                    here.
+                    Visit history, contact details from bookings, and the next booking appear here.
                   </p>
                 </div>
               )}
@@ -251,8 +253,8 @@ function CustomersPage() {
           )}
           <div className="workspace-module-note" role="note">
             <p>
-              Grouped by email when a booking carries one, otherwise by name — two people sharing
-              a name can appear as one row.
+              Grouped by email when a booking carries one, otherwise by name — two people sharing a
+              name can appear as one row.
             </p>
             <p>
               Account linkage only records whether a booking is linked to a customer account;

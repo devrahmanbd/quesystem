@@ -1,9 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  COMPARISON_COMPETITORS,
-  getCompetitor,
-  listCompetitors,
-} from "@/lib/comparison-data";
+import { COMPARISON_COMPETITORS, getCompetitor, listCompetitors } from "@/lib/comparison-data";
 import fs from "fs";
 import path from "path";
 
@@ -63,7 +59,7 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
   it("verifies the Calendly comparison states single-transaction admission guarded by advisory locks", () => {
     const calendly = getCompetitor("calendly");
     const admissionRow = calendly?.capabilities.find((m) =>
-      m.feature.includes("One booking per slot")
+      m.feature.includes("One booking per slot"),
     );
     expect(admissionRow).toBeDefined();
     expect(admissionRow?.que).toContain("advisory locks");
@@ -71,9 +67,7 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
 
   it("verifies the Fresha comparison states QUE takes no commission, with no competitor figure", () => {
     const fresha = getCompetitor("fresha");
-    const pricingRow = fresha?.capabilities.find((m) =>
-      m.feature.includes("Flat monthly rate")
-    );
+    const pricingRow = fresha?.capabilities.find((m) => m.feature.includes("Flat monthly rate"));
     expect(pricingRow).toBeDefined();
     expect(pricingRow?.que).toContain("no commission");
     expect(fresha?.pricingNote).toContain("no commission");
@@ -88,7 +82,7 @@ describe("Comparison Hub & Competitor Pages Integrity", () => {
   it("verifies the Acuity comparison states server-rendered booking pages without an invented load time", () => {
     const acuity = getCompetitor("acuity");
     const deliveryRow = acuity?.capabilities.find((m) =>
-      m.feature.includes("Booking page delivery")
+      m.feature.includes("Booking page delivery"),
     );
     expect(deliveryRow).toBeDefined();
     expect(deliveryRow?.que).toContain("Server-rendered");

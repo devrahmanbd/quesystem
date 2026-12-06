@@ -6,12 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { computeFeedbackReward } from "@/lib/ai/conversation-handlers.server";
-import {
-  checkProperty,
-  genBool,
-  genFloat,
-  genOptional,
-} from "./property-harness";
+import { checkProperty, genBool, genFloat, genOptional } from "./property-harness";
 
 const feedbackGen = (rand: () => number) => ({
   thumbs: genOptional(genBool)(rand),
@@ -64,12 +59,8 @@ describe("computeFeedbackReward properties", () => {
       200,
       13,
       ({ high, low }) => {
-        expect(computeFeedbackReward(undefined, high)).toBe(
-          computeFeedbackReward(undefined, 5),
-        );
-        expect(computeFeedbackReward(undefined, low)).toBe(
-          computeFeedbackReward(undefined, 1),
-        );
+        expect(computeFeedbackReward(undefined, high)).toBe(computeFeedbackReward(undefined, 5));
+        expect(computeFeedbackReward(undefined, low)).toBe(computeFeedbackReward(undefined, 1));
       },
     );
   });

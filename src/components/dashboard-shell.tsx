@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { TrialBanner } from "@/components/trial-banner";
 import { TeamShell } from "@/components/team-shell";
-import { useWorkspaceShell } from "@/components/workspace-shell-context";
+import { useWorkspaceShell } from "@/components/workspace-shell";
 import { WorkspaceShellProvider } from "@/components/workspace-shell-context";
 
 /*

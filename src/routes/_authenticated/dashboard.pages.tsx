@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +7,7 @@ import { getMyCompany } from "@/lib/companies.functions";
 import {
   createGovernedPageDraft,
   getGovernedPage,
+  getGovernedVersionContent,
   initialGovernedPageBlocks,
   bulkTransitionGovernedPages,
   listGovernedPageVersions,
@@ -198,7 +198,7 @@ function PagesInner({
 }: {
   companyId: string;
   companyName?: string;
-  companySlug?: string;
+  companySlug: string;
 }) {
   const qc = useQueryClient();
   const {
@@ -220,9 +220,11 @@ function PagesInner({
   });
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [editorDirty, setEditorDirty] = useState(false);
   const [newSlug, setNewSlug] = useState("home");
   const [newTitle, setNewTitle] = useState("Home");
   const [createErr, setCreateErr] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"pages" | "menus" | "themes" | "seo">("pages");
   const createOperationId = useRef<string | null>(null);
 
   const create = useMutation({
@@ -274,14 +276,12 @@ function PagesInner({
     );
   }
 
-  const [activeTab, setActiveTab] = useState<"pages" | "menus" | "themes" | "seo">("pages");
-
   if (selectedId) {
     return (
       <div className="space-y-4">
         <button
           onClick={() => {
-            if (!dirty || window.confirm("Leave the editor? Unsaved changes will be lost.")) {
+            if (!editorDirty || window.confirm("Leave the editor? Unsaved changes will be lost.")) {
               setSelectedId(null);
             }
           }}
@@ -293,8 +293,11 @@ function PagesInner({
           key={selectedId}
           pageId={selectedId}
           companyId={companyId}
+          companySlug={companySlug}
+          allPages={list.data ?? []}
           canEdit={canEdit}
           canPublish={canPublish}
+          onDirtyChange={setEditorDirty}
         />
       </div>
     );
@@ -355,6 +358,7 @@ function PagesInner({
       {activeTab === "pages" && (
         <PagesListV2
           companyId={companyId}
+          companySlug={companySlug}
           pages={list.data ?? []}
           canEdit={canEdit}
           canPublish={canPublish}
@@ -375,9 +379,7 @@ function PagesInner({
         <NavMenuManager companyId={companyId} canManage={canEdit || canPublish} />
       )}
 
-      {activeTab === "themes" && (
-        <ThemeManager companyId={companyId} canManage={canPublish} />
-      )}
+      {activeTab === "themes" && <ThemeManager companyId={companyId} canManage={canPublish} />}
 
       {activeTab === "seo" && (
         <SeoSettingsCenter
@@ -408,6 +410,7 @@ type StatusView = "all" | "published" | "in_review" | "scheduled" | "draft" | "t
 
 function PagesListV2({
   companyId,
+  companySlug,
   pages,
   canEdit,
   canPublish,
@@ -419,6 +422,7 @@ function PagesListV2({
   createError,
 }: {
   companyId: string;
+  companySlug: string;
   pages: PageRow[];
   canEdit: boolean;
   canPublish: boolean;
@@ -525,12 +529,6 @@ function PagesListV2({
     onSuccess: () => invalidate(),
     onError: (e: Error) => setBulkResult(e.message),
   });
-  const hardDelete = useMutation({
-    mutationFn: (pageId: string) => hardDeleteGovernedPage({ data: { companyId, pageId } }),
-    onSuccess: () => invalidate(),
-    onError: (e: Error) => setBulkResult(e.message),
-  });
-
   // Step 65: full duplicate — blocks + SEO deep-copied into a fresh draft,
   // slug collision handled by the governed create (slug service).
   const duplicate = useMutation({
@@ -807,26 +805,6 @@ function PagesListV2({
                               Restore
                             </button>
                           )}
-                          {canDelete && (
-                            <button
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `Permanently delete "${p.title}"? This cannot be undone.`,
-                                  ) &&
-                                  window.confirm(
-                                    "Final confirmation: permanently delete this page?",
-                                  )
-                                ) {
-                                  hardDelete.mutate(p.id);
-                                }
-                              }}
-                              disabled={hardDelete.isPending}
-                              className="text-destructive hover:underline disabled:opacity-50"
-                            >
-                              Delete permanently
-                            </button>
-                          )}
                         </>
                       ) : canDelete ? (
                         <button
@@ -977,6 +955,7 @@ function PageEditor({
   allPages,
   canEdit,
   canPublish,
+  onDirtyChange,
 }: {
   pageId: string;
   companyId: string;
@@ -984,6 +963,7 @@ function PageEditor({
   allPages: PageRow[];
   canEdit: boolean;
   canPublish: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const qc = useQueryClient();
   const getDraftFn = useServerFn(getGovernedPage);
@@ -1032,6 +1012,10 @@ function PageEditor({
     setTemplate(draft.data.page.template ?? "blank");
     setDirty(false);
   }, [draft.data]);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   // Step 58: dirty-state guard — warn before losing unsaved editor work.
   useEffect(() => {

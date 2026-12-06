@@ -12,10 +12,7 @@
  * calendar-msft.server.ts, not in these per-event functions.
  */
 import { describe, expect, it } from "vitest";
-import {
-  googleEventToBusyBlock,
-  microsoftEventToBusyBlock,
-} from "@/lib/calendar.functions";
+import { googleEventToBusyBlock, microsoftEventToBusyBlock } from "@/lib/calendar.functions";
 
 describe("googleEventToBusyBlock", () => {
   it("maps a timed event by its RFC 3339 instants", () => {
@@ -182,10 +179,7 @@ describe("googleEventToBusyBlock", () => {
     };
     expect(googleEventToBusyBlock({ ...base }, "UTC")).toBeNull();
     expect(
-      googleEventToBusyBlock(
-        { ...base, start: { dateTime: "2026-11-28T19:00:00Z" } },
-        "UTC",
-      ),
+      googleEventToBusyBlock({ ...base, start: { dateTime: "2026-11-28T19:00:00Z" } }, "UTC"),
     ).toBeNull();
     expect(
       googleEventToBusyBlock(

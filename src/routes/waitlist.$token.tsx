@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Phase 2.2 — waitlist offer page. A waiter who receives an offer opens
  * this link (from SMS/email) and accepts or declines the freed slot.
@@ -18,7 +17,10 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/waitlist/$token")({
   component: WaitlistOffer,
   head: () => ({
-    meta: [{ title: "Your waitlist offer" }, { name: "robots", content: "noindex, nofollow, noarchive" }],
+    meta: [
+      { title: "Your waitlist offer" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
+    ],
   }),
 });
 
@@ -32,7 +34,7 @@ function WaitlistOffer() {
     queryKey: ["waitlist-offer", token],
     queryFn: () => fetchOffer({ data: { token } }),
   });
-  const offer: any = q.data;
+  const offer = q.data;
 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -68,15 +70,17 @@ function WaitlistOffer() {
     setBusy(true);
     setMsg(null);
     try {
-      const r: any = await doAccept({ data: { token } });
+      const r = await doAccept({ data: { token } });
       if (r?.ok) {
         setAccepted(true);
       } else {
-        setMsg("This spot is no longer available. You're back in line — we'll contact you if another spot opens.");
+        setMsg(
+          "This spot is no longer available. You're back in line — we'll contact you if another spot opens.",
+        );
         await q.refetch();
       }
-    } catch (e: any) {
-      setMsg(e?.message ?? "Could not accept the offer.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not accept the offer.");
     } finally {
       setBusy(false);
     }
@@ -89,8 +93,8 @@ function WaitlistOffer() {
     try {
       await doDecline({ data: { token } });
       setDeclined(true);
-    } catch (e: any) {
-      setMsg(e?.message ?? "Could not decline the offer.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Could not decline the offer.");
     } finally {
       setBusy(false);
     }
@@ -99,7 +103,9 @@ function WaitlistOffer() {
   return (
     <div className="mx-auto max-w-xl space-y-8 p-8">
       <header>
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">{offer.companyName}</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">
+          {offer.companyName}
+        </p>
         <h1 className="mt-2 text-3xl font-medium">A spot opened up</h1>
       </header>
 

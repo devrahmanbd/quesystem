@@ -18,13 +18,16 @@
  * path. Mutations that depend on it (bind backfill, booking-time
  * auto-link) simply retry on the next verified login.
  */
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
 export type VerifiedEmail = {
   email: string | null;
   emailVerified: boolean;
 };
 
 export async function resolveVerifiedEmail(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   claimsEmail?: string | null,
 ): Promise<VerifiedEmail> {
   const fallbackEmail =

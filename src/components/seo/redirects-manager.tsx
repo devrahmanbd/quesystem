@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { listSeoRedirects, saveSeoRedirect, deleteSeoRedirect, listNotFoundLogs } from "@/lib/seo.functions";
+import {
+  listSeoRedirects,
+  saveSeoRedirect,
+  deleteSeoRedirect,
+  listNotFoundLogs,
+} from "@/lib/seo.functions";
 import { toast } from "sonner";
 import { QueIcon } from "@/components/icon";
 
@@ -24,8 +29,8 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
   const fetch404Logs = useServerFn(listNotFoundLogs);
 
   const [activeTab, setActiveTab] = useState<"redirects" | "404s">("redirects");
-  const [redirects, setRedirects] = useState<any[]>([]);
-  const [notFoundLogs, setNotFoundLogs] = useState<any[]>([]);
+  const [redirects, setRedirects] = useState<Awaited<ReturnType<typeof fetchRedirects>>>([]);
+  const [notFoundLogs, setNotFoundLogs] = useState<Awaited<ReturnType<typeof fetch404Logs>>>([]);
   const [loading, setLoading] = useState(true);
 
   // Modal dialog state
@@ -48,15 +53,20 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
       ]);
       setRedirects(rRows || []);
       setNotFoundLogs(nRows || []);
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to load SEO redirect data");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to load SEO redirect data");
     } finally {
       setLoading(false);
     }
   };
 
+  // The load effect keeps its companyId trigger; the loader is read
+  // through a ref so its per-render identity can't re-trigger it.
+  const loadDataRef = useRef(loadData);
+  loadDataRef.current = loadData;
+
   useEffect(() => {
-    loadData();
+    loadDataRef.current();
   }, [companyId]);
 
   const handleOpenCreate = (initialFrom = "", initialTo = "") => {
@@ -70,7 +80,7 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
     setModalOpen(true);
   };
 
-  const handleOpenEdit = (item: any) => {
+  const handleOpenEdit = (item: Awaited<ReturnType<typeof fetchRedirects>>[number]) => {
     setEditingId(item.id);
     setFormData({
       from_path: item.from_path,
@@ -102,8 +112,8 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
       toast.success(editingId ? "Redirect updated" : "Redirect created");
       setModalOpen(false);
       loadData();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to save redirect");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to save redirect");
     } finally {
       setSubmitting(false);
     }
@@ -115,12 +125,12 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
       await removeRedirect({ data: { id } });
       toast.success("Redirect deleted");
       loadData();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to delete redirect");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to delete redirect");
     }
   };
 
-  const handleToggleActive = async (item: any) => {
+  const handleToggleActive = async (item: Awaited<ReturnType<typeof fetchRedirects>>[number]) => {
     try {
       await persistRedirect({
         data: {
@@ -133,15 +143,20 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
         },
       });
       loadData();
-    } catch (e: any) {
-      toast.error(e?.message ?? "Failed to toggle status");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed to toggle status");
     }
   };
 
   // CSV Export
   const handleExportCsv = () => {
     const headers = ["from_path", "to_path", "status_code", "active"];
-    const rows = redirects.map((r) => [r.from_path, r.to_path, r.status_code, r.active ? "true" : "false"]);
+    const rows = redirects.map((r) => [
+      r.from_path,
+      r.to_path,
+      r.status_code,
+      r.active ? "true" : "false",
+    ]);
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -209,7 +224,9 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
 
       {/* Main Tab Views */}
       {loading ? (
-        <div className="p-8 text-center text-xs text-muted-foreground">Loading redirects and 404 activity…</div>
+        <div className="p-8 text-center text-xs text-muted-foreground">
+          Loading redirects and 404 activity…
+        </div>
       ) : activeTab === "redirects" ? (
         redirects.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border p-8 text-center">
@@ -287,47 +304,45 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
             </table>
           </div>
         )
+      ) : /* 404 Monitor Tab */
+      notFoundLogs.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+          No 404 errors recorded for this domain yet. All incoming URLs are resolving cleanly!
+        </div>
       ) : (
-        /* 404 Monitor Tab */
-        notFoundLogs.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-            No 404 errors recorded for this domain yet. All incoming URLs are resolving cleanly!
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2.5">404 Missing Path</th>
-                  <th className="px-4 py-2.5">Hit Count</th>
-                  <th className="px-4 py-2.5">Last Seen</th>
-                  <th className="px-4 py-2.5 text-right">Action</th>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-border bg-muted/40 font-medium text-muted-foreground">
+              <tr>
+                <th className="px-4 py-2.5">404 Missing Path</th>
+                <th className="px-4 py-2.5">Hit Count</th>
+                <th className="px-4 py-2.5">Last Seen</th>
+                <th className="px-4 py-2.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {notFoundLogs.map((log) => (
+                <tr key={log.id} className="transition-colors hover:bg-muted/20">
+                  <td className="px-4 py-2.5 font-mono text-foreground font-medium">{log.path}</td>
+                  <td className="px-4 py-2.5 font-semibold text-rose-500">{log.hits} hits</td>
+                  <td className="px-4 py-2.5 text-muted-foreground">
+                    {new Date(log.last_seen).toLocaleDateString()}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCreate(log.path, "/")}
+                      className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20"
+                    >
+                      <QueIcon name="plus" size={12} />
+                      Create Redirect
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {notFoundLogs.map((log) => (
-                  <tr key={log.id} className="transition-colors hover:bg-muted/20">
-                    <td className="px-4 py-2.5 font-mono text-foreground font-medium">{log.path}</td>
-                    <td className="px-4 py-2.5 font-semibold text-rose-500">{log.hits} hits</td>
-                    <td className="px-4 py-2.5 text-muted-foreground">
-                      {new Date(log.last_seen).toLocaleDateString()}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenCreate(log.path, "/")}
-                        className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20"
-                      >
-                        <QueIcon name="plus" size={12} />
-                        Create Redirect
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {/* Modal Dialog: Add / Edit Redirect */}
@@ -375,7 +390,9 @@ export function RedirectsManager({ companyId }: RedirectsManagerProps) {
                   <span className="font-medium text-muted-foreground">Status Code</span>
                   <select
                     value={formData.status_code}
-                    onChange={(e) => setFormData({ ...formData, status_code: Number(e.target.value) })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, status_code: Number(e.target.value) })
+                    }
                     className="w-full rounded-lg border border-border bg-background px-3 py-1.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   >
                     <option value={301}>301 (Moved Permanently)</option>

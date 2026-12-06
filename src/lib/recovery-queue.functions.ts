@@ -46,7 +46,9 @@ function isFollowUpTaskKind(value: unknown): value is FollowUpTaskKind {
 }
 
 function isRecoveryTaskStatus(value: unknown): value is RecoveryTaskStatus {
-  return typeof value === "string" && ACTIVE_RECOVERY_STATUSES.includes(value as RecoveryTaskStatus);
+  return (
+    typeof value === "string" && ACTIVE_RECOVERY_STATUSES.includes(value as RecoveryTaskStatus)
+  );
 }
 
 function isPriority(value: unknown): value is 0 | 1 | 2 | 3 {
@@ -73,7 +75,7 @@ export const getRecoveryQueue = createServerFn({ method: "GET" })
       });
     }
 
-    const supabase = context.supabase as any;
+    const supabase = context.supabase;
     const companyId = await resolveBookingOperationsCompanyId(supabase, context.userId);
     if (!companyId) {
       throw new WorkspaceError({

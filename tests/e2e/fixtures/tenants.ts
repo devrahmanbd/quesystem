@@ -41,11 +41,17 @@ export interface SeededTenant {
   customerEmail?: string;
 }
 
+// TENANT_A defaults to the seeded acme-studio personas. The Phase 01
+// acceptance runner overrides it per run (QUE_E2E_TENANT_A_* in the
+// spec env) to point at the run's ISOLATED fixture tenant — created by
+// scripts/qa/phase01/provision.ts — so acceptance runs never accumulate
+// records in the shared seeded tenant. Without the env (every ad-hoc
+// spec run) the seeded values apply unchanged.
 export const TENANT_A: SeededTenant = {
-  slug: "acme-studio",
-  ownerEmail: "owner-a@test.lovable.dev",
-  staffEmail: "staff-a@test.lovable.dev",
-  customerEmail: "customer-a@test.lovable.dev",
+  slug: process.env.QUE_E2E_TENANT_A_SLUG ?? "acme-studio",
+  ownerEmail: process.env.QUE_E2E_TENANT_A_OWNER_EMAIL ?? "owner-a@test.lovable.dev",
+  staffEmail: process.env.QUE_E2E_TENANT_A_STAFF_EMAIL ?? "staff-a@test.lovable.dev",
+  customerEmail: process.env.QUE_E2E_TENANT_A_CUSTOMER_EMAIL ?? "customer-a@test.lovable.dev",
 };
 
 export const TENANT_B: SeededTenant = {

@@ -88,9 +88,7 @@ function Page() {
           <h1 className="workspace-display mt-1 text-3xl font-bold text-[var(--que-ink)]">
             Staff availability
           </h1>
-          <p>
-            Manage recurring hours, date-specific overrides, and time off.
-          </p>
+          <p>Manage recurring hours, date-specific overrides, and time off.</p>
         </div>
       </header>
       {staff.length === 0 ? (

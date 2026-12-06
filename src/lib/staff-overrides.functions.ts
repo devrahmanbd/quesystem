@@ -3,8 +3,14 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { assertTimeRange, TIME_RE } from "./time-window";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-export async function companyForStaff(supabase: any, userId: string, staffId: string) {
+export async function companyForStaff(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  staffId: string,
+) {
   const { data: comp } = await supabase
     .from("companies")
     .select("id")
@@ -62,16 +68,8 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
         staffId: z.string().uuid(),
         override_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         is_closed: z.boolean().default(false),
-        start_time: z
-          .string()
-          .regex(TIME_RE, "Start time must be HH:MM.")
-          .nullable()
-          .optional(),
-        end_time: z
-          .string()
-          .regex(TIME_RE, "End time must be HH:MM.")
-          .nullable()
-          .optional(),
+        start_time: z.string().regex(TIME_RE, "Start time must be HH:MM.").nullable().optional(),
+        end_time: z.string().regex(TIME_RE, "End time must be HH:MM.").nullable().optional(),
         note: z.string().max(300).nullable().optional(),
       })
       .parse(d),
@@ -91,7 +89,7 @@ export const upsertStaffOverride = createServerFn({ method: "POST" })
         .eq("staff_id", data.staffId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     validateOverrideTimes(data);
     const row = {

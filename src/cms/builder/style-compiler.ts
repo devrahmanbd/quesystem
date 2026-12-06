@@ -35,7 +35,10 @@ export interface CompiledStyles {
 /**
  * Map style schema tokens to scoped `q-` utility classes.
  */
-export function tokenToScopedClass(key: keyof BlockStyle | string, val: string | number | undefined): string | null {
+export function tokenToScopedClass(
+  key: keyof BlockStyle | string,
+  val: string | number | undefined,
+): string | null {
   if (val === undefined || val === null || val === "") return null;
   const strVal = String(val);
 
@@ -170,7 +173,11 @@ export function compileBlockClasses(
   }
 
   // Handle dynamic background image & opacity in styleObject
-  if (resolved.bgImageUrl && typeof resolved.bgImageUrl === "string" && resolved.bgImageUrl.startsWith("http")) {
+  if (
+    resolved.bgImageUrl &&
+    typeof resolved.bgImageUrl === "string" &&
+    resolved.bgImageUrl.startsWith("http")
+  ) {
     styleObject.backgroundImage = `url("${resolved.bgImageUrl.replace(/["\\]/g, "")}")`;
   }
   if (resolved.opacity && !Number.isNaN(Number(resolved.opacity))) {

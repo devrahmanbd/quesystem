@@ -15,17 +15,18 @@ export interface DualFieldMapping<TLegacy, TEvolutionary> {
   deserializeFromEvolutionary?: (val: TEvolutionary) => TLegacy;
 }
 
-export type MigrationPhase = "phase_1_expand" | "phase_2_dual_write" | "phase_3_switch_read" | "phase_4_contract";
+export type MigrationPhase =
+  "phase_1_expand" | "phase_2_dual_write" | "phase_3_switch_read" | "phase_4_contract";
 
 /**
  * Transforms an entity write payload based on the active migration phase.
  */
-export function applyDualWrite<T extends Record<string, any>>(
+export function applyDualWrite<T extends Record<string, unknown>>(
   payload: T,
-  mapping: DualFieldMapping<any, any>,
+  mapping: DualFieldMapping<unknown, unknown>,
   phase: MigrationPhase = "phase_2_dual_write",
-): Record<string, any> {
-  const result: Record<string, any> = { ...payload };
+): Record<string, unknown> {
+  const result: Record<string, unknown> = { ...payload };
   const { legacyField, evolutionaryField, serializeToEvolutionary } = mapping;
 
   const hasLegacy = Object.prototype.hasOwnProperty.call(payload, legacyField);
@@ -71,8 +72,8 @@ export function applyDualWrite<T extends Record<string, any>>(
  * Resolves a field value from an entity read record across migration phases.
  */
 export function readCoalescedField<TValue>(
-  record: Record<string, any>,
-  mapping: DualFieldMapping<any, any>,
+  record: Record<string, unknown>,
+  mapping: DualFieldMapping<unknown, unknown>,
   phase: MigrationPhase = "phase_3_switch_read",
 ): TValue {
   const { legacyField, evolutionaryField, deserializeFromEvolutionary } = mapping;
@@ -80,17 +81,17 @@ export function readCoalescedField<TValue>(
   if (phase === "phase_1_expand" || phase === "phase_2_dual_write") {
     // Legacy is preferred for stable fleet; fallback to evolutionary
     if (record[legacyField] !== undefined && record[legacyField] !== null) {
-      return record[legacyField];
+      return record[legacyField] as TValue;
     }
     const evoVal = record[evolutionaryField];
-    return deserializeFromEvolutionary ? deserializeFromEvolutionary(evoVal) : evoVal;
+    return (deserializeFromEvolutionary ? deserializeFromEvolutionary(evoVal) : evoVal) as TValue;
   }
 
   // Phase 3 & Phase 4: Evolutionary is preferred; fallback to legacy
   if (record[evolutionaryField] !== undefined && record[evolutionaryField] !== null) {
     const evoVal = record[evolutionaryField];
-    return deserializeFromEvolutionary ? deserializeFromEvolutionary(evoVal) : evoVal;
+    return (deserializeFromEvolutionary ? deserializeFromEvolutionary(evoVal) : evoVal) as TValue;
   }
 
-  return record[legacyField];
+  return record[legacyField] as TValue;
 }

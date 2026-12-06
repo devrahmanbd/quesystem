@@ -39,7 +39,7 @@ describe("Phase 2 operator booking lifecycle", () => {
   });
 
   it("uses the versioned database command rather than direct application table updates", () => {
-    expect(serverSource).toContain('rpc(\n      "transition_booking_for_operator"');
+    expect(serverSource).toContain('rpc("transition_booking_for_operator", {');
     expect(serverSource).toContain("expectedVersion");
     expect(serverSource).toContain("operationId");
     expect(serverSource).not.toContain('.from("bookings")\n      .update');

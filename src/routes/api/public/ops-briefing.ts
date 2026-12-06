@@ -1,12 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
+import type { SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
-import {
-  buildOpsBriefing,
-  OPS_BRIEFING_CONTRACT_VERSION,
-} from "@/lib/ops-briefing";
+import { buildOpsBriefing, OPS_BRIEFING_CONTRACT_VERSION } from "@/lib/ops-briefing";
 import {
   FOLLOWUP_TASK_KINDS,
   FOLLOWUP_TASK_STATUSES,
@@ -29,7 +27,7 @@ import {
  */
 
 async function resolveCompany(context: {
-  supabase: any;
+  supabase: SupabaseDatabaseClient;
   userId: string;
 }): Promise<string | null> {
   const [{ data: owned }, { data: member }] = await Promise.all([
@@ -179,9 +177,7 @@ export const createManualFollowUp = createServerFn({ method: "POST" })
  */
 export const reactToNoShow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((d: unknown) =>
-    z.object({ bookingId: z.string().uuid() }).parse(d ?? {}),
-  )
+  .inputValidator((d: unknown) => z.object({ bookingId: z.string().uuid() }).parse(d ?? {}))
   .handler(async ({ context, data }) => {
     const companyId = await resolveCompany(context);
     if (!companyId) return NoCompanyError();

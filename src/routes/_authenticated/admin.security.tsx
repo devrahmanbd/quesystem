@@ -5,7 +5,10 @@ import { DashboardShell } from "@/components/dashboard-shell";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import { listSecurityEvents, type SecurityEventRow } from "@/lib/admin.security.functions";
 import { useState } from "react";
-import { getAdminDomainHealth, triggerAdminDomainRecheck } from "@/lib/admin.domain-health.functions";
+import {
+  getAdminDomainHealth,
+  triggerAdminDomainRecheck,
+} from "@/lib/admin.domain-health.functions";
 import type { DomainHealthSummary } from "@/lib/domain-health.server";
 
 export const Route = createFileRoute("/_authenticated/admin/security")({
@@ -48,7 +51,9 @@ function AdminSecurityPage() {
     setRecheckMsg(null);
     try {
       const out = await recheckFn();
-      setRecheckMsg(`Rechecked ${out.rechecked}; revoked ${out.revoked}; still verified ${out.stillVerified}; unverifiable ${out.unverifiable}`);
+      setRecheckMsg(
+        `Rechecked ${out.rechecked}; revoked ${out.revoked}; still verified ${out.stillVerified}; unverifiable ${out.unverifiable}`,
+      );
       domainQ.refetch();
     } catch (e) {
       setRecheckMsg(`Error: ${(e as Error).message}`);
@@ -115,13 +120,24 @@ function AdminSecurityPage() {
                     {domainQ.data.entries.map((e) => (
                       <tr key={e.id} className="border-t border-border/50">
                         <td className="p-2 font-mono">{e.hostname}</td>
-                        <td className="p-2">{e.companyName} <span className="text-muted-foreground">({e.companySlug})</span></td>
+                        <td className="p-2">
+                          {e.companyName}{" "}
+                          <span className="text-muted-foreground">({e.companySlug})</span>
+                        </td>
                         <td className="p-2">{e.status}</td>
                         <td className="p-2">{e.certStatus ?? "—"}</td>
-                        <td className={`p-2 font-semibold ${riskColor(e.revocationRisk)}`}>{e.revocationRisk}</td>
-                        <td className="p-2">{e.verificationAgeDays !== null ? `${e.verificationAgeDays}d` : "—"}</td>
-                        <td className="p-2">{e.daysUntilCertExpiry !== null ? `${e.daysUntilCertExpiry}d` : "—"}</td>
-                        <td className="p-2 whitespace-nowrap">{e.lastCheckedAt ? new Date(e.lastCheckedAt).toLocaleString() : "never"}</td>
+                        <td className={`p-2 font-semibold ${riskColor(e.revocationRisk)}`}>
+                          {e.revocationRisk}
+                        </td>
+                        <td className="p-2">
+                          {e.verificationAgeDays !== null ? `${e.verificationAgeDays}d` : "—"}
+                        </td>
+                        <td className="p-2">
+                          {e.daysUntilCertExpiry !== null ? `${e.daysUntilCertExpiry}d` : "—"}
+                        </td>
+                        <td className="p-2 whitespace-nowrap">
+                          {e.lastCheckedAt ? new Date(e.lastCheckedAt).toLocaleString() : "never"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -148,7 +164,9 @@ function AdminSecurityPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} className="border-t border-border/50">
-                  <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
+                  <td className="p-2 whitespace-nowrap">
+                    {new Date(r.created_at).toLocaleString()}
+                  </td>
                   <td className="p-2 font-mono">{r.tenant_id?.slice(0, 8)}...</td>
                   <td className="p-2">{r.event}</td>
                   <td className="p-2">{r.severity}</td>
@@ -184,7 +202,13 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function MiniStat({ label, value, tone }: { label: string; value: number; tone?: string }) {
   const toneClass =
-    tone === "emerald" ? "text-emerald-400" : tone === "red" ? "text-red-400" : tone === "amber" ? "text-amber-400" : "";
+    tone === "emerald"
+      ? "text-emerald-400"
+      : tone === "red"
+        ? "text-red-400"
+        : tone === "amber"
+          ? "text-amber-400"
+          : "";
   return (
     <div className="rounded-lg border border-border/50 p-3">
       <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>

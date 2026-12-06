@@ -52,6 +52,8 @@ import {
   type ScheduleNextWorkingDay,
   type ScheduleTimeWindow,
 } from "./today-schedule";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface ComposeScheduleOptions {
   companyId: string;
@@ -106,7 +108,7 @@ function asNumber(value: unknown): number | null {
 }
 
 export async function composeTodaySchedule(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   options: ComposeScheduleOptions,
 ): Promise<ScheduleFeed> {
   const { endpoint } = options;
@@ -123,8 +125,7 @@ export async function composeTodaySchedule(
   const weekday = weekdayOfDayString(viewedDay);
 
   const fail = (detail: string, raw: unknown) => {
-    const klass =
-      raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
+    const klass = raw instanceof WorkspaceError ? raw.klass : classifySupabaseError(raw);
     logWorkspaceFailure({ endpoint, klass, latencyMs: Date.now() - startedAt, detail });
   };
 
@@ -183,78 +184,100 @@ export async function composeTodaySchedule(
   try {
     const [staffResult, serviceResult, overrideResult, waitlistResult, anyResult] =
       await Promise.all([
-        resilientWorkspaceCall(endpoint, async () => {
-          let query = supabase
-            .from("staff_members")
-            .select("id, display_name, sort_order")
-            .eq("company_id", options.companyId)
-            .order("sort_order");
-          if (staffIds && staffIds.length > 0) query = query.in("id", staffIds);
-          const { data, error } = await query.limit(50);
-          if (error) throw error;
-          return Array.isArray(data) ? data : [];
-        }, { maxAttempts: 2 }).catch((raw) => {
+        resilientWorkspaceCall(
+          endpoint,
+          async () => {
+            let query = supabase
+              .from("staff_members")
+              .select("id, display_name, sort_order")
+              .eq("company_id", options.companyId)
+              .order("sort_order");
+            if (staffIds && staffIds.length > 0) query = query.in("id", staffIds);
+            const { data, error } = await query.limit(50);
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+          },
+          { maxAttempts: 2 },
+        ).catch((raw) => {
           secondaryPartial = true;
           fail("schedule staff degraded", raw);
           return [];
         }),
-        resilientWorkspaceCall(endpoint, async () => {
-          const { data, error } = await supabase
-            .from("services")
-            .select(
-              "id, name, duration_minutes, buffer_before_min, buffer_after_min, assignment_mode, assigned_staff_ids, sort_order",
-            )
-            .eq("company_id", options.companyId)
-            .eq("is_active", true)
-            .order("sort_order")
-            .limit(100);
-          if (error) throw error;
-          return Array.isArray(data) ? data : [];
-        }, { maxAttempts: 2 }).catch((raw) => {
+        resilientWorkspaceCall(
+          endpoint,
+          async () => {
+            const { data, error } = await supabase
+              .from("services")
+              .select(
+                "id, name, duration_minutes, buffer_before_min, buffer_after_min, assignment_mode, assigned_staff_ids, sort_order",
+              )
+              .eq("company_id", options.companyId)
+              .eq("is_active", true)
+              .order("sort_order")
+              .limit(100);
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+          },
+          { maxAttempts: 2 },
+        ).catch((raw) => {
           secondaryPartial = true;
           fail("schedule services degraded", raw);
           return [];
         }),
-        resilientWorkspaceCall(endpoint, async () => {
-          let query = supabase
-            .from("staff_hour_overrides")
-            .select("staff_id, is_closed, start_time, end_time")
-            .eq("company_id", options.companyId)
-            .eq("override_date", viewedDay);
-          if (staffIds && staffIds.length > 0) query = query.in("staff_id", staffIds);
-          const { data, error } = await query.limit(100);
-          if (error) throw error;
-          return Array.isArray(data) ? data : [];
-        }, { maxAttempts: 2 }).catch((raw) => {
+        resilientWorkspaceCall(
+          endpoint,
+          async () => {
+            let query = supabase
+              .from("staff_hour_overrides")
+              .select("staff_id, is_closed, start_time, end_time")
+              .eq("company_id", options.companyId)
+              .eq("override_date", viewedDay);
+            if (staffIds && staffIds.length > 0) query = query.in("staff_id", staffIds);
+            const { data, error } = await query.limit(100);
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+          },
+          { maxAttempts: 2 },
+        ).catch((raw) => {
           secondaryPartial = true;
           fail("schedule overrides degraded", raw);
           return [];
         }),
-        resilientWorkspaceCall(endpoint, async () => {
-          let query = supabase
-            .from("waitlist")
-            .select("id, customer_name, service_id, staff_id, preferred_from, preferred_to, created_at")
-            .eq("company_id", options.companyId)
-            .eq("status", "waiting")
-            .order("created_at", { ascending: true })
-            .limit(20);
-          const { data, error } = await query;
-          if (error) throw error;
-          return Array.isArray(data) ? data : [];
-        }, { maxAttempts: 2 }).catch((raw) => {
+        resilientWorkspaceCall(
+          endpoint,
+          async () => {
+            const query = supabase
+              .from("waitlist")
+              .select(
+                "id, customer_name, service_id, staff_id, preferred_from, preferred_to, created_at",
+              )
+              .eq("company_id", options.companyId)
+              .eq("status", "waiting")
+              .order("created_at", { ascending: true })
+              .limit(20);
+            const { data, error } = await query;
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+          },
+          { maxAttempts: 2 },
+        ).catch((raw) => {
           secondaryPartial = true;
           fail("schedule waitlist degraded", raw);
           return [];
         }),
-        resilientWorkspaceCall(endpoint, async () => {
-          const { count, error } = await supabase
-            .from("bookings")
-            .select("id", { count: "exact", head: true })
-            .eq("company_id", options.companyId)
-            .limit(1);
-          if (error) throw error;
-          return (count ?? 0) > 0;
-        }, { maxAttempts: 2 }).catch((raw) => {
+        resilientWorkspaceCall(
+          endpoint,
+          async () => {
+            const { count, error } = await supabase
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .eq("company_id", options.companyId)
+              .limit(1);
+            if (error) throw error;
+            return (count ?? 0) > 0;
+          },
+          { maxAttempts: 2 },
+        ).catch((raw) => {
           secondaryPartial = true;
           fail("schedule has-bookings degraded", raw);
           return false;
@@ -272,31 +295,39 @@ export async function composeTodaySchedule(
     const knownStaffIds = staffRows.map((row) => row.id);
     if (knownStaffIds.length > 0 && weekday !== null) {
       const [availabilityResult, timeOffResult] = await Promise.all([
-        resilientWorkspaceCall(endpoint, async () => {
-          const { data, error } = await supabase
-            .from("staff_availability")
-            .select("staff_id, start_time, end_time")
-            .in("staff_id", knownStaffIds)
-            .eq("weekday", weekday)
-            .limit(200);
-          if (error) throw error;
-          return Array.isArray(data) ? data : [];
-        }, { maxAttempts: 2 }).catch((raw) => {
+        resilientWorkspaceCall(
+          endpoint,
+          async () => {
+            const { data, error } = await supabase
+              .from("staff_availability")
+              .select("staff_id, start_time, end_time")
+              .in("staff_id", knownStaffIds)
+              .eq("weekday", weekday)
+              .limit(200);
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+          },
+          { maxAttempts: 2 },
+        ).catch((raw) => {
           secondaryPartial = true;
           fail("schedule availability degraded", raw);
           return [];
         }),
-        resilientWorkspaceCall(endpoint, async () => {
-          const { data, error } = await supabase
-            .from("staff_time_off")
-            .select("staff_id, starts_at, ends_at")
-            .in("staff_id", knownStaffIds)
-            .lt("starts_at", day.endIso)
-            .gt("ends_at", day.startIso)
-            .limit(100);
-          if (error) throw error;
-          return Array.isArray(data) ? data : [];
-        }, { maxAttempts: 2 }).catch((raw) => {
+        resilientWorkspaceCall(
+          endpoint,
+          async () => {
+            const { data, error } = await supabase
+              .from("staff_time_off")
+              .select("staff_id, starts_at, ends_at")
+              .in("staff_id", knownStaffIds)
+              .lt("starts_at", day.endIso)
+              .gt("ends_at", day.startIso)
+              .limit(100);
+            if (error) throw error;
+            return Array.isArray(data) ? data : [];
+          },
+          { maxAttempts: 2 },
+        ).catch((raw) => {
           secondaryPartial = true;
           fail("schedule time-off degraded", raw);
           return [];
@@ -328,7 +359,13 @@ export async function composeTodaySchedule(
 
   // 3. Failed reminders for the viewed day's bookings — the AT RISK source
   //    for message failure. Needs the booking ids first.
-  let reminderFailures: { id: string; bookingId: string; channel: string; waveKey: string; error: string | null }[] = [];
+  let reminderFailures: {
+    id: string;
+    bookingId: string;
+    channel: string;
+    waveKey: string;
+    error: string | null;
+  }[] = [];
   const canSeeCustomer = (record: Record<string, unknown>) =>
     options.includeCustomerNames ||
     (options.viewerStaffId != null && options.viewerStaffId === record.staff_id) ||
@@ -440,8 +477,7 @@ export async function composeTodaySchedule(
         const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
         if (!match) return null;
         const ms =
-          Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) +
-          days * 86_400_000;
+          Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])) + days * 86_400_000;
         if (!Number.isFinite(ms)) return null;
         return new Date(ms).toISOString().slice(0, 10);
       };
@@ -620,14 +656,9 @@ export async function composeTodaySchedule(
     // Staff view: an entry preferring another staff member is not this
     // lane's recovery work; an entry with no staff preference counts.
     .filter(
-      (entry) =>
-        staffIds === null ||
-        entry.staffId === null ||
-        staffIds.includes(entry.staffId),
+      (entry) => staffIds === null || entry.staffId === null || staffIds.includes(entry.staffId),
     )
-    .filter((entry) =>
-      waitlistWindowTouchesDay(entry.preferredFrom, entry.preferredTo, day),
-    )
+    .filter((entry) => waitlistWindowTouchesDay(entry.preferredFrom, entry.preferredTo, day))
     // D7: waitlist names are never rendered — only counts reach the UI —
     // but the feed still carries them, so a non-own entry's name is
     // masked here, after the validity and lane filters, so counts are
@@ -654,9 +685,7 @@ export async function composeTodaySchedule(
       ),
     }));
   const releasedById = new Map(releasedBlocks.map((block) => [block.id, block]));
-  const finalBlocks = conflicted.map(
-    (block) => releasedById.get(block.id) ?? block,
-  );
+  const finalBlocks = conflicted.map((block) => releasedById.get(block.id) ?? block);
 
   // 6. Capacity: authority slots per (eligible service, staff), today and
   //    future days only. Past days carry no capacity by construction.
@@ -714,9 +743,7 @@ export async function composeTodaySchedule(
   const lanes: ScheduleLane[] = [];
   for (const staff of staffRows) {
     const staffBlocks = finalBlocks.filter((block) => block.staffId === staff.id);
-    const override = overrideRows.find(
-      (row) => String(asRecord(row).staff_id ?? "") === staff.id,
-    );
+    const override = overrideRows.find((row) => String(asRecord(row).staff_id ?? "") === staff.id);
     const overrideRecord = override ? asRecord(override) : null;
     const closedByOverride =
       overrideRecord !== null &&
@@ -816,8 +843,7 @@ export async function composeTodaySchedule(
     // D7: a staff feed shows names only for the viewer's own rows, so the
     // workline may use the per-row names the composer already resolved;
     // an owner feed shows every name.
-    showCustomerNames:
-      options.includeCustomerNames || options.viewerStaffId != null,
+    showCustomerNames: options.includeCustomerNames || options.viewerStaffId != null,
   });
 
   recordWorkspaceDiagnostic({

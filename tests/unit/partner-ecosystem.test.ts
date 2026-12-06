@@ -75,7 +75,7 @@ describe("Partner Registration", () => {
       }),
     };
 
-    const result = await registerPartner(mockSupabase as any, {
+    const result = await registerPartner(mockSupabase, {
       name: "Test Partner",
       description: "Test description",
       website: "https://test.com",
@@ -152,7 +152,7 @@ describe("Partner App Creation", () => {
       }),
     };
 
-    const result = await createPartnerApp(mockSupabase as any, {
+    const result = await createPartnerApp(mockSupabase, {
       partnerId: "partner-uuid",
       name: "Test App",
       scopes: ["bookings:read", "customers:read"],
@@ -176,7 +176,7 @@ describe("Partner App Creation", () => {
     };
 
     await expect(
-      createPartnerApp(mockSupabase as any, {
+      createPartnerApp(mockSupabase, {
         partnerId: "partner-uuid",
         name: "Test App",
         scopes: ["invalid:scope"],
@@ -193,7 +193,7 @@ describe("Partner App Creation", () => {
     };
 
     await expect(
-      createPartnerApp(mockSupabase as any, {
+      createPartnerApp(mockSupabase, {
         partnerId: "partner-uuid",
         name: "Test App",
         scopes: ["bookings:read"],

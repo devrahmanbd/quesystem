@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -286,7 +285,7 @@ function CommissionPanel() {
   const update = useServerFn(updateCommissionSetting);
   const { data: rows } = useQuery({ queryKey: ["commission"], queryFn: () => list() });
   const m = useMutation({
-    mutationFn: (v: any) => update({ data: v }),
+    mutationFn: (v: NonNullable<Parameters<typeof update>[0]>["data"]) => update({ data: v }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["commission"] }),
   });
   return (
@@ -297,7 +296,7 @@ function CommissionPanel() {
         Authorize.net settle via invoice.
       </p>
       <div className="mt-4 grid gap-3">
-        {(rows ?? []).map((r: any) => (
+        {(rows ?? []).map((r) => (
           <form
             key={r.provider}
             className="grid gap-3 rounded-lg border border-border p-4 md:grid-cols-[120px_1fr_1fr_1fr_120px_auto]"
@@ -363,7 +362,7 @@ function PayoutsPanel() {
   const list = useServerFn(listPayouts);
   const { data: rows } = useQuery({ queryKey: ["payouts-all"], queryFn: () => list({ data: {} }) });
   const total = (rows ?? []).reduce(
-    (a: any, r: any) => ({
+    (a, r) => ({
       gross: a.gross + r.amount_cents,
       fee: a.fee + r.commission_cents,
       net: a.net + r.net_cents,
@@ -378,7 +377,7 @@ function PayoutsPanel() {
     pageItems,
     total: rowsTotal,
     pageSize,
-  } = usePagination<any>(rows, 10);
+  } = usePagination(rows, 10);
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -401,7 +400,7 @@ function PayoutsPanel() {
               </tr>
             </thead>
             <tbody>
-              {pageItems.map((p: any) => (
+              {pageItems.map((p) => (
                 <tr key={p.id} className="border-b border-border last:border-0">
                   <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
                   <td className="font-mono text-xs">{p.company_id.slice(0, 8)}</td>
@@ -468,7 +467,7 @@ function TenantsPanel() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-tenants"] }),
   });
 
-  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination<any>(tenants, 10);
+  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination(tenants, 10);
 
   return (
     <div className="rounded-xl border border-border bg-card">
@@ -484,8 +483,13 @@ function TenantsPanel() {
             </tr>
           </thead>
           <tbody>
-            {pageItems.map((t: any) => {
-              const sub = t.subscriptions?.[0];
+            {pageItems.map((t) => {
+              // listTenants returns the subscription as a single object
+              // (the subscriptions.company_id FK is one-to-one), not an
+              // array, so the [0] read was always undefined. The guard
+              // keeps that exact behavior; showing the current plan
+              // here needs the read fixed, which is a behavior change.
+              const sub = Array.isArray(t.subscriptions) ? t.subscriptions[0] : undefined;
               return (
                 <tr key={t.id} className="border-b border-border last:border-0">
                   <td className="px-4 py-3 font-medium">{t.name}</td>
@@ -496,7 +500,7 @@ function TenantsPanel() {
                       className="min-h-9 rounded border border-border bg-background px-2 text-xs"
                       value={
                         sub?.plans?.code
-                          ? (plans?.find((p: any) => p.code === sub.plans.code)?.id ?? "")
+                          ? (plans?.find((p) => p.code === sub.plans.code)?.id ?? "")
                           : ""
                       }
                       onChange={(e) =>
@@ -504,7 +508,7 @@ function TenantsPanel() {
                       }
                     >
                       <option value="">— set plan —</option>
-                      {plans?.map((p: any) => (
+                      {plans?.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
                         </option>
@@ -631,7 +635,7 @@ function PlansPanel() {
   const [editing, setEditing] = useState<PlanRow | null>(null);
 
   const save = useMutation({
-    mutationFn: (p: PlanRow) => upFn({ data: p as any }),
+    mutationFn: (p: PlanRow) => upFn({ data: p }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["all-plans"] });
       setEditing(null);
@@ -653,7 +657,7 @@ function PlansPanel() {
         </button>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {plans?.map((p: any) => (
+        {plans?.map((p) => (
           <div
             key={p.id}
             className={`rounded-xl border bg-card p-5 ${p.highlight ? "border-primary" : "border-border"}`}
@@ -670,7 +674,7 @@ function PlansPanel() {
               <span className="text-sm font-normal text-muted-foreground">
                 /{p.billing_interval ?? "month"}
               </span>
-              {p.trial_days > 0 && (
+              {p.trial_days !== null && p.trial_days > 0 && (
                 <span className="ml-2 text-xs text-primary">· {p.trial_days}d trial</span>
               )}
             </p>
@@ -699,7 +703,15 @@ function PlansPanel() {
               </li>
             </ul>
             <div className="mt-4 flex gap-3">
-              <button onClick={() => setEditing(p)} className="text-xs underline">
+              {/* listAllPlans returns the plans Row (billing_interval:
+                  string, features: Json, trial_days nullable); PlanRow is
+                  the editor's mirror of the same row — the column only
+                  ever holds the four enum values and the record features
+                  the upsert writes. */}
+              <button
+                onClick={() => setEditing(p as unknown as PlanRow)}
+                className="text-xs underline"
+              >
                 Edit
               </button>
               <button
@@ -737,7 +749,7 @@ function PlanEditor({
   saving: boolean;
 }) {
   const [p, setP] = useState<PlanRow>(plan);
-  const set = (k: keyof PlanRow, v: any) => setP({ ...p, [k]: v });
+  const set = <K extends keyof PlanRow>(k: K, v: PlanRow[K]) => setP({ ...p, [k]: v });
   const num = (v: string): number | null => (v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
   return (
     <Dialog
@@ -888,7 +900,9 @@ function PlanEditor({
             <select
               className="i"
               value={p.billing_interval}
-              onChange={(e) => set("billing_interval", e.target.value)}
+              onChange={(e) =>
+                set("billing_interval", e.target.value as PlanRow["billing_interval"])
+              }
             >
               <option value="month">Monthly</option>
               <option value="year">Yearly</option>
@@ -1015,7 +1029,7 @@ function L({
 function AuditPanel() {
   const auditFn = useServerFn(listAuditLog);
   const { data: log } = useQuery({ queryKey: ["audit-log"], queryFn: () => auditFn() });
-  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination<any>(log, 20);
+  const { page, setPage, pageCount, pageItems, total, pageSize } = usePagination(log, 20);
   return (
     <div className="rounded-xl border border-border bg-card">
       <div className="overflow-x-auto">
@@ -1029,7 +1043,7 @@ function AuditPanel() {
             </tr>
           </thead>
           <tbody>
-            {pageItems.map((row: any) => (
+            {pageItems.map((row) => (
               <tr key={row.id} className="border-b border-border last:border-0">
                 <td className="px-4 py-3 text-muted-foreground">
                   {new Date(row.created_at).toLocaleString()}
@@ -1076,7 +1090,7 @@ function TestimonialsPanel() {
   });
 
   const save = useMutation({
-    mutationFn: (data: any) => upsertFn({ data }),
+    mutationFn: (data: NonNullable<Parameters<typeof upsertFn>[0]>["data"]) => upsertFn({ data }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-testimonials"] }),
   });
   const remove = useMutation({
@@ -1174,7 +1188,7 @@ function TestimonialsPanel() {
       </div>
 
       <div className="space-y-3">
-        {items.map((it: any) => (
+        {items.map((it) => (
           <div key={it.id} className="rounded-xl border border-border bg-card p-5">
             <div className="grid gap-3 sm:grid-cols-2">
               <textarea
@@ -1254,7 +1268,7 @@ function SettingsPanel() {
   const seed = useServerFn(seedPlatformSettings);
   const seedMut = useMutation({
     mutationFn: () => seed(),
-    onSuccess: (r: any) => {
+    onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["platform-settings"] });
       alert(`Seeded ${r?.inserted ?? 0} new keys.`);
     },
@@ -1290,16 +1304,19 @@ function SettingsPanel() {
   });
 
   const testAi = useServerFn(testAiProviderConnection);
-  const [aiTestResult, setAiTestResult] = useState<any>(null);
+  const [aiTestResult, setAiTestResult] = useState<
+    Awaited<ReturnType<typeof testAi>> | { ok: false; error: string } | null
+  >(null);
   const testAiMut = useMutation({
     mutationFn: () => testAi(),
     onSuccess: (res) => setAiTestResult(res),
-    onError: (err: any) => setAiTestResult({ ok: false, error: err.message }),
+    onError: (err) =>
+      setAiTestResult({ ok: false, error: err instanceof Error ? err.message : "Failed" }),
   });
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Loading settings…</p>;
 
-  const groups = (items as any[]).reduce<Record<string, any[]>>((acc, it) => {
+  const groups = items.reduce<Record<string, (typeof items)[number][]>>((acc, it) => {
     (acc[it.category] ||= []).push(it);
     return acc;
   }, {});
@@ -1329,7 +1346,9 @@ function SettingsPanel() {
           <div>
             <h3 className="font-display text-lg">AI Provider & Autonomous Agent Status</h3>
             <p className="text-xs text-muted-foreground">
-              Routed through the LiteLLM gateway when configured (Claude, ChatGPT, OpenRouter, QUE-provided credits, bring-your-own keys); otherwise direct OpenRouter. The probe reports the active path.
+              Routed through the LiteLLM gateway when configured (Claude, ChatGPT, OpenRouter,
+              QUE-provided credits, bring-your-own keys); otherwise direct OpenRouter. The probe
+              reports the active path.
             </p>
           </div>
           <button
@@ -1357,12 +1376,22 @@ function SettingsPanel() {
               <div className="space-y-1">
                 <div className="font-semibold flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-emerald-500 inline-block" />
-                  Connection Successful! {aiTestResult.provider === "gateway" ? "LiteLLM gateway" : "Direct OpenRouter"} is active.
+                  Connection Successful!{" "}
+                  {aiTestResult.provider === "gateway" ? "LiteLLM gateway" : "Direct OpenRouter"} is
+                  active.
                 </div>
-                <div>Chat Model: <span className="font-mono">{aiTestResult.chatModel}</span> ({aiTestResult.chatLatencyMs}ms)</div>
-                <div>Embedding Model: <span className="font-mono">{aiTestResult.embeddingModel}</span> ({aiTestResult.embeddingLatencyMs}ms)</div>
+                <div>
+                  Chat Model: <span className="font-mono">{aiTestResult.chatModel}</span> (
+                  {aiTestResult.chatLatencyMs}ms)
+                </div>
+                <div>
+                  Embedding Model: <span className="font-mono">{aiTestResult.embeddingModel}</span>{" "}
+                  ({aiTestResult.embeddingLatencyMs}ms)
+                </div>
                 {aiTestResult.sampleResponse && (
-                  <div className="text-[11px] opacity-80">Sample reply: {aiTestResult.sampleResponse}</div>
+                  <div className="text-[11px] opacity-80">
+                    Sample reply: {aiTestResult.sampleResponse}
+                  </div>
                 )}
               </div>
             ) : (
@@ -1552,8 +1581,7 @@ function GatewayPanel() {
     chatModel: "",
     embeddingModel: "",
   });
-  const invalidate = () =>
-    qc.invalidateQueries({ queryKey: ["gateway-console-state"] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["gateway-console-state"] });
   const addMut = useMutation({
     mutationFn: (input: {
       modelName: string;
@@ -1562,7 +1590,7 @@ function GatewayPanel() {
       apiBase?: string | null;
       customProvider?: string | null;
     }) => addModel({ data: input }),
-    onSuccess: (r: any) => {
+    onSuccess: (r) => {
       setNotice(`Model ${r?.modelName} added to the gateway.`);
       setModelForm({
         modelName: "",
@@ -1573,7 +1601,8 @@ function GatewayPanel() {
       });
       invalidate();
     },
-    onError: (err: any) => setNotice(err.message || "Add model failed"),
+    onError: (err) =>
+      setNotice(err instanceof Error ? err.message || "Add model failed" : "Add model failed"),
   });
   const delMut = useMutation({
     mutationFn: (modelId: string) => delModel({ data: { modelId } }),
@@ -1581,18 +1610,21 @@ function GatewayPanel() {
       setNotice("Model deleted from the gateway.");
       invalidate();
     },
-    onError: (err: any) => setNotice(err.message || "Delete model failed"),
+    onError: (err) =>
+      setNotice(
+        err instanceof Error ? err.message || "Delete model failed" : "Delete model failed",
+      ),
   });
   const grantMut = useMutation({
-    mutationFn: (input: { companyId: string; budgetUsd: number }) =>
-      grant({ data: input }),
-    onSuccess: (r: any) => {
+    mutationFn: (input: { companyId: string; budgetUsd: number }) => grant({ data: input }),
+    onSuccess: (r) => {
       setNotice(
         `Credit granted: $${r?.budgetUsd} budget${r?.previousKeyOrphaned ? " (previous undecryptable key could not be revoked; it stays orphaned in the gateway)" : ""}.`,
       );
       invalidate();
     },
-    onError: (err: any) => setNotice(err.message || "Grant failed"),
+    onError: (err) =>
+      setNotice(err instanceof Error ? err.message || "Grant failed" : "Grant failed"),
   });
   const revokeMut = useMutation({
     mutationFn: (companyId: string) => revoke({ data: { companyId } }),
@@ -1600,7 +1632,8 @@ function GatewayPanel() {
       setNotice("Company key revoked.");
       invalidate();
     },
-    onError: (err: any) => setNotice(err.message || "Revoke failed"),
+    onError: (err) =>
+      setNotice(err instanceof Error ? err.message || "Revoke failed" : "Revoke failed"),
   });
   const modelsMut = useMutation({
     mutationFn: (input: {
@@ -1612,13 +1645,11 @@ function GatewayPanel() {
       setNotice("Company models saved.");
       invalidate();
     },
-    onError: (err: any) => setNotice(err.message || "Save failed"),
+    onError: (err) =>
+      setNotice(err instanceof Error ? err.message || "Save failed" : "Save failed"),
   });
 
-  if (isLoading)
-    return (
-      <p className="text-sm text-muted-foreground">Loading gateway state…</p>
-    );
+  if (isLoading) return <p className="text-sm text-muted-foreground">Loading gateway state…</p>;
 
   return (
     <div className="rounded-xl border border-border bg-card p-5 space-y-4">
@@ -1632,16 +1663,13 @@ function GatewayPanel() {
             : "No gateway configured (AI_GATEWAY_URL unset): QUE uses direct OpenRouter. Set the gateway URL in the deployment environment to enable routing, credits, and bring-your-own keys."}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Platform defaults — chat:{" "}
-          <span className="font-mono">{state?.platformChatModel}</span> · embedding:{" "}
-          <span className="font-mono">{state?.platformEmbeddingModel}</span>
+          Platform defaults — chat: <span className="font-mono">{state?.platformChatModel}</span> ·
+          embedding: <span className="font-mono">{state?.platformEmbeddingModel}</span>
         </p>
       </div>
 
       {notice && (
-        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs">
-          {notice}
-        </div>
+        <div className="rounded-lg border border-border bg-muted/30 p-3 text-xs">{notice}</div>
       )}
 
       {state?.gatewayConfigured && state.live && (
@@ -1649,9 +1677,7 @@ function GatewayPanel() {
           <div className="space-y-2">
             <h4 className="text-sm font-medium">Gateway models</h4>
             {state.models.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                No deployments. Add one below.
-              </p>
+              <p className="text-xs text-muted-foreground">No deployments. Add one below.</p>
             ) : (
               <div className="overflow-hidden rounded-xl border border-border">
                 <table className="w-full text-sm">
@@ -1664,22 +1690,17 @@ function GatewayPanel() {
                     </tr>
                   </thead>
                   <tbody>
-                    {state.models.map((m: any) => (
+                    {state.models.map((m) => (
                       <tr key={m.id} className="border-t border-border">
                         <td className="px-3 py-2 font-mono text-xs">{m.name}</td>
-                        <td className="px-3 py-2 font-mono text-xs">
-                          {m.providerModel}
-                        </td>
-                        <td className="px-3 py-2 font-mono text-xs">
-                          {m.apiBase ?? "—"}
-                        </td>
+                        <td className="px-3 py-2 font-mono text-xs">{m.providerModel}</td>
+                        <td className="px-3 py-2 font-mono text-xs">{m.apiBase ?? "—"}</td>
                         <td className="px-3 py-2">
                           <button
                             type="button"
                             className="rounded border border-border px-2 py-1 text-xs text-destructive"
                             onClick={() => {
-                              if (confirm(`Delete gateway model ${m.name}?`))
-                                delMut.mutate(m.id);
+                              if (confirm(`Delete gateway model ${m.name}?`)) delMut.mutate(m.id);
                             }}
                           >
                             Delete
@@ -1696,42 +1717,32 @@ function GatewayPanel() {
                 className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
                 placeholder="Model name (e.g. gpt-4o-mini)"
                 value={modelForm.modelName}
-                onChange={(e) =>
-                  setModelForm({ ...modelForm, modelName: e.target.value })
-                }
+                onChange={(e) => setModelForm({ ...modelForm, modelName: e.target.value })}
               />
               <input
                 className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
                 placeholder="Provider model (e.g. openai/gpt-4o-mini)"
                 value={modelForm.providerModel}
-                onChange={(e) =>
-                  setModelForm({ ...modelForm, providerModel: e.target.value })
-                }
+                onChange={(e) => setModelForm({ ...modelForm, providerModel: e.target.value })}
               />
               <input
                 type="password"
                 className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
                 placeholder="Provider API key"
                 value={modelForm.apiKey}
-                onChange={(e) =>
-                  setModelForm({ ...modelForm, apiKey: e.target.value })
-                }
+                onChange={(e) => setModelForm({ ...modelForm, apiKey: e.target.value })}
               />
               <input
                 className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
                 placeholder="API base (optional, custom endpoints)"
                 value={modelForm.apiBase}
-                onChange={(e) =>
-                  setModelForm({ ...modelForm, apiBase: e.target.value })
-                }
+                onChange={(e) => setModelForm({ ...modelForm, apiBase: e.target.value })}
               />
               <input
                 className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
                 placeholder="Provider (optional, e.g. anthropic)"
                 value={modelForm.customProvider}
-                onChange={(e) =>
-                  setModelForm({ ...modelForm, customProvider: e.target.value })
-                }
+                onChange={(e) => setModelForm({ ...modelForm, customProvider: e.target.value })}
               />
               <button
                 type="button"
@@ -1756,17 +1767,14 @@ function GatewayPanel() {
               </button>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Provider keys are stored in the gateway only, never in QUE. The
-              gateway model name is what companies request; keep it identical
-              to the provider model id when the deployment is the platform
-              default.
+              Provider keys are stored in the gateway only, never in QUE. The gateway model name is
+              what companies request; keep it identical to the provider model id when the deployment
+              is the platform default.
             </p>
           </div>
 
           <div className="space-y-2">
-            <h4 className="text-sm font-medium">
-              Per-company credits &amp; models
-            </h4>
+            <h4 className="text-sm font-medium">Per-company credits &amp; models</h4>
             {state.grants.length === 0 ? (
               <p className="text-xs text-muted-foreground">No companies yet.</p>
             ) : (
@@ -1785,25 +1793,17 @@ function GatewayPanel() {
                     </tr>
                   </thead>
                   <tbody>
-                    {state.grants.map((g: any) => (
+                    {state.grants.map((g) => (
                       <tr key={g.companyId} className="border-t border-border">
-                        <td className="px-3 py-2">
-                          {g.companyName ?? g.companyId.slice(0, 8)}
-                        </td>
-                        <td className="px-3 py-2 font-mono text-xs">
-                          {g.keyPrefix ?? "—"}
-                        </td>
+                        <td className="px-3 py-2">{g.companyName ?? g.companyId.slice(0, 8)}</td>
+                        <td className="px-3 py-2 font-mono text-xs">{g.keyPrefix ?? "—"}</td>
                         <td className="px-3 py-2">{g.creditBudget ?? "—"}</td>
                         <td className="px-3 py-2">{g.spend ?? "—"}</td>
-                        <td className="px-3 py-2 font-mono text-xs">
-                          {g.chatModel ?? "default"}
-                        </td>
+                        <td className="px-3 py-2 font-mono text-xs">{g.chatModel ?? "default"}</td>
                         <td className="px-3 py-2 font-mono text-xs">
                           {g.embeddingModel ?? "default"}
                         </td>
-                        <td className="px-3 py-2 text-xs">
-                          {g.byoProvider ?? "—"}
-                        </td>
+                        <td className="px-3 py-2 text-xs">{g.byoProvider ?? "—"}</td>
                         <td className="px-3 py-2">
                           {g.keyPrefix && (
                             <button
@@ -1832,12 +1832,10 @@ function GatewayPanel() {
               <select
                 className="rounded border border-border bg-background px-2 py-1.5 text-xs"
                 value={grantForm.companyId}
-                onChange={(e) =>
-                  setGrantForm({ ...grantForm, companyId: e.target.value })
-                }
+                onChange={(e) => setGrantForm({ ...grantForm, companyId: e.target.value })}
               >
                 <option value="">Select company…</option>
-                {state.grants.map((g: any) => (
+                {state.grants.map((g) => (
                   <option key={g.companyId} value={g.companyId}>
                     {g.companyName ?? g.companyId.slice(0, 8)}
                   </option>
@@ -1848,17 +1846,13 @@ function GatewayPanel() {
                 placeholder="Budget USD"
                 inputMode="decimal"
                 value={grantForm.budgetUsd}
-                onChange={(e) =>
-                  setGrantForm({ ...grantForm, budgetUsd: e.target.value })
-                }
+                onChange={(e) => setGrantForm({ ...grantForm, budgetUsd: e.target.value })}
               />
               <button
                 type="button"
                 className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
                 disabled={
-                  grantMut.isPending ||
-                  !grantForm.companyId ||
-                  !(Number(grantForm.budgetUsd) > 0)
+                  grantMut.isPending || !grantForm.companyId || !(Number(grantForm.budgetUsd) > 0)
                 }
                 onClick={() =>
                   grantMut.mutate({
@@ -1882,7 +1876,7 @@ function GatewayPanel() {
                 }
               >
                 <option value="">Select company…</option>
-                {state.grants.map((g: any) => (
+                {state.grants.map((g) => (
                   <option key={g.companyId} value={g.companyId}>
                     {g.companyName ?? g.companyId.slice(0, 8)}
                   </option>
@@ -1892,9 +1886,7 @@ function GatewayPanel() {
                 className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"
                 placeholder="Chat model (empty = platform default)"
                 value={overrideForm.chatModel}
-                onChange={(e) =>
-                  setOverrideForm({ ...overrideForm, chatModel: e.target.value })
-                }
+                onChange={(e) => setOverrideForm({ ...overrideForm, chatModel: e.target.value })}
               />
               <input
                 className="rounded border border-border bg-background px-2 py-1.5 font-mono text-xs"

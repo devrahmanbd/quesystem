@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, useQuery, queryOptions } from "@tanstack/react-query";
@@ -10,7 +9,11 @@ import { metadataForRoute } from "@/lib/public-seo";
 import { BrandStyle } from "@/components/brand-style";
 import { buildFaviconChain } from "@/lib/builder-site-identity";
 import { normalizeBuilderTree } from "@/lib/builder-normalize";
-import { resolveSocialImage, resolveTwitterCard, buildRobotsDirective } from "@/lib/public-rendering";
+import {
+  resolveSocialImage,
+  resolveTwitterCard,
+  buildRobotsDirective,
+} from "@/lib/public-rendering";
 import { TenantPublicShell } from "@/components/public/tenant-public-shell";
 
 import { normalizeCanonicalUrl } from "@/lib/public-permalinks";
@@ -18,6 +21,13 @@ import { normalizeCanonicalUrl } from "@/lib/public-permalinks";
 type Fetcher = (args: {
   data: { slug: string; pageSlug?: string; previewToken?: string };
 }) => Promise<Awaited<ReturnType<typeof getTenantPage>>>;
+
+// The query cache is seeded by the loader with {...page, navItems}, but the
+// query function itself returns only getTenantPage's result, so navItems is
+// absent from the query data type and optional here.
+type TenantHomeData = Awaited<ReturnType<typeof getTenantPage>> & {
+  navItems?: PublicNavItem[];
+};
 
 const tenantHomeQuery = (slug: string, fetcher: Fetcher) =>
   queryOptions({
@@ -38,9 +48,9 @@ export const Route = createFileRoute("/u/$slug/")({
     return { ...data, navItems: navItems ?? [] };
   },
   head: (ctx) => {
-    const { loaderData, params } = ctx as any;
+    const { loaderData, params } = ctx;
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page, seoMeta, seoSettings, origin, isMaintenanceMode } = loaderData as any;
+    const { company, page, seoMeta, seoSettings, origin, isMaintenanceMode } = loaderData;
     const baseTitle = page?.seoTitle ?? `${company.name} — Que`;
     const tpl = seoSettings?.title_template ?? null;
     const title = tpl
@@ -102,16 +112,13 @@ export const Route = createFileRoute("/u/$slug/")({
         { property: "og:type", content: "website" },
         { property: "og:url", content: absoluteUrl },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
-        [{ name: "twitter:card" as const, content: twitterCard }],
+        ...[{ name: "twitter:card" as const, content: twitterCard }],
         ...(ogImage ? [{ name: "twitter:image" as const, content: ogImage }] : []),
         ...(seoSettings?.twitter_handle
           ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }]
           : []),
       ],
-      links: [
-        { rel: "canonical", href: absoluteUrl },
-        ...buildFaviconChain(),
-      ],
+      links: [{ rel: "canonical", href: absoluteUrl }, ...buildFaviconChain()],
       scripts: [
         { type: "application/ld+json", children: JSON.stringify(ld) },
         ...(orgLd ? [{ type: "application/ld+json", children: JSON.stringify(orgLd) }] : []),
@@ -121,7 +128,7 @@ export const Route = createFileRoute("/u/$slug/")({
   notFoundComponent: NotFound,
   errorComponent: ({ error }) => (
     <div className="container-editorial py-20 text-center text-sm text-destructive" role="alert">
-      Failed to load: {error.message}
+      Failed to load: {error instanceof Error ? error.message : String(error)}
     </div>
   ),
   component: TenantHome,
@@ -150,9 +157,9 @@ function TenantHome() {
   const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(tenantHomeQuery(slug, fetcher));
   if (!data) return null;
-  const { company, blocks, services, staff, gallery, hasPage, navItems } = data as any;
+  const { company, blocks, services, staff, gallery, hasPage, navItems } = data as TenantHomeData;
   const accent = company.accent_color || "#af3003";
-  const c = company as any;
+  const c = company;
 
   const tenantData = {
     company: {
@@ -204,12 +211,12 @@ function TenantHome() {
           name: company.name,
           logo_url: company.logo_url,
           accent_color: company.accent_color,
-          phone: (company as any).phone,
-          email: (company as any).email,
-          address: (company as any).address,
+          phone: company.phone,
+          email: company.email,
+          address: company.address,
         }}
         navItems={navItems ?? []}
-        seoSettings={(data as any).seoSettings}
+        seoSettings={data.seoSettings}
         customHeader={
           customHeaderBlocks ? (
             <BlockRenderer blocks={customHeaderBlocks} tenant={tenantData} />
@@ -349,28 +356,28 @@ function TenantHome() {
                 </p>
                 <h2 className="mt-3 font-display text-4xl">{company.name}</h2>
                 <div className="mt-6 grid gap-6 md:grid-cols-3 text-sm">
-                  {(company as any).phone && (
+                  {company.phone && (
                     <p>
                       <span className="block text-white/70 text-xs uppercase tracking-widest">
                         Phone
                       </span>
-                      {(company as any).phone}
+                      {company.phone}
                     </p>
                   )}
-                  {(company as any).email && (
+                  {company.email && (
                     <p>
                       <span className="block text-white/70 text-xs uppercase tracking-widest">
                         Email
                       </span>
-                      {(company as any).email}
+                      {company.email}
                     </p>
                   )}
-                  {(company as any).address && (
+                  {company.address && (
                     <p>
                       <span className="block text-white/70 text-xs uppercase tracking-widest">
                         Address
                       </span>
-                      {(company as any).address}
+                      {company.address}
                     </p>
                   )}
                 </div>
@@ -382,7 +389,6 @@ function TenantHome() {
     </div>
   );
 }
-
 
 function ReviewsSection({ slug }: { slug: string }) {
   const fetcher = useServerFn(listPublicReviews);

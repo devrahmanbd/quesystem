@@ -54,9 +54,7 @@ describe("gallery signMediaPaths handler wiring", () => {
   it("resolves the caller's company and filters before signing", () => {
     expect(slice).toContain("myCompanyId(context.supabase, context.userId)");
     expect(slice).toContain("filterPathsToCompany(data.paths, companyId)");
-    expect(slice.indexOf("filterPathsToCompany")).toBeLessThan(
-      slice.indexOf("createSignedUrls"),
-    );
+    expect(slice.indexOf("filterPathsToCompany")).toBeLessThan(slice.indexOf("createSignedUrls"));
     expect(slice).toContain("createSignedUrls(ownPaths, 60 * 60)");
     expect(slice).not.toContain("createSignedUrls(data.paths");
   });

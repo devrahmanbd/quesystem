@@ -21,12 +21,7 @@
  */
 
 export type ContentAppRole =
-  | "super_admin"
-  | "owner"
-  | "workspace_admin"
-  | "content_editor"
-  | "marketing_manager"
-  | "staff";
+  "super_admin" | "owner" | "workspace_admin" | "content_editor" | "marketing_manager" | "staff";
 
 /** The 16 content permission keys registered by the Phase B migration (pages.edit/publish pre-date it). */
 export const CONTENT_PERMISSION_KEYS = [

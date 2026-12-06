@@ -82,8 +82,16 @@ async function run() {
       retry_after: new Date(Date.now() + 5 * 60_000).toISOString(), // 5 min
     };
 
-    assert("Failed notification stored as pending in_app", degradationPath.status === "pending", `channel=${degradationPath.channel}`);
-    assert("Retry scheduled (not dropped)", degradationPath.retry_after !== null, `retry_after=${degradationPath.retry_after}`);
+    assert(
+      "Failed notification stored as pending in_app",
+      degradationPath.status === "pending",
+      `channel=${degradationPath.channel}`,
+    );
+    assert(
+      "Retry scheduled (not dropped)",
+      degradationPath.retry_after !== null,
+      `retry_after=${degradationPath.retry_after}`,
+    );
     assert("Channel degraded to in_app", degradationPath.channel === "in_app");
   } catch (e) {
     assert("Degradation path logic works", false, (e as Error).message);
@@ -103,7 +111,11 @@ async function run() {
     const key2 = `${bookingId}|${role}|${channel}|${wave}`;
 
     assert("Idempotency key is deterministic", key1 === key2, `key=${key1}`);
-    assert("Key format includes all dimensions", key1.split("|").length === 4, `parts=${key1.split("|").length}`);
+    assert(
+      "Key format includes all dimensions",
+      key1.split("|").length === 4,
+      `parts=${key1.split("|").length}`,
+    );
   } catch (e) {
     assert("Idempotent dispatch key works", false, (e as Error).message);
   }
@@ -138,9 +150,20 @@ async function run() {
       (n) => n.status === "pending" && new Date(n.retry_after!) < now,
     );
 
-    assert("Sweep finds due notifications", dueForRetry.length === 1, `found=${dueForRetry.length}`);
-    assert("Only pending status considered", dueForRetry[0]?.id === "notif-1", `id=${dueForRetry[0]?.id}`);
-    assert("Sent notifications not retried", !pendingNotifications.some((n) => n.status === "sent" && dueForRetry.includes(n)));
+    assert(
+      "Sweep finds due notifications",
+      dueForRetry.length === 1,
+      `found=${dueForRetry.length}`,
+    );
+    assert(
+      "Only pending status considered",
+      dueForRetry[0]?.id === "notif-1",
+      `id=${dueForRetry[0]?.id}`,
+    );
+    assert(
+      "Sent notifications not retried",
+      !pendingNotifications.some((n) => n.status === "sent" && dueForRetry.includes(n)),
+    );
   } catch (e) {
     assert("Compensation sweep logic works", false, (e as Error).message);
   }
@@ -152,12 +175,20 @@ async function run() {
     let retryCount = 10;
     const isDeadLetter = retryCount >= MAX_RETRIES;
 
-    assert("Notification dead-letters after max retries", isDeadLetter, `retry_count=${retryCount}, max=${MAX_RETRIES}`);
+    assert(
+      "Notification dead-letters after max retries",
+      isDeadLetter,
+      `retry_count=${retryCount}, max=${MAX_RETRIES}`,
+    );
 
     // Notification with 9 retries should still retry
     retryCount = 9;
     const shouldRetry = retryCount < MAX_RETRIES;
-    assert("Notification with < max retries still retries", shouldRetry, `retry_count=${retryCount}`);
+    assert(
+      "Notification with < max retries still retries",
+      shouldRetry,
+      `retry_count=${retryCount}`,
+    );
   } catch (e) {
     assert("Dead letter logic works", false, (e as Error).message);
   }

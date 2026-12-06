@@ -210,8 +210,8 @@ describe("Steps 93 & 94: Responsive device preview & breakpoint inheritance casc
     const baseStyle = { fontSize: "24px", color: "#111111", padding: "16px" };
     const overrides: ResponsiveOverrides = {
       desktop: { color: "#222222" }, // overrides base color
-      tablet: { fontSize: "20px" },    // overrides font size on tablet
-      mobile: { padding: "8px" },      // overrides padding on mobile
+      tablet: { fontSize: "20px" }, // overrides font size on tablet
+      mobile: { padding: "8px" }, // overrides padding on mobile
     };
 
     // 1. Desktop: baseStyle + desktop overrides
@@ -224,13 +224,13 @@ describe("Steps 93 & 94: Responsive device preview & breakpoint inheritance casc
     const tabletStyle = resolveResponsiveStyle(baseStyle, overrides, "tablet");
     expect(tabletStyle.fontSize).toBe("20px");
     expect(tabletStyle.color).toBe("#222222"); // inherited from desktop
-    expect(tabletStyle.padding).toBe("16px");  // inherited from desktop
+    expect(tabletStyle.padding).toBe("16px"); // inherited from desktop
 
     // 3. Mobile: inherits Tablet (which inherited Desktop), applies mobile override (padding -> 8px)
     const mobileStyle = resolveResponsiveStyle(baseStyle, overrides, "mobile");
     expect(mobileStyle.fontSize).toBe("20px"); // inherited from tablet!
     expect(mobileStyle.color).toBe("#222222"); // inherited from desktop!
-    expect(mobileStyle.padding).toBe("8px");   // local mobile override
+    expect(mobileStyle.padding).toBe("8px"); // local mobile override
   });
 
   it("getOverrideOrigin accurately traces where a style value comes from", () => {

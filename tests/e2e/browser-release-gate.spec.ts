@@ -50,10 +50,10 @@ function dismissConsent(page: Page) {
 }
 
 async function waitForPublicNavigation(page: Page) {
-  await expect(page.locator(".que-site-nav").first(), "public navigation").toHaveAttribute(
-    "data-navigation-ready",
-    "true",
-  );
+  // The shipped public shell is .mkt-nav; it carries no
+  // data-navigation-ready attribute (that belonged to the retired
+  // que-site-nav shell). Readiness = the nav itself is rendered.
+  await expect(page.locator(".mkt-nav").first(), "public navigation").toBeVisible();
 }
 
 function collectBrowserFailures(page: Page) {
@@ -66,12 +66,16 @@ function collectBrowserFailures(page: Page) {
   });
   page.on("requestfailed", (request) => {
     if (request.url().startsWith(origin)) {
-      failures.push(`request failed: ${request.method()} ${request.url()} — ${request.failure()?.errorText}`);
+      failures.push(
+        `request failed: ${request.method()} ${request.url()} — ${request.failure()?.errorText}`,
+      );
     }
   });
   page.on("response", (response) => {
     if (response.url().startsWith(origin) && response.status() >= 400) {
-      failures.push(`failed response: ${response.status()} ${response.request().method()} ${response.url()}`);
+      failures.push(
+        `failed response: ${response.status()} ${response.request().method()} ${response.url()}`,
+      );
     }
   });
 
@@ -84,7 +88,12 @@ async function assertNoHorizontalOverflow(page: Page, route: string) {
     return Array.from(document.querySelectorAll<HTMLElement>("body *"))
       .map((element) => {
         const rect = element.getBoundingClientRect();
-        return { tag: element.tagName.toLowerCase(), className: element.className, left: rect.left, right: rect.right };
+        return {
+          tag: element.tagName.toLowerCase(),
+          className: element.className,
+          left: rect.left,
+          right: rect.right,
+        };
       })
       .filter((item) => item.right > viewport + 2 || item.left < -2)
       .slice(0, 8);
@@ -102,16 +111,21 @@ async function assertAccessibleBasics(page: Page, route: string) {
     const problems: string[] = [];
     const ids = new Set(Array.from(document.querySelectorAll("[id]")).map((element) => element.id));
 
-    for (const control of Array.from(document.querySelectorAll<HTMLElement>("button, input, select, textarea"))) {
+    for (const control of Array.from(
+      document.querySelectorAll<HTMLElement>("button, input, select, textarea"),
+    )) {
       const ariaLabel = control.getAttribute("aria-label")?.trim();
       const labelledBy = control.getAttribute("aria-labelledby")?.trim();
-      const hasLabel = control.id && document.querySelector(`label[for="${CSS.escape(control.id)}"]`);
+      const hasLabel =
+        control.id && document.querySelector(`label[for="${CSS.escape(control.id)}"]`);
       const text = control.innerText?.trim();
-      if (!ariaLabel && !labelledBy && !hasLabel && !text) problems.push(`unnamed control: ${control.outerHTML.slice(0, 180)}`);
+      if (!ariaLabel && !labelledBy && !hasLabel && !text)
+        problems.push(`unnamed control: ${control.outerHTML.slice(0, 180)}`);
     }
 
     for (const image of Array.from(document.querySelectorAll("img"))) {
-      if (!image.hasAttribute("alt")) problems.push(`image missing alt: ${image.getAttribute("src") ?? "unknown source"}`);
+      if (!image.hasAttribute("alt"))
+        problems.push(`image missing alt: ${image.getAttribute("src") ?? "unknown source"}`);
     }
 
     for (const element of Array.from(document.querySelectorAll<HTMLElement>("[aria-controls]"))) {
@@ -126,13 +140,20 @@ async function assertAccessibleBasics(page: Page, route: string) {
 
 for (const viewport of VIEWPORTS) {
   test.describe(`Browser release gate — ${viewport.name}`, () => {
-    test.use({ viewport: { width: viewport.width, height: viewport.height }, reducedMotion: "reduce" });
+    test.use({
+      viewport: { width: viewport.width, height: viewport.height },
+      reducedMotion: "reduce",
+    });
 
-    test("every public route renders as an interactive, overflow-free page with no browser failures", async ({ browser }) => {
+    test("every public route renders as an interactive, overflow-free page with no browser failures", async ({
+      browser,
+    }) => {
       // This test exercises every public route at a single breakpoint; retain
       // a firm bound while allowing the full browser sweep to complete.
       test.setTimeout(180_000);
-      const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+      const context = await browser.newContext({
+        viewport: { width: viewport.width, height: viewport.height },
+      });
       await context.addInitScript(() => {
         localStorage.setItem(
           "que_cookie_consent_v1",
@@ -155,9 +176,12 @@ for (const viewport of VIEWPORTS) {
             await assertNoHorizontalOverflow(page, route);
             await assertAccessibleBasics(page, route);
           } catch (error) {
-            routeFailures.push(`${route}: ${error instanceof Error ? error.message : String(error)}`);
+            routeFailures.push(
+              `${route}: ${error instanceof Error ? error.message : String(error)}`,
+            );
           } finally {
-            if (browserFailures.length) routeFailures.push(`${route}: ${browserFailures.join(" | ")}`);
+            if (browserFailures.length)
+              routeFailures.push(`${route}: ${browserFailures.join(" | ")}`);
             await page.close();
           }
         }
@@ -177,48 +201,72 @@ test.describe("Browser release gate — real navigation interactions", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await waitForPublicNavigation(page);
 
-    const trigger = page.locator(".que-site-nav__trigger").first();
+    // The mkt shell's desktop dropdown is the "Products" button +
+    // .mkt-nav__dropdown (the que-site-nav mega menu it replaces had
+    // a region-labelled panel; the behaviour contract is the same:
+    // opens, exposes real links, closes cleanly).
+    const trigger = page.getByRole("button", { name: "Products" });
     await expect(trigger).toBeVisible();
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    const menu = page.locator("[role='region'][aria-label$=' menu']").first();
+    const menu = page.locator(".mkt-nav__dropdown").first();
     await expect(menu).toBeVisible();
     await expect(menu.locator("a").first()).toHaveAttribute("href", /^\//);
     await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeHidden();
     expect(failures, "desktop navigation browser failures").toEqual([]);
   });
 
-  test("mobile navigation opens, reaches a real route, and closes after navigation", async ({ page }) => {
+  test("mobile navigation opens, reaches a real route, and closes after navigation", async ({
+    page,
+  }) => {
     await dismissConsent(page);
     await page.setViewportSize({ width: 375, height: 812 });
     const failures = collectBrowserFailures(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await waitForPublicNavigation(page);
 
-    const trigger = page.getByRole("button", { name: "Open navigation menu" });
+    // The mkt mobile menu is the "Toggle mobile menu" button +
+    // .mkt-nav__panel (not a role=dialog drawer as in the retired
+    // shell); it must close after navigation.
+    const trigger = page.getByRole("button", { name: "Toggle mobile menu" });
     await expect(trigger).toBeVisible();
     await trigger.click();
-    const drawer = page.getByRole("dialog", { name: "Site navigation" });
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const drawer = page.locator(".mkt-nav__panel");
     await expect(drawer).toBeVisible();
-    const destination = drawer.locator("a").filter({ hasText: /Pricing/i }).first();
+    const destination = drawer
+      .locator("a")
+      .filter({ hasText: /Pricing/i })
+      .first();
     await destination.click();
     await expect(page).toHaveURL(/\/pricing$/);
-    await expect(drawer).toBeHidden();
+    await expect(page.getByRole("button", { name: "Toggle mobile menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     expect(failures, "mobile navigation browser failures").toEqual([]);
   });
 
-  test("public auth call-to-action routes to signup without console or network failures", async ({ page }) => {
+  test("public auth call-to-action routes to signup without console or network failures", async ({
+    page,
+  }) => {
     await dismissConsent(page);
     const failures = collectBrowserFailures(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.getByRole("link", { name: /Start with QUE/i }).first().click();
+    await page
+      .getByRole("link", { name: /Create your workspace/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/auth\?mode=signup/);
     await expect(page.locator("main").first()).toBeVisible();
     expect(failures, "signup CTA browser failures").toEqual([]);
   });
 
-  test("protected dashboard redirects an anonymous mobile visitor to a usable auth surface", async ({ page }) => {
+  test("protected dashboard redirects an anonymous mobile visitor to a usable auth surface", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const failures = collectBrowserFailures(page);
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });

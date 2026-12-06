@@ -32,10 +32,7 @@ vi.mock("@/lib/ai/openrouter-client.server", () => ({
   DEFAULT_EMBEDDING_MODEL: "nvidia/llama-nemotron-embed-vl-1b-v2:free",
 }));
 
-import {
-  callOpenRouterChat,
-  generateNemotronEmbedding,
-} from "@/lib/ai/openrouter-client.server";
+import { callOpenRouterChat, generateNemotronEmbedding } from "@/lib/ai/openrouter-client.server";
 import { encryptSecret } from "@/lib/secret-encryption.server";
 import {
   callGatewayChat,
@@ -43,25 +40,53 @@ import {
   resolveAiConfig,
   testAiConnection,
   type AiSettingsReader,
+  type ChatCompletionResponse,
+  type CompanyAiSettingsRow,
 } from "../../src/lib/ai/gateway-client.server";
 
+const EMPTY_ROW: CompanyAiSettingsRow = {
+  company_id: "c1",
+  gateway_key_encrypted: null,
+  gateway_key_prefix: null,
+  chat_model: null,
+  embedding_model: null,
+  byo_provider: null,
+  byo_base_url: null,
+  credit_budget: null,
+};
+
 function fakeReader(overrides?: {
-  row?: any;
+  row?: Partial<CompanyAiSettingsRow>;
   platform?: Record<string, string | null>;
 }): AiSettingsReader {
   return {
-    getCompanyAiSettings: vi.fn(async () => overrides?.row ?? null),
-    getPlatformSetting: vi.fn(
-      async (key: string) => overrides?.platform?.[key] ?? null,
+    getCompanyAiSettings: vi.fn(async () =>
+      overrides?.row ? { ...EMPTY_ROW, ...overrides.row } : null,
     ),
+    getPlatformSetting: vi.fn(async (key: string) => overrides?.platform?.[key] ?? null),
   };
 }
 
+interface FetchInit {
+  method?: string;
+  headers: Record<string, string>;
+  body?: string;
+}
+
+interface StubResponse {
+  status: number;
+  json: unknown;
+  statusText?: string;
+}
+
 function stubFetch(
-  handler: (url: string, init: any) => any,
-): { fetchImpl: any; calls: Array<{ url: string; init: any }> } {
-  const calls: Array<{ url: string; init: any }> = [];
-  const fetchImpl = vi.fn(async (url: string, init: any) => {
+  handler: (url: string, init: FetchInit) => StubResponse | Promise<StubResponse>,
+): {
+  fetchImpl: typeof fetch;
+  calls: Array<{ url: string; init: FetchInit }>;
+} {
+  const calls: Array<{ url: string; init: FetchInit }> = [];
+  const fetchImpl = vi.fn(async (url: string, init: FetchInit) => {
     calls.push({ url, init });
     const res = await handler(url, init);
     return {
@@ -69,19 +94,16 @@ function stubFetch(
       status: res.status,
       statusText: res.statusText ?? "OK",
       json: async () => res.json,
-      text: async () =>
-        typeof res.json === "string" ? res.json : JSON.stringify(res.json),
+      text: async () => (typeof res.json === "string" ? res.json : JSON.stringify(res.json)),
     };
   });
-  return { fetchImpl, calls };
+  return { fetchImpl: fetchImpl as unknown as typeof fetch, calls };
 }
 
-const CHAT_PAYLOAD = {
+const CHAT_PAYLOAD: ChatCompletionResponse = {
   id: "chatcmpl-1",
   model: "m",
-  choices: [
-    { index: 0, message: { role: "assistant", content: "Hello" }, finish_reason: "stop" },
-  ],
+  choices: [{ index: 0, message: { role: "assistant", content: "Hello" }, finish_reason: "stop" }],
   usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
 };
 
@@ -93,7 +115,7 @@ describe("resolveAiConfig", () => {
   it("prefers the company row model over the platform setting over the constant", async () => {
     const env = { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" };
     const withRow = await resolveAiConfig("c1", {
-      env: env as any,
+      env: env,
       reader: fakeReader({
         row: { chat_model: "row-chat", embedding_model: "row-embed" },
         platform: {
@@ -106,7 +128,7 @@ describe("resolveAiConfig", () => {
     expect(withRow.embeddingModel).toBe("row-embed");
 
     const withPlatform = await resolveAiConfig("c1", {
-      env: env as any,
+      env: env,
       reader: fakeReader({
         platform: {
           AI_DEFAULT_CHAT_MODEL: "platform-chat",
@@ -118,20 +140,16 @@ describe("resolveAiConfig", () => {
     expect(withPlatform.embeddingModel).toBe("platform-embed");
 
     const withDefaults = await resolveAiConfig("c1", {
-      env: env as any,
+      env: env,
       reader: fakeReader(),
     });
-    expect(withDefaults.chatModel).toBe(
-      "nvidia/nemotron-3-ultra-550b-a55b:free",
-    );
-    expect(withDefaults.embeddingModel).toBe(
-      "nvidia/llama-nemotron-embed-vl-1b-v2:free",
-    );
+    expect(withDefaults.chatModel).toBe("nvidia/nemotron-3-ultra-550b-a55b:free");
+    expect(withDefaults.embeddingModel).toBe("nvidia/llama-nemotron-embed-vl-1b-v2:free");
   });
 
   it("uses the decrypted company key in gateway mode", async () => {
     const config = await resolveAiConfig("c1", {
-      env: { AI_GATEWAY_URL: "http://gw:4000/", AI_GATEWAY_KEY: "sk-p" } as any,
+      env: { AI_GATEWAY_URL: "http://gw:4000/", AI_GATEWAY_KEY: "sk-p" },
       reader: fakeReader({
         row: { gateway_key_encrypted: encryptSecret("sk-company-1") },
       }),
@@ -144,7 +162,7 @@ describe("resolveAiConfig", () => {
 
   it("falls back to the platform gateway key when the company has none", async () => {
     const config = await resolveAiConfig("c1", {
-      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
       reader: fakeReader(),
     });
     expect(config.apiKey).toBe("sk-p");
@@ -154,7 +172,7 @@ describe("resolveAiConfig", () => {
   it("fails closed when the gateway is configured but no key exists", async () => {
     await expect(
       resolveAiConfig("c1", {
-        env: { AI_GATEWAY_URL: "http://gw:4000" } as any,
+        env: { AI_GATEWAY_URL: "http://gw:4000" },
         reader: fakeReader(),
       }),
     ).rejects.toThrow(/no gateway key/);
@@ -163,7 +181,7 @@ describe("resolveAiConfig", () => {
   it("fails closed (no silent platform fallback) on an undecryptable company key", async () => {
     await expect(
       resolveAiConfig("c1", {
-        env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+        env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
         reader: fakeReader({ row: { gateway_key_encrypted: "garbage" } }),
       }),
     ).rejects.toThrow(/cannot be decrypted/);
@@ -171,7 +189,7 @@ describe("resolveAiConfig", () => {
 
   it("resolves direct mode when no gateway URL is set", async () => {
     const config = await resolveAiConfig("c1", {
-      env: {} as any,
+      env: {},
       reader: fakeReader({
         platform: { AI_DEFAULT_CHAT_MODEL: "platform-chat" },
       }),
@@ -204,7 +222,7 @@ describe("callGatewayChat", () => {
         temperature: 0.2,
       },
       {
-        env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+        env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
         reader: fakeReader(),
         fetchImpl,
       },
@@ -213,7 +231,7 @@ describe("callGatewayChat", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].url).toBe("http://gw:4000/chat/completions");
     expect(calls[0].init.headers.Authorization).toBe("Bearer sk-p");
-    const body = JSON.parse(calls[0].init.body);
+    const body = JSON.parse(calls[0].init.body ?? "");
     expect(body.model).toBe("nvidia/nemotron-3-ultra-550b-a55b:free");
     expect(body.messages).toEqual([{ role: "user", content: "hi" }]);
     expect(body.tools).toHaveLength(1);
@@ -221,19 +239,19 @@ describe("callGatewayChat", () => {
   });
 
   it("delegates to the OpenRouter client in direct mode with the resolved model", async () => {
-    (callOpenRouterChat as any).mockResolvedValueOnce(CHAT_PAYLOAD);
+    vi.mocked(callOpenRouterChat).mockResolvedValueOnce(CHAT_PAYLOAD);
     await callGatewayChat(
       "c1",
       { messages: [{ role: "user", content: "hi" }] },
       {
-        env: {} as any,
+        env: {},
         reader: fakeReader({
           row: { chat_model: "row-chat" },
         }),
       },
     );
     expect(callOpenRouterChat).toHaveBeenCalledTimes(1);
-    expect((callOpenRouterChat as any).mock.calls[0][0].model).toBe("row-chat");
+    expect(vi.mocked(callOpenRouterChat).mock.calls[0][0].model).toBe("row-chat");
   });
 
   it("does not retry a 401 and surfaces the provider message without the key", async () => {
@@ -246,7 +264,7 @@ describe("callGatewayChat", () => {
         "c1",
         { messages: [{ role: "user", content: "hi" }] },
         {
-          env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+          env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
           reader: fakeReader(),
           fetchImpl,
         },
@@ -267,7 +285,7 @@ describe("callGatewayChat", () => {
       "c1",
       { messages: [{ role: "user", content: "hi" }] },
       {
-        env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+        env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
         reader: fakeReader(),
         fetchImpl,
       },
@@ -283,7 +301,7 @@ describe("callGatewayChat", () => {
         "c1",
         { messages: [{ role: "user", content: "hi" }] },
         {
-          env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+          env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
           reader: fakeReader(),
           fetchImpl,
         },
@@ -299,7 +317,7 @@ describe("generateGatewayEmbedding", () => {
       json: { data: [{ embedding: [3, 4] }], model: "m", usage: {} },
     }));
     const vectors = await generateGatewayEmbedding("c1", ["hello"], {
-      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
       reader: fakeReader(),
       fetchImpl,
     });
@@ -307,13 +325,13 @@ describe("generateGatewayEmbedding", () => {
     expect(vectors[0][0]).toBeCloseTo(0.6, 10);
     expect(vectors[0][1]).toBeCloseTo(0.8, 10);
     expect(calls[0].url).toBe("http://gw:4000/embeddings");
-    expect(JSON.parse(calls[0].init.body).input).toEqual(["hello"]);
+    expect(JSON.parse(calls[0].init.body ?? "").input).toEqual(["hello"]);
   });
 
   it("returns [] without a fetch for empty input", async () => {
     const { fetchImpl, calls } = stubFetch(() => ({ status: 200, json: {} }));
     const vectors = await generateGatewayEmbedding("c1", [], {
-      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
       reader: fakeReader(),
       fetchImpl,
     });
@@ -322,16 +340,13 @@ describe("generateGatewayEmbedding", () => {
   });
 
   it("delegates to the OpenRouter embedding fn in direct mode", async () => {
-    (generateNemotronEmbedding as any).mockResolvedValueOnce([[0.6, 0.8]]);
+    vi.mocked(generateNemotronEmbedding).mockResolvedValueOnce([[0.6, 0.8]]);
     const vectors = await generateGatewayEmbedding("c1", ["hello"], {
-      env: {} as any,
+      env: {},
       reader: fakeReader({ row: { embedding_model: "row-embed" } }),
     });
     expect(vectors).toEqual([[0.6, 0.8]]);
-    expect(generateNemotronEmbedding).toHaveBeenCalledWith(
-      ["hello"],
-      "row-embed",
-    );
+    expect(generateNemotronEmbedding).toHaveBeenCalledWith(["hello"], "row-embed");
   });
 });
 
@@ -358,7 +373,7 @@ describe("testAiConnection", () => {
           },
     );
     const result = await testAiConnection({
-      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
       reader: fakeReader(),
       fetchImpl,
     });
@@ -371,11 +386,11 @@ describe("testAiConnection", () => {
 
   it("reports failure without throwing when the gateway is unreachable", async () => {
     const result = await testAiConnection({
-      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" } as any,
+      env: { AI_GATEWAY_URL: "http://gw:4000", AI_GATEWAY_KEY: "sk-p" },
       reader: fakeReader(),
-      fetchImpl: (async () => {
+      fetchImpl: async () => {
         throw new Error("ECONNREFUSED");
-      }) as any,
+      },
     });
     expect(result.ok).toBe(false);
     expect(result.provider).toBe("gateway");
@@ -383,7 +398,7 @@ describe("testAiConnection", () => {
   });
 
   it("probes the direct path when no gateway is configured", async () => {
-    (callOpenRouterChat as any).mockResolvedValueOnce({
+    vi.mocked(callOpenRouterChat).mockResolvedValueOnce({
       ...CHAT_PAYLOAD,
       choices: [
         {
@@ -393,9 +408,9 @@ describe("testAiConnection", () => {
         },
       ],
     });
-    (generateNemotronEmbedding as any).mockResolvedValueOnce([[1, 0]]);
+    vi.mocked(generateNemotronEmbedding).mockResolvedValueOnce([[1, 0]]);
     const result = await testAiConnection({
-      env: {} as any,
+      env: {},
       reader: fakeReader(),
     });
     expect(result.ok).toBe(true);

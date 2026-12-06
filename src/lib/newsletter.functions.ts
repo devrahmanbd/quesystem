@@ -3,8 +3,10 @@ import { z } from "zod";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function myCompany(supabase: any, userId: string) {
+async function myCompany(supabase: SupabaseClient<Database>, userId: string) {
   const { data } = await supabase
     .from("companies")
     .select("id")
@@ -46,7 +48,7 @@ export const updateSubscriber = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
-    const patch: any = {};
+    const patch: Database["public"]["Tables"]["newsletter_subscribers"]["Update"] = {};
     if (data.status) {
       patch.status = data.status;
       if (data.status === "unsubscribed") patch.unsubscribed_at = new Date().toISOString();

@@ -36,15 +36,9 @@ vi.mock("@/integrations/supabase/client.server", () => ({
   supabaseAdmin: { rpc: rpcMock },
 }));
 
-import {
-  withGuards,
-  evaluateIntegrationRateLimit,
-} from "../../src/lib/integrations.functions";
+import { withGuards, evaluateIntegrationRateLimit } from "../../src/lib/integrations.functions";
 
-const source = readFileSync(
-  join(process.cwd(), "src/lib/integrations.functions.ts"),
-  "utf8",
-);
+const source = readFileSync(join(process.cwd(), "src/lib/integrations.functions.ts"), "utf8");
 
 const GUARD = {
   bucket: "integration.sync.calendar",
@@ -109,9 +103,7 @@ describe("WS19 (iv) — the guard executes via the admin client; success path un
     expect(run).toHaveBeenCalledTimes(1);
     const denial = await captureDenial(withGuards({ ...GUARD, run }));
     expect(denial.status).toBe(429);
-    expect(await denial.text()).toBe(
-      "Another request is already in progress for this connector",
-    );
+    expect(await denial.text()).toBe("Another request is already in progress for this connector");
     // The second call was refused by the concurrency guard before any
     // additional limiter call.
     expect(rpcMock).toHaveBeenCalledTimes(1);
@@ -140,9 +132,7 @@ describe("WS19 (i) — RPC failure fails closed", () => {
     const run = vi.fn(async () => "ran");
     const denial = await captureDenial(withGuards({ ...GUARD, run }));
     expect(denial.status).toBe(429);
-    expect(await denial.text()).toBe(
-      "Rate limit check unavailable. Please try again shortly.",
-    );
+    expect(await denial.text()).toBe("Rate limit check unavailable. Please try again shortly.");
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -151,9 +141,7 @@ describe("WS19 (i) — RPC failure fails closed", () => {
     const run = vi.fn(async () => "ran");
     const denial = await captureDenial(withGuards({ ...GUARD, run }));
     expect(denial.status).toBe(429);
-    expect(await denial.text()).toBe(
-      "Rate limit check unavailable. Please try again shortly.",
-    );
+    expect(await denial.text()).toBe("Rate limit check unavailable. Please try again shortly.");
     expect(run).not.toHaveBeenCalled();
   });
 

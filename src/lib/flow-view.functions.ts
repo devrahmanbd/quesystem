@@ -72,10 +72,7 @@ import {
 } from "@/lib/flow-view";
 import { z } from "zod";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
-import {
-  companyDayBoundsForDate,
-  companyLocalDateString,
-} from "@/lib/decision-deck";
+import { companyDayBoundsForDate, companyLocalDateString } from "@/lib/decision-deck";
 import { composeTodaySchedule } from "@/lib/today-schedule.server";
 import type { ScheduleFeed } from "@/lib/today-schedule";
 
@@ -201,9 +198,7 @@ function unlinkedEnvelope(): StaffFlowEnvelope {
  * never do. Exported for unit tests (Phase 01).
  */
 const FLOW_QUEUE_STATUSES = ["pending", "confirmed", "completed", "cancelled", "no_show"] as const;
-function isFlowQueueStatus(
-  status: string,
-): status is (typeof FLOW_QUEUE_STATUSES)[number] {
+function isFlowQueueStatus(status: string): status is (typeof FLOW_QUEUE_STATUSES)[number] {
   return (FLOW_QUEUE_STATUSES as readonly string[]).includes(status);
 }
 
@@ -260,11 +255,7 @@ export function sanitizeQueueRow(row: Record<string, unknown>): FlowQueueRow | n
 export const getStaffFlowView = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
-    z
-      .object({ day: CompanyLocalDateSchema.optional() })
-      .optional()
-      .default({})
-      .parse(data),
+    z.object({ day: CompanyLocalDateSchema.optional() }).optional().default({}).parse(data),
   )
   .handler(async ({ data, context }) => {
     const request = getRequest();
@@ -318,8 +309,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
             timezone?: string | null;
           } | null;
           companyLabel = company?.name ?? null;
-          companyTimezone =
-            typeof company?.timezone === "string" ? company.timezone : null;
+          companyTimezone = typeof company?.timezone === "string" ? company.timezone : null;
           return data.id;
         },
         { maxAttempts: 2 },
@@ -408,51 +398,56 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
       await resilientWorkspaceCall(
         FLOW_VIEW_ENDPOINT,
         async () => {
-          const [upcomingResult, pendingResult, oldestPendingResult, queueCountResult, queueResult] =
-            await Promise.all([
-              supabaseAdmin
-                .from("bookings")
-                .select("id", { count: "exact", head: true })
-                .or(staffAssignmentOrFilter(staffId as string))
-                .eq("status", "confirmed")
-                .gte("scheduled_at", nowIso)
-                .lt("scheduled_at", day.endIso),
-              supabaseAdmin
-                .from("bookings")
-                .select("id", { count: "exact", head: true })
-                .or(staffAssignmentOrFilter(staffId as string))
-                .eq("status", "pending")
-                .gte("scheduled_at", day.startIso)
-                .lt("scheduled_at", day.endIso),
-              supabaseAdmin
-                .from("bookings")
-                .select("updated_at")
-                .or(staffAssignmentOrFilter(staffId as string))
-                .eq("status", "pending")
-                .gte("scheduled_at", day.startIso)
-                .lt("scheduled_at", day.endIso)
-                .order("updated_at", { ascending: true })
-                .limit(1)
-                .maybeSingle(),
-              supabaseAdmin
-                .from("bookings")
-                .select("id", { count: "exact", head: true })
-                .or(staffAssignmentOrFilter(staffId as string))
-                .gte("scheduled_at", day.startIso)
-                .lt("scheduled_at", day.endIso)
-                .in("status", FLOW_ACTIVE_STATUSES),
-              supabaseAdmin
-                .from("bookings")
-                .select(
-                  "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
-                )
-                .or(staffAssignmentOrFilter(staffId as string))
-                .gte("scheduled_at", day.startIso)
-                .lt("scheduled_at", day.endIso)
-                .in("status", FLOW_ACTIVE_STATUSES)
-                .order("scheduled_at", { ascending: true })
-                .limit(10),
-            ]);
+          const [
+            upcomingResult,
+            pendingResult,
+            oldestPendingResult,
+            queueCountResult,
+            queueResult,
+          ] = await Promise.all([
+            supabaseAdmin
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .or(staffAssignmentOrFilter(staffId as string))
+              .eq("status", "confirmed")
+              .gte("scheduled_at", nowIso)
+              .lt("scheduled_at", day.endIso),
+            supabaseAdmin
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .or(staffAssignmentOrFilter(staffId as string))
+              .eq("status", "pending")
+              .gte("scheduled_at", day.startIso)
+              .lt("scheduled_at", day.endIso),
+            supabaseAdmin
+              .from("bookings")
+              .select("updated_at")
+              .or(staffAssignmentOrFilter(staffId as string))
+              .eq("status", "pending")
+              .gte("scheduled_at", day.startIso)
+              .lt("scheduled_at", day.endIso)
+              .order("updated_at", { ascending: true })
+              .limit(1)
+              .maybeSingle(),
+            supabaseAdmin
+              .from("bookings")
+              .select("id", { count: "exact", head: true })
+              .or(staffAssignmentOrFilter(staffId as string))
+              .gte("scheduled_at", day.startIso)
+              .lt("scheduled_at", day.endIso)
+              .in("status", FLOW_ACTIVE_STATUSES),
+            supabaseAdmin
+              .from("bookings")
+              .select(
+                "id, customer_name, scheduled_at, status, operation_version, service:services(name, duration_minutes)",
+              )
+              .or(staffAssignmentOrFilter(staffId as string))
+              .gte("scheduled_at", day.startIso)
+              .lt("scheduled_at", day.endIso)
+              .in("status", FLOW_ACTIVE_STATUSES)
+              .order("scheduled_at", { ascending: true })
+              .limit(10),
+          ]);
           if (upcomingResult.error) throw upcomingResult.error;
           if (pendingResult.error) throw pendingResult.error;
           if (queueCountResult.error) throw queueCountResult.error;
@@ -656,8 +651,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
             reminderFailedRows = Array.isArray(failedData)
               ? (failedData as Record<string, unknown>[])
                   .map((row) => {
-                    const bookingId =
-                      typeof row.booking_id === "string" ? row.booking_id : "";
+                    const bookingId = typeof row.booking_id === "string" ? row.booking_id : "";
                     if (bookingId.length === 0) return null;
                     return {
                       bookingId,
@@ -755,8 +749,7 @@ export const getStaffFlowView = createServerFn({ method: "GET" })
       reminderFailedRows,
       availabilityKind,
       handoffDue,
-      partial:
-        primaryFailed || availabilityPartial || handoffPartial || attentionPartial,
+      partial: primaryFailed || availabilityPartial || handoffPartial || attentionPartial,
       fetchedAt: new Date().toISOString(),
     };
     for (const forbidden of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
@@ -793,10 +786,7 @@ export const STAFF_SCHEDULE_ENDPOINT = "getStaffTodaySchedule";
 export const STAFF_SCHEDULE_BUCKET = "workspace.schedule";
 export const STAFF_SCHEDULE_QUERY_KEY = "staff-today-schedule";
 
-function emptyStaffScheduleFeed(
-  companyTimezone: string | null,
-  viewedDay: string,
-): ScheduleFeed {
+function emptyStaffScheduleFeed(companyTimezone: string | null, viewedDay: string): ScheduleFeed {
   return {
     companyName: null,
     companySlug: null,
@@ -833,11 +823,7 @@ function emptyStaffScheduleFeed(
 export const getStaffTodaySchedule = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) =>
-    z
-      .object({ day: CompanyLocalDateSchema.optional() })
-      .optional()
-      .default({})
-      .parse(data),
+    z.object({ day: CompanyLocalDateSchema.optional() }).optional().default({}).parse(data),
   )
   .handler(async ({ data, context }) => {
     const request = getRequest();
@@ -888,8 +874,7 @@ export const getStaffTodaySchedule = createServerFn({ method: "GET" })
           companyId = typeof company?.id === "string" ? company.id : null;
           companyName = typeof company?.name === "string" ? company.name : null;
           companySlug = typeof company?.slug === "string" ? company.slug : null;
-          companyTimezone =
-            typeof company?.timezone === "string" ? company.timezone : null;
+          companyTimezone = typeof company?.timezone === "string" ? company.timezone : null;
           return staff.id;
         },
         { maxAttempts: 2 },

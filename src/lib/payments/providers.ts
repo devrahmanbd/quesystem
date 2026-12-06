@@ -13,7 +13,7 @@ export interface PaymentAccount {
   provider: ProviderId;
   mode: AccountMode;
   account_id: string | null;
-  credentials: Record<string, any>;
+  credentials: Record<string, unknown>;
   commission_bps: number | null;
   commission_flat_cents: number | null;
   charges_enabled: boolean;

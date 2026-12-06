@@ -3,7 +3,7 @@
 -- updates status to 'published', updates published_version_id, and writes an
 -- immutable page_lifecycle_event with replay protection.
 
-CREATE OR REPLACE FUNCTION public.publish_governed_page_builder_atomic(
+CREATE OR REPLACE FUNCTION public."publish_governed_page_builder_atomic"(
   _page_id uuid,
   _expected_version integer,
   _operation_id uuid,
@@ -138,5 +138,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.publish_governed_page_builder_atomic(uuid, integer, uuid, text, jsonb, jsonb, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.publish_governed_page_builder_atomic(uuid, integer, uuid, text, jsonb, jsonb, text) TO authenticated, service_role;
+REVOKE ALL ON FUNCTION public."publish_governed_page_builder_atomic"(uuid, integer, uuid, text, jsonb, jsonb, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public."publish_governed_page_builder_atomic"(uuid, integer, uuid, text, jsonb, jsonb, text) TO authenticated, service_role;

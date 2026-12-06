@@ -299,7 +299,9 @@ export interface AttentionItem {
 /** Sanctioned attention destinations — closed set, no invented routes. */
 export const ATTENTION_ACTION_PATHS = ["/dashboard/bookings", "/dashboard/calendar"] as const;
 
-export function isValidAttentionActionPath(value: string): value is (typeof ATTENTION_ACTION_PATHS)[number] {
+export function isValidAttentionActionPath(
+  value: string,
+): value is (typeof ATTENTION_ACTION_PATHS)[number] {
   return (ATTENTION_ACTION_PATHS as readonly string[]).includes(value);
 }
 
@@ -451,10 +453,23 @@ function releasedDetail(
  * staff id too). Rows without an id fall back to the display name so
  * older callers still group deterministically. Pure.
  */
-export function groupReleasedRows(
-  rows: DecisionRunSheetRow[],
-): { staffId: string | null; staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }[] {
-  const groups = new Map<string, { staffId: string | null; staffDisplayName: string | null; scheduledAt: string; durationMinutes: number | null; rows: DecisionRunSheetRow[] }>();
+export function groupReleasedRows(rows: DecisionRunSheetRow[]): {
+  staffId: string | null;
+  staffDisplayName: string | null;
+  scheduledAt: string;
+  durationMinutes: number | null;
+  rows: DecisionRunSheetRow[];
+}[] {
+  const groups = new Map<
+    string,
+    {
+      staffId: string | null;
+      staffDisplayName: string | null;
+      scheduledAt: string;
+      durationMinutes: number | null;
+      rows: DecisionRunSheetRow[];
+    }
+  >();
   for (const row of rows) {
     const key = [
       row.staffId ?? row.staffDisplayName ?? "",
@@ -538,18 +553,14 @@ export function countDistinctReleasedSlots(
     const start = Date.parse(row.scheduledAt);
     if (!Number.isFinite(start)) return null;
     const duration =
-      typeof row.durationMinutes === "number" && row.durationMinutes > 0
-        ? row.durationMinutes
-        : 30;
+      typeof row.durationMinutes === "number" && row.durationMinutes > 0 ? row.durationMinutes : 30;
     return { start, end: start + duration * 60_000 };
   };
   const liveWindows = live
     .map((row) => ({ staffKey: row.staffKey, window: windowOf(row) }))
     .filter(
       (entry): entry is { staffKey: string; window: { start: number; end: number } } =>
-        typeof entry.staffKey === "string" &&
-        entry.staffKey.length > 0 &&
-        entry.window !== null,
+        typeof entry.staffKey === "string" && entry.staffKey.length > 0 && entry.window !== null,
     );
   const keys = new Set<string>();
   for (const row of cancelled) {
@@ -598,15 +609,10 @@ function reminderFailedDetail(
         ? `The${channel} for ${who}${when ? ` at ${when}` : ""} failed to send, and ${others} more failed`
         : `The${channel} for ${who}${when ? ` at ${when}` : ""} failed to send`;
   } else {
-    head =
-      count === 1
-        ? "1 reminder failed to send"
-        : `${count} reminders failed to send`;
+    head = count === 1 ? "1 reminder failed to send" : `${count} reminders failed to send`;
   }
   const error = first?.error;
-  const tail = error
-    ? ` The recorded error was: ${error}.`
-    : " The customer was not notified.";
+  const tail = error ? ` The recorded error was: ${error}.` : " The customer was not notified.";
   return `${head}.${tail} Send it again from the booking.`;
 }
 
@@ -619,11 +625,13 @@ function waitlistDetail(
   const others = Math.max(0, count - 1);
   let head: string;
   if (first) {
-    head = others > 0
-      ? `${first.customerName} and ${others} more are waiting for a slot`
-      : `${first.customerName} is waiting for a slot`;
+    head =
+      others > 0
+        ? `${first.customerName} and ${others} more are waiting for a slot`
+        : `${first.customerName} is waiting for a slot`;
   } else {
-    head = count === 1 ? "1 person is waiting for a slot" : `${count} people are waiting for a slot`;
+    head =
+      count === 1 ? "1 person is waiting for a slot" : `${count} people are waiting for a slot`;
   }
   const when = first ? formatPreferredWindow(first, companyTimezone) : null;
   if (when) head += ` (${when})`;
@@ -652,7 +660,9 @@ export function buildAttentionItems(
     items.push({
       kind: "capacity-conflict",
       title: n === 2 ? "Two bookings overlap" : `${n} bookings overlap`,
-      detail: conflictSummary(input.conflictRows, input.companyTimezone) ?? "A scheduling conflict needs review.",
+      detail:
+        conflictSummary(input.conflictRows, input.companyTimezone) ??
+        "A scheduling conflict needs review.",
       actionLabel: "Review the schedule",
       actionPath: "/dashboard/calendar",
     });
@@ -664,7 +674,9 @@ export function buildAttentionItems(
     items.push({
       kind: "awaiting-confirmation",
       title:
-        awaiting === 1 ? "1 booking awaiting confirmation" : `${awaiting} bookings awaiting confirmation`,
+        awaiting === 1
+          ? "1 booking awaiting confirmation"
+          : `${awaiting} bookings awaiting confirmation`,
       detail: waiting
         ? `The oldest request has been waiting ${waiting}. Confirming early protects the schedule and the customer's expectation.`
         : "These bookings are on hold until you confirm them.",
@@ -679,7 +691,9 @@ export function buildAttentionItems(
     items.push({
       kind: "reminder-failed",
       title:
-        reminderFailed === 1 ? "1 reminder failed to send" : `${reminderFailed} reminders failed to send`,
+        reminderFailed === 1
+          ? "1 reminder failed to send"
+          : `${reminderFailed} reminders failed to send`,
       detail: reminderFailedDetail(
         input.reminderFailedRows ?? [],
         reminderFailed,
@@ -710,8 +724,7 @@ export function buildAttentionItems(
   if (waiting > 0) {
     items.push({
       kind: "waitlist-recovery",
-      title:
-        waiting === 1 ? "1 person waiting for a slot" : `${waiting} people waiting for a slot`,
+      title: waiting === 1 ? "1 person waiting for a slot" : `${waiting} people waiting for a slot`,
       detail: waitlistDetail(input.waitingRows ?? [], waiting, input.companyTimezone),
       actionLabel: "View bookings",
       actionPath: "/dashboard/bookings",
@@ -751,8 +764,7 @@ export interface DaySummarySegment {
  */
 export function buildDaySummary(input: DaySummaryInput): DaySummarySegment[] {
   if (!input || typeof input !== "object") return [];
-  const appointments =
-    typeof input.appointmentsCount === "number" ? input.appointmentsCount : 0;
+  const appointments = typeof input.appointmentsCount === "number" ? input.appointmentsCount : 0;
   const awaiting = typeof input.awaitingCount === "number" ? input.awaitingCount : 0;
   const released = typeof input.releasedCount === "number" ? input.releasedCount : 0;
   return [
@@ -916,10 +928,7 @@ export const DRAWER_TRANSITION_LABELS: Record<BookingLifecycleStatus, string | n
  * (completed / cancelled / no_show) offer nothing — there is no governed
  * transition out of them. Pure.
  */
-export function drawerActionsFor(
-  row: DecisionRunSheetRow,
-  canCancel: boolean,
-): DrawerAction[] {
+export function drawerActionsFor(row: DecisionRunSheetRow, canCancel: boolean): DrawerAction[] {
   if (typeof row.operationVersion !== "number") return [];
   const actions: DrawerAction[] = [];
   for (const to of operatorNextStatuses(row.status)) {
@@ -1024,11 +1033,14 @@ export function companyWallTimeInstant(wallTime: string, timezone: string): stri
   const wall = Date.parse(`${wallTime}:00Z`);
   if (!Number.isFinite(wall)) throw new Error("Enter a valid date and time.");
   const day = 24 * 60 * 60 * 1000;
-  const offsets = new Set([-day, 0, day].map(delta => tzOffsetMs(timezone, new Date(wall + delta))));
-  const matches = [...offsets].map(offset => wall - offset).filter(instant =>
-    instant + tzOffsetMs(timezone, new Date(instant)) === wall,
+  const offsets = new Set(
+    [-day, 0, day].map((delta) => tzOffsetMs(timezone, new Date(wall + delta))),
   );
-  if (matches.length !== 1) throw new Error("Choose a time outside the daylight saving clock change.");
+  const matches = [...offsets]
+    .map((offset) => wall - offset)
+    .filter((instant) => instant + tzOffsetMs(timezone, new Date(instant)) === wall);
+  if (matches.length !== 1)
+    throw new Error("Choose a time outside the daylight saving clock change.");
   return new Date(matches[0]!).toISOString();
 }
 
@@ -1045,9 +1057,7 @@ function zonedMidnightUtc(timezone: string, year: number, month: number, day: nu
   const firstOffset = tzOffsetMs(timezone, new Date(wallAsUtc));
   const corrected = new Date(wallAsUtc - firstOffset);
   const secondOffset = tzOffsetMs(timezone, corrected);
-  return secondOffset === firstOffset
-    ? corrected
-    : new Date(wallAsUtc - secondOffset);
+  return secondOffset === firstOffset ? corrected : new Date(wallAsUtc - secondOffset);
 }
 
 /**
@@ -1186,8 +1196,7 @@ export function isTodayInCompanyTimezone(
  * never disagree about which day "today" is.
  */
 export function companyLocalDateString(timezone: string | null, now: Date): string {
-  let tz =
-    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  let tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
   const instant = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
   try {
     // Throws RangeError for an unknown zone — fall back to UTC.
@@ -1296,8 +1305,7 @@ export function formatCompanyWhen(
   timezone: string | null,
 ): { day: string; time: string; timezone: string } {
   const date = new Date(value);
-  let tz =
-    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  let tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
   try {
     new Intl.DateTimeFormat("en-US", { timeZone: tz }).format(date);
   } catch {
@@ -1401,9 +1409,7 @@ export const DEFAULT_OVERLAP_DURATION_MINUTES = 30;
  * (with chronological sorting, the second row starts inside the first row's
  * window whenever the first row overlaps anything at all).
  */
-export function findOverlappingCandidates(
-  candidates: OverlapCandidate[],
-): OverlapCandidate[] {
+export function findOverlappingCandidates(candidates: OverlapCandidate[]): OverlapCandidate[] {
   const parsed = candidates
     .map((candidate) => {
       const start = Date.parse(candidate.scheduledAt);

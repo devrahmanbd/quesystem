@@ -15,7 +15,13 @@ import { describe, expect, it } from "vitest";
 import { bookingPrecheckWindows } from "@/lib/booking-precheck-windows";
 import { checkProperty, genInt, genOneOf } from "./property-harness";
 
-const ZONES = ["UTC", "America/Toronto", "America/Vancouver", "Europe/London", "Australia/Sydney"] as const;
+const ZONES = [
+  "UTC",
+  "America/Toronto",
+  "America/Vancouver",
+  "Europe/London",
+  "Australia/Sydney",
+] as const;
 
 type Case = {
   tz: (typeof ZONES)[number];
@@ -39,7 +45,13 @@ const ms = (iso: string) => new Date(iso).getTime();
 describe("bookingPrecheckWindows properties", () => {
   it("computes the buffered window exactly from slot, duration, and buffers", () => {
     checkProperty("window-buffered-exact", caseGen, 400, 31, (c) => {
-      const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const w = bookingPrecheckWindows(
+        c.tz,
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       expect(ms(w.bufferedStartIso)).toBe(c.slotStartMs - c.bufferBefore * 60_000);
       expect(ms(w.bufferedEndIso)).toBe(c.slotStartMs + (c.duration + c.bufferAfter) * 60_000);
     });
@@ -55,7 +67,13 @@ describe("bookingPrecheckWindows properties", () => {
 
   it("buffers are monotone: more buffer never shrinks the occupied window", () => {
     checkProperty("window-buffer-monotone", caseGen, 250, 33, (c) => {
-      const base = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const base = bookingPrecheckWindows(
+        c.tz,
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       const wider = bookingPrecheckWindows(
         c.tz,
         c.slotStartMs,
@@ -70,7 +88,13 @@ describe("bookingPrecheckWindows properties", () => {
 
   it("day bounds contain the slot, and the week bounds contain the day bounds", () => {
     checkProperty("window-containment", caseGen, 400, 34, (c) => {
-      const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const w = bookingPrecheckWindows(
+        c.tz,
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       expect(ms(w.dayFromIso)).toBeLessThanOrEqual(c.slotStartMs);
       expect(c.slotStartMs).toBeLessThan(ms(w.dayToIso));
       expect(ms(w.weekFromIso)).toBeLessThanOrEqual(ms(w.dayFromIso));
@@ -80,7 +104,13 @@ describe("bookingPrecheckWindows properties", () => {
 
   it("in UTC the day is exactly 24h and the week exactly 7 days", () => {
     checkProperty("window-utc-lengths", caseGen, 400, 35, (c) => {
-      const w = bookingPrecheckWindows("UTC", c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const w = bookingPrecheckWindows(
+        "UTC",
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       expect(ms(w.dayToIso) - ms(w.dayFromIso)).toBe(24 * 3_600_000);
       expect(ms(w.weekToIso) - ms(w.weekFromIso)).toBe(7 * 24 * 3_600_000);
     });
@@ -88,7 +118,13 @@ describe("bookingPrecheckWindows properties", () => {
 
   it("in any zone the local day lasts 23-25h (DST) and the week 6d23h-7d1h", () => {
     checkProperty("window-day-length-bounds", caseGen, 400, 36, (c) => {
-      const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const w = bookingPrecheckWindows(
+        c.tz,
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       const dayMs = ms(w.dayToIso) - ms(w.dayFromIso);
       expect(dayMs).toBeGreaterThanOrEqual(23 * 3_600_000);
       expect(dayMs).toBeLessThanOrEqual(25 * 3_600_000);
@@ -100,7 +136,13 @@ describe("bookingPrecheckWindows properties", () => {
 
   it("localDate is the slot's calendar date in the company timezone", () => {
     checkProperty("window-local-date", caseGen, 400, 37, (c) => {
-      const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const w = bookingPrecheckWindows(
+        c.tz,
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       const parts = new Intl.DateTimeFormat("en-CA", {
         timeZone: c.tz,
         year: "numeric",
@@ -114,7 +156,13 @@ describe("bookingPrecheckWindows properties", () => {
 
   it("the week starts on a company-local Monday", () => {
     checkProperty("window-week-monday", caseGen, 150, 38, (c) => {
-      const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const w = bookingPrecheckWindows(
+        c.tz,
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       const weekStartLocal = bookingPrecheckWindows(
         c.tz,
         ms(w.weekFromIso) + 3_600_000,
@@ -129,7 +177,13 @@ describe("bookingPrecheckWindows properties", () => {
 
   it("two slots in the same local day get identical day bounds", () => {
     checkProperty("window-same-day-same-bounds", caseGen, 150, 39, (c) => {
-      const w = bookingPrecheckWindows(c.tz, c.slotStartMs, c.duration, c.bufferBefore, c.bufferAfter);
+      const w = bookingPrecheckWindows(
+        c.tz,
+        c.slotStartMs,
+        c.duration,
+        c.bufferBefore,
+        c.bufferAfter,
+      );
       const later = bookingPrecheckWindows(c.tz, ms(w.dayFromIso) + 3_600_000, 30, 0, 0);
       expect(later.dayFromIso).toBe(w.dayFromIso);
       expect(later.dayToIso).toBe(w.dayToIso);

@@ -2,6 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { BUILDER_THEMES, getBuilderTheme } from "./builder-themes";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 export const listBuilderThemes = createServerFn({ method: "GET" }).handler(async () =>
   BUILDER_THEMES.map((t) => ({
@@ -21,7 +24,7 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
     if (!theme) throw new Error("Unknown theme");
 
     // Quota check — match createBuilderDocument
-    const sb: any = context.supabase;
+    const sb: SupabaseClient<Database> = context.supabase;
     const { data: roleRow } = await sb
       .from("user_roles")
       .select("role")
@@ -29,7 +32,12 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
       .eq("role", "super_admin")
       .maybeSingle();
     let pagesMax = 999;
-    let plan: any = null;
+    interface PlanWithBuilderGates {
+      builder_pages_max?: number | null;
+      builder_themes_premium?: boolean | null;
+      features?: Json | null;
+    }
+    let plan: PlanWithBuilderGates | null = null;
     if (!roleRow) {
       const { data: sub } = await sb
         .from("subscriptions")
@@ -37,7 +45,7 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
         .eq("user_id", context.userId)
         .eq("status", "active")
         .maybeSingle();
-      plan = (sub as any)?.plans ?? null;
+      plan = sub?.plans ?? null;
       pagesMax = plan?.builder_pages_max ?? 0;
     }
     const { count } = await context.supabase
@@ -50,16 +58,17 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
 
     // Premium theme gate
     if (theme.tier === "pro" && !roleRow) {
+      const features = plan?.features;
+      const featuresRecord =
+        features && typeof features === "object" && !Array.isArray(features) ? features : null;
       const themesPremium = !!(
-        plan?.builder_themes_premium ?? plan?.features?.builder_themes_premium
+        plan?.builder_themes_premium ?? featuresRecord?.builder_themes_premium
       );
       if (!themesPremium) {
-        const err: any = new Error(
-          `"${theme.name}" is a premium theme. Upgrade your plan to use it.`,
+        const err = Object.assign(
+          new Error(`"${theme.name}" is a premium theme. Upgrade your plan to use it.`),
+          { status: 402, code: "feature_locked", feature: "builder_themes_premium" },
         );
-        err.status = 402;
-        err.code = "feature_locked";
-        err.feature = "builder_themes_premium";
         throw err;
       }
     }
@@ -82,7 +91,7 @@ export const createBuilderFromTheme = createServerFn({ method: "POST" })
       .insert({
         document_id: doc.id,
         version_number: 1,
-        tree: tree as any,
+        tree: tree as Json,
         kind: "manual",
         label: `Theme: ${theme.name}`,
         created_by: context.userId,

@@ -31,9 +31,4 @@ export {
   type WebhookVerifyResult,
 } from "./webhook";
 
-export {
-  renderQueEmbed,
-  buildSdkUrl,
-  type QueEmbedOptions,
-  type EmbedMode,
-} from "./embed";
+export { renderQueEmbed, buildSdkUrl, type QueEmbedOptions, type EmbedMode } from "./embed";

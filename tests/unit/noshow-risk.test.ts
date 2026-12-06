@@ -44,9 +44,7 @@ describe("No-Show Risk Scoring", () => {
 
       expect(result.score).toBe(0.05); // first_visit weight is 0.05
       expect(result.bucket).toBe("low");
-      expect(result.factors).toContainEqual(
-        expect.objectContaining({ key: "first_visit" })
-      );
+      expect(result.factors).toContainEqual(expect.objectContaining({ key: "first_visit" }));
     });
 
     it("should apply repeat_reliable mitigation and clamp score to 0", () => {
@@ -61,10 +59,10 @@ describe("No-Show Risk Scoring", () => {
       expect(result.score).toBe(0); // Clamped from potentially negative
       expect(result.bucket).toBe("low");
       expect(result.mitigations).toContainEqual(
-        expect.objectContaining({ key: "repeat_reliable" })
+        expect.objectContaining({ key: "repeat_reliable" }),
       );
       expect(result.mitigations).toContainEqual(
-        expect.objectContaining({ key: "confirmation_confirmed" })
+        expect.objectContaining({ key: "confirmation_confirmed" }),
       );
     });
 
@@ -108,14 +106,14 @@ describe("No-Show Risk Scoring", () => {
     });
 
     it("should compute confirmation_no_answer factor", () => {
-       const history: BookingHistoryForRisk = {
+      const history: BookingHistoryForRisk = {
         ...defaultHistory,
         confirmationOutcome: "no_answer",
       };
       const result = computeNoShowRisk(history);
       expect(result.score).toBe(0.12);
       expect(result.factors).toContainEqual(
-        expect.objectContaining({ key: "confirmation_no_answer" })
+        expect.objectContaining({ key: "confirmation_no_answer" }),
       );
     });
   });

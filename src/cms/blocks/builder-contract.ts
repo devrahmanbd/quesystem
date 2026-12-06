@@ -41,16 +41,22 @@ export const BlockStyleSchema = _RegBlockStyle;
 export const BUILDER_TREE_SCHEMA_VERSION = 1 as const;
 export const MAX_BUILDER_TREE_BYTES = 256 * 1024; // TODO.md step 79
 
-export const SectionContainerWidthSchema = z.enum(["boxed", "full-width", "narrow"]).default("boxed");
+export const SectionContainerWidthSchema = z
+  .enum(["boxed", "full-width", "narrow"])
+  .default("boxed");
 export type SectionContainerWidth = z.infer<typeof SectionContainerWidthSchema>;
 
 export const SectionGapSchema = z.enum(["none", "xs", "sm", "md", "lg", "xl", "2xl"]).default("md");
 export type SectionGap = z.infer<typeof SectionGapSchema>;
 
-export const SectionVerticalAlignSchema = z.enum(["top", "center", "bottom", "stretch"]).default("top");
+export const SectionVerticalAlignSchema = z
+  .enum(["top", "center", "bottom", "stretch"])
+  .default("top");
 export type SectionVerticalAlign = z.infer<typeof SectionVerticalAlignSchema>;
 
-export const ColumnVerticalAlignSchema = z.enum(["top", "center", "bottom", "space-between"]).default("top");
+export const ColumnVerticalAlignSchema = z
+  .enum(["top", "center", "bottom", "space-between"])
+  .default("top");
 export type ColumnVerticalAlign = z.infer<typeof ColumnVerticalAlignSchema>;
 
 export const TreeColumnSchema = z.object({
@@ -59,7 +65,7 @@ export const TreeColumnSchema = z.object({
   width: z.number().int().min(1).max(24).default(24),
   /** 1..16 — the depth the canvas inserts into the section grid. */
   depth: z.number().int().min(1).max(4).default(1),
-  verticalAlign: ColumnVerticalAlignSchema.optional(),
+  verticalAlign: ColumnVerticalAlignSchema.removeDefault().optional(),
   blocks: z.array(BlockSchema).max(50),
 });
 export type TreeColumn = z.infer<typeof TreeColumnSchema>;
@@ -68,18 +74,18 @@ export const TreeSectionSchema = z.object({
   id: z.string().min(1).max(64),
   /** Closed template name (DB-side: blank/landing/about/contact/blog_index). */
   template: z.enum(["blank", "landing", "about", "contact", "blog_index"]).default("blank"),
-  containerWidth: SectionContainerWidthSchema.optional(),
+  containerWidth: SectionContainerWidthSchema.removeDefault().optional(),
   maxWidth: z.number().int().min(480).max(2560).optional(),
-  gap: SectionGapSchema.optional(),
-  verticalAlign: SectionVerticalAlignSchema.optional(),
+  gap: SectionGapSchema.removeDefault().optional(),
+  verticalAlign: SectionVerticalAlignSchema.removeDefault().optional(),
   columns: z.array(TreeColumnSchema).min(1).max(8),
 });
 export type TreeSection = z.infer<typeof TreeSectionSchema>;
 
 export const ResponsiveOverridesSchema = z.object({
-  desktop: z.record(z.unknown()).optional(),
-  tablet: z.record(z.unknown()).optional(),
-  mobile: z.record(z.unknown()).optional(),
+  desktop: z.record(z.string(), z.unknown()).optional(),
+  tablet: z.record(z.string(), z.unknown()).optional(),
+  mobile: z.record(z.string(), z.unknown()).optional(),
   visibility: z
     .object({
       hideOnDesktop: z.boolean().optional(),
@@ -101,7 +107,7 @@ export type BuilderMotionPreset = z.infer<typeof BuilderMotionPresetSchema>;
 const StyledBlockShape = z.object({
   id: z.string().min(1).max(64),
   type: z.enum(BLOCK_TYPE_KEYS),
-  props: z.record(z.unknown()),
+  props: z.record(z.string(), z.unknown()),
   style: BlockStyleSchema.optional(),
   responsive: ResponsiveOverridesSchema.optional(),
   anchor: z
@@ -109,7 +115,10 @@ const StyledBlockShape = z.object({
     .max(64)
     .regex(/^[a-z0-9-]+$/, "lowercase, digits, dashes only")
     .optional(),
-  customClasses: z.array(z.string().regex(/^[a-zA-Z0-9_-]+$/)).max(10).optional(),
+  customClasses: z
+    .array(z.string().regex(/^[a-zA-Z0-9_-]+$/))
+    .max(10)
+    .optional(),
   motionPreset: z.string().max(64).optional(),
 });
 export type StyledBlock = z.infer<typeof StyledBlockShape>;
@@ -221,4 +230,3 @@ export type {
   BorderWidthToken,
   BorderStyleToken,
 } from "@/cms/blocks/registry";
-

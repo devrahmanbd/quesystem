@@ -47,13 +47,19 @@ test.describe("Post publishing with full SEO meta (Step 187)", () => {
     }
 
     // 2. Fill content and title
-    const titleInput = page.getByPlaceholder(/post title/i).or(page.locator("input[name='title']")).first();
+    const titleInput = page
+      .getByPlaceholder(/post title/i)
+      .or(page.locator("input[name='title']"))
+      .first();
     if (await titleInput.isVisible()) {
       await titleInput.fill(initialTitle);
     }
 
     // 3. Open SEO panel and verify score wheel & focus keyword
-    const seoTab = page.getByRole("button", { name: /^SEO$/i }).or(page.getByText(/SEO Score/i)).first();
+    const seoTab = page
+      .getByRole("button", { name: /^SEO$/i })
+      .or(page.getByText(/SEO Score/i))
+      .first();
     if (await seoTab.isVisible()) {
       await seoTab.click();
       const kwInput = page.getByPlaceholder(/focus keyword/i).first();

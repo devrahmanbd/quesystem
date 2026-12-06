@@ -10,13 +10,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // from its deployment environment. The explicit opt-in prevents accidental
 // reliance on a local file in a real host process.
 if (process.env.QUE_LOAD_LOCAL_ENV !== "1") {
-  console.error("[start-node-certification] Set QUE_LOAD_LOCAL_ENV=1 for isolated local certification.");
+  console.error(
+    "[start-node-certification] Set QUE_LOAD_LOCAL_ENV=1 for isolated local certification.",
+  );
   process.exit(1);
 }
 
 const environmentFile = path.join(root, ".env");
 if (!existsSync(environmentFile)) {
-  console.error("[start-node-certification] Missing local .env required for isolated certification.");
+  console.error(
+    "[start-node-certification] Missing local .env required for isolated certification.",
+  );
   process.exit(1);
 }
 

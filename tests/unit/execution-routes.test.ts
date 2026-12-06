@@ -544,9 +544,9 @@ describe("Complete Phase 6 source-of-truth release evidence", () => {
     expect(document).toContain("Complete Phase 6 release");
     expect(document).toContain("§6.1 backend/state integrity");
     expect(document).toContain("§6.2 execution-route evidence");
-    expect(document).toContain(`STATE_INTEGRITY_CONTRACT_VERSION = \"6.1.0\"`);
+    expect(document).toContain(`STATE_INTEGRITY_CONTRACT_VERSION = "6.1.0"`);
     expect(document).toContain(
-      `EXECUTION_ROUTES_CONTRACT_VERSION = \"${EXECUTION_ROUTES_CONTRACT_VERSION}\"`,
+      `EXECUTION_ROUTES_CONTRACT_VERSION = "${EXECUTION_ROUTES_CONTRACT_VERSION}"`,
     );
   });
 

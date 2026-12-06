@@ -124,7 +124,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
     () => groupBookingsByDayInTimezone(data?.rows ?? [], rangeTimezone),
     [data, rangeTimezone],
   );
-  const selectedRows = byDay.get(selectedKey) ?? [];
+  const selectedRows = useMemo(() => byDay.get(selectedKey) ?? [], [byDay, selectedKey]);
   const incompleteDays = new Set(data?.truncated ? data.truncatedDays : []);
   const isIncomplete = (key: string) =>
     Boolean(data?.truncated && (incompleteDays.size === 0 || incompleteDays.has(key)));
@@ -474,7 +474,9 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                         </button>
                         <p className="mt-0.5 truncate text-sm text-[var(--que-ink-muted)]">
                           {row.service?.name || "Booking"}
-                          {bookingStaffNames(row).map(name => ` · ${name}`).join("")}
+                          {bookingStaffNames(row)
+                            .map((name) => ` · ${name}`)
+                            .join("")}
                         </p>
                       </div>
                       <span className={`ws-cal-chip ${statusTone(row.status)}`}>
@@ -514,7 +516,12 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                 <dd>{detail.customer_name || "Customer booking"}</dd>
                 <dt>Staff</dt>
                 <dd>{bookingStaffNames(detail).join(", ") || "Unassigned"}</dd>
-                {detail.party_size != null && <><dt>Party size</dt><dd>{detail.party_size}</dd></>}
+                {detail.party_size != null && (
+                  <>
+                    <dt>Party size</dt>
+                    <dd>{detail.party_size}</dd>
+                  </>
+                )}
                 <dt>Status</dt>
                 <dd>{statusLabel(detail.status)}</dd>
                 {detail.service?.duration_minutes != null && (

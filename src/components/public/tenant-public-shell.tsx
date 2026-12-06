@@ -18,21 +18,12 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { isPathActive, resolveHref, type NavItem } from "./tenant-nav";
 import { Link, useRouter } from "@tanstack/react-router";
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-export interface NavItem {
-  id: string;
-  label: string;
-  href?: string | null;
-  targetType?: string | null;
-  targetId?: string | null;
-  parentId?: string | null;
-  position: number;
-}
 
 export interface ShellCompany {
   id: string;
@@ -64,43 +55,6 @@ export interface TenantPublicShellProps {
 // ---------------------------------------------------------------------------
 // Helper: resolve nav item href
 // ---------------------------------------------------------------------------
-
-export function resolveHref(item: NavItem, companySlug: string): string {
-  if (item.href) return item.href;
-  if (item.targetType === "page" && item.targetId) {
-    return item.targetId === "home" ? `/u/${companySlug}` : `/u/${companySlug}/${item.targetId.replace(/^\/+/, "")}`;
-  }
-  if (item.targetType === "blog") {
-    return `/u/${companySlug}/blog`;
-  }
-  if (item.targetType === "book") {
-    return `/u/${companySlug}/book`;
-  }
-  if (item.targetType === "url" && item.href) return item.href;
-  return "#";
-}
-
-export function isPathActive(href: string, pathname: string, companySlug: string): boolean {
-  if (!href || href === "#") return false;
-
-  const cleanHref = href.split("?")[0].replace(/\/+$/, "") || "/";
-  const cleanPath = pathname.split("?")[0].replace(/\/+$/, "") || "/";
-
-  const homePath = `/u/${companySlug}`;
-
-  // If this is the home link
-  if (cleanHref === homePath || cleanHref === "/") {
-    return cleanPath === homePath || cleanPath === "/";
-  }
-
-  // Exact match
-  if (cleanPath === cleanHref) return true;
-
-  // Hierarchical parent-nested match: e.g. /u/aura/services matches /u/aura/services/massage
-  if (cleanPath.startsWith(cleanHref + "/")) return true;
-
-  return false;
-}
 
 // ---------------------------------------------------------------------------
 // TenantPublicShell
@@ -231,7 +185,9 @@ export function TenantPublicShell({
                           aria-expanded={openSubMenu === item.id}
                           aria-haspopup="menu"
                           className={`flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted ${
-                            active ? "text-primary font-semibold" : "text-foreground/70 hover:text-foreground"
+                            active
+                              ? "text-primary font-semibold"
+                              : "text-foreground/70 hover:text-foreground"
                           }`}
                         >
                           {item.label}
@@ -242,7 +198,12 @@ export function TenantPublicShell({
                             stroke="currentColor"
                             aria-hidden="true"
                           >
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M19 9l-7 7-7-7"
+                            />
                           </svg>
                         </button>
                         {openSubMenu === item.id && (
@@ -253,7 +214,7 @@ export function TenantPublicShell({
                             {children.map((child) => (
                               <li key={child.id} role="none">
                                 <Link
-                                  to={resolveHref(child, company.slug) as any}
+                                  to={resolveHref(child, company.slug)}
                                   role="menuitem"
                                   className="block px-4 py-2 text-sm text-foreground/80 hover:bg-muted hover:text-foreground transition-colors"
                                   onClick={() => setOpenSubMenu(null)}
@@ -271,7 +232,7 @@ export function TenantPublicShell({
                   return (
                     <li key={item.id}>
                       <Link
-                        to={href as any}
+                        to={href}
                         className={`block rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted ${
                           active
                             ? "text-primary font-semibold"
@@ -312,12 +273,34 @@ export function TenantPublicShell({
               className="md:hidden ml-auto flex h-10 w-10 items-center justify-center rounded-lg border border-border text-foreground hover:bg-muted transition-colors"
             >
               {mobileOpen ? (
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <svg
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
                 </svg>
               ) : (
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                <svg
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 6h16M4 12h16M4 18h16"
+                  />
                 </svg>
               )}
             </button>
@@ -342,7 +325,7 @@ export function TenantPublicShell({
                     return (
                       <li key={item.id}>
                         <Link
-                          to={href as any}
+                          to={href}
                           className={`block rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-muted ${
                             active ? "text-primary font-semibold bg-muted/60" : "text-foreground/80"
                           }`}
@@ -355,7 +338,7 @@ export function TenantPublicShell({
                             {subItems.map((child) => (
                               <li key={child.id}>
                                 <Link
-                                  to={resolveHref(child, company.slug) as any}
+                                  to={resolveHref(child, company.slug)}
                                   className="block rounded py-1.5 text-sm text-foreground/60 hover:text-foreground transition-colors"
                                 >
                                   {child.label}
@@ -441,7 +424,7 @@ export function TenantPublicShell({
                     {topLevelItems.map((item) => (
                       <li key={item.id}>
                         <Link
-                          to={resolveHref(item, company.slug) as any}
+                          to={resolveHref(item, company.slug)}
                           className="hover:text-foreground transition-colors"
                         >
                           {item.label}

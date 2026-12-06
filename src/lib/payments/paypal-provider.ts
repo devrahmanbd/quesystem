@@ -7,6 +7,12 @@ import type {
 } from "./providers";
 import { computeCommission } from "./providers";
 
+interface PayPalResponse {
+  access_token?: string;
+  id?: string;
+  links?: Array<{ rel?: string; href?: string }>;
+}
+
 const PAYPAL_BASE =
   process.env.PAYPAL_ENV === "live"
     ? "https://api-m.paypal.com"
@@ -24,7 +30,7 @@ async function paypalToken(): Promise<string> {
     },
     body: "grant_type=client_credentials",
   });
-  const j: any = await r.json();
+  const j: PayPalResponse = await r.json();
   if (!j.access_token) throw new Error("PayPal auth failed");
   return j.access_token;
 }
@@ -60,8 +66,8 @@ export const paypalProvider: PaymentProvider = {
         ...(email ? { email } : {}),
       }),
     });
-    const j: any = await r.json();
-    const link = (j.links || []).find((l: any) => l.rel === "action_url");
+    const j: PayPalResponse = await r.json();
+    const link = (j.links || []).find((l) => l.rel === "action_url");
     return { url: link?.href ?? "", account_id: account?.account_id ?? partnerId };
   },
 
@@ -92,7 +98,7 @@ export const paypalProvider: PaymentProvider = {
         ".";
     }
 
-    const body: any = {
+    const body: Record<string, unknown> = {
       intent: "CAPTURE",
       purchase_units: [
         {
@@ -126,12 +132,12 @@ export const paypalProvider: PaymentProvider = {
       headers,
       body: JSON.stringify(body),
     });
-    const j: any = await r.json();
-    const approve = (j.links || []).find((l: any) => l.rel === "approve");
+    const j: PayPalResponse = await r.json();
+    const approve = (j.links || []).find((l) => l.rel === "approve");
     if (!approve?.href) throw new Error("PayPal order failed: " + JSON.stringify(j));
     return {
       url: approve.href,
-      externalRef: j.id,
+      externalRef: j.id ?? "",
       splitAtGateway: account.mode === "platform" && !!account.account_id,
       appliedCommissionCents: account.mode === "platform" ? fee : 0,
     };

@@ -32,9 +32,7 @@ export function CalendarPage() {
     <div className="workspace-settings-page space-y-8">
       <header className="workspace-page-intro">
         <h1 className="workspace-page-title">Calendar</h1>
-        <p className="workspace-page-subtitle">
-          Bookings by staff, on a month, week, or day grid.
-        </p>
+        <p className="workspace-page-subtitle">Bookings by staff, on a month, week, or day grid.</p>
       </header>
 
       {/* Tabs are buttons, not router Links: a TanStack Link forces

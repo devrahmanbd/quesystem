@@ -2,8 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function ownerCompanyId(supabase: any, userId: string): Promise<string> {
+async function ownerCompanyId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data } = await supabase
     .from("companies")
     .select("id, timezone")

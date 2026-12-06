@@ -128,12 +128,14 @@ export const LocalBusinessSchemaValidator = z.object({
   longitude: z.number().optional(),
 });
 
-export const FaqSchemaValidator = z.array(
-  z.object({
-    question: z.string().min(1, "Question cannot be empty"),
-    answer: z.string().min(1, "Answer cannot be empty"),
-  })
-).min(1, "FAQ schema requires at least one question-answer pair");
+export const FaqSchemaValidator = z
+  .array(
+    z.object({
+      question: z.string().min(1, "Question cannot be empty"),
+      answer: z.string().min(1, "Answer cannot be empty"),
+    }),
+  )
+  .min(1, "FAQ schema requires at least one question-answer pair");
 
 export const HowToSchemaValidator = z.object({
   name: z.string().min(1, "HowTo name is required"),
@@ -146,7 +148,7 @@ export const HowToSchemaValidator = z.object({
         text: z.string().min(1, "Step text is required"),
         image: z.string().url().optional(),
         url: z.string().url().optional(),
-      })
+      }),
     )
     .min(1, "HowTo schema requires at least one step"),
 });
@@ -156,7 +158,7 @@ export const BreadcrumbListSchemaValidator = z
     z.object({
       name: z.string().min(1, "Breadcrumb label is required"),
       pathOrUrl: z.string().min(1, "Breadcrumb path or URL is required"),
-    })
+    }),
   )
   .min(1, "Breadcrumb list must have at least one item");
 
@@ -374,22 +376,22 @@ export function buildBreadcrumbListJsonLd(
  */
 export function generateObjectSchema(
   type: SeoSchemaType,
-  data: any,
+  data: unknown,
   ctx: SchemaBaseContext,
 ): Record<string, unknown> | null {
   switch (type) {
     case "Article":
-      return buildArticleJsonLd(data, ctx);
+      return buildArticleJsonLd(data as ArticleSchemaInput, ctx);
     case "Service":
-      return buildServiceJsonLd(data, ctx);
+      return buildServiceJsonLd(data as ServiceSchemaInput, ctx);
     case "LocalBusiness":
-      return buildLocalBusinessJsonLd(data, ctx);
+      return buildLocalBusinessJsonLd(data as LocalBusinessSchemaInput, ctx);
     case "FAQPage":
-      return buildFaqPageJsonLd(data);
+      return buildFaqPageJsonLd(data as FaqItem[]);
     case "HowTo":
-      return buildHowToJsonLd(data);
+      return buildHowToJsonLd(data as HowToSchemaInput);
     case "BreadcrumbList":
-      return buildBreadcrumbListJsonLd(data, ctx);
+      return buildBreadcrumbListJsonLd(data as BreadcrumbItem[], ctx);
     default:
       return null;
   }

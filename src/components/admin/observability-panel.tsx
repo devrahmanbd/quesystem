@@ -9,6 +9,23 @@ import {
 } from "@/lib/observability.functions";
 import { BackupHealthWidget } from "@/components/admin/backups-panel";
 
+/** Mirrors settingsSchema in observability.functions.ts (and the
+ * platform_observability Row, whose fields all match). */
+type ObservabilityForm = {
+  sentry_dsn?: string | null;
+  sentry_org_slug?: string | null;
+  sentry_project_slug?: string | null;
+  sentry_environment?: string | null;
+  sentry_traces_sample_rate?: number | null;
+  grafana_url?: string | null;
+  grafana_dashboard_url?: string | null;
+  prometheus_url?: string | null;
+  prometheus_pushgateway_url?: string | null;
+  prometheus_scrape_token?: string | null;
+  tracking_enabled?: boolean;
+  gtm_container_id?: string | null;
+};
+
 export function ObservabilityPanel() {
   const qc = useQueryClient();
   const getFn = useServerFn(getObservability);
@@ -24,17 +41,18 @@ export function ObservabilityPanel() {
     refetchInterval: 30_000,
   });
 
-  const [form, setForm] = useState<any>({});
+  const [form, setForm] = useState<ObservabilityForm>({});
   useEffect(() => {
     if (settings) setForm(settings);
   }, [settings]);
 
   const save = useMutation({
-    mutationFn: (data: any) => saveFn({ data }),
+    mutationFn: (data: ObservabilityForm) => saveFn({ data }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["observability"] }),
   });
 
-  const set = (k: string, v: any) => setForm((f: any) => ({ ...f, [k]: v }));
+  const set = <K extends keyof ObservabilityForm>(k: K, v: ObservabilityForm[K]) =>
+    setForm((f) => ({ ...f, [k]: v }));
 
   const metricsUrl =
     typeof window !== "undefined"
@@ -211,7 +229,7 @@ export function ObservabilityPanel() {
               </tr>
             </thead>
             <tbody>
-              {(errors ?? []).map((e: any) => (
+              {(errors ?? []).map((e) => (
                 <tr key={e.id} className="border-t border-border align-top">
                   <td className="p-3 text-xs text-muted-foreground whitespace-nowrap">
                     {new Date(e.occurred_at).toLocaleString()}

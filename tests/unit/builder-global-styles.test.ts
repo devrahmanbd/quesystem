@@ -132,7 +132,11 @@ describe("Step 116: Global Styles Defaults & Widget Inheritance", () => {
         },
       };
 
-      const desktopResolved = resolveEffectiveBlockStyle(responsiveHeading, globalStyles, "desktop");
+      const desktopResolved = resolveEffectiveBlockStyle(
+        responsiveHeading,
+        globalStyles,
+        "desktop",
+      );
       expect(desktopResolved.fontRole).toBe("display"); // global fallback
 
       const mobileResolved = resolveEffectiveBlockStyle(responsiveHeading, globalStyles, "mobile");

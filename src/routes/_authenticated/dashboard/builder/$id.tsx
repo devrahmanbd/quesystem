@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -529,7 +528,12 @@ function BlockEditor({
             onChange={(e) => set({ href: e.target.value })}
           />
           {block.src && (
-            <img src={block.src} alt={block.alt ?? ""} loading="lazy" className="max-h-40 rounded border" />
+            <img
+              src={block.src}
+              alt={block.alt ?? ""}
+              loading="lazy"
+              className="max-h-40 rounded border"
+            />
           )}
         </div>
       );

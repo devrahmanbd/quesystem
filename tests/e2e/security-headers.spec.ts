@@ -28,10 +28,7 @@ for (const route of HTML_ROUTES) {
   test.describe(`security headers — ${route}`, () => {
     test("serves CSP and framing protection", async ({ request, baseURL }) => {
       const response = await request.get(route);
-      expect(
-        response.status(),
-        `${route} should respond successfully`,
-      ).toBeGreaterThanOrEqual(200);
+      expect(response.status(), `${route} should respond successfully`).toBeGreaterThanOrEqual(200);
       expect(response.status(), `${route} should not error`).toBeLessThan(400);
 
       const headers = response.headers();
@@ -48,10 +45,7 @@ for (const route of HTML_ROUTES) {
 
       if (baseURL?.startsWith("https://")) {
         const hsts = headers["strict-transport-security"];
-        expect(
-          hsts,
-          `${route} must set Strict-Transport-Security over HTTPS`,
-        ).toBeTruthy();
+        expect(hsts, `${route} must set Strict-Transport-Security over HTTPS`).toBeTruthy();
       }
     });
   });

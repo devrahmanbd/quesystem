@@ -12,8 +12,7 @@ export type ApiV1Context = {
   environment: "live" | "test";
 };
 export type ApiV1AuthResult =
-  | { ok: false; status: 410; error: string }
-  | { ok: true; context: ApiV1Context };
+  { ok: false; status: 410; error: string } | { ok: true; context: ApiV1Context };
 
 export async function authenticateApiV1(
   _request?: Request,

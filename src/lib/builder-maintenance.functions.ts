@@ -26,7 +26,8 @@ export interface SiteMaintenanceConfig {
 export const DEFAULT_MAINTENANCE_CONFIG: SiteMaintenanceConfig = {
   enabled: false,
   headline: "We'll be back shortly.",
-  message: "We're currently performing planned maintenance to improve our services. Please check back soon.",
+  message:
+    "We're currently performing planned maintenance to improve our services. Please check back soon.",
   documentId: null,
   bypassToken: "preview-bypass",
   allowedRoles: ["owner", "super_admin", "staff"],
@@ -139,7 +140,9 @@ export const getMaintenanceConfig = createServerFn({ method: "GET" })
       .eq("company_id", data.companyId)
       .maybeSingle();
 
-    const stored = (site?.theme as any)?.maintenance as Partial<SiteMaintenanceConfig> | undefined;
+    const stored = (
+      site?.theme as unknown as { maintenance?: Partial<SiteMaintenanceConfig> } | null
+    )?.maintenance;
 
     return {
       enabled: stored?.enabled ?? DEFAULT_MAINTENANCE_CONFIG.enabled,
@@ -154,24 +157,25 @@ export const getMaintenanceConfig = createServerFn({ method: "GET" })
 
 export const saveMaintenanceConfig = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .inputValidator((d: {
-    companyId: string;
-    enabled: boolean;
-    headline?: string;
-    message?: string;
-    documentId?: string | null;
-    bypassToken?: string;
-  }) =>
-    z
-      .object({
-        companyId: z.string().uuid(),
-        enabled: z.boolean(),
-        headline: z.string().max(200).optional(),
-        message: z.string().max(1000).optional(),
-        documentId: z.string().uuid().nullable().optional(),
-        bypassToken: z.string().min(4).max(100).optional(),
-      })
-      .parse(d),
+  .inputValidator(
+    (d: {
+      companyId: string;
+      enabled: boolean;
+      headline?: string;
+      message?: string;
+      documentId?: string | null;
+      bypassToken?: string;
+    }) =>
+      z
+        .object({
+          companyId: z.string().uuid(),
+          enabled: z.boolean(),
+          headline: z.string().max(200).optional(),
+          message: z.string().max(1000).optional(),
+          documentId: z.string().uuid().nullable().optional(),
+          bypassToken: z.string().min(4).max(100).optional(),
+        })
+        .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -213,8 +217,10 @@ export const saveMaintenanceConfig = createServerFn({ method: "POST" })
       enabled: data.enabled,
       headline: data.headline ?? existingMaint.headline ?? DEFAULT_MAINTENANCE_CONFIG.headline,
       message: data.message ?? existingMaint.message ?? DEFAULT_MAINTENANCE_CONFIG.message,
-      documentId: data.documentId !== undefined ? data.documentId : (existingMaint.documentId ?? null),
-      bypassToken: data.bypassToken ?? existingMaint.bypassToken ?? DEFAULT_MAINTENANCE_CONFIG.bypassToken,
+      documentId:
+        data.documentId !== undefined ? data.documentId : (existingMaint.documentId ?? null),
+      bypassToken:
+        data.bypassToken ?? existingMaint.bypassToken ?? DEFAULT_MAINTENANCE_CONFIG.bypassToken,
       allowedRoles: existingMaint.allowedRoles ?? DEFAULT_MAINTENANCE_CONFIG.allowedRoles,
       updatedAt: new Date().toISOString(),
     };

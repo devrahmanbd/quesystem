@@ -4,11 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { getRequestHeader } from "@tanstack/react-start/server";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "@/lib/security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 // Hostname: RFC 1123, no protocol, no path, no wildcard.
 const hostnameSchema = z
@@ -37,7 +33,11 @@ export const addTenantDomain = createServerFn({ method: "POST" })
   .inputValidator((raw) => addInput.parse(raw))
   .handler(async ({ data, context }) => {
     // Phase 20: Rate-limit domain requests (AUTHENTICATED tier, 5 per hour per IP)
-    const ip = getRequestHeader("cf-connecting-ip") ?? getRequestHeader("x-forwarded-for") ?? getRequestHeader("x-real-ip") ?? "unknown";
+    const ip =
+      getRequestHeader("cf-connecting-ip") ??
+      getRequestHeader("x-forwarded-for") ??
+      getRequestHeader("x-real-ip") ??
+      "unknown";
     const rl = await rateLimit({
       bucket: "domain.request",
       key: ip,
@@ -61,14 +61,14 @@ export const addTenantDomain = createServerFn({ method: "POST" })
       await import("@/lib/tenant-domain-billing.server");
     const quota = await assertCanAddDomain(supabase, data.companyId);
     const { data: row, error } = await supabase
-      .from("tenant_domains" as never)
+      .from("tenant_domains")
       .insert({
         company_id: data.companyId,
         hostname: data.hostname,
         verification_method: data.method,
         verification_token: `que-verify=${randomToken()}`,
         status: "pending",
-      } as never)
+      })
       .select("*")
       .single();
     if (error) throw new Error(error.message);
@@ -83,10 +83,10 @@ export const listTenantDomains = createServerFn({ method: "POST" })
   .inputValidator((raw) => listInput.parse(raw))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
-      .from("tenant_domains" as never)
+      .from("tenant_domains")
       .select("*")
-      .eq("company_id" as never, data.companyId)
-      .order("created_at" as never, { ascending: false });
+      .eq("company_id", data.companyId)
+      .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     return rows ?? [];
   });
@@ -98,30 +98,23 @@ export const removeTenantDomain = createServerFn({ method: "POST" })
   .inputValidator((raw) => removeInput.parse(raw))
   .handler(async ({ data, context }) => {
     const { data: existing } = await context.supabase
-      .from("tenant_domains" as never)
+      .from("tenant_domains")
       .select("company_id,hostname")
-      .eq("id" as never, data.id)
+      .eq("id", data.id)
       .maybeSingle();
-    const { error } = await context.supabase
-      .from("tenant_domains" as never)
-      .delete()
-      .eq("id" as never, data.id);
+    const { error } = await context.supabase.from("tenant_domains").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     if (existing) {
       // Pull the hostname out of the edge allow-list immediately, otherwise a
       // deleted domain keeps a valid cert and keeps renewing at the edge.
       try {
         const { disallowDomain } = await import("@/lib/tenant-domain-verifier.server");
-        await disallowDomain((existing as any).hostname);
+        await disallowDomain(existing.hostname);
       } catch (e) {
         console.error("[tenant-domain] disallowDomain on delete failed", e);
       }
       const { recordDomainAddonCredit } = await import("@/lib/tenant-domain-billing.server");
-      await recordDomainAddonCredit(
-        context.supabase,
-        (existing as any).company_id,
-        (existing as any).hostname,
-      );
+      await recordDomainAddonCredit(context.supabase, existing.company_id, existing.hostname);
     }
     return { ok: true };
   });
@@ -151,9 +144,9 @@ export const requestTenantDomainVerification = createServerFn({ method: "POST" }
   .handler(async ({ data, context }) => {
     // Authorize: caller must own/belong to the company that owns this row.
     const { data: row, error } = await context.supabase
-      .from("tenant_domains" as never)
+      .from("tenant_domains")
       .select("id,company_id,hostname,status")
-      .eq("id" as never, data.id)
+      .eq("id", data.id)
       .single();
     if (error || !row) throw new Error(error?.message ?? "not found");
     // RLS already scoped the select; if we got a row, the caller is allowed.

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { validateAllPhase8Pages, validatePhase8Page } from "../../src/lib/phase-8-content-contract";
+import {
+  validateAllPhase8Pages,
+  validatePhase8Page,
+} from "../../src/lib/phase-8-content-contract.server";
 
 describe("Phase 8 content contract", () => {
   it("accepts Documentation and Resources as substantive governed pages", () => {

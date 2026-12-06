@@ -398,10 +398,7 @@ export const FORBIDDEN_DATA_KEYS: ReadonlyArray<ForbiddenDataKey> = [
  * screenshot manifest, a test fixture, or a demo recording.
  */
 export type NonProductionMarker =
-  | "nonProduction"
-  | "synthetic"
-  | "seedFixture"
-  | "visualTestEnvironment";
+  "nonProduction" | "synthetic" | "seedFixture" | "visualTestEnvironment";
 
 export const NON_PRODUCTION_MARKERS: ReadonlyArray<NonProductionMarker> = [
   "nonProduction",

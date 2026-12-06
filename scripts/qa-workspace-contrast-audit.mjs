@@ -5,7 +5,9 @@ const outputPath = process.env.OUTPUT_PATH ?? "/tmp/que-workspace-contrast-audit
 const stylesheet = await fs.readFile(stylesheetPath, "utf8");
 
 const workspaceBlock = stylesheet.match(/\.que-workspace\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-const tokenEntries = [...workspaceBlock.matchAll(/--(ws-[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map(([, token, color]) => [token, color]);
+const tokenEntries = [...workspaceBlock.matchAll(/--(ws-[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)].map(
+  ([, token, color]) => [token, color],
+);
 const tokens = Object.fromEntries(tokenEntries);
 
 const hexToRgb = (hex) => {
@@ -32,16 +34,35 @@ const classification = (value) => ({
 });
 
 const surfaces = ["ws-canvas", "ws-surface", "ws-surface-muted", "ws-surface-raised"];
-const foregrounds = ["ws-ink", "ws-muted", "ws-subtle", "ws-action", "ws-action-strong", "ws-live", "ws-violet", "ws-coral", "ws-success", "ws-warning", "ws-danger"];
+const foregrounds = [
+  "ws-ink",
+  "ws-muted",
+  "ws-subtle",
+  "ws-action",
+  "ws-action-strong",
+  "ws-live",
+  "ws-violet",
+  "ws-coral",
+  "ws-success",
+  "ws-warning",
+  "ws-danger",
+];
 const pairs = [];
 for (const foreground of foregrounds) {
   for (const surface of surfaces) {
     if (!tokens[foreground] || !tokens[surface]) continue;
-    pairs.push({ foreground, foregroundColor: tokens[foreground], background: surface, backgroundColor: tokens[surface], ...classification(ratio(tokens[foreground], tokens[surface])) });
+    pairs.push({
+      foreground,
+      foregroundColor: tokens[foreground],
+      background: surface,
+      backgroundColor: tokens[surface],
+      ...classification(ratio(tokens[foreground], tokens[surface])),
+    });
   }
 }
 
-const placeholderRule = stylesheet.match(/\.workspace-booking-search input::placeholder\s*\{([\s\S]*?)\}/)?.[1] ?? "";
+const placeholderRule =
+  stylesheet.match(/\.workspace-booking-search input::placeholder\s*\{([\s\S]*?)\}/)?.[1] ?? "";
 const report = {
   generatedAt: new Date().toISOString(),
   stylesheetPath,
@@ -65,5 +86,11 @@ const report = {
 };
 
 await fs.writeFile(outputPath, `${JSON.stringify(report, null, 2)}\n`);
-console.log(JSON.stringify({ outputPath, pairs: pairs.length, failingNormalTextPairs: report.findings.length }, null, 2));
+console.log(
+  JSON.stringify(
+    { outputPath, pairs: pairs.length, failingNormalTextPairs: report.findings.length },
+    null,
+    2,
+  ),
+);
 process.exitCode = 0;

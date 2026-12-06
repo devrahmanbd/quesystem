@@ -2,8 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function myCompanyId(supabase: any, userId: string): Promise<string> {
+async function myCompanyId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data, error } = await supabase
     .from("companies")
     .select("id")
@@ -54,7 +56,7 @@ export const upsertMyGalleryItem = createServerFn({ method: "POST" })
         .eq("company_id", companyId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     // The client-supplied id never reaches the row: on insert the id is
     // generated server-side; on update the row was proven to exist above.

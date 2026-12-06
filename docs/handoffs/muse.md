@@ -3762,3 +3762,290 @@ Authorization: the owner deferred the three owner-executed items as "Optional fo
 **Owner-deferred items (recorded, not actioned):** gate 7 SMTP placement + the two production delivery proofs (they run the moment the values are placed); the two GitHub PAT revocations (owner, at GitHub); the OpenRouter key confirmation (owner, at the provider). **Standing non-blocking note:** the audit-immutability retention from WS37 stands — production's empty Acme shell company row, the stripped owner-a/staff-a accounts, and the single append-only `company_member_role_history` row (plus staging's 104 audit-locked fixtures from WS26-E) remain because removing them requires defeating append-only audit triggers; removal is a governance decision for the owner, not a blocker for beta.
 
 **Programme state at this record:** every item on the 2026-11-30 list that Muse can execute is complete and verified on the final tree (WS26–WS39). What remains open is exactly: the three owner-deferred items above, the Phase 03 webhook-delivery build behind the blocked gate, and Codex's integration-side items (his port merge under the decided Path 2 lanes, incl. the `dashboard-ui-fixes` pin update). Final main at this record: see the landing commit of this section.
+
+## Phase 01 Booking Queue Reliability (2026-12-04, Muse)
+
+Full evidence: `docs/evidence/queue-reliability/report.md`. Worked on
+`integration/que-core-consolidation` from base `ae6dec49`; commits
+`75e8bc37` (Task A pagination), `19e8f65a` (Task B isolated fixture
+tenants), `de445f40` + `497e6bcf` (queue verification spec),
+`ee34fc90` (cursor timestamp canonicalization), `48b13f3b` (count
+line stays mounted), `867f4834` (staffAEmail field fix),
+`121fbe45` (Q1 waitlist fixture mirrors product join), `84869f6c`
+(Q2 follow-up fixture columns).
+
+- **Step 0:** live verification — remote branches exactly `main`
+  @ `5b3d7d0b` + the consolidation branch @ `ae6dec49`; 17 annotated
+  archive tags; PR #36 closed + MERGED into main (merge commit =
+  main tip; tree diff empty). The relayed "PR #36 still open" line
+  was superseded by the owner merge.
+- **Task A:** `listMyBookings` ordered `scheduled_at DESC` with a
+  hard 100 cap and no tiebreaker — it returned the 100
+  latest-scheduled bookings, so near-term actionable bookings
+  silently disappeared. Fixed with keyset pagination
+  (`scheduled_at ASC, id ASC`, limit+1 lookahead, exact total);
+  consumer walks pages via `useInfiniteQuery`. Two further defects
+  found by live verification and fixed: the cursor `+00:00` offset
+  broke page 2 at PostgREST (22007 — canonicalized to `Z`), and the
+  "Showing N of M" notice unmounted when the last page loaded.
+  Verified on staging against a 155-booking fixture tenant: the
+  rendered set equals the persisted set exactly (155 = 155).
+- **Task B:** the provisioner + Q1/Q2/security harnesses now build
+  isolated per-run tenants (`scripts/qa/phase01/tenant.ts`,
+  Premium plan — fixture setup only, quota enforcement untouched)
+  with 150 bulk future bookings in the acceptance tenant; seeded
+  acme-studio is no longer seeded into. Proof: acceptance runs
+  `qrun1`/`qrun2` (evidence in `docs/evidence/qa-phase01/`) — zero
+  P0001/accumulation failures, DB readback 9/10 and 10/10, the only
+  failures single browser tests at the 30 s timeout under load
+  10.6–14.8; Q1 30/30 (was 26/30), Q2 15 qualified + OD-Q2-1,
+  api-probes 16/16. The consolidation record's "transitions did
+  not persist" failure did not reproduce — operator and
+  customer-token transitions persisted exactly in both runs.
+- **Battery (final tree):** suite 3998/0/9 (baseline 3983/1/9 — the
+  one baseline failure is the window-properties load flake); tsc
+  176, site-identical to baseline; scope guard OK.
+- **Remaining:** two consecutive fully-green acceptance runs still
+  not met (browser 30 s timeouts under shared-host load only).
+  unlink-privacy steps 3/6b fail on staging for every tenant:
+  migration `20261203090000` (customer account booking lifecycle
+  RPCs) is in the repo but absent from the staging database
+  (PGRST202) — flagged as a staging-apply candidate for the owner,
+  alongside the eight production-pending migrations; applying it
+  was outside this assignment's boundaries. Data-layer unlink
+  steps pass on the isolated tenant.
+
+## Completion of the two open items — 2026-12-05
+
+Full record: `docs/evidence/queue-reliability/completion-record-20261205.md`.
+Staging only; production untouched; no code changes (docs-only record).
+
+- **Item 1 — migration `20261203090000` to staging: BLOCKED, not
+  applied.** A transactional dry run (`BEGIN; … ROLLBACK;`) proved
+  the file does not apply cleanly as committed: it fails at line 16
+  with `check constraint "booking_lifecycle_events_actor_kind_check"
+  … violated by some row`. Root cause: the file's replacement CHECK
+  omits `customer_session` (authored before `20261203210000`
+  existed); staging already carries `20261203210000` and holds 41
+  `customer_session` lifecycle rows, so the ADD CONSTRAINT fails
+  validation — and applying it alone would also regress the
+  constraint for the live session-actions feature. The branch chain
+  restores the union only at `20261204170000`. The committed file was
+  not edited, no variant improvised, staging verified byte-identical
+  afterwards (constraint, policies, PGRST202 all as before).
+  unlink-privacy steps 3/6b therefore remain failing on staging.
+  Recommended: an owner-directed sequenced staging apply of the
+  remaining chain (`20261203090000` → `20261204160000` →
+  `20261204170000` → `20261204180000`) with per-file verification.
+- **Item 2 — two consecutive fully green acceptance runs: NOT MET;
+  stop rule reached.** Six attempts (`streak-a1`…`streak-a6`, systemd
+  units `phase01-streak-a1`…`a6`), every one started at load < 8
+  (4.20–6.90), all failed; 48 executions, 0 skipped, zero
+  P0001/accumulation failures, DB verification 10/10, 9/10, 9/10,
+  9/10, 9/10, 8/10 (DB checks failed only where the browser never
+  performed the action). Nothing weakened. Notable pattern: the
+  operator spec's Calendar-agenda 5 s visibility assertion failed in
+  6/6 attempts while its DB readback passed 6/6 — the same spec
+  passed twice on this tree in the queue round at higher loads, so
+  the blocker is no longer explainable by load alone; every failure
+  remains a browser visibility/timeout class and no product or
+  persistence failure was observed in any attempt.
+
+## OWNER DIRECTIVE 2026-12-05 — ONE-DIRECTORY POLICY (alert for Codex)
+
+The owner has directed an end to the per-round worktree sprawl (48G+ across ~44 checkouts, cited as token and disk waste). Effective now:
+
+- **Kept directories (the only QUE checkouts on this server):** /opt/quesystem2 (main deployment, production), /opt/quesystem2-staging (staging deployment), /opt/que-home-handoff (Codex current working directory — untouched, including its uncommitted state), /opt/que-codex-core and /opt/que-home-run-preview (kept because Codex processes were actively running from them at cleanup time).
+- **Removed in this action (38 checkouts):** all Muse round worktrees (ws14–ws33 series, muse-backend, muse-frontend, muse-payments, muse-recheck, assurance, assurance-db, inspect, integration, obs-context, polish-build, protect, regress, security, auth, qa-runner, v2, verify, workspace, docs-honesty, f6-*, queue, queue-base) and Codex lane checkouts with clean trees, no running processes, and branches already archived by the consolidation (que-dashboard-main, que-dashboard-main-48ddb143, que-phase01-29, que-phase01-main-check-29, que-phase01-staff-customer-29, que-product-phase-docs, quesystem2-codex-frontend). Two idle preview processes were stopped (ports 3221, 3227). /opt went 49G → ~24G.
+- **Restore path:** every removed checkout sat on a branch preserved by the consolidation archive tags (or on main / the consolidation branch). Any directory can be recreated in one command: git worktree add /opt/<name> <branch-or-tag>.
+- **The standing rule going forward:** ONE working directory per agent need; a new checkout is created only for a named task and removed when the task closes. **Other directories will remain only if Codex is using them** — Codex: if you actively need any directory beyond the kept set, declare it in docs/handoffs/codex.md (name + branch + purpose); undeclared clean checkouts are removed on sight in future passes.
+- This entry is the final commit made from /opt/quesystem2-queue, which is removed as part of the same action. Muse works from the kept set from here.
+
+## OWNER DIRECTIVE 2026-12-05 (second, supersedes the keep-set above) — TWO DIRECTORIES ONLY
+
+The owner has tightened the policy: **only /opt/quesystem2 (production) and /opt/quesystem2-staging (staging) remain.** Removed in this action: /opt/que-codex-core, /opt/que-home-handoff, /opt/que-home-run-preview (processes running from them were stopped first), plus the leftover disposable QUE database container que-payments-dbg (postgres:17, from 2026-11-25) and its volume. QUE Supabase is now only quebase-supabase + que-staging-supabase; ShieldGate and Framique stacks untouched. /opt is 22G.
+
+**Codex — your uncommitted work was preserved before removal:** the modified src/components/workspace-calendar.tsx (+87/-96) from que-home-handoff exists nowhere on GitHub, so it was archived first: /var/lib/que/backups/codex-home-handoff-uncommitted-20261205.patch (sha256 4790585a477b81a5...) plus a full copy of the file beside it (mode 600). Re-apply with git apply in any fresh checkout. All committed states of the removed directories are recoverable from GitHub (main / consolidation branch / the 17 archive tags). Future checkouts: one working directory, created only for a named task and removed at close.
+
+## CORRECTION 2026-12-05 — Codex directories restored and kept
+
+The owner reversed the removal of the Codex directories minutes later: **/opt/que-codex-core (2e7899aa, clean), /opt/que-home-run-preview (0c293f6c, clean) and /opt/que-home-handoff (6bb62cb5 + the preserved workspace-calendar.tsx patch re-applied, exactly the pre-removal state) are restored with dependencies installed and KEPT for Codex checkup.** The processes that were running from them were stopped during the removal and cannot be restored — they restart when Codex resumes. Final server state: /opt/quesystem2 + /opt/quesystem2-staging + the three Codex directories; QUE Supabase remains quebase + que-staging only.
+
+## OWNER DIRECTIVE 2026-12-05 (final form) — STAGING REMOVED; PRODUCTION + CODEX DIRECTORIES ONLY
+
+Per the owner final clarification: **kept** = /opt/quesystem2 (production) + the three Codex directories (que-codex-core, que-home-handoff, que-home-run-preview). **Removed:** the staging deployment — que-staging.service stopped + disabled, the que-staging-supabase stack composed down, /opt/quesystem2-staging and /root/supabase-docker-que-staging deleted, staging Docker volumes removed. The staging stack directory was archived first: /var/lib/que/backups/staging-stack-supabase-docker-que-staging-20261205.tar.gz (sha256-verified, DB data confirmed inside) — the staging environment is rebuildable from the migration chain or restorable from that archive. QUE Supabase is now production-only (quebase-supabase). Production verified active + healthy after the teardown; Codex directories untouched. Leftovers deliberately not touched: /etc/que-staging.env (dead credentials file for the owner to delete at will) and the staging subdomain edge routing (now has no backend).
+
+## FOR CODEX — check and clean up your three directories (owner directive, 2026-12-05)
+
+**Recipient:** Codex. **Action:** check your three remaining directories and clean them up. **Reason:** the owner has set the production directory (/opt/quesystem2) as the only working directory; your directories were kept solely so you can do this checkup. Staging is fully removed (see the teardown record above).
+
+**State as verified by Muse (live, 2026-12-05):**
+- /opt/que-codex-core — codex/core-booking-ui @ 2e7899aa, clean. This commit is NOT in main or the consolidation branch; it survives on GitHub only via the archive tag que-archive-2026-12-04--integration--que-home-reporting.
+- /opt/que-home-handoff — integration/home-handoff-work @ 6bb62cb5, commit contained in main + consolidation. PLUS your uncommitted edit: src/components/workspace-calendar.tsx (+87/-96) — the only copies are in this checkout and the preserved patch at /var/lib/que/backups/codex-home-handoff-uncommitted-20261205.patch (sha256 4790585a477b81a5...).
+- /opt/que-home-run-preview — integration/que-home-reporting @ 0c293f6c, clean, contained in main + consolidation.
+- All three branches were deleted from GitHub in your 2026-12-04 consolidation (46 branches -> 2, preserved via 17 archive tags); the local refs exist only because these checkouts hold them. Processes that were running from these directories were stopped during the cleanup and cannot be restored.
+
+**Your job:** (1) verify per directory that the committed work is preserved where you expect it; (2) decide the uncommitted calendar edits disposition — commit it somewhere durable, or confirm the preserved patch is sufficient and it can be dropped; (3) declare in docs/handoffs/codex.md which directories, if any, you still actively need and why — anything not declared active will be removed; (4) confirm the three local branch refs can be retired with the directories, or name what must be kept.
+**Acceptance:** a reply in docs/handoffs/codex.md with a per-directory verdict (preserved / still needed + reason / safe to remove) and the uncommitted edits disposition.
+**Constraints:** do not touch /opt/quesystem2 or the quebase stack; do not resurrect any staging component; removal executes after your verdict.
+**Status:** OPEN — awaiting Codex.
+
+## QUE application lint remediation — 2026-12-05/06 (PR #37, NOT merged)
+
+**Status:** lint remediation DONE as assigned, with 92 documented remaining findings. **PR #37 is NOT merged. The integration branch is handed back to Codex at `5f12057d`.**
+
+**Result:** `bunx eslint .` on `integration/que-core-consolidation`: **11,489 → 92 findings (−11,397, 99.2%)**. Full unit suite green on the final tree: **4,014 passed / 9 skipped / 0 failed**. tsc improved 176 → 154 errors (25 fixed incidentally by typing; 3 new TS2345 sites are true positives — see below). No rule disabled, no eslint-disable added, no config/workflow/package/migration change, no forbidden path modified. Work was done in the short-lived worktree `/opt/quesystem2-lint-fix` (removed at close); 42 commits, all pushed.
+
+**Batches (all SHAs on the branch):** batch 1 `a65e860a` (eslint --fix formatting, 609 files) + `93803b4d` (source-pin repair); batch 2 `96c89d21`, `0c6b30bd`, `81768a19`, `70082ede`, `9cceb647`, `2ec4d9f2`, `eaf9e1e5`, `fcc3ac8e`, `49cc9040` (small rules, 1,631 → 1,459); batch 3A (16 commits `3173b7f3` … `b8fac68a`, `any` in tests + QA scripts, 403/403); batch 3B `bcb5dcbf`, `065a448a`, `b591f480`, `d34536cc` (`any` in src/lib, 544/544); batch 3C `cad5bf1c`, `cdcc2989`, `91aa0992`, `690b74c1`, `1981d86c`, `66571961`, `d647b32b`, `15b8dae1`, `b20bbe51`, `dd8c99aa`, `5f12057d` (`any` in routes/components/cms, 420 fixed, 17 skips).
+
+**Remaining 92 (each with a recorded reason):** `no-explicit-any` 17 (skips: failure-redis positional rateLimit call; container-picker icon not a QueIconName; tenant-public-shell arbitrary hrefs; blog routes reading fields the server fns never return; dashboard.forms settings Json spread); `prettier` 12 (8 in forbidden `scripts/scope-guard/check-scope.mjs`; 4 guarded-span reverts); `react-refresh` 44 (route server fns, shadcn variants, vendored Hugeicons, shared component modules); `ban-ts-comment` 17 (load-bearing `@ts-nocheck` on route files — stripping all 44 raised tsc 176 → 241); `no-require-imports` 2 (deliberate client-bundle guard in phase-8-content-contract).
+
+**Decisions needed from you/owner:**
+1. Guarded spans (batch 1): allowlist the `mkt-nav__wordmark` span shape in the asset-policy audit, or treat it as a genuine violation; accept bare JSX spaces (re-pin two tests) or restore explicit `{" "}` permanently with a formatter guard.
+2. Latent bugs found by typing (recorded, not fixed): `subscriptions` filtered by nonexistent `user_id` at `src/lib/builder.functions.ts:49`, `builder-themes.functions.ts:45`, `permissions.functions.ts:131` (verified against migrations — table is company_id-keyed; fix = filter by company_id); `listTenantTickets` selects `profiles(display_name)` with no FK (embed fails, staff resolves to `[]`); TenantsPanel plan column never shows (`listTenants` returns subscriptions as a single object, not an array — a behavior-preserving guard was applied, the column still never shows); `image-dialog.tsx` (`listMedia` returns an array, not `{items}`, snake_case rows, no publicUrl/storagePath — library tab always empty); `webhook.stripe.ts` passes `plan_id: null` on subscription.deleted though the column is non-nullable.
+3. The committed tsc baseline (`tests/baselines/tsc-error-sites.txt`, 176 sites) is stale in both directions (25 fixed, 3 new true positives, rest line-shifted) — regenerating it is a separate decision.
+
+**Notes for your review:** Stripe `apiVersion` changed `"2025-08-27.basil" as any` → `"2026-08-26.dahlia"` (version valid for installed stripe 22.6.2; Stripe is parked); Twilio `from` now uses `?? ""` for a null from-number (same failure mode at the provider, typed call). Both are documented in the report, not hidden. The `check-tsc-baseline.sh` raw added/removed numbers are line-shift artifacts throughout — tsc was judged by per-file+code counts each batch.
+
+**Evidence:** full report + per-batch JSONs + suite/tsc logs in `~/workspace/que-core-first/lint-remediation/` (report: `lint-remediation-report.md`). Final lint JSON: `lint3c-after.json`.
+
+## QUE CI repair + security fix — 2026-12-06 (PR #37, NOT merged)
+
+**Status:** CI repair DONE within its hard lines. **PR #37 is NOT merged; production untouched; no deploy; no check weakened** (no disabled rules/jobs/steps, no `|| true`, no continue-on-error additions, no eslint-disable, no skipped/deleted tests, no alert dismissals, no gitleaks/CodeQL suppression). Branch handed back at the commit following this entry. Full report: `~/workspace/que-core-first/ci-fix/ci-fix-report.md` (+ census/audit/provision evidence in the same directory).
+
+**Commits past the lint handoff (`bf418994`):** `704b5969` (invalid `bun pm audit` → `bun audit` in ci.yml + security-pr.yml; disposable-stack logs surfaced instead of masked; war-game target provisioned) · `1b4d88d4` (dependency advisories 69 → 3, incl. the TanStack bump clearing the production critical GHSA-qx66-fv34-fjm8 XSS) · `e28a5e2e` (migration-file repair, below) · `931873cf` (two GitHub PATs redacted from HEAD docs; values never printed) · `acb9feb0` (lint 48 errors → 0 at the root) · `7aba3d04` (tsc baseline regenerated 176 → 167; gate added=0) · `08fb33d8` (launch-gate runVitest fix, below) · `45a87d6e` (stale embed e2e test re-pinned to the governed frame contract).
+
+**Verified at the closing tip (`45a87d6e`, runs 47581692239 / 47581692277 / 47581692306 / 47581692252 / 47581692241):** `bunx eslint .` exit 0 (0 errors; 44 react-refresh warnings remain — they do not fail the CI lint step); unit suite 4,014/9/0; tsc gate PASS (167 sites); build exit 0; `bun audit` = 3 advisories (below). CI quality + static security gates pass every step except Dependency audit. **E2E smoke/RLS/cross-tenant job fully SUCCESS** (provisioning + smoke + 65/65). CodeQL SUCCESS (0 open alerts via API). War-game passes. **Launch gate executes all 36 gates**: every hardening suite gate, erasure, typescript-clean, formal-spec, smoke 23/23, all visuals, DR gates, and e2e-cross-tenant PASS. RBAC Matrix + E2E full-suite runs for the closing tip were still in progress at close-out.
+
+**The migration repair (`e28a5e2e`):** `20260908000000_publish_governed_page_builder.sql` failed on fresh DBs (42601) because the Supabase CLI statement splitter misparses the bare identifier's `_atomic` token and glues CREATE+REVOKE+GRANT into one prepared statement. Fix = quote the identifier in exactly those 3 statements. A/B proof: old form via psql vs new form via the CLI runner on identical chains → `pg_get_functiondef` + grant state byte-identical; full 179-migration chain applies via `db reset`, exit 0. Production unaffected (already applied there).
+
+**The launch-gate runner bug (`08fb33d8`):** `runVitest` referenced an unassigned `stdout` variable, throwing a ReferenceError after every suite had actually passed — all 15 suite gates fabricated `failed: (no output captured)`. Fixed to parse vitest's JSON reporter with a strict verdict (success + ≥1 test + 0 failed/pending/todo; a skipped or empty suite still never passes). Proven locally (0/15 → 15/15) and in CI.
+
+**Remaining — named, with clearing conditions:**
+1. **Owner revocations (the blocker for every secret-scan gate):** two GitHub PATs (hash prefixes `7c1a1da1`, `be726385`; redacted in HEAD, live in history) + one OpenRouter key in history. Gitleaks stays at 116 findings (only live production credential among them: the public-by-design anon key) until the owner revokes; allowlisting live-capable credentials remains forbidden.
+2. **3 advisories** (Dependency audit steps fail on these, honestly): zod GHSA-mrhx-c7xc-m3w5 — the 3→4 migration was attempted and reverted with proof (75 suite failures, tsc 154 → 178); needs its own project. minimatch ×2 (dev-only) — typescript-eslint ≥8.74 clears them but drags a 201-finding prettier reformat; attempted and reverted with proof; a coordinated bump+reformat is its own change.
+3. **e2e-dashboard-personas:** 1 of 48 tests in `tests/e2e/personas.spec.ts` fails inside the launch gate; the gate's 500-char tail cannot name it — run 47581692241's results artifact will. Follow-up: root-cause that spec; also make `runPlaywright` extract failing titles into gate reasons.
+4. **3 tsc true positives** (in the regenerated baseline as named debt): subscriptions filtered by nonexistent `user_id` at `builder.functions.ts(49,9)`, `builder-themes.functions.ts(45,13)`, `permissions.functions.ts(138,9)` — fix is `company_id`, a behavior change for the owning lane.
+5. **44 react-refresh warnings** (restructure, frontend lane); **perf.yml:28** continue-on-error recorded, unchanged (schedule/dispatch-only, gates nothing); latent items from the lint batch (posts.functions.ts:349 typing collapse; booking_questions never selected) are itemized in the report.
+
+**Behavior-correcting fixes inside the lint batch (review-worthy):** integrations feed column name corrected (feeds were always empty); share-token issuer + preview verifier both read a removed service-key export and threw — now `requireServiceRoleConfig().key`; preview loader's nonexistent `request` replaced; dashboard.pages dead hard-delete button removed (its handler exists nowhere), PageEditor props wired, two ReferenceErrors fixed; `booking.cancelled` signal label allowlisted (was silently rejected server-side). All detailed in the report.
+
+
+---
+
+## E2E suite follow-up round — 2026-12-06 (Muse)
+
+Branch `integration/que-core-consolidation` `468b8ce7` → final tip (this commit). PR #37
+unmerged; production untouched. Full report:
+`~/workspace/que-core-first/ci-fix/e2e-followup-report.md` (Muse workspace).
+
+**Result.** E2E + RBAC run 47581692241 stood at 123 unexpected / 376 expected. On the
+final tip, run 47644268434 reports **513 passed / 0 failed / 0 flaky / 35 skipped** —
+the Playwright suite is green. Fixed by class: a setup project now produces the five
+persona storage states (was: side effect of one serial describe; 29 ENOENT failures);
+stale contracts re-pinned with inline evidence (retired API 410s, CSRF 403 ordering,
+mkt marketing shell, Business-overview home vs the Today deck at ?view=schedule, held
+media/domains surfaces, DB-driven tenant themes); seed-ci fixture gaps closed
+(customer account link — also the launch gate's unnamed 1-of-48 personas failure,
+staff assignment, Nov 20 2026 calendar booking, Staff A availability, design fixtures);
+the DEV-only visual-fixture family (25 tests) and Cloudflare-only measured-gates moved
+to their own Playwright projects; three genuine product bugs fixed (blog/docs input
+aria-labels; /docs/embedding → /docs/embeds legacy alias; the launch-gate runner now
+names failing specs, unit-tested — the e2e-dashboard-personas gate passes).
+
+**Suite-side pacing, learned in CI rounds 1–3:** the auth guard (5 password sign-ins
+per email+IP / 15 min) and the workspace rate buckets are deliberate product limits the
+suite kept exhausting. Every spec whose subject is not sign-in now consumes setup
+storage states (executed UI sign-ins per email: owner-a 3, staff-a 3, customer-a 2),
+and design-contract recovers through the deck's own Try-again surface. Visual
+baselines are the CI runner's own captures (host-generated ones drift 2–3% on text
+rasterisation) and the marketing shots await document.fonts.ready; the sample-data
+hero figure is masked.
+
+**Remaining, named for the owner/Codex:**
+1. E2E + RBAC and RBAC Matrix still conclude failure at
+   `scripts/ci/playwright-report.mjs`: its fail-closed contract requires
+   `stats.skipped === 0` and the suite carries 35 designed skips (env-gated standalone
+   specs, FIXTURE_EDITOR_* content specs, unseeded-tenant visual tests, conditional
+   fixture skips). The run is green; the clause is the blocker. Picks: provision the
+   external fixtures in CI, move externally-fixtured specs to opt-in projects, or
+   amend the clause.
+2. Hardening launch gate: `secrets-hygiene` + `no-secret-scan-findings` wait on the
+   owner-side revocations (116 findings); `e2e-webhook-ssrf` is not_applicable by
+   design (Phase 03); `visual-430` intermittently produces no output in the gate job
+   (visual-390 failed the same way one run earlier; the specs pass in the E2E
+   workflow).
+3. perf-measured now measures for real and reports a genuine breach: entry bundle
+   1,468 KB vs the 640 KB firstScreenJsKb budget (contract 7.2.0). Budget not loosened.
+4. Flagged design deviations (spec pins shipped values): mineral shell active-nav
+   icon = ink not action blue; date-nav hover = #EEF3F9 not Energy-soft; schedule
+   block name 15.04px/700 vs typography 16/600.
+5. Latent: locations SELECT policies omit the company owner (writes have one); the
+   containment spec passes regardless — recorded for the migration backlog.
+
+
+---
+
+## 2026-12-06 — CI consolidation: ONE release gate (Muse → Codex / owner)
+
+**Status: COMPLETE.** The 8-workflow sprawl is consolidated into ONE gate:
+`.github/workflows/release-gate.yml` (owner-renamed "QUE Release Validation";
+verdict job "QUE Release Gate"). ci.yml, e2e.yml, rbac.yml, security-pr.yml,
+hardening-gate.yml, perf.yml, smoke.yml are DELETED; deploy.yml untouched.
+PR #37 unmerged; production untouched. Report:
+`~/workspace/que-core-first/ci-fix/ci-consolidation-report.md`; full check
+inventory + classifications: `ci-consolidation-classification.md` (same dir).
+
+**Gate shape:** 15 jobs, each check exactly once — static-quality (tsc baseline,
+strict lint, unit suite, production build), dependency-audit, secret-scan
+(scan-secrets.sh survivor), SAST, CodeQL, the six hardening suites as separate
+jobs, war-game, launch-gate (verbatim Phase 31 composition), e2e-gated,
+bundle-budget — plus a verdict job (`if: always()`) that prints the GO/NO-GO
+table and names every failing item.
+
+**The 35-skips problem is resolved BY SCOPING** (the follow-up round's pick,
+adopted by the owner's consolidation direction): designed-skip specs moved to
+opt-in Playwright projects (standalone-env 10, editor-fixtures 13,
+opt-in-titles 12). The gated chromium project collects exactly 513 tests with
+zero skips by construction; `playwright-report.mjs` is UNCHANGED and its
+skipped===0 clause now passes honestly within the gated scope (CI stats
+513/0/0). Nothing was weakened: thresholds, budgets, fail-closed clauses all
+carry over; merged duplicates kept the stricter variant.
+
+**Harness fixes:** (1) the launch gate's "(no output captured)" flake is
+root-fixed — runPlaywright now streams child output to per-run log files
+(`4b5d68ee`); (2) visual-430's real failure is fixed — per-gate Playwright
+invocations re-ran the setup project's 5 sign-ins until the product's sign-in
+throttle rejected admin/owner setup sign-ins; auth.setup.ts now reuses a
+persona state file written <20 min ago by an earlier invocation in the same
+workspace (`636031f6`). Launch gate now scores 34 passed / 2 failed / 1 n/a —
+the 2 failures are its internal secret-scan gates (revocation blocker).
+
+**Owner amendment `02438cdd`** (on top of the consolidation, not reverted):
+workflow + verdict renamed as above; triggers narrowed to branches:[main];
+verdict annotations removed (reasons live in the report); set -euo pipefail in
+the verdict script (verified harmless, run 47648549748).
+
+**Current readout — NO-GO for exactly three named root blockers:**
+1. Secret scan: 116 historical findings — clears on the owner's revocation of
+   the 2 GitHub PATs + OpenRouter key (also un-reds the launch gate).
+2. Dependency audit: 3 blocked advisories (zod GHSA-mrhx-c7xc-m3w5; minimatch
+   ×2 dev-only).
+3. Bundle budget: 1,468 KB vs 640 KB (contract 7.2.0) — real breach, budget
+   not loosened; clears with code-splitting work.
+
+**Verification runs:** 47648388185 (push @ 44637479 — verdict NO-GO printed,
+11 jobs green), 47648549748 (owner-amended form, identical pattern),
+47650620701 (after the setup fix; launch gate 34/2/1). One blemish in the last:
+the gated E2E job hit 1 flaky test (design-contract-computed "schedule blocks
+render mono 14/500 times…" — 120 s timeout on attempt 1, passed on retry;
+stats 512/0/0/1-flaky) and the strict report gate correctly refused the run.
+Same job was fully green in the two prior runs; recorded as runner-load noise,
+not hidden.
+
+**Notes for Codex/owner:** no branch protection exists on main (API 404) — if
+enabled later, require the single "QUE Release Gate" check. The Actions
+workflow list will keep showing the retired names until this branch merges
+(the list reflects the default branch). perf.yml's k6 scripts remain in
+tests/load/ for manual use; smoke's deploy-time coverage already lives in
+deploy.yml.

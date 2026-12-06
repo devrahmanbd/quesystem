@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function assertSuperAdmin(ctx: { supabase: any; userId: string }) {
+async function assertSuperAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data, error } = await ctx.supabase.rpc("has_role", {
     _user_id: ctx.userId,
     _role: "super_admin",
@@ -55,9 +57,9 @@ export const getSsoConfig = createServerFn({ method: "GET" })
       .select("key,value,is_secret")
       .in("key", keys);
     if (error) throw error;
-    const map = new Map((data ?? []).map((r: any) => [r.key, r]));
+    const map = new Map((data ?? []).map((r) => [r.key, r]));
     return SSO_KEYS.map((meta) => {
-      const row: any = map.get(meta.key);
+      const row = map.get(meta.key);
       return {
         ...meta,
         value: row?.is_secret && row?.value ? "••••••••" : (row?.value ?? ""),

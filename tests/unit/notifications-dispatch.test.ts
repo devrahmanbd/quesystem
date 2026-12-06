@@ -79,7 +79,12 @@ function resendResponds(ok: boolean, status = 200, body = "resend error body") {
   });
 }
 
-const MSG = { from: "Que <noreply@example.com>", to: "customer@example.com", subject: "Hi", text: "Body" };
+const MSG = {
+  from: "Que <noreply@example.com>",
+  to: "customer@example.com",
+  subject: "Hi",
+  text: "Body",
+};
 
 beforeEach(() => {
   vi.clearAllMocks();

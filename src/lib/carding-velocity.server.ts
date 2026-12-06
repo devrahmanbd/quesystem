@@ -14,11 +14,7 @@
  * service_role only). No RLS for anon/authenticated.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import {
-  logSecurityEvent,
-  SECURITY_EVENTS,
-  SECURITY_SEVERITY,
-} from "@/lib/security-events.server";
+import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
 
 export interface PaymentAttemptRecord {
   id: string;
@@ -31,7 +27,13 @@ export interface PaymentAttemptRecord {
   card_last4: string | null;
   card_brand: string | null;
   card_fingerprint: string | null;
-  outcome: "succeeded" | "failed" | "declined" | "generic_decline" | "expired_card" | "carding_velocity_blocked";
+  outcome:
+    | "succeeded"
+    | "failed"
+    | "declined"
+    | "generic_decline"
+    | "expired_card"
+    | "carding_velocity_blocked";
   decline_code: string | null;
   amount_cents: number;
   currency: string;
@@ -102,10 +104,10 @@ export async function checkCardingVelocity(
   const ip = customerIp ?? "unknown";
 
   // 1. Max attempts per IP per 24h
-  const { data: ipAllowed, error: ipErr } = await (supabase as any).rpc(
-    "check_carding_velocity",
-    { _customer_ip: ip, _window_24h: 86400 },
-  );
+  const { data: ipAllowed, error: ipErr } = await supabase.rpc("check_carding_velocity" as never, {
+    _customer_ip: ip,
+    _window_24h: 86400,
+  });
   if (ipErr) {
     // Fail closed
     await logSecurityEvent(supabase, {
@@ -126,7 +128,7 @@ export async function checkCardingVelocity(
   }
 
   // 2. Low-value charge velocity per tenant per hour
-  const { data: smallValueAllowed, error: svErr } = await (supabase as any).rpc(
+  const { data: smallValueAllowed, error: svErr } = await supabase.rpc(
     "check_small_value_velocity",
     { _company_id: companyId, _window_hours: 1 },
   );
@@ -143,10 +145,10 @@ export async function checkCardingVelocity(
 
   // 3. Distinct emails per IP per 24h
   if (customerEmail) {
-    const { data: emailAllowed, error: emErr } = await (supabase as any).rpc(
-      "check_emails_per_ip",
-      { _customer_ip: ip, _window_24h: 86400 },
-    );
+    const { data: emailAllowed, error: emErr } = await supabase.rpc("check_emails_per_ip", {
+      _customer_ip: ip,
+      _window_24h: 86400,
+    });
     if (emErr) {
       return { allowed: false, blockedBy: "infra_fail", details: { error: emErr.message } };
     }
@@ -185,34 +187,43 @@ export async function recordPaymentAttempt(
   },
 ): Promise<{ success: boolean; error?: string }> {
   const {
-    companyId, bookingId, paymentIntentId, chargeId,
-    customerEmail, customerIp, cardLast4, cardBrand, cardFingerprint,
-    outcome, declineCode, amountCents, currency = "usd",
-    sessionId, userAgent,
+    companyId,
+    bookingId,
+    paymentIntentId,
+    chargeId,
+    customerEmail,
+    customerIp,
+    cardLast4,
+    cardBrand,
+    cardFingerprint,
+    outcome,
+    declineCode,
+    amountCents,
+    currency = "usd",
+    sessionId,
+    userAgent,
   } = opts;
 
   const isLowValue = amountCents <= DEFAULT_CONFIG.lowValueThresholdCents;
 
-  const { error } = await (supabase as any)
-    .from("payment_attempts")
-    .insert({
-      company_id: companyId,
-      booking_id: bookingId,
-      payment_intent_id: paymentIntentId,
-      charge_id: chargeId,
-      customer_email: customerEmail ?? null,
-      customer_ip: customerIp ?? null,
-      card_last4: cardLast4 ?? null,
-      card_brand: cardBrand ?? null,
-      card_fingerprint: cardFingerprint ?? null,
-      outcome,
-      decline_code: declineCode ?? null,
-      amount_cents: amountCents,
-      currency,
-      is_low_value: isLowValue,
-      session_id: sessionId ?? null,
-      user_agent: userAgent ?? null,
-    });
+  const { error } = await supabase.from("payment_attempts").insert({
+    company_id: companyId,
+    booking_id: bookingId,
+    payment_intent_id: paymentIntentId,
+    charge_id: chargeId,
+    customer_email: customerEmail ?? null,
+    customer_ip: customerIp ?? null,
+    card_last4: cardLast4 ?? null,
+    card_brand: cardBrand ?? null,
+    card_fingerprint: cardFingerprint ?? null,
+    outcome,
+    decline_code: declineCode ?? null,
+    amount_cents: amountCents,
+    currency,
+    is_low_value: isLowValue,
+    session_id: sessionId ?? null,
+    user_agent: userAgent ?? null,
+  });
 
   if (error) {
     console.error("[carding-velocity] recordPaymentAttempt failed:", error.message);
@@ -288,12 +299,23 @@ export async function handleDisputeCreated(
     evidenceDueBy: number | null;
   },
 ): Promise<{ success: boolean; error?: string }> {
-  const { companyId, stripeDisputeId, stripeChargeId, paymentIntentId, reason, status, amountCents, currency, customerEmail, evidenceDueBy } = opts;
+  const {
+    companyId,
+    stripeDisputeId,
+    stripeChargeId,
+    paymentIntentId,
+    reason,
+    status,
+    amountCents,
+    currency,
+    customerEmail,
+    evidenceDueBy,
+  } = opts;
 
   // Find booking by payment_intent_id
   let bookingId: string | null = null;
   if (paymentIntentId) {
-    const { data: booking } = await (supabase as any)
+    const { data: booking } = await supabase
       .from("bookings")
       .select("id")
       .eq("stripe_payment_intent", paymentIntentId)
@@ -301,21 +323,19 @@ export async function handleDisputeCreated(
     bookingId = booking?.id ?? null;
   }
 
-  const { error } = await (supabase as any)
-    .from("payment_disputes")
-    .insert({
-      company_id: companyId,
-      booking_id: bookingId,
-      stripe_dispute_id: stripeDisputeId,
-      stripe_charge_id: stripeChargeId ?? null,
-      payment_intent_id: paymentIntentId ?? null,
-      reason,
-      status,
-      amount_cents: amountCents,
-      currency,
-      customer_email: customerEmail ?? null,
-      evidence_due_by: evidenceDueBy ? new Date(evidenceDueBy * 1000).toISOString() : null,
-    });
+  const { error } = await supabase.from("payment_disputes").insert({
+    company_id: companyId,
+    booking_id: bookingId,
+    stripe_dispute_id: stripeDisputeId,
+    stripe_charge_id: stripeChargeId ?? null,
+    payment_intent_id: paymentIntentId ?? null,
+    reason,
+    status,
+    amount_cents: amountCents,
+    currency,
+    customer_email: customerEmail ?? null,
+    evidence_due_by: evidenceDueBy ? new Date(evidenceDueBy * 1000).toISOString() : null,
+  });
 
   if (error) {
     console.error("[carding-velocity] dispute created failed:", error.message);
@@ -345,13 +365,14 @@ export async function handleDisputeUpdated(
 ): Promise<{ success: boolean; error?: string }> {
   const { stripeDisputeId, status } = opts;
 
-  const { error } = await (supabase as any)
+  const { error } = await supabase
     .from("payment_disputes")
     .update({
       status,
-      resolved_at: status === "won" || status === "lost" || status === "warning_closed"
-        ? new Date().toISOString()
-        : null,
+      resolved_at:
+        status === "won" || status === "lost" || status === "warning_closed"
+          ? new Date().toISOString()
+          : null,
       resolution: status === "won" ? "merchant_won" : status === "lost" ? "customer_won" : null,
     })
     .eq("stripe_dispute_id", stripeDisputeId);
@@ -421,7 +442,7 @@ export async function checkCaptchaGating(
   }
 
   // Count recent payment attempts from this IP
-  const { data: recentAttempts, error } = await (supabase as any)
+  const { data: recentAttempts, error } = await supabase
     .from("payment_attempts")
     .select("id")
     .eq("customer_ip", customerIp)

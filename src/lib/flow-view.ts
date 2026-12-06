@@ -279,8 +279,7 @@ export function companyWeekdayAndMinutes(
   timezone: string | null | undefined,
 ): { weekday: number; minutes: number } | null {
   if (!Number.isFinite(nowMs)) return null;
-  const tz =
-    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : null;
+  const tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : null;
   if (!tz) return null;
   try {
     const parts = new Intl.DateTimeFormat("en-US", {
@@ -297,9 +296,7 @@ export function companyWeekdayAndMinutes(
     const weekdayShort = get("weekday");
     const hour = Number(get("hour") ?? "NaN");
     const minute = Number(get("minute") ?? "NaN");
-    const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(
-      weekdayShort ?? "",
-    );
+    const weekday = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(weekdayShort ?? "");
     if (weekday < 0 || !Number.isFinite(hour) || !Number.isFinite(minute)) return null;
     return { weekday, minutes: hour * 60 + minute };
   } catch {
@@ -356,10 +353,7 @@ export function availabilityKindForToday(
  * already labelled (statusLabel) on the envelope. Pure and unit-tested
  * (seed case: Nov 28, Mara Haddad 14:00 pending is "next").
  */
-export function selectNextQueueRow(
-  queue: FlowQueueRow[],
-  nowMs: number,
-): FlowQueueRow | null {
+export function selectNextQueueRow(queue: FlowQueueRow[], nowMs: number): FlowQueueRow | null {
   if (!Array.isArray(queue)) return null;
   const now = Number.isFinite(nowMs) ? nowMs : Date.now();
   for (const row of queue) {
@@ -385,8 +379,7 @@ export function weekdayAndMinutesInZone(
   timezone: string | null,
 ): { weekday: number; minutes: number } {
   const instant = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
-  const tz =
-    typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : null;
+  const tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : null;
   if (tz) {
     try {
       const parts = new Intl.DateTimeFormat("en-US", {
@@ -413,11 +406,7 @@ export function weekdayAndMinutesInZone(
       const weekday = weekdayMap[weekdayName];
       const hour = Number(get("hour"));
       const minute = Number(get("minute"));
-      if (
-        typeof weekday === "number" &&
-        Number.isFinite(hour) &&
-        Number.isFinite(minute)
-      ) {
+      if (typeof weekday === "number" && Number.isFinite(hour) && Number.isFinite(minute)) {
         return { weekday, minutes: (hour % 24) * 60 + minute };
       }
     } catch {

@@ -3,8 +3,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "./company-access";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function myCompanyId(supabase: any, userId: string): Promise<string> {
+async function myCompanyId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data, error } = await supabase
     .from("companies")
     .select("id")
@@ -125,7 +127,7 @@ export const upsertMyService = createServerFn({ method: "POST" })
         .eq("company_id", companyId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     if (!existingId) {
       const { enforceQuota } = await import("./quota-enforce");
@@ -140,7 +142,7 @@ export const upsertMyService = createServerFn({ method: "POST" })
         .eq("company_id", companyId)
         .in("id", data.assigned_staff_ids);
       if (error) throw error;
-      const found = new Set((staffRows ?? []).map((r: any) => r.id));
+      const found = new Set((staffRows ?? []).map((r) => r.id));
       if (data.assigned_staff_ids.some((id) => !found.has(id))) {
         throw new Error("Assigned staff includes members who do not belong to this workspace.");
       }

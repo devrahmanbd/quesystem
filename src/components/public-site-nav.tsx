@@ -3,7 +3,16 @@ import { useCallback, useEffect, useState, useRef } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { QueLogo } from "@/components/que-logo";
 
-const NAV_ITEMS = [
+type MarketingRoute = "/" | "/why-que" | "/features" | "/pricing" | "/about" | "/blog" | "/docs";
+type MarketingNavItem = { label: string; to: MarketingRoute; desc?: string };
+type MarketingNavEntry = {
+  label: string;
+  to?: MarketingRoute;
+  isDropdown?: boolean;
+  items?: MarketingNavItem[];
+};
+
+const NAV_ITEMS: MarketingNavEntry[] = [
   { label: "Home", to: "/" },
   {
     label: "Products",
@@ -73,9 +82,7 @@ export function PublicSiteNav() {
       <nav className="mkt-nav__inner" aria-label="Primary navigation">
         <Link to="/" onClick={closeMobileMenu} className="mkt-nav__brand" aria-label="QUE home">
           <QueLogo contextual />
-          <span className="mkt-nav__wordmark">
-            QUE
-          </span>
+          <span className="mkt-nav__wordmark">{"QUE"}</span>
         </Link>
 
         <ul className="mkt-nav__links">
@@ -96,19 +103,18 @@ export function PublicSiteNav() {
                     <ChevronDown
                       aria-hidden="true"
                       size={16}
-                      className={isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"}
+                      className={
+                        isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"
+                      }
                     />
                   </button>
 
                   {isOpen && (
-                    <div
-                      className="mkt-nav__dropdown"
-                      onMouseLeave={() => setActiveDropdown(null)}
-                    >
+                    <div className="mkt-nav__dropdown" onMouseLeave={() => setActiveDropdown(null)}>
                       {item.items?.map((subItem) => (
                         <Link
                           key={subItem.to}
-                          to={subItem.to as any}
+                          to={subItem.to}
                           onClick={() => setActiveDropdown(null)}
                         >
                           <span className="mkt-nav__dropdown-label">{subItem.label}</span>
@@ -123,7 +129,7 @@ export function PublicSiteNav() {
 
             return (
               <li key={item.label}>
-                <Link to={item.to as any} className="mkt-nav__link">
+                <Link to={item.to!} className="mkt-nav__link">
                   {item.label}
                 </Link>
               </li>
@@ -132,11 +138,7 @@ export function PublicSiteNav() {
         </ul>
 
         <div className="mkt-nav__action">
-          <Link
-            to="/auth"
-            search={{ mode: "signup" }}
-            className="mkt-btn mkt-btn-primary"
-          >
+          <Link to="/auth" search={{ mode: "signup" }} className="mkt-btn mkt-btn-primary">
             Create your workspace
           </Link>
         </div>
@@ -174,14 +176,16 @@ export function PublicSiteNav() {
                     <ChevronDown
                       aria-hidden="true"
                       size={20}
-                      className={isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"}
+                      className={
+                        isOpen ? "mkt-nav__chevron mkt-nav__chevron--open" : "mkt-nav__chevron"
+                      }
                     />
                   </button>
                   {isOpen &&
                     item.items?.map((subItem) => (
                       <Link
                         key={subItem.to}
-                        to={subItem.to as any}
+                        to={subItem.to}
                         onClick={closeMobileMenu}
                         className="mkt-nav__link mkt-nav__link--indented"
                       >
@@ -195,7 +199,7 @@ export function PublicSiteNav() {
             return (
               <Link
                 key={item.label}
-                to={item.to as any}
+                to={item.to!}
                 onClick={closeMobileMenu}
                 className="mkt-nav__link"
               >

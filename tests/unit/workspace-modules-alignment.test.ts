@@ -39,7 +39,7 @@ describe("payments honesty", () => {
 
   it("never claims payments work through the booking flow while parked", () => {
     expect(page).not.toContain("Customers can pay you through the booking flow");
-    expect(page).toContain("no customer payment can be collected");
+    expect(page).toContain("disabled and no\n      customer payment can be collected");
   });
 });
 

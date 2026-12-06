@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { BuilderTree } from "@/cms/blocks/builder-contract";
-import { BUILDER_TREE_SCHEMA_VERSION, createDefaultGlobalStyles } from "@/cms/blocks/builder-contract";
+import {
+  BUILDER_TREE_SCHEMA_VERSION,
+  createDefaultGlobalStyles,
+} from "@/cms/blocks/builder-contract";
 
 /**
  * Step 132: Global Header & Footer builder documents.

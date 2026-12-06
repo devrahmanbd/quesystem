@@ -8,6 +8,7 @@ import {
   BuilderTreeSchema,
   type BuilderTree,
 } from "@/cms/blocks/builder-contract";
+import type { Json } from "@/integrations/supabase/types";
 
 /**
  * Step 137: Editable 404 page as a builder document with safe fallback when unset.
@@ -162,7 +163,7 @@ export const save404PageTree = createServerFn({ method: "POST" })
         created_by: userId,
         kind: "publish",
         version_number: 1,
-        tree: parsed.data as any,
+        tree: parsed.data as unknown as Json,
       })
       .select("id")
       .single();

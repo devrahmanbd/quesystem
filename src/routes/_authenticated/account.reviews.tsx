@@ -33,12 +33,12 @@ function AccountReviewsPage() {
   const create = useServerFn(createReview);
   const { data: bookings = [] } = useQuery({ queryKey: ["my-reviewable"], queryFn: () => list() });
   const mut = useMutation({
-    mutationFn: (vars: any) => create({ data: vars }),
+    mutationFn: (vars: NonNullable<Parameters<typeof create>[0]>["data"]) => create({ data: vars }),
     onSuccess: () => {
       toast.success("Review posted");
       qc.invalidateQueries({ queryKey: ["my-reviewable"] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
 
   return (
@@ -59,7 +59,7 @@ function AccountReviewsPage() {
           </div>
         )}
         <ul className="space-y-4">
-          {bookings.map((b: any) => (
+          {bookings.map((b) => (
             <ReviewForm
               key={b.id}
               booking={b}
@@ -76,7 +76,7 @@ function ReviewForm({
   booking,
   onSubmit,
 }: {
-  booking: any;
+  booking: Awaited<ReturnType<typeof listMyReviewableBookings>>[number];
   onSubmit: (v: { rating: number; title?: string; body?: string }) => void;
 }) {
   const [rating, setRating] = useState(5);

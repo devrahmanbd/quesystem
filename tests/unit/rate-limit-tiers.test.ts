@@ -16,7 +16,7 @@ describe("Rate Limit Tiers", () => {
       expect(RATE_LIMIT_TIERS.ANONYMOUS.limit).toBeGreaterThan(0);
       return;
     }
-    
+
     const result = await rateLimit({
       bucket: "test.tier",
       key: "test-key",

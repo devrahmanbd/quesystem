@@ -444,12 +444,8 @@ describe("§8 artifacts presence", () => {
   });
 });
 
-
 describe("§8 source-of-truth release evidence", () => {
-  const SOURCE_OF_TRUTH_PATH = resolve(
-    ROOT,
-    "docs/phase-8-accessibility-trust-source-of-truth.md",
-  );
+  const SOURCE_OF_TRUTH_PATH = resolve(ROOT, "docs/phase-8-accessibility-trust-source-of-truth.md");
   const SOURCE_OF_TRUTH = readFileSync(SOURCE_OF_TRUTH_PATH, "utf8");
 
   it("attributes the artifact to the pinned Phase 8 contract", () => {

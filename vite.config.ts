@@ -40,7 +40,10 @@ function isKnownBenignWarning(warning: { code?: string; message: string; id?: un
   // by tests/unit/public-seo.test.ts. The module is already in the graph via
   // statically-importing page components, so the split is ineffective —
   // informational only; the import still resolves correctly.
-  if (warning.code === "INEFFECTIVE_DYNAMIC_IMPORT" && warning.message.includes("src/lib/analytics.ts")) {
+  if (
+    warning.code === "INEFFECTIVE_DYNAMIC_IMPORT" &&
+    warning.message.includes("src/lib/analytics.ts")
+  ) {
     return true;
   }
   return false;
@@ -51,6 +54,18 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    router: {
+      codeSplittingOptions: {
+        // Load route data code only for routes that actually run its loader.
+        defaultBehavior: [
+          ["loader"],
+          ["component"],
+          ["pendingComponent"],
+          ["errorComponent"],
+          ["notFoundComponent"],
+        ],
+      },
+    },
   },
   nitro: {
     preset: "node-server",
@@ -58,7 +73,10 @@ export default defineConfig({
   vite: {
     resolve: {
       alias: {
-        "react/jsx-dev-runtime": path.resolve(import.meta.dirname, "src/lib/jsx-dev-runtime-shim.ts"),
+        "react/jsx-dev-runtime": path.resolve(
+          import.meta.dirname,
+          "src/lib/jsx-dev-runtime-shim.ts",
+        ),
       },
     },
     build: {

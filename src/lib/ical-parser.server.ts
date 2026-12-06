@@ -137,7 +137,11 @@ export async function fetchIcalFeed(url: string, auth?: { username?: string; pas
     assertNoRedirect(res, "Calendar feed");
     if (!res.ok) throw new Error(`Calendar feed returned HTTP ${res.status}`);
     const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
-    if (contentType && !contentType.includes("text/calendar") && !contentType.includes("text/plain")) {
+    if (
+      contentType &&
+      !contentType.includes("text/calendar") &&
+      !contentType.includes("text/plain")
+    ) {
       throw new Error("Calendar feed returned an unsupported content type");
     }
     return {

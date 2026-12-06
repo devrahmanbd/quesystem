@@ -1,8 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function assertAdmin(ctx: { supabase: any; userId: string }) {
+async function assertAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await ctx.supabase.rpc("has_role", {
     _user_id: ctx.userId,
     _role: "super_admin",
@@ -48,7 +50,11 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const admin = supabaseAdmin as any;
+    const admin = supabaseAdmin;
+    // The prune tables are dynamic; the typed client cannot express
+    // a column filter over a union of tables, so these count queries
+    // use the unparameterized client.
+    const dynAdmin: SupabaseClient = admin;
     const tablesMeta = [
       { name: "analytics_events", ts: "created_at", retentionDays: 90, cap: 10_000_000 },
       { name: "platform_errors", ts: "occurred_at", retentionDays: 30 },
@@ -58,13 +64,18 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
     const tables = await Promise.all(
       tablesMeta.map(async (t) => {
         const [count, oldest] = await Promise.all([
-          admin.from(t.name).select("*", { count: "exact", head: true }),
-          admin.from(t.name).select(t.ts).order(t.ts, { ascending: true }).limit(1).maybeSingle(),
+          dynAdmin.from(t.name).select("*", { count: "exact", head: true }),
+          dynAdmin
+            .from(t.name)
+            .select(t.ts)
+            .order(t.ts, { ascending: true })
+            .limit(1)
+            .maybeSingle(),
         ]);
         return {
           name: t.name,
           rows: (count.count as number | null) ?? 0,
-          oldest: (oldest.data as any)?.[t.ts] ?? null,
+          oldest: (oldest.data as unknown as Record<string, string | null> | null)?.[t.ts] ?? null,
           retentionDays: t.retentionDays,
           cap: t.cap,
         };
@@ -129,5 +140,9 @@ export const runPruneNow = createServerFn({ method: "POST" })
       _notifications_days: 90,
     });
     if (error) throw new Response(error.message, { status: 500 });
-    return { ok: true, results: data };
+    // prune_observability RETURNS TABLE(table_name text, deleted_rows
+    // bigint); the generated Returns is the untyped Record fallback,
+    // which is not server-function serializable.
+    const results = data as Array<{ table_name: string; deleted_rows: number }>;
+    return { ok: true, results };
   });

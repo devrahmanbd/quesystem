@@ -22,6 +22,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
+import type { Database } from "@/integrations/supabase/types";
 
 /** Tier 1 tables that contain direct customer PII. */
 export const TIER_1_TABLES = ["bookings", "customers", "staff_members", "event_types"] as const;
@@ -46,12 +47,7 @@ Object.freeze(RETENTION_CONFIG);
 
 /** Status of an erasure request. */
 export type ErasureRequestStatus =
-  | "requested"
-  | "confirmed"
-  | "processing"
-  | "completed"
-  | "failed"
-  | "expired";
+  "requested" | "confirmed" | "processing" | "completed" | "failed" | "expired";
 
 /** An erasure request record. */
 export interface ErasureRequestRow {
@@ -118,7 +114,7 @@ export function maskPii(
  * 3. Log the request to security_events
  */
 export async function createErasureRequest(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   input: {
     tenantId: string;
     requestType: "customer_erasure" | "tenant_deletion" | "retention_prune";
@@ -130,8 +126,8 @@ export async function createErasureRequest(
   const confirmToken = generateConfirmToken();
   const expiry = new Date(Date.now() + RETENTION_CONFIG.requestExpiryDays * 86400000).toISOString();
 
-  const { data, error } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { data, error } = await supabase
+    .from("erasure_requests")
     .insert({
       tenant_id: input.tenantId,
       request_type: input.requestType,
@@ -175,13 +171,13 @@ export async function createErasureRequest(
  * Confirm an erasure request with the confirmation token.
  */
 export async function confirmErasureRequest(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   requestId: string,
   confirmToken: string,
 ): Promise<{ success: boolean }> {
   // Find the request and verify token
-  const { data: request, error: fetchErr } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { data: request, error: fetchErr } = await supabase
+    .from("erasure_requests")
     .select("*")
     .eq("id", requestId)
     .eq("confirm_token", confirmToken)
@@ -195,10 +191,7 @@ export async function confirmErasureRequest(
   // Check expiry
   if (request.confirm_token_expiry && new Date(request.confirm_token_expiry) < new Date()) {
     // Mark as expired
-    await (supabase as any)
-      .from("erasure_requests" as never)
-      .update({ status: "expired" })
-      .eq("id", requestId);
+    await supabase.from("erasure_requests").update({ status: "expired" }).eq("id", requestId);
 
     // Log expiry to security_events
     try {
@@ -217,8 +210,8 @@ export async function confirmErasureRequest(
   }
 
   // Mark as confirmed
-  const { error: updateErr } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { error: updateErr } = await supabase
+    .from("erasure_requests")
     .update({
       status: "confirmed",
       confirmed_at: new Date().toISOString(),
@@ -254,12 +247,12 @@ export async function confirmErasureRequest(
  * 5. Log the result to security_events
  */
 export async function executeErasure(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   requestId: string,
 ): Promise<ErasureResult> {
   // Fetch the request
-  const { data: request, error: fetchErr } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { data: request, error: fetchErr } = await supabase
+    .from("erasure_requests")
     .select("*")
     .eq("id", requestId)
     .eq("status", "confirmed")
@@ -270,10 +263,7 @@ export async function executeErasure(
   }
 
   // Mark as processing
-  await (supabase as any)
-    .from("erasure_requests" as never)
-    .update({ status: "processing" })
-    .eq("id", requestId);
+  await supabase.from("erasure_requests").update({ status: "processing" }).eq("id", requestId);
 
   let totalRowsAffected = 0;
   const tablesTouched: string[] = [];
@@ -283,23 +273,23 @@ export async function executeErasure(
     // ── Customer erasure ──
     if (request.request_type === "customer_erasure" && request.subject_email) {
       // 1. Delete customer record
-      const { count: customerCount, error: customerErr } = await (supabase as any)
+      const { count: customerCount, error: customerErr } = await supabase
         .from("customers" as never)
         .delete()
         .eq("tenant_id", tenantId)
         .eq("email", request.subject_email);
 
       if (customerErr) throw customerErr;
-      if (customerCount > 0) {
+      if ((customerCount ?? 0) > 0) {
         tablesTouched.push("customers");
-        totalRowsAffected += customerCount;
+        totalRowsAffected += customerCount ?? 0;
       }
 
       // 2. Mask customer PII in bookings
-      const { data: bookings, error: bookingFetchErr } = await (supabase as any)
-        .from("bookings" as never)
+      const { data: bookings, error: bookingFetchErr } = await supabase
+        .from("bookings")
         .select("id, customer_email, customer_name")
-        .eq("tenant_id", tenantId)
+        .eq("company_id", tenantId)
         .eq("customer_email", request.subject_email);
 
       if (!bookingFetchErr && bookings?.length > 0) {
@@ -326,14 +316,14 @@ export async function executeErasure(
           const CHUNK_SIZE = 500;
           for (let i = 0; i < ids.length; i += CHUNK_SIZE) {
             const chunkIds = ids.slice(i, i + CHUNK_SIZE);
-            await (supabase as any)
-              .from("bookings" as never)
+            await supabase
+              .from("bookings")
               .update({
-                customer_email: masked.customer_email,
-                customer_name: masked.customer_name,
+                customer_email: masked.customer_email as string | null,
+                customer_name: masked.customer_name as string,
               })
               .in("id", chunkIds)
-              .eq("tenant_id", tenantId);
+              .eq("company_id", tenantId);
           }
         }
         tablesTouched.push("bookings");
@@ -345,15 +335,18 @@ export async function executeErasure(
     if (request.request_type === "tenant_deletion") {
       // Delete all Tier 1 records for the tenant
       for (const table of TIER_1_TABLES) {
-        const { count, error: delErr } = await (supabase as any)
+        // bookings is keyed by company_id, not tenant_id (see its table
+        // definition); the other Tier 1 tables use tenant_id.
+        const tenantColumn = table === "bookings" ? "company_id" : "tenant_id";
+        const { count, error: delErr } = await supabase
           .from(table as never)
           .delete()
-          .eq("tenant_id", tenantId);
+          .eq(tenantColumn, tenantId);
 
         if (delErr) throw delErr;
-        if (count > 0) {
+        if ((count ?? 0) > 0) {
           tablesTouched.push(table);
-          totalRowsAffected += count;
+          totalRowsAffected += count ?? 0;
         }
       }
     }
@@ -364,22 +357,22 @@ export async function executeErasure(
         Date.now() - RETENTION_CONFIG.bookingRetentionDays * 86400000,
       ).toISOString();
 
-      const { count: prunedCount, error: pruneErr } = await (supabase as any)
-        .from("bookings" as never)
+      const { count: prunedCount, error: pruneErr } = await supabase
+        .from("bookings")
         .delete()
-        .eq("tenant_id", tenantId)
+        .eq("company_id", tenantId)
         .lt("created_at", cutoff);
 
       if (pruneErr) throw pruneErr;
-      if (prunedCount > 0) {
+      if ((prunedCount ?? 0) > 0) {
         tablesTouched.push("bookings");
-        totalRowsAffected += prunedCount;
+        totalRowsAffected += prunedCount ?? 0;
       }
     }
 
     // Mark as completed
-    await (supabase as any)
-      .from("erasure_requests" as never)
+    await supabase
+      .from("erasure_requests")
       .update({
         status: "completed",
         completed_at: new Date().toISOString(),
@@ -415,11 +408,11 @@ export async function executeErasure(
     };
   } catch (error) {
     // Mark as failed
-    await (supabase as any)
-      .from("erasure_requests" as never)
-      .update({ status: "failed" })
-      .eq("id", requestId)
-      .catch(() => {});
+    try {
+      await supabase.from("erasure_requests").update({ status: "failed" }).eq("id", requestId);
+    } catch {
+      /* best-effort failure marking: the original error is reported below */
+    }
 
     // Log failure to security_events
     try {
@@ -442,14 +435,14 @@ export async function executeErasure(
  * List erasure requests for a tenant.
  */
 export async function listErasureRequests(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   tenantId: string,
   options: { limit?: number } = {},
 ): Promise<ErasureRequestRow[]> {
   const limit = options.limit ?? 50;
 
-  const { data, error } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { data, error } = await supabase
+    .from("erasure_requests")
     .select("*")
     .eq("tenant_id", tenantId)
     .order("requested_at", { ascending: false })
@@ -463,7 +456,7 @@ export async function listErasureRequests(
  * Get erasure statistics for a tenant (GDPR compliance dashboard).
  */
 export async function getErasureStats(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   tenantId: string,
 ): Promise<{
   totalRequests: number;
@@ -472,27 +465,27 @@ export async function getErasureStats(
   failedRequests: number;
   averageProcessingDays: number;
 }> {
-  const { count: total, error: totalErr } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { count: total, error: totalErr } = await supabase
+    .from("erasure_requests")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId);
 
   if (totalErr) throw totalErr;
 
-  const { count: pending } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { count: pending } = await supabase
+    .from("erasure_requests")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
     .in("status", ["requested", "confirmed", "processing"]);
 
-  const { count: completed } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { count: completed } = await supabase
+    .from("erasure_requests")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
     .eq("status", "completed");
 
-  const { count: failed } = await (supabase as any)
-    .from("erasure_requests" as never)
+  const { count: failed } = await supabase
+    .from("erasure_requests")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
     .eq("status", "failed");

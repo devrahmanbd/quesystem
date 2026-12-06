@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +46,7 @@ function BookingManager({ slug, token }: { slug: string; token: string }) {
     retry: false,
     queryFn: () => fetchBooking({ data: { token } }),
   });
-  const b: any = q.data;
+  const b = q.data;
 
   const [date, setDate] = useState("");
   const [slots, setSlots] = useState<string[]>([]);
@@ -60,7 +59,9 @@ function BookingManager({ slug, token }: { slug: string; token: string }) {
     return (
       <div className="mx-auto max-w-xl space-y-3 p-12">
         <h1 className="text-2xl font-medium">Booking unavailable</h1>
-        <p role="alert" className="text-sm">Your booking could not be loaded. Try again.</p>
+        <p role="alert" className="text-sm">
+          Your booking could not be loaded. Try again.
+        </p>
         <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
           Retry booking
         </Button>
@@ -75,6 +76,11 @@ function BookingManager({ slug, token }: { slug: string; token: string }) {
       </div>
     );
   }
+
+  // Narrowed once: the guard above returns unless a booking loaded, but
+  // control-flow narrowing does not reach into the nested handlers below,
+  // so they read the narrowed alias.
+  const booking = b;
 
   const today = companyLocalDateString(b.company?.timezone ?? null, new Date());
   const selectedDate = date || today;
@@ -122,16 +128,22 @@ function BookingManager({ slug, token }: { slug: string; token: string }) {
     });
   }
 
-  async function changeBooking(write: () => Promise<unknown>, matches: (row: typeof b) => boolean, success: string) {
+  async function changeBooking(
+    write: () => Promise<unknown>,
+    matches: (row: NonNullable<typeof b>) => boolean,
+    success: string,
+  ) {
     if (!active) return;
     await run(async () => {
       setSlots([]);
       try {
         await write();
       } catch (error) {
-        setMsg(error instanceof Error && error.message === "BOOKING_VERSION_CONFLICT"
-          ? "This booking changed. Review its current details and try again."
-          : "The booking change could not be completed. Review your booking before trying again.");
+        setMsg(
+          error instanceof Error && error.message === "BOOKING_VERSION_CONFLICT"
+            ? "This booking changed. Review its current details and try again."
+            : "The booking change could not be completed. Review your booking before trying again.",
+        );
         await q.refetch();
         return;
       }
@@ -152,21 +164,32 @@ function BookingManager({ slug, token }: { slug: string; token: string }) {
   function pick(iso: string) {
     if (!slots.includes(iso)) return;
     const start = Date.parse(iso);
-    const success = start === Date.parse(b.scheduled_at) ? "Booking time unchanged." : "Booking rescheduled.";
+    const success =
+      start === Date.parse(booking.scheduled_at)
+        ? "Booking time unchanged."
+        : "Booking rescheduled.";
     return changeBooking(
       () => doReschedule({ data: { token, scheduledAt: iso } }),
-      row => Date.parse(row.scheduled_at) === start,
+      (row) => Date.parse(row.scheduled_at) === start,
       success,
     );
   }
 
   function cancel() {
     if (locked.current || !confirm("Cancel this booking?")) return;
-    return changeBooking(() => doCancel({ data: { token } }), row => row.status === "cancelled", "Booking cancelled.");
+    return changeBooking(
+      () => doCancel({ data: { token } }),
+      (row) => row.status === "cancelled",
+      "Booking cancelled.",
+    );
   }
 
   function confirmBooking() {
-    return changeBooking(() => doConfirm({ data: { token } }), row => row.status === "confirmed", "Booking confirmed.");
+    return changeBooking(
+      () => doConfirm({ data: { token } }),
+      (row) => row.status === "confirmed",
+      "Booking confirmed.",
+    );
   }
 
   return (
@@ -193,7 +216,11 @@ function BookingManager({ slug, token }: { slug: string; token: string }) {
         </dl>
       </section>
 
-      {msg && <p role="status" className="text-sm">{msg}</p>}
+      {msg && (
+        <p role="status" className="text-sm">
+          {msg}
+        </p>
+      )}
 
       {/* Phase 2.2: link-based confirmation. Opening this page does NOT
           confirm — only the button POSTs, so a link opener or preview

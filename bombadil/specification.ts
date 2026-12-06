@@ -34,12 +34,7 @@ import {
   noUnhandledPromiseRejections,
 } from "@antithesishq/bombadil/browser/defaults/properties";
 
-export {
-  noConsoleErrors,
-  noHttpErrorCodes,
-  noUncaughtExceptions,
-  noUnhandledPromiseRejections,
-};
+export { noConsoleErrors, noHttpErrorCodes, noUncaughtExceptions, noUnhandledPromiseRejections };
 
 // Every <form> bounding rect on the current page, for click filtering.
 const formRects = extract((state) =>
@@ -57,12 +52,7 @@ function inForm({ x, y }: Point<Range>): boolean {
 }
 
 export const queActions = weighted([
-  [
-    100,
-    clicks.filter(
-      (action) => !(isAction(action, "Click") && inForm(action.Click.point)),
-    ),
-  ],
+  [100, clicks.filter((action) => !(isAction(action, "Click") && inForm(action.Click.point)))],
   [20, navigation],
   [20, scroll],
   [10, back],

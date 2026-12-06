@@ -1,20 +1,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  bindGateForSuppression,
-  suppressedCompanyFilter,
-} from "../../src/lib/customer.functions";
+import { bindGateForSuppression, suppressedCompanyFilter } from "../../src/lib/customer.functions";
 
 const root = resolve(import.meta.dirname, "../..");
 const migrationSource = readFileSync(
   resolve(root, "supabase/migrations/20261204120000_customer_link_suppressions.sql"),
   "utf8",
 );
-const functionsSource = readFileSync(
-  resolve(root, "src/lib/customer.functions.ts"),
-  "utf8",
-);
+const functionsSource = readFileSync(resolve(root, "src/lib/customer.functions.ts"), "utf8");
 
 // WS1d / F-Q1-1: a customer's self-unlink must be durable — the login
 // page's automatic bind must not silently recreate the link, and the
@@ -71,7 +65,9 @@ describe("Customer link suppression (WS1d, F-Q1-1)", () => {
     expect(gateAt).toBeGreaterThan(-1);
     expect(upsertAt).toBeGreaterThan(gateAt);
     expect(functionsSource).toContain('reason: "unlinked"');
-    expect(functionsSource).toContain("await clearLinkSuppression(bindAdmin, company.id, context.userId)");
+    expect(functionsSource).toContain(
+      "await clearLinkSuppression(bindAdmin, company.id, context.userId)",
+    );
   });
 
   it("both unbind paths record the suppression", () => {
@@ -81,7 +77,8 @@ describe("Customer link suppression (WS1d, F-Q1-1)", () => {
   });
 
   it("both persisted-link read handlers explicitly exclude suppressed companies", () => {
-    const occurrences = functionsSource.split("loadSuppressedCompanyIds(supabaseAdmin, context.userId)").length - 1;
+    const occurrences =
+      functionsSource.split("loadSuppressedCompanyIds(supabaseAdmin, context.userId)").length - 1;
     expect(occurrences).toBe(2);
     expect(functionsSource).not.toContain('.ilike("customer_email"');
     expect(functionsSource).toContain('.not("company_id", "in", suppressedFilter)');

@@ -12,10 +12,9 @@
  */
 
 import crypto from "crypto";
-import {
-  PARTNER_ANOMALY_THRESHOLDS,
-  type PartnerAbuseQueueRow,
-} from "./partners.server";
+import { PARTNER_ANOMALY_THRESHOLDS } from "./partners.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -44,7 +43,8 @@ export function detectRateAnomaly(requestsPerMinute: number): AnomalyTrigger | n
   if (requestsPerMinute >= PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly) {
     return {
       type: "rate",
-      severity: requestsPerMinute >= PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly * 2 ? "critical" : "high",
+      severity:
+        requestsPerMinute >= PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly * 2 ? "critical" : "high",
       details: {
         requests_per_minute: String(requestsPerMinute),
         threshold: String(PARTNER_ANOMALY_THRESHOLDS.rpmAnomaly),
@@ -57,7 +57,10 @@ export function detectRateAnomaly(requestsPerMinute: number): AnomalyTrigger | n
 /**
  * Detect error anomaly — consecutive error rate exceeds threshold.
  */
-export function detectErrorAnomaly(errorRate: number, consecutiveErrors: number): AnomalyTrigger | null {
+export function detectErrorAnomaly(
+  errorRate: number,
+  consecutiveErrors: number,
+): AnomalyTrigger | null {
   if (errorRate >= PARTNER_ANOMALY_THRESHOLDS.errorRateAnomaly && consecutiveErrors >= 10) {
     return {
       type: "error",
@@ -155,7 +158,7 @@ export function runAnomalyDetection(input: {
  * Create an abuse review entry for a detected anomaly.
  */
 export async function createAbuseReviewEntry(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   partnerAppId: string,
   trigger: AnomalyTrigger,
 ): Promise<string> {
@@ -173,7 +176,7 @@ export async function createAbuseReviewEntry(
     resolved_at: null,
   };
 
-  const { error } = await (supabase as any).from("partner_abuse_queue" as never).insert(payload);
+  const { error } = await supabase.from("partner_abuse_queue").insert(payload);
   if (error) {
     throw new Error(`Failed to create abuse review entry: ${error.message}`);
   }
@@ -185,11 +188,11 @@ export async function createAbuseReviewEntry(
  * List open abuse review entries for admin review.
  */
 export async function listOpenAbuseReviews(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   options?: { limit?: number },
 ): Promise<AbuseReviewItem[]> {
-  let query = (supabase as any)
-    .from("partner_abuse_queue" as never)
+  let query = supabase
+    .from("partner_abuse_queue")
     .select("*")
     .eq("status", "open")
     .order("created_at", { ascending: false });
@@ -199,12 +202,12 @@ export async function listOpenAbuseReviews(
   const { data, error } = await query;
   if (error) return [];
 
-  return (data ?? []).map((row: PartnerAbuseQueueRow) => ({
+  return (data ?? []).map((row) => ({
     id: row.id,
     partnerAppId: row.partner_app_id,
     trigger: row.trigger,
     severity: row.severity,
-    details: row.details,
+    details: row.details as Record<string, string>,
     status: row.status,
     createdAt: row.created_at,
   }));
@@ -214,15 +217,15 @@ export async function listOpenAbuseReviews(
  * Resolve an abuse review entry (suspend partner app if critical).
  */
 export async function resolveAbuseReview(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
   reviewId: string,
   action: "suspend" | "dismiss" | "escalate",
   reviewedBy: string,
   note: string,
 ): Promise<{ success: boolean; partnerSuspended: boolean }> {
   // Update the review entry
-  const { error } = await (supabase as any)
-    .from("partner_abuse_queue" as never)
+  const { error } = await supabase
+    .from("partner_abuse_queue")
     .update({
       status: action === "dismiss" ? "dismissed" : "resolved",
       resolution_note: note,
@@ -237,16 +240,16 @@ export async function resolveAbuseReview(
 
   // If action is "suspend", also suspend the partner app
   if (action === "suspend") {
-    const { data: review } = await (supabase as any)
-      .from("partner_abuse_queue" as never)
+    const { data: review } = await supabase
+      .from("partner_abuse_queue")
       .select("partner_app_id")
       .eq("id", reviewId)
       .limit(1)
       .maybeSingle();
 
     if (review) {
-      await (supabase as any)
-        .from("partner_apps" as never)
+      await supabase
+        .from("partner_apps")
         .update({ status: "suspended", updated_at: new Date().toISOString() })
         .eq("id", review.partner_app_id);
     }
@@ -260,31 +263,31 @@ export async function resolveAbuseReview(
 /**
  * Get abuse stats for the admin dashboard.
  */
-export async function getAbuseStats(supabase: unknown): Promise<{
+export async function getAbuseStats(supabase: SupabaseClient<Database>): Promise<{
   openCount: number;
   criticalCount: number;
   resolvedToday: number;
   totalReviews: number;
 }> {
-  const { count: openCount } = await (supabase as any)
-    .from("partner_abuse_queue" as never)
+  const { count: openCount } = await supabase
+    .from("partner_abuse_queue")
     .select("id", { count: "exact", head: true })
     .eq("status", "open");
 
-  const { count: criticalCount } = await (supabase as any)
-    .from("partner_abuse_queue" as never)
+  const { count: criticalCount } = await supabase
+    .from("partner_abuse_queue")
     .select("id", { count: "exact", head: true })
     .eq("severity", "critical")
     .eq("status", "open");
 
-  const { count: resolvedToday } = await (supabase as any)
-    .from("partner_abuse_queue" as never)
+  const { count: resolvedToday } = await supabase
+    .from("partner_abuse_queue")
     .select("id", { count: "exact", head: true })
     .eq("status", "resolved")
     .gte("resolved_at", new Date(Date.now() - 86400000).toISOString());
 
-  const { count: totalReviews } = await (supabase as any)
-    .from("partner_abuse_queue" as never)
+  const { count: totalReviews } = await supabase
+    .from("partner_abuse_queue")
     .select("id", { count: "exact", head: true });
 
   return {

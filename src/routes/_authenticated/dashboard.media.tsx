@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -30,9 +29,7 @@ function MediaPage() {
   });
 
   const canManage =
-    hasPermission("pages.manage") ||
-    hasPermission("cms.manage") ||
-    hasPermission("company.owner" as any);
+    hasPermission("pages.manage") || hasPermission("cms.manage") || hasPermission("company.owner");
 
   if (isCompanyLoading) {
     return (

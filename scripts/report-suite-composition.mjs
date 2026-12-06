@@ -49,13 +49,11 @@ const MOCK_SIGNALS = [
   /vi\.spyOn/,
   /from\s*:\s*(?:vi\.fn|\()/, // hand-rolled fake client literal
 ];
-const PRODUCT_IMPORT =
-  /(?:from\s+["'](?:@\/|\.\.?\/.+)|import\s*\(\s*["'](?:@\/|\.\.?\/.+))/;
+const PRODUCT_IMPORT = /(?:from\s+["'](?:@\/|\.\.?\/.+)|import\s*\(\s*["'](?:@\/|\.\.?\/.+))/;
 const ASSERTS = /expect\(/;
 
 function classify(source) {
-  const isProbe =
-    PROBE_READ.test(source) && PROBE_PATH.test(source) && !SELF_FIXTURE.test(source);
+  const isProbe = PROBE_READ.test(source) && PROBE_PATH.test(source) && !SELF_FIXTURE.test(source);
   if (isProbe) return "probe";
   const isMock =
     MOCK_SIGNALS.some((re) => re.test(source)) ||

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,7 +38,7 @@ function MeetingsPage() {
   const { data: staffList = [] } = useQuery({ queryKey: ["my-staff"], queryFn: () => staff() });
   const { data: connections = [] } = useQuery({ queryKey: ["cal-conns"], queryFn: () => conns() });
 
-  const connectedIds = new Set(connections.map((c: any) => c.staff_id));
+  const connectedIds = new Set(connections.map((c) => c.staff_id));
 
   const [form, setForm] = useState({
     title: "",
@@ -84,7 +83,7 @@ function MeetingsPage() {
       });
       qc.invalidateQueries({ queryKey: ["meetings"] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
 
   const cancelMut = useMutation({
@@ -93,7 +92,7 @@ function MeetingsPage() {
       toast.success("Cancelled");
       qc.invalidateQueries({ queryKey: ["meetings"] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
 
   return (
@@ -147,7 +146,12 @@ function MeetingsPage() {
               <select
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 value={form.provider}
-                onChange={(e) => setForm({ ...form, provider: e.target.value as any })}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    provider: e.target.value as "google_meet" | "zoom" | "manual",
+                  })
+                }
               >
                 <option value="google_meet">Google Meet (auto-link)</option>
                 <option value="zoom">Zoom (auto-link)</option>
@@ -165,7 +169,7 @@ function MeetingsPage() {
                 onChange={(e) => setForm({ ...form, hostStaffId: e.target.value })}
               >
                 <option value="">— Select host —</option>
-                {staffList.map((s: any) => (
+                {staffList.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.display_name} {connectedIds.has(s.id) ? "· Google ✓" : ""}
                   </option>
@@ -218,7 +222,7 @@ function MeetingsPage() {
           <h2 className="font-display text-xl mb-4">Scheduled & past</h2>
           <div className="space-y-3">
             {meetings.length === 0 && <p className="text-muted-foreground">No meetings yet.</p>}
-            {meetings.map((m: any) => (
+            {meetings.map((m) => (
               <div
                 key={m.id}
                 className="rounded-lg border border-border bg-card p-4 flex items-start justify-between gap-4"

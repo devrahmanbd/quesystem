@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
+import type { Database } from "@/integrations/supabase/types";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";
 import { timingSafeEqual } from "node:crypto";
 
@@ -15,8 +15,7 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
         const expectedBuf = Buffer.from(secret);
         const gotBuf = Buffer.from(got);
         const ok =
-          expectedBuf.byteLength === gotBuf.byteLength &&
-          timingSafeEqual(gotBuf, expectedBuf);
+          expectedBuf.byteLength === gotBuf.byteLength && timingSafeEqual(gotBuf, expectedBuf);
         if (!ok) {
           return new Response("Unauthorized", { status: 401 });
         }
@@ -67,7 +66,7 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
           const existingRunMap = new Set(
             (allExistingRuns ?? []).map((r) => `${r.workflow_id}_${r.booking_id}`),
           );
-          const runsToInsert: any[] = [];
+          const runsToInsert: Database["public"]["Tables"]["workflow_runs"]["Insert"][] = [];
 
           for (const w of validWfs) {
             const companyBookings = (allBookings ?? []).filter(

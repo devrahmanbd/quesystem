@@ -116,7 +116,11 @@ export const DOC_PAGES: DocPage[] = [
           ["A business operator", "Quickstart", "Booking operations → Reminders"],
           ["Staff on a team", "Roles", "Booking operations"],
           ["A developer integrating QUE", "API", "Authentication → Webhooks"],
-          ["An implementer or self-hosting admin", "Self-hosting architecture", "Environment → Observability"],
+          [
+            "An implementer or self-hosting admin",
+            "Self-hosting architecture",
+            "Environment → Observability",
+          ],
           ["A security evaluator", "Tenant isolation", "Security controls"],
         ],
       },
@@ -148,7 +152,11 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Capability area", "What you can do", "Key page"],
         rows: [
-          ["Booking surface", "Public booking pages per tenant, token-based cancel/reschedule, embeddable widget", "Booking operations"],
+          [
+            "Booking surface",
+            "Public booking pages per tenant, token-based cancel/reschedule, embeddable widget",
+            "Booking operations",
+          ],
           ["Availability", "Computed from services, staff, resources, overrides", "Availability"],
           ["Reminders", "SMS, WhatsApp, email waves with retry and rate protection", "Reminders"],
           ["Automation", "Triggered messages relative to booking start", "Workflows"],
@@ -156,7 +164,11 @@ export const DOC_PAGES: DocPage[] = [
           ["Payments", "Hosted checkout with Stripe, PayPal, 2Checkout, Authorize.Net", "Payments"],
           ["Webhooks", "Outbound event delivery plus inbound Stripe and alert sinks", "Webhooks"],
           ["Domains", "Custom tenant domains with DNS verification", "Domains"],
-          ["Self-hosting", "Full private deployment with edge, observability, and recovery", "Self-hosting"],
+          [
+            "Self-hosting",
+            "Full private deployment with edge, observability, and recovery",
+            "Self-hosting",
+          ],
         ],
       },
       {
@@ -197,7 +209,13 @@ export const DOC_PAGES: DocPage[] = [
       {
         kind: "steps",
         steps: [
-          { goal: "Access your team workspace with an account that holds staff or owner rights.", action: "Open /auth and sign in with Google, Microsoft, or email. The dashboard shell you land in is filtered to the capabilities your app_role (owner or staff) allows.", result: "You see the team dashboard with navigation for services, staff, bookings, and settings — items your role cannot use are not shown." },
+          {
+            goal: "Access your team workspace with an account that holds staff or owner rights.",
+            action:
+              "Open /auth and sign in with Google, Microsoft, or email. The dashboard shell you land in is filtered to the capabilities your app_role (owner or staff) allows.",
+            result:
+              "You see the team dashboard with navigation for services, staff, bookings, and settings — items your role cannot use are not shown.",
+          },
         ],
       },
       {
@@ -208,7 +226,13 @@ export const DOC_PAGES: DocPage[] = [
       {
         kind: "steps",
         steps: [
-          { goal: "Define one real service with a real duration and constraints.", action: "Open the services list and create a service. Name it, set its duration, assign the staff who can deliver it, and select the resource it requires (room, device, or other constraint).", result: "The service appears in the list and immediately begins shaping availability: no slot can be offered that cannot serve this duration with the assigned staff and resource." },
+          {
+            goal: "Define one real service with a real duration and constraints.",
+            action:
+              "Open the services list and create a service. Name it, set its duration, assign the staff who can deliver it, and select the resource it requires (room, device, or other constraint).",
+            result:
+              "The service appears in the list and immediately begins shaping availability: no slot can be offered that cannot serve this duration with the assigned staff and resource.",
+          },
         ],
       },
       {
@@ -219,7 +243,13 @@ export const DOC_PAGES: DocPage[] = [
       {
         kind: "steps",
         steps: [
-          { goal: "Confirm the availability engine intersects staff, service, and resource constraints.", action: "Open your public booking URL (https://que.qubickle.com/u/your-slug) and pick the service. Look at the offered slots, then create a booking in the busiest window.", result: "Only slots where the staff is scheduled, the service fits, and the resource is free are offered. After the booking, the slot disappears from the list." },
+          {
+            goal: "Confirm the availability engine intersects staff, service, and resource constraints.",
+            action:
+              "Open your public booking URL (https://que.qubickle.com/u/your-slug) and pick the service. Look at the offered slots, then create a booking in the busiest window.",
+            result:
+              "Only slots where the staff is scheduled, the service fits, and the resource is free are offered. After the booking, the slot disappears from the list.",
+          },
         ],
       },
       {
@@ -236,7 +266,13 @@ export const DOC_PAGES: DocPage[] = [
       {
         kind: "steps",
         steps: [
-          { goal: "Complete the public booking flow end to end as a customer would.", action: "From the public booking page, select the service, a slot, and fill the intake form. Submit.", result: "The booking is created in the pending state, the customer receives the confirmation view with their management link, and a booking_created reminder wave is planned for the new booking." },
+          {
+            goal: "Complete the public booking flow end to end as a customer would.",
+            action:
+              "From the public booking page, select the service, a slot, and fill the intake form. Submit.",
+            result:
+              "The booking is created in the pending state, the customer receives the confirmation view with their management link, and a booking_created reminder wave is planned for the new booking.",
+          },
         ],
       },
       {
@@ -251,10 +287,30 @@ export const DOC_PAGES: DocPage[] = [
       {
         kind: "steps",
         steps: [
-          { goal: "Normal state — a customer sees and takes an allowed slot.", action: "Book an open slot as a new customer.", result: "Booking created, staff view shows ownership, reminder waves are scheduled." },
-          { goal: "Changed state — a moved booking keeps its history and ownership visible.", action: "Use the customer's management link to reschedule.", result: "The booking moves to the new time; the old slot is released; staff see the change." },
-          { goal: "Unavailable state — the system refuses a slot the constraints reject.", action: "Book the last slot in a window, then try to book the same window for the same staff or resource.", result: "The slot is no longer offered. No double booking is possible." },
-          { goal: "Failed state — the operator sees enough to recover or escalate.", action: "Attempt a booking where a required dependency (resource, notification channel, payment provider) is misconfigured.", result: "The failure is surfaced with a typed error rather than silently swallowed; follow the error's guidance to fix the dependency." },
+          {
+            goal: "Normal state — a customer sees and takes an allowed slot.",
+            action: "Book an open slot as a new customer.",
+            result: "Booking created, staff view shows ownership, reminder waves are scheduled.",
+          },
+          {
+            goal: "Changed state — a moved booking keeps its history and ownership visible.",
+            action: "Use the customer's management link to reschedule.",
+            result:
+              "The booking moves to the new time; the old slot is released; staff see the change.",
+          },
+          {
+            goal: "Unavailable state — the system refuses a slot the constraints reject.",
+            action:
+              "Book the last slot in a window, then try to book the same window for the same staff or resource.",
+            result: "The slot is no longer offered. No double booking is possible.",
+          },
+          {
+            goal: "Failed state — the operator sees enough to recover or escalate.",
+            action:
+              "Attempt a booking where a required dependency (resource, notification channel, payment provider) is misconfigured.",
+            result:
+              "The failure is surfaced with a typed error rather than silently swallowed; follow the error's guidance to fix the dependency.",
+          },
         ],
       },
       {
@@ -299,9 +355,24 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Domain", "Route", "Shell", "Who can access"],
         rows: [
-          ["Platform operations", "/root/*", "RootShell", "Platform super-admin only, verified at route and server-function layers"],
-          ["Subscriber team management", "/dashboard/*", "TeamShell", "Company owner and staff; navigation filtered to real capabilities"],
-          ["Customer account", "/account/*", "CustomerShell", "Authenticated consumer identity and customer-record ownership"],
+          [
+            "Platform operations",
+            "/root/*",
+            "RootShell",
+            "Platform super-admin only, verified at route and server-function layers",
+          ],
+          [
+            "Subscriber team management",
+            "/dashboard/*",
+            "TeamShell",
+            "Company owner and staff; navigation filtered to real capabilities",
+          ],
+          [
+            "Customer account",
+            "/account/*",
+            "CustomerShell",
+            "Authenticated consumer identity and customer-record ownership",
+          ],
         ],
       },
       {
@@ -394,10 +465,22 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Asset", "How the tenant owns it"],
         rows: [
-          ["Public booking URL", "https://que.qubickle.com/u/:slug — validated server-side on every request"],
-          ["Custom domains", "Tenant domain records with DNS verification before traffic is served"],
-          ["Payment accounts", "Connected provider accounts (Stripe, PayPal, 2Checkout, Authorize.Net) scoped to the company"],
-          ["Webhooks", "Enabled webhooks with company_id; fanout dispatches only that tenant's events"],
+          [
+            "Public booking URL",
+            "https://que.qubickle.com/u/:slug — validated server-side on every request",
+          ],
+          [
+            "Custom domains",
+            "Tenant domain records with DNS verification before traffic is served",
+          ],
+          [
+            "Payment accounts",
+            "Connected provider accounts (Stripe, PayPal, 2Checkout, Authorize.Net) scoped to the company",
+          ],
+          [
+            "Webhooks",
+            "Enabled webhooks with company_id; fanout dispatches only that tenant's events",
+          ],
           ["Settings", "Currency, payment provider defaults, notification toggles, theme"],
         ],
       },
@@ -449,9 +532,24 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Role", "Can see", "Can change", "Cannot access"],
         rows: [
-          ["super_admin", "Platform console: tenants, revenue, governance, operations pulse", "Platform-level settings and tenant interventions", "Any tenant workspace context — platform and tenant shells never import each other's components"],
-          ["owner", "Full tenant dashboard: services, staff, locations, payments, webhooks, settings", "All tenant configuration including payment accounts, domains, and integrations", "Platform operations (/root/*)"],
-          ["staff", "Assigned work, customer context for their bookings, change requests", "Their own bookings and records they are granted", "Tenant-level settings, payment accounts, secrets, and administrative configuration"],
+          [
+            "super_admin",
+            "Platform console: tenants, revenue, governance, operations pulse",
+            "Platform-level settings and tenant interventions",
+            "Any tenant workspace context — platform and tenant shells never import each other's components",
+          ],
+          [
+            "owner",
+            "Full tenant dashboard: services, staff, locations, payments, webhooks, settings",
+            "All tenant configuration including payment accounts, domains, and integrations",
+            "Platform operations (/root/*)",
+          ],
+          [
+            "staff",
+            "Assigned work, customer context for their bookings, change requests",
+            "Their own bookings and records they are granted",
+            "Tenant-level settings, payment accounts, secrets, and administrative configuration",
+          ],
         ],
       },
       {
@@ -508,9 +606,21 @@ export const DOC_PAGES: DocPage[] = [
         head: ["Field", "Purpose", "Effect on availability"],
         rows: [
           ["Name", "Customer-facing identity", "Shown on the public booking page"],
-          ["Duration", "How long the work takes", "Slots must fit the full duration within working windows"],
-          ["Staff", "Who can deliver the work", "Only slots where assigned staff are available are offered"],
-          ["Resource", "What the work consumes", "The resource must be free for the slot's whole window"],
+          [
+            "Duration",
+            "How long the work takes",
+            "Slots must fit the full duration within working windows",
+          ],
+          [
+            "Staff",
+            "Who can deliver the work",
+            "Only slots where assigned staff are available are offered",
+          ],
+          [
+            "Resource",
+            "What the work consumes",
+            "The resource must be free for the slot's whole window",
+          ],
           ["Location", "Where the work happens", "Filters slots to the location's schedule"],
         ],
       },
@@ -711,11 +821,27 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["State", "Meaning", "Typical transition"],
         rows: [
-          ["pending", "Created, awaiting confirmation conditions (e.g. payment or manual confirmation)", "→ confirmed when conditions are met"],
-          ["confirmed", "Ready to happen: slot held, staff and resource committed", "→ completed, cancelled, or no_show"],
+          [
+            "pending",
+            "Created, awaiting confirmation conditions (e.g. payment or manual confirmation)",
+            "→ confirmed when conditions are met",
+          ],
+          [
+            "confirmed",
+            "Ready to happen: slot held, staff and resource committed",
+            "→ completed, cancelled, or no_show",
+          ],
           ["completed", "The appointment happened", "Terminal"],
-          ["cancelled", "The appointment will not happen, policy-applied", "Terminal; slot released"],
-          ["no_show", "The appointment window passed without the customer arriving", "Terminal; policy may apply"],
+          [
+            "cancelled",
+            "The appointment will not happen, policy-applied",
+            "Terminal; slot released",
+          ],
+          [
+            "no_show",
+            "The appointment window passed without the customer arriving",
+            "Terminal; policy may apply",
+          ],
         ],
       },
       {
@@ -794,7 +920,11 @@ export const DOC_PAGES: DocPage[] = [
         head: ["Dimension", "Source", "Rejection looks like"],
         rows: [
           ["Service duration", "Service configuration", "Window too short to fit the service"],
-          ["Staff schedule", "Staff record + overrides", "No assigned staff available at that time"],
+          [
+            "Staff schedule",
+            "Staff record + overrides",
+            "No assigned staff available at that time",
+          ],
           ["Resources", "Resource configuration", "The required room or device is occupied"],
           ["Existing bookings", "Booking records", "The staff or resource is already committed"],
           ["Location schedule", "Location configuration", "The place is closed at that time"],
@@ -893,9 +1023,21 @@ export const DOC_PAGES: DocPage[] = [
         head: ["Trigger", "Fires when", "Typical use"],
         rows: [
           ["booking_created", "A booking is created", "Instant confirmation message"],
-          ["before_booking", "offset_minutes before the booking start", "Preparation instructions, documents to bring"],
-          ["after_booking", "offset_minutes after the booking start", "Follow-up, feedback request, rebooking offer"],
-          ["no_show", "The booking window passed without arrival", "No-show policy notice, rebooking link"],
+          [
+            "before_booking",
+            "offset_minutes before the booking start",
+            "Preparation instructions, documents to bring",
+          ],
+          [
+            "after_booking",
+            "offset_minutes after the booking start",
+            "Follow-up, feedback request, rebooking offer",
+          ],
+          [
+            "no_show",
+            "The booking window passed without arrival",
+            "No-show policy notice, rebooking link",
+          ],
           ["cancelled", "A booking is cancelled", "Cancellation acknowledgment, reopen invitation"],
         ],
       },
@@ -1019,11 +1161,31 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Rejection", "What it means", "Recovery"],
         rows: [
-          ["Not offered", "Availability computation refuses the window", "Check the availability dimensions — see Availability"],
-          ["Not available", "Slots existed but were taken between view and booking", "Pick another slot; the engine prevents double booking"],
-          ["Not permitted", "The request lacks the role or token rights", "Check role or use the customer's own management link"],
-          ["Provider unavailable", "A payment or messaging dependency rejected the request", "Check the provider connection and retry when healthy"],
-          ["Configuration incomplete", "A required dependency (resource, channel, provider) is not set up", "Complete the configuration before offering the service"],
+          [
+            "Not offered",
+            "Availability computation refuses the window",
+            "Check the availability dimensions — see Availability",
+          ],
+          [
+            "Not available",
+            "Slots existed but were taken between view and booking",
+            "Pick another slot; the engine prevents double booking",
+          ],
+          [
+            "Not permitted",
+            "The request lacks the role or token rights",
+            "Check role or use the customer's own management link",
+          ],
+          [
+            "Provider unavailable",
+            "A payment or messaging dependency rejected the request",
+            "Check the provider connection and retry when healthy",
+          ],
+          [
+            "Configuration incomplete",
+            "A required dependency (resource, channel, provider) is not set up",
+            "Complete the configuration before offering the service",
+          ],
         ],
       },
       {
@@ -1065,9 +1227,17 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Wave", "When it fires", "Purpose"],
         rows: [
-          ["booking_created", "At booking creation", "Confirm the booking and share the management link"],
+          [
+            "booking_created",
+            "At booking creation",
+            "Confirm the booking and share the management link",
+          ],
           ["day_before", "Day before the appointment", "Reduce no-shows with a timely prompt"],
-          ["two_hours", "Two hours before the appointment", "Final prompt while the plan is still actionable"],
+          [
+            "two_hours",
+            "Two hours before the appointment",
+            "Final prompt while the plan is still actionable",
+          ],
         ],
       },
       {
@@ -1110,8 +1280,7 @@ export const DOC_PAGES: DocPage[] = [
     owner: "QUE Product and Engineering",
     seo: {
       title: "Calendar Sync — QUE Documentation",
-      description:
-        "Google Calendar connect/sync/push and read-only external calendar feeds.",
+      description: "Google Calendar connect/sync/push and read-only external calendar feeds.",
     },
     blocks: [
       {
@@ -1226,7 +1395,7 @@ export const DOC_PAGES: DocPage[] = [
       },
       {
         kind: "p",
-        text: "Outbound delivery is not enabled. The delivery entry point is a containment stub: it refuses every dispatch with the error \"Outbound webhook delivery is not enabled.\", and it does not inspect the destination, sign a payload, make a network request, persist a delivery record, or schedule a retry. The event fanout therefore reports zero delivered and zero failed for every event. One control around the disabled path is real today: the outbound URL policy a future delivery must pass — scheme and host checks plus private, loopback, and link-local address rejection, including the cloud metadata address — exists in the codebase and is covered by unit tests, even though the stub never calls it.",
+        text: 'Outbound delivery is not enabled. The delivery entry point is a containment stub: it refuses every dispatch with the error "Outbound webhook delivery is not enabled.", and it does not inspect the destination, sign a payload, make a network request, persist a delivery record, or schedule a retry. The event fanout therefore reports zero delivered and zero failed for every event. One control around the disabled path is real today: the outbound URL policy a future delivery must pass — scheme and host checks plus private, loopback, and link-local address rejection, including the cloud metadata address — exists in the codebase and is covered by unit tests, even though the stub never calls it.',
       },
       {
         kind: "h3",
@@ -1305,8 +1474,7 @@ export const DOC_PAGES: DocPage[] = [
     owner: "QUE Product and Engineering",
     seo: {
       title: "Forms & Intake — QUE Documentation",
-      description:
-        "Booking intake forms, routing forms, submission and the booking relationship.",
+      description: "Booking intake forms, routing forms, submission and the booking relationship.",
     },
     blocks: [
       {
@@ -1384,8 +1552,14 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Mode", "Behavior"],
         rows: [
-          ["inline", "Automatically mounts an iframe into any element with data-que-booking matching the slug (default)"],
-          ["popup", "Exposes window.QueBooking.open(); attach to any element with data-que-popup matching the slug"],
+          [
+            "inline",
+            "Automatically mounts an iframe into any element with data-que-booking matching the slug (default)",
+          ],
+          [
+            "popup",
+            "Exposes window.QueBooking.open(); attach to any element with data-que-popup matching the slug",
+          ],
           ["floating", "Renders a fixed bottom-right button that opens the booking popup"],
         ],
       },
@@ -1419,8 +1593,7 @@ export const DOC_PAGES: DocPage[] = [
     owner: "QUE Product and Engineering",
     seo: {
       title: "Domains — QUE Documentation",
-      description:
-        "Custom tenant domains, DNS verification, quotas, and wildcard subdomains.",
+      description: "Custom tenant domains, DNS verification, quotas, and wildcard subdomains.",
     },
     blocks: [
       {
@@ -1534,14 +1707,54 @@ export const DOC_PAGES: DocPage[] = [
         kind: "table",
         head: ["Endpoint", "Method", "Auth", "Purpose"],
         rows: [
-          ["/api/public/embed/:slug.js", "GET", "None (slug validated against published tenant)", "Embeddable booking widget loader"],
-          ["/u/:slug/* booking endpoints", "GET/POST", "Booking token", "Availability, create, cancel, reschedule, booking by token"],
-          ["/api/public/healthz", "GET", "None", "Platform health: status, db, db_ms, uptime_ms, ts"],
-          ["/api/public/metrics", "GET", "Bearer METRICS_TOKEN", "Prometheus-format metrics scrape"],
-          ["/api/public/cron/*", "POST", "Bearer cron secret", "Scheduled dispatch: reminders, workflows, webhooks, domain verification"],
-          ["/api/public/webhook/stripe", "POST", "stripe-signature header", "Inbound Stripe payment events"],
-          ["/api/public/webhook/alertmanager", "POST", "X-Alertmanager-Secret header", "Inbound alert sink (fail-closed)"],
-          ["/api/public/scim/v2/*", "GET/POST/PATCH/DELETE", "SCIM bearer token", "User provisioning (list, create, activate, deactivate, delete)"],
+          [
+            "/api/public/embed/:slug.js",
+            "GET",
+            "None (slug validated against published tenant)",
+            "Embeddable booking widget loader",
+          ],
+          [
+            "/u/:slug/* booking endpoints",
+            "GET/POST",
+            "Booking token",
+            "Availability, create, cancel, reschedule, booking by token",
+          ],
+          [
+            "/api/public/healthz",
+            "GET",
+            "None",
+            "Platform health: status, db, db_ms, uptime_ms, ts",
+          ],
+          [
+            "/api/public/metrics",
+            "GET",
+            "Bearer METRICS_TOKEN",
+            "Prometheus-format metrics scrape",
+          ],
+          [
+            "/api/public/cron/*",
+            "POST",
+            "Bearer cron secret",
+            "Scheduled dispatch: reminders, workflows, webhooks, domain verification",
+          ],
+          [
+            "/api/public/webhook/stripe",
+            "POST",
+            "stripe-signature header",
+            "Inbound Stripe payment events",
+          ],
+          [
+            "/api/public/webhook/alertmanager",
+            "POST",
+            "X-Alertmanager-Secret header",
+            "Inbound alert sink (fail-closed)",
+          ],
+          [
+            "/api/public/scim/v2/*",
+            "GET/POST/PATCH/DELETE",
+            "SCIM bearer token",
+            "User provisioning (list, create, activate, deactivate, delete)",
+          ],
           ["/api/public/marketing.lead", "POST", "None (rate-limited)", "Public lead capture"],
           ["/api/public/newsletter.subscribe", "POST", "None", "Newsletter subscription"],
         ],
@@ -1759,8 +1972,7 @@ POST rescheduleByToken   → customer-side reschedule via token`,
     owner: "QUE Product and Engineering",
     seo: {
       title: "Tenant Isolation — QUE Documentation",
-      description:
-        "RLS-enforced tenant isolation, JWT roles, and the verification procedure.",
+      description: "RLS-enforced tenant isolation, JWT roles, and the verification procedure.",
     },
     blocks: [
       {
@@ -1895,10 +2107,26 @@ POST rescheduleByToken   → customer-side reschedule via token`,
         kind: "table",
         head: ["Metric", "Target", "Verification"],
         rows: [
-          ["RPO (recovery point)", "Nightly backup + WAL archive", "Nightly scheduled dumps (systemd timers; every run self-verifies checksum and restorability; 14-day retention) plus continuous WAL archiving with a 300-second archive timeout (docs/evidence/wal-state.json); recovery proceeds from the newest dump forward through the archived segments. The archive sits on the same disk volume as the database, so it does not protect against host-disk loss"],
-          ["RTO (restore time)", "120 seconds", "Recorded restore drills in docs/evidence/dr-rehearsals/ (2026-11-19 drill: 20s recovery; 2026-11-30 current-schema drill: 8s restore, 149/149 public tables verified by row count)"],
-          ["Drill record", "Recorded per drill", "Evidence in docs/evidence/dr-rehearsals/; the launch gate requires a drill record no older than 30 days"],
-          ["WAL archiving", "Enabled — 300s archive timeout", "archive_mode is on in both QUE databases (docs/evidence/wal-state.json, WS36); archived segments are stored in the database data directory on the same disk volume, so point-in-time recovery covers logical errors and bad writes, not host-disk loss"],
+          [
+            "RPO (recovery point)",
+            "Nightly backup + WAL archive",
+            "Nightly scheduled dumps (systemd timers; every run self-verifies checksum and restorability; 14-day retention) plus continuous WAL archiving with a 300-second archive timeout (docs/evidence/wal-state.json); recovery proceeds from the newest dump forward through the archived segments. The archive sits on the same disk volume as the database, so it does not protect against host-disk loss",
+          ],
+          [
+            "RTO (restore time)",
+            "120 seconds",
+            "Recorded restore drills in docs/evidence/dr-rehearsals/ (2026-11-19 drill: 20s recovery; 2026-11-30 current-schema drill: 8s restore, 149/149 public tables verified by row count)",
+          ],
+          [
+            "Drill record",
+            "Recorded per drill",
+            "Evidence in docs/evidence/dr-rehearsals/; the launch gate requires a drill record no older than 30 days",
+          ],
+          [
+            "WAL archiving",
+            "Enabled — 300s archive timeout",
+            "archive_mode is on in both QUE databases (docs/evidence/wal-state.json, WS36); archived segments are stored in the database data directory on the same disk volume, so point-in-time recovery covers logical errors and bad writes, not host-disk loss",
+          ],
         ],
         caption: "DR targets and verification methods",
       },
@@ -1939,8 +2167,16 @@ POST rescheduleByToken   → customer-side reschedule via token`,
         kind: "table",
         head: ["Tier", "Tables", "Treatment"],
         rows: [
-          ["Tier 1 (direct PII)", "bookings, customers, staff_members, event_types", "Deleted on confirmed erasure request"],
-          ["Tier 2 (audit)", "security_events, webhook_delivery_attempts", "Preserved but PII masked with SHA-256 pseudonymization"],
+          [
+            "Tier 1 (direct PII)",
+            "bookings, customers, staff_members, event_types",
+            "Deleted on confirmed erasure request",
+          ],
+          [
+            "Tier 2 (audit)",
+            "security_events, webhook_delivery_attempts",
+            "Preserved but PII masked with SHA-256 pseudonymization",
+          ],
         ],
         caption: "Erasure treatment by table tier",
       },
@@ -2006,11 +2242,23 @@ POST rescheduleByToken   → customer-side reschedule via token`,
         kind: "table",
         head: ["Service", "Network exposure", "Entry point"],
         rows: [
-          ["OpenResty + lua-resty-acme", "Public 80/443 only", "Direct internet ingress and tenant custom-domain TLS"],
+          [
+            "OpenResty + lua-resty-acme",
+            "Public 80/443 only",
+            "Direct internet ingress and tenant custom-domain TLS",
+          ],
           ["QUE application", "Private Docker network", "edge → app:3000"],
           ["Redis", "Private Docker network", "Application and OpenResty ACME storage only"],
-          ["Supabase (Postgres)", "Loopback or private network", "App server functions and authenticated edge routes only"],
-          ["Grafana / Prometheus / Sentry", "Loopback or private network", "Identity-protected OpenResty routes only"],
+          [
+            "Supabase (Postgres)",
+            "Loopback or private network",
+            "App server functions and authenticated edge routes only",
+          ],
+          [
+            "Grafana / Prometheus / Sentry",
+            "Loopback or private network",
+            "Identity-protected OpenResty routes only",
+          ],
         ],
       },
       {
@@ -2061,30 +2309,132 @@ POST rescheduleByToken   → customer-side reschedule via token`,
         kind: "table",
         head: ["Variable", "Required", "Purpose", "Example", "Security"],
         rows: [
-          ["VITE_SUPABASE_URL", "Yes", "Supabase endpoint exposed in the browser bundle", "https://supabase.example.com", "Public (anon key only)"],
-          ["VITE_SUPABASE_PUBLISHABLE_KEY", "Yes", "Browser anon key", "sb_publishable_…", "Public by design"],
+          [
+            "VITE_SUPABASE_URL",
+            "Yes",
+            "Supabase endpoint exposed in the browser bundle",
+            "https://supabase.example.com",
+            "Public (anon key only)",
+          ],
+          [
+            "VITE_SUPABASE_PUBLISHABLE_KEY",
+            "Yes",
+            "Browser anon key",
+            "sb_publishable_…",
+            "Public by design",
+          ],
           ["VITE_SUPABASE_PROJECT_ID", "Yes", "Project identifier", "que", "Non-secret"],
-          ["SUPABASE_URL", "Yes", "Server Supabase endpoint", "https://supabase.example.com", "Server only"],
-          ["SUPABASE_SERVICE_ROLE_KEY", "Yes", "Bypasses RLS — server only, never in bundles", "eyJ…", "Critical secret; gitignored"],
+          [
+            "SUPABASE_URL",
+            "Yes",
+            "Server Supabase endpoint",
+            "https://supabase.example.com",
+            "Server only",
+          ],
+          [
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "Yes",
+            "Bypasses RLS — server only, never in bundles",
+            "eyJ…",
+            "Critical secret; gitignored",
+          ],
           ["STRIPE_SECRET_KEY", "If Stripe", "Stripe API access", "sk_live_…", "Critical secret"],
-          ["STRIPE_WEBHOOK_SECRET", "If Stripe inbound", "Verifies inbound payment webhooks", "whsec_…", "Secret"],
-          ["PAYPAL_CLIENT_ID / PAYPAL_SECRET", "If PayPal", "PayPal provider account", "client id / secret", "Secret"],
-          ["SMTP_HOST / SMTP_PORT / SMTP_SECURE", "Yes", "Email dispatch", "smtp.example.com / 465 / true", "Public"],
+          [
+            "STRIPE_WEBHOOK_SECRET",
+            "If Stripe inbound",
+            "Verifies inbound payment webhooks",
+            "whsec_…",
+            "Secret",
+          ],
+          [
+            "PAYPAL_CLIENT_ID / PAYPAL_SECRET",
+            "If PayPal",
+            "PayPal provider account",
+            "client id / secret",
+            "Secret",
+          ],
+          [
+            "SMTP_HOST / SMTP_PORT / SMTP_SECURE",
+            "Yes",
+            "Email dispatch",
+            "smtp.example.com / 465 / true",
+            "Public",
+          ],
           ["SMTP_FROM", "Yes", "Sender identity", "QUE <contact@example.com>", "Public"],
           ["SMTP credentials", "Yes", "SMTP auth", "(in .env.local)", "Critical secret"],
-          ["SMS provider credentials", "If SMS", "SMS dispatch (Twilio-class / WhatsApp provider)", "(in .env.local)", "Critical secret"],
-          ["BACKUP_CRON_SECRET", "Yes", "Authenticates the backup cron route", "(bearer token)", "Secret"],
-          ["NOTIFICATIONS_CRON_SECRET", "Yes", "Authenticates the reminder/workflow cron routes", "(bearer token)", "Secret"],
-          ["ALERTMANAGER_WEBHOOK_SECRET", "If alerting", "Fail-closed gate for the alert webhook sink", "(bearer token)", "Secret"],
-          ["METRICS_TOKEN", "If metrics", "Bearer token for GET /api/public/metrics", "(bearer token)", "Secret"],
+          [
+            "SMS provider credentials",
+            "If SMS",
+            "SMS dispatch (Twilio-class / WhatsApp provider)",
+            "(in .env.local)",
+            "Critical secret",
+          ],
+          [
+            "BACKUP_CRON_SECRET",
+            "Yes",
+            "Authenticates the backup cron route",
+            "(bearer token)",
+            "Secret",
+          ],
+          [
+            "NOTIFICATIONS_CRON_SECRET",
+            "Yes",
+            "Authenticates the reminder/workflow cron routes",
+            "(bearer token)",
+            "Secret",
+          ],
+          [
+            "ALERTMANAGER_WEBHOOK_SECRET",
+            "If alerting",
+            "Fail-closed gate for the alert webhook sink",
+            "(bearer token)",
+            "Secret",
+          ],
+          [
+            "METRICS_TOKEN",
+            "If metrics",
+            "Bearer token for GET /api/public/metrics",
+            "(bearer token)",
+            "Secret",
+          ],
           ["SENTRY_DSN", "Optional", "Server error reporting", "https://…@sentry/1", "Server only"],
-          ["VITE_SENTRY_DSN", "Optional", "Client error reporting (build-time public by design)", "https://…@sentry/2", "Public DSN"],
+          [
+            "VITE_SENTRY_DSN",
+            "Optional",
+            "Client error reporting (build-time public by design)",
+            "https://…@sentry/2",
+            "Public DSN",
+          ],
           ["PROJECT_NAME", "Yes", "Service identity in logs and reports", "que", "Non-secret"],
           ["NODE_ENV", "Yes", "Runtime profile", "production", "Non-secret"],
-          ["REDIS_REST_URL", "If Redis cache", "REST cache endpoint (ratelimit, domain verification, ACME storage)", "https://redis.example.com", "Server only"],
-          ["REDIS_REST_TOKEN", "If Redis cache", "Bearer token for the REST endpoint", "(in .env.local)", "Critical secret"],
-          ["REDIS_REST_FLAVOR", "If Redis cache", "Adapter flavor: upstash or webdis (self-hosted Webdis)", "webdis", "Non-secret"],
-          ["WILDCARD_BASE_DOMAIN", "If wildcard URLs", "Wildcard subdomain base", "example.com", "Public"],
+          [
+            "REDIS_REST_URL",
+            "If Redis cache",
+            "REST cache endpoint (ratelimit, domain verification, ACME storage)",
+            "https://redis.example.com",
+            "Server only",
+          ],
+          [
+            "REDIS_REST_TOKEN",
+            "If Redis cache",
+            "Bearer token for the REST endpoint",
+            "(in .env.local)",
+            "Critical secret",
+          ],
+          [
+            "REDIS_REST_FLAVOR",
+            "If Redis cache",
+            "Adapter flavor: upstash or webdis (self-hosted Webdis)",
+            "webdis",
+            "Non-secret",
+          ],
+          [
+            "WILDCARD_BASE_DOMAIN",
+            "If wildcard URLs",
+            "Wildcard subdomain base",
+            "example.com",
+            "Public",
+          ],
         ],
       },
       {
@@ -2255,7 +2605,7 @@ sudo docker compose \\
       },
       {
         kind: "p",
-        text: "A backup is only as good as its last verified restore. Run restore tests on a schedule, record the result, and keep the incident record that a real recovery generates. Recovery documentation includes a degraded mode, a communication route for stakeholders, and a post-incident review — \"we have backups\" is not a runbook.",
+        text: 'A backup is only as good as its last verified restore. Run restore tests on a schedule, record the result, and keep the incident record that a real recovery generates. Recovery documentation includes a degraded mode, a communication route for stakeholders, and a post-incident review — "we have backups" is not a runbook.',
       },
       {
         kind: "h3",
@@ -2328,7 +2678,13 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "A customer expects a slot that does not appear.", action: "Check the availability dimensions in order: service duration, staff schedule and overrides, required resources, existing bookings, location schedule, timezone.", result: "One dimension rejects the window — fix that configuration rather than working around it." },
+          {
+            goal: "A customer expects a slot that does not appear.",
+            action:
+              "Check the availability dimensions in order: service duration, staff schedule and overrides, required resources, existing bookings, location schedule, timezone.",
+            result:
+              "One dimension rejects the window — fix that configuration rather than working around it.",
+          },
         ],
       },
       {
@@ -2339,7 +2695,13 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "A booking cannot be created.", action: "Read the typed error. Check the five rejection classes: not offered, not available, not permitted, provider unavailable, configuration incomplete.", result: "The error names the boundary that rejected the request; recovery follows the class." },
+          {
+            goal: "A booking cannot be created.",
+            action:
+              "Read the typed error. Check the five rejection classes: not offered, not available, not permitted, provider unavailable, configuration incomplete.",
+            result:
+              "The error names the boundary that rejected the request; recovery follows the class.",
+          },
         ],
       },
       {
@@ -2350,7 +2712,13 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "A customer did not receive an expected reminder.", action: "Open the notification log: check the message status (pending/sent/failed/suppressed/cancelled), the channel's rate state, and the tenant's enabled channels. Remember that SMS-opted-out customers are skipped except for the booking_created wave.", result: "A failed status shows exhaustion of the retry budget; a suppressed status shows a policy skip. Fix the channel configuration or accept the policy outcome." },
+          {
+            goal: "A customer did not receive an expected reminder.",
+            action:
+              "Open the notification log: check the message status (pending/sent/failed/suppressed/cancelled), the channel's rate state, and the tenant's enabled channels. Remember that SMS-opted-out customers are skipped except for the booking_created wave.",
+            result:
+              "A failed status shows exhaustion of the retry budget; a suppressed status shows a policy skip. Fix the channel configuration or accept the policy outcome.",
+          },
         ],
       },
       {
@@ -2361,7 +2729,12 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "A staff calendar does not reflect bookings.", action: "Check the staff member's Google connection status, run sync-now, and verify the booking's state (cancelled bookings remove their events). For external feeds, verify the feed URL still serves and resync.", result: "Google events reflect QUE state; feed events reflect the external source." },
+          {
+            goal: "A staff calendar does not reflect bookings.",
+            action:
+              "Check the staff member's Google connection status, run sync-now, and verify the booking's state (cancelled bookings remove their events). For external feeds, verify the feed URL still serves and resync.",
+            result: "Google events reflect QUE state; feed events reflect the external source.",
+          },
         ],
       },
       {
@@ -2372,7 +2745,12 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "A paid booking still shows pending.", action: "Verify the inbound webhook secret is configured (unset → endpoint reports unavailable), check the delivery history for the Stripe webhook, and reconcile from the booking's stored provider session reference.", result: "Payment status reflects what the provider's signed event reported." },
+          {
+            goal: "A paid booking still shows pending.",
+            action:
+              "Verify the inbound webhook secret is configured (unset → endpoint reports unavailable), check the delivery history for the Stripe webhook, and reconcile from the booking's stored provider session reference.",
+            result: "Payment status reflects what the provider's signed event reported.",
+          },
         ],
       },
       {
@@ -2383,7 +2761,13 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "Events are not reaching an endpoint.", action: "Walk the chain in order: (1) webhook enabled and subscribed to the event (or *); (2) delivery history for response codes; (3) if a secret is set, re-test with signature verification — a receiver that rejects an invalid signature is actually working correctly; (4) re-test the endpoint from the webhook record.", result: "Delivery history shows each attempt's response, including the 60-second retry cadence; a repeatedly failing endpoint stays visible rather than silently dying." },
+          {
+            goal: "Events are not reaching an endpoint.",
+            action:
+              "Walk the chain in order: (1) webhook enabled and subscribed to the event (or *); (2) delivery history for response codes; (3) if a secret is set, re-test with signature verification — a receiver that rejects an invalid signature is actually working correctly; (4) re-test the endpoint from the webhook record.",
+            result:
+              "Delivery history shows each attempt's response, including the 60-second retry cadence; a repeatedly failing endpoint stays visible rather than silently dying.",
+          },
         ],
       },
       {
@@ -2394,7 +2778,12 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "A custom booking domain stays unverified.", action: "Re-check the DNS records the verification asked for (exact host, exact value), then request re-verification through the domain record. Remember unverified domains never serve traffic by design.", result: "Verification passes and the domain serves the booking surface." },
+          {
+            goal: "A custom booking domain stays unverified.",
+            action:
+              "Re-check the DNS records the verification asked for (exact host, exact value), then request re-verification through the domain record. Remember unverified domains never serve traffic by design.",
+            result: "Verification passes and the domain serves the booking surface.",
+          },
         ],
       },
       {
@@ -2405,7 +2794,13 @@ sudo docker compose \\
       {
         kind: "steps",
         steps: [
-          { goal: "A self-hosted fleet misbehaves.", action: "Hit /api/public/healthz (status, db check, db_ms, uptime) and /api/public/metrics (with the bearer token). Walk the stack: database connection, Redis reachability, application logs through Loki, alert counts through the Alertmanager sink counters.", result: "The failure lands in one layer — configuration, permission, provider, application, data, or infrastructure — and the smallest reversible fix applies." },
+          {
+            goal: "A self-hosted fleet misbehaves.",
+            action:
+              "Hit /api/public/healthz (status, db check, db_ms, uptime) and /api/public/metrics (with the bearer token). Walk the stack: database connection, Redis reachability, application logs through Loki, alert counts through the Alertmanager sink counters.",
+            result:
+              "The failure lands in one layer — configuration, permission, provider, application, data, or infrastructure — and the smallest reversible fix applies.",
+          },
         ],
       },
       {

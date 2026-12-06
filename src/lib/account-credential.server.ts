@@ -57,12 +57,16 @@ export async function revokeVerifiedAccountSessions(
   currentSessionId: string,
   targetId: string | null,
 ): Promise<number> {
-  const { data, error } = await (supabaseAdmin as SupabaseClient).rpc("revoke_account_auth_sessions", {
-    _actor: userId,
-    _current: currentSessionId,
-    _target: targetId,
-  });
-  if (error || typeof data !== "number") throw new Error("Session revocation could not be verified.");
+  const { data, error } = await (supabaseAdmin as SupabaseClient).rpc(
+    "revoke_account_auth_sessions",
+    {
+      _actor: userId,
+      _current: currentSessionId,
+      _target: targetId,
+    },
+  );
+  if (error || typeof data !== "number")
+    throw new Error("Session revocation could not be verified.");
   if (data > 0) {
     void logSecurityEvent(supabaseAdmin, {
       tenantId: "00000000-0000-0000-0000-000000000000",

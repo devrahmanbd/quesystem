@@ -35,13 +35,15 @@ const DISALLOWED_RULES = [
   },
   {
     id: "REQUIRE_CONCURRENT_INDEX",
-    regex: /create\s+(unique\s+)?index\s+(if\s+not\s+exists\s+)?([^\s;]+)\s+on\s+(?!.*\bconcurrently\b)/i,
+    regex:
+      /create\s+(unique\s+)?index\s+(if\s+not\s+exists\s+)?([^\s;]+)\s+on\s+(?!.*\bconcurrently\b)/i,
     rule: "CREATE INDEX must specify CONCURRENTLY to avoid blocking table writes in production.",
     fix: "Use 'CREATE INDEX CONCURRENTLY' instead of 'CREATE INDEX'.",
   },
   {
     id: "NO_NOT_NULL_WITHOUT_DEFAULT",
-    regex: /alter\s+table\s+([^\s;]+)\s+add\s+(column\s+)?([^\s;]+)\s+[^;]*\bnot\s+null\b(?!.*\bdefault\b)/i,
+    regex:
+      /alter\s+table\s+([^\s;]+)\s+add\s+(column\s+)?([^\s;]+)\s+[^;]*\bnot\s+null\b(?!.*\bdefault\b)/i,
     rule: "Adding NOT NULL column without DEFAULT locks the table and fails on tables with existing rows.",
     fix: "Add the column as nullable or specify a DEFAULT value when declaring NOT NULL.",
   },
@@ -52,7 +54,8 @@ export function lintMigrationSql(filePath, sqlContent) {
   const lines = sqlContent.split("\n");
 
   // If file explicitly states it is a Phase 4 Contract migration in header, allow DROP COLUMN
-  const isExplicitContract = /--\s*PHASE\s*4\s*:\s*CONTRACT/i.test(sqlContent) ||
+  const isExplicitContract =
+    /--\s*PHASE\s*4\s*:\s*CONTRACT/i.test(sqlContent) ||
     filePath.includes("contract") ||
     filePath.includes("phase4");
 
@@ -113,14 +116,18 @@ export function lintMigrationsDirectory(dirPath) {
 
 // CLI Execution if called directly
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  const targetDir = process.argv[2] ? resolve(process.argv[2]) : resolve(process.cwd(), "supabase/migrations");
+  const targetDir = process.argv[2]
+    ? resolve(process.argv[2])
+    : resolve(process.cwd(), "supabase/migrations");
   console.log(`[migration-linter] Scanning SQL migrations in: ${targetDir}`);
 
   const result = lintMigrationsDirectory(targetDir);
   console.log(`[migration-linter] Scanned ${result.totalFiles} migration files.`);
 
   if (result.violations.length > 0) {
-    console.error(`[migration-linter] ❌ Found ${result.violations.length} unsafe migration pattern(s):`);
+    console.error(
+      `[migration-linter] ❌ Found ${result.violations.length} unsafe migration pattern(s):`,
+    );
     for (const v of result.violations) {
       console.error(`\n  File: ${basename(v.file)}:${v.line}`);
       console.error(`  Rule: ${v.rule}`);

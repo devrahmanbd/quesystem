@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export type ExperimentRow = {
   ab_variant: string;
@@ -14,7 +16,7 @@ export type ExperimentRow = {
   last_seen: string;
 };
 
-async function assertAdmin(context: { supabase: any; userId: string }) {
+async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",
@@ -61,7 +63,7 @@ export const exportExperimentCsv = createServerFn({ method: "POST" })
     });
     if (error) throw new Response(error.message, { status: 500 });
     const filtered = applyFilters((rows ?? []) as ExperimentRow[], data);
-    const header = [
+    const header: Array<keyof ExperimentRow> = [
       "ab_variant",
       "event_type",
       "event_id",
@@ -76,7 +78,7 @@ export const exportExperimentCsv = createServerFn({ method: "POST" })
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const lines = [header.join(",")];
-    for (const r of filtered) lines.push(header.map((h) => esc((r as any)[h])).join(","));
+    for (const r of filtered) lines.push(header.map((h) => esc(r[h])).join(","));
     const tag = [
       `${data.days}d`,
       data.variants?.length ? `v-${data.variants.join("+")}` : null,

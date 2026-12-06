@@ -6,6 +6,7 @@ import {
   instantiateThemeTree,
 } from "@/lib/builder-themes";
 import { BuilderTreeSchema, type BuilderTree } from "@/cms/blocks/builder-contract";
+import type { Block } from "@/cms/blocks/registry";
 
 describe("Step 117: Theme Presets v2 & §U5 Card Grammar", () => {
   describe("Theme Registry & Versioned Asset Contract", () => {
@@ -67,7 +68,12 @@ describe("Step 117: Theme Presets v2 & §U5 Card Grammar", () => {
       const existingTree: BuilderTree = {
         schema_version: 1,
         globalStyles: {
-          typography: { headingRole: "mono", headingColor: "coral", bodyRole: "mono", bodyColor: "subtle" },
+          typography: {
+            headingRole: "mono",
+            headingColor: "coral",
+            bodyRole: "mono",
+            bodyColor: "subtle",
+          },
           buttons: { bg: "coral", fg: "ink", radius: "sm", fontWeight: "bold" },
           layout: { containerWidth: "narrow", sectionGap: "xs" },
         },
@@ -106,10 +112,13 @@ describe("Step 117: Theme Presets v2 & §U5 Card Grammar", () => {
       expect(updatedTree.root.length).toBe(1);
       expect(updatedTree.root[0].id).toBe("sec-user-custom");
       expect(updatedTree.root[0].columns[0].blocks[0].id).toBe("blk-user-1");
-      expect((updatedTree.root[0].columns[0].blocks[0].props as any).body).toBe(
-        "My customized irreplaceable article content.",
+      expect(
+        (updatedTree.root[0].columns[0].blocks[0] as Extract<Block, { type: "richText" }>).props
+          .body,
+      ).toBe("My customized irreplaceable article content.");
+      expect(updatedTree.root[0].columns[0].blocks[0].customClasses).toContain(
+        "special-article-wrap",
       );
-      expect(updatedTree.root[0].columns[0].blocks[0].customClasses).toContain("special-article-wrap");
     });
   });
 });

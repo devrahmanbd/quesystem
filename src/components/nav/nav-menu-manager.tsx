@@ -190,7 +190,7 @@ export function NavMenuManager({
       if (idx === index) {
         return {
           ...item,
-          parentId: item.parentId ? null : prev.id ?? null,
+          parentId: item.parentId ? null : (prev.id ?? null),
         };
       }
       return item;
@@ -218,7 +218,8 @@ export function NavMenuManager({
             Navigation Menus
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Manage navigation menus and menu item hierarchies for your public site header and footer.
+            Manage navigation menus and menu item hierarchies for your public site header and
+            footer.
           </p>
         </div>
 
@@ -418,7 +419,7 @@ export function NavMenuManager({
                   <select
                     id="nav-type"
                     value={newType}
-                    onChange={(e) => setNewType(e.target.value as any)}
+                    onChange={(e) => setNewType(e.target.value as "page" | "post" | "custom")}
                     className="mt-1 w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs text-foreground"
                   >
                     <option value="custom">Custom URL</option>

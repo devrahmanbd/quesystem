@@ -45,13 +45,13 @@ type VersionMigrator = (tree: Record<string, unknown>) => Record<string, unknown
  * - Normalizes section containers and column width/depth defaults.
  */
 export const migrateV1ToV2: VersionMigrator = (rawTree) => {
-  const root = Array.isArray(rawTree.root) ? rawTree.root : [];
+  const root: Record<string, unknown>[] = Array.isArray(rawTree.root) ? rawTree.root : [];
 
-  const upgradedSections = root.map((sec: any, sIdx: number) => {
-    const rawColumns = Array.isArray(sec.columns) ? sec.columns : [];
+  const upgradedSections = root.map((sec, sIdx: number) => {
+    const rawColumns: Record<string, unknown>[] = Array.isArray(sec.columns) ? sec.columns : [];
     const defaultColWidth = Math.max(1, Math.floor(24 / Math.max(1, rawColumns.length)));
 
-    const upgradedColumns = rawColumns.map((col: any, cIdx: number) => ({
+    const upgradedColumns = rawColumns.map((col, cIdx: number) => ({
       id: col.id || `col_${sIdx}_${cIdx}`,
       width: typeof col.width === "number" ? col.width : defaultColWidth,
       depth: typeof col.depth === "number" ? col.depth : 1,

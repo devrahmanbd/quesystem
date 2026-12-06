@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -78,7 +77,7 @@ function WalletPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r: any) => (
+              {rows.map((r) => (
                 <tr key={r.id} className="border-t">
                   <td className="p-3">{new Date(r.created_at).toLocaleString()}</td>
                   <td className="p-3 capitalize">{r.kind}</td>

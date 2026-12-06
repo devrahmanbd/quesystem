@@ -22,7 +22,10 @@ const PORT = process.env.PG_PHASEB_PORT ?? "54329";
 const PSQL = `psql -h 127.0.0.1 -p ${PORT} -U postgres -d phaseb -At -c`;
 
 const q = (sql) =>
-  execSync(`${PSQL} "${sql.replace(/"/g, '\\"')}"`, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  execSync(`${PSQL} "${sql.replace(/"/g, '\\"')}"`, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
 
 const pgToTs = (dataType, udtName) => {
   if (udtName.startsWith("_")) {
@@ -30,14 +33,32 @@ const pgToTs = (dataType, udtName) => {
     return `${inner}[]`;
   }
   switch (udtName) {
-    case "uuid": case "citext": return "string";
-    case "text": case "character varying": case "character": case "name": return "string";
-    case "timestamp with time zone": case "timestamp without time zone": case "date": return "string";
-    case "integer": case "smallint": case "bigint": case "numeric":
-    case "real": case "double precision": return "number";
-    case "boolean": return "boolean";
-    case "jsonb": case "json": return "Json";
-    case "bytea": return "string";
+    case "uuid":
+    case "citext":
+      return "string";
+    case "text":
+    case "character varying":
+    case "character":
+    case "name":
+      return "string";
+    case "timestamp with time zone":
+    case "timestamp without time zone":
+    case "date":
+      return "string";
+    case "integer":
+    case "smallint":
+    case "bigint":
+    case "numeric":
+    case "real":
+    case "double precision":
+      return "number";
+    case "boolean":
+      return "boolean";
+    case "jsonb":
+    case "json":
+      return "Json";
+    case "bytea":
+      return "string";
     default:
       if (udtName.startsWith("user_defined")) return "string";
       return `unknown /* ${udtName} */`;
@@ -46,17 +67,20 @@ const pgToTs = (dataType, udtName) => {
 
 // ── enums ──
 const enums = q(
-  "SELECT coalesce(string_agg(t.typname || '|' || e.enumlabel, E'\n' ORDER BY t.typname, e.enumsortorder), '') FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'public';"
+  "SELECT coalesce(string_agg(t.typname || '|' || e.enumlabel, E'\n' ORDER BY t.typname, e.enumsortorder), '') FROM pg_type t JOIN pg_enum e ON e.enumtypid = t.oid JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'public';",
 ).trim();
 
 const enumBlocks = enums
-  ? enums.split("\n").map((line) => {
-      const [name, label] = line.split("|");
-      return { name, label };
-    }).reduce((acc, { name, label }) => {
-      (acc[name] ??= []).push(label);
-      return acc;
-    }, {})
+  ? enums
+      .split("\n")
+      .map((line) => {
+        const [name, label] = line.split("|");
+        return { name, label };
+      })
+      .reduce((acc, { name, label }) => {
+        (acc[name] ??= []).push(label);
+        return acc;
+      }, {})
   : {};
 
 let out = `export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];\n\n`;
@@ -74,19 +98,25 @@ out += `export type Database = {\n  __InternalSupabase: { PostgrestVersion: "14.
 
 // ── tables ──
 const tables = q(
-  `SELECT coalesce(string_agg(c.relname, E'\n' ORDER BY c.relname), '') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname NOT IN ('schema_migrations');`
-).trim().split("\n").filter(Boolean);
+  `SELECT coalesce(string_agg(c.relname, E'\n' ORDER BY c.relname), '') FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND c.relname NOT IN ('schema_migrations');`,
+)
+  .trim()
+  .split("\n")
+  .filter(Boolean);
 
 const tableRow = (t) =>
   q(
-    `SELECT coalesce(string_agg(column_name || '¶' || data_type || '¶' || udt_name || '¶' || is_nullable || '¶' || coalesce(column_default,'∅'), E'\n' ORDER BY ordinal_position), '') FROM information_schema.columns WHERE table_schema='public' AND table_name='${t}';`
+    `SELECT coalesce(string_agg(column_name || '¶' || data_type || '¶' || udt_name || '¶' || is_nullable || '¶' || coalesce(column_default,'∅'), E'\n' ORDER BY ordinal_position), '') FROM information_schema.columns WHERE table_schema='public' AND table_name='${t}';`,
   ).trim();
 
 const emitColumns = (t, mode) => {
-  const cols = tableRow(t).split("\n").filter(Boolean).map((line) => {
-    const [name, dataType, udtName, nullable, def] = line.split("¶");
-    return { name, dataType, udtName, nullable: nullable === "YES", hasDefault: def !== "∅" };
-  });
+  const cols = tableRow(t)
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [name, dataType, udtName, nullable, def] = line.split("¶");
+      return { name, dataType, udtName, nullable: nullable === "YES", hasDefault: def !== "∅" };
+    });
   return cols
     .filter((c) => mode === "Row" || !(mode === "Insert" ? false : false))
     .map((c) => {
@@ -106,8 +136,11 @@ out += `    };\n    Views: {\n`;
 
 // ── views ──
 const views = q(
-  `SELECT coalesce(string_agg(viewname, E'\n' ORDER BY viewname), '') FROM pg_views WHERE schemaname='public';`
-).trim().split("\n").filter(Boolean);
+  `SELECT coalesce(string_agg(viewname, E'\n' ORDER BY viewname), '') FROM pg_views WHERE schemaname='public';`,
+)
+  .trim()
+  .split("\n")
+  .filter(Boolean);
 
 for (const v of views) {
   out += `      ${v}: {\n        Row: {\n${emitColumns(v, "Row")}\n        };\n        Relationships: [];\n      };\n`;
@@ -117,11 +150,17 @@ out += `    };\n    Functions: {\n`;
 
 // ── functions ──
 const fns = q(
-  `SELECT coalesce(string_agg(p.proname || '¶' || pg_get_function_identity_arguments(p.oid) || '¶' || pg_get_function_result(p.oid) || '¶' || (pg_get_functiondef(p.oid) LIKE '%RETURNS TABLE%'), E'\n' ORDER BY p.proname), '') FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public';`
-).trim().split("\n").filter(Boolean);
+  `SELECT coalesce(string_agg(p.proname || '¶' || pg_get_function_identity_arguments(p.oid) || '¶' || pg_get_function_result(p.oid) || '¶' || (pg_get_functiondef(p.oid) LIKE '%RETURNS TABLE%'), E'\n' ORDER BY p.proname), '') FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname='public';`,
+)
+  .trim()
+  .split("\n")
+  .filter(Boolean);
 
 const argToTs = (type) => {
-  const t = type.trim().replace(/ DEFAULT.*$/i, "").trim();
+  const t = type
+    .trim()
+    .replace(/ DEFAULT.*$/i, "")
+    .trim();
   if (/uuid/.test(t)) return "string";
   if (/integer|int|numeric|bigint/.test(t)) return "number";
   if (/boolean/.test(t)) return "boolean";
@@ -200,9 +239,7 @@ function mergeMissing(source, supp, marker, insertBeforeMarker) {
   if (!suppEntries.length) return source;
   const insertAt = source.indexOf(insertBeforeMarker, source.indexOf(marker));
   if (insertAt === -1) return source;
-  const block = suppEntries
-    .map((e) => e.lines.join("\n"))
-    .join("\n");
+  const block = suppEntries.map((e) => e.lines.join("\n")).join("\n");
   return source.slice(0, insertAt) + block + "\n" + source.slice(insertAt);
 }
 
@@ -212,7 +249,9 @@ if (supplement) {
   // Functions: merge after rehearsed ones; supplement covers RPCs whose
   // migrations are not in the local chain (booking ops, blocklist, DR health…).
   const generatedFns = new Set(sectionLines(out, "    Functions: {").map((e) => e.name));
-  const suppFns = sectionLines(supplement, "    Functions: {").filter((e) => !generatedFns.has(e.name));
+  const suppFns = sectionLines(supplement, "    Functions: {").filter(
+    (e) => !generatedFns.has(e.name),
+  );
   if (suppFns.length) {
     const fnBlock = suppFns.map((e) => e.lines.join("\n")).join("\n");
     const closeMarker = "    };\n  };\n};";
@@ -223,4 +262,6 @@ if (supplement) {
 
 writeFileSync("src/integrations/supabase/types.ts", out);
 const tableCount = sectionLines(out, "    Tables: {").length;
-console.log(`generated: ${tableCount} tables, ${views.length} rehearsed views, ${fns.length} functions`);
+console.log(
+  `generated: ${tableCount} tables, ${views.length} rehearsed views, ${fns.length} functions`,
+);

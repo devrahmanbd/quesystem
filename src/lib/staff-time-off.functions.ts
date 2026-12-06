@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { companyForStaff } from "./staff-overrides.functions";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Staff time-off CRUD (audit F6). The table and RLS existed and the
@@ -31,7 +33,7 @@ export function assertTimeOffRange(startsAt: string, endsAt: string): void {
   }
 }
 
-async function myStaffId(supabase: any, userId: string): Promise<string> {
+async function myStaffId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data: staff } = await supabase
     .from("staff_members")
     .select("id")
@@ -41,7 +43,12 @@ async function myStaffId(supabase: any, userId: string): Promise<string> {
   return staff.id as string;
 }
 
-function timeOffRow(data: { staffId: string; starts_at: string; ends_at: string; reason?: string | null }) {
+function timeOffRow(data: {
+  staffId: string;
+  starts_at: string;
+  ends_at: string;
+  reason?: string | null;
+}) {
   return {
     staff_id: data.staffId,
     starts_at: data.starts_at,
@@ -80,7 +87,7 @@ export const upsertStaffTimeOff = createServerFn({ method: "POST" })
         .eq("staff_id", data.staffId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     assertTimeOffRange(data.starts_at, data.ends_at);
     const row = timeOffRow(data);
@@ -149,7 +156,7 @@ export const upsertMyTimeOff = createServerFn({ method: "POST" })
         .eq("staff_id", staffId)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     assertTimeOffRange(data.starts_at, data.ends_at);
     const row = timeOffRow({ ...data, staffId });

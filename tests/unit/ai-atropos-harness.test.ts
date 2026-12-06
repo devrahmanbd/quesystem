@@ -120,7 +120,9 @@ describe("Atropos Harness — Honest Uncertainty & Zero-Hallucination Protocol",
     const result = enforceUncertaintyGrace(lowConfidence, "parking refund policy", contact);
 
     expect(result.shouldAdmitUncertainty).toBe(true);
-    expect(result.honestResponse).toContain("I want to be transparent with you — I do not have verified information");
+    expect(result.honestResponse).toContain(
+      "I want to be transparent with you — I do not have verified information",
+    );
     expect(result.honestResponse).toContain('regarding "parking refund policy"');
     expect(result.honestResponse).toContain("Talk to a Human Representative");
     expect(result.honestResponse).toContain("+1 (555) 234-5678");
@@ -139,7 +141,8 @@ describe("Atropos Harness — Honest Uncertainty & Zero-Hallucination Protocol",
 
 describe("Atropos Harness — Output Sanitization", () => {
   it("removes script and iframe tags from assistant completion", () => {
-    const raw = "Sure! <script>alert(document.cookie)</script> Here is your link: <iframe src='evil.com'></iframe> Welcome!";
+    const raw =
+      "Sure! <script>alert(document.cookie)</script> Here is your link: <iframe src='evil.com'></iframe> Welcome!";
     const clean = sanitizeOutput(raw);
     expect(clean).not.toContain("<script>");
     expect(clean).not.toContain("<iframe>");
@@ -147,9 +150,12 @@ describe("Atropos Harness — Output Sanitization", () => {
   });
 
   it("redacts accidental token or API key leaks in output", () => {
-    const raw = "Here is the key sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000 you requested.";
+    const raw =
+      "Here is the key sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000 you requested.";
     const clean = sanitizeOutput(raw);
-    expect(clean).not.toContain("sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000");
+    expect(clean).not.toContain(
+      "sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000",
+    );
     expect(clean).toContain("[REDACTED_KEY]");
   });
 });

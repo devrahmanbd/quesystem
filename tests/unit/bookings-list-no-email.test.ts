@@ -37,8 +37,8 @@ describe("bookings list rows never render a customer email", () => {
   });
 
   it("desktop table customer cell is phone-only", () => {
-    expect(bookings).toContain("{r.customer_phone || \"\"}");
-    expect(bookings).not.toContain("{r.customer_email || r.customer_phone || \"\"}");
+    expect(bookings).toContain('{r.customer_phone || ""}');
+    expect(bookings).not.toContain('{r.customer_email || r.customer_phone || ""}');
   });
 
   it("still shows the customer name and the booking reference in every row", () => {

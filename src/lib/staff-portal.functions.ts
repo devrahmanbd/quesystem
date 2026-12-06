@@ -3,10 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { classifyBookingCancellationFailure } from "./booking-cancellation";
-import {
-  isBookingAssignedToStaff,
-  staffAssignmentOrFilter,
-} from "./booking-assignment";
+import { isBookingAssignedToStaff, staffAssignmentOrFilter } from "./booking-assignment";
 import { assertNoAvailabilityOverlap } from "./staff-availability.functions";
 import { assertTimeRange } from "./time-window";
 
@@ -160,11 +157,10 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
       .select("id, staff_id, assigned_staff_ids")
       .eq("id", data.id)
       .maybeSingle();
-    if (!isBookingAssignedToStaff(owned, staff.id))
-      throw new Error("BOOKING_TRANSITION_FORBIDDEN");
+    if (!isBookingAssignedToStaff(owned, staff.id)) throw new Error("BOOKING_TRANSITION_FORBIDDEN");
     const operationId = data.operationId ?? crypto.randomUUID();
     if (data.status === "cancelled") {
-      const { data: updated, error } = await (context.supabase as any).rpc(
+      const { data: updated, error } = await context.supabase.rpc(
         "cancel_booking_for_authorized_operator",
         {
           _booking_id: data.id,
@@ -180,26 +176,50 @@ export const updateMyAssignedBookingStatus = createServerFn({ method: "POST" })
         if (kind === "invalid") throw new Error("BOOKING_CANCELLATION_INVALID");
         throw new Error("BOOKING_CANCELLATION_UNAVAILABLE");
       }
-      const row = Array.isArray(updated) ? updated[0] : updated;
+      // The operator RPCs RETURN TABLE; the generated Returns is the
+      // untyped Record fallback, which is not server-function
+      // serializable. cancel carries the two cancellation_work columns;
+      // transition does not (both optional here).
+      const row = (Array.isArray(updated) ? updated[0] : updated) as unknown as {
+        id: string;
+        status: string;
+        operation_version: number;
+        cancelled_at: string | null;
+        cancel_reason: string | null;
+        updated_at: string;
+        cancellation_work_id?: string | null;
+        cancellation_work_status?: string | null;
+      } | null;
       if (!row?.id) throw new Error("BOOKING_CANCELLATION_UNAVAILABLE");
       return row;
     }
-    const { data: updated, error } = await (context.supabase as any).rpc(
-      "transition_booking_for_operator",
-      {
-        _booking_id: data.id,
-        _expected_version: data.expectedVersion,
-        _next_status: data.status,
-        _operation_id: operationId,
-      },
-    );
+    const { data: updated, error } = await context.supabase.rpc("transition_booking_for_operator", {
+      _booking_id: data.id,
+      _expected_version: data.expectedVersion,
+      _next_status: data.status,
+      _operation_id: operationId,
+    });
     if (error) {
-      if (error.code === "40001" || error.code === "PT409") throw new Error("BOOKING_VERSION_CONFLICT");
+      if (error.code === "40001" || error.code === "PT409")
+        throw new Error("BOOKING_VERSION_CONFLICT");
       if (error.code === "42501") throw new Error("BOOKING_TRANSITION_FORBIDDEN");
       if (error.code === "22023") throw new Error("BOOKING_TRANSITION_INVALID");
       throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
     }
-    const row = Array.isArray(updated) ? updated[0] : updated;
+    // The operator RPCs RETURN TABLE; the generated Returns is the
+    // untyped Record fallback, which is not server-function
+    // serializable. cancel carries the two cancellation_work columns;
+    // transition does not (both optional here).
+    const row = (Array.isArray(updated) ? updated[0] : updated) as unknown as {
+      id: string;
+      status: string;
+      operation_version: number;
+      cancelled_at: string | null;
+      cancel_reason: string | null;
+      updated_at: string;
+      cancellation_work_id?: string | null;
+      cancellation_work_status?: string | null;
+    } | null;
     if (!row?.id) throw new Error("BOOKING_TRANSITION_UNAVAILABLE");
     return row;
   });
@@ -253,7 +273,7 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
         .eq("staff_id", staff.id)
         .maybeSingle();
       if (lookupError) throw lookupError;
-      existingId = (existing as any)?.id ?? null;
+      existingId = existing?.id ?? null;
     }
     // Audit F15: end > start with a clear message (the DB CHECK used to
     // surface this as a raw DB error), and no window overlapping an
