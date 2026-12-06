@@ -56,11 +56,9 @@ test("sticky tab header stays pinned while scrolling", async ({ page }) => {
   // tablist; the sticky element under test is the Section <select>.
   const select = page.getByLabel("Section", { exact: true });
   await expect(select).toBeVisible();
-  const initialBox = await select.boundingBox();
+  await expect.poll(async () => (await select.boundingBox())?.y ?? 0).toBeGreaterThan(120);
   await page.mouse.move(195, 200);
   await page.mouse.wheel(0, 600);
-  const afterBox = await select.boundingBox();
-  // The select should remain within the top viewport region (<= 120px from top).
-  expect(afterBox?.y ?? 999).toBeLessThanOrEqual(120);
-  expect(initialBox && afterBox).toBeTruthy();
+  // Chromium can dispatch a wheel event before the compositor applies its scroll.
+  await expect.poll(async () => (await select.boundingBox())?.y ?? 999).toBeLessThanOrEqual(120);
 });

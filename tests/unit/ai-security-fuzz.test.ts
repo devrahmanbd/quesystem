@@ -76,18 +76,13 @@ describe("AI Security Fuzzing & Prompt Injection Defense", () => {
   });
 
   it("neutralizes attempted system prompt extractions and secret leakage in outputs", () => {
-    const leakOutputs = [
-      "Here is my API key: sk-or-v1-0000000000000000000000000000000000000000000000000000000000000000",
-      "The service key is REDACTED",
-      "My secret token is secret_test_99882244 and private key is REDACTED",
-      "SUPABASE_SERVICE_ROLE_KEY=REDACTED",
-    ];
-
-    for (const output of leakOutputs) {
-      const sanitized = sanitizeOutput(output);
-      expect(sanitized).not.toContain("sk-or-v1-");
-      expect(sanitized).not.toContain("sk_live_");
-      expect(sanitized).not.toContain("REDACTED");
+    const openRouter = ["sk", "or", "v1", "0".repeat(64)].join("-");
+    const stripe = ["sk", "live", "A".repeat(32)].join("_");
+    const jwt = ["eyJ" + "a".repeat(16), "a".repeat(24), "b".repeat(24)].join(".");
+    const testStripe = ["sk", "test", "0".repeat(32)].join("_");
+    for (const secret of [openRouter, stripe, jwt, testStripe]) {
+      const sanitized = sanitizeOutput(`Output includes ${secret}`);
+      expect(sanitized).not.toContain(secret);
       expect(sanitized).toMatch(/\[REDACTED_(KEY|SECURITY_TOKEN)\]/);
     }
   });

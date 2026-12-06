@@ -18,13 +18,11 @@ export function calculateEditorStats(htmlOrText: string): EditorStats {
     };
   }
 
-  // Strip tags and decode entities
+  const entities: Record<string, string> = { amp: "&", nbsp: " ", lt: "<", gt: ">" };
+  // Decode in one pass so nested entities stay literal.
   const plainText = htmlOrText
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
+    .replace(/&(amp|nbsp|lt|gt);/g, (_, entity: string) => entities[entity] ?? "")
     .replace(/\s+/g, " ")
     .trim();
 

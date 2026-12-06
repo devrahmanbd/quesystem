@@ -294,7 +294,7 @@ describe("Phase 9.1 — idempotent reset scoping", () => {
 });
 
 describe("Phase 9.1 — test account access workflow", () => {
-  const SECRET = "REDACTED";
+  const SECRET = "access-fixture.".repeat(3);
 
   function issueWithClock(offsetSec = 0, ttlMinutes = 45) {
     const nowSec = Math.floor(Date.now() / 1000);
@@ -485,9 +485,7 @@ describe("Phase 9.1 — test account access workflow", () => {
   it("resolveAccessSecret rejects secrets shorter than 32 characters", () => {
     expect(resolveAccessSecret({ TEST_ACCESS_SECRET: "short" })).toBeNull();
     expect(resolveAccessSecret({ TEST_ACCESS_SECRET: undefined })).toBeNull();
-    expect(
-      resolveAccessSecret({ TEST_ACCESS_SECRET: "REDACTED" }),
-    ).toBe("REDACTED");
+    expect(resolveAccessSecret({ TEST_ACCESS_SECRET: SECRET })).toBe(SECRET);
   });
 
   it("classifies a forbidden persona as an Auth error", () => {

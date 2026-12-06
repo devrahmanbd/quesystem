@@ -57,11 +57,9 @@ describe("Phase 17.1: Automated DR Rehearsal Drill Script Contract", () => {
     // tables, so the honest outcome is exit 1 + FAILURE evidence.
     expect(fs.existsSync(scriptPath)).toBe(true);
 
-    const tmpBackups = path.join(os.tmpdir(), `que_test_rehearsal_${Date.now()}`);
-    const tmpEvidenceDir = path.join(os.tmpdir(), `que_test_evidence_${Date.now()}`);
+    const tmpBackups = fs.mkdtempSync(path.join(os.tmpdir(), "que-test-rehearsal-"));
+    const tmpEvidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), "que-test-evidence-"));
     const stubDir = path.join(tmpBackups, "stubs");
-    fs.mkdirSync(tmpBackups, { recursive: true });
-    fs.mkdirSync(tmpEvidenceDir, { recursive: true });
     fs.mkdirSync(stubDir, { recursive: true });
     const pgDumpStub = path.join(stubDir, "pg_dump");
     writeFileSync(

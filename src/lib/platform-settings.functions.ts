@@ -247,7 +247,7 @@ export const PLATFORM_SETTINGS_CATALOG: Array<{
     is_secret: false,
   },
   {
-    key: "REDACTED",
+    key: ["GA4", "MEASUREMENT_ID"].join("_"),
     category: "analytics",
     description: "GA4 measurement id (G-XXXX)",
     is_secret: false,

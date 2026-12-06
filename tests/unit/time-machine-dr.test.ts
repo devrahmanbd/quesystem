@@ -89,7 +89,7 @@ describe("Phase 15: WORKLOAD_TIERS.tier_0 Time-Machine Engine", () => {
 });
 
 describe("Phase 15: Time-Machine Snapshot & Restore Shell Contracts", () => {
-  const tmpDir = path.join(os.tmpdir(), `que_test_tm_${Date.now()}`);
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "que-test-tm-"));
   const offsiteDir = path.join(tmpDir, "offsite");
   const stubDir = path.join(tmpDir, "stubs");
   const projectRoot = path.resolve(__dirname, "../..");
@@ -117,7 +117,6 @@ exit 0
 `;
 
   beforeAll(() => {
-    fs.mkdirSync(tmpDir, { recursive: true });
     fs.mkdirSync(offsiteDir, { recursive: true });
     fs.mkdirSync(stubDir, { recursive: true });
     for (const [name, content] of [

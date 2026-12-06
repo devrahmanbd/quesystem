@@ -13,7 +13,7 @@
  * real check_rate_limit semantics (epoch-aligned fixed windows).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   evaluateAuthRateLimit,
@@ -74,10 +74,14 @@ describe("no domain bypass", () => {
     const root = join(process.cwd(), "src");
     const offenders: string[] = [];
     const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const p = join(dir, name);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (/\.tsx?$/.test(name) && readFileSync(p, "utf8").includes("test.lovable.dev")) {
+      for (const name of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, name.name);
+        if (name.isDirectory()) walk(p);
+        else if (
+          name.isFile() &&
+          /\.tsx?$/.test(name.name) &&
+          readFileSync(p, "utf8").includes("test.lovable.dev")
+        ) {
           offenders.push(p);
         }
       }

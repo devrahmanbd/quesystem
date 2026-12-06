@@ -496,28 +496,29 @@ function runPlaywright(
   // report "(no output captured)" — the intermittent visual-gate symptom.
   // With file-backed stdio, whatever the child produced before it died
   // survives on disk and the failure tail is real evidence.
-  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const outPath = path.join(os.tmpdir(), `que-launch-gate-pw-${stamp}.out.log`);
-  const errPath = path.join(os.tmpdir(), `que-launch-gate-pw-${stamp}.err.log`);
-  const outFd = fs.openSync(outPath, "w");
-  const errFd = fs.openSync(errPath, "w");
-  let status: number | null = null;
-  let timedOut = false;
-  let spawnError: Error | null = null;
+  const logDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "que-launch-gate-pw-"));
+  const outPath = path.join(logDirectory, "stdout.log");
+  const errPath = path.join(logDirectory, "stderr.log");
   try {
-    const result = spawnSync("npx", ["playwright", "test", ...args, "--reporter=json"], {
-      cwd: root,
-      timeout: timeoutMs,
-      stdio: ["ignore", outFd, errFd],
-    });
-    status = result.status;
-    timedOut = (result.error as { code?: string } | undefined)?.code === "ETIMEDOUT";
-    if (result.error && !timedOut) spawnError = result.error;
-  } finally {
-    fs.closeSync(outFd);
-    fs.closeSync(errFd);
-  }
-  try {
+    const outFd = fs.openSync(outPath, "wx", 0o600);
+    let errFd: number | undefined;
+    let status: number | null = null;
+    let timedOut = false;
+    let spawnError: Error | null = null;
+    try {
+      errFd = fs.openSync(errPath, "wx", 0o600);
+      const result = spawnSync("npx", ["playwright", "test", ...args, "--reporter=json"], {
+        cwd: root,
+        timeout: timeoutMs,
+        stdio: ["ignore", outFd, errFd],
+      });
+      status = result.status;
+      timedOut = (result.error as { code?: string } | undefined)?.code === "ETIMEDOUT";
+      if (result.error && !timedOut) spawnError = result.error;
+    } finally {
+      fs.closeSync(outFd);
+      if (errFd !== undefined) fs.closeSync(errFd);
+    }
     if (status === 0 && !timedOut && !spawnError) {
       return { passed: true, durationMs: Date.now() - start, tail: "" };
     }
@@ -546,8 +547,7 @@ function runPlaywright(
           : tail,
     };
   } finally {
-    fs.rmSync(outPath, { force: true });
-    fs.rmSync(errPath, { force: true });
+    fs.rmSync(logDirectory, { force: true, recursive: true });
   }
 }
 

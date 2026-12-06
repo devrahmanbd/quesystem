@@ -192,11 +192,15 @@ test.describe("Checkout & customer portal redirects", () => {
     await preAcceptCookies(page);
     await page.goto("/dashboard/billing", { waitUntil: "domcontentloaded" });
 
-    // Intercept Stripe redirects so we don't leave the test origin.
+    const isStripeUrl = (url: string) => {
+      const host = new URL(url).hostname;
+      return host === "stripe.com" || host.endsWith(".stripe.com");
+    };
+
+    // Detect Stripe redirects by hostname.
     let stripeNavSeen = false;
     page.on("framenavigated", (f) => {
-      if (/stripe\.com|checkout\.stripe\.com|billing\.stripe\.com/.test(f.url()))
-        stripeNavSeen = true;
+      if (isStripeUrl(f.url())) stripeNavSeen = true;
     });
 
     const cta = page
@@ -206,7 +210,7 @@ test.describe("Checkout & customer portal redirects", () => {
       // Wait for whichever resolves first: a Stripe navigation, a checkout/portal
       // API response, or a visible error/status surface in the DOM.
       const navPromise = page
-        .waitForRequest((r) => /stripe\.com/.test(r.url()), { timeout: 8_000 })
+        .waitForRequest((r) => isStripeUrl(r.url()), { timeout: 8_000 })
         .then(() => {
           stripeNavSeen = true;
         })
