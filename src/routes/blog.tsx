@@ -168,6 +168,7 @@ function BlogIndexPage() {
             >
               <input
                 type="email"
+                aria-label="Email address"
                 placeholder="Enter your email"
                 className="flex-1 rounded-[8px] border border-[#E5E7EB] px-4 h-[48px] focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
                 required

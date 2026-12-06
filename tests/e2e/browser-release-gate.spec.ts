@@ -50,10 +50,10 @@ function dismissConsent(page: Page) {
 }
 
 async function waitForPublicNavigation(page: Page) {
-  await expect(page.locator(".que-site-nav").first(), "public navigation").toHaveAttribute(
-    "data-navigation-ready",
-    "true",
-  );
+  // The shipped public shell is .mkt-nav; it carries no
+  // data-navigation-ready attribute (that belonged to the retired
+  // que-site-nav shell). Readiness = the nav itself is rendered.
+  await expect(page.locator(".mkt-nav").first(), "public navigation").toBeVisible();
 }
 
 function collectBrowserFailures(page: Page) {
@@ -201,14 +201,19 @@ test.describe("Browser release gate — real navigation interactions", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await waitForPublicNavigation(page);
 
-    const trigger = page.locator(".que-site-nav__trigger").first();
+    // The mkt shell's desktop dropdown is the "Products" button +
+    // .mkt-nav__dropdown (the que-site-nav mega menu it replaces had
+    // a region-labelled panel; the behaviour contract is the same:
+    // opens, exposes real links, closes cleanly).
+    const trigger = page.getByRole("button", { name: "Products" });
     await expect(trigger).toBeVisible();
     await trigger.click();
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    const menu = page.locator("[role='region'][aria-label$=' menu']").first();
+    const menu = page.locator(".mkt-nav__dropdown").first();
     await expect(menu).toBeVisible();
     await expect(menu.locator("a").first()).toHaveAttribute("href", /^\//);
     await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(menu).toBeHidden();
     expect(failures, "desktop navigation browser failures").toEqual([]);
   });
@@ -222,10 +227,14 @@ test.describe("Browser release gate — real navigation interactions", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await waitForPublicNavigation(page);
 
-    const trigger = page.getByRole("button", { name: "Open navigation menu" });
+    // The mkt mobile menu is the "Toggle mobile menu" button +
+    // .mkt-nav__panel (not a role=dialog drawer as in the retired
+    // shell); it must close after navigation.
+    const trigger = page.getByRole("button", { name: "Toggle mobile menu" });
     await expect(trigger).toBeVisible();
     await trigger.click();
-    const drawer = page.getByRole("dialog", { name: "Site navigation" });
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const drawer = page.locator(".mkt-nav__panel");
     await expect(drawer).toBeVisible();
     const destination = drawer
       .locator("a")
@@ -233,7 +242,9 @@ test.describe("Browser release gate — real navigation interactions", () => {
       .first();
     await destination.click();
     await expect(page).toHaveURL(/\/pricing$/);
-    await expect(drawer).toBeHidden();
+    await expect(
+      page.getByRole("button", { name: "Toggle mobile menu" }),
+    ).toHaveAttribute("aria-expanded", "false");
     expect(failures, "mobile navigation browser failures").toEqual([]);
   });
 
@@ -244,7 +255,7 @@ test.describe("Browser release gate — real navigation interactions", () => {
     const failures = collectBrowserFailures(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page
-      .getByRole("link", { name: /Start with QUE/i })
+      .getByRole("link", { name: /Create your workspace/i })
       .first()
       .click();
     await expect(page).toHaveURL(/\/auth\?mode=signup/);

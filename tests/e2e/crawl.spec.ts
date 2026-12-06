@@ -19,6 +19,12 @@ test("crawl all sitemap URLs — 200 + non-empty <title>/<meta description>", as
     const path = u.startsWith("http") ? new URL(u).pathname : u;
     const res = await request.get(path);
     if (!res.ok()) return `${path}: HTTP ${res.status()}`;
+    // The sitemap deliberately also lists non-HTML resources (the RSS
+    // feed and the sitemap itself — src/routes/sitemap[.]xml.ts); those
+    // carry no <title>/<meta description> semantics, so the SEO checks
+    // apply to HTML pages only. Every listed URL must still return 200.
+    const contentType = res.headers()["content-type"] ?? "";
+    if (!contentType.includes("text/html")) return null;
     const html = await res.text();
     const title = html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim() ?? "";
     if (title.length < 4) return `${path}: empty title`;

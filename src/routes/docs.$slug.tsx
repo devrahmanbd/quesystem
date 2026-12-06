@@ -23,6 +23,13 @@ export const Route = createFileRoute("/docs/$slug")({
     if (params.slug === "getting-started") {
       throw redirect({ to: "/docs/$slug", params: { slug: "introduction" }, replace: true });
     }
+    // Legacy alias: the embedding guide was renamed "embeds" in the
+    // governed documentation product; the old slug is still seeded in
+    // cms_posts and advertised by the sitemap, so it must resolve
+    // rather than 404 (same treatment as getting-started above).
+    if (params.slug === "embedding") {
+      throw redirect({ to: "/docs/$slug", params: { slug: "embeds" }, replace: true });
+    }
     const page = findPage(params.slug);
     if (!page) throw notFound();
     return page;

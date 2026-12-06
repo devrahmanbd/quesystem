@@ -45,6 +45,7 @@ function DocsHomeRoute() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9CA3AF]" />
               <input
                 type="text"
+                aria-label="Search docs"
                 placeholder="Search docs..."
                 className="w-full pl-12 pr-4 h-[56px] rounded-[12px] border border-[#E5E7EB] bg-white text-[#0A0A0A] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
               />
