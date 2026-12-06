@@ -39,7 +39,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
 
-import { evaluateVerdict, isGateApplicable } from "./launch-gate-evaluator.ts";
+import {
+  evaluateVerdict,
+  isGateApplicable,
+  summarisePlaywrightReport,
+} from "./launch-gate-evaluator.ts";
 import type { LaunchGateResult, ReleaseProfile } from "./launch-gate-evaluator.ts";
 
 type LaunchGateCategory = "hardening" | "e2e" | "visual" | "dr" | "compliance" | "infrastructure";
@@ -481,7 +485,19 @@ function runPlaywright(
     });
     return { passed: true, durationMs: Date.now() - start, tail: "" };
   } catch (err) {
-    return { passed: false, durationMs: Date.now() - start, tail: captureTail(err) };
+    // The failure output is the full JSON report: summarise it (counts +
+    // the names of every unexpected spec) instead of tailing it — the
+    // last 500 chars are the closing stats and a passing suite, which is
+    // how a gate could report "1 of 48 failed" without naming the test.
+    // Non-JSON output (timeout/kill) falls back to the raw tail.
+    const e = err as { stdout?: unknown };
+    const summary =
+      typeof e.stdout === "string" ? summarisePlaywrightReport(e.stdout) : null;
+    return {
+      passed: false,
+      durationMs: Date.now() - start,
+      tail: summary ?? captureTail(err),
+    };
   }
 }
 

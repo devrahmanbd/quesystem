@@ -14,7 +14,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { evaluateVerdict } from "../scripts/launch-gate-evaluator";
+import {
+  collectUnexpectedSpecs,
+  evaluateVerdict,
+  summarisePlaywrightReport,
+} from "../scripts/launch-gate-evaluator";
 import type { GateStatus, LaunchGateResult } from "../scripts/launch-gate-evaluator";
 import { checkProperty, genBool, genInt, genOneOf } from "./property-harness";
 
@@ -502,5 +506,97 @@ describe("release profile applicability", () => {
     expect(
       evaluateVerdict(VERSION, contract, results, COMMIT, { profile: "phase03" }).overall,
     ).toBe("fail");
+  });
+});
+
+describe("summarisePlaywrightReport — gate failure reasons name the failing specs", () => {
+  const report = JSON.stringify({
+    stats: { expected: 47, unexpected: 1, flaky: 0, skipped: 0 },
+    suites: [
+      {
+        title: "tests/e2e/personas.spec.ts",
+        file: "tests/e2e/personas.spec.ts",
+        suites: [
+          {
+            title: "Persona: customer",
+            specs: [
+              {
+                title: "customer blocked from /dashboard",
+                file: "tests/e2e/personas.spec.ts",
+                tests: [{ status: "unexpected" }],
+              },
+              {
+                title: "customer sees /account/bookings",
+                file: "tests/e2e/personas.spec.ts",
+                tests: [{ status: "expected" }],
+              },
+            ],
+          },
+        ],
+        specs: [
+          {
+            title: "sign in: owner",
+            file: "tests/e2e/personas.spec.ts",
+            tests: [{ status: "flaky" }],
+          },
+        ],
+      },
+    ],
+  });
+
+  it("names the unexpected spec with its suite trail and reports the counts", () => {
+    const summary = summarisePlaywrightReport(report);
+    expect(summary).toContain("48 tests: 1 failed, 47 passed, 0 flaky, 0 skipped.");
+    expect(summary).toContain(
+      "tests/e2e/personas.spec.ts › Persona: customer › customer blocked from /dashboard",
+    );
+    // A flaky-then-passed spec is not a failure and is not named.
+    expect(summary).not.toContain("sign in: owner");
+  });
+
+  it("returns just the counts head when nothing is unexpected", () => {
+    const summary = summarisePlaywrightReport(
+      JSON.stringify({ stats: { expected: 3, unexpected: 0, flaky: 1, skipped: 2 }, suites: [] }),
+    );
+    expect(summary).toBe("Playwright ran 6 tests: 0 failed, 3 passed, 1 flaky, 2 skipped.");
+  });
+
+  it("returns null for non-JSON output so the caller falls back to a raw tail", () => {
+    expect(summarisePlaywrightReport("Test timeout of 30000ms exceeded")).toBeNull();
+    expect(summarisePlaywrightReport("")).toBeNull();
+  });
+
+  it("caps the named failures at 10 and counts the rest", () => {
+    const specs = Array.from({ length: 12 }, (_, i) => ({
+      title: `spec ${i}`,
+      file: "f.spec.ts",
+      tests: [{ status: "unexpected" }],
+    }));
+    const summary = summarisePlaywrightReport(
+      JSON.stringify({
+        stats: { expected: 0, unexpected: 12, flaky: 0, skipped: 0 },
+        suites: [{ title: "f.spec.ts", file: "f.spec.ts", specs }],
+      }),
+    );
+    expect(summary).toContain("spec 9");
+    expect(summary).not.toContain("spec 10");
+    expect(summary).toContain("+2 more");
+  });
+
+  it("collectUnexpectedSpecs walks nested suites in order", () => {
+    expect(
+      collectUnexpectedSpecs([
+        {
+          title: "outer",
+          file: "a.spec.ts",
+          suites: [
+            {
+              title: "inner",
+              specs: [{ title: "deep failure", tests: [{ status: "unexpected" }] }],
+            },
+          ],
+        },
+      ]),
+    ).toEqual(["a.spec.ts › outer › inner › deep failure"]);
   });
 });
