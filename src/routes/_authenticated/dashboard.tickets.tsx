@@ -16,17 +16,7 @@ export const Route = createFileRoute("/_authenticated/dashboard/tickets")({
 
 const STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
 
-// Staff as the assignee dropdowns read it. listTenantTickets selects
-// profiles(display_name), but no company_members -> profiles FK exists
-// in the schema (company_members.user_id references auth.users), so the
-// generated types report the join as SelectQueryError and the embed
-// fails at runtime too — staff resolves to [] and the dropdowns show
-// only "Unassigned". Fixing the query is a src/lib change, out of scope;
-// this cast states the shape the select requests.
-type TicketStaffMember = {
-  user_id: string;
-  profiles: { display_name: string | null } | null;
-};
+type TicketStaffMember = Awaited<ReturnType<typeof listTenantTickets>>["staff"][number];
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
 function TenantTicketsPage() {
@@ -55,7 +45,7 @@ function TenantTicketsPage() {
       if (!c) return;
       setCompany(c);
       const { staff: s, tickets: t } = await listFn({ data: { companyId: c.id } });
-      setStaff((s ?? []) as unknown as TicketStaffMember[]);
+      setStaff(s ?? []);
       setTickets(t ?? []);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to load");
