@@ -3929,3 +3929,56 @@ Per the owner final clarification: **kept** = /opt/quesystem2 (production) + the
 5. **44 react-refresh warnings** (restructure, frontend lane); **perf.yml:28** continue-on-error recorded, unchanged (schedule/dispatch-only, gates nothing); latent items from the lint batch (posts.functions.ts:349 typing collapse; booking_questions never selected) are itemized in the report.
 
 **Behavior-correcting fixes inside the lint batch (review-worthy):** integrations feed column name corrected (feeds were always empty); share-token issuer + preview verifier both read a removed service-key export and threw — now `requireServiceRoleConfig().key`; preview loader's nonexistent `request` replaced; dashboard.pages dead hard-delete button removed (its handler exists nowhere), PageEditor props wired, two ReferenceErrors fixed; `booking.cancelled` signal label allowlisted (was silently rejected server-side). All detailed in the report.
+
+
+---
+
+## E2E suite follow-up round — 2026-12-06 (Muse)
+
+Branch `integration/que-core-consolidation` `468b8ce7` → final tip (this commit). PR #37
+unmerged; production untouched. Full report:
+`~/workspace/que-core-first/ci-fix/e2e-followup-report.md` (Muse workspace).
+
+**Result.** E2E + RBAC run 47581692241 stood at 123 unexpected / 376 expected. On the
+final tip, run 47644268434 reports **513 passed / 0 failed / 0 flaky / 35 skipped** —
+the Playwright suite is green. Fixed by class: a setup project now produces the five
+persona storage states (was: side effect of one serial describe; 29 ENOENT failures);
+stale contracts re-pinned with inline evidence (retired API 410s, CSRF 403 ordering,
+mkt marketing shell, Business-overview home vs the Today deck at ?view=schedule, held
+media/domains surfaces, DB-driven tenant themes); seed-ci fixture gaps closed
+(customer account link — also the launch gate's unnamed 1-of-48 personas failure,
+staff assignment, Nov 20 2026 calendar booking, Staff A availability, design fixtures);
+the DEV-only visual-fixture family (25 tests) and Cloudflare-only measured-gates moved
+to their own Playwright projects; three genuine product bugs fixed (blog/docs input
+aria-labels; /docs/embedding → /docs/embeds legacy alias; the launch-gate runner now
+names failing specs, unit-tested — the e2e-dashboard-personas gate passes).
+
+**Suite-side pacing, learned in CI rounds 1–3:** the auth guard (5 password sign-ins
+per email+IP / 15 min) and the workspace rate buckets are deliberate product limits the
+suite kept exhausting. Every spec whose subject is not sign-in now consumes setup
+storage states (executed UI sign-ins per email: owner-a 3, staff-a 3, customer-a 2),
+and design-contract recovers through the deck's own Try-again surface. Visual
+baselines are the CI runner's own captures (host-generated ones drift 2–3% on text
+rasterisation) and the marketing shots await document.fonts.ready; the sample-data
+hero figure is masked.
+
+**Remaining, named for the owner/Codex:**
+1. E2E + RBAC and RBAC Matrix still conclude failure at
+   `scripts/ci/playwright-report.mjs`: its fail-closed contract requires
+   `stats.skipped === 0` and the suite carries 35 designed skips (env-gated standalone
+   specs, FIXTURE_EDITOR_* content specs, unseeded-tenant visual tests, conditional
+   fixture skips). The run is green; the clause is the blocker. Picks: provision the
+   external fixtures in CI, move externally-fixtured specs to opt-in projects, or
+   amend the clause.
+2. Hardening launch gate: `secrets-hygiene` + `no-secret-scan-findings` wait on the
+   owner-side revocations (116 findings); `e2e-webhook-ssrf` is not_applicable by
+   design (Phase 03); `visual-430` intermittently produces no output in the gate job
+   (visual-390 failed the same way one run earlier; the specs pass in the E2E
+   workflow).
+3. perf-measured now measures for real and reports a genuine breach: entry bundle
+   1,468 KB vs the 640 KB firstScreenJsKb budget (contract 7.2.0). Budget not loosened.
+4. Flagged design deviations (spec pins shipped values): mineral shell active-nav
+   icon = ink not action blue; date-nav hover = #EEF3F9 not Energy-soft; schedule
+   block name 15.04px/700 vs typography 16/600.
+5. Latent: locations SELECT policies omit the company owner (writes have one); the
+   containment spec passes regardless — recorded for the migration backlog.
