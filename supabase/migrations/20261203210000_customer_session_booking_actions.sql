@@ -54,7 +54,7 @@ ALTER TABLE public.booking_lifecycle_events
 
 ALTER TABLE public.booking_lifecycle_events
   ADD CONSTRAINT booking_lifecycle_events_actor_kind_check
-  CHECK (actor_kind IN ('operator', 'customer_token', 'customer_email', 'system', 'customer_session'));
+  CHECK (actor_kind IN ('operator', 'customer_token', 'customer_email', 'customer_account', 'system', 'customer_session'));
 
 -- ======================================================================
 -- 2. Confirm — mirror of confirm_booking_by_management_token with

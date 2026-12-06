@@ -13,7 +13,7 @@ FOR SELECT TO authenticated USING (
 ALTER TABLE public.booking_lifecycle_events
   DROP CONSTRAINT booking_lifecycle_events_actor_kind_check,
   ADD CONSTRAINT booking_lifecycle_events_actor_kind_check
-    CHECK (actor_kind IN ('operator', 'customer_token', 'customer_email', 'customer_account', 'system'));
+    CHECK (actor_kind IN ('operator', 'customer_token', 'customer_email', 'customer_account', 'system', 'customer_session'));
 
 -- Only the lifecycle authorities may write their audit rows. Existing token,
 -- email and system entry points run as their definer and retain access.
