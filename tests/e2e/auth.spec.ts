@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signIn } from "./fixtures/auth";
 
 const CREDS = { email: "owner-a@test.lovable.dev", password: "Test1234!" };
 
@@ -22,16 +23,12 @@ test("owner can sign in and reach dashboard", async ({ browser }) => {
       /* Storage may be unavailable (private mode / quota); the consent seed is best-effort. */
     }
   });
-  await page.goto("/auth");
-  await page.getByLabel(/email/i).first().fill(CREDS.email);
-  await page
-    .getByLabel(/password/i)
-    .first()
-    .fill(CREDS.password);
-  await page
-    .getByRole("button", { name: /^sign in$/i })
-    .first()
-    .click();
+  // Shared chooser-aware flow (fixtures/auth.ts): /auth opens on a method
+  // chooser and the credential fields carry no <label>, so the previous
+  // getByLabel fills waited forever on hidden inputs. signIn pre-accepts
+  // cookies, opens the password form via the chooser, and waits for the
+  // URL to leave /auth.
+  await signIn(page, CREDS.email, CREDS.password);
   await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
   expect(page.url()).toMatch(/\/(dashboard|admin)/);
   await ctx.close();

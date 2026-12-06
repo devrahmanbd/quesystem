@@ -13,13 +13,20 @@
 import { test, expect, request as pwRequest } from "@playwright/test";
 import { createHmac } from "node:crypto";
 
-const PASSWORD = "Test1234!";
-type Persona = { label: string; email: string; canBill: boolean };
+type Persona = { label: string; state: string; canBill: boolean };
+// Sessions come from the setup project's storage states (auth.setup.ts):
+// this spec's subject is billing access, not sign-in, and every UI
+// sign-in consumes the product's per-email auth rate-limit budget
+// (5 attempts / email+IP / 15 min), which the four UI sign-ins here —
+// plus a fifth for a super persona email that can never hold the role —
+// exhausted mid-suite in run 47581692241. The super_admin state belongs
+// to admin@test.local (super@test.lovable.dev can never hold super_admin;
+// guard_super_admin_assignment whitelist).
 const PERSONAS: Persona[] = [
-  { label: "super_admin", email: "super@test.lovable.dev", canBill: true },
-  { label: "owner", email: "owner-a@test.lovable.dev", canBill: true },
-  { label: "staff", email: "staff-a@test.lovable.dev", canBill: false },
-  { label: "customer", email: "customer-a@test.lovable.dev", canBill: false },
+  { label: "super_admin", state: "tests/.artifacts/super.json", canBill: true },
+  { label: "owner", state: "tests/.artifacts/owner.json", canBill: true },
+  { label: "staff", state: "tests/.artifacts/staff.json", canBill: false },
+  { label: "customer", state: "tests/.artifacts/customer.json", canBill: false },
 ];
 
 async function preAcceptCookies(page: import("@playwright/test").Page) {
@@ -35,18 +42,7 @@ async function preAcceptCookies(page: import("@playwright/test").Page) {
   });
 }
 
-async function signIn(page: import("@playwright/test").Page, email: string) {
-  await page.goto("/auth");
-  await page.locator('input[type="email"]').first().fill(email);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page
-    .getByRole("button", { name: /^sign in$/i })
-    .first()
-    .click();
-  await page
-    .waitForURL((u) => !/\/auth(\?|$)/.test(u.pathname), { timeout: 30_000 })
-    .catch(() => {});
-}
+
 
 // ───────────────────────── Public pricing ─────────────────────────
 test.describe("Pricing surface", () => {
@@ -75,12 +71,24 @@ test.describe("Pricing surface", () => {
 test.describe("Billing page per persona", () => {
   for (const p of PERSONAS) {
     test(`${p.label}: /dashboard/billing access`, async ({ browser }) => {
-      const ctx = await browser.newContext();
+      const ctx = await browser.newContext({ storageState: p.state });
       const page = await ctx.newPage();
       await preAcceptCookies(page);
-      await signIn(page, p.email);
       const res = await page.goto("/dashboard/billing", { waitUntil: "domcontentloaded" });
       expect(res?.status()).toBeLessThan(500);
+      // Wait for the app to settle past its SSR shell ("QUE Loading…")
+      // before reading the body or the final URL — with the session
+      // arriving via storage state there is no sign-in navigation to
+      // absorb the render time, so an immediate read races hydration
+      // (the same settle pattern as cross-tenant-isolation-proof).
+      await page.waitForFunction(
+        () => {
+          const t = document.body?.innerText ?? "";
+          return t.length > 20 && !/loading…/i.test(t);
+        },
+        undefined,
+        { timeout: 15_000 },
+      );
       const url = page.url();
       if (p.canBill) {
         expect(url).toContain("/dashboard/billing");
@@ -90,8 +98,13 @@ test.describe("Billing page per persona", () => {
           .catch(() => "");
         expect(body).toMatch(/plan|subscription|invoice|usage|portal|upgrade/i);
       } else {
-        // Staff/customers must NOT land on billing admin — either redirected or forbidden.
-        const forbidden = /forbidden|not authori[sz]ed|access denied/i.test(
+        // Staff/customers must NOT land on billing admin — either redirected
+        // or forbidden. The product's denial copy (AccessDenied in
+        // _authenticated/route.tsx, measured live) is "403 / You don't have
+        // access / Ask your account owner to grant you the billing.manage
+        // permission" — the old regex's "access denied" vocabulary never
+        // matched it (re-pinned 2026-12-06, E2E follow-up round).
+        const forbidden = /forbidden|not authori[sz]ed|access denied|don't have access/i.test(
           await page
             .locator("body")
             .innerText()
@@ -174,10 +187,11 @@ test.describe("Checkout & customer portal redirects", () => {
   test("owner clicking a billing CTA gets routed to Stripe or shows an error gracefully", async ({
     browser,
   }) => {
-    const ctx = await browser.newContext();
+    const ctx = await browser.newContext({
+      storageState: "tests/.artifacts/owner.json",
+    });
     const page = await ctx.newPage();
     await preAcceptCookies(page);
-    await signIn(page, "owner-a@test.lovable.dev");
     await page.goto("/dashboard/billing", { waitUntil: "domcontentloaded" });
 
     // Intercept Stripe redirects so we don't leave the test origin.
