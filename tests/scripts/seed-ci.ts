@@ -91,6 +91,43 @@ await read(
     .eq("id", isolated.customerAccountId)
     .single(),
 );
+
+// The migration seed creates customer-a's Acme booking by email only: no
+// customer_accounts row and bookings.customer_account_id NULL. The product's
+// customer-context contract (hasMyCustomerAppointmentContext, WS38 item 8)
+// treats only a LINKED customer as a customer — an unlinked customer-a falls
+// through to the workspace-creation runway on /dashboard instead of being
+// redirected to /account/bookings, and the account surface has no linked
+// bookings to show. Link the fixture customer exactly as the production
+// bind flow leaves it (account row + booking pointing at it).
+const customerA = users.users.find(({ email }) => email === "customer-a@test.lovable.dev");
+if (!customerA) throw new Error("Seeded customer persona missing after provision.");
+const customerAccount = await read(
+  "CI customer account link",
+  admin
+    .from("customer_accounts")
+    .upsert(
+      {
+        user_id: customerA.id,
+        company_id: acme.id,
+        email: "customer-a@test.lovable.dev",
+        display_name: "Customer A",
+      },
+      { onConflict: "user_id,company_id" },
+    )
+    .select("id")
+    .single(),
+);
+const linkedBookings = await read(
+  "CI customer booking link",
+  admin
+    .from("bookings")
+    .update({ customer_account_id: customerAccount.id })
+    .eq("company_id", acme.id)
+    .eq("customer_email", "customer-a@test.lovable.dev")
+    .select("id"),
+);
+if (!linkedBookings.length) throw new Error("Seeded customer booking missing after link.");
 for (const email of [
   "owner-a@test.lovable.dev",
   "owner-b@test.lovable.dev",
