@@ -335,10 +335,8 @@ exit 0
     const checksumPath = `${archivePath}.sha256`;
 
     // Tamper with checksum file (mismatched 64-character hash)
-    fs.writeFileSync(
-      checksumPath,
-      "REDACTED  " + archivePath + "\n",
-    );
+    const invalidChecksum = "0".repeat(64);
+    fs.writeFileSync(checksumPath, `${invalidChecksum}  ${archivePath}\n`);
 
     const env = {
       ...process.env,
