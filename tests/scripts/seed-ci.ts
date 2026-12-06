@@ -128,6 +128,54 @@ const linkedBookings = await read(
     .select("id"),
 );
 if (!linkedBookings.length) throw new Error("Seeded customer booking missing after link.");
+
+// Design-contract fixtures: the computed-style gate steps the Today deck
+// (schedule view) forward up to a week looking for (a) a pending booking
+// whose drawer carries the Confirm action and (b) a day whose summary
+// shows a released (cancelled-slot) segment. The migration seed has
+// neither, so add both as dedicated fixture bookings under separate
+// customer identities — no persona's own booking lists change.
+const acmeService = await read(
+  "acme service for design fixtures",
+  admin.from("services").select("id").eq("company_id", acme.id).limit(1).single(),
+);
+const dayMs = 24 * 60 * 60 * 1000;
+for (const fixture of [
+  {
+    key: "seed-ci:design-contract:pending",
+    customer_name: "Mara Haddad",
+    customer_email: "mara.haddad@example.test",
+    status: "pending",
+    daysAhead: 3,
+  },
+  {
+    key: "seed-ci:design-contract:cancelled",
+    customer_name: "Released Slot Fixture",
+    customer_email: "released.fixture@example.test",
+    status: "cancelled",
+    daysAhead: 2,
+  },
+]) {
+  const existing = await read(
+    "design fixture lookup",
+    admin.from("bookings").select("id").eq("idempotency_key", fixture.key).limit(1),
+  );
+  if (existing.length) continue;
+  const row: Record<string, unknown> = {
+    company_id: acme.id,
+    service_id: acmeService.id,
+    customer_name: fixture.customer_name,
+    customer_email: fixture.customer_email,
+    status: fixture.status,
+    scheduled_at: new Date(Date.now() + fixture.daysAhead * dayMs).toISOString(),
+    idempotency_key: fixture.key,
+  };
+  if (fixture.status === "cancelled") row.cancelled_at = new Date().toISOString();
+  await read(
+    "design fixture booking",
+    admin.from("bookings").insert(row).select("id").single(),
+  );
+}
 for (const email of [
   "owner-a@test.lovable.dev",
   "owner-b@test.lovable.dev",
