@@ -11,6 +11,19 @@ const localChromium =
   process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ??
   (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : "/chromium-1194/chrome-linux/chrome");
 
+// Specs that exercise the DEV-only local visual fixture
+// (src/lib/local-visual-dashboard-fixture.ts): the fixture activates only
+// when import.meta.env.DEV is true, which every served build compiles to
+// false — the module is intentionally inert in production, and the Vite
+// dev server that could host it is blocked by the known dev-mode
+// import-protection defect (public-tenant.server.ts client-bundle
+// poisoning, recorded 2026-11-18). These specs therefore run in their
+// own project, excluded from the chromium project the CI jobs execute;
+// run them with `bunx playwright test --project=visual-fixture` against
+// a dev server once that defect is fixed.
+const VISUAL_FIXTURE_SPECS =
+  /e2e\/(booking-cancellation-fixture|content-workspace-fixture|dashboard-populated-visual|governed-booking-embed-fixture|governed-communication-intents-fixture|governed-developer-keys-fixture|governed-dr-health-fixture|governed-page-publishing-fixture|recovery-workspace-fixture|workspace-sidebar-fixture)\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./tests",
   testMatch: ["e2e/**/*.spec.ts", "perf/**/*.spec.ts"],
@@ -58,9 +71,23 @@ export default defineConfig({
     {
       name: "chromium",
       dependencies: ["setup"],
+      testIgnore: VISUAL_FIXTURE_SPECS,
       use: {
         ...devices["Desktop Chrome"],
         // Local sandbox ships chromium-1194; CI uses the Playwright-managed binary.
+        launchOptions:
+          process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
+            ? {
+                executablePath: localChromium,
+              }
+            : undefined,
+      },
+    },
+    {
+      name: "visual-fixture",
+      testMatch: VISUAL_FIXTURE_SPECS,
+      use: {
+        ...devices["Desktop Chrome"],
         launchOptions:
           process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
             ? {

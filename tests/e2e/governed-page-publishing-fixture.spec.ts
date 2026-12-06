@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 const DASHBOARD_FIXTURE_PATH = "/dashboard/pages?queVisualFixture=populated";
-const LOCAL_BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+// No hardcoded origin: relative navigation resolves against the config
+// baseURL (use.baseURL), like every other spec. The previous
+// PLAYWRIGHT_BASE_URL ?? http://localhost:3000 default pointed at a port
+// nothing serves in CI and failed with ERR_CONNECTION_REFUSED.
 
 async function openFixture(page: import("@playwright/test").Page) {
   const faults: string[] = [];
@@ -13,7 +16,7 @@ async function openFixture(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
     window.localStorage.setItem("que.cookie-consent", "essential");
   });
-  await page.goto(new URL(DASHBOARD_FIXTURE_PATH, LOCAL_BASE_URL).toString());
+  await page.goto(DASHBOARD_FIXTURE_PATH);
   await expect(page.getByTestId("governed-pages-fixture")).toBeVisible({ timeout: 10_000 });
   return faults;
 }

@@ -21,13 +21,16 @@ jobs:
         uses: ./.github/actions/disposable-que
 
       - name: Run E2E suite
+        # --project=chromium: setup project (persona storage states) +
+        # full suite minus the DEV-only visual-fixture project
+        # (see playwright.config.ts).
         run: |
-          bunx playwright test
+          bunx playwright test --project=chromium
           bun scripts/ci/playwright-report.mjs
 
       - name: Run RBAC matrix
         run: |
-          bunx playwright test tests/e2e/rbac.spec.ts
+          bunx playwright test --project=chromium tests/e2e/rbac.spec.ts
           bun scripts/ci/playwright-report.mjs
 
       - if: always()

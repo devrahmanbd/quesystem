@@ -30,8 +30,11 @@ jobs:
         uses: ./.github/actions/disposable-que
 
       - name: Run Playwright
+        # --project=chromium runs the setup project (persona storage
+        # states) plus the full suite, minus the DEV-only visual-fixture
+        # specs, which live in their own project (see playwright.config.ts).
         run: |
-          bunx playwright test
+          bunx playwright test --project=chromium
           bun scripts/ci/playwright-report.mjs
 
       - name: Upload Playwright HTML report
