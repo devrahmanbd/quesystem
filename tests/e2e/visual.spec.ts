@@ -31,6 +31,12 @@ test.describe("Visual: marketing surface", () => {
   for (const route of ROUTES) {
     test(`marketing ${route} matches baseline`, async ({ page }) => {
       await page.goto(route, { waitUntil: "networkidle" });
+      // Wait for webfonts: without this the screenshot can be taken
+      // with fallback-font metrics while the baseline was captured
+      // with Sora/Manrope loaded (or vice versa), drifting every
+      // text element on the page (CI runs 47639297748 vs 47641268702
+      // differed exactly this way).
+      await page.evaluate(() => document.fonts.ready);
       await page.addStyleTag({
         content: `*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}`,
       });

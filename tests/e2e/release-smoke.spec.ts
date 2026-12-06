@@ -1,18 +1,29 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 
-import { signIn } from "./fixtures/auth";
 import { SUPER_EMAIL } from "./fixtures/tenants";
 const ARTIFACT_DIR = "tests/.artifacts";
 
+// Sessions come from the setup project (tests/e2e/auth.setup.ts),
+// which performs the real UI sign-ins and writes these state files.
+// This file previously re-signed-in every persona to mint its own
+// release-*.json copies, but the auth guard allows only 5 password
+// sign-ins per email+IP per 15 minutes — the full suite exhausted
+// owner-a's budget and the warm-up timed out in CI (run 47641268702),
+// cascading ENOENT failures into every consumer below.
 const PERSONAS = {
   // Canonical super_admin fixture (fixtures/tenants.ts): admin@test.local
   // holds the role row; super@test.lovable.dev can never hold it.
-  superAdmin: { email: SUPER_EMAIL, state: `${ARTIFACT_DIR}/release-super.json` },
-  owner: { email: "owner-a@test.lovable.dev", state: `${ARTIFACT_DIR}/release-owner.json` },
-  staff: { email: "staff-a@test.lovable.dev", state: `${ARTIFACT_DIR}/release-staff.json` },
+  superAdmin: { email: SUPER_EMAIL, state: `${ARTIFACT_DIR}/super.json`, home: "/admin" },
+  owner: {
+    email: "owner-a@test.lovable.dev",
+    state: `${ARTIFACT_DIR}/owner.json`,
+    home: "/dashboard",
+  },
+  staff: { email: "staff-a@test.lovable.dev", state: `${ARTIFACT_DIR}/staff.json`, home: "/staff" },
   customer: {
     email: "customer-a@test.lovable.dev",
-    state: `${ARTIFACT_DIR}/release-customer.json`,
+    state: `${ARTIFACT_DIR}/customer.json`,
+    home: "/account/bookings",
   },
 } as const;
 
@@ -125,17 +136,19 @@ async function assertRouteSet(context: BrowserContext, routes: readonly string[]
 }
 
 // Keep tests ordered for readable release logs, but do not skip later gates when one surface fails.
-// Each authenticated test consumes the warm-up state written by the first test.
+// Each authenticated test consumes the setup-produced state verified by the first test.
 test.describe.configure({ mode: "default" });
 
 test.describe("QUE release-gate E2E smoke", () => {
   test("warms all seeded authenticated personas", async ({ browser }) => {
+    // Verifies each setup-produced session actually authenticates its
+    // persona's home surface (the credential sign-ins themselves are
+    // the setup project's job, and they gate this whole suite).
     for (const [name, persona] of Object.entries(PERSONAS)) {
-      const context = await browser.newContext();
+      const context = await browser.newContext({ storageState: persona.state });
       const page = await context.newPage();
       try {
-        await signIn(page, persona.email);
-        await context.storageState({ path: persona.state });
+        await page.goto(persona.home, { waitUntil: "domcontentloaded" });
         expect(new URL(page.url()).pathname, `${name} must leave /auth`).not.toBe("/auth");
       } finally {
         await context.close();
