@@ -20,13 +20,13 @@
 #   NO-GO until they clear. Nothing here is advisory.
 # ─────────────────────────────────────────────────────────────────────────────
 
-name: Release Gate
+name: QUE Release Validation
 
 on:
   pull_request:
-    branches: [main, integration/que-core-consolidation]
+    branches: [main]
   push:
-    branches: [main, integration/que-core-consolidation]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -447,7 +447,7 @@ jobs:
 
   # ── Verdict: the release decision ──────────────────────────────────────────
   verdict:
-    name: Release verdict (GO / NO-GO)
+    name: QUE Release Gate
     if: always()
     needs:
       - static-quality
@@ -471,7 +471,7 @@ jobs:
       - name: Print release decision
         shell: bash
         run: |
-          set -uo pipefail
+          set -euo pipefail
           fail=0
           {
             echo "## Release Gate verdict — ${{ github.sha }}"
@@ -489,8 +489,8 @@ jobs:
             fi
           }
           report "Static quality (typecheck, lint, unit, build)" "${{ needs.static-quality.result }}"
-          report "Dependency audit" "${{ needs.dependency-audit.result }}" "known blockers: zod GHSA-mrhx-c7xc-m3w5 (needs the zod 3→4 migration) and minimatch x2 via typescript-eslint (dev-only); any new advisory also fails this job — see its log"
-          report "Secret scan" "${{ needs.secret-scan.result }}" "116 historical findings; clears only when the owner revokes the 2 GitHub PATs and the OpenRouter key found in history (the one live production credential among them is the public-by-design anon key)"
+          report "Dependency audit" "${{ needs.dependency-audit.result }}"
+          report "Secret scan" "${{ needs.secret-scan.result }}"
           report "SAST (Semgrep OWASP)" "${{ needs.sast.result }}"
           report "CodeQL" "${{ needs.codeql.result }}"
           report "Hardening gate suite" "${{ needs.hardening-suite.result }}"
@@ -500,9 +500,9 @@ jobs:
           report "Rate limit tiers suite" "${{ needs.rate-limit-tiers.result }}"
           report "Tenant isolation suite" "${{ needs.tenant-isolation.result }}"
           report "Abuse war-game" "${{ needs.war-game.result }}"
-          report "Production launch gate" "${{ needs.launch-gate.result }}" "its internal secret-scan gates fail on the same findings as the Secret scan job until the revocations land; see the launch-gate-verdict artifact for per-gate results"
+          report "Production launch gate" "${{ needs.launch-gate.result }}"
           report "Gated E2E suite (fresh install + Playwright)" "${{ needs.e2e-gated.result }}"
-          report "Bundle budget" "${{ needs.bundle-budget.result }}" "measured breach: client entry bundle 1,468 KB vs the 640 KB budget (contract 7.2.0); the budget is not loosened — this clears only when the bundle shrinks"
+          report "Bundle budget" "${{ needs.bundle-budget.result }}"
           if [[ "$fail" -eq 0 ]]; then
             echo ""
             echo "GO — every check in the release gate passed."
