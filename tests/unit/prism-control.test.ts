@@ -83,7 +83,11 @@ describe("Prism signal usage validation", () => {
       validatePrismSignalUsage({ signal: "action", interactive: true, hasVisibleText: true }),
     ).toEqual([]);
     expect(
-      validatePrismSignalUsage({ signal: "live", hasAriaLabel: true, usesColorAsOnlyMeaning: false }),
+      validatePrismSignalUsage({
+        signal: "live",
+        hasAriaLabel: true,
+        usesColorAsOnlyMeaning: false,
+      }),
     ).toEqual([]);
   });
 
@@ -129,7 +133,7 @@ describe("styles.css Prism Control implementation", () => {
   it("ships explicit data, label, and reduced-transparency hooks", () => {
     expect(css).toContain(".prism-type-data");
     expect(css).toContain("font-variant-numeric: tabular-nums");
-    expect(css).toContain(".que-workspace[data-transparency=\"reduced\"]");
-    expect(css).toContain(".que-workspace[data-contrast=\"more\"]");
+    expect(css).toContain('.que-workspace[data-transparency="reduced"]');
+    expect(css).toContain('.que-workspace[data-contrast="more"]');
   });
 });

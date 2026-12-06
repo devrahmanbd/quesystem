@@ -4,11 +4,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { recordContentAudit, AuditUnavailableError } from "@/lib/audit.server";
 import type { ContentAuditAction } from "@/lib/audit.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // ---- RBAC ------------------------------------------------------------------
 // super_admin OR owner can use the CMS. Backed by the SQL helper can_edit_cms
 // so RLS and our server-side guard agree on the same predicate.
-async function assertCmsAccess(context: { supabase: any; userId: string }) {
+async function assertCmsAccess(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data, error } = await context.supabase.rpc("can_edit_cms", {
     _user_id: context.userId,
   });
@@ -76,6 +78,12 @@ const UpsertSchema = z.object({
   operationId: z.string().uuid().optional(),
 });
 
+// The validated upsert payload, exported for client form state. (The server
+// fn's client-side call signature types `data` as unknown because the
+// inputValidator accepts unknown, so consumers cannot recover this type
+// from the fn's parameters.)
+export type CmsPostUpsertData = z.infer<typeof UpsertSchema>;
+
 export const adminUpsertPost = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: unknown) => UpsertSchema.parse(d))
@@ -92,7 +100,10 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
         .eq("operation_id", data.operationId)
         .maybeSingle();
       if (replayed) {
-        return { ...(replayed.result as Record<string, unknown>), __replayed: replayed.command };
+        // The result column holds exactly what this handler records below:
+        // { id, slug, published } of the saved row.
+        const recorded = replayed.result as { id: string; slug: string; published: boolean };
+        return { ...recorded, __replayed: replayed.command };
       }
     }
 
@@ -109,7 +120,7 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
       }
     }
 
-    const payload: any = {
+    const payload: Database["public"]["Tables"]["cms_posts"]["Insert"] = {
       kind: data.kind,
       slug: data.slug,
       title: data.title,
@@ -124,7 +135,7 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
     };
     if (data.published) payload.published_at = new Date().toISOString();
 
-    let row: any;
+    let row: Database["public"]["Tables"]["cms_posts"]["Row"] | null = null;
     let wasPublished = false;
     if (data.id) {
       const { data: prev } = await context.supabase
@@ -156,7 +167,7 @@ export const adminUpsertPost = createServerFn({ method: "POST" })
             ? "publish"
             : "unpublish"
           : "update";
-      await runRegen(context, trig as any, row.id);
+      await runRegen(context, trig, row?.id ?? null);
     }
 
     // Idempotency ledger (TODO.md step 21): record the operation so replays
@@ -279,7 +290,7 @@ export const adminDeletePost = createServerFn({ method: "POST" })
 // sitemap cache so the next crawler hit sees fresh content, and record the
 // outcome so admins can see if any step failed.
 async function runRegen(
-  context: { supabase: any; userId: string },
+  context: { supabase: SupabaseClient<Database>; userId: string },
   trigger: "create" | "update" | "publish" | "unpublish" | "delete" | "manual",
   postId: string | null,
 ) {
@@ -300,7 +311,7 @@ async function runRegen(
     // 1. Warm /sitemap.xml so the freshly-published row is in the next crawl.
     const base = process.env.PUBLIC_BASE_URL || "";
     if (base) {
-      const r = await fetch(`${base.replace(/\/$/, "")}/sitemap.xml`, { cache: "reload" as any });
+      const r = await fetch(`${base.replace(/\/$/, "")}/sitemap.xml`, { cache: "reload" });
       steps.sitemap = r.ok ? "ok" : `http_${r.status}`;
     } else {
       steps.sitemap = "deferred"; // warmed by the browser after save; see UI
@@ -315,14 +326,14 @@ async function runRegen(
         .update({ status: "completed", completed_at: new Date().toISOString(), detail: steps })
         .eq("id", jobId);
     }
-  } catch (e: any) {
+  } catch (e) {
     if (jobId) {
       await context.supabase
         .from("cms_regen_jobs")
         .update({
           status: "failed",
           completed_at: new Date().toISOString(),
-          error: String(e?.message ?? e),
+          error: String(e instanceof Error ? e.message : e),
           detail: steps,
         })
         .eq("id", jobId);
@@ -378,7 +389,19 @@ export const adminRestoreVersion = createServerFn({ method: "POST" })
       .eq("id", data.versionId)
       .single();
     if (error) throw new Response(error.message, { status: 500 });
-    const s = v.snapshot as any;
+    if (!v) throw new Response("Version not found", { status: 404 });
+    // The snapshot is the post row's content columns as stored jsonb.
+    // body_md is NOT NULL in cms_posts, so a snapshot taken from a
+    // post row always carries a string for it.
+    const s = v.snapshot as unknown as {
+      title: string;
+      slug: string;
+      excerpt: string | null;
+      body_md: string;
+      cover_url: string | null;
+      seo_title: string | null;
+      seo_description: string | null;
+    };
     const { data: row, error: uErr } = await context.supabase
       .from("cms_posts")
       .update({

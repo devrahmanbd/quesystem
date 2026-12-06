@@ -81,9 +81,7 @@ export class NativeTagCache {
    */
   public isNotModified(clientHeader: string | null | undefined, currentETag: string): boolean {
     if (!clientHeader) return false;
-    const candidates = clientHeader
-      .split(",")
-      .map((s) => s.trim().replace(/^W\//, ""));
+    const candidates = clientHeader.split(",").map((s) => s.trim().replace(/^W\//, ""));
     const cleanETag = currentETag.replace(/^W\//, "");
     return candidates.includes("*") || candidates.includes(cleanETag);
   }

@@ -45,15 +45,15 @@
  * known at creation time) via `queueReminderRow`. All four go through the
  * same dispatch loop, consent gate, and retry policy as the legacy waves.
  */
-import { createServiceClient, resolveServiceRoleConfig, type SupabaseDatabaseClient } from "@/integrations/supabase/shared-client";
+import {
+  createServiceClient,
+  resolveServiceRoleConfig,
+  type SupabaseDatabaseClient,
+} from "@/integrations/supabase/shared-client";
 import type { Json } from "@/integrations/supabase/types";
 
 import { selectSmsAdapter, checkSmsConsent } from "./sms-gateway";
-import {
-  computeNudgeAt,
-  manageBookingUrl,
-  resolvePublicBaseUrl,
-} from "./confirm-release-config";
+import { computeNudgeAt, manageBookingUrl, resolvePublicBaseUrl } from "./confirm-release-config";
 
 export const REMINDER_ORCHESTRATION_CONTRACT_VERSION = "1.1.0" as const;
 
@@ -160,6 +160,7 @@ interface BookingRow {
 
 interface CompanyRow {
   id: string;
+  owner_id: string;
   name: string | null;
   slug: string | null;
   timezone: string | null;
@@ -203,6 +204,29 @@ interface AppointeeRow {
   name: string;
   email: string | null;
   phone_e164: string | null;
+}
+
+interface ReminderRow {
+  id: string;
+  booking_id: string;
+  company_id: string;
+  channel: string;
+  wave_key: string;
+  recipient_phone_e164: string | null;
+  recipient_email: string | null;
+  scheduled_at: string;
+  payload: Json;
+}
+
+interface DispatchBookingRow {
+  customer_name: string | null;
+  customer_email: string | null;
+  customer_phone: string | null;
+  notes: string | null;
+  company_id: string;
+  scheduled_at: string;
+  service: { name: string | null } | null;
+  staff: { display_name: string | null } | null;
 }
 
 export interface PlannedReminder {
@@ -312,7 +336,10 @@ export async function planReminderWaves(bookingId: string): Promise<{
     .neq("status", "cancelled")
     .maybeSingle();
   if (!booking) {
-    throw new ReminderOrchestrationError("booking_not_found", `Booking ${bookingId} not found or cancelled`);
+    throw new ReminderOrchestrationError(
+      "booking_not_found",
+      `Booking ${bookingId} not found or cancelled`,
+    );
   }
   const b = booking as unknown as BookingRow;
 
@@ -355,8 +382,10 @@ export async function planReminderWaves(bookingId: string): Promise<{
   // Resolve owner email (company owner gets employee wave when enabled).
   let ownerEmail: string | null = null;
   try {
-    const admin = await import("@/integrations/supabase/client.server").then((m) => m.supabaseAdmin);
-    const { data } = await admin.auth.admin.getUserById((company as any).owner_id as string);
+    const admin = await import("@/integrations/supabase/client.server").then(
+      (m) => m.supabaseAdmin,
+    );
+    const { data } = await admin.auth.admin.getUserById(c.owner_id as string);
     ownerEmail = data?.user?.email ?? null;
   } catch {
     /* owner email is best-effort */
@@ -372,11 +401,14 @@ export async function planReminderWaves(bookingId: string): Promise<{
     const { data: phoneRows } = await s
       .from("phone_numbers")
       .select("owner_id, e164, consent_sms")
-      .in("owner_id", appointeeRows.map((a) => a.id))
+      .in(
+        "owner_id",
+        appointeeRows.map((a) => a.id),
+      )
       .eq("owner_type", "appointee")
       .eq("company_id", c.id);
     for (const a of appointeeRows) {
-      const pn = (phoneRows ?? []).find((p: any) => p.owner_id === a.id);
+      const pn = (phoneRows ?? []).find((p) => p.owner_id === a.id);
       if (pn) a.phone_e164 = pn.e164;
     }
   }
@@ -426,8 +458,14 @@ export async function planReminderWaves(bookingId: string): Promise<{
       smsConsent: false,
     });
   }
-  if (ownerEmail && !employees.some((st) => st.user_id === (company as any).owner_id)) {
-    plans.push({ role: "employee", recipientId: `owner:${c.id}`, phone: null, email: ownerEmail, smsConsent: false });
+  if (ownerEmail && !employees.some((st) => st.user_id === c.owner_id)) {
+    plans.push({
+      role: "employee",
+      recipientId: `owner:${c.id}`,
+      phone: null,
+      email: ownerEmail,
+      smsConsent: false,
+    });
   }
 
   const waves: ReminderWave[] = [...PLANNED_WAVES];
@@ -495,7 +533,13 @@ export async function planReminderWaves(bookingId: string): Promise<{
       // to email / in-app when SMS is unavailable).
       if (p.role === "employee" && !c.reminder_employee_enabled) continue;
       if (p.role === "appointee" && !c.reminder_appointee_enabled) continue;
-      if (p.role === "customer" && !c.reminder_sms_enabled && wave !== "booking_created" && !isConfirmWave) continue;
+      if (
+        p.role === "customer" &&
+        !c.reminder_sms_enabled &&
+        wave !== "booking_created" &&
+        !isConfirmWave
+      )
+        continue;
 
       // SMS when gateway available + consent, else email, else in_app record.
       const smsGateway = selectSmsAdapter({
@@ -511,7 +555,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
       });
 
       let channel: ReminderChannel;
-      let phone: string | null = p.phone;
+      const phone: string | null = p.phone;
       let email: string | null = p.email;
       let status: ReminderStatus = "pending";
       let error: string | null = null;
@@ -562,9 +606,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
         // whole upsert, so no waves were ever planned. Only employee
         // plans (real staff ids) set it; everyone else is null.
         recipient_staff_id:
-          p.role === "employee" && !p.recipientId.startsWith("owner:")
-            ? p.recipientId
-            : null,
+          p.role === "employee" && !p.recipientId.startsWith("owner:") ? p.recipientId : null,
         channel,
         wave_key: wave,
         scheduled_at: scheduledAt,
@@ -668,8 +710,8 @@ export async function queueReminderRow(opts: {
       selectSmsAdapter({
         channel: "sms",
         secrets: {
-          twilio_account_sid: (secrets as any)?.twilio_account_sid ?? null,
-          ultramsg_instance_id: (secrets as any)?.ultramsg_instance_id ?? null,
+          twilio_account_sid: secrets?.twilio_account_sid ?? null,
+          ultramsg_instance_id: secrets?.ultramsg_instance_id ?? null,
         },
       }) ?? "none";
   } else if (opts.channel === "email") {
@@ -678,7 +720,7 @@ export async function queueReminderRow(opts: {
       .select("resend_api_key")
       .eq("company_id", opts.companyId)
       .maybeSingle();
-    provider = (secrets as any)?.resend_api_key ? "resend" : "smtp";
+    provider = secrets?.resend_api_key ? "resend" : "smtp";
   }
 
   const { error } = await s.from("reminders").upsert(
@@ -737,7 +779,7 @@ export interface DispatchOutcome {
  * left to send (they age out with the offer).
  */
 export function isWaitlistOfferReminderStale(
-  row: { booking_id: string; payload?: Record<string, unknown> | null },
+  row: { booking_id: string; payload?: Json | null },
   entry: {
     status: string;
     offer_expires_at: string | null;
@@ -775,7 +817,7 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
   // Per-company SMS counters for the burst cap (this minute window).
   const smsCounts = new Map<string, number>();
 
-  for (const row of due as any[]) {
+  for (const row of due) {
     const companyId: string = row.company_id;
     const attempt = (row.attempts ?? 0) + 1;
 
@@ -807,10 +849,10 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
         .select("status")
         .eq("id", row.booking_id)
         .maybeSingle();
-      if (bk && (bk as any).status !== "pending") {
+      if (bk && bk.status !== "pending") {
         await s
           .from("reminders")
-          .update({ status: "cancelled", error: `booking ${(bk as any).status}` })
+          .update({ status: "cancelled", error: `booking ${bk.status}` })
           .eq("id", row.id);
         outcome.suppressed += 1;
         continue;
@@ -868,8 +910,8 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
         })
         .eq("id", row.id);
       outcome.dispatched += 1;
-    } catch (e: any) {
-      const message = String(e?.message ?? e);
+    } catch (e: unknown) {
+      const message = String((e as { message?: unknown } | null | undefined)?.message ?? e);
       if (attempt >= MAX_SMS_RETRY_ATTEMPTS) {
         await s
           .from("reminders")
@@ -901,7 +943,7 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
  * Returns the provider message id when the provider supplies one
  * (Twilio SID for SMS), else null.
  */
-async function dispatchSingleReminder(row: any): Promise<string | null> {
+async function dispatchSingleReminder(row: ReminderRow): Promise<string | null> {
   // 2.2 fix (Phase 15 bug, first exposed by 2.2's sweep): this used to
   // dynamic-import ./notifications.server with a Vite-ignore directive,
   // which the Nitro build leaves as a path that does not exist in .output
@@ -913,13 +955,8 @@ async function dispatchSingleReminder(row: any): Promise<string | null> {
   // import was tried first and breaks the nitro build: it pulls in
   // worker-mailer, which needs cloudflare:sockets — see the matching
   // ignore on the worker-mailer import in notifications.server.ts.)
-  const {
-    renderTemplate,
-    sendEmail,
-    sendSmsTwilio,
-    sendWhatsAppUltraMsg,
-    DEFAULT_TEMPLATES,
-  } = await import("./notifications.server");
+  const { renderTemplate, sendEmail, sendSmsTwilio, sendWhatsAppUltraMsg, DEFAULT_TEMPLATES } =
+    await import("./notifications.server");
   const payload = (row.payload ?? {}) as Record<string, unknown>;
   const payloadStr = (k: string): string | undefined =>
     typeof payload[k] === "string" && (payload[k] as string).length > 0
@@ -950,17 +987,17 @@ async function dispatchSingleReminder(row: any): Promise<string | null> {
     .eq("id", row.booking_id)
     .maybeSingle();
   if (!booking) return null; // cancelled/removed booking: reminders simply don't fire
-  const b = booking as any;
+  const b = booking as unknown as DispatchBookingRow;
   const { data: company } = await s
     .from("companies")
     .select("name, timezone")
     .eq("id", b.company_id)
     .maybeSingle();
   ctx.customer_name = b.customer_name ?? "";
-  ctx.company_name = (company as any)?.name ?? "";
+  ctx.company_name = company?.name ?? "";
   ctx.service_name = b.service?.name ?? "";
   ctx.staff_name = b.staff?.display_name ?? "";
-  ctx.scheduled_at_local = localTime(b.scheduled_at, (company as any)?.timezone || "UTC");
+  ctx.scheduled_at_local = localTime(b.scheduled_at, company?.timezone || "UTC");
   ctx.scheduled_at_iso = b.scheduled_at;
 
   // 2.2 payload overrides: the row payload wins over booking-derived
@@ -983,26 +1020,33 @@ async function dispatchSingleReminder(row: any): Promise<string | null> {
             ? "waitlist_offer"
             : "booking_reminder";
   const template =
-    ((DEFAULT_TEMPLATES as any)[templateKey]?.[row.channel]?.body as string | undefined) ??
+    ((DEFAULT_TEMPLATES as unknown as Record<string, Record<string, { body?: string }>>)[
+      templateKey
+    ]?.[row.channel]?.body as string | undefined) ??
     `Reminder: {{customer_name}} has an appointment at {{company_name}} on {{scheduled_at_local}}.`;
   const body = renderTemplate(template, ctx);
 
   if (row.channel === "sms" && row.recipient_phone_e164) {
     const { data: secrets } = await s
       .from("company_secrets")
-      .select("twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token")
+      .select(
+        "twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token",
+      )
       .eq("company_id", row.company_id)
       .maybeSingle();
-    const sec = secrets as any;
+    const sec = secrets;
     const adapter = selectSmsAdapter({
       channel: "sms",
-      secrets: { twilio_account_sid: sec?.twilio_account_sid, ultramsg_instance_id: sec?.ultramsg_instance_id },
+      secrets: {
+        twilio_account_sid: sec?.twilio_account_sid,
+        ultramsg_instance_id: sec?.ultramsg_instance_id,
+      },
     });
     if (adapter === "twilio" && sec?.twilio_account_sid && sec?.twilio_auth_token) {
       return await sendSmsTwilio({
         sid: sec.twilio_account_sid,
         token: sec.twilio_auth_token,
-        from: sec.twilio_from_number,
+        from: sec.twilio_from_number ?? "",
         to: row.recipient_phone_e164,
         body,
       });
@@ -1030,12 +1074,12 @@ async function dispatchSingleReminder(row: any): Promise<string | null> {
       .select("notify_from_email, notify_from_name")
       .eq("id", row.company_id)
       .maybeSingle();
-    if (!(company as any)?.notify_from_email) {
+    if (!company?.notify_from_email) {
       throw new Error("Company email sender not configured");
     }
-    const from = (company as any).notify_from_name
-      ? `${(company as any).notify_from_name} <${(company as any).notify_from_email}>`
-      : (company as any).notify_from_email;
+    const from = company.notify_from_name
+      ? `${company.notify_from_name} <${company.notify_from_email}>`
+      : company.notify_from_email;
     const subject =
       row.wave_key === "confirm_request"
         ? `Please confirm your booking — ${ctx.company_name}`
@@ -1047,7 +1091,7 @@ async function dispatchSingleReminder(row: any): Promise<string | null> {
               ? `A spot opened up — ${ctx.company_name}`
               : `Reminder: appointment ${ctx.scheduled_at_local}`;
     await sendEmail({
-      apiKey: (secrets as any)?.resend_api_key,
+      apiKey: secrets?.resend_api_key,
       from,
       to: row.recipient_email,
       subject,

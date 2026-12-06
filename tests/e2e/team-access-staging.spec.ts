@@ -6,8 +6,13 @@ const email = process.env.QUE_E2E_DISPOSABLE_STAFF_EMAIL;
 const password = process.env.QUE_E2E_DISPOSABLE_STAFF_PASSWORD;
 test.use({ trace: "off", screenshot: "off", video: "off" });
 
-test("owner links a persisted profile and unlink removes staff portal access", async ({ browser }) => {
-  test.skip(!email || !password, "Requires a disposable verified staging account without existing team access.");
+test("owner links a persisted profile and unlink removes staff portal access", async ({
+  browser,
+}) => {
+  test.skip(
+    !email || !password,
+    "Requires a disposable verified staging account without existing team access.",
+  );
   test.setTimeout(60_000);
   const owner = await browser.newPage();
   const staff = await browser.newPage({ viewport: { width: 390, height: 844 } });

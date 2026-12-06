@@ -3,7 +3,10 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireCapability, CapabilityDeniedError } from "@/lib/require-capability.server";
 import { rateLimit, CONTENT_RATE_LIMITS } from "@/lib/rate-limit.server";
-import { classifyGovernedPageError, GovernedPageEnvelopeSchema } from "@/lib/governed-page-publishing";
+import {
+  classifyGovernedPageError,
+  GovernedPageEnvelopeSchema,
+} from "@/lib/governed-page-publishing";
 import {
   BuilderTreeSchema,
   MAX_BUILDER_TREE_BYTES,
@@ -15,6 +18,9 @@ import { blockRegistry } from "@/cms/blocks/registry";
 import { validateLink } from "@/cms/builder/responsive-engine";
 import { treeToPersistedBlocks } from "@/lib/builder-normalize";
 import { auditTreeContrast } from "@/cms/builder/contrast-guard";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 /**
  * Step 96: Enterprise publish pipeline.
@@ -53,7 +59,12 @@ export type PayloadValidationResult =
   | { ok: true; tree: BuilderTree; flatBlocks: unknown[] }
   | {
       ok: false;
-      code: "PAYLOAD_TOO_LARGE" | "INVALID_SCHEMA" | "INVALID_BLOCK" | "XSS_DETECTED" | "CONTRAST_VIOLATION";
+      code:
+        | "PAYLOAD_TOO_LARGE"
+        | "INVALID_SCHEMA"
+        | "INVALID_BLOCK"
+        | "XSS_DETECTED"
+        | "CONTRAST_VIOLATION";
       detail: string;
     };
 
@@ -69,7 +80,11 @@ export function validatePublishPayload(input: unknown): PayloadValidationResult 
   try {
     serialized = JSON.stringify(input);
   } catch {
-    return { ok: false, code: "INVALID_SCHEMA", detail: "Payload contains circular references or un-serializable data." };
+    return {
+      ok: false,
+      code: "INVALID_SCHEMA",
+      detail: "Payload contains circular references or un-serializable data.",
+    };
   }
 
   const byteLength = new TextEncoder().encode(serialized).length;
@@ -94,22 +109,38 @@ export function validatePublishPayload(input: unknown): PayloadValidationResult 
 
   // 3. Structural bounds & nesting depth checks
   if (tree.root.length > 50) {
-    return { ok: false, code: "INVALID_SCHEMA", detail: "Tree exceeds maximum limit of 50 sections." };
+    return {
+      ok: false,
+      code: "INVALID_SCHEMA",
+      detail: "Tree exceeds maximum limit of 50 sections.",
+    };
   }
 
   for (let sIdx = 0; sIdx < tree.root.length; sIdx++) {
     const section = tree.root[sIdx];
     if (section.columns.length > 8) {
-      return { ok: false, code: "INVALID_SCHEMA", detail: `Section ${sIdx + 1} exceeds maximum limit of 8 columns.` };
+      return {
+        ok: false,
+        code: "INVALID_SCHEMA",
+        detail: `Section ${sIdx + 1} exceeds maximum limit of 8 columns.`,
+      };
     }
 
     for (let cIdx = 0; cIdx < section.columns.length; cIdx++) {
       const col = section.columns[cIdx];
       if (col.depth > 4) {
-        return { ok: false, code: "INVALID_SCHEMA", detail: `Column ${col.id} exceeds maximum nesting depth of 4.` };
+        return {
+          ok: false,
+          code: "INVALID_SCHEMA",
+          detail: `Column ${col.id} exceeds maximum nesting depth of 4.`,
+        };
       }
       if (col.blocks.length > 50) {
-        return { ok: false, code: "INVALID_SCHEMA", detail: `Column ${col.id} exceeds maximum limit of 50 blocks.` };
+        return {
+          ok: false,
+          code: "INVALID_SCHEMA",
+          detail: `Column ${col.id} exceeds maximum limit of 50 blocks.`,
+        };
       }
 
       // 4. Validate each block in the column
@@ -227,7 +258,8 @@ function operationError(error: unknown): never {
     not_found: "This page is no longer available in your workspace.",
     conflict: "This page changed elsewhere. Refresh it before retrying.",
     invalid: "This page publication payload failed validation.",
-    unavailable: "The publication could not be verified. No success was assumed; retry after refreshing.",
+    unavailable:
+      "The publication could not be verified. No success was assumed; retry after refreshing.",
   };
   throw new Error(message[code]);
 }
@@ -238,7 +270,7 @@ function operationError(error: unknown): never {
 export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => PublishBuilderPageInputSchema.parse(input))
-  .handler(async ({ data, context }: { data: PublishBuilderPageInput; context: any }) => {
+  .handler(async ({ data, context }) => {
     // 1. Lookup page to find tenant
     const { data: pageRow, error: pageLookupError } = await context.supabase
       .from("pages")
@@ -260,7 +292,7 @@ export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
 
     // 3. Capability authorization (requires pages.publish)
     const { data: isSuperAdmin } = await context.supabase.rpc("has_role", {
-      _user: context.userId,
+      _user_id: context.userId,
       _role: "super_admin",
     });
     if (!isSuperAdmin) {
@@ -296,7 +328,9 @@ export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
         _blocks: validation.flatBlocks,
         _seo: data.seo ?? {},
         _note: normalizedNote,
-      },
+        // Generated Args demands _note: string, but the SQL function
+        // declares _note text DEFAULT NULL; the args object is opaque.
+      } as never,
     );
 
     if (rpcError) {
@@ -324,9 +358,15 @@ export const publishGovernedPageBuilder = createServerFn({ method: "POST" })
  * Guarded transaction fallback for test/sandbox environments where the RPC migration is pending.
  */
 async function executePublishFallback(
-  context: any,
+  context: { supabase: SupabaseClient<Database>; userId: string },
   params: {
-    page: { id: string; company_id: string; operation_version: number; status: string; slug: string };
+    page: {
+      id: string;
+      company_id: string;
+      operation_version: number;
+      status: string;
+      slug: string;
+    };
     expectedVersion: number;
     operationId: string;
     title: string;
@@ -359,8 +399,8 @@ async function executePublishFallback(
     .insert({
       page_id: page.id,
       version_no: nextVersionNo,
-      blocks,
-      seo,
+      blocks: blocks as Json,
+      seo: seo as Json,
       note: note ?? "Published from page builder",
       created_by: context.userId,
     })
@@ -373,7 +413,7 @@ async function executePublishFallback(
     .from("pages")
     .update({
       title,
-      seo,
+      seo: seo as Json,
       status: "published",
       published_version_id: newVersion.id,
       published_at: new Date().toISOString(),
@@ -381,7 +421,9 @@ async function executePublishFallback(
       updated_at: new Date().toISOString(),
     })
     .eq("id", page.id)
-    .select("id, slug, title, status, operation_version, published_version_id, published_at, updated_at")
+    .select(
+      "id, slug, title, status, operation_version, published_version_id, published_at, updated_at",
+    )
     .single();
   if (pErr) operationError(pErr);
 

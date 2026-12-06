@@ -68,7 +68,13 @@ class FakeQuery {
     return { data: r.data ?? null, error: null };
   }
   then<TResult1 = { data: unknown[]; count: number; error: null }, TResult2 = never>(
-    onfulfilled?: ((value: { data: unknown[]; count: number; error: null }) => TResult1 | PromiseLike<TResult1>) | null,
+    onfulfilled?:
+      | ((value: {
+          data: unknown[];
+          count: number;
+          error: null;
+        }) => TResult1 | PromiseLike<TResult1>)
+      | null,
     onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
   ): PromiseLike<TResult1 | TResult2> {
     const r = this.handler(this.table, this.filters);
@@ -143,7 +149,9 @@ function expectValidExposition(exposition: string) {
   for (const line of exposition.split("\n")) {
     if (line === "") continue;
     if (line.startsWith("#")) {
-      const typeMatch = line.match(/^# TYPE ([a-zA-Z_:][a-zA-Z0-9_:]*) (counter|gauge|summary|histogram|untyped)$/);
+      const typeMatch = line.match(
+        /^# TYPE ([a-zA-Z_:][a-zA-Z0-9_:]*) (counter|gauge|summary|histogram|untyped)$/,
+      );
       if (typeMatch) {
         expect(types.has(typeMatch[1]), `duplicate TYPE for ${typeMatch[1]}`).toBe(false);
         types.set(typeMatch[1], typeMatch[2]);

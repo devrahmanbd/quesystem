@@ -33,12 +33,16 @@ describe("follow-up-6 shell: one canonical workspace identity", () => {
   it("shows the mobile business name only below the full sidebar breakpoint", () => {
     const fixes = codeOnly(read("src/styles/dashboard-fixes.css"));
     expect(fixes).toMatch(/\.workspace-topbar__mobile-identity\s*\{\s*display: none;/);
-    expect(fixes).toMatch(/@media \(max-width: 1023px\) \{\s*\.que-workspace--mineral \.workspace-topbar__mobile-identity\s*\{\s*display: block;/);
+    expect(fixes).toMatch(
+      /@media \(max-width: 1023px\) \{\s*\.que-workspace--mineral \.workspace-topbar__mobile-identity\s*\{\s*display: block;/,
+    );
   });
 
   it("binds the mobile label and sidebar identity to the same company name", () => {
     const shell = read("src/components/team-shell.tsx");
-    expect(shell).toMatch(/workspace-topbar__mobile-identity[^>]*>\{companyIdentityLabel\}/);
+    expect(shell).toMatch(
+      /workspace-topbar__mobile-identity[^>]*>\s*\{companyIdentityLabel\}\s*<\/span>/,
+    );
     expect(shell).toContain("companyIdentityLabel={companyIdentityLabel}");
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
     expect(sidebar).toContain('className="workspace-sidebar-v2__identity"');

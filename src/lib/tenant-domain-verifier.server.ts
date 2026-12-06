@@ -73,9 +73,10 @@ export async function disallowDomain(hostname: string) {
 
 /** Current allow-list contents, or null when Redis is unconfigured. */
 export async function listAllowedDomains(): Promise<string[] | null> {
-  const raw = (await redisCmd(["SMEMBERS", REDIS_KEY])) as any;
+  const raw: unknown = await redisCmd(["SMEMBERS", REDIS_KEY]);
   if (raw == null) return null;
-  const arr = Array.isArray(raw) ? raw : (raw.result ?? raw.SMEMBERS ?? []);
+  const obj = raw as { result?: unknown; SMEMBERS?: unknown } | unknown[];
+  const arr = Array.isArray(obj) ? obj : (obj.result ?? obj.SMEMBERS ?? []);
   return Array.isArray(arr) ? arr.map((m: unknown) => String(m).toLowerCase()) : [];
 }
 
@@ -294,5 +295,11 @@ export async function reconcileAllowList(): Promise<{
       console.error("[tenant-domain] SREM failed", h, (e as Error).message);
     }
   }
-  return { added: missing.length, removed: extra.length, missing, extra, drift: missing.length + extra.length };
+  return {
+    added: missing.length,
+    removed: extra.length,
+    missing,
+    extra,
+    drift: missing.length + extra.length,
+  };
 }

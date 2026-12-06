@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 
 import { calculateEditorStats } from "@/lib/editor/editor-stats";
 
@@ -187,9 +188,7 @@ export const getPublicTenantBlogIndex = createServerFn({ method: "GET" })
     const fromIndex = (data.page - 1) * data.limit;
     const toIndex = fromIndex + data.limit - 1;
 
-    postsQuery = postsQuery
-      .order("published_at", { ascending: false })
-      .range(fromIndex, toIndex);
+    postsQuery = postsQuery.order("published_at", { ascending: false }).range(fromIndex, toIndex);
 
     const { data: postRows, count, error: postsErr } = await postsQuery;
     if (postsErr) throw new Response(postsErr.message, { status: 500 });
@@ -200,18 +199,12 @@ export const getPublicTenantBlogIndex = createServerFn({ method: "GET" })
 
     // 5. Fetch taxonomies, authors, and media for returned posts
     const authorIds = Array.from(
-      new Set(
-        (postRows ?? [])
-          .map((p) => p.author_id)
-          .filter((id): id is string => Boolean(id)),
-      ),
+      new Set((postRows ?? []).map((p) => p.author_id).filter((id): id is string => Boolean(id))),
     );
 
     const mediaIds = Array.from(
       new Set(
-        (postRows ?? [])
-          .map((p) => p.featured_media_id)
-          .filter((id): id is string => Boolean(id)),
+        (postRows ?? []).map((p) => p.featured_media_id).filter((id): id is string => Boolean(id)),
       ),
     );
 
@@ -226,13 +219,24 @@ export const getPublicTenantBlogIndex = createServerFn({ method: "GET" })
         ? sb.from("profiles").select("id, display_name").in("id", authorIds)
         : { data: [] },
       mediaIds.length > 0
-        ? sb.from("media").select("id, public_url, alt_text").in("id", mediaIds)
+        ? sb
+            .from("media" as never)
+            .select("id, public_url, alt_text")
+            .in("id", mediaIds)
         : { data: [] },
     ]);
 
     const authorMap = new Map((authorsRes.data ?? []).map((a) => [a.id, a.display_name]));
+    // media is absent from the generated Tables union (stale
+    // generated types); the select returns these three columns.
     const mediaMap = new Map(
-      (mediaRes.data ?? []).map((m) => [m.id, { url: m.public_url, alt: m.alt_text }]),
+      (
+        (mediaRes.data ?? []) as unknown as Array<{
+          id: string;
+          public_url: string | null;
+          alt_text: string | null;
+        }>
+      ).map((m) => [m.id, { url: m.public_url, alt: m.alt_text }]),
     );
 
     const postCategoriesMap = new Map<string, Array<{ id: string; name: string; slug: string }>>();
@@ -257,8 +261,7 @@ export const getPublicTenantBlogIndex = createServerFn({ method: "GET" })
 
     const posts: PublicTenantBlogPostItem[] = (postRows ?? []).map((p) => {
       const contentMeta = (p.content_json as Record<string, unknown>)?._meta as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       const isSticky = Boolean(contentMeta?.is_sticky);
 
       const stats = calculateEditorStats(p.content_text || "");
@@ -336,8 +339,8 @@ export interface PublicTenantBlogPostDetail {
     featuredImageAlt: string | null;
     categories: Array<{ id: string; name: string; slug: string }>;
     tags: Array<{ id: string; name: string; slug: string }>;
-    seo: Record<string, unknown> | null;
-  };
+    seo: Json | null;
+  } | null;
   redirect?: {
     destination: string;
     statusCode: number;
@@ -383,7 +386,9 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
       try {
         const { setTenantPrivateNoStoreHeaders } = await import("@/lib/public-tenant.server");
         await setTenantPrivateNoStoreHeaders();
-      } catch {}
+      } catch {
+        /* Header helper is best-effort; a failure must not break the post load. */
+      }
       // Check 301 redirects table (seo_redirects)
       const fromPath = `/u/${company.slug}/blog/${data.postSlug}`;
       const { data: redirect } = await sb
@@ -402,7 +407,7 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
             logoUrl: company.logo_url,
             customDomain: company.custom_domain,
           },
-          post: null as any,
+          post: null,
           redirect: {
             destination: redirect.to_path,
             statusCode: redirect.status_code || 301,
@@ -416,7 +421,9 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
     try {
       const { setTenantPublicContentCacheHeaders } = await import("@/lib/public-tenant.server");
       await setTenantPublicContentCacheHeaders();
-    } catch {}
+    } catch {
+      /* Header helper is best-effort; a failure must not break the post load. */
+    }
 
     // 3. Load author, media, categories, tags
     const [authorRes, mediaRes, pcRes, ptRes] = await Promise.all([
@@ -424,26 +431,37 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
         ? sb.from("profiles").select("id, display_name").eq("id", post.author_id).maybeSingle()
         : { data: null },
       post.featured_media_id
-        ? sb.from("media").select("id, public_url, alt_text").eq("id", post.featured_media_id).maybeSingle()
+        ? sb
+            .from("media" as never)
+            .select("id, public_url, alt_text")
+            .eq("id", post.featured_media_id)
+            .maybeSingle()
         : { data: null },
       sb
         .from("post_categories")
         .select("category:categories(id, name, slug)")
         .eq("post_id", post.id),
-      sb
-        .from("post_tags")
-        .select("tag:tags(id, name, slug)")
-        .eq("post_id", post.id),
+      sb.from("post_tags").select("tag:tags(id, name, slug)").eq("post_id", post.id),
     ]);
 
     const authorName = authorRes.data?.display_name || company.name;
-    const media = mediaRes.data;
-    const categories = (pcRes.data ?? [])
-      .map((r: any) => r.category)
-      .filter(Boolean);
-    const tags = (ptRes.data ?? [])
-      .map((r: any) => r.tag)
-      .filter(Boolean);
+    const media = mediaRes.data as unknown as {
+      public_url: string | null;
+      alt_text: string | null;
+    } | null;
+    // The category:/tag: joins are not declared in the generated
+    // Relationships, so the result rows carry SelectQueryError;
+    // the join returns the embedded object (or null) at runtime.
+    const categories = (
+      (pcRes.data ?? []) as unknown as Array<{
+        category: { id: string; name: string; slug: string } | null;
+      }>
+    ).flatMap((r) => (r.category ? [r.category] : []));
+    const tags = (
+      (ptRes.data ?? []) as unknown as Array<{
+        tag: { id: string; name: string; slug: string } | null;
+      }>
+    ).flatMap((r) => (r.tag ? [r.tag] : []));
 
     const stats = calculateEditorStats(post.content_text || "");
 
@@ -468,7 +486,7 @@ export const getPublicTenantBlogPost = createServerFn({ method: "GET" })
         featuredImageAlt: media?.alt_text ?? post.title,
         categories,
         tags,
-        seo: (post.seo as Record<string, unknown>) ?? null,
+        seo: post.seo ?? null,
       },
     };
   });
@@ -513,7 +531,9 @@ export const getPublicTenantBlogRss = createServerFn({ method: "GET" })
 
     const itemsXml = (posts ?? []).map((p) => {
       const postUrl = `${blogUrl}/${p.slug}`;
-      const pubDate = p.published_at ? new Date(p.published_at).toUTCString() : new Date().toUTCString();
+      const pubDate = p.published_at
+        ? new Date(p.published_at).toUTCString()
+        : new Date().toUTCString();
       return [
         `    <item>`,
         `      <title>${escXml(p.title)}</title>`,

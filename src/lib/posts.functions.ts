@@ -351,7 +351,9 @@ export const getPostForEditor = createServerFn({ method: "GET" })
 
     const { data: post, error: postErr } = await context.supabase
       .from("posts")
-      .select("id, company_id, slug, title, status, excerpt, content_json, content_text, seo, featured_media_id, published_at, updated_at, scheduled_for, author_id")
+      .select(
+        "id, company_id, slug, title, status, excerpt, content_json, content_text, seo, featured_media_id, published_at, updated_at, scheduled_for, author_id",
+      )
       .eq("id", data.postId)
       .eq("company_id", data.companyId)
       .single();
@@ -366,19 +368,13 @@ export const getPostForEditor = createServerFn({ method: "GET" })
         .select("id, name, slug, parent_id, is_default")
         .eq("company_id", data.companyId)
         .order("name", { ascending: true }),
-      context.supabase
-        .from("post_categories")
-        .select("category_id")
-        .eq("post_id", data.postId),
+      context.supabase.from("post_categories").select("category_id").eq("post_id", data.postId),
       context.supabase
         .from("tags")
         .select("id, name, slug")
         .eq("company_id", data.companyId)
         .order("name", { ascending: true }),
-      context.supabase
-        .from("post_tags")
-        .select("tag_id")
-        .eq("post_id", data.postId),
+      context.supabase.from("post_tags").select("tag_id").eq("post_id", data.postId),
       context.supabase
         .from("post_revisions")
         .select("id, version_no, snapshot, created_at")
@@ -403,14 +399,14 @@ export const getPostForEditor = createServerFn({ method: "GET" })
 
     let authors: Array<{ id: string; name: string; role: string }> = [];
     if (members && members.length > 0) {
-      const userIds = members.map((m: any) => m.user_id);
+      const userIds = members.map((m) => m.user_id);
       const { data: profs } = await context.supabase
         .from("profiles")
         .select("id, display_name")
         .in("id", userIds);
 
-      const profMap = new Map((profs ?? []).map((p: any) => [p.id, p.display_name]));
-      authors = members.map((m: any) => ({
+      const profMap = new Map((profs ?? []).map((p) => [p.id, p.display_name]));
+      authors = members.map((m) => ({
         id: m.user_id,
         name: profMap.get(m.user_id) || "Author",
         role: m.role || "member",
@@ -432,9 +428,9 @@ export const getPostForEditor = createServerFn({ method: "GET" })
     return {
       post,
       categories: catsRes.data ?? [],
-      assignedCategoryIds: (postCatsRes.data ?? []).map((r: any) => r.category_id as string),
+      assignedCategoryIds: (postCatsRes.data ?? []).map((r) => r.category_id as string),
       tags: tagsRes.data ?? [],
-      assignedTagIds: (postTagsRes.data ?? []).map((r: any) => r.tag_id as string),
+      assignedTagIds: (postTagsRes.data ?? []).map((r) => r.tag_id as string),
       authors,
       revisionsCount: revisionsCount ?? 0,
       featuredMedia,
@@ -856,7 +852,9 @@ export const listPostsV2 = createServerFn({ method: "GET" })
     // 2. Query posts for company
     let query = context.supabase
       .from("posts")
-      .select("id, company_id, slug, title, status, excerpt, published_at, updated_at, comment_status, author_id")
+      .select(
+        "id, company_id, slug, title, status, excerpt, published_at, updated_at, comment_status, author_id",
+      )
       .eq("company_id", data.companyId);
 
     if (data.status && data.status !== "all") {
@@ -876,7 +874,7 @@ export const listPostsV2 = createServerFn({ method: "GET" })
     if (postErr) throw new Response(postErr.message, { status: 500 });
 
     const rawPosts = postRows ?? [];
-    const postIds = rawPosts.map((p: any) => p.id);
+    const postIds = rawPosts.map((p) => p.id);
 
     // 3. Fetch category and tag associations if posts exist
     const postCategoryMap = new Map<string, PostTaxonomyItem[]>();
@@ -888,10 +886,7 @@ export const listPostsV2 = createServerFn({ method: "GET" })
           .from("post_categories")
           .select("post_id, category_id")
           .in("post_id", postIds),
-        context.supabase
-          .from("post_tags")
-          .select("post_id, tag_id")
-          .in("post_id", postIds),
+        context.supabase.from("post_tags").select("post_id, tag_id").in("post_id", postIds),
       ]);
 
       if (pcRes.data) {
@@ -906,7 +901,7 @@ export const listPostsV2 = createServerFn({ method: "GET" })
       }
 
       if (ptRes.data && ptRes.data.length > 0) {
-        const tagIds = Array.from(new Set(ptRes.data.map((pt: any) => pt.tag_id)));
+        const tagIds = Array.from(new Set(ptRes.data.map((pt) => pt.tag_id)));
         const { data: tagRows } = await context.supabase
           .from("tags")
           .select("id, name, slug")
@@ -952,7 +947,7 @@ export const listPostsV2 = createServerFn({ method: "GET" })
     }
 
     // 5. Map posts through domain mapper
-    let posts: PostSummary[] = rawPosts.map((p: any) =>
+    let posts: PostSummary[] = rawPosts.map((p) =>
       mapPostSummary({
         ...p,
         categories: postCategoryMap.get(p.id) ?? [],
@@ -1202,8 +1197,11 @@ export const bulkTransitionPosts = createServerFn({ method: "POST" })
             succeeded.push(postId);
           }
         }
-      } catch (err: any) {
-        failed.push({ postId, reason: err.message ?? "Failed" });
+      } catch (err) {
+        failed.push({
+          postId,
+          reason: err instanceof Error ? err.message : "Failed",
+        });
       }
     }
 

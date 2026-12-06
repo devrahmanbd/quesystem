@@ -36,9 +36,7 @@ describe("FS-1 Surface 3b — operator transition error contract (bookings.funct
   });
 
   it("operations unavailable classifies as unavailable", () => {
-    expect(classifyBookingLifecycleFailure("BOOKING_OPERATIONS_UNAVAILABLE")).toBe(
-      "unavailable",
-    );
+    expect(classifyBookingLifecycleFailure("BOOKING_OPERATIONS_UNAVAILABLE")).toBe("unavailable");
   });
 
   it("missing or unrecognized messages classify as unknown (never guessed)", () => {

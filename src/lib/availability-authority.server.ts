@@ -14,6 +14,8 @@
  * The envelope mapping below is the contract both callers rely on.
  */
 import type { AvailabilityEnvelope } from "./availability-contract";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface AuthoritativeSlotsQuery {
   companyId: string;
@@ -25,7 +27,7 @@ export interface AuthoritativeSlotsQuery {
 }
 
 export async function queryAuthoritativeSlots(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   query: AuthoritativeSlotsQuery,
 ): Promise<AvailabilityEnvelope> {
   const { data: slots, error } = await supabase.rpc("availability_slots_authoritative", {

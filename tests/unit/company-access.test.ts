@@ -1,11 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
 import { ForbiddenError, requireCompanyAccess } from "@/lib/company-access";
 
-function emptyQuery() {
-  const chain: any = {};
-  chain.select = vi.fn(() => chain);
-  chain.eq = vi.fn(() => chain);
-  chain.maybeSingle = vi.fn(async () => ({ data: null }));
+interface EmptyQueryChain {
+  select: Mock;
+  eq: Mock;
+  maybeSingle: Mock;
+}
+
+function emptyQuery(): EmptyQueryChain {
+  const chain: EmptyQueryChain = {
+    select: vi.fn(() => chain),
+    eq: vi.fn(() => chain),
+    maybeSingle: vi.fn(async () => ({ data: null })),
+  };
   return chain;
 }
 

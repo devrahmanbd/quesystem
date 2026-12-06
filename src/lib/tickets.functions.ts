@@ -2,8 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-async function assertSuperAdmin(context: { supabase: any; userId: string }) {
+async function assertSuperAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
     _user_id: context.userId,
     _role: "super_admin",
@@ -111,16 +113,16 @@ export const getMyPrimaryCompany = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .limit(1)
       .maybeSingle();
-    return { company: (mem?.companies as any) ?? null, role: "member" as const };
+    return { company: mem?.companies ?? null, role: "member" as const };
   });
 
 export const listTenantTickets = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
-    const { data: staff } = await context.supabase
+    const { data: staff, error: staffError } = await context.supabase
       .from("company_members")
-      .select("user_id, profiles(display_name)")
+      .select("user_id")
       .eq("company_id", data.companyId);
     const { data: tickets, error } = await context.supabase
       .from("tenant_tickets")
@@ -129,7 +131,22 @@ export const listTenantTickets = createServerFn({ method: "POST" })
       .order("created_at", { ascending: false })
       .limit(200);
     if (error) throw new Response(error.message, { status: 500 });
-    return { staff: staff ?? [], tickets: tickets ?? [] };
+    if (staffError) throw new Response("Could not load ticket assignees", { status: 500 });
+    const members = staff ?? [];
+    if (members.length === 0) return { staff: [], tickets: tickets ?? [] };
+    const { data: profiles, error: profileError } = await context.supabase
+      .from("profiles")
+      .select("id, display_name")
+      .in(
+        "id",
+        members.map(({ user_id }) => user_id),
+      );
+    if (profileError) throw new Response("Could not load assignee profiles", { status: 500 });
+    const byId = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
+    return {
+      staff: members.map(({ user_id }) => ({ user_id, profiles: byId.get(user_id) ?? null })),
+      tickets: tickets ?? [],
+    };
   });
 
 export const createTenantTicket = createServerFn({ method: "POST" })

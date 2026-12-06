@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { reportLovableError } from "../../src/lib/lovable-error-reporting";
 
 vi.mock("../../src/lib/lovable-error-reporting", () => ({
@@ -9,7 +9,10 @@ describe("sentry-init", () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({})));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve({})),
+    );
     vi.stubGlobal("window", {
       addEventListener: vi.fn(),
       location: { href: "http://localhost/" },
@@ -27,7 +30,10 @@ describe("sentry-init", () => {
       initSentry();
 
       expect(window.addEventListener).toHaveBeenCalledWith("error", expect.any(Function));
-      expect(window.addEventListener).toHaveBeenCalledWith("unhandledrejection", expect.any(Function));
+      expect(window.addEventListener).toHaveBeenCalledWith(
+        "unhandledrejection",
+        expect.any(Function),
+      );
     });
 
     it("should do nothing if window is undefined", async () => {
@@ -50,7 +56,7 @@ describe("sentry-init", () => {
           project: expect.any(String),
           release: expect.any(String),
           environment: expect.any(String),
-        })
+        }),
       );
     });
 
@@ -60,7 +66,7 @@ describe("sentry-init", () => {
 
       expect(reportLovableError).toHaveBeenCalledWith(
         expect.objectContaining({ message: "string error" }),
-        expect.any(Object)
+        expect.any(Object),
       );
     });
 
@@ -99,7 +105,7 @@ describe("sentry-init", () => {
           headers: { "Content-Type": "application/json" },
           keepalive: true,
           body: expect.any(String),
-        })
+        }),
       );
 
       const fetchCall = vi.mocked(fetch).mock.calls[0];

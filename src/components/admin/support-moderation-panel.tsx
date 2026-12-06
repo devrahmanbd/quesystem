@@ -86,7 +86,7 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
     refetchInterval: 5_000,
   });
 
-  const filteredSessions = sessions.filter((s: any) => {
+  const filteredSessions = sessions.filter((s) => {
     if (!filterTenant) return true;
     const q = filterTenant.toLowerCase();
     const tenantName = s.companies?.name?.toLowerCase() || "";
@@ -95,9 +95,7 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
   });
 
   const activeSession =
-    filteredSessions.find((s: any) => s.id === selectedSessionId) ||
-    filteredSessions[0] ||
-    null;
+    filteredSessions.find((s) => s.id === selectedSessionId) || filteredSessions[0] || null;
 
   const { data: messages = [], isLoading: msgsLoading } = useQuery({
     queryKey: ["admin-session-messages", activeSession?.id],
@@ -139,7 +137,12 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
   });
 
   const updateTriageMutation = useMutation({
-    mutationFn: async (payload: { priority?: any; status?: any; internalNotes?: string }) => {
+    mutationFn: async (payload: {
+      priority?: "low" | "medium" | "high" | "urgent";
+      status?:
+        "active" | "human_takeover" | "escalated" | "waiting_customer" | "resolved" | "closed";
+      internalNotes?: string;
+    }) => {
       if (!activeSession?.id) return;
       return updateTriage({
         data: {
@@ -212,12 +215,12 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
   useEffect(() => {
     if (!activeSession || msgsLoading) return;
     if (primedSessionRef.current !== activeSession.id) {
-      seedSeenMessages((messages as any[]).map((m) => m.id));
+      seedSeenMessages(messages.map((m) => m.id));
       primedSessionRef.current = activeSession.id;
       return;
     }
     onIncomingMessages(
-      (messages as any[]).map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
+      messages.map((m) => ({ id: m.id, role: m.role, sessionId: activeSession.id })),
     );
   }, [messages, activeSession, msgsLoading, onIncomingMessages, seedSeenMessages]);
 
@@ -242,7 +245,8 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
             Support AI Moderation Console
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Monitor, moderate, and intervene in live AI customer support sessions across all platform tenants.
+            Monitor, moderate, and intervene in live AI customer support sessions across all
+            platform tenants.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -264,19 +268,35 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
 
       <div className="grid grid-cols-3 gap-4">
         <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Tokens used</p>
-          <p className="mt-1 text-xl font-semibold text-foreground">{stats ? String(stats.totalTokens) : "…"}</p>
-          <p className="text-[11px] text-muted-foreground">{stats?.messagesCapped ? "latest 5,000 messages" : "all messages"}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Tokens used
+          </p>
+          <p className="mt-1 text-xl font-semibold text-foreground">
+            {stats ? String(stats.totalTokens) : "…"}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            {stats?.messagesCapped ? "latest 5,000 messages" : "all messages"}
+          </p>
         </div>
         <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Avg assistant latency</p>
-          <p className="mt-1 text-xl font-semibold text-foreground">{stats?.avgLatencyMs == null ? "—" : `${stats.avgLatencyMs.toFixed(0)} ms`}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Avg assistant latency
+          </p>
+          <p className="mt-1 text-xl font-semibold text-foreground">
+            {stats?.avgLatencyMs == null ? "—" : `${stats.avgLatencyMs.toFixed(0)} ms`}
+          </p>
           <p className="text-[11px] text-muted-foreground">assistant replies only</p>
         </div>
         <div className="rounded-xl border border-border bg-card p-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Satisfaction rate</p>
-          <p className="mt-1 text-xl font-semibold text-foreground">{stats?.satisfactionAvg == null ? "—" : `${stats.satisfactionAvg.toFixed(1)} / 5`}</p>
-          <p className="text-[11px] text-muted-foreground">{stats ? `${stats.ratedSessions} rated sessions` : ""}</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            Satisfaction rate
+          </p>
+          <p className="mt-1 text-xl font-semibold text-foreground">
+            {stats?.satisfactionAvg == null ? "—" : `${stats.satisfactionAvg.toFixed(1)} / 5`}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            {stats ? `${stats.ratedSessions} rated sessions` : ""}
+          </p>
         </div>
       </div>
 
@@ -304,9 +324,11 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
             {sessionsLoading ? (
               <div className="p-4 text-center text-xs text-muted-foreground">Loading sessions…</div>
             ) : filteredSessions.length === 0 ? (
-              <div className="p-4 text-center text-xs text-muted-foreground">No sessions found.</div>
+              <div className="p-4 text-center text-xs text-muted-foreground">
+                No sessions found.
+              </div>
             ) : (
-              filteredSessions.map((s: any) => {
+              filteredSessions.map((s) => {
                 const isSelected = activeSession?.id === s.id;
                 const tenantName = s.companies?.name || "Platform Tenant";
 
@@ -341,15 +363,15 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                           </span>
                         )}
                         <span
-                        className={`px-1.5 py-0.5 text-[10px] font-semibold rounded uppercase ${
-                          s.priority === "urgent"
-                            ? "bg-rose-500/10 text-rose-500 border border-rose-500/20"
-                            : s.priority === "high"
-                            ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {s.priority}
+                          className={`px-1.5 py-0.5 text-[10px] font-semibold rounded uppercase ${
+                            s.priority === "urgent"
+                              ? "bg-rose-500/10 text-rose-500 border border-rose-500/20"
+                              : s.priority === "high"
+                                ? "bg-amber-500/10 text-amber-500 border border-amber-500/20"
+                                : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {s.priority}
                         </span>
                       </span>
                     </div>
@@ -357,7 +379,12 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                     <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                       <div className="flex items-center gap-1.5 truncate">
                         <Clock className="w-3 h-3" />
-                        <span>{new Date(s.last_message_at || s.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span>
+                          {new Date(s.last_message_at || s.created_at).toLocaleTimeString([], {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
                         <span>•</span>
                         <span>{s.turn_count} turns</span>
                       </div>
@@ -390,10 +417,13 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                     <h3 className="font-semibold text-foreground text-sm">
                       {activeSession.companies?.name || "Support Session"}
                     </h3>
-                    <span className="text-xs text-muted-foreground">({activeSession.id.slice(0, 8)})</span>
+                    <span className="text-xs text-muted-foreground">
+                      ({activeSession.id.slice(0, 8)})
+                    </span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Tenant ID: {activeSession.company_id} • Status: <span className="capitalize">{activeSession.status}</span>
+                    Tenant ID: {activeSession.company_id} • Status:{" "}
+                    <span className="capitalize">{activeSession.status}</span>
                   </p>
                 </div>
 
@@ -436,11 +466,15 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                   {/* Messages Scroll Area */}
                   <div className="flex-1 overflow-y-auto space-y-3 py-3 pr-1">
                     {msgsLoading ? (
-                      <div className="text-center text-xs text-muted-foreground p-6">Loading transcript…</div>
+                      <div className="text-center text-xs text-muted-foreground p-6">
+                        Loading transcript…
+                      </div>
                     ) : messages.length === 0 ? (
-                      <div className="text-center text-xs text-muted-foreground p-6">No messages in session.</div>
+                      <div className="text-center text-xs text-muted-foreground p-6">
+                        No messages in session.
+                      </div>
                     ) : (
-                      messages.map((m: any) => {
+                      messages.map((m) => {
                         const isUser = m.role === "user";
                         const isAgent = m.role === "assistant";
                         const isHuman = m.role === "human_agent";
@@ -458,9 +492,17 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                               {isHuman && <UserCheck className="w-3 h-3 text-amber-500" />}
                               <span className="capitalize">{m.role.replace("_", " ")}</span>
                               <span>•</span>
-                              <span>{new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                              <span>
+                                {new Date(m.created_at).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  second: "2-digit",
+                                })}
+                              </span>
                               {m.reward_score !== null && m.reward_score !== undefined && (
-                                <span className={`px-1 rounded text-[9px] ${m.reward_score > 0 ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"}`}>
+                                <span
+                                  className={`px-1 rounded text-[9px] ${m.reward_score > 0 ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"}`}
+                                >
                                   R: {m.reward_score > 0 ? `+${m.reward_score}` : m.reward_score}
                                 </span>
                               )}
@@ -471,8 +513,8 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                                 isUser
                                   ? "bg-accent text-accent-foreground rounded-tl-sm"
                                   : isHuman
-                                  ? "bg-amber-500/15 border border-amber-500/30 text-foreground rounded-tr-sm"
-                                  : "bg-primary text-primary-foreground rounded-tr-sm"
+                                    ? "bg-amber-500/15 border border-amber-500/30 text-foreground rounded-tr-sm"
+                                    : "bg-primary text-primary-foreground rounded-tr-sm"
                               }`}
                             >
                               {m.content}
@@ -484,7 +526,10 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                   </div>
 
                   {/* Operator Reply Input */}
-                  <form onSubmit={handleSendReply} className="pt-3 border-t border-border/60 flex items-center gap-2">
+                  <form
+                    onSubmit={handleSendReply}
+                    className="pt-3 border-t border-border/60 flex items-center gap-2"
+                  >
                     <input
                       type="text"
                       placeholder={
@@ -520,7 +565,11 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                       </label>
                       <select
                         value={activeSession.priority || "medium"}
-                        onChange={(e) => updateTriageMutation.mutate({ priority: e.target.value })}
+                        onChange={(e) =>
+                          updateTriageMutation.mutate({
+                            priority: e.target.value as "low" | "medium" | "high" | "urgent",
+                          })
+                        }
                         className="w-full text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground"
                       >
                         <option value="low">Low</option>
@@ -537,7 +586,17 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                       </label>
                       <select
                         value={activeSession.status || "active"}
-                        onChange={(e) => updateTriageMutation.mutate({ status: e.target.value })}
+                        onChange={(e) =>
+                          updateTriageMutation.mutate({
+                            status: e.target.value as
+                              | "active"
+                              | "human_takeover"
+                              | "escalated"
+                              | "waiting_customer"
+                              | "resolved"
+                              | "closed",
+                          })
+                        }
                         className="w-full text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground"
                       >
                         <option value="active">Active</option>
@@ -575,13 +634,21 @@ export function SupportModerationPanel(props: SupportModerationPanelProps) {
                   <div className="pt-3 border-t border-border/50 space-y-2">
                     <h4 className="text-xs font-semibold text-foreground">Coordination log</h4>
                     {notes.length === 0 ? (
-                      <p className="text-[11px] text-muted-foreground">No coordination notes yet.</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        No coordination notes yet.
+                      </p>
                     ) : (
                       <ul className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
-                        {notes.map((n: any) => (
+                        {notes.map((n) => (
                           <li key={n.id} className="text-[11px] leading-relaxed">
                             <span className="text-foreground">{n.note}</span>{" "}
-                            <span className="text-muted-foreground">— {n.authorId ? `operator ${String(n.authorId).slice(0, 8)}` : "operator"} · {new Date(n.createdAt).toLocaleString()}</span>
+                            <span className="text-muted-foreground">
+                              —{" "}
+                              {n.authorId
+                                ? `operator ${String(n.authorId).slice(0, 8)}`
+                                : "operator"}{" "}
+                              · {new Date(n.createdAt).toLocaleString()}
+                            </span>
                           </li>
                         ))}
                       </ul>

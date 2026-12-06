@@ -14,14 +14,11 @@
  */
 
 import React, { useState, useRef, useCallback } from "react";
+import { formatBytes, mediaProxyUrl } from "./media-utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  listMedia,
-  registerMediaAsset,
-  updateMediaMetadata,
-} from "@/lib/media.functions";
+import { listMedia, registerMediaAsset, updateMediaMetadata } from "@/lib/media.functions";
 import { sanitizeSvg } from "@/lib/media/svg-sanitizer";
 import { toast } from "sonner";
 
@@ -62,22 +59,20 @@ interface UploadQueueItem {
   file: File;
   previewUrl: string;
   progress: number;
-  status: "queued" | "sanitizing" | "uploading" | "registering" | "complete" | "error" | "cancelled";
+  status:
+    "queued" | "sanitizing" | "uploading" | "registering" | "complete" | "error" | "cancelled";
   errorMessage?: string;
-  uploadedAsset?: any;
+  uploadedAsset?: {
+    id: string;
+    storage_path: string;
+    mime_type?: string | null;
+    size_bytes?: number | null;
+    width?: number | null;
+    height?: number | null;
+    alt?: string | null;
+    caption?: string | null;
+  };
   controller?: AbortController;
-}
-
-export function mediaProxyUrl(storagePath: string): string {
-  if (!storagePath) return "";
-  return `/api/public/m/${storagePath}`;
-}
-
-export function formatBytes(bytes?: number | null): string {
-  if (!bytes || bytes <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(1024));
-  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
 
 function readImageDimensions(blob: Blob): Promise<{ width: number; height: number }> {
@@ -120,10 +115,10 @@ export function MediaUploadModal({
     storage_path: string;
     alt: string;
     caption: string;
-    mime_type?: string;
-    width?: number;
-    height?: number;
-    size_bytes?: number;
+    mime_type?: string | null;
+    width?: number | null;
+    height?: number | null;
+    size_bytes?: number | null;
   } | null>(null);
   const [isSavingMeta, setIsSavingMeta] = useState(false);
 
@@ -140,9 +135,11 @@ export function MediaUploadModal({
 
   // Library filters
   const [librarySearch, setLibrarySearch] = useState("");
-  const [libraryTypeFilter, setLibraryTypeFilter] = useState<"all" | "images" | "pdfs" | "svgs">("all");
+  const [libraryTypeFilter, setLibraryTypeFilter] = useState<"all" | "images" | "pdfs" | "svgs">(
+    "all",
+  );
 
-  const filteredLibraryItems = (mediaItems as any[]).filter((item) => {
+  const filteredLibraryItems = mediaItems.filter((item) => {
     if (librarySearch.trim()) {
       const q = librarySearch.toLowerCase();
       const matchName = (item.storage_path || "").toLowerCase().includes(q);
@@ -201,7 +198,7 @@ export function MediaUploadModal({
       if (newItems.length > 0) {
         setQueue((prev) => [...prev, ...newItems]);
         // Process the newly added files
-        newItems.forEach((item) => void processUpload(item));
+        newItems.forEach((item) => void processUploadRef.current(item));
       }
     },
     [allowedMimeTypes, maxSizeBytes],
@@ -261,11 +258,14 @@ export function MediaUploadModal({
       const safeName = item.file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const storagePath = `${companyId}/${crypto.randomUUID()}-${safeName}`;
 
-      const { error: uploadError } = await supabase.storage.from("media").upload(storagePath, uploadPayload, {
-        cacheControl: "31536000",
-        contentType: item.file.type || (isSanitizedSvg ? "image/svg+xml" : "application/octet-stream"),
-        upsert: false,
-      });
+      const { error: uploadError } = await supabase.storage
+        .from("media")
+        .upload(storagePath, uploadPayload, {
+          cacheControl: "31536000",
+          contentType:
+            item.file.type || (isSanitizedSvg ? "image/svg+xml" : "application/octet-stream"),
+          upsert: false,
+        });
 
       if (uploadError) throw uploadError;
 
@@ -308,8 +308,8 @@ export function MediaUploadModal({
 
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
       toast.success(`${item.file.name} uploaded successfully.`);
-    } catch (err: any) {
-      const msg = err?.message || "Upload failed. Please try again.";
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Upload failed. Please try again.";
       setQueue((prev) =>
         prev.map((i) =>
           i.id === item.id ? { ...i, status: "error", progress: 0, errorMessage: msg } : i,
@@ -318,6 +318,11 @@ export function MediaUploadModal({
       toast.error(`Error uploading ${item.file.name}: ${msg}`);
     }
   };
+
+  // handleFiles is defined above this loader; it reads the latest
+  // processUpload through a ref so its callback identity stays stable.
+  const processUploadRef = useRef(processUpload);
+  processUploadRef.current = processUpload;
 
   // Cancel an in-flight upload
   const cancelUpload = (id: string) => {
@@ -348,8 +353,8 @@ export function MediaUploadModal({
       });
       qc.invalidateQueries({ queryKey: ["media-assets", companyId] });
       toast.success("Media details saved.");
-    } catch (err: any) {
-      toast.error(err?.message || "Failed to save media metadata.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save media metadata.");
     } finally {
       setIsSavingMeta(false);
     }
@@ -676,9 +681,7 @@ export function MediaUploadModal({
                     <input
                       type="text"
                       value={editingAsset.alt}
-                      onChange={(e) =>
-                        setEditingAsset({ ...editingAsset, alt: e.target.value })
-                      }
+                      onChange={(e) => setEditingAsset({ ...editingAsset, alt: e.target.value })}
                       placeholder="Describe the purpose of this image…"
                       className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs focus:border-primary focus:outline-none"
                     />
@@ -760,7 +763,9 @@ export function MediaUploadModal({
                   <div className="flex items-center gap-2">
                     <select
                       value={libraryTypeFilter}
-                      onChange={(e) => setLibraryTypeFilter(e.target.value as any)}
+                      onChange={(e) =>
+                        setLibraryTypeFilter(e.target.value as "all" | "images" | "pdfs" | "svgs")
+                      }
                       className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs focus:border-primary focus:outline-none text-foreground"
                     >
                       <option value="all">All media types</option>
@@ -792,9 +797,10 @@ export function MediaUploadModal({
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {filteredLibraryItems.map((item: any) => {
+                    {filteredLibraryItems.map((item) => {
                       const isSelected = selectedAssetId === item.id;
-                      const isPdf = item.mime_type === "application/pdf" || item.storage_path?.endsWith(".pdf");
+                      const isPdf =
+                        item.mime_type === "application/pdf" || item.storage_path?.endsWith(".pdf");
 
                       return (
                         <div
@@ -895,9 +901,7 @@ export function MediaUploadModal({
                     <input
                       type="text"
                       value={editingAsset.alt}
-                      onChange={(e) =>
-                        setEditingAsset({ ...editingAsset, alt: e.target.value })
-                      }
+                      onChange={(e) => setEditingAsset({ ...editingAsset, alt: e.target.value })}
                       placeholder="Describe image for accessibility…"
                       className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs focus:border-primary focus:outline-none"
                     />

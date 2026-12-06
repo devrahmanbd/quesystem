@@ -36,11 +36,16 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
-import { evaluateVerdict } from "./launch-gate-evaluator.ts";
-import type { LaunchGateResult } from "./launch-gate-evaluator.ts";
+import {
+  evaluateVerdict,
+  isGateApplicable,
+  summarisePlaywrightReport,
+} from "./launch-gate-evaluator.ts";
+import type { LaunchGateResult, ReleaseProfile } from "./launch-gate-evaluator.ts";
 
 type LaunchGateCategory = "hardening" | "e2e" | "visual" | "dr" | "compliance" | "infrastructure";
 
@@ -93,43 +98,208 @@ interface LaunchGate {
 const CONTRACT_VERSION = "32.0.0";
 
 const LAUNCH_GATES: LaunchGate[] = [
-  { id: "mcp-server", category: "hardening", required: true, description: "MCP server tests (tools, auth, rate limits)" },
-  { id: "hardening-gate-suite", category: "hardening", required: true, description: "Composed hardening gate" },
-  { id: "tenant-isolation", category: "hardening", required: true, description: "Tenant isolation invariants" },
-  { id: "authorization-gates", category: "hardening", required: true, description: "Authorization gates" },
-  { id: "security-headers", category: "hardening", required: true, description: "Security headers (CSP, HSTS, XFO)" },
-  { id: "auth-security", category: "hardening", required: true, description: "Auth security (sessions, reset, lockout)" },
-  { id: "api-protection", category: "hardening", required: true, description: "API protection (CSRF, rate limits)" },
-  { id: "secrets-hygiene", category: "hardening", required: true, description: "Secrets hygiene (no hard-coded keys)" },
-  { id: "compliance-legal", category: "hardening", required: true, description: "Compliance + legal surfaces" },
-  { id: "reliability-resilience", category: "hardening", required: true, description: "Reliability + resilience" },
-  { id: "observability-tracing", category: "hardening", required: true, description: "Observability + tracing" },
-  { id: "disaster-recovery", category: "hardening", required: true, description: "Disaster recovery invariants" },
+  {
+    id: "mcp-server",
+    category: "hardening",
+    required: true,
+    description: "MCP server tests (tools, auth, rate limits)",
+  },
+  {
+    id: "hardening-gate-suite",
+    category: "hardening",
+    required: true,
+    description: "Composed hardening gate",
+  },
+  {
+    id: "tenant-isolation",
+    category: "hardening",
+    required: true,
+    description: "Tenant isolation invariants",
+  },
+  {
+    id: "authorization-gates",
+    category: "hardening",
+    required: true,
+    description: "Authorization gates",
+  },
+  {
+    id: "security-headers",
+    category: "hardening",
+    required: true,
+    description: "Security headers (CSP, HSTS, XFO)",
+  },
+  {
+    id: "auth-security",
+    category: "hardening",
+    required: true,
+    description: "Auth security (sessions, reset, lockout)",
+  },
+  {
+    id: "api-protection",
+    category: "hardening",
+    required: true,
+    description: "API protection (CSRF, rate limits)",
+  },
+  {
+    id: "secrets-hygiene",
+    category: "hardening",
+    required: true,
+    description: "Secrets hygiene (no hard-coded keys)",
+  },
+  {
+    id: "compliance-legal",
+    category: "hardening",
+    required: true,
+    description: "Compliance + legal surfaces",
+  },
+  {
+    id: "reliability-resilience",
+    category: "hardening",
+    required: true,
+    description: "Reliability + resilience",
+  },
+  {
+    id: "observability-tracing",
+    category: "hardening",
+    required: true,
+    description: "Observability + tracing",
+  },
+  {
+    id: "disaster-recovery",
+    category: "hardening",
+    required: true,
+    description: "Disaster recovery invariants",
+  },
   { id: "performance", category: "hardening", required: true, description: "Performance budgets" },
-  { id: "accessibility", category: "hardening", required: true, description: "Accessibility gates" },
-  { id: "content-quality", category: "hardening", required: true, description: "Content quality gates" },
-  { id: "security-operations", category: "hardening", required: true, description: "Security operations (review lanes)" },
-  { id: "failure-matrices", category: "hardening", required: true, description: "Failure-mode matrices" },
-  { id: "formal-spec", category: "hardening", required: true, description: "Formal spec (TLA+ booking admission + naive negative control)" },
+  {
+    id: "accessibility",
+    category: "hardening",
+    required: true,
+    description: "Accessibility gates",
+  },
+  {
+    id: "content-quality",
+    category: "hardening",
+    required: true,
+    description: "Content quality gates",
+  },
+  {
+    id: "security-operations",
+    category: "hardening",
+    required: true,
+    description: "Security operations (review lanes)",
+  },
+  {
+    id: "failure-matrices",
+    category: "hardening",
+    required: true,
+    description: "Failure-mode matrices",
+  },
+  {
+    id: "formal-spec",
+    category: "hardening",
+    required: true,
+    description: "Formal spec (TLA+ booking admission + naive negative control)",
+  },
   { id: "e2e-public-pages", category: "e2e", required: true, description: "E2E public pages" },
-  { id: "e2e-dashboard-personas", category: "e2e", required: true, description: "E2E dashboard personas" },
-  { id: "e2e-cross-tenant", category: "e2e", required: true, description: "E2E cross-tenant denial" },
-  { id: "e2e-webhook-ssrf", category: "e2e", required: true, description: "E2E webhook SSRF guard" },
-  { id: "visual-390", category: "visual", required: true, description: "Visual regression at 390px" },
-  { id: "visual-430", category: "visual", required: true, description: "Visual regression at 430px" },
-  { id: "visual-768", category: "visual", required: true, description: "Visual regression at 768px" },
-  { id: "visual-1024", category: "visual", required: true, description: "Visual regression at 1024px" },
-  { id: "visual-1440", category: "visual", required: true, description: "Visual regression at 1440px" },
-  { id: "dr-drill-30d", category: "dr", required: true, description: "DR drill within the last 30 days" },
+  {
+    id: "e2e-dashboard-personas",
+    category: "e2e",
+    required: true,
+    description: "E2E dashboard personas",
+  },
+  {
+    id: "e2e-cross-tenant",
+    category: "e2e",
+    required: true,
+    description: "E2E cross-tenant denial",
+  },
+  {
+    id: "e2e-webhook-ssrf",
+    category: "e2e",
+    required: true,
+    description: "E2E webhook SSRF guard",
+  },
+  {
+    id: "visual-390",
+    category: "visual",
+    required: true,
+    description: "Visual regression at 390px",
+  },
+  {
+    id: "visual-430",
+    category: "visual",
+    required: true,
+    description: "Visual regression at 430px",
+  },
+  {
+    id: "visual-768",
+    category: "visual",
+    required: true,
+    description: "Visual regression at 768px",
+  },
+  {
+    id: "visual-1024",
+    category: "visual",
+    required: true,
+    description: "Visual regression at 1024px",
+  },
+  {
+    id: "visual-1440",
+    category: "visual",
+    required: true,
+    description: "Visual regression at 1440px",
+  },
+  {
+    id: "dr-drill-30d",
+    category: "dr",
+    required: true,
+    description: "DR drill within the last 30 days",
+  },
   { id: "dr-rpo", category: "dr", required: true, description: "DR RPO evidence" },
   { id: "dr-wal-gap", category: "dr", required: true, description: "DR WAL gap evidence" },
-  { id: "compliance-evidence-pack", category: "compliance", required: true, description: "Compliance evidence pack exists" },
-  { id: "security-page-claims", category: "compliance", required: true, description: "Security page claims match evidence" },
-  { id: "erasure-tier1-pii", category: "compliance", required: true, description: "Tier-1 PII erasure evidence" },
-  { id: "smoke-test", category: "infrastructure", required: true, description: "Live smoke test against a running app" },
-  { id: "observability-baseline", category: "infrastructure", required: true, description: "Observability baseline" },
-  { id: "typescript-clean", category: "infrastructure", required: true, description: "TypeScript clean" },
-  { id: "no-secret-scan-findings", category: "infrastructure", required: false, description: "Secret scan findings" },
+  {
+    id: "compliance-evidence-pack",
+    category: "compliance",
+    required: true,
+    description: "Compliance evidence pack exists",
+  },
+  {
+    id: "security-page-claims",
+    category: "compliance",
+    required: true,
+    description: "Security page claims match evidence",
+  },
+  {
+    id: "erasure-tier1-pii",
+    category: "compliance",
+    required: true,
+    description: "Tier-1 PII erasure evidence",
+  },
+  {
+    id: "smoke-test",
+    category: "infrastructure",
+    required: true,
+    description: "Live smoke test against a running app",
+  },
+  {
+    id: "observability-baseline",
+    category: "infrastructure",
+    required: true,
+    description: "Observability baseline",
+  },
+  {
+    id: "typescript-clean",
+    category: "infrastructure",
+    required: true,
+    description: "TypeScript clean",
+  },
+  {
+    id: "no-secret-scan-findings",
+    category: "infrastructure",
+    required: false,
+    description: "Secret scan findings",
+  },
 ];
 
 const GATE_TEST_FILES: Record<string, string[]> = {
@@ -140,18 +310,15 @@ const GATE_TEST_FILES: Record<string, string[]> = {
     "tests/unit/custom-domains-isolation.test.ts",
     "tests/unit/domain-isolation-server.test.ts",
   ],
-  "api-protection": [
-    "tests/unit/csrf.server.test.ts",
-    "tests/unit/api-v1.test.ts",
-  ],
+  "api-protection": ["tests/unit/csrf.server.test.ts", "tests/unit/api-v1.test.ts"],
   "reliability-resilience": ["tests/unit/integration-hardening.test.ts"],
   "observability-tracing": ["tests/unit/observability-stack.test.ts"],
   "disaster-recovery": ["tests/unit/disaster-recovery.test.ts"],
-  "performance": [
+  performance: [
     "tests/unit/measured-performance.test.ts",
     "tests/unit/builder-performance-budget.test.ts",
   ],
-  "accessibility": [
+  accessibility: [
     "tests/unit/accessibility-trust.test.ts",
     "tests/unit/builder-keyboard-accessibility.test.ts",
   ],
@@ -160,10 +327,7 @@ const GATE_TEST_FILES: Record<string, string[]> = {
     "tests/unit/mvp-content-contracts.test.ts",
     "tests/unit/phase-10-content-contract.test.ts",
   ],
-  "security-operations": [
-    "tests/unit/security-ops.test.ts",
-    "tests/unit/security-events.test.ts",
-  ],
+  "security-operations": ["tests/unit/security-ops.test.ts", "tests/unit/security-events.test.ts"],
   "failure-matrices": ["tests/unit/failure-matrices.test.ts"],
   // WS30 (remediation R5): suites built for the three hardening gates
   // that were blocked for having no covering suite. Each mapping
@@ -226,13 +390,36 @@ function runVitest(
 ): { passed: boolean; durationMs: number; tail: string } {
   const start = Date.now();
   try {
-    execSync(`npx vitest run ${files.join(" ")}`, {
+    const stdout = execSync(`npx vitest run ${files.join(" ")} --reporter=json`, {
       cwd: root,
       encoding: "utf8",
       timeout: timeoutMs,
       stdio: ["pipe", "pipe", "pipe"],
     });
-    return { passed: true, durationMs: Date.now() - start, tail: "" };
+    // Vitest's JSON reporter schema (verified against vitest 4.1.12):
+    // a gate passes only when the run succeeded, at least one test ran,
+    // and nothing failed, stayed pending, or was left as a todo — a
+    // skipped or empty suite never counts as a pass.
+    const stats = JSON.parse(stdout) as {
+      numTotalTests?: number;
+      numFailedTests?: number;
+      numPendingTests?: number;
+      numTodoTests?: number;
+      success?: boolean;
+    };
+    const passed =
+      stats.success === true &&
+      (stats.numTotalTests ?? 0) > 0 &&
+      (stats.numFailedTests ?? 1) === 0 &&
+      (stats.numPendingTests ?? 0) === 0 &&
+      (stats.numTodoTests ?? 0) === 0;
+    return {
+      passed,
+      durationMs: Date.now() - start,
+      tail: passed
+        ? ""
+        : `Vitest ran ${stats.numTotalTests ?? 0} tests: ${stats.numFailedTests ?? 0} failed, ${stats.numPendingTests ?? 0} pending, ${stats.numTodoTests ?? 0} todo.`,
+    };
   } catch (err) {
     return { passed: false, durationMs: Date.now() - start, tail: captureTail(err) };
   }
@@ -254,10 +441,10 @@ function runVitest(
 function probeQueTarget(baseUrl: string): { ok: boolean; detail: string } {
   let out: string;
   try {
-    out = execSync(
-      `curl -s -w "\n%{http_code}" --max-time 10 "${baseUrl}/api/public/healthz"`,
-      { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
-    );
+    out = execSync(`curl -s -w "\n%{http_code}" --max-time 10 "${baseUrl}/api/public/healthz"`, {
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "pipe"],
+    });
   } catch {
     return { ok: false, detail: `no response from ${baseUrl}/api/public/healthz` };
   }
@@ -284,22 +471,83 @@ function probeQueTarget(baseUrl: string): { ok: boolean; detail: string } {
 const NO_TARGET_REASON =
   "No explicit target: BASE_URL (or SMOKE_BASE_URL) is not set. Live gates require an explicit QUE app target and never guess one — a guessed default previously graded a foreign service on this host (WS22/WS29).";
 
+function readLogTail(outPath: string, errPath: string): string {
+  const read = (p: string): string => {
+    try {
+      return fs.readFileSync(p, "utf8");
+    } catch {
+      return "";
+    }
+  };
+  const combined = [read(outPath), read(errPath)].join("\n").trim();
+  return combined.length > 500 ? `…${combined.slice(-500)}` : combined;
+}
+
 function runPlaywright(
   args: string[],
   root: string,
   timeoutMs = 300_000,
 ): { passed: boolean; durationMs: number; tail: string } {
   const start = Date.now();
+  // Stream the child's output to per-run log files instead of buffering it
+  // through execSync pipes. The JSON reporter emits its report only when
+  // the run ends, so a child killed at the timeout (or stopped by the pipe
+  // buffer limit) left the captured output empty and the gate could only
+  // report "(no output captured)" — the intermittent visual-gate symptom.
+  // With file-backed stdio, whatever the child produced before it died
+  // survives on disk and the failure tail is real evidence.
+  const logDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "que-launch-gate-pw-"));
+  const outPath = path.join(logDirectory, "stdout.log");
+  const errPath = path.join(logDirectory, "stderr.log");
   try {
-    execSync(`npx playwright test ${args.join(" ")}`, {
-      cwd: root,
-      encoding: "utf8",
-      timeout: timeoutMs,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    return { passed: true, durationMs: Date.now() - start, tail: "" };
-  } catch (err) {
-    return { passed: false, durationMs: Date.now() - start, tail: captureTail(err) };
+    const outFd = fs.openSync(outPath, "wx", 0o600);
+    let errFd: number | undefined;
+    let status: number | null = null;
+    let timedOut = false;
+    let spawnError: Error | null = null;
+    try {
+      errFd = fs.openSync(errPath, "wx", 0o600);
+      const result = spawnSync("npx", ["playwright", "test", ...args, "--reporter=json"], {
+        cwd: root,
+        timeout: timeoutMs,
+        stdio: ["ignore", outFd, errFd],
+      });
+      status = result.status;
+      timedOut = (result.error as { code?: string } | undefined)?.code === "ETIMEDOUT";
+      if (result.error && !timedOut) spawnError = result.error;
+    } finally {
+      fs.closeSync(outFd);
+      if (errFd !== undefined) fs.closeSync(errFd);
+    }
+    if (status === 0 && !timedOut && !spawnError) {
+      return { passed: true, durationMs: Date.now() - start, tail: "" };
+    }
+    // The failure output is the full JSON report: summarise it (counts +
+    // the names of every unexpected spec) instead of tailing it — the
+    // last 500 chars are the closing stats and a passing suite, which is
+    // how a gate could report "1 of 48 failed" without naming the test.
+    // Non-JSON output (timeout/kill) falls back to the streamed log tail.
+    let stdoutText = "";
+    try {
+      stdoutText = fs.readFileSync(outPath, "utf8");
+    } catch {
+      stdoutText = "";
+    }
+    const summary = stdoutText ? summarisePlaywrightReport(stdoutText) : null;
+    const tail = summary ?? readLogTail(outPath, errPath);
+    return {
+      passed: false,
+      durationMs: Date.now() - start,
+      tail: timedOut
+        ? `Playwright timed out after ${timeoutMs} ms and was killed. Last output: ${
+            tail === "" ? "(no output captured)" : tail
+          }`
+        : tail === ""
+          ? "(no output captured)"
+          : tail,
+    };
+  } finally {
+    fs.rmSync(logDirectory, { force: true, recursive: true });
   }
 }
 
@@ -318,12 +566,7 @@ function runSuiteGate(
 ): LaunchGateResult {
   const missing = files.filter((f) => !fs.existsSync(path.join(root, f)));
   if (missing.length > 0) {
-    return makeResult(
-      gateId,
-      "blocked",
-      `Test file not found: ${missing.join(", ")}`,
-      0,
-    );
+    return makeResult(gateId, "blocked", `Test file not found: ${missing.join(", ")}`, 0);
   }
   const run = runVitest(files, root, timeoutMs);
   return makeResult(
@@ -583,12 +826,7 @@ function runGitleaks(
 function checkSecretScan(root: string): LaunchGateResult {
   const start = Date.now();
   const result = runGitleaks(root, "gitleaks-report.json");
-  return makeResult(
-    "no-secret-scan-findings",
-    result.status,
-    result.reason,
-    Date.now() - start,
-  );
+  return makeResult("no-secret-scan-findings", result.status, result.reason, Date.now() - start);
 }
 
 function checkSecretsHygiene(root: string): LaunchGateResult {
@@ -599,12 +837,7 @@ function checkSecretsHygiene(root: string): LaunchGateResult {
 
 function checkObservabilityBaseline(root: string): LaunchGateResult {
   const start = Date.now();
-  const validatorPath = path.join(
-    root,
-    "tests",
-    "scripts",
-    "validate-observability-stack.ts",
-  );
+  const validatorPath = path.join(root, "tests", "scripts", "validate-observability-stack.ts");
   if (!fs.existsSync(validatorPath)) {
     return makeResult(
       "observability-baseline",
@@ -684,11 +917,11 @@ type DrillEvidence = {
   raw: Record<string, unknown>;
 };
 
-function readNewestDrillEvidence(
-  root: string,
-): { evidence: DrillEvidence | null; problem: string | null } {
-  const dir =
-    process.env.DR_EVIDENCE_DIR ?? path.join(root, "docs", "evidence", "dr-rehearsals");
+function readNewestDrillEvidence(root: string): {
+  evidence: DrillEvidence | null;
+  problem: string | null;
+} {
+  const dir = process.env.DR_EVIDENCE_DIR ?? path.join(root, "docs", "evidence", "dr-rehearsals");
   if (!fs.existsSync(dir)) {
     return { evidence: null, problem: "No drill evidence directory" };
   }
@@ -708,9 +941,10 @@ function readNewestDrillEvidence(
   // older file would let stale evidence pass a current gate.
   const newest = files[0];
   try {
-    const raw = JSON.parse(
-      fs.readFileSync(path.join(dir, newest), "utf8"),
-    ) as Record<string, unknown>;
+    const raw = JSON.parse(fs.readFileSync(path.join(dir, newest), "utf8")) as Record<
+      string,
+      unknown
+    >;
     if (typeof raw.drill_id !== "string" || raw.drill_id === "") {
       return {
         evidence: null,
@@ -854,12 +1088,7 @@ function checkDrRpo(root: string): LaunchGateResult {
     );
   }
   if (typeof tableCount !== "number" || tableCount <= 0 || evidence.raw.restore_exit !== 0) {
-    return makeResult(
-      "dr-rpo",
-      "failed",
-      "Newest drill evidence records no measured restore",
-      0,
-    );
+    return makeResult("dr-rpo", "failed", "Newest drill evidence records no measured restore", 0);
   }
   return makeResult(
     "dr-rpo",
@@ -1051,7 +1280,7 @@ function checkFormalSpec(root: string): LaunchGateResult {
   const start = Date.now();
   const checkPath = path.join(root, "specs", "booking-admission", "check.sh");
   if (!fs.existsSync(checkPath)) {
-    return makeResult("formal-spec", "skipped", "Formal spec check script not found", 0);
+    return makeResult("formal-spec", "blocked", "Formal spec check script not found", 0);
   }
   try {
     execSync(`bash ${checkPath}`, {
@@ -1071,7 +1300,7 @@ function checkFormalSpec(root: string): LaunchGateResult {
     if (e.status === 2) {
       return makeResult(
         "formal-spec",
-        "skipped",
+        "blocked",
         "Formal-spec toolchain (Java + TLA+) not available",
         Date.now() - start,
       );
@@ -1115,14 +1344,16 @@ function resolveCommit(root: string): string | null {
 function main(): void {
   // __dirname under Bun (the proven runtime); import.meta.dirname under
   // Node ESM, where __dirname does not exist. Both resolve identically.
-  const scriptDir =
-    typeof __dirname !== "undefined" ? __dirname : import.meta.dirname;
+  const scriptDir = typeof __dirname !== "undefined" ? __dirname : import.meta.dirname;
   const root = path.resolve(scriptDir, "..", "..");
   const artifactDir = path.join(root, "tests", ".artifacts");
   fs.mkdirSync(artifactDir, { recursive: true });
   const artifactPath = path.join(artifactDir, "launch-gate-verdict.json");
 
-  log("start", `Production launch gate: ${LAUNCH_GATES.length} gates (contract ${CONTRACT_VERSION})`);
+  log(
+    "start",
+    `Production launch gate: ${LAUNCH_GATES.length} gates (contract ${CONTRACT_VERSION})`,
+  );
 
   const commit = resolveCommit(root);
   if (commit === null) {
@@ -1138,6 +1369,11 @@ function main(): void {
     process.exit(1);
   }
 
+  const profile: ReleaseProfile = (() => {
+    const selected = process.env.QUE_RELEASE_PROFILE ?? "phase03";
+    if (selected === "phase01-core" || selected === "phase03") return selected;
+    throw new Error("Unknown QUE_RELEASE_PROFILE.");
+  })();
   const results: LaunchGateResult[] = [];
 
   // ── Section 1: hardening suites (per-gate execution) ───────────────────
@@ -1186,7 +1422,7 @@ function main(): void {
   results.push(
     makeResult(
       "e2e-webhook-ssrf",
-      "blocked",
+      isGateApplicable("e2e-webhook-ssrf", profile) ? "blocked" : "not_applicable",
       "Webhook delivery is not implemented: deliverWebhook is an inert containment stub that makes no network requests and never calls the outbound-URL validator; the validator is unit-verified for the webhook purpose (tests/unit/webhook-ssrf.test.ts) but no end-to-end delivery evidence can exist until delivery is built",
       0,
     ),
@@ -1230,12 +1466,12 @@ function main(): void {
   // ── Evaluation ─────────────────────────────────────────────────────────
   // No deduplication, no silent repair: the evaluator rejects missing,
   // duplicate, unknown, and contradictory results as integrity errors.
-  const verdict = evaluateVerdict(CONTRACT_VERSION, LAUNCH_GATES, results, commit);
+  const verdict = evaluateVerdict(CONTRACT_VERSION, LAUNCH_GATES, results, commit, { profile });
   fs.writeFileSync(artifactPath, JSON.stringify(verdict, null, 2));
 
   log(
     "verdict",
-    `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked, ${verdict.integrityErrors.length} integrity errors (pass rate: ${verdict.passRate.toFixed(3)})`,
+    `Overall: ${verdict.overall} — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked, ${verdict.notApplicable} not applicable, ${verdict.integrityErrors.length} integrity errors (pass rate: ${verdict.passRate.toFixed(3)})`,
   );
 
   if (verdict.overall === "fail") {
@@ -1243,7 +1479,7 @@ function main(): void {
       `🚫 LAUNCH GATE: FAIL — ${verdict.passed} passed, ${verdict.failed} failed, ${verdict.skipped} skipped, ${verdict.blocked} blocked.`,
     );
     for (const r of verdict.results) {
-      if (r.status !== "passed") {
+      if (r.status !== "passed" && r.status !== "not_applicable") {
         const gate = LAUNCH_GATES.find((g) => g.id === r.id);
         console.error(
           `   [${r.status}] ${r.id} (${gate?.category ?? "?"}, ${gate?.required ? "required" : "optional"}): ${r.reason}`,

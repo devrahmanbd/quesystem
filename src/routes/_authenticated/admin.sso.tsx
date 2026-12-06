@@ -32,12 +32,12 @@ function SsoPage() {
       toast.success("Saved");
       qc.invalidateQueries({ queryKey: ["sso-config"] });
     },
-    onError: (e: any) => toast.error(e.message ?? "Failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
 
   const mGen = useMutation({
     mutationFn: () => gen(),
-    onSuccess: (r: any) => {
+    onSuccess: (r) => {
       setRevealed(r.token);
       qc.invalidateQueries({ queryKey: ["sso-config"] });
       toast.success("New SCIM token generated — copy it now");
@@ -130,7 +130,13 @@ function SsoPage() {
   );
 }
 
-function Field({ row, onSave }: { row: any; onSave: (v: string) => void }) {
+function Field({
+  row,
+  onSave,
+}: {
+  row: Awaited<ReturnType<typeof getSsoConfig>>[number];
+  onSave: (v: string) => void;
+}) {
   const [v, setV] = useState("");
   return (
     <div className="grid gap-1.5">

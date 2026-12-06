@@ -5,7 +5,10 @@
 import { z } from "zod";
 import type { BookingLifecycleStatus } from "./booking-lifecycle";
 
-export const AUTHORIZED_OPERATOR_CANCELLABLE_STATUSES = ["pending", "confirmed"] as const satisfies readonly BookingLifecycleStatus[];
+export const AUTHORIZED_OPERATOR_CANCELLABLE_STATUSES = [
+  "pending",
+  "confirmed",
+] as const satisfies readonly BookingLifecycleStatus[];
 export const BOOKING_CANCELLATION_REASON_MAX_LENGTH = 500;
 
 export const authorizedOperatorBookingCancellationInput = z.object({
@@ -20,14 +23,14 @@ export type AuthorizedOperatorBookingCancellationInput = z.infer<
 >;
 
 export function canAuthorizedOperatorCancelBooking(status: BookingLifecycleStatus): boolean {
-  return (AUTHORIZED_OPERATOR_CANCELLABLE_STATUSES as readonly BookingLifecycleStatus[]).includes(status);
+  return (AUTHORIZED_OPERATOR_CANCELLABLE_STATUSES as readonly BookingLifecycleStatus[]).includes(
+    status,
+  );
 }
 
-export function classifyBookingCancellationFailure(message?: string):
-  | "conflict"
-  | "forbidden"
-  | "invalid"
-  | "unavailable" {
+export function classifyBookingCancellationFailure(
+  message?: string,
+): "conflict" | "forbidden" | "invalid" | "unavailable" {
   const normalized = message?.toLowerCase() ?? "";
   if (/version_conflict|operation_conflict|40001|pt409/.test(normalized)) return "conflict";
   if (/forbidden|unauthenticated|42501|28000/.test(normalized)) return "forbidden";

@@ -333,7 +333,10 @@ export function trustedProxyCount(): number {
 export function trustedProxyIps(): string[] {
   const raw = process.env.TRUSTED_PROXY_IPS;
   const list = raw
-    ? raw.split(",").map((s) => s.trim()).filter(Boolean)
+    ? raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
     : ["127.0.0.1", "::1"];
   return list.map(normalizeIp);
 }
@@ -393,10 +396,7 @@ export async function clientIp(request: Request): Promise<string> {
   return trustedClientIp(request);
 }
 
-export function tooManyRequests(
-  extraHeaders: Record<string, string> = {},
-  retryAfterSec?: number,
-) {
+export function tooManyRequests(extraHeaders: Record<string, string> = {}, retryAfterSec?: number) {
   const retry =
     extraHeaders["Retry-After"] ??
     (retryAfterSec != null ? String(Math.max(1, Math.ceil(retryAfterSec))) : "60");

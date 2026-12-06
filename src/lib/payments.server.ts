@@ -17,7 +17,7 @@ export const STRIPE_BYO_REJECTED_MESSAGE =
 export function getStripe(secretKey?: string | null): Stripe | null {
   const key = secretKey || process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
-  return new Stripe(key, { apiVersion: "2025-08-27.basil" as any });
+  return new Stripe(key, { apiVersion: "2026-08-26.dahlia" });
 }
 
 export function computeChargeable(args: {

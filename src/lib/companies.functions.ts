@@ -47,10 +47,10 @@ export function classifyCompanyInsertError(error: {
 async function bootstrapOwnerAccess(userId: string, companyId: string): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const [roleGrant, membershipGrant] = await Promise.all([
-    (supabaseAdmin as any)
+    supabaseAdmin
       .from("user_roles")
       .upsert({ user_id: userId, role: "owner" }, { onConflict: "user_id,role" }),
-    (supabaseAdmin as any)
+    supabaseAdmin
       .from("company_members")
       .upsert(
         { company_id: companyId, user_id: userId, role: "owner" },
@@ -223,7 +223,7 @@ export const getOnboardingReadiness = createServerFn({ method: "GET" })
         .eq("company_id", companyId),
       context.supabase.from("staff_members").select("id").eq("company_id", companyId),
     ]);
-    const staffIds = (staffRows ?? []).map((s: any) => s.id);
+    const staffIds = (staffRows ?? []).map((s) => s.id);
     const { count: availCount } =
       staffIds.length > 0
         ? await context.supabase
@@ -274,7 +274,7 @@ export const createMyCompany = createServerFn({ method: "POST" })
     if (error) {
       // Audit F17: a second company (owner_id UNIQUE) or a slug race
       // used to surface as a raw DB error. Say what happened instead.
-      const friendly = classifyCompanyInsertError(error as any);
+      const friendly = classifyCompanyInsertError(error);
       throw new Error(friendly ?? error.message);
     }
 
@@ -352,12 +352,15 @@ export const updateMyCompany = createServerFn({ method: "POST" })
       "reminder_hours_before",
     ];
     if (retiredNotificationFields.some((field) => Object.hasOwn(data, field))) {
-      throw new Response("Notification configuration is disabled pending governed delivery controls.", {
-        status: 410,
-        headers: { "Cache-Control": "no-store" },
-      });
+      throw new Response(
+        "Notification configuration is disabled pending governed delivery controls.",
+        {
+          status: 410,
+          headers: { "Cache-Control": "no-store" },
+        },
+      );
     }
-    const { data: updated, error } = await (context.supabase as any)
+    const { data: updated, error } = await context.supabase
       .from("companies")
       .update(data)
       .eq("owner_id", context.userId)

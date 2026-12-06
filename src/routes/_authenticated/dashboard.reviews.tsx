@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,11 +63,11 @@ function Manager({ companyId }: { companyId: string }) {
       toast.success("Updated");
       qc.invalidateQueries({ queryKey: ["company-reviews", companyId] });
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
 
   const avg = rows.length
-    ? (rows.reduce((s: number, r: any) => s + r.rating, 0) / rows.length).toFixed(1)
+    ? (rows.reduce((s: number, r) => s + r.rating, 0) / rows.length).toFixed(1)
     : "—";
 
   return (
@@ -81,7 +80,7 @@ function Manager({ companyId }: { companyId: string }) {
       </header>
       <div className="space-y-4">
         {rows.length === 0 && <p className="text-sm text-muted-foreground">No reviews yet.</p>}
-        {rows.map((r: any) => (
+        {rows.map((r) => (
           <ReviewCard key={r.id} review={r} onUpdate={(v) => mut.mutate({ id: r.id, ...v })} />
         ))}
       </div>
@@ -93,7 +92,7 @@ function ReviewCard({
   review,
   onUpdate,
 }: {
-  review: any;
+  review: Awaited<ReturnType<typeof listCompanyReviews>>[number];
   onUpdate: (v: { ownerReply?: string | null; isPublished?: boolean }) => void;
 }) {
   const [reply, setReply] = useState(review.owner_reply ?? "");

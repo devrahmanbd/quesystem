@@ -2,7 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getMyPermissions } from "@/lib/permissions.functions";
 import { withQueryTimeout } from "@/lib/query-timeout";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import {
   isLocalVisualDashboardFixture,
   LOCAL_VISUAL_OWNER_PERMISSIONS,
@@ -18,7 +18,10 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     staleTime: 60_000,
     retry: false,
   });
-  const perms = isLocalVisualFixture ? LOCAL_VISUAL_OWNER_PERMISSIONS : (data?.permissions ?? []);
+  const perms = useMemo(
+    () => (isLocalVisualFixture ? LOCAL_VISUAL_OWNER_PERMISSIONS : (data?.permissions ?? [])),
+    [isLocalVisualFixture, data?.permissions],
+  );
   // Preserve the authoritative server envelope. The fixture remains local-only
   // and uses its explicit permission list rather than inventing administrator status.
   const isSuperAdmin = data?.isSuperAdmin ?? false;
@@ -38,19 +41,4 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     error: isLocalVisualFixture ? null : error,
     retry: refetch,
   };
-}
-
-export function Gate({
-  permission,
-  children,
-  fallback = null,
-}: {
-  permission: string | string[];
-  children: React.ReactNode;
-  fallback?: React.ReactNode;
-}) {
-  const { has, hasAny, loading } = usePermissions();
-  if (loading) return null;
-  const ok = Array.isArray(permission) ? hasAny(permission) : has(permission);
-  return <>{ok ? children : fallback}</>;
 }

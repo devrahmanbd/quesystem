@@ -72,17 +72,22 @@ export const EMOTION_SIGNAL_MAP: Readonly<Record<ProductMoment, readonly Attenti
   "public-visit": ["action", "energy", "neutral"],
 } as const;
 
-export const PRODUCT_MOMENT_POLICIES: Readonly<Record<ProductMoment, {
-  feeling: IntendedFeeling;
-  summary: string;
-  allowedZones: readonly AttentionZone[];
-  requiredCues: readonly ExpressionCue[];
-  forbiddenCues: readonly ForbiddenExpressionCue[];
-  allowedSignals: readonly AttentionSignal[];
-  maxPrimaryActions: number;
-  requiresNonColorMeaning: boolean;
-  allowsCelebration: false;
-}>> = {
+export const PRODUCT_MOMENT_POLICIES: Readonly<
+  Record<
+    ProductMoment,
+    {
+      feeling: IntendedFeeling;
+      summary: string;
+      allowedZones: readonly AttentionZone[];
+      requiredCues: readonly ExpressionCue[];
+      forbiddenCues: readonly ForbiddenExpressionCue[];
+      allowedSignals: readonly AttentionSignal[];
+      maxPrimaryActions: number;
+      requiresNonColorMeaning: boolean;
+      allowsCelebration: false;
+    }
+  >
+> = {
   "dashboard-open": {
     feeling: "operational-clarity",
     summary: "The operator knows what matters without scanning a card wall.",
@@ -182,11 +187,15 @@ export interface ProductEmotionAuditResult {
   issues: ProductEmotionIssue[];
 }
 
-export function getProductMomentPolicy(moment: ProductMoment): (typeof PRODUCT_MOMENT_POLICIES)[ProductMoment] {
+export function getProductMomentPolicy(
+  moment: ProductMoment,
+): (typeof PRODUCT_MOMENT_POLICIES)[ProductMoment] {
   return PRODUCT_MOMENT_POLICIES[moment];
 }
 
-export function validateProductMomentExpression(expression: ProductMomentExpression): ProductEmotionAuditResult {
+export function validateProductMomentExpression(
+  expression: ProductMomentExpression,
+): ProductEmotionAuditResult {
   const policy = PRODUCT_MOMENT_POLICIES[expression.moment];
   if (!policy) {
     return {
@@ -197,49 +206,92 @@ export function validateProductMomentExpression(expression: ProductMomentExpress
 
   const issues: ProductEmotionIssue[] = [];
   if (!policy.allowedZones.includes(expression.zone)) {
-    issues.push({ code: "WRONG_ZONE", message: `${expression.moment} is not permitted in the ${expression.zone} zone` });
+    issues.push({
+      code: "WRONG_ZONE",
+      message: `${expression.moment} is not permitted in the ${expression.zone} zone`,
+    });
   }
 
   for (const cue of policy.requiredCues) {
     if (!expression.cues.includes(cue)) {
-      issues.push({ code: "MISSING_CUE", message: `${expression.moment} requires the ${cue} expression cue`, cue });
+      issues.push({
+        code: "MISSING_CUE",
+        message: `${expression.moment} requires the ${cue} expression cue`,
+        cue,
+      });
     }
   }
 
   for (const cue of expression.forbiddenCuesPresent ?? []) {
-    issues.push({ code: "FORBIDDEN_CUE", message: `${cue} is forbidden for ${expression.moment}`, cue });
+    issues.push({
+      code: "FORBIDDEN_CUE",
+      message: `${cue} is forbidden for ${expression.moment}`,
+      cue,
+    });
   }
 
   for (const signal of expression.signals) {
     if (!policy.allowedSignals.includes(signal)) {
-      issues.push({ code: "SIGNAL_NOT_ALLOWED", message: `${signal} is not an allowed signal for ${expression.moment}`, signal });
+      issues.push({
+        code: "SIGNAL_NOT_ALLOWED",
+        message: `${signal} is not an allowed signal for ${expression.moment}`,
+        signal,
+      });
     }
   }
 
   if (expression.primaryActionCount > policy.maxPrimaryActions) {
-    issues.push({ code: "PRIMARY_ACTION_BUDGET", message: `${expression.moment} allows at most ${policy.maxPrimaryActions} primary action` });
+    issues.push({
+      code: "PRIMARY_ACTION_BUDGET",
+      message: `${expression.moment} allows at most ${policy.maxPrimaryActions} primary action`,
+    });
   }
   if (!expression.hasVisibleMeaning) {
-    issues.push({ code: "MISSING_VISIBLE_MEANING", message: `${expression.moment} must expose its meaning in visible text or an equivalent accessible label` });
+    issues.push({
+      code: "MISSING_VISIBLE_MEANING",
+      message: `${expression.moment} must expose its meaning in visible text or an equivalent accessible label`,
+    });
   }
   if (policy.requiresNonColorMeaning && !expression.hasNonColorMeaning) {
-    issues.push({ code: "MISSING_NONCOLOR_MEANING", message: `${expression.moment} must not communicate its outcome through color alone` });
+    issues.push({
+      code: "MISSING_NONCOLOR_MEANING",
+      message: `${expression.moment} must not communicate its outcome through color alone`,
+    });
   }
-  if (expression.moment === "exception-seen" && (!expression.hasAffectedObject || !expression.hasResolutionPath)) {
-    if (!expression.hasAffectedObject) issues.push({ code: "MISSING_AFFECTED_OBJECT", message: "An exception must identify the affected object" });
-    if (!expression.hasResolutionPath) issues.push({ code: "MISSING_RESOLUTION_PATH", message: "An exception must expose one resolution path" });
+  if (
+    expression.moment === "exception-seen" &&
+    (!expression.hasAffectedObject || !expression.hasResolutionPath)
+  ) {
+    if (!expression.hasAffectedObject)
+      issues.push({
+        code: "MISSING_AFFECTED_OBJECT",
+        message: "An exception must identify the affected object",
+      });
+    if (!expression.hasResolutionPath)
+      issues.push({
+        code: "MISSING_RESOLUTION_PATH",
+        message: "An exception must expose one resolution path",
+      });
   }
   if (expression.moment === "context-switch" && !expression.hasRoleIdentity) {
-    issues.push({ code: "MISSING_ROLE_IDENTITY", message: "A context switch must identify the active role and identity" });
+    issues.push({
+      code: "MISSING_ROLE_IDENTITY",
+      message: "A context switch must identify the active role and identity",
+    });
   }
   if (expression.moment === "public-visit" && expression.evidenceSource === "conceptual-copy") {
-    issues.push({ code: "UNAPPROVED_EVIDENCE", message: "Public product proof cannot be represented as conceptual evidence" });
+    issues.push({
+      code: "UNAPPROVED_EVIDENCE",
+      message: "Public product proof cannot be represented as conceptual evidence",
+    });
   }
 
   return { ok: issues.length === 0, feeling: policy.feeling, issues };
 }
 
-export function auditProductMomentExpressions(expressions: readonly ProductMomentExpression[]): ProductEmotionAuditResult {
+export function auditProductMomentExpressions(
+  expressions: readonly ProductMomentExpression[],
+): ProductEmotionAuditResult {
   const issues: ProductEmotionIssue[] = [];
   let feeling: IntendedFeeling | undefined;
   for (const expression of expressions) {
@@ -250,7 +302,10 @@ export function auditProductMomentExpressions(expressions: readonly ProductMomen
   return { ok: issues.length === 0, feeling, issues };
 }
 
-export function emotionMomentAttributes(moment: ProductMoment, feeling = PRODUCT_MOMENT_POLICIES[moment].feeling): Readonly<Record<string, string>> {
+export function emotionMomentAttributes(
+  moment: ProductMoment,
+  feeling = PRODUCT_MOMENT_POLICIES[moment].feeling,
+): Readonly<Record<string, string>> {
   return {
     "data-product-moment": moment,
     "data-intended-feeling": feeling,

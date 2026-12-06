@@ -67,7 +67,13 @@ function AdminModerationPage() {
     addEntryFn({ data: addForm })
       .then(() => {
         setAddError(null);
-        setAddForm({ tenantId: "", scope: "global", entryType: "email", entryValue: "", reason: "" });
+        setAddForm({
+          tenantId: "",
+          scope: "global",
+          entryType: "email",
+          entryValue: "",
+          reason: "",
+        });
         qc.invalidateQueries({ queryKey: ["blocklist-entries"] });
       })
       .catch((e) => setAddError(e.message));
@@ -87,7 +93,8 @@ function AdminModerationPage() {
         <header>
           <h1 className="font-display text-2xl">Abuse moderation</h1>
           <p className="text-sm text-muted-foreground">
-            Review flagged bookings, apply blocklist entries, and manage the platform-wide abuse pipeline.
+            Review flagged bookings, apply blocklist entries, and manage the platform-wide abuse
+            pipeline.
           </p>
         </header>
 
@@ -103,7 +110,11 @@ function AdminModerationPage() {
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t === "reports" ? `Open reports (${reportsQ.data?.length ?? 0})` : t === "blocklist" ? `Blocklist (${blocklistQ.data?.length ?? 0})` : "Add entry"}
+              {t === "reports"
+                ? `Open reports (${reportsQ.data?.length ?? 0})`
+                : t === "blocklist"
+                  ? `Blocklist (${blocklistQ.data?.length ?? 0})`
+                  : "Add entry"}
             </button>
           ))}
         </div>
@@ -125,8 +136,12 @@ function AdminModerationPage() {
               <tbody>
                 {(reportsQ.data ?? []).map((r) => (
                   <tr key={r.id} className="border-t border-border/50">
-                    <td className="p-2 whitespace-nowrap">{new Date(r.created_at).toLocaleString()}</td>
-                    <td className="p-2">{r.reported_by_email} ({r.reported_by_role})</td>
+                    <td className="p-2 whitespace-nowrap">
+                      {new Date(r.created_at).toLocaleString()}
+                    </td>
+                    <td className="p-2">
+                      {r.reported_by_email} ({r.reported_by_role})
+                    </td>
                     <td className="p-2 font-mono">{r.booking_id.slice(0, 8)}…</td>
                     <td className="p-2 font-mono">{r.tenant_id.slice(0, 8)}…</td>
                     <td className="p-2 max-w-[200px] truncate">{r.reason}</td>
@@ -139,14 +154,18 @@ function AdminModerationPage() {
                         Ignore
                       </button>
                       <button
-                        onClick={() => reviewMutation.mutate({ reportId: r.id, action: "block_email" })}
+                        onClick={() =>
+                          reviewMutation.mutate({ reportId: r.id, action: "block_email" })
+                        }
                         disabled={reviewMutation.isPending}
                         className="mr-1 rounded border border-red-300 px-2 py-0.5 text-[10px] text-red-700 hover:bg-red-50"
                       >
                         Block email
                       </button>
                       <button
-                        onClick={() => reviewMutation.mutate({ reportId: r.id, action: "block_domain" })}
+                        onClick={() =>
+                          reviewMutation.mutate({ reportId: r.id, action: "block_domain" })
+                        }
                         disabled={reviewMutation.isPending}
                         className="rounded border border-red-500 px-2 py-0.5 text-[10px] text-red-800 hover:bg-red-50"
                       >
@@ -185,9 +204,13 @@ function AdminModerationPage() {
               <tbody>
                 {(blocklistQ.data ?? []).map((b) => (
                   <tr key={b.id} className="border-t border-border/50">
-                    <td className="p-2 whitespace-nowrap">{new Date(b.created_at).toLocaleString()}</td>
+                    <td className="p-2 whitespace-nowrap">
+                      {new Date(b.created_at).toLocaleString()}
+                    </td>
                     <td className="p-2">
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${b.scope === "global" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${b.scope === "global" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}
+                      >
                         {b.scope}
                       </span>
                     </td>
@@ -229,7 +252,9 @@ function AdminModerationPage() {
                 Scope
                 <select
                   value={addForm.scope}
-                  onChange={(e) => setAddForm({ ...addForm, scope: e.target.value as "global" | "org" })}
+                  onChange={(e) =>
+                    setAddForm({ ...addForm, scope: e.target.value as "global" | "org" })
+                  }
                   className="mt-1 w-full rounded border border-border px-2 py-1.5 text-xs"
                 >
                   <option value="global">Global (platform)</option>
@@ -240,7 +265,9 @@ function AdminModerationPage() {
                 Entry type
                 <select
                   value={addForm.entryType}
-                  onChange={(e) => setAddForm({ ...addForm, entryType: e.target.value as "email" | "domain" })}
+                  onChange={(e) =>
+                    setAddForm({ ...addForm, entryType: e.target.value as "email" | "domain" })
+                  }
                   className="mt-1 w-full rounded border border-border px-2 py-1.5 text-xs"
                 >
                   <option value="email">Email</option>

@@ -159,12 +159,14 @@ describe("Step 111: Interactive Widgets (CTA, Testimonial, Accordion, Tabs)", ()
                         {
                           id: "faq-card-testing",
                           title: "How does carding velocity defense work?",
-                          content: "Multiple failed attempts within a 15-minute window require CAPTCHA verification.",
+                          content:
+                            "Multiple failed attempts within a 15-minute window require CAPTCHA verification.",
                         },
                         {
                           id: "faq-refunds",
                           title: "What is your refund policy?",
-                          content: "Full refunds are honored within 14 calendar days of plan activation.",
+                          content:
+                            "Full refunds are honored within 14 calendar days of plan activation.",
                         },
                       ],
                     },
@@ -273,7 +275,7 @@ describe("Step 111: Interactive Widgets (CTA, Testimonial, Accordion, Tabs)", ()
           secondaryLabel: "Docs",
           secondaryHref: "/docs",
           variant: "minimal",
-        }).success
+        }).success,
       ).toBe(true);
 
       expect(
@@ -282,14 +284,14 @@ describe("Step 111: Interactive Widgets (CTA, Testimonial, Accordion, Tabs)", ()
           author: "Alex",
           rating: 4,
           layout: "quote",
-        }).success
+        }).success,
       ).toBe(true);
 
       expect(
         blockRegistry.accordion.schema.safeParse({
           items: [{ id: "i1", title: "Question 1", content: "Answer 1" }],
           allowMultiple: true,
-        }).success
+        }).success,
       ).toBe(true);
 
       expect(
@@ -298,7 +300,7 @@ describe("Step 111: Interactive Widgets (CTA, Testimonial, Accordion, Tabs)", ()
             { id: "t1", label: "Tab 1", content: "Content 1" },
             { id: "t2", label: "Tab 2", content: "Content 2" },
           ],
-        }).success
+        }).success,
       ).toBe(true);
     });
   });

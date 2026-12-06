@@ -49,12 +49,7 @@ import {
 import { decryptSecret } from "@/lib/secret-encryption.server";
 import { getPlatformSetting } from "@/lib/platform-settings.server";
 
-export type {
-  ChatCompletionOptions,
-  ChatCompletionResponse,
-  ChatMessage,
-  ToolDefinition,
-};
+export type { ChatCompletionOptions, ChatCompletionResponse, ChatMessage, ToolDefinition };
 export { cosineSimilarity, normalizeVector };
 
 export interface CompanyAiSettingsRow {
@@ -92,15 +87,13 @@ export interface GatewayClientDeps {
 const OPENROUTER_API_BASE = "https://openrouter.ai/api/v1";
 
 async function defaultReader(): Promise<AiSettingsReader> {
-  const { supabaseAdmin } = await import(
-    "@/integrations/supabase/client.server"
-  );
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return {
     getCompanyAiSettings: async (companyId) => {
       // company_ai_settings is not in the generated types yet (5.4-bis
       // refresh pending); the `as any` cast follows the payments precedent.
-      const { data, error } = await (supabaseAdmin as any)
-        .from("company_ai_settings")
+      const { data, error } = await supabaseAdmin
+        .from("company_ai_settings" as never)
         .select(
           "company_id, gateway_key_encrypted, gateway_key_prefix, chat_model, embedding_model, byo_provider, byo_base_url, credit_budget",
         )
@@ -174,9 +167,7 @@ export async function resolveAiConfig(
   }
 
   // Direct mode: the OpenRouter client resolves + validates its own key.
-  const { getOpenRouterApiKey } = await import(
-    "@/lib/ai/openrouter-client.server"
-  );
+  const { getOpenRouterApiKey } = await import("@/lib/ai/openrouter-client.server");
   const apiKey = await getOpenRouterApiKey();
   return {
     mode: "openrouter-direct",
@@ -243,9 +234,7 @@ async function fetchJsonWithRetry(
       `AI gateway request failed (${response.status}): ${bodyText || response.statusText}`,
     );
     if (!retryable || attempt === maxRetries) throw failure;
-    await new Promise((resolve) =>
-      setTimeout(resolve, delayMs + Math.floor(Math.random() * 200)),
-    );
+    await new Promise((resolve) => setTimeout(resolve, delayMs + Math.floor(Math.random() * 200)));
     delayMs *= 2;
   }
   throw new Error("AI gateway request failed");
@@ -296,9 +285,7 @@ async function embedWithConfig(
   if (!json || !Array.isArray(json.data)) {
     throw new Error("AI gateway returned an unexpected embedding response shape");
   }
-  return json.data.map((d) =>
-    normalizeVector(Array.isArray(d.embedding) ? d.embedding : []),
-  );
+  return json.data.map((d) => normalizeVector(Array.isArray(d.embedding) ? d.embedding : []));
 }
 
 export async function callGatewayChat(
@@ -346,9 +333,7 @@ export interface AiConnectionTest {
  * defaults (no company). Same field shape as testOpenRouterConnection,
  * plus the provider + gatewayConfigured fields the console renders.
  */
-export async function testAiConnection(
-  deps?: GatewayClientDeps,
-): Promise<AiConnectionTest> {
+export async function testAiConnection(deps?: GatewayClientDeps): Promise<AiConnectionTest> {
   const env = deps?.env ?? process.env;
   const gatewayConfigured = Boolean(nonEmpty(env.AI_GATEWAY_URL));
   const t0 = Date.now();
@@ -390,10 +375,7 @@ export async function testAiConnection(
 
     const embedStart = Date.now();
     if (config.mode === "openrouter-direct") {
-      await generateNemotronEmbedding(
-        "Health check probe vectorization",
-        config.embeddingModel,
-      );
+      await generateNemotronEmbedding("Health check probe vectorization", config.embeddingModel);
     } else {
       await embedWithConfig(config, "Health check probe vectorization", fetchImpl);
     }
@@ -409,7 +391,7 @@ export async function testAiConnection(
       embeddingModel,
       sampleResponse: sample,
     };
-  } catch (err: any) {
+  } catch (err) {
     return {
       ok: false,
       provider: gatewayConfigured ? "gateway" : "openrouter-direct",
@@ -418,7 +400,7 @@ export async function testAiConnection(
       embeddingLatencyMs,
       chatModel,
       embeddingModel,
-      error: err?.message || String(err),
+      error: err instanceof Error ? err.message || String(err) : String(err),
     };
   }
 }

@@ -32,6 +32,13 @@ export function BreadcrumbNav({ items, className = "" }: BreadcrumbNavProps) {
       <ol className="flex flex-wrap items-center gap-1.5 list-none m-0 p-0">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
+          // Breadcrumb hrefs are concrete paths (/u/<slug>[/blog][?category=<slug>]);
+          // split them into the route literal + params (+ search) the Link type requires.
+          const [pathPart, queryPart] = (item.href ?? "").split("?");
+          const segments = pathPart.split("/");
+          const slug = segments[2] ?? "";
+          const isBlog = segments[3] === "blog";
+          const category = queryPart ? new URLSearchParams(queryPart).get("category") : null;
 
           return (
             <li key={index} className="inline-flex items-center gap-1.5">
@@ -51,9 +58,19 @@ export function BreadcrumbNav({ items, className = "" }: BreadcrumbNavProps) {
                 >
                   {item.label}
                 </span>
+              ) : isBlog ? (
+                <Link
+                  to="/u/$slug/blog"
+                  params={{ slug }}
+                  search={category ? { category } : undefined}
+                  className="truncate max-w-[150px] sm:max-w-xs transition-colors hover:text-foreground hover:underline"
+                >
+                  {item.label}
+                </Link>
               ) : (
                 <Link
-                  to={item.href as any}
+                  to="/u/$slug"
+                  params={{ slug }}
                   className="truncate max-w-[150px] sm:max-w-xs transition-colors hover:text-foreground hover:underline"
                 >
                   {item.label}

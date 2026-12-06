@@ -1,8 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import {
-  MarketingSolutionPage,
-  type SolutionPageData,
-} from "@/components/marketing-solution-page";
+import { MarketingSolutionPage, type SolutionPageData } from "@/components/marketing-solution-page";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
@@ -178,6 +175,11 @@ const PAGES: Record<string, SolutionPageData & { description: string }> = {
   },
 };
 
+function PlatformPage() {
+  const page = Route.useLoaderData();
+  return <MarketingSolutionPage page={page} />;
+}
+
 export const Route = createFileRoute("/platform/$slug")({
   loader: ({ params }) => {
     const page = PAGES[params.slug];
@@ -277,5 +279,5 @@ export const Route = createFileRoute("/platform/$slug")({
       <QueSiteFooter />
     </div>
   ),
-  component: () => <MarketingSolutionPage page={Route.useLoaderData()} />,
+  component: PlatformPage,
 });

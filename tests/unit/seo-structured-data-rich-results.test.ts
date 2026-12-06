@@ -14,6 +14,13 @@ import {
   type ScannableContentItem,
   type NavItemLink,
 } from "@/lib/seo/crawl-audit";
+import type { SeoSchemaType } from "@/lib/seo-suite-contract";
+
+interface FaqEntity {
+  "@type"?: unknown;
+  name?: unknown;
+  acceptedAnswer: Record<string, unknown>;
+}
 
 describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () => {
   const baseCtx = {
@@ -36,26 +43,28 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           imageUrl: "https://demo.qubickle.com/images/facial.jpg",
           category: "Skincare",
         },
-        baseCtx
+        baseCtx,
       );
 
       expect(result["@context"]).toBe("https://schema.org");
       expect(result["@type"]).toBe("Article");
       expect(result.headline).toBe("Ultimate Guide to Medical Facial Rejuvenation");
-      expect(result.description).toBe("Discover the latest clinical approaches to facial revitalization.");
+      expect(result.description).toBe(
+        "Discover the latest clinical approaches to facial revitalization.",
+      );
       expect(result.datePublished).toBe("2026-09-08T10:00:00Z");
       expect(result.dateModified).toBe("2026-09-08T12:00:00Z");
       expect(result.image).toEqual(["https://demo.qubickle.com/images/facial.jpg"]);
       expect(result.articleSection).toBe("Skincare");
 
       // Verify Author entity
-      const author = result.author as any;
+      const author = result.author as Record<string, unknown>;
       expect(author["@type"]).toBe("Person");
       expect(author.name).toBe("Dr. Sarah Jenkins");
       expect(author.url).toBe("https://demo.qubickle.com/team/dr-jenkins");
 
       // Verify Publisher entity
-      const publisher = result.publisher as any;
+      const publisher = result.publisher as Record<string, unknown>;
       expect(publisher["@type"]).toBe("Organization");
       expect(publisher.name).toBe("QUE MedSpa & Clinic");
       expect(publisher.logo).toEqual({
@@ -72,8 +81,8 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
             description: "Test description",
             url: "not-a-valid-url",
           },
-          baseCtx
-        )
+          baseCtx,
+        ),
       ).toThrow();
     });
   });
@@ -91,7 +100,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           price: 199,
           priceCurrency: "USD",
         },
-        baseCtx
+        baseCtx,
       );
 
       expect(result["@context"]).toBe("https://schema.org");
@@ -99,11 +108,11 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
       expect(result.name).toBe("HydraFacial Deluxe");
       expect(result.serviceType).toBe("Facial Treatment");
 
-      const provider = result.provider as any;
+      const provider = result.provider as Record<string, unknown>;
       expect(provider["@type"]).toBe("LocalBusiness");
       expect(provider.name).toBe("QUE Aesthetics");
 
-      const offers = result.offers as any;
+      const offers = result.offers as Record<string, unknown>;
       expect(offers["@type"]).toBe("Offer");
       expect(offers.price).toBe("199");
       expect(offers.priceCurrency).toBe("USD");
@@ -130,7 +139,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           longitude: -122.4194,
           openingHours: ["Monday 09:00 18:00", "Tuesday 09:00 18:00"],
         },
-        baseCtx
+        baseCtx,
       );
 
       expect(result["@context"]).toBe("https://schema.org");
@@ -139,19 +148,19 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
       expect(result.telephone).toBe("+1-555-0199");
       expect(result.priceRange).toBe("$$$");
 
-      const addr = result.address as any;
+      const addr = result.address as Record<string, unknown>;
       expect(addr["@type"]).toBe("PostalAddress");
       expect(addr.streetAddress).toBe("100 Medical Plaza Ste 400");
       expect(addr.addressLocality).toBe("San Francisco");
       expect(addr.addressRegion).toBe("CA");
       expect(addr.postalCode).toBe("94103");
 
-      const geo = result.geo as any;
+      const geo = result.geo as Record<string, unknown>;
       expect(geo["@type"]).toBe("GeoCoordinates");
       expect(geo.latitude).toBe(37.7749);
       expect(geo.longitude).toBe(-122.4194);
 
-      const hours = result.openingHoursSpecification as any[];
+      const hours = result.openingHoursSpecification as Array<Record<string, unknown>>;
       expect(hours).toHaveLength(2);
       expect(hours[0].dayOfWeek).toBe("Monday");
       expect(hours[0].opens).toBe("09:00");
@@ -168,7 +177,8 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
         },
         {
           question: "Is there any downtime after the procedure?",
-          answer: "Most patients experience minimal to zero downtime and return to work immediately.",
+          answer:
+            "Most patients experience minimal to zero downtime and return to work immediately.",
         },
       ];
 
@@ -176,7 +186,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
       expect(result["@context"]).toBe("https://schema.org");
       expect(result["@type"]).toBe("FAQPage");
 
-      const entities = result.mainEntity as any[];
+      const entities = result.mainEntity as FaqEntity[];
       expect(entities).toHaveLength(2);
       expect(entities[0]["@type"]).toBe("Question");
       expect(entities[0].name).toBe("How long does a consultation take?");
@@ -212,7 +222,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
       expect(result.name).toBe("How to Prepare for Your Laser Treatment");
       expect(result.totalTime).toBe("PT15M");
 
-      const steps = result.step as any[];
+      const steps = result.step as Array<Record<string, unknown>>;
       expect(steps).toHaveLength(2);
       expect(steps[0].position).toBe(1);
       expect(steps[0].name).toBe("Avoid Sun Exposure");
@@ -233,7 +243,7 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
       expect(result["@context"]).toBe("https://schema.org");
       expect(result["@type"]).toBe("BreadcrumbList");
 
-      const list = result.itemListElement as any[];
+      const list = result.itemListElement as Array<Record<string, unknown>>;
       expect(list).toHaveLength(3);
       expect(list[0]).toEqual({
         "@type": "ListItem",
@@ -265,11 +275,11 @@ describe("SEO Structured Data & Rich Results Validation Suite (Step 184)", () =>
           description: "Test Desc",
           url: "https://demo.qubickle.com/article",
         },
-        baseCtx
+        baseCtx,
       );
       expect(article?.["@type"]).toBe("Article");
 
-      const unknown = generateObjectSchema("NonExistent" as any, {}, baseCtx);
+      const unknown = generateObjectSchema("NonExistent" as unknown as SeoSchemaType, {}, baseCtx);
       expect(unknown).toBeNull();
     });
   });
@@ -303,7 +313,8 @@ describe("SEO Crawl Audit Runbook Engine (Step 185)", () => {
         title: "Home Page",
         url: "/u/acme",
         metaTitle: "Premier MedSpa Clinical Care",
-        metaDescription: "Providing top-tier aesthetic and medical spa treatments in San Francisco.",
+        metaDescription:
+          "Providing top-tier aesthetic and medical spa treatments in San Francisco.",
         contentHtmlOrText: '<a href="/services">Services</a> <a href="/broken-page">Old Link</a>',
       },
       {

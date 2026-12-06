@@ -4,10 +4,7 @@ import {
   extractTemplateVariables,
   DEFAULT_SEO_TEMPLATES,
 } from "@/lib/seo/templates";
-import {
-  analyzeReadability,
-  countSyllables,
-} from "@/lib/seo/readability";
+import { analyzeReadability, countSyllables } from "@/lib/seo/readability";
 import { SERP_LIMITS } from "@/lib/seo-suite-contract";
 
 describe("Phase J: SEO Suite Steps 171-175 Unit & Contract Tests", () => {
@@ -22,7 +19,8 @@ describe("Phase J: SEO Suite Steps 171-175 Unit & Contract Tests", () => {
     it("evaluates simulated character and pixel length thresholds accurately", () => {
       const shortTitle = "About Our Clinic";
       const exactTitle = "Award-Winning Dermatology & MedSpa Clinic | Expert Consults";
-      const longTitle = "Award-Winning Dermatology & MedSpa Clinic Offering Exceptional Aesthetic Skin Consultations In Downtown Manhattan NYC";
+      const longTitle =
+        "Award-Winning Dermatology & MedSpa Clinic Offering Exceptional Aesthetic Skin Consultations In Downtown Manhattan NYC";
 
       expect(shortTitle.length).toBeLessThanOrEqual(SERP_LIMITS.titleChars);
       expect(exactTitle.length).toBeLessThanOrEqual(SERP_LIMITS.titleChars);

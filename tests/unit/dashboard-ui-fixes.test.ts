@@ -33,7 +33,9 @@ const codeOnly = (source: string): string =>
 describe("dashboard UI fixes", () => {
   it("distinguishes unavailable status counts from an authoritative empty day", () => {
     const base = { schedule: null, showSchedule: false, loading: false };
-    const unavailable = renderToStaticMarkup(createElement(AgendaInsights, { ...base, counts: null }));
+    const unavailable = renderToStaticMarkup(
+      createElement(AgendaInsights, { ...base, counts: null }),
+    );
     expect(unavailable).toContain("Complete status counts are unavailable for this day.");
     expect(unavailable).not.toContain("No appointments on this day.");
 
@@ -313,9 +315,7 @@ describe("dashboard UI fixes", () => {
   });
 
   it("Add feed always shows its label, even while the form is incomplete", () => {
-    const integrations = read(
-      "src/routes/_authenticated/-dashboard.calendar-integrations.tsx",
-    );
+    const integrations = read("src/routes/_authenticated/-dashboard.calendar-integrations.tsx");
     expect(integrations).toContain("Add feed");
     expect(integrations).toContain(
       'variant={saving || !staffId || !label || !url ? "outline" : "default"}',
@@ -373,21 +373,61 @@ describe("dashboard UI fixes", () => {
     const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
     const approved = new Set([
       // Canonical --que-* values (brand.ts v2.1.0), lowercase as written.
-      "#f7f9fc", "#ffffff", "#eef3f9", "#07111f", "#5c6b82", "#dce5f1", "#c2d0e2",
-      "#2f6bff", "#1e53e5", "#1646c8", "#eaf0ff", "#7c4dff", "#6b3de8", "#5b2fd4",
-      "#f0ebff", "#ff4f78", "#e84168", "#d43a5e", "#fff0f4", "#00bfc6", "#00a9b0",
-      "#00949a", "#e8fbfb", "#f5a524", "#dd941b", "#c78415", "#fff7e5", "#16a36a",
-      "#139060", "#0f7c52", "#ebfaf2", "#e5484d", "#cf3d42", "#b8343a", "#fff0f0",
+      "#f7f9fc",
+      "#ffffff",
+      "#eef3f9",
+      "#07111f",
+      "#5c6b82",
+      "#dce5f1",
+      "#c2d0e2",
+      "#2f6bff",
+      "#1e53e5",
+      "#1646c8",
+      "#eaf0ff",
+      "#7c4dff",
+      "#6b3de8",
+      "#5b2fd4",
+      "#f0ebff",
+      "#ff4f78",
+      "#e84168",
+      "#d43a5e",
+      "#fff0f4",
+      "#00bfc6",
+      "#00a9b0",
+      "#00949a",
+      "#e8fbfb",
+      "#f5a524",
+      "#dd941b",
+      "#c78415",
+      "#fff7e5",
+      "#16a36a",
+      "#139060",
+      "#0f7c52",
+      "#ebfaf2",
+      "#e5484d",
+      "#cf3d42",
+      "#b8343a",
+      "#fff0f0",
       // Sanctioned text-on-action (pre-existing rules) and the color-mix
       // target for the -strong text variants.
-      "#fff", "#000000",
+      "#fff",
+      "#000000",
       // Shared shell palette and focus ring, including the lighter workspace surface.
-      "#202832", "#aebbd0", "#404b58", "#2e3945", "#364353", "#94b6ff",
-      "#f0f3f8", "#172033", "#566277", "#dfe6ef", "#e3ebfb", "#e9eef7", "#f6f8fc",
+      "#202832",
+      "#aebbd0",
+      "#404b58",
+      "#2e3945",
+      "#364353",
+      "#94b6ff",
+      "#f0f3f8",
+      "#172033",
+      "#566277",
+      "#dfe6ef",
+      "#e3ebfb",
+      "#e9eef7",
+      "#f6f8fc",
     ]);
-    const unknown = [...new Set(hexes.map((h) => h.toLowerCase()))].filter(
-      (h) => !approved.has(h),
-    );
+    const unknown = [...new Set(hexes.map((h) => h.toLowerCase()))].filter((h) => !approved.has(h));
     expect(unknown).toEqual([]);
   });
 

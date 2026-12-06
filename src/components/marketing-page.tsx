@@ -17,7 +17,12 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
   return (
     <SitePaletteScope>
       <SiteHeader />
-      <main id="que-main-content" tabIndex={-1} className="que-marketing-page bg-background" data-page-kind="longform">
+      <main
+        id="que-main-content"
+        tabIndex={-1}
+        className="que-marketing-page bg-background"
+        data-page-kind="longform"
+      >
         {/* HERO */}
         <section className="que-marketing-page__section que-marketing-page__hero border-b border-hairline">
           <div className="que-marketing-page__container mx-auto max-w-7xl px-6 pt-20 pb-16 lg:px-10 lg:pt-28 lg:pb-24">
@@ -107,7 +112,9 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                   className="aspect-[16/9] w-full object-cover"
                 />
                 <figcaption className="border-t border-hairline px-6 py-3 text-[11px] uppercase tracking-[0.22em] text-ink-muted">
-                  Illustrative — a rendered vision of the {page.kind === "solution" ? "vertical" : "platform"} working surface, not a customer screenshot.
+                  Illustrative — a rendered vision of the{" "}
+                  {page.kind === "solution" ? "vertical" : "platform"} working surface, not a
+                  customer screenshot.
                 </figcaption>
               </figure>
             ) : null}
@@ -158,7 +165,10 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
             <div className="mx-auto max-w-7xl px-6 py-20 lg:px-10 lg:py-28">
               <div className="grid gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {sections.map((s, i) => (
-                  <article key={s.heading} className="group relative rounded-2xl border border-hairline bg-background p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_12px_24px_rgba(24,119,242,0.08)]">
+                  <article
+                    key={s.heading}
+                    className="group relative rounded-2xl border border-hairline bg-background p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_12px_24px_rgba(24,119,242,0.08)]"
+                  >
                     <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#1877F2] tabular-nums">
                       {String(i + 1).padStart(2, "0")}
                     </span>
@@ -283,14 +293,20 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                       key={u.title}
                       className="group relative rounded-3xl border border-hairline bg-background p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_2px_8px_rgba(15,23,42,0.03)] transition-all duration-200 hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-[0_14px_28px_rgba(24,119,242,0.08)]"
                     >
-                      <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${badgeClass}`}>
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${badgeClass}`}
+                      >
                         {u.tag}
                       </span>
-                      <h3 className="mt-3 font-display text-xl font-semibold text-ink">{u.title}</h3>
+                      <h3 className="mt-3 font-display text-xl font-semibold text-ink">
+                        {u.title}
+                      </h3>
                       <p className="mt-3 text-sm leading-relaxed text-ink-muted">{u.body}</p>
                       {u.outcome ? (
                         <p className="mt-5 border-t border-hairline pt-4 text-sm text-ink">
-                          <span className="font-display font-semibold text-[#1877F2]">Outcome · </span>
+                          <span className="font-display font-semibold text-[#1877F2]">
+                            Outcome ·{" "}
+                          </span>
                           <span className="text-ink-muted">{u.outcome}</span>
                         </p>
                       ) : null}
@@ -415,7 +431,9 @@ export function MarketingPageView({ page }: { page: MarketingPage }) {
                       <tr key={row.need} className="transition-colors hover:bg-[#FAFBFD]">
                         <td className="px-6 py-5 font-medium text-ink">{row.need}</td>
                         <td className="px-6 py-5 text-ink-muted">{row.legacy}</td>
-                        <td className="px-6 py-5 font-semibold text-[#047857] bg-[#ECFDF5]/30">{row.que}</td>
+                        <td className="px-6 py-5 font-semibold text-[#047857] bg-[#ECFDF5]/30">
+                          {row.que}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

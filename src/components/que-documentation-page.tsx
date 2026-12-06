@@ -16,12 +16,7 @@
  * Dark/light theme: toggled and persisted in localStorage
  * ("que-docs-theme"); both themes stay inside the Signal Atlas palette.
  */
-import React, {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -45,10 +40,7 @@ import {
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import {
-  createRevealTimeline,
-  readMotionContext,
-} from "@/lib/que-motion-choreography";
+import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
 import {
   DOC_GROUPS,
   DOC_PAGES,
@@ -153,11 +145,16 @@ function buildSearchIndex(): SearchEntry[] {
 }
 
 function tokenize(query: string): string[] {
-  return query.toLowerCase().split(/[\s,;:.]+/).filter((t) => t.length > 1);
+  return query
+    .toLowerCase()
+    .split(/[\s,;:.]+/)
+    .filter((t) => t.length > 1);
 }
 
 function score(entry: SearchEntry, tokens: string[]): number {
-  const text = (entry.heading ?? entry.pageTitle + " " + entry.group + " " + entry.text).toLowerCase();
+  const text = (
+    entry.heading ?? entry.pageTitle + " " + entry.group + " " + entry.text
+  ).toLowerCase();
   let score = 0;
   for (const token of tokens) {
     if (entry.pageTitle.toLowerCase().includes(token)) score += 8;
@@ -204,9 +201,7 @@ function Section({
       className={`que-flagship__section que-docs-page__section que-docs-page__section--${accent} ${className ?? ""}`}
       aria-labelledby={id ? `${id}-title` : undefined}
     >
-      <div className="que-flagship__container que-docs-page__container">
-        {children}
-      </div>
+      <div className="que-flagship__container que-docs-page__container">{children}</div>
     </section>
   );
 }
@@ -258,7 +253,11 @@ function CodeBlock({ block }: { block: Extract<DocBlock, { kind: "code" }> }) {
           onClick={onCopy}
           aria-label={copied ? "Copied" : "Copy code"}
         >
-          {copied ? <CopyCheck size={14} strokeWidth={2.4} /> : <Copy size={14} strokeWidth={2.2} />}
+          {copied ? (
+            <CopyCheck size={14} strokeWidth={2.4} />
+          ) : (
+            <Copy size={14} strokeWidth={2.2} />
+          )}
           <span>{copied ? "Copied" : "Copy"}</span>
         </button>
       </figcaption>
@@ -272,7 +271,11 @@ function CodeBlock({ block }: { block: Extract<DocBlock, { kind: "code" }> }) {
 function renderBlocks(blocks: DocBlock[]) {
   return blocks.map((block, i) => {
     if (block.kind === "p") {
-      return <p key={i} className="que-docs-page__reveal">{block.text}</p>;
+      return (
+        <p key={i} className="que-docs-page__reveal">
+          {block.text}
+        </p>
+      );
     }
     if (block.kind === "h3") {
       return (
@@ -287,12 +290,18 @@ function renderBlocks(blocks: DocBlock[]) {
     if (block.kind === "table") {
       return (
         <figure key={i} className="que-docs-page__figure que-docs-page__reveal">
-          <div className="que-docs-page__table-scroll" role="region" aria-label={block.caption ?? "Table"}>
+          <div
+            className="que-docs-page__table-scroll"
+            role="region"
+            aria-label={block.caption ?? "Table"}
+          >
             <table className="que-docs-page__table">
               <thead>
                 <tr>
                   {block.head.map((h) => (
-                    <th key={h} scope="col">{h}</th>
+                    <th key={h} scope="col">
+                      {h}
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -326,7 +335,8 @@ function renderBlocks(blocks: DocBlock[]) {
             ) : (
               <Info size={14} strokeWidth={2.6} aria-hidden="true" />
             )}
-            {block.title ?? (block.tone === "warn" ? "Caution" : block.tone === "good" ? "Note" : "Context")}
+            {block.title ??
+              (block.tone === "warn" ? "Caution" : block.tone === "good" ? "Note" : "Context")}
           </p>
           <p>{block.text}</p>
         </div>
@@ -409,9 +419,7 @@ function SidebarNav({
               onClick={() => setOpen((prev) => ({ ...prev, [group.id]: !prev[group.id] }))}
               aria-expanded={isOpen}
             >
-              <span className="que-docs-page__sidebar-group-label">
-                {group.label}
-              </span>
+              <span className="que-docs-page__sidebar-group-label">{group.label}</span>
               <ChevronDown
                 size={13}
                 strokeWidth={2.6}
@@ -487,7 +495,12 @@ function SearchOverlay({
   if (!open) return null;
 
   return (
-    <div className="que-docs-page__overlay" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div
+      className="que-docs-page__overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search documentation"
+    >
       <div className="que-docs-page__overlay-backdrop" onClick={onClose} aria-hidden="true" />
       <div className="que-docs-page__overlay-panel">
         <div className="que-docs-page__overlay-head">
@@ -500,7 +513,12 @@ function SearchOverlay({
             placeholder="Search bookings, availability, reminders, API, webhooks, self-hosting…"
             aria-label="Search the documentation"
           />
-          <button type="button" className="que-docs-page__overlay-close" onClick={onClose} aria-label="Close search">
+          <button
+            type="button"
+            className="que-docs-page__overlay-close"
+            onClick={onClose}
+            aria-label="Close search"
+          >
             <X size={16} strokeWidth={2.4} />
           </button>
         </div>
@@ -509,9 +527,19 @@ function SearchOverlay({
             <div className="que-docs-page__overlay-empty">
               <p>No page covers “{query}” directly.</p>
               <p>
-                Ask on the <Link to="/contact" onClick={onClose}>contact page</Link>, or browse{" "}
-                <Link to="/pricing" onClick={onClose}>pricing</Link> and{" "}
-                <Link to="/security" onClick={onClose}>security</Link> for adjacent topics.
+                Ask on the{" "}
+                <Link to="/contact" onClick={onClose}>
+                  contact page
+                </Link>
+                , or browse{" "}
+                <Link to="/pricing" onClick={onClose}>
+                  pricing
+                </Link>{" "}
+                and{" "}
+                <Link to="/security" onClick={onClose}>
+                  security
+                </Link>{" "}
+                for adjacent topics.
               </p>
             </div>
           )}
@@ -521,7 +549,10 @@ function SearchOverlay({
                 const page = findPage(entry.pageSlug);
                 if (!page) return null;
                 return (
-                  <li key={page.slug} className={`que-docs-page__overlay-item que-docs-page__reveal`}>
+                  <li
+                    key={page.slug}
+                    className={`que-docs-page__overlay-item que-docs-page__reveal`}
+                  >
                     <button
                       type="button"
                       className="que-docs-page__overlay-item-btn"
@@ -533,10 +564,16 @@ function SearchOverlay({
                     >
                       <span className="que-docs-page__overlay-item-text">
                         <span className="que-docs-page__overlay-item-title">{page.title}</span>
-                        {entry.heading && <span className="que-docs-page__overlay-item-section">{entry.heading}</span>}
+                        {entry.heading && (
+                          <span className="que-docs-page__overlay-item-section">
+                            {entry.heading}
+                          </span>
+                        )}
                         <span className="que-docs-page__overlay-item-group">{entry.group}</span>
                       </span>
-                      <span className="que-docs-page__overlay-item-score" aria-hidden="true">{score}</span>
+                      <span className="que-docs-page__overlay-item-score" aria-hidden="true">
+                        {score}
+                      </span>
                     </button>
                   </li>
                 );
@@ -545,7 +582,10 @@ function SearchOverlay({
           )}
           {query.length <= 1 && (
             <div className="que-docs-page__overlay-suggest">
-              <p>Try: <em>slot not offered</em> · <em>webhook signature</em> · <em>reminder waves</em> · <em>self-hosting</em> · <em>embed</em></p>
+              <p>
+                Try: <em>slot not offered</em> · <em>webhook signature</em> ·{" "}
+                <em>reminder waves</em> · <em>self-hosting</em> · <em>embed</em>
+              </p>
             </div>
           )}
         </div>
@@ -564,7 +604,9 @@ function TableOfContents({ blocks }: { blocks: DocBlock[] }) {
     if (headings.length === 0) return undefined;
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible.length > 0) setActive(visible[0].target.id);
       },
       { rootMargin: "-10% 0px -70% 0px" },
@@ -632,7 +674,12 @@ export function QueDocumentationPage() {
       ".que-docs-page__hero-title, .que-docs-page__hero-lede, .que-docs-page__hero-actions, .que-docs-page__hero-visual",
     );
     if (heroEls.length) {
-      createRevealTimeline(heroEls, { delayMs: 120, staggerMs: 110, distancePx: 26, durationMs: 800 });
+      createRevealTimeline(heroEls, {
+        delayMs: 120,
+        staggerMs: 110,
+        distancePx: 26,
+        durationMs: 800,
+      });
     }
     const intros = root.querySelectorAll<HTMLElement>(".que-docs-page__reveal");
     intros.forEach((el) => {
@@ -744,7 +791,11 @@ export function QueDocumentationPage() {
                     onClick={toggleTheme}
                     aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
                   >
-                    {theme === "dark" ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+                    {theme === "dark" ? (
+                      <Sun size={15} strokeWidth={2.2} />
+                    ) : (
+                      <Moon size={15} strokeWidth={2.2} />
+                    )}
                   </button>
                   <button
                     type="button"
@@ -784,13 +835,9 @@ export function QueDocumentationPage() {
                       {page.title}
                     </h1>
                     <p className="que-docs-page__article-lede">{page.lede}</p>
-                    <p className="que-docs-page__article-meta">
-                      Owned by {page.owner}
-                    </p>
+                    <p className="que-docs-page__article-meta">Owned by {page.owner}</p>
                   </header>
-                  <div className="que-docs-page__article-body">
-                    {renderBlocks(page.blocks)}
-                  </div>
+                  <div className="que-docs-page__article-body">{renderBlocks(page.blocks)}</div>
 
                   {/* Related */}
                   {page.related.length > 0 && (
@@ -809,7 +856,8 @@ export function QueDocumentationPage() {
                                   navigateTo(target);
                                 }}
                               >
-                                {target.title} <ArrowUpRight size={12} strokeWidth={2.6} aria-hidden="true" />
+                                {target.title}{" "}
+                                <ArrowUpRight size={12} strokeWidth={2.6} aria-hidden="true" />
                               </button>
                             </li>
                           ) : null;
@@ -835,7 +883,9 @@ export function QueDocumentationPage() {
                           <span className="que-docs-page__neighbor-title">{prev.title}</span>
                         </span>
                       </button>
-                    ) : <span />}
+                    ) : (
+                      <span />
+                    )}
                     {next ? (
                       <button
                         type="button"
@@ -851,7 +901,9 @@ export function QueDocumentationPage() {
                         </span>
                         <ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" />
                       </button>
-                    ) : <span />}
+                    ) : (
+                      <span />
+                    )}
                   </nav>
                 </article>
 
@@ -863,32 +915,44 @@ export function QueDocumentationPage() {
             </div>
 
             {/* Closing CTA under the article */}
-            <section className="que-flagship__closing que-docs-page__closing" aria-label="Keep learning or get started">
+            <section
+              className="que-flagship__closing que-docs-page__closing"
+              aria-label="Keep learning or get started"
+            >
               <div className="que-flagship__container que-flagship__closing-inner que-docs-page__closing-inner">
                 <p className="que-flagship__eyebrow">
                   <span className="que-flagship__status-dot" aria-hidden="true" />
                   STILL READING
                 </p>
                 <h2>
-                  Something here still feels <span className="que-flagship__hero-accent">worth checking together.</span>
+                  Something here still feels{" "}
+                  <span className="que-flagship__hero-accent">worth checking together.</span>
                 </h2>
                 <p>
                   This documentation describes the product exactly as it is implemented. If a
-                  behavior you expected is not here — or is here and does not match your
-                  deployment — tell the team. Implementation questions start on the contact page.
+                  behavior you expected is not here — or is here and does not match your deployment
+                  — tell the team. Implementation questions start on the contact page.
                 </p>
                 <div className="que-docs-page__closing-actions">
                   <Link
                     className="que-flagship__secondary-button"
                     to="/contact"
-                    onClick={() => track("cta_click", { name: "ask_implementation_question", page: "documentation_closing" })}
+                    onClick={() =>
+                      track("cta_click", {
+                        name: "ask_implementation_question",
+                        page: "documentation_closing",
+                      })
+                    }
                   >
                     Ask an implementation question
                   </Link>
                   <Link
                     className="que-flagship__secondary-button"
-                    to="/auth" search={{ mode: "signup" }}
-                    onClick={() => track("cta_click", { name: "open_app", page: "documentation_closing" })}
+                    to="/auth"
+                    search={{ mode: "signup" }}
+                    onClick={() =>
+                      track("cta_click", { name: "open_app", page: "documentation_closing" })
+                    }
                   >
                     Open the app
                   </Link>
@@ -913,8 +977,8 @@ export function QueDocumentationPage() {
                   </h1>
                   <p className="que-docs-page__hero-lede">
                     A task-oriented reading room for the system behind every booking: what each
-                    object is, how it behaves, what to check when it does not behave, and how to
-                    run the whole stack privately with no vendor between you and your data.
+                    object is, how it behaves, what to check when it does not behave, and how to run
+                    the whole stack privately with no vendor between you and your data.
                   </p>
                   <div className="que-docs-page__hero-actions">
                     <button
@@ -944,7 +1008,7 @@ export function QueDocumentationPage() {
                   <div className="que-docs-page__visual-card">
                     <p className="que-docs-page__visual-label">GET /api/public/healthz</p>
                     <pre className="que-docs-page__visual-pre">
-{`{
+                      {`{
   "status": "ok",
   "db": "ok",
   "db_ms": 4,
@@ -965,7 +1029,12 @@ export function QueDocumentationPage() {
             <Section id="paths">
               <SectionIntro
                 label="01 · WHO YOU ARE"
-                title={<>Pick the reading room for <span className="que-flagship__hero-accent">your task.</span></>}
+                title={
+                  <>
+                    Pick the reading room for{" "}
+                    <span className="que-flagship__hero-accent">your task.</span>
+                  </>
+                }
                 lead="Four audiences use this documentation for four different jobs. Each path skips straight to the pages that do that job."
               />
               <div className="que-docs-page__paths">
@@ -1024,7 +1093,12 @@ export function QueDocumentationPage() {
             <Section id="sections" accent="light">
               <SectionIntro
                 label="02 · THE READING ROOM"
-                title={<>Eight sections, <span className="que-flagship__hero-accent">each a different job.</span></>}
+                title={
+                  <>
+                    Eight sections,{" "}
+                    <span className="que-flagship__hero-accent">each a different job.</span>
+                  </>
+                }
                 lead="Start anywhere. Each card opens the first page of a section; the sidebar on any page carries the full map."
               />
               <div className="que-docs-page__cards">
@@ -1042,7 +1116,9 @@ export function QueDocumentationPage() {
                         navigateTo(first);
                       }}
                     >
-                      <p className="que-docs-page__card-label">{count} page{count === 1 ? "" : "s"}</p>
+                      <p className="que-docs-page__card-label">
+                        {count} page{count === 1 ? "" : "s"}
+                      </p>
                       <p className="que-docs-page__card-title">{g.label}</p>
                       <p className="que-docs-page__card-lede">{first.lede}</p>
                       <span className="que-docs-page__card-cta">
@@ -1058,7 +1134,12 @@ export function QueDocumentationPage() {
             <Section id="verified">
               <SectionIntro
                 label="03 · WHY THIS IS TRUSTWORTHY"
-                title={<>Written against the product, <span className="que-flagship__hero-accent">not a roadmap.</span></>}
+                title={
+                  <>
+                    Written against the product,{" "}
+                    <span className="que-flagship__hero-accent">not a roadmap.</span>
+                  </>
+                }
                 lead="Every page in this documentation was built from a verified capability inventory: real routes, real data model, real failure behavior."
               />
               <div className="que-docs-page__verified">
@@ -1081,9 +1162,9 @@ export function QueDocumentationPage() {
                 <div className="que-docs-page__verified-card">
                   <p className="que-docs-page__verified-name">Real failure behavior</p>
                   <p>
-                    Rate limiting denies when Redis is down. The Alertmanager sink refuses
-                    unsigned alerts. Errors are typed, not generic 500s. Documentation tells you
-                    exactly what each failure means.
+                    Rate limiting denies when Redis is down. The Alertmanager sink refuses unsigned
+                    alerts. Errors are typed, not generic 500s. Documentation tells you exactly what
+                    each failure means.
                   </p>
                 </div>
                 <div className="que-docs-page__verified-card">
@@ -1098,39 +1179,53 @@ export function QueDocumentationPage() {
             </Section>
 
             {/* 5 — CLOSING CTA */}
-            <section className="que-flagship__closing que-docs-page__closing" aria-label="Start with QUE">
+            <section
+              className="que-flagship__closing que-docs-page__closing"
+              aria-label="Start with QUE"
+            >
               <div className="que-flagship__container que-flagship__closing-inner que-docs-page__closing-inner">
                 <p className="que-flagship__eyebrow">
                   <span className="que-flagship__status-dot" aria-hidden="true" />
                   THE NEXT STEP
                 </p>
                 <h2>
-                  Reading is the first step. <span className="que-flagship__hero-accent">Running it is the next.</span>
+                  Reading is the first step.{" "}
+                  <span className="que-flagship__hero-accent">Running it is the next.</span>
                 </h2>
                 <p>
                   Open the app to create your first service and verify your first booking, or tell
-                  the team about your operation for an implementation conversation that starts
-                  from your specifics.
+                  the team about your operation for an implementation conversation that starts from
+                  your specifics.
                 </p>
                 <div className="que-docs-page__closing-actions">
                   <Link
                     className="que-flagship__primary-button"
-                    to="/auth" search={{ mode: "signup" }}
-                    onClick={() => track("cta_click", { name: "open_app", page: "docs_landing_closing" })}
+                    to="/auth"
+                    search={{ mode: "signup" }}
+                    onClick={() =>
+                      track("cta_click", { name: "open_app", page: "docs_landing_closing" })
+                    }
                   >
                     Open the app
                   </Link>
                   <Link
                     className="que-flagship__secondary-button"
                     to="/contact"
-                    onClick={() => track("cta_click", { name: "ask_implementation_question", page: "docs_landing_closing" })}
+                    onClick={() =>
+                      track("cta_click", {
+                        name: "ask_implementation_question",
+                        page: "docs_landing_closing",
+                      })
+                    }
                   >
                     Ask an implementation question
                   </Link>
                   <Link
                     className="que-flagship__secondary-button"
                     to="/pricing"
-                    onClick={() => track("cta_click", { name: "see_pricing", page: "docs_landing_closing" })}
+                    onClick={() =>
+                      track("cta_click", { name: "see_pricing", page: "docs_landing_closing" })
+                    }
                   >
                     See pricing
                   </Link>
@@ -1142,7 +1237,11 @@ export function QueDocumentationPage() {
 
         {/* Mobile drawer */}
         {drawerOpen && (
-          <div className="que-docs-page__drawer-backdrop" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+          <div
+            className="que-docs-page__drawer-backdrop"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
+          />
         )}
         <div
           ref={drawerRef}
@@ -1158,7 +1257,11 @@ export function QueDocumentationPage() {
                 onClick={toggleTheme}
                 aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
               >
-                {theme === "dark" ? <Sun size={15} strokeWidth={2.2} /> : <Moon size={15} strokeWidth={2.2} />}
+                {theme === "dark" ? (
+                  <Sun size={15} strokeWidth={2.2} />
+                ) : (
+                  <Moon size={15} strokeWidth={2.2} />
+                )}
               </button>
               <button
                 type="button"

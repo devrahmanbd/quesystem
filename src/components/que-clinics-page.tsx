@@ -50,10 +50,7 @@ import {
 import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import {
-  createRevealTimeline,
-  readMotionContext,
-} from "@/lib/que-motion-choreography";
+import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -66,11 +63,19 @@ const CTA_CHILD = (t: string) => track(t);
 /* ---------------------------------------------------------------- hero flow */
 
 const HERO_FLOW = [
-  { icon: CalendarDays, head: "Customer selects appointment", body: "9:40 · Initial skin consultation" },
+  {
+    icon: CalendarDays,
+    head: "Customer selects appointment",
+    body: "9:40 · Initial skin consultation",
+  },
   { icon: Stethoscope, head: "Service identified", body: "45 min · consult protocol" },
   { icon: UserCheck, head: "Practitioner available", body: "Dr. A. Reyes · next available" },
   { icon: DoorOpen, head: "Room reserved", body: "Consult room 2 · held for 45 min" },
-  { icon: ClipboardList, head: "Information collected", body: "Intake form · required before confirm" },
+  {
+    icon: ClipboardList,
+    head: "Information collected",
+    body: "Intake form · required before confirm",
+  },
   { icon: Check, head: "Booking confirmed", body: "Confirmation + deposit collected" },
   { icon: BellRing, head: "Team sees the commitment", body: "Schedule · roster · reminders set" },
 ];
@@ -78,13 +83,41 @@ const HERO_FLOW = [
 /* ---------------------------------------------------------------- reality / decision chain */
 
 const REALITY_MOMENTS = [
-  { time: "9:00", title: "A patient asks to move an appointment.", body: "\"Can I shift Thursday 2:00 to Friday?\" On paper that is one sentence. In practice it is a chain of seven quiet questions nobody asked out loud — and most practices answer all seven in their heads before committing to anything." },
-  { time: "9:01", title: "Which practitioner?", body: "Thursday was booked with the senior provider. Does Friday need to be the same person, or is the associate acceptable? The patient doesn't know the difference — the operation does." },
-  { time: "9:01", title: "Which room, and is it free?", body: "Friday 4:00 looks open on the practitioner's calendar — but is consult room 2 available at that hour, or is there a device treatment running?" },
-  { time: "9:02", title: "What does the service actually need?", body: "The consultation is 45 minutes with a 10-minute turnover buffer after. A slot that fits the person but not the room, the buffer or the service isn't a slot at all — it's a future problem wearing a booking." },
-  { time: "9:02", title: "Does anything change with payment?", body: "A deposit was collected for Thursday. When the appointment moves, does the deposit move with it — or does someone now have to reconcile it by hand?" },
-  { time: "9:03", title: "Who needs to know?", body: "The patient, the practitioner, the front desk, the room schedule, the reminder engine. Every one of those is a separate thread unless they already share the same record — and in most practices, they don't." },
-  { time: "9:03", title: "What happens to the original slot?", body: "Thursday 2:00 should open back up cleanly — released, not abandoned — so the waitlist can take it and the calendar stays honest." },
+  {
+    time: "9:00",
+    title: "A patient asks to move an appointment.",
+    body: '"Can I shift Thursday 2:00 to Friday?" On paper that is one sentence. In practice it is a chain of seven quiet questions nobody asked out loud — and most practices answer all seven in their heads before committing to anything.',
+  },
+  {
+    time: "9:01",
+    title: "Which practitioner?",
+    body: "Thursday was booked with the senior provider. Does Friday need to be the same person, or is the associate acceptable? The patient doesn't know the difference — the operation does.",
+  },
+  {
+    time: "9:01",
+    title: "Which room, and is it free?",
+    body: "Friday 4:00 looks open on the practitioner's calendar — but is consult room 2 available at that hour, or is there a device treatment running?",
+  },
+  {
+    time: "9:02",
+    title: "What does the service actually need?",
+    body: "The consultation is 45 minutes with a 10-minute turnover buffer after. A slot that fits the person but not the room, the buffer or the service isn't a slot at all — it's a future problem wearing a booking.",
+  },
+  {
+    time: "9:02",
+    title: "Does anything change with payment?",
+    body: "A deposit was collected for Thursday. When the appointment moves, does the deposit move with it — or does someone now have to reconcile it by hand?",
+  },
+  {
+    time: "9:03",
+    title: "Who needs to know?",
+    body: "The patient, the practitioner, the front desk, the room schedule, the reminder engine. Every one of those is a separate thread unless they already share the same record — and in most practices, they don't.",
+  },
+  {
+    time: "9:03",
+    title: "What happens to the original slot?",
+    body: "Thursday 2:00 should open back up cleanly — released, not abandoned — so the waitlist can take it and the calendar stays honest.",
+  },
 ];
 
 const CHAIN_DECISIONS = [
@@ -92,8 +125,14 @@ const CHAIN_DECISIONS = [
   { label: "Which room?", detail: "Consult room 2 or the treatment floor?" },
   { label: "Service duration + buffer?", detail: "45 min + 10 min turnover, per the protocol." },
   { label: "Is Friday 4:00 actually free?", detail: "For the person AND the room AND the device." },
-  { label: "Does the patient need to provide anything?", detail: "Intake moves with the new slot." },
-  { label: "What happens to the deposit?", detail: "It follows the appointment — not a manual task." },
+  {
+    label: "Does the patient need to provide anything?",
+    detail: "Intake moves with the new slot.",
+  },
+  {
+    label: "What happens to the deposit?",
+    detail: "It follows the appointment — not a manual task.",
+  },
   { label: "Who needs to know?", detail: "Patient, practitioner, team — from one change." },
 ];
 
@@ -112,54 +151,141 @@ const BEFORE_SYSTEMS = [
 /* ---------------------------------------------------------------- practitioners */
 
 const PRACTITIONER_RULES = [
-  { k: "Availability", v: "Working windows, breaks and time off per practitioner — the engine never offers a slot that ignores them." },
-  { k: "Services", v: "Each practitioner carries their own service list and durations — the senior provider's consult is not the associate's." },
-  { k: "Rooms & equipment", v: "Rooms and devices are checked alongside the person, so availability means the whole appointment fits." },
-  { k: "Buffers", v: "Turnover time between treatments is part of the schedule, not a hope. A patient who arrives to a room that was supposed to be free deserves better than an apology — the buffer is what prevents the apology." },
-  { k: "Substitutions", v: "When a practitioner is out, the day reshapes around real availability instead of a scramble. The affected slots are found by the system, not by someone working through the calendar with a highlighter." },
+  {
+    k: "Availability",
+    v: "Working windows, breaks and time off per practitioner — the engine never offers a slot that ignores them.",
+  },
+  {
+    k: "Services",
+    v: "Each practitioner carries their own service list and durations — the senior provider's consult is not the associate's.",
+  },
+  {
+    k: "Rooms & equipment",
+    v: "Rooms and devices are checked alongside the person, so availability means the whole appointment fits.",
+  },
+  {
+    k: "Buffers",
+    v: "Turnover time between treatments is part of the schedule, not a hope. A patient who arrives to a room that was supposed to be free deserves better than an apology — the buffer is what prevents the apology.",
+  },
+  {
+    k: "Substitutions",
+    v: "When a practitioner is out, the day reshapes around real availability instead of a scramble. The affected slots are found by the system, not by someone working through the calendar with a highlighter.",
+  },
 ];
 
 /* ---------------------------------------------------------------- intake */
 
 const INTAKE_FLOW = [
-  { step: "Customer-facing form", body: "Before confirming, the patient completes the intake — contact details, service history and the treatment-specific questions. Conditional fields only ask what matters: pregnancy questions only when relevant to the treatment booked." },
-  { step: "Required to confirm", body: "The form gates the calendar. A slot doesn't confirm until the intake is complete — so the team never meets a patient whose background is a question mark, and the patient never sits in the room repeating a history the form already asked for." },
-  { step: "Chasing handled", body: "Incomplete intakes get reminder messages on the schedule you set. The front desk never has to call to ask for paperwork that was promised twice." },
-  { step: "Signed & stored", body: "Consent arrives signed, attached to the appointment and the patient record, exportable on demand — encrypted at rest. The signed version of every consent is attached to the record where a regulator, a patient or the practice itself can find it in seconds rather than a filing cabinet." },
-  { step: "Team view", body: "The practitioner opens the appointment and the context is already there. What the team sees is shaped by their role — context where it belongs, nothing it isn't. Opening the day's first appointment takes a glance instead of a briefing." },
+  {
+    step: "Customer-facing form",
+    body: "Before confirming, the patient completes the intake — contact details, service history and the treatment-specific questions. Conditional fields only ask what matters: pregnancy questions only when relevant to the treatment booked.",
+  },
+  {
+    step: "Required to confirm",
+    body: "The form gates the calendar. A slot doesn't confirm until the intake is complete — so the team never meets a patient whose background is a question mark, and the patient never sits in the room repeating a history the form already asked for.",
+  },
+  {
+    step: "Chasing handled",
+    body: "Incomplete intakes get reminder messages on the schedule you set. The front desk never has to call to ask for paperwork that was promised twice.",
+  },
+  {
+    step: "Signed & stored",
+    body: "Consent arrives signed, attached to the appointment and the patient record, exportable on demand — encrypted at rest. The signed version of every consent is attached to the record where a regulator, a patient or the practice itself can find it in seconds rather than a filing cabinet.",
+  },
+  {
+    step: "Team view",
+    body: "The practitioner opens the appointment and the context is already there. What the team sees is shaped by their role — context where it belongs, nothing it isn't. Opening the day's first appointment takes a glance instead of a briefing.",
+  },
 ];
 
 /* ---------------------------------------------------------------- customer journey */
 
 const JOURNEY = [
-  { t: "Discover", body: "The patient finds the practice — and the booking carries the practice's identity: fonts, colours, domain." },
-  { t: "Choose", body: "A service with real availability — duration, practitioner and room already intersected, so nothing shown can't be honoured. The booking page never offers a fantasy; it offers the practice's actual schedule." },
-  { t: "Book", body: "Confirmation without an account wall; intake collected along the way, deposit held if the service requires one." },
-  { t: "Confirm", body: "The confirmation carries the details and a private link — the patient manages the booking themselves, within your policy window." },
-  { t: "Prepare", body: "Reminders, prep instructions and the intake completion chase land on the schedule you set — not on someone's memory." },
-  { t: "Arrive", body: "The patient walks in with the intake already signed and the room already theirs. The front desk sees the same context the practitioner does — no clipboard, no second form, no asking for the third time. The practice feels organized because it is organized, not because someone is juggling hard." },
-  { t: "Follow up", body: "After-care notes, the next booking and review requests continue the thread — the relationship doesn't end at the door. The most valuable moment of a clinic relationship is the week after the treatment, and that week runs on the system too." },
+  {
+    t: "Discover",
+    body: "The patient finds the practice — and the booking carries the practice's identity: fonts, colours, domain.",
+  },
+  {
+    t: "Choose",
+    body: "A service with real availability — duration, practitioner and room already intersected, so nothing shown can't be honoured. The booking page never offers a fantasy; it offers the practice's actual schedule.",
+  },
+  {
+    t: "Book",
+    body: "Confirmation without an account wall; intake collected along the way, deposit held if the service requires one.",
+  },
+  {
+    t: "Confirm",
+    body: "The confirmation carries the details and a private link — the patient manages the booking themselves, within your policy window.",
+  },
+  {
+    t: "Prepare",
+    body: "Reminders, prep instructions and the intake completion chase land on the schedule you set — not on someone's memory.",
+  },
+  {
+    t: "Arrive",
+    body: "The patient walks in with the intake already signed and the room already theirs. The front desk sees the same context the practitioner does — no clipboard, no second form, no asking for the third time. The practice feels organized because it is organized, not because someone is juggling hard.",
+  },
+  {
+    t: "Follow up",
+    body: "After-care notes, the next booking and review requests continue the thread — the relationship doesn't end at the door. The most valuable moment of a clinic relationship is the week after the treatment, and that week runs on the system too.",
+  },
 ];
 
 /* ---------------------------------------------------------------- staff view */
 
 const STAFF_VIEW = {
   practitioner: [
-    { t: "09:40", d: "Initial skin consultation · Room 2", extra: "Intake signed · deposit held · history attached" },
-    { t: "11:10", d: "Follow-up treatment · Room 1", extra: "Series session 3 of 6 — series continues after today" },
-    { t: "13:30", d: "Consultation · Room 2", extra: "New patient · intake pending, chased at 12:00" },
-    { t: "15:00", d: "COMBINED · filler + skin · Room 1", extra: "Two services, one visit, buffers included — booked as one slot" },
+    {
+      t: "09:40",
+      d: "Initial skin consultation · Room 2",
+      extra: "Intake signed · deposit held · history attached",
+    },
+    {
+      t: "11:10",
+      d: "Follow-up treatment · Room 1",
+      extra: "Series session 3 of 6 — series continues after today",
+    },
+    {
+      t: "13:30",
+      d: "Consultation · Room 2",
+      extra: "New patient · intake pending, chased at 12:00",
+    },
+    {
+      t: "15:00",
+      d: "COMBINED · filler + skin · Room 1",
+      extra: "Two services, one visit, buffers included — booked as one slot",
+    },
   ],
   frontdesk: [
-    { t: "09:40", d: "Initial skin consultation · Room 2", extra: "Arrival ready — intake signed, context visible to all surfaces" },
-    { t: "10:30", d: "Walk-in consult · Room 3", extra: "Held for walk-ins — protected without blocking booked patients" },
-    { t: "11:10", d: "Follow-up treatment · Room 1", extra: "Room turnover 11:00–11:10 — buffer honored before the next arrival" },
+    {
+      t: "09:40",
+      d: "Initial skin consultation · Room 2",
+      extra: "Arrival ready — intake signed, context visible to all surfaces",
+    },
+    {
+      t: "10:30",
+      d: "Walk-in consult · Room 3",
+      extra: "Held for walk-ins — protected without blocking booked patients",
+    },
+    {
+      t: "11:10",
+      d: "Follow-up treatment · Room 1",
+      extra: "Room turnover 11:00–11:10 — buffer honored before the next arrival",
+    },
     { t: "14:15", d: "Moved appointment · Dr. Reyes", extra: "Was Thu 2:00 — deposit transferred" },
   ],
   admin: [
     { t: "09:40", d: "Initial skin consultation · Room 2", extra: "Full record · payment state" },
-    { t: "Day view", d: "All rooms · all practitioners", extra: "Utilization · outstanding deposits · tomorrow's demand" },
-    { t: "Audit", d: "Every change, readable", extra: "Who moved what, when — the week's rescheduling is a history, not a mystery" },
+    {
+      t: "Day view",
+      d: "All rooms · all practitioners",
+      extra: "Utilization · outstanding deposits · tomorrow's demand",
+    },
+    {
+      t: "Audit",
+      d: "Every change, readable",
+      extra: "Who moved what, when — the week's rescheduling is a history, not a mystery",
+    },
     { t: "Rooms", d: "3 rooms · 1 device shared", extra: "Conflicts surfaced before they land" },
   ],
 };
@@ -181,51 +307,132 @@ const ROOMS_AFTER = [
 /* ---------------------------------------------------------------- reschedule */
 
 const RESCHEDULE_CHAIN = [
-  { t: "Patient requests Friday 4:00", body: "The request re-runs the whole pipeline — practitioner, room, service duration, buffers, notice window — before it is allowed." },
-  { t: "Appointment moves", body: "Thursday 2:00 is released cleanly; the waitlist is offered it the moment it opens." },
-  { t: "Deposit follows", body: "The deposit state travels with the appointment — no new charge, no reconciliation task." },
-  { t: "Everyone is told", body: "The patient's confirmation updates, the practitioner's day reshapes, the room's state changes — one operation, not a cleanup project." },
-  { t: "The record remembers", body: "Confirmed → rescheduled is a real state change with full history — what moved, when, and what the operation did about it." },
+  {
+    t: "Patient requests Friday 4:00",
+    body: "The request re-runs the whole pipeline — practitioner, room, service duration, buffers, notice window — before it is allowed.",
+  },
+  {
+    t: "Appointment moves",
+    body: "Thursday 2:00 is released cleanly; the waitlist is offered it the moment it opens.",
+  },
+  {
+    t: "Deposit follows",
+    body: "The deposit state travels with the appointment — no new charge, no reconciliation task.",
+  },
+  {
+    t: "Everyone is told",
+    body: "The patient's confirmation updates, the practitioner's day reshapes, the room's state changes — one operation, not a cleanup project.",
+  },
+  {
+    t: "The record remembers",
+    body: "Confirmed → rescheduled is a real state change with full history — what moved, when, and what the operation did about it.",
+  },
 ];
 
 /* ---------------------------------------------------------------- reminders */
 
 const REMINDER_FLOW = [
-  { t: "Booking confirmed", body: "The confirmation email arrives with the private management link — reschedule and cancel are the patient's to control." },
-  { t: "Reminder sent", body: "SMS or email on the intervals you set. Prep instructions, parking notes, what to bring — the consistency of a system, not a person's memory." },
-  { t: "Intake chased", body: "Incomplete intake gets its own reminders at your intervals. The front desk never carries this list, and the patient never gets the slightly embarrassed phone call about paperwork they forgot." },
-  { t: "Appointment happens", body: "The day runs on the same record everyone already read — the patient, the front desk and the practitioner are all reading from the same page because it is, literally, the same record." },
-  { t: "Follow-up sent", body: "After-care notes and the next-booking prompt continue the thread automatically — the relationship is maintained by the system between visits, not just at the desk." },
+  {
+    t: "Booking confirmed",
+    body: "The confirmation email arrives with the private management link — reschedule and cancel are the patient's to control.",
+  },
+  {
+    t: "Reminder sent",
+    body: "SMS or email on the intervals you set. Prep instructions, parking notes, what to bring — the consistency of a system, not a person's memory.",
+  },
+  {
+    t: "Intake chased",
+    body: "Incomplete intake gets its own reminders at your intervals. The front desk never carries this list, and the patient never gets the slightly embarrassed phone call about paperwork they forgot.",
+  },
+  {
+    t: "Appointment happens",
+    body: "The day runs on the same record everyone already read — the patient, the front desk and the practitioner are all reading from the same page because it is, literally, the same record.",
+  },
+  {
+    t: "Follow-up sent",
+    body: "After-care notes and the next-booking prompt continue the thread automatically — the relationship is maintained by the system between visits, not just at the desk.",
+  },
 ];
 
 /* ---------------------------------------------------------------- deposits */
 
 const DEPOSIT_FLOW = [
-  { step: "Booking", body: "A slot for a 45-minute treatment — with the deposit requirement attached to the service, not remembered per patient." },
-  { step: "Deposit collected", body: "The deposit is captured at booking and held on file. The slot is now a commitment on both sides — not a hope. No-shows stop being a cost the practice quietly absorbs." },
-  { step: "Appointment moves or completes", body: "Deposit state travels with the appointment: transferred on a move, settled or refunded on completion." },
-  { step: "Policy window respected", body: "Inside the window, cancellations refund per the policy. Outside it, the policy applies automatically — and the conversation is never awkward." },
-  { step: "Team sees the commercial state", body: "Confirmed, deposited, refunded, no-showed — the front desk knows what is actually committed. Money conversations stop being improvised at the counter because the policy already said everything that needed saying." },
+  {
+    step: "Booking",
+    body: "A slot for a 45-minute treatment — with the deposit requirement attached to the service, not remembered per patient.",
+  },
+  {
+    step: "Deposit collected",
+    body: "The deposit is captured at booking and held on file. The slot is now a commitment on both sides — not a hope. No-shows stop being a cost the practice quietly absorbs.",
+  },
+  {
+    step: "Appointment moves or completes",
+    body: "Deposit state travels with the appointment: transferred on a move, settled or refunded on completion.",
+  },
+  {
+    step: "Policy window respected",
+    body: "Inside the window, cancellations refund per the policy. Outside it, the policy applies automatically — and the conversation is never awkward.",
+  },
+  {
+    step: "Team sees the commercial state",
+    body: "Confirmed, deposited, refunded, no-showed — the front desk knows what is actually committed. Money conversations stop being improvised at the counter because the policy already said everything that needed saying.",
+  },
 ];
 
 /* ---------------------------------------------------------------- follow-up */
 
 const FOLLOWUP_FLOW = [
-  { t: "Appointment completed", body: "The record carries what happened — service, practitioner, room, payment state. The appointment ends; the thread doesn't. Most practices lose patients between visits not because the care was poor but because nothing connected the visits." },
-  { t: "After-care lands", body: "The post-procedure message goes out on the schedule you set — instructions attached to the exact treatment they had, because generic after-care sheets are how instructions get ignored." },
-  { t: "Review prompt", body: "A review request that reaches the patient when the outcome is fresh — from the same record, not a mailing list. Timing matters: the week after the treatment is when the patient actually feels the result." },
-  { t: "Next step offered", body: "The follow-up course, the next session of the series, the maintenance plan — the easy next booking is already one tap away." },
+  {
+    t: "Appointment completed",
+    body: "The record carries what happened — service, practitioner, room, payment state. The appointment ends; the thread doesn't. Most practices lose patients between visits not because the care was poor but because nothing connected the visits.",
+  },
+  {
+    t: "After-care lands",
+    body: "The post-procedure message goes out on the schedule you set — instructions attached to the exact treatment they had, because generic after-care sheets are how instructions get ignored.",
+  },
+  {
+    t: "Review prompt",
+    body: "A review request that reaches the patient when the outcome is fresh — from the same record, not a mailing list. Timing matters: the week after the treatment is when the patient actually feels the result.",
+  },
+  {
+    t: "Next step offered",
+    body: "The follow-up course, the next session of the series, the maintenance plan — the easy next booking is already one tap away.",
+  },
 ];
 
 /* ---------------------------------------------------------------- a day */
 
 const DAY = [
-  { time: "8:00", title: "The day opens already settled.", body: "Before the doors open, today's appointments are visible — practitioners, rooms, intakes, deposits. The front desk starts with the picture instead of rebuilding it." },
-  { time: "9:15", title: "A patient arrives.", body: "The context is already there — intake signed, deposit settled, room assigned. Nobody scrambles. Nobody apologizes. The front desk welcomes instead of searches, because the first ninety seconds of an appointment decide whether the patient feels handled or cared for." },
-  { time: "11:00", title: "A booking changes.", body: "The patient moves their afternoon consult. The operation reflects it — practitioner, room, deposit, reminders — from one operation. There is no moment where the day is half-updated and someone has to work out what the calendar actually means." },
-  { time: "13:30", title: "Room availability shifts.", body: "A treatment finishes early; the room's state updates and the team sees the new availability the moment it exists. Fifteen minutes of free room is worth something — a walk-in, an earlier follow-up — but only if the team can actually see it." },
-  { time: "15:00", title: "Another patient books.", body: "Only availability the practice can actually honour is offered — practitioner, room and service already aligned. The booking confirms with intake complete, and the day reshapes around it without anyone being told — because everyone is already looking at the same record." },
-  { time: "17:30", title: "The day closes with the work visible.", body: "Outstanding intakes, pending deposits, tomorrow's confirmations and the rescheduling history of the day — all readable, nothing reconstructed from memory. The team that closes the shift knows exactly what tomorrow opens with." },
+  {
+    time: "8:00",
+    title: "The day opens already settled.",
+    body: "Before the doors open, today's appointments are visible — practitioners, rooms, intakes, deposits. The front desk starts with the picture instead of rebuilding it.",
+  },
+  {
+    time: "9:15",
+    title: "A patient arrives.",
+    body: "The context is already there — intake signed, deposit settled, room assigned. Nobody scrambles. Nobody apologizes. The front desk welcomes instead of searches, because the first ninety seconds of an appointment decide whether the patient feels handled or cared for.",
+  },
+  {
+    time: "11:00",
+    title: "A booking changes.",
+    body: "The patient moves their afternoon consult. The operation reflects it — practitioner, room, deposit, reminders — from one operation. There is no moment where the day is half-updated and someone has to work out what the calendar actually means.",
+  },
+  {
+    time: "13:30",
+    title: "Room availability shifts.",
+    body: "A treatment finishes early; the room's state updates and the team sees the new availability the moment it exists. Fifteen minutes of free room is worth something — a walk-in, an earlier follow-up — but only if the team can actually see it.",
+  },
+  {
+    time: "15:00",
+    title: "Another patient books.",
+    body: "Only availability the practice can actually honour is offered — practitioner, room and service already aligned. The booking confirms with intake complete, and the day reshapes around it without anyone being told — because everyone is already looking at the same record.",
+  },
+  {
+    time: "17:30",
+    title: "The day closes with the work visible.",
+    body: "Outstanding intakes, pending deposits, tomorrow's confirmations and the rescheduling history of the day — all readable, nothing reconstructed from memory. The team that closes the shift knows exactly what tomorrow opens with.",
+  },
 ];
 
 /* ---------------------------------------------------------------- clinic models */
@@ -273,11 +480,16 @@ function ModelMedspa() {
       <div className="que-clinics-page__model-cols">
         <div className="que-clinics-page__model-col">
           <b>Providers</b>
-          <span>Each provider's calendar, services and rooms intersect before a slot is offered.</span>
+          <span>
+            Each provider's calendar, services and rooms intersect before a slot is offered.
+          </span>
         </div>
         <div className="que-clinics-page__model-col">
           <b>Treatments</b>
-          <span>45-minute protocols with buffers — the schedule respects the treatment, not just the clock.</span>
+          <span>
+            45-minute protocols with buffers — the schedule respects the treatment, not just the
+            clock.
+          </span>
         </div>
         <div className="que-clinics-page__model-col">
           <b>Rooms</b>
@@ -285,7 +497,9 @@ function ModelMedspa() {
         </div>
         <div className="que-clinics-page__model-col">
           <b>Add-ons</b>
-          <span>Combined visits — filler plus skin treatment — book as one slot with the right buffers.</span>
+          <span>
+            Combined visits — filler plus skin treatment — book as one slot with the right buffers.
+          </span>
         </div>
         <div className="que-clinics-page__model-col">
           <b>Deposits</b>
@@ -302,7 +516,9 @@ function ModelIndependent() {
       <div className="que-clinics-page__model-cols">
         <div className="que-clinics-page__model-col">
           <b>Personal schedule</b>
-          <span>One practitioner, full control — working windows, buffers and breaks respected.</span>
+          <span>
+            One practitioner, full control — working windows, buffers and breaks respected.
+          </span>
         </div>
         <div className="que-clinics-page__model-col">
           <b>Services</b>
@@ -327,7 +543,9 @@ function ModelMulti() {
       <div className="que-clinics-page__model-cols">
         <div className="que-clinics-page__model-col">
           <b>Teams</b>
-          <span>Multiple providers, one workspace — every practitioner's availability in the same place.</span>
+          <span>
+            Multiple providers, one workspace — every practitioner's availability in the same place.
+          </span>
         </div>
         <div className="que-clinics-page__model-col">
           <b>Resources</b>
@@ -339,7 +557,9 @@ function ModelMulti() {
         </div>
         <div className="que-clinics-page__model-col">
           <b>Central visibility</b>
-          <span>The practice sees the whole day; each role sees the part that matters to them.</span>
+          <span>
+            The practice sees the whole day; each role sees the part that matters to them.
+          </span>
         </div>
       </div>
     </div>
@@ -347,10 +567,37 @@ function ModelMulti() {
 }
 
 const CLINIC_MODELS: ClinicModel[] = [
-  { id: "clinic", label: "Medical / wellness clinic", promise: "Practitioners, rooms, services and intake that travel with every visit.", caption: "The consultation calendar respects the clinical rhythm — buffers, turnover and the intake that comes before the door — so every visit starts with the paperwork done and the room ready, not with the practitioner asking the same questions twice.", visual: <ModelClinic /> },
-  { id: "medspa", label: "Medspa", promise: "Providers, treatments and deposits coordinated per visit.", caption: "Combined visits, treatment protocols and deposits handled as one slot with the right buffers — the two-hour appointment that is actually three procedures, booked honestly.", visual: <ModelMedspa /> },
-  { id: "independent", label: "Independent practitioner", promise: "One practitioner, fully coordinated.", caption: "The same operational depth without the multi-provider complexity — a schedule that finally matches how you work, with rooms, intake and reminders doing the background work that used to be yours.", visual: <ModelIndependent /> },
-  { id: "multi", label: "Multi-provider clinic", promise: "Teams, rooms and central visibility.", caption: "Shared rooms and devices surfacing only the slots where everything actually aligns.", visual: <ModelMulti /> },
+  {
+    id: "clinic",
+    label: "Medical / wellness clinic",
+    promise: "Practitioners, rooms, services and intake that travel with every visit.",
+    caption:
+      "The consultation calendar respects the clinical rhythm — buffers, turnover and the intake that comes before the door — so every visit starts with the paperwork done and the room ready, not with the practitioner asking the same questions twice.",
+    visual: <ModelClinic />,
+  },
+  {
+    id: "medspa",
+    label: "Medspa",
+    promise: "Providers, treatments and deposits coordinated per visit.",
+    caption:
+      "Combined visits, treatment protocols and deposits handled as one slot with the right buffers — the two-hour appointment that is actually three procedures, booked honestly.",
+    visual: <ModelMedspa />,
+  },
+  {
+    id: "independent",
+    label: "Independent practitioner",
+    promise: "One practitioner, fully coordinated.",
+    caption:
+      "The same operational depth without the multi-provider complexity — a schedule that finally matches how you work, with rooms, intake and reminders doing the background work that used to be yours.",
+    visual: <ModelIndependent />,
+  },
+  {
+    id: "multi",
+    label: "Multi-provider clinic",
+    promise: "Teams, rooms and central visibility.",
+    caption: "Shared rooms and devices surfacing only the slots where everything actually aligns.",
+    visual: <ModelMulti />,
+  },
 ];
 
 /* ---------------------------------------------------------------- core system */
@@ -368,30 +615,76 @@ const CORE_EDGES = [
 /* ---------------------------------------------------------------- outcomes */
 
 const OUTCOMES = [
-  { t: "Less front-desk coordination", body: "The system carries more of the context, so the front desk spends its energy on people rather than on reconciling systems. The skill stays in the room; the searching stops." },
-  { t: "Fewer avoidable handoffs", body: "Relevant information is easier to find because it already lives where the work happens — the booking record, not a second inbox." },
-  { t: "Better customer experience", body: "Booking, preparation and follow-up feel like one connected experience — because they run on one connected record. Patients can't see the system, but they can feel it — in the absence of the calls they no longer receive." },
-  { t: "Clearer daily operations", body: "The team can see what needs attention — outstanding intakes, room states, tomorrow's confirmations — without asking around." },
-  { t: "More room to grow", body: "A stronger operational foundation supports increasing complexity where QUE capabilities allow — more providers, more rooms, more locations — without the daily chaos that usually scales with them. The practice adds the next provider instead of adding the next crisis." },
+  {
+    t: "Less front-desk coordination",
+    body: "The system carries more of the context, so the front desk spends its energy on people rather than on reconciling systems. The skill stays in the room; the searching stops.",
+  },
+  {
+    t: "Fewer avoidable handoffs",
+    body: "Relevant information is easier to find because it already lives where the work happens — the booking record, not a second inbox.",
+  },
+  {
+    t: "Better customer experience",
+    body: "Booking, preparation and follow-up feel like one connected experience — because they run on one connected record. Patients can't see the system, but they can feel it — in the absence of the calls they no longer receive.",
+  },
+  {
+    t: "Clearer daily operations",
+    body: "The team can see what needs attention — outstanding intakes, room states, tomorrow's confirmations — without asking around.",
+  },
+  {
+    t: "More room to grow",
+    body: "A stronger operational foundation supports increasing complexity where QUE capabilities allow — more providers, more rooms, more locations — without the daily chaos that usually scales with them. The practice adds the next provider instead of adding the next crisis.",
+  },
 ];
 
 /* ---------------------------------------------------------------- trust */
 
 const TRUST_ITEMS = [
-  { icon: Lock, t: "Permissions & tenant isolation", body: "Roles define what each surface can read and change, and tenant-isolated access means what one surface can see is defined by its credentials. Patient context reaches the practitioner's view — administrative data doesn't reach places it shouldn't. Who can see what is enforced by the platform, not by a folder discipline everyone hopes people follow." },
-  { icon: ShieldCheck, t: "Data handling", body: "Form data, including intake and signed consent, is encrypted at rest. Data export is built in — patients can request their records in machine-readable formats." },
-  { icon: GitBranch, t: "Auditability", body: "The platform keeps a per-record audit log. Every state change — booked, moved, cancelled, paid — is readable afterward, so a week of rescheduling is a history, not a mystery. When someone asks \"who changed this?\" the answer is one lookup away." },
-  { icon: FileText, t: "Authentication & infrastructure options", body: "The authentication model, deployment options and self-hosted architecture are documented openly — on the security page and the documentation, not in a sales deck." },
+  {
+    icon: Lock,
+    t: "Permissions & tenant isolation",
+    body: "Roles define what each surface can read and change, and tenant-isolated access means what one surface can see is defined by its credentials. Patient context reaches the practitioner's view — administrative data doesn't reach places it shouldn't. Who can see what is enforced by the platform, not by a folder discipline everyone hopes people follow.",
+  },
+  {
+    icon: ShieldCheck,
+    t: "Data handling",
+    body: "Form data, including intake and signed consent, is encrypted at rest. Data export is built in — patients can request their records in machine-readable formats.",
+  },
+  {
+    icon: GitBranch,
+    t: "Auditability",
+    body: 'The platform keeps a per-record audit log. Every state change — booked, moved, cancelled, paid — is readable afterward, so a week of rescheduling is a history, not a mystery. When someone asks "who changed this?" the answer is one lookup away.',
+  },
+  {
+    icon: FileText,
+    t: "Authentication & infrastructure options",
+    body: "The authentication model, deployment options and self-hosted architecture are documented openly — on the security page and the documentation, not in a sales deck.",
+  },
 ];
 
 /* ---------------------------------------------------------------- why QUE */
 
 const WHY = [
-  { t: "Not another calendar.", body: "Because an appointment affects more than time — the practitioner, the room, the service, the payment and the communication around it. A calendar that only knows the when is answering only one of the six questions." },
-  { t: "Not just a form.", body: "Because information needs operational context. An intake form attached to nothing is just paperwork waiting to be lost." },
-  { t: "Not just a CRM.", body: "Because the work needs to move. A record of the patient is not the same as a room booked, a deposit held and a reminder sent." },
-  { t: "Not just a payment system.", body: "Because the appointment still needs coordination — a paid slot with no practitioner and no room is still a problem." },
-  { t: "QUE", body: "Because the operational relationship lives around the booking — everything that appointment touches is visible in one place." },
+  {
+    t: "Not another calendar.",
+    body: "Because an appointment affects more than time — the practitioner, the room, the service, the payment and the communication around it. A calendar that only knows the when is answering only one of the six questions.",
+  },
+  {
+    t: "Not just a form.",
+    body: "Because information needs operational context. An intake form attached to nothing is just paperwork waiting to be lost.",
+  },
+  {
+    t: "Not just a CRM.",
+    body: "Because the work needs to move. A record of the patient is not the same as a room booked, a deposit held and a reminder sent.",
+  },
+  {
+    t: "Not just a payment system.",
+    body: "Because the appointment still needs coordination — a paid slot with no practitioner and no room is still a problem.",
+  },
+  {
+    t: "QUE",
+    body: "Because the operational relationship lives around the booking — everything that appointment touches is visible in one place.",
+  },
 ];
 
 /* ---------------------------------------------------------------- honest fit */
@@ -407,29 +700,67 @@ const HONEST = [
 /* ---------------------------------------------------------------- faq */
 
 export const FAQS = [
-  { q: "Can I manage different practitioners?", a: "Yes. Each practitioner carries their own working windows, service list, rooms and buffers. The engine never offers a slot that ignores a practitioner's rules — and when someone is out, the day reshapes around real availability instead of requiring someone to manually untangle it." },
-  { q: "Can appointments use rooms and resources?", a: "Yes. Rooms and equipment are scheduled alongside practitioners, so a slot is only offered when the person, the room and the service duration all fit together — with the turnover buffers included. Shared devices get the same treatment: if two treatments need the same machine, the conflict surfaces before the bookings land on the day." },
-  { q: "Can customers submit information before booking?", a: "Yes. Intake forms can be required to confirm a booking, so the calendar never holds a slot with missing context. Conditional fields only ask what matters to the booked service, and incomplete intakes are chased by reminders on your schedule." },
-  { q: "Can customers reschedule?", a: "Yes — within the policy window you set. The reschedule re-validates against every rule before it is allowed — practitioner, room, service, buffers — and the deposit, reminders and team notifications follow the move automatically, so the team never has to rebuild the day by hand." },
-  { q: "How do reminders work?", a: "SMS or email on the intervals you choose — confirmation, prep instructions, incomplete-intake chases and after-care. Webhooks let your own messaging tools join the flow if you already use one. The consistency comes from the system, not someone's memory, and the interval for each message type is set once rather than re-decided every day." },
-  { q: "Can I take deposits or payments?", a: "Yes. Deposits are collected at booking and held on file, with the deposit state traveling with the appointment — transferred on a move, settled or refunded on completion. Cancellation policy applies automatically inside or outside your window." },
-  { q: "Can staff see different information?", a: "Yes. Roles shape the view: practitioners see the appointments and the customer context they need, front desk sees arrivals and room state, and administrative data stays where it belongs. What each surface can read is defined by its credentials — the separation is enforced, not just written in a staff handbook." },
-  { q: "Can I support multiple locations?", a: "Yes. One workspace with multiple locations — shared services, location-specific pricing and central visibility, so the practice sees the whole day across sites." },
-  { q: "Can I embed booking into my website?", a: "Yes. One script tag drops the schedule inline, in a popup, or as a floating button on any site — with your fonts, colours and domain, so the booking experience looks like your practice, not ours." },
-  { q: "Can I customize the customer experience?", a: "Yes. Fonts, colours and a custom domain on the booking pages, your own confirmation and reminder messages, and your own workflows attached through webhooks. The patient's experience should feel like your practice's, not a booking widget's — which is why the branding controls cover the whole surface." },
-  { q: "How does QUE handle customer information?", a: "Form data is collected into the patient record and attached to the appointment, encrypted at rest, with per-record audit logging and built-in export for patient data requests. Who can see what is defined by roles — and the technical controls are documented on the security page, because a practice that trusts you with patient information deserves to be able to verify how it's held." },
+  {
+    q: "Can I manage different practitioners?",
+    a: "Yes. Each practitioner carries their own working windows, service list, rooms and buffers. The engine never offers a slot that ignores a practitioner's rules — and when someone is out, the day reshapes around real availability instead of requiring someone to manually untangle it.",
+  },
+  {
+    q: "Can appointments use rooms and resources?",
+    a: "Yes. Rooms and equipment are scheduled alongside practitioners, so a slot is only offered when the person, the room and the service duration all fit together — with the turnover buffers included. Shared devices get the same treatment: if two treatments need the same machine, the conflict surfaces before the bookings land on the day.",
+  },
+  {
+    q: "Can customers submit information before booking?",
+    a: "Yes. Intake forms can be required to confirm a booking, so the calendar never holds a slot with missing context. Conditional fields only ask what matters to the booked service, and incomplete intakes are chased by reminders on your schedule.",
+  },
+  {
+    q: "Can customers reschedule?",
+    a: "Yes — within the policy window you set. The reschedule re-validates against every rule before it is allowed — practitioner, room, service, buffers — and the deposit, reminders and team notifications follow the move automatically, so the team never has to rebuild the day by hand.",
+  },
+  {
+    q: "How do reminders work?",
+    a: "SMS or email on the intervals you choose — confirmation, prep instructions, incomplete-intake chases and after-care. Webhooks let your own messaging tools join the flow if you already use one. The consistency comes from the system, not someone's memory, and the interval for each message type is set once rather than re-decided every day.",
+  },
+  {
+    q: "Can I take deposits or payments?",
+    a: "Yes. Deposits are collected at booking and held on file, with the deposit state traveling with the appointment — transferred on a move, settled or refunded on completion. Cancellation policy applies automatically inside or outside your window.",
+  },
+  {
+    q: "Can staff see different information?",
+    a: "Yes. Roles shape the view: practitioners see the appointments and the customer context they need, front desk sees arrivals and room state, and administrative data stays where it belongs. What each surface can read is defined by its credentials — the separation is enforced, not just written in a staff handbook.",
+  },
+  {
+    q: "Can I support multiple locations?",
+    a: "Yes. One workspace with multiple locations — shared services, location-specific pricing and central visibility, so the practice sees the whole day across sites.",
+  },
+  {
+    q: "Can I embed booking into my website?",
+    a: "Yes. One script tag drops the schedule inline, in a popup, or as a floating button on any site — with your fonts, colours and domain, so the booking experience looks like your practice, not ours.",
+  },
+  {
+    q: "Can I customize the customer experience?",
+    a: "Yes. Fonts, colours and a custom domain on the booking pages, your own confirmation and reminder messages, and your own workflows attached through webhooks. The patient's experience should feel like your practice's, not a booking widget's — which is why the branding controls cover the whole surface.",
+  },
+  {
+    q: "How does QUE handle customer information?",
+    a: "Form data is collected into the patient record and attached to the appointment, encrypted at rest, with per-record audit logging and built-in export for patient data requests. Who can see what is defined by roles — and the technical controls are documented on the security page, because a practice that trusts you with patient information deserves to be able to verify how it's held.",
+  },
 ];
 
 /* ================================================================ scenes */
 
 function HeroBookingScene() {
   return (
-    <div className="que-clinics-page__hero-visual-frame que-clinics-page__reveal" aria-hidden="true">
+    <div
+      className="que-clinics-page__hero-visual-frame que-clinics-page__reveal"
+      aria-hidden="true"
+    >
       {/* product-UI visual: hero-day — generated when image quota resets */}
       <div className="que-clinics-page__hero-flow">
         {HERO_FLOW.map((f, i, arr) => (
           <React.Fragment key={f.head}>
-            <div className={`que-clinics-page__flow-card ${i === 0 ? "que-clinics-page__flow-card--first" : ""} ${i === arr.length - 1 ? "que-clinics-page__flow-card--end" : ""}`}>
+            <div
+              className={`que-clinics-page__flow-card ${i === 0 ? "que-clinics-page__flow-card--first" : ""} ${i === arr.length - 1 ? "que-clinics-page__flow-card--end" : ""}`}
+            >
               <div className="que-clinics-page__flow-card-head">
                 <f.icon size={15} strokeWidth={2} aria-hidden="true" />
                 <span>{f.head}</span>
@@ -439,16 +770,29 @@ function HeroBookingScene() {
               </div>
             </div>
             {i < arr.length - 1 && (
-              <svg className="que-clinics-page__flow-connector" width="26" height="14" viewBox="0 0 26 14" fill="none" aria-hidden="true">
-                <path d="M2 7 L20 7 M15 2 L22 7 L15 12" stroke="var(--qf-acid)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              <svg
+                className="que-clinics-page__flow-connector"
+                width="26"
+                height="14"
+                viewBox="0 0 26 14"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M2 7 L20 7 M15 2 L22 7 L15 12"
+                  stroke="var(--qf-acid)"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
             )}
           </React.Fragment>
         ))}
       </div>
       <p className="que-clinics-page__hero-flow-caption">
-        One booking becomes an operationally complete appointment — before anyone on the team
-        has to ask a single question about it.
+        One booking becomes an operationally complete appointment — before anyone on the team has to
+        ask a single question about it.
       </p>
     </div>
   );
@@ -476,8 +820,8 @@ function DecisionChainScene() {
         ))}
       </div>
       <p className="que-clinics-page__scene-note">
-        One sentence from a patient is seven decisions for the front desk — and each one reaches
-        a different system.
+        One sentence from a patient is seven decisions for the front desk — and each one reaches a
+        different system.
       </p>
     </div>
   );
@@ -499,7 +843,9 @@ function BeforeAfterScene() {
             </div>
           ))}
         </div>
-        <p className="que-clinics-page__system-sum">Seven surfaces, one person holding them together.</p>
+        <p className="que-clinics-page__system-sum">
+          Seven surfaces, one person holding them together.
+        </p>
       </div>
       <div className="que-clinics-page__system que-clinics-page__system--after">
         <div className="que-clinics-page__system-head">
@@ -513,11 +859,18 @@ function BeforeAfterScene() {
           </div>
           <div className="que-clinics-page__system-rings">
             {["Practitioner", "Room", "Intake", "Payment", "Reminders", "Team"].map((t) => (
-              <span key={t} className="que-clinics-page__system-ring-item">{t}</span>
+              <span key={t} className="que-clinics-page__system-ring-item">
+                {t}
+              </span>
             ))}
           </div>
         </div>
-        <p className="que-clinics-page__system-sum">            Let the system carry more of the coordination — every relationship around the appointment, held together where it can be seen. When the relationships are visible, the decisions take care of themselves, and the team stops being the glue.</p>
+        <p className="que-clinics-page__system-sum">
+          {" "}
+          Let the system carry more of the coordination — every relationship around the appointment,
+          held together where it can be seen. When the relationships are visible, the decisions take
+          care of themselves, and the team stops being the glue.
+        </p>
       </div>
     </div>
   );
@@ -537,10 +890,21 @@ function PractitionerScene() {
       <div className="que-clinics-page__practitioners">
         {[
           { name: "Dr. A. Reyes", note: "Qualifies · next aligned slot 9:40", state: "offered" },
-          { name: "Dr. M. Okafor", note: "Qualifies · consult room 2 free at 13:30", state: "offered" },
-          { name: "Associate · L. Park", note: "Qualifies — intake-first consults only", state: "conditional" },
+          {
+            name: "Dr. M. Okafor",
+            note: "Qualifies · consult room 2 free at 13:30",
+            state: "offered",
+          },
+          {
+            name: "Associate · L. Park",
+            note: "Qualifies — intake-first consults only",
+            state: "conditional",
+          },
         ].map((p) => (
-          <div key={p.name} className={`que-clinics-page__practitioner-card que-clinics-page__practitioner-card--${p.state}`}>
+          <div
+            key={p.name}
+            className={`que-clinics-page__practitioner-card que-clinics-page__practitioner-card--${p.state}`}
+          >
             <b>{p.name}</b>
             <span>{p.note}</span>
           </div>
@@ -548,9 +912,14 @@ function PractitionerScene() {
       </div>
       <div className="que-clinics-page__scene-row">
         <div className="que-clinics-page__dot" />
-        <div className="que-clinics-page__chip">Slot offered = practitioner AND room AND duration AND buffer all agree.</div>
+        <div className="que-clinics-page__chip">
+          Slot offered = practitioner AND room AND duration AND buffer all agree.
+        </div>
       </div>
-      <p className="que-clinics-page__scene-note">The calendar never offers a slot the practice can't honour — because the booking page was built from the rules, not after them. What the patient sees is the truth of the schedule.</p>
+      <p className="que-clinics-page__scene-note">
+        The calendar never offers a slot the practice can't honour — because the booking page was
+        built from the rules, not after them. What the patient sees is the truth of the schedule.
+      </p>
     </div>
   );
 }
@@ -562,11 +931,36 @@ function IntakeScene() {
         <div className="que-clinics-page__intake-col">
           <b>Customer-facing form</b>
           <div className="que-clinics-page__intake-fields">
-            <div className="que-clinics-page__intake-field"><span>Contact details</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field"><span>Service history</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field"><span>Treatment-specific questions</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field"><span>Consent — signed</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field que-clinics-page__intake-field--conditional"><span>Conditional: pregnancy · only when relevant</span><span className="que-clinics-page__check"><X size={13} strokeWidth={2.6} /></span></div>
+            <div className="que-clinics-page__intake-field">
+              <span>Contact details</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field">
+              <span>Service history</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field">
+              <span>Treatment-specific questions</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field">
+              <span>Consent — signed</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field que-clinics-page__intake-field--conditional">
+              <span>Conditional: pregnancy · only when relevant</span>
+              <span className="que-clinics-page__check">
+                <X size={13} strokeWidth={2.6} />
+              </span>
+            </div>
           </div>
         </div>
         <div className="que-clinics-page__intake-arrow" aria-hidden="true">
@@ -575,9 +969,24 @@ function IntakeScene() {
         <div className="que-clinics-page__intake-col">
           <b>Stored context</b>
           <div className="que-clinics-page__intake-fields">
-            <div className="que-clinics-page__intake-field"><span>Attached to patient + appointment</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field"><span>Encrypted at rest</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field"><span>Exportable on demand</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
+            <div className="que-clinics-page__intake-field">
+              <span>Attached to patient + appointment</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field">
+              <span>Encrypted at rest</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field">
+              <span>Exportable on demand</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
           </div>
         </div>
         <div className="que-clinics-page__intake-arrow" aria-hidden="true">
@@ -586,13 +995,31 @@ function IntakeScene() {
         <div className="que-clinics-page__intake-col">
           <b>Team view</b>
           <div className="que-clinics-page__intake-fields">
-            <div className="que-clinics-page__intake-field"><span>Practitioner: clinical context</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field"><span>Front desk: arrival state</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
-            <div className="que-clinics-page__intake-field"><span>Admin: full record</span><span className="que-clinics-page__check"><Check size={13} strokeWidth={2.6} /></span></div>
+            <div className="que-clinics-page__intake-field">
+              <span>Practitioner: clinical context</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field">
+              <span>Front desk: arrival state</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
+            <div className="que-clinics-page__intake-field">
+              <span>Admin: full record</span>
+              <span className="que-clinics-page__check">
+                <Check size={13} strokeWidth={2.6} />
+              </span>
+            </div>
           </div>
         </div>
       </div>
-      <p className="que-clinics-page__scene-note">What is collected, where it goes, who can see it — decided once, enforced always. Trust in a patient-facing practice is built in these small, invisible consistencies.</p>
+      <p className="que-clinics-page__scene-note">
+        What is collected, where it goes, who can see it — decided once, enforced always. Trust in a
+        patient-facing practice is built in these small, invisible consistencies.
+      </p>
     </div>
   );
 }
@@ -628,7 +1055,10 @@ function RoomsScene() {
     <div className="que-clinics-page__scene" aria-hidden="true">
       <div className="que-clinics-page__rooms">
         {ROOMS_BEFORE.map((r) => (
-          <div key={r.name} className={`que-clinics-page__room que-clinics-page__room--${r.state.toLowerCase()}`}>
+          <div
+            key={r.name}
+            className={`que-clinics-page__room que-clinics-page__room--${r.state.toLowerCase()}`}
+          >
             <b>{r.name}</b>
             <span className="que-clinics-page__room-state">{r.state}</span>
             <small>{r.note}</small>
@@ -641,14 +1071,21 @@ function RoomsScene() {
       </div>
       <div className="que-clinics-page__rooms">
         {ROOMS_AFTER.map((r) => (
-          <div key={r.name} className={`que-clinics-page__room que-clinics-page__room--${r.state.toLowerCase().replace("now ", "")}`}>
+          <div
+            key={r.name}
+            className={`que-clinics-page__room que-clinics-page__room--${r.state.toLowerCase().replace("now ", "")}`}
+          >
             <b>{r.name}</b>
             <span className="que-clinics-page__room-state">{r.state}</span>
             <small>{r.note}</small>
           </div>
         ))}
       </div>
-      <p className="que-clinics-page__scene-note">A room becomes occupied, the state changes, and the next booking options adjust with it. No announcement needed — the day simply reflects itself, and the team keeps working from a picture that is always current.</p>
+      <p className="que-clinics-page__scene-note">
+        A room becomes occupied, the state changes, and the next booking options adjust with it. No
+        announcement needed — the day simply reflects itself, and the team keeps working from a
+        picture that is always current.
+      </p>
     </div>
   );
 }
@@ -665,17 +1102,25 @@ function ReminderScene() {
           { t: "Follow-up sent", d: "After-care + next booking prompt" },
         ].map((s, i, arr) => (
           <React.Fragment key={s.t}>
-            <div className={`que-clinics-page__reminder-card ${i === 0 ? "que-clinics-page__reminder-card--first" : ""}`}>
+            <div
+              className={`que-clinics-page__reminder-card ${i === 0 ? "que-clinics-page__reminder-card--first" : ""}`}
+            >
               <b>{s.t}</b>
               <span>{s.d}</span>
             </div>
             {i < arr.length - 1 && (
-              <div className="que-clinics-page__reminder-arrow" aria-hidden="true"><ArrowDownRight size={13} strokeWidth={2.6} /></div>
+              <div className="que-clinics-page__reminder-arrow" aria-hidden="true">
+                <ArrowDownRight size={13} strokeWidth={2.6} />
+              </div>
             )}
           </React.Fragment>
         ))}
       </div>
-      <p className="que-clinics-page__scene-note">Important steps become consistent when they are part of the system — not part of someone's memory. On a busy week, the patient should receive exactly the same care in communication whether the front desk remembered or not.</p>
+      <p className="que-clinics-page__scene-note">
+        Important steps become consistent when they are part of the system — not part of someone's
+        memory. On a busy week, the patient should receive exactly the same care in communication
+        whether the front desk remembered or not.
+      </p>
     </div>
   );
 }
@@ -689,13 +1134,17 @@ function DepositScene() {
           <span>45-minute treatment</span>
           <span>Deposit required to confirm</span>
         </div>
-        <div className="que-clinics-page__deposit-arrow" aria-hidden="true"><ArrowRight size={16} strokeWidth={2} /></div>
+        <div className="que-clinics-page__deposit-arrow" aria-hidden="true">
+          <ArrowRight size={16} strokeWidth={2} />
+        </div>
         <div className="que-clinics-page__deposit-col">
           <b>At booking</b>
           <span>Deposit held on file</span>
           <span>Slot becomes a commitment</span>
         </div>
-        <div className="que-clinics-page__deposit-arrow" aria-hidden="true"><ArrowRight size={16} strokeWidth={2} /></div>
+        <div className="que-clinics-page__deposit-arrow" aria-hidden="true">
+          <ArrowRight size={16} strokeWidth={2} />
+        </div>
         <div className="que-clinics-page__deposit-col">
           <b>The policy</b>
           <span>Window respected</span>
@@ -716,7 +1165,11 @@ function DepositScene() {
           </div>
         ))}
       </div>
-      <p className="que-clinics-page__scene-note">The team knows what is actually committed — without opening a second system. And the policy does the talking at the counter, so the practice never has to improvise a money conversation.</p>
+      <p className="que-clinics-page__scene-note">
+        The team knows what is actually committed — without opening a second system. And the policy
+        does the talking at the counter, so the practice never has to improvise a money
+        conversation.
+      </p>
     </div>
   );
 }
@@ -737,12 +1190,18 @@ function FollowupScene() {
               <span>{s.d}</span>
             </div>
             {i < arr.length - 1 && (
-              <div className="que-clinics-page__followup-arrow" aria-hidden="true"><ArrowRight size={13} strokeWidth={2.6} /></div>
+              <div className="que-clinics-page__followup-arrow" aria-hidden="true">
+                <ArrowRight size={13} strokeWidth={2.6} />
+              </div>
             )}
           </React.Fragment>
         ))}
       </div>
-      <p className="que-clinics-page__scene-note">The appointment ending shouldn't mean the relationship disappears. The follow-up is where retention is actually decided — and this is where most practices quietly lose patients they worked hard to win.</p>
+      <p className="que-clinics-page__scene-note">
+        The appointment ending shouldn't mean the relationship disappears. The follow-up is where
+        retention is actually decided — and this is where most practices quietly lose patients they
+        worked hard to win.
+      </p>
     </div>
   );
 }
@@ -757,7 +1216,14 @@ function CoreSystemScene() {
             <b>The booking</b>
           </div>
           <div className="que-clinics-page__core-nodes">
-            {["Customer", "Service", "Practitioner", "Room / Resource", "Payment", "Communication"].map((t) => (
+            {[
+              "Customer",
+              "Service",
+              "Practitioner",
+              "Room / Resource",
+              "Payment",
+              "Communication",
+            ].map((t) => (
               <div key={t} className="que-clinics-page__core-node">
                 <span>{t}</span>
               </div>
@@ -768,8 +1234,8 @@ function CoreSystemScene() {
         <div className="que-clinics-page__core-right">
           <p>
             One appointment. One operational context. Every relationship around the appointment —
-            who, what, where, paid, told — stays visible from the same record, so the team never
-            has to reconstruct the picture of their own day.
+            who, what, where, paid, told — stays visible from the same record, so the team never has
+            to reconstruct the picture of their own day.
           </p>
         </div>
       </div>
@@ -800,9 +1266,15 @@ function ClosingScene() {
           <span className="que-clinics-page__closing-chip">Deposits settled</span>
         </div>
         <div className="que-clinics-page__closing-rail">
-          <div style={{ width: "92%" }}><span>Practitioner day · 6 consults + 4 treatments</span></div>
-          <div style={{ width: "78%" }}><span>Rooms · 3 / 3 utilized</span></div>
-          <div style={{ width: "60%" }}><span>Follow-ups queued · 9</span></div>
+          <div style={{ width: "92%" }}>
+            <span>Practitioner day · 6 consults + 4 treatments</span>
+          </div>
+          <div style={{ width: "78%" }}>
+            <span>Rooms · 3 / 3 utilized</span>
+          </div>
+          <div style={{ width: "60%" }}>
+            <span>Follow-ups queued · 9</span>
+          </div>
         </div>
         <div className="que-clinics-page__closing-row">
           <span className="que-clinics-page__closing-chip">Tomorrow already filling</span>
@@ -836,9 +1308,7 @@ function Section({
       className={`que-flagship__section que-clinics-page__section que-clinics-page__section--${accent} ${className ?? ""}`}
       aria-labelledby={id ? `${id}-title` : undefined}
     >
-      <div className="que-flagship__container que-clinics-page__container">
-        {children}
-      </div>
+      <div className="que-flagship__container que-clinics-page__container">{children}</div>
     </section>
   );
 }
@@ -866,7 +1336,9 @@ function SectionIntro({
 export function QueClinicsPage() {
   const rootRef = useRef<HTMLElement>(null);
   const [modelId, setModelId] = useState("clinic");
-  const [staffView, setStaffView] = useState<"practitioner" | "frontdesk" | "admin">("practitioner");
+  const [staffView, setStaffView] = useState<"practitioner" | "frontdesk" | "admin">(
+    "practitioner",
+  );
   const [rescheduleStep, setRescheduleStep] = useState(0);
 
   useEffect(() => {
@@ -878,7 +1350,12 @@ export function QueClinicsPage() {
       ".que-clinics-page__hero-headline, .que-clinics-page__hero-lede, .que-clinics-page__hero-actions, .que-clinics-page__hero-visual",
     );
     if (heroEls.length) {
-      createRevealTimeline(heroEls, { delayMs: 120, staggerMs: 110, distancePx: 26, durationMs: 800 });
+      createRevealTimeline(heroEls, {
+        delayMs: 120,
+        staggerMs: 110,
+        distancePx: 26,
+        durationMs: 800,
+      });
     }
     const intros = root.querySelectorAll<HTMLElement>(".que-clinics-page__reveal");
     intros.forEach((el) => {
@@ -951,7 +1428,9 @@ export function QueClinicsPage() {
             </div>
             <div className="que-clinics-page__hero-visual">
               <div className="que-clinics-page__asset que-clinics-page__asset--slot">
-                <span aria-hidden="true">Clinic reception — the morning the front desk already knows the day</span>
+                <span aria-hidden="true">
+                  Clinic reception — the morning the front desk already knows the day
+                </span>
               </div>
               <HeroBookingScene />
             </div>
@@ -980,8 +1459,9 @@ export function QueClinicsPage() {
             ))}
           </div>
           <p className="que-clinics-page__human que-clinics-page__reveal">
-            The patient feels waiting. The team feels noise. Both are symptoms of the same
-            thing — context that nobody is holding together. Neither one is the other's fault; both are the cost of coordination living in a person instead of a system.
+            The patient feels waiting. The team feels noise. Both are symptoms of the same thing —
+            context that nobody is holding together. Neither one is the other's fault; both are the
+            cost of coordination living in a person instead of a system.
           </p>
         </Section>
 
@@ -994,9 +1474,9 @@ export function QueClinicsPage() {
           />
           <BeforeAfterScene />
           <p className="que-clinics-page__human que-clinics-page__reveal">
-            Let the system carry more of the coordination — so the front desk can carry the
-            human part. The patients remember the person; the practice just shouldn't need
-            a superhuman one.
+            Let the system carry more of the coordination — so the front desk can carry the human
+            part. The patients remember the person; the practice just shouldn't need a superhuman
+            one.
           </p>
         </Section>
 
@@ -1010,7 +1490,9 @@ export function QueClinicsPage() {
           <div className="que-clinics-page__two-col">
             <div className="que-clinics-page__two-col-visual que-clinics-page__reveal">
               <div className="que-clinics-page__asset que-clinics-page__asset--slot">
-                <span aria-hidden="true">Practitioner view — Thursday availability the practice can honour</span>
+                <span aria-hidden="true">
+                  Practitioner view — Thursday availability the practice can honour
+                </span>
               </div>
               <PractitionerScene />
             </div>
@@ -1024,8 +1506,8 @@ export function QueClinicsPage() {
                 ))}
               </div>
               <p className="que-clinics-page__human que-clinics-page__reveal">
-                Fewer "one more thing" messages after the customer has already booked — the
-                kind that make patients double-check they arrived at the right place.
+                Fewer "one more thing" messages after the customer has already booked — the kind
+                that make patients double-check they arrived at the right place.
               </p>
             </div>
           </div>
@@ -1065,15 +1547,17 @@ export function QueClinicsPage() {
           <div className="que-clinics-page__journey que-clinics-page__reveal">
             {JOURNEY.map((j, i) => (
               <div key={i} className="que-clinics-page__journey-step">
-                <div className="que-clinics-page__journey-num">{String(i + 1).padStart(2, "0")}</div>
+                <div className="que-clinics-page__journey-num">
+                  {String(i + 1).padStart(2, "0")}
+                </div>
                 <h3>{j.t}</h3>
                 <p>{j.body}</p>
               </div>
             ))}
           </div>
           <p className="que-clinics-page__human que-clinics-page__reveal">
-            For the patient it feels like one smooth experience. For the team it's just one
-            record working.
+            For the patient it feels like one smooth experience. For the team it's just one record
+            working.
           </p>
         </Section>
 
@@ -1084,7 +1568,11 @@ export function QueClinicsPage() {
             title={<>Give practitioners the context they need—and nothing they don't.</>}
             lead="One booking record, shaped by role. The practitioner sees appointments and patient context. The front desk sees arrivals and room state. Administration sees the full picture. Nobody is flooded; nobody is left guessing — and nobody has to translate between three different versions of the same day."
           />
-          <div className="que-clinics-page__staff-tabs que-clinics-page__reveal" role="tablist" aria-label="Staff views">
+          <div
+            className="que-clinics-page__staff-tabs que-clinics-page__reveal"
+            role="tablist"
+            aria-label="Staff views"
+          >
             {(
               [
                 { id: "practitioner", label: "Practitioner", icon: Stethoscope },
@@ -1108,7 +1596,9 @@ export function QueClinicsPage() {
             ))}
           </div>
           <div className="que-clinics-page__asset que-clinics-page__asset--slot que-clinics-page__reveal">
-            <span aria-hidden="true">The practitioner's wall display — the day, already settled before the first arrival</span>
+            <span aria-hidden="true">
+              The practitioner's wall display — the day, already settled before the first arrival
+            </span>
           </div>
           <div className="que-clinics-page__staff-panel que-clinics-page__reveal" role="tabpanel">
             <StaffViewScene viewId={staffView} />
@@ -1126,7 +1616,9 @@ export function QueClinicsPage() {
             lead="A person being free and a room being free are two different questions, and clinics that only answer the first one learn it the hard way every afternoon. QUE asks both — and when a booking confirms, the room's state changes and the next set of options adjusts with it."
           />
           <div className="que-clinics-page__asset que-clinics-page__asset--slot que-clinics-page__reveal">
-            <span aria-hidden="true">Treatment floor — room states updating the moment availability changes</span>
+            <span aria-hidden="true">
+              Treatment floor — room states updating the moment availability changes
+            </span>
           </div>
           <div className="que-clinics-page__rooms-wrap que-clinics-page__reveal">
             <RoomsScene />
@@ -1164,7 +1656,10 @@ export function QueClinicsPage() {
                 <button
                   key={i}
                   className={`que-clinics-page__reschedule-dot ${rescheduleStep >= i ? "que-clinics-page__reschedule-dot--done" : ""} ${rescheduleStep === i ? "que-clinics-page__reschedule-dot--active" : ""}`}
-                  onClick={() => { setRescheduleStep(i); CTA_CHILD("clinics_reschedule_step"); }}
+                  onClick={() => {
+                    setRescheduleStep(i);
+                    CTA_CHILD("clinics_reschedule_step");
+                  }}
                   aria-label={`Reschedule step ${i + 1}`}
                 >
                   <span>{String(i + 1).padStart(2, "0")}</span>
@@ -1234,7 +1729,9 @@ export function QueClinicsPage() {
             lead="The emotional center of this page is not a feature — it's a working day. Every beat below is a real product flow, in the order it actually happens, from the moment the doors open to the moment the shift closes. This is what the operation looks like when the system carries the coordination instead of the person."
           />
           <div className="que-clinics-page__asset que-clinics-page__asset--slot que-clinics-page__reveal">
-            <span aria-hidden="true">The shift, already settled — every beat of the working day on one record</span>
+            <span aria-hidden="true">
+              The shift, already settled — every beat of the working day on one record
+            </span>
           </div>
           <div className="que-clinics-page__day">
             {DAY.map((d, i) => (
@@ -1263,10 +1760,20 @@ export function QueClinicsPage() {
                 <span>A question starts a search.</span>
               </div>
               <div className="que-clinics-page__transformation-chain">
-                {["Customer asks a question", "Someone searches", "Someone asks a teammate", "Someone checks another system", "Someone replies"].map((s, i, arr) => (
+                {[
+                  "Customer asks a question",
+                  "Someone searches",
+                  "Someone asks a teammate",
+                  "Someone checks another system",
+                  "Someone replies",
+                ].map((s, i, arr) => (
                   <React.Fragment key={s}>
                     <div className="que-clinics-page__transformation-item">{s}</div>
-                    {i < arr.length - 1 && <div className="que-clinics-page__transformation-arrow" aria-hidden="true"><ArrowDownRight size={13} strokeWidth={2.6} /></div>}
+                    {i < arr.length - 1 && (
+                      <div className="que-clinics-page__transformation-arrow" aria-hidden="true">
+                        <ArrowDownRight size={13} strokeWidth={2.6} />
+                      </div>
+                    )}
                   </React.Fragment>
                 ))}
               </div>
@@ -1280,10 +1787,19 @@ export function QueClinicsPage() {
                 <span>The context is already there.</span>
               </div>
               <div className="que-clinics-page__transformation-chain">
-                {["Customer request", "QUE context", "Relevant availability & state", "Clear action"].map((s, i, arr) => (
+                {[
+                  "Customer request",
+                  "QUE context",
+                  "Relevant availability & state",
+                  "Clear action",
+                ].map((s, i, arr) => (
                   <React.Fragment key={s}>
                     <div className="que-clinics-page__transformation-item">{s}</div>
-                    {i < arr.length - 1 && <div className="que-clinics-page__transformation-arrow" aria-hidden="true"><ArrowDownRight size={13} strokeWidth={2.6} /></div>}
+                    {i < arr.length - 1 && (
+                      <div className="que-clinics-page__transformation-arrow" aria-hidden="true">
+                        <ArrowDownRight size={13} strokeWidth={2.6} />
+                      </div>
+                    )}
                   </React.Fragment>
                 ))}
               </div>
@@ -1337,8 +1853,8 @@ export function QueClinicsPage() {
           />
           <CoreSystemScene />
           <p className="que-clinics-page__human que-clinics-page__reveal">
-            QUE keeps the relationships around the appointment visible — so the operation can
-            be read at a glance instead of reconstructed from three conversations.
+            QUE keeps the relationships around the appointment visible — so the operation can be
+            read at a glance instead of reconstructed from three conversations.
           </p>
         </Section>
 
@@ -1352,7 +1868,9 @@ export function QueClinicsPage() {
           <div className="que-clinics-page__outcomes">
             {OUTCOMES.map((o, i) => (
               <div key={i} className="que-clinics-page__outcome que-clinics-page__reveal">
-                <div className="que-clinics-page__outcome-num">{String(i + 1).padStart(2, "0")}</div>
+                <div className="que-clinics-page__outcome-num">
+                  {String(i + 1).padStart(2, "0")}
+                </div>
                 <h3>{o.t}</h3>
                 <p>{o.body}</p>
               </div>
@@ -1364,7 +1882,9 @@ export function QueClinicsPage() {
         <Section id="trust">
           <SectionIntro
             label="17 — UNDERNEATH IT ALL"
-            title={<>Operational control should come with clarity about the system underneath it.</>}
+            title={
+              <>Operational control should come with clarity about the system underneath it.</>
+            }
             lead="Patient-facing operations deserve a restrained answer to this question — so here is the actual one. The controls are documented, checkable and not dressed up, because the technical evaluator reading this page will verify them anyway."
           />
           <div className="que-clinics-page__trust-grid">
@@ -1378,8 +1898,8 @@ export function QueClinicsPage() {
           </div>
           <TrustLinks />
           <p className="que-clinics-page__human que-clinics-page__reveal">
-            Trust is checked, not claimed — the security page and documentation carry the
-            details a technical evaluator actually wants.
+            Trust is checked, not claimed — the security page and documentation carry the details a
+            technical evaluator actually wants.
           </p>
         </Section>
 
@@ -1392,7 +1912,10 @@ export function QueClinicsPage() {
           />
           <div className="que-clinics-page__why-grid">
             {WHY.map((w, i) => (
-              <div key={i} className={`que-clinics-page__why-item ${w.t === "QUE" ? "que-clinics-page__why-item--que" : ""} que-clinics-page__reveal`}>
+              <div
+                key={i}
+                className={`que-clinics-page__why-item ${w.t === "QUE" ? "que-clinics-page__why-item--que" : ""} que-clinics-page__reveal`}
+              >
                 <h3>{w.t}</h3>
                 <p>{w.body}</p>
               </div>
@@ -1416,8 +1939,8 @@ export function QueClinicsPage() {
             ))}
           </div>
           <p className="que-clinics-page__human que-clinics-page__reveal">
-            If none of those describe you, keep reading — this page was written for your
-            operating day.
+            If none of those describe you, keep reading — this page was written for your operating
+            day.
           </p>
         </Section>
 
@@ -1458,14 +1981,26 @@ export function QueClinicsPage() {
                   continues after the door closes.
                 </p>
                 <div className="que-flagship__closing-actions">
-                  <a href={CTA_PRIMARY} className="que-flagship__cta que-flagship__cta--primary" onClick={() => CTA_CHILD("clinics_cta_start")}>
+                  <a
+                    href={CTA_PRIMARY}
+                    className="que-flagship__cta que-flagship__cta--primary"
+                    onClick={() => CTA_CHILD("clinics_cta_start")}
+                  >
                     Start with QUE
                     <ArrowRight size={17} aria-hidden="true" />
                   </a>
-                  <a href={CTA_TALK} className="que-flagship__cta que-flagship__cta--ghost" onClick={() => CTA_CHILD("clinics_cta_talk")}>
+                  <a
+                    href={CTA_TALK}
+                    className="que-flagship__cta que-flagship__cta--ghost"
+                    onClick={() => CTA_CHILD("clinics_cta_talk")}
+                  >
                     Talk to QUE
                   </a>
-                  <a href="/pricing" className="que-flagship__cta que-flagship__cta--link" onClick={() => CTA_CHILD("clinics_cta_pricing")}>
+                  <a
+                    href="/pricing"
+                    className="que-flagship__cta que-flagship__cta--link"
+                    onClick={() => CTA_CHILD("clinics_cta_pricing")}
+                  >
                     See pricing
                   </a>
                 </div>

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signIn } from "./fixtures/auth";
 
 const CREDS = { email: "owner-a@test.lovable.dev", password: "Test1234!" };
 
@@ -41,24 +42,13 @@ test.describe.serial("dashboard smoke (authenticated)", () => {
   });
 
   test("sign in", async ({ page, context }) => {
-    await page.addInitScript(() => {
-      try {
-        localStorage.setItem(
-          "que_cookie_consent_v1",
-          JSON.stringify({ necessary: true, analytics: false, marketing: false, ts: Date.now() }),
-        );
-      } catch {}
-    });
-    await page.goto("/auth");
-    await page.getByLabel(/email/i).first().fill(CREDS.email);
-    await page
-      .getByLabel(/password/i)
-      .first()
-      .fill(CREDS.password);
-    await page
-      .getByRole("button", { name: /^sign in$/i })
-      .first()
-      .click();
+    // Shared chooser-aware flow (fixtures/auth.ts): the previous inline
+    // getByLabel fills targeted the /auth chooser's hidden, unlabeled
+    // fields and timed out, skipping all 28 serial route tests below.
+    // The setup project already produced owner.json; this test still
+    // verifies the UI sign-in itself and refreshes the state the route
+    // tests consume.
+    await signIn(page, CREDS.email, CREDS.password);
     await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
     // Persist storage to reuse below.
     await context.storageState({ path: "tests/.artifacts/owner.json" });

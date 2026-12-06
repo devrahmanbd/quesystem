@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 // Error adapter — GlitchTip / Sentry-compatible store endpoint when
 // configured, otherwise the existing platform_errors table.
 
@@ -58,8 +59,7 @@ export function errorDriver(): "glitchtip" | "database" {
 // removes is secrets and customer data, not identifiers.
 // ---------------------------------------------------------------------------
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function newCorrelationId(): string {
   return crypto.randomUUID();
@@ -145,14 +145,9 @@ export type PreparedErrorEvent = {
 
 export function prepareErrorEvent(evt: ErrorEvent): PreparedErrorEvent {
   const correlationId =
-    evt.correlationId && UUID_RE.test(evt.correlationId)
-      ? evt.correlationId
-      : newCorrelationId();
+    evt.correlationId && UUID_RE.test(evt.correlationId) ? evt.correlationId : newCorrelationId();
   const environment = errorEnvironment();
-  const safeContext = (sanitizeErrorContext(evt.context ?? {}) ?? {}) as Record<
-    string,
-    unknown
-  >;
+  const safeContext = (sanitizeErrorContext(evt.context ?? {}) ?? {}) as Record<string, unknown>;
   return {
     event: { ...evt, correlationId },
     correlationId,
@@ -215,13 +210,13 @@ export async function captureServerError(evt: ErrorEvent): Promise<void> {
   }
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await (supabaseAdmin as any).from("platform_errors").insert({
+    await supabaseAdmin.from("platform_errors").insert({
       message: evt.message,
       stack: evt.stack ?? null,
       url: evt.path ?? null,
       level: evt.level ?? "error",
       source: "server",
-      context: prepared.storedContext as any,
+      context: prepared.storedContext as Json,
     });
   } catch (e) {
     console.warn("[errors] db fallback failed", (e as Error).message);

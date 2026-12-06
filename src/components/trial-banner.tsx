@@ -9,7 +9,7 @@ export function TrialBanner() {
   const [companyId, setCompanyId] = useState<string | null>(null);
   useEffect(() => {
     getCompany()
-      .then((r) => setCompanyId((r?.company as any)?.id ?? null))
+      .then((r) => setCompanyId(r?.company?.id ?? null))
       .catch(() => setCompanyId(null));
   }, [getCompany]);
   const fn = useServerFn(getCompanyPlanStatus);

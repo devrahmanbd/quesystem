@@ -224,7 +224,10 @@ export const FORBIDDEN_MARKETING_PATTERNS: {
   {
     name: "banned-superlative",
     class: "Replace the superlative with a concrete, demonstrable claim.",
-    pattern: new RegExp(`\\b(?:${BANNED_SUPERLATIVES.join("|").replace(/[- ]/g, "[- ]?")})\\b`, "i"),
+    pattern: new RegExp(
+      `\\b(?:${BANNED_SUPERLATIVES.join("|").replace(/[- ]/g, "[- ]?")})\\b`,
+      "i",
+    ),
   },
   {
     name: "adverb-without-number",
@@ -374,7 +377,8 @@ export const PROVEN_CLAIMS: { pattern: RegExp; evidence: string }[] = [
  */
 export const FROZEN_CONTENT_CLAIMS: { pattern: RegExp; capability: string }[] = [
   {
-    pattern: /mailchimp|convertkit|klaviyo|zapier|make\.com|\bn8n\b|node-?red|hubspot|salesforce|pipedrive|intercom|zendesk/i,
+    pattern:
+      /mailchimp|convertkit|klaviyo|zapier|make\.com|\bn8n\b|node-?red|hubspot|salesforce|pipedrive|intercom|zendesk/i,
     capability: "newsletter/email/automation connectors (net-new integration work)",
   },
   {

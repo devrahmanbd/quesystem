@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const FieldSchema = z.object({
   id: z.string().min(1),
@@ -30,7 +32,7 @@ export type FormField = z.infer<typeof FieldSchema>;
 
 const SchemaShape = z.object({ fields: z.array(FieldSchema).max(50) });
 
-async function myCompany(supabase: any, userId: string) {
+async function myCompany(supabase: SupabaseClient<Database>, userId: string) {
   const { data } = await supabase
     .from("companies")
     .select("id")
@@ -46,7 +48,7 @@ async function myCompany(supabase: any, userId: string) {
   return m.company_id as string;
 }
 
-async function planQuota(supabase: any, companyId: string) {
+async function planQuota(supabase: SupabaseClient<Database>, companyId: string) {
   const { data } = await supabase
     .from("subscriptions")
     .select("plans(max_forms, max_submissions_per_month)")

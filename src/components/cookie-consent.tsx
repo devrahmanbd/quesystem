@@ -19,7 +19,9 @@ function write(c: Consent) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(c));
     window.dispatchEvent(new CustomEvent("que:consent", { detail: c }));
-  } catch {}
+  } catch {
+    /* Storage may be unavailable (private mode / quota); consent still applies in memory. */
+  }
 }
 
 export function CookieConsent() {

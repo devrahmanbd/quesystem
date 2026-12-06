@@ -9,8 +9,14 @@ const offeredDate = process.env.CUSTOMER_ACTIONS_TEST_LOCAL_DATE;
 
 test.use({ deviceScaleFactor: 2, timezoneId: "Pacific/Honolulu" });
 
-test("a linked customer manages a disposable booking from the account page", async ({ page, baseURL }, testInfo) => {
-  test.skip(!email || !password || !slug || !service || !offeredDate, "Requires a disposable, linked pending booking with offered times");
+test("a linked customer manages a disposable booking from the account page", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.skip(
+    !email || !password || !slug || !service || !offeredDate,
+    "Requires a disposable, linked pending booking with offered times",
+  );
   const host = new URL(baseURL!).hostname;
   if (!/^(localhost|127\.0\.0\.1|staging\.qubickle\.com)$/.test(host)) {
     throw new Error("Customer account mutations require a local or staging fixture");
@@ -18,8 +24,8 @@ test("a linked customer manages a disposable booking from the account page", asy
 
   const historyResponses: string[] = [];
   const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
-  page.on("response", async response => {
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("response", async (response) => {
     if (response.url().endsWith("/rest/v1/rpc/list_customer_account_bookings") && response.ok()) {
       historyResponses.push(await response.text());
     }
@@ -45,16 +51,20 @@ test("a linked customer manages a disposable booking from the account page", asy
   await expect(row.getByText("Confirmed", { exact: true })).toBeVisible();
 
   // Serve one older snapshot while keeping the real mutation and refresh path.
-  await page.route("**/rpc/list_customer_account_bookings", async route => {
-    const response = await route.fetch();
-    const bookings = await response.json();
-    await route.fulfill({
-      response,
-      json: bookings.map(booking => booking.serviceName === service
-        ? { ...booking, version: booking.version - 1 }
-        : booking),
-    });
-  }, { times: 1 });
+  await page.route(
+    "**/rpc/list_customer_account_bookings",
+    async (route) => {
+      const response = await route.fetch();
+      const bookings = await response.json();
+      await route.fulfill({
+        response,
+        json: bookings.map((booking) =>
+          booking.serviceName === service ? { ...booking, version: booking.version - 1 } : booking,
+        ),
+      });
+    },
+    { times: 1 },
+  );
   await page.reload();
   await expect(row.getByText("Confirmed", { exact: true })).toBeVisible();
   await row.getByRole("button", { name: "Cancel booking" }).click();
@@ -78,8 +88,9 @@ test("a linked customer manages a disposable booking from the account page", asy
   await expect(row.getByText("Pending confirmation")).toBeVisible();
   await page.reload();
   await expect(row.getByText("Pending confirmation")).toBeVisible();
-  expect(Date.parse((await row.locator("time").first().getAttribute("datetime"))!))
-    .toBe(Date.parse(expectedTime!));
+  expect(Date.parse((await row.locator("time").first().getAttribute("datetime"))!)).toBe(
+    Date.parse(expectedTime!),
+  );
 
   await row.getByRole("button", { name: "Cancel booking" }).click();
   await expect(dialog.getByRole("button", { name: "Cancel booking" })).toBeDisabled();
@@ -90,10 +101,15 @@ test("a linked customer manages a disposable booking from the account page", asy
   await expect(row.getByText("Cancelled", { exact: true })).toBeVisible();
   await expect(row.getByRole("button")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath("account-cancelled-mobile.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("account-cancelled-mobile.png"),
+    fullPage: true,
+  });
 
   expect(new URL(page.url()).pathname).toBe(`/u/${slug}/account`);
   expect(historyResponses.length).toBeGreaterThan(0);
-  expect(historyResponses.join("\n")).not.toMatch(/management_token|customer_email|customer_phone|customer_name/i);
+  expect(historyResponses.join("\n")).not.toMatch(
+    /management_token|customer_email|customer_phone|customer_name/i,
+  );
   expect(errors).toEqual([]);
 });

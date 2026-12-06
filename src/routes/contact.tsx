@@ -206,8 +206,8 @@ function ContactPage() {
             <h1 className="mkt-display">Tell us what you’re trying to make easier.</h1>
             <p className="mkt-lede">
               No generic form and no sales wall: every request is routed to the team that can
-              actually answer it. The more context you share, the more useful our first reply
-              will be.
+              actually answer it. The more context you share, the more useful our first reply will
+              be.
             </p>
           </div>
         </section>
@@ -217,9 +217,8 @@ function ContactPage() {
               <div className="lg:col-span-2 flex flex-col gap-6">
                 <h2 className="mkt-section-head">Make the next conversation useful.</h2>
                 <p className="mkt-lede">
-                  We will route the request to the right team, avoid making promises we
-                  cannot support, and reply within one business day where the route is
-                  monitored.
+                  We will route the request to the right team, avoid making promises we cannot
+                  support, and reply within one business day where the route is monitored.
                 </p>
                 <div className="flex flex-col gap-4">
                   <h3 className="mkt-title">Direct routes</h3>
@@ -277,9 +276,7 @@ function ContactPage() {
                             onChange={() => update("route", item.id)}
                           />
                           <span className="block font-semibold">{item.label}</span>
-                          <span className="mt-1 block text-sm leading-5">
-                            {item.description}
-                          </span>
+                          <span className="mt-1 block text-sm leading-5">{item.description}</span>
                         </label>
                       ))}
                     </div>
@@ -345,11 +342,11 @@ function ContactPage() {
                     {errors.question && <p className="mkt-field-error">{errors.question}</p>}
                   </div>
                   <div className="mkt-note">
-                    <strong>What happens next.</strong> Your request is rate-limited client-side
-                    and server-side, never sold, and routed by the path you selected. Sales fit
-                    questions go to the commercial team, workflow problems to product support,
-                    and security questions to the responsible owner. You will receive a reference
-                    ID and a response within one business day on monitored routes.
+                    <strong>What happens next.</strong> Your request is rate-limited client-side and
+                    server-side, never sold, and routed by the path you selected. Sales fit
+                    questions go to the commercial team, workflow problems to product support, and
+                    security questions to the responsible owner. You will receive a reference ID and
+                    a response within one business day on monitored routes.
                   </div>
                   <label className="flex items-start gap-3 text-sm leading-6 mkt-muted">
                     <input
@@ -492,10 +489,9 @@ function Status({
   if (state === "delivered")
     return (
       <p role="status" className="mkt-status mkt-status--success">
-        Got it, your request is on its way to the right team. We will review what you shared and
-        get back to you within one business day. You will hear from a person who read your message,
-        not a bot, and{" "}
-        {requestId ? `you can reference #${requestId}` : "we will reply to this thread"}.
+        Got it, your request is on its way to the right team. We will review what you shared and get
+        back to you within one business day. You will hear from a person who read your message, not
+        a bot, and {requestId ? `you can reference #${requestId}` : "we will reply to this thread"}.
       </p>
     );
   return null;

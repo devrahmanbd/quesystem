@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 const EMPTY_TREE = { sections: [] };
 
@@ -20,7 +23,10 @@ const FALLBACK_QUOTA: BuilderQuota = {
   builder_custom_css: false,
 };
 
-async function loadQuota(supabase: any, userId: string): Promise<BuilderQuota> {
+async function loadQuota(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+): Promise<BuilderQuota> {
   // super_admins always unlocked
   const { data: roleRow } = await supabase
     .from("user_roles")
@@ -51,7 +57,22 @@ async function loadQuota(supabase: any, userId: string): Promise<BuilderQuota> {
     )
     .eq("id", sub.plan_id)
     .maybeSingle();
-  return { ...FALLBACK_QUOTA, ...(plan ?? {}) };
+  // A null plan limit means "no value set" — fall back to the
+  // declared default instead of leaking null into BuilderQuota.
+  return {
+    ...FALLBACK_QUOTA,
+    ...(plan
+      ? {
+          builder_pages_max: plan.builder_pages_max ?? FALLBACK_QUOTA.builder_pages_max,
+          builder_sites_max: plan.builder_sites_max ?? FALLBACK_QUOTA.builder_sites_max,
+          builder_widgets_premium:
+            plan.builder_widgets_premium ?? FALLBACK_QUOTA.builder_widgets_premium,
+          builder_export_enabled:
+            plan.builder_export_enabled ?? FALLBACK_QUOTA.builder_export_enabled,
+          builder_custom_css: plan.builder_custom_css ?? FALLBACK_QUOTA.builder_custom_css,
+        }
+      : {}),
+  };
 }
 
 export const getBuilderQuota = createServerFn({ method: "GET" })
@@ -132,7 +153,7 @@ export const getBuilderDocument = createServerFn({ method: "GET" })
       .single();
     if (error) throw error;
 
-    let tree: any = EMPTY_TREE;
+    let tree: Json = EMPTY_TREE;
     if (doc.current_version_id) {
       const { data: v } = await context.supabase
         .from("builder_versions")
@@ -172,7 +193,7 @@ export const saveBuilderDocument = createServerFn({ method: "POST" })
       .insert({
         document_id: data.id,
         version_number: nextNumber,
-        tree: data.tree as any,
+        tree: data.tree as Json,
         kind: data.kind ?? "manual",
         label: data.label ?? null,
         created_by: context.userId,

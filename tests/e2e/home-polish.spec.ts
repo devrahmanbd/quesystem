@@ -7,7 +7,7 @@ const viewports = [
   { name: "wide desktop", width: 1536, height: 960 },
 ] as const;
 
-test.describe("Signal Atlas public home polish", () => {
+test.describe("public home polish", () => {
   for (const viewport of viewports) {
     test(`${viewport.name} keeps the hero readable and within the viewport`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -15,11 +15,16 @@ test.describe("Signal Atlas public home polish", () => {
       page.on("pageerror", (error) => pageErrors.push(String(error)));
 
       await page.goto("/", { waitUntil: "domcontentloaded" });
+      // The shipped home hero (mkt design): H1 "Know what the day
+      // needs.", subcopy "Booking, deposits, and reminders for salons,
+      // studios, and clinics.", primary CTA "Create your workspace".
+      // The Signal Atlas-era copy this test previously asserted no
+      // longer exists on the page.
+      await expect(page.getByRole("heading", { name: /know what the day needs/i })).toBeVisible();
       await expect(
-        page.getByRole("heading", { name: /run the work behind every booking/i }),
+        page.getByRole("link", { name: /create your workspace/i }).first(),
       ).toBeVisible();
-      await expect(page.getByRole("link", { name: /get started/i }).first()).toBeVisible();
-      await expect(page.getByText(/real operating surface/i).first()).toBeVisible();
+      await expect(page.getByText(/booking, deposits, and reminders/i).first()).toBeVisible();
 
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus")).toHaveText(/skip to content/i);

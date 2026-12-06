@@ -84,18 +84,22 @@ describe("extractCalDavCalendarData", () => {
   });
 
   it("returns no bodies when the response carries no events", () => {
-    expect(extractCalDavCalendarData(`<D:multistatus xmlns:D="DAV:"></D:multistatus>`)).toEqual(
-      [],
-    );
+    expect(extractCalDavCalendarData(`<D:multistatus xmlns:D="DAV:"></D:multistatus>`)).toEqual([]);
   });
 });
 
 describe("caldavFetchEvents", () => {
   it("REPORTs a time-range query and parses the returned VEVENTs", async () => {
-    const seen: Array<{ url: string; init: any }> = [];
+    // The SUT REPORTs with Record headers and a string body (see caldav.server.ts),
+    // so the observed init is that exact shape, not generic RequestInit.
+    type ReportInit = RequestInit & {
+      headers: Record<string, string>;
+      body: string;
+    };
+    const seen: Array<{ url: string | URL; init: ReportInit }> = [];
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string, init: any) => {
+      vi.fn(async (url: string | URL, init: ReportInit) => {
         seen.push({ url, init });
         return new Response(MULTISTATUS, {
           status: 207,
@@ -127,7 +131,10 @@ describe("caldavFetchEvents", () => {
   });
 
   it("throws instead of silently yielding nothing on a non-2xx response", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("not found", { status: 404 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("not found", { status: 404 })),
+    );
     await expect(
       caldavFetchEvents({
         collectionUrl: "https://cal.example.invalid/cal/",

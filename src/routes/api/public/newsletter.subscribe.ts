@@ -28,7 +28,7 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
         try {
           const json = await request.json();
           const data = Body.parse(json);
-          
+
           const rl = await rateLimit({
             bucket: "newsletter.subscribe",
             key: await clientIp(request),
@@ -66,7 +66,7 @@ export const Route = createFileRoute("/api/public/newsletter/subscribe")({
             return Response.json({ error: "Could not subscribe" }, { status: 500, headers: CORS });
           }
           return Response.json({ ok: true }, { headers: CORS });
-        } catch (e: any) {
+        } catch (e) {
           if (e instanceof z.ZodError) {
             return Response.json({ error: "Invalid input" }, { status: 422, headers: CORS });
           }

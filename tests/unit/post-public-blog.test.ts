@@ -66,8 +66,7 @@ describe("Step 156: Public Blog Rendering Contract", () => {
     const filterByCategory = (catSlug: string) =>
       posts.filter((p) => p.categories.includes(catSlug));
 
-    const filterByTag = (tagSlug: string) =>
-      posts.filter((p) => p.tags.includes(tagSlug));
+    const filterByTag = (tagSlug: string) => posts.filter((p) => p.tags.includes(tagSlug));
 
     expect(filterByCategory("wellness").map((p) => p.id)).toEqual(["1", "2"]);
     expect(filterByCategory("treatments").map((p) => p.id)).toEqual(["3"]);
@@ -162,11 +161,13 @@ describe("Step 157: Per-Tenant RSS Feed & Sitemap Integration", () => {
       `</rss>`,
     ].join("\n");
 
-    expect(rss).toContain("<rss version=\"2.0\">");
+    expect(rss).toContain('<rss version="2.0">');
     expect(rss).toContain("&amp;");
     expect(rss).toContain("&lt;For You&gt;");
     expect(rss).toContain("&apos;for&apos;");
-    expect(rss).toContain("<guid isPermaLink=\"true\">https://que.qubickle.com/u/radiance-medspa/blog/a-and-b</guid>");
+    expect(rss).toContain(
+      '<guid isPermaLink="true">https://que.qubickle.com/u/radiance-medspa/blog/a-and-b</guid>',
+    );
   });
 
   it("integrates published blog posts into tenant sitemap URL list", () => {

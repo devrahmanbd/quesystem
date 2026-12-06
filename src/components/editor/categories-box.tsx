@@ -5,14 +5,7 @@ import { toast } from "sonner";
 import { Plus, ChevronRight } from "@/components/icons";
 import { FolderTree } from "./editor-glyphs";
 import { createPostCategory } from "@/lib/posts.functions";
-
-export interface CategoryItem {
-  id: string;
-  name: string;
-  slug: string;
-  parent_id: string | null;
-  is_default: boolean;
-}
+import { buildCategoryTree, type CategoryItem, type CategoryTreeNode } from "./category-tree";
 
 export interface CategoriesBoxProps {
   companyId: string;
@@ -20,32 +13,6 @@ export interface CategoriesBoxProps {
   selectedCategoryIds: string[];
   onChange: (ids: string[]) => void;
   canEdit?: boolean;
-}
-
-export interface CategoryTreeNode extends CategoryItem {
-  children: CategoryTreeNode[];
-}
-
-export function buildCategoryTree(categories: CategoryItem[]): CategoryTreeNode[] {
-  const map = new Map<string, CategoryTreeNode>();
-  const roots: CategoryTreeNode[] = [];
-
-  // First pass: create node objects
-  for (const cat of categories) {
-    map.set(cat.id, { ...cat, children: [] });
-  }
-
-  // Second pass: link parent-child
-  for (const cat of categories) {
-    const node = map.get(cat.id)!;
-    if (cat.parent_id && map.has(cat.parent_id)) {
-      map.get(cat.parent_id)!.children.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-
-  return roots;
 }
 
 export function CategoriesBox({
@@ -84,18 +51,26 @@ export function CategoriesBox({
         },
       });
     },
-    onSuccess: (newCat: any) => {
-      toast.success(`Category "${newCat.name}" created`);
-      setLocalCategories((prev) => [...prev, newCat]);
-      onChange([...selectedCategoryIds, newCat.id]);
+    onSuccess: (newCat) => {
+      // The createPostCategory client stub carries no return type (unknown);
+      // the handler returns the inserted row (select
+      // id/name/slug/parent_id/is_default) = CategoryItem.
+      const cat = newCat as CategoryItem;
+      toast.success(`Category "${cat.name}" created`);
+      setLocalCategories((prev) => [...prev, cat]);
+      onChange([...selectedCategoryIds, cat.id]);
       setNewCatName("");
       setNewCatParentId("");
       setIsAddingNew(false);
       void qc.invalidateQueries({ queryKey: ["posts-list-v2"] });
       void qc.invalidateQueries({ queryKey: ["post-categories", companyId] });
     },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to create category");
+    onError: (err) => {
+      toast.error(
+        err instanceof Error
+          ? err.message || "Failed to create category"
+          : "Failed to create category",
+      );
     },
   });
 
@@ -174,8 +149,7 @@ export function CategoriesBox({
               onClick={() => setIsAddingNew(true)}
               className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
             >
-              <Plus className="h-3 w-3" />
-              + Add New Category
+              <Plus className="h-3 w-3" />+ Add New Category
             </button>
           ) : (
             <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-2.5 text-xs animate-in fade-in duration-150">

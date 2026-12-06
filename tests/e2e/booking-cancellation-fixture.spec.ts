@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 const DASHBOARD_FIXTURE_PATH = "/dashboard/bookings?queVisualFixture=populated";
-const LOCAL_BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+// No hardcoded origin: relative navigation resolves against the config
+// baseURL (use.baseURL), like every other spec. The previous
+// PLAYWRIGHT_BASE_URL ?? http://localhost:3000 default pointed at a port
+// nothing serves in CI and failed with ERR_CONNECTION_REFUSED.
 
 async function openFixture(page: import("@playwright/test").Page) {
   const faults: string[] = [];
@@ -13,7 +16,7 @@ async function openFixture(page: import("@playwright/test").Page) {
   await page.addInitScript(() => {
     window.localStorage.setItem("que.cookie-consent", "essential");
   });
-  await page.goto(new URL(DASHBOARD_FIXTURE_PATH, LOCAL_BASE_URL).toString());
+  await page.goto(DASHBOARD_FIXTURE_PATH);
   await expect(page.getByRole("heading", { name: "Bookings" })).toBeVisible({
     timeout: 10_000,
   });
@@ -21,7 +24,9 @@ async function openFixture(page: import("@playwright/test").Page) {
 }
 
 test.describe("manager booking cancellation confirmation — local fixture only", () => {
-  test("discloses the destructive boundary without a mutable request on desktop", async ({ page }) => {
+  test("discloses the destructive boundary without a mutable request on desktop", async ({
+    page,
+  }) => {
     const faults = await openFixture(page);
 
     const mobileList = page.locator(".workspace-booking-mobile-list");
@@ -35,7 +40,9 @@ test.describe("manager booking cancellation confirmation — local fixture only"
     await expect(page.getByRole("alertdialog")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Cancel this appointment?" })).toBeVisible();
     await expect(
-      page.getByText("It does not notify the customer, change a calendar, or trigger a provider action."),
+      page.getByText(
+        "It does not notify the customer, change a calendar, or trigger a provider action.",
+      ),
     ).toBeVisible();
 
     const reason = page.getByLabel("Reason for cancellation");
@@ -46,7 +53,9 @@ test.describe("manager booking cancellation confirmation — local fixture only"
     expect(faults).toEqual([]);
   });
 
-  test("keeps the confirmed cancellation boundary reachable at a mobile viewport", async ({ page }) => {
+  test("keeps the confirmed cancellation boundary reachable at a mobile viewport", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const faults = await openFixture(page);
 

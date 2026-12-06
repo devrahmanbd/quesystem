@@ -2,8 +2,11 @@
  * Integration surface coverage — verifies that the public-facing pieces a
  * 3rd-party site, server, or bot would touch behave correctly.
  *
- *   1. JS embed loader (`/api/public/embed/<slug>.js`) — served as JS, mounts
- *      an iframe on a synthetic host page, posts height messages back.
+ *   1. JS embed loader (`/api/public/embed/<slug>.js`) — RETIRED: answers
+ *      410 governed_publication_required and never mounts an iframe (the
+ *      governed v2 loader requires a seeded publication fixture, which
+ *      does not exist yet — see embed-booking.spec.ts; re-pinned
+ *      2026-12-06, E2E follow-up round).
  *   2. Public REST API (`/api/public/*`) — health, sitemap, robots, tenant
  *      services list. Verifies status, content-type, and shape.
  *   3. PHP-style cURL caller — confirms endpoints work with non-browser
@@ -13,22 +16,29 @@
  */
 import { test, expect, request as pwRequest } from "@playwright/test";
 import { TENANT_A } from "./fixtures/tenants";
-import { waitForBookerIframe, waitForBookerInteractive } from "./fixtures/embed";
 
 const TENANT = TENANT_A.slug;
 
 test.describe("JS embed loader", () => {
-  test("serves JS with correct content-type", async ({ request }) => {
+  // The slug-addressed v1 loader is retired (410 governed_publication_required,
+  // src/routes/api/public/embed.$.ts): it has no opaque publication identity
+  // and cannot satisfy governed frame authority. The governed v2 loader
+  // (/embed/que-embed/v2) mounts only into [data-que-booking-publication]
+  // hosts with a valid publication id and accepts height messages only from
+  // the frame's own window with a matching publication — mount/height
+  // coverage for v2 waits on a seeded publication fixture
+  // (embed-booking.spec.ts records that none exists). These tests pin the
+  // retirement contract the v1 surface must keep: 410, and no iframe ever
+  // mounts from it, so a self-posted que:height message has nothing to act on.
+  test("legacy loader answers 410 governed_publication_required", async ({ request }) => {
     const res = await request.get(`/api/public/embed/${TENANT}.js`);
-    expect(res.status()).toBe(200);
-    const ct = res.headers()["content-type"] ?? "";
-    expect(ct).toMatch(/javascript|ecmascript/);
-    const body = await res.text();
-    expect(body.length).toBeGreaterThan(200);
-    expect(body).toMatch(/iframe|postMessage|que/i);
+    expect(res.status()).toBe(410);
+    expect((await res.json()).code).toBe("governed_publication_required");
+    expect(res.headers()["cache-control"] ?? "").toContain("no-store");
+    expect(res.headers()["x-content-type-options"] ?? "").toBe("nosniff");
   });
 
-  test("mounts iframe on a synthetic host page", async ({ page }) => {
+  test("legacy loader mounts no iframe on a synthetic host page", async ({ page }) => {
     const host = `
       <!doctype html><html><head><meta charset="utf-8"><title>Host</title></head>
       <body>
@@ -39,13 +49,15 @@ test.describe("JS embed loader", () => {
     await page.route("**/host.html", (route) =>
       route.fulfill({ status: 200, contentType: "text/html", body: host }),
     );
+    const loaderResponse = page.waitForResponse((r) =>
+      r.url().includes(`/api/public/embed/${TENANT}.js`),
+    );
     await page.goto("/host.html", { waitUntil: "domcontentloaded" });
-    const frame = await waitForBookerIframe(page, TENANT);
-    await waitForBookerInteractive(frame);
-    expect(frame.url()).toMatch(new RegExp(`/u/${TENANT}/book`));
+    expect((await loaderResponse).status()).toBe(410);
+    expect(await page.locator("iframe").count()).toBe(0);
   });
 
-  test("postMessage que:height resizes the host iframe", async ({ page }) => {
+  test("self-posted que:height message has no frame to resize", async ({ page }) => {
     const host = `
       <!doctype html><html><body>
         <div data-que-booking="${TENANT}"></div>
@@ -54,27 +66,17 @@ test.describe("JS embed loader", () => {
     await page.route("**/host2.html", (r) =>
       r.fulfill({ status: 200, contentType: "text/html", body: host }),
     );
+    const loaderResponse = page.waitForResponse((r) =>
+      r.url().includes(`/api/public/embed/${TENANT}.js`),
+    );
     await page.goto("/host2.html", { waitUntil: "domcontentloaded" });
-    const iframe = page.locator("iframe").first();
-    await iframe.waitFor({ state: "attached", timeout: 15_000 });
-    // Simulate the booker posting a height message from inside the iframe.
+    expect((await loaderResponse).status()).toBe(410);
+    // The retired loader installed no message listener and mounted no
+    // iframe; the message must have no effect.
     await page.evaluate((slug) => {
       window.postMessage({ type: "que:height", slug, height: 1234 }, "*");
     }, TENANT);
-    await expect
-      .poll(
-        async () =>
-          Number(
-            (await iframe.evaluate((el) => (el as HTMLIFrameElement).style.height)).replace(
-              "px",
-              "",
-            ),
-          ),
-        {
-          timeout: 5_000,
-        },
-      )
-      .toBe(1234);
+    expect(await page.locator("iframe").count()).toBe(0);
   });
 });
 
@@ -103,12 +105,14 @@ test.describe("Public REST API", () => {
   });
 
   test("rejects unauthenticated writes to protected endpoints", async ({ request }) => {
-    // Cron / admin endpoints must require a secret. 401/403/404 are all
-    // acceptable — what is *not* acceptable is 200.
-    const probes = ["/api/public/cron/reminders", "/api/public/cron/backups"];
+    // Both probed surfaces are retired and answer 410 for every caller —
+    // stronger than the 401 the old accepted-set named, and the protective
+    // property (an unauthenticated write never succeeds) is pinned exactly.
+    // (The old second probe, /api/public/cron/backups, never had a route.)
+    const probes = ["/api/public/cron/reminders", "/api/public/hooks/backup"];
     for (const path of probes) {
       const res = await request.post(path, { data: {} });
-      expect([401, 403, 404, 405]).toContain(res.status());
+      expect(res.status(), `POST ${path}`).toBe(410);
     }
   });
 });

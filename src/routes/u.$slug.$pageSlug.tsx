@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
@@ -9,7 +8,11 @@ import { BlockRenderer } from "@/cms/renderer";
 import { metadataForRoute } from "@/lib/public-seo";
 import { normalizeBuilderTree } from "@/lib/builder-normalize";
 import { BrandStyle } from "@/components/brand-style";
-import { resolveSocialImage, resolveTwitterCard, buildRobotsDirective } from "@/lib/public-rendering";
+import {
+  resolveSocialImage,
+  resolveTwitterCard,
+  buildRobotsDirective,
+} from "@/lib/public-rendering";
 import { TenantPublicShell } from "@/components/public/tenant-public-shell";
 
 import { normalizeCanonicalUrl, isReservedTenantPath } from "@/lib/public-permalinks";
@@ -40,15 +43,20 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
     return { ...data, navItems: navItems ?? [] };
   },
   head: (ctx) => {
-    const { loaderData, params } = ctx as any;
+    const { loaderData, params } = ctx;
     if (!loaderData) return { meta: [{ title: "Not found" }] };
-    const { company, page, seoMeta, seoSettings, origin, is404 } = loaderData as any;
+    const { company, page, seoMeta, seoSettings, origin } = loaderData;
+    // is404 / canonicalPath exist on the page + 404 variants only;
+    // the maintenance variant carries neither.
+    const is404 = (loaderData as { is404?: boolean }).is404;
     const baseTitle = page?.seoTitle ?? `${page?.title ?? "Page"} — ${company.name}`;
     const tpl = seoSettings?.title_template ?? null;
     const title = is404
       ? (page?.seoTitle ?? `Page Not Found (404) — ${company.name}`)
       : tpl
-        ? tpl.replace("%title%", baseTitle).replace("%site%", seoSettings?.site_name ?? company.name)
+        ? tpl
+            .replace("%title%", baseTitle)
+            .replace("%site%", seoSettings?.site_name ?? company.name)
         : baseTitle;
     const description = page?.seoDescription ?? company.tagline ?? `${company.name}`;
     const base = origin || "";
@@ -61,7 +69,10 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
       companySlug: params.slug,
       origin: base,
     });
-    const rawUrl = (loaderData as any).canonicalPath ?? seoMeta?.canonical ?? `/u/${params.slug}/${params.pageSlug}`;
+    const rawUrl =
+      (loaderData as { canonicalPath?: string | null }).canonicalPath ??
+      seoMeta?.canonical ??
+      `/u/${params.slug}/${params.pageSlug}`;
     const url = normalizeCanonicalUrl(base, rawUrl);
     // §194 — Robots: status gate + per-object overrides
     const robots = buildRobotsDirective({
@@ -80,16 +91,13 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
         { property: "og:type", content: "website" },
         { property: "og:url", content: url },
         ...(ogImage ? [{ property: "og:image" as const, content: ogImage }] : []),
-        [{ name: "twitter:card" as const, content: twitterCard }],
+        ...[{ name: "twitter:card" as const, content: twitterCard }],
         ...(ogImage ? [{ name: "twitter:image" as const, content: ogImage }] : []),
         ...(seoSettings?.twitter_handle
           ? [{ name: "twitter:site" as const, content: seoSettings.twitter_handle }]
           : []),
       ],
-      links: [
-        { rel: "canonical", href: url },
-        ...buildFaviconChain(),
-      ],
+      links: [{ rel: "canonical", href: url }, ...buildFaviconChain()],
       scripts: schemaLd
         ? [{ type: "application/ld+json", children: JSON.stringify(schemaLd) }]
         : [],
@@ -111,7 +119,7 @@ export const Route = createFileRoute("/u/$slug/$pageSlug")({
   ),
   errorComponent: ({ error }) => (
     <div className="container-editorial py-20 text-center text-sm text-destructive" role="alert">
-      Failed to load: {error.message}
+      Failed to load: {error instanceof Error ? error.message : String(error)}
     </div>
   ),
   component: ChildPage,
@@ -122,9 +130,10 @@ function ChildPage() {
   const fetcher = useServerFn(getTenantPage) as Fetcher;
   const { data } = useSuspenseQuery(childPageQuery(slug, pageSlug, fetcher));
   if (!data) return null;
-  const { company, blocks, services, staff, gallery, navItems, seoSettings } = data as typeof data & {
-    navItems?: PublicNavItem[];
-  };
+  const { company, blocks, services, staff, gallery, navItems, seoSettings } =
+    data as typeof data & {
+      navItems?: PublicNavItem[];
+    };
   const c = company as typeof company & {
     secondary_color?: string | null;
     font_heading?: string | null;
@@ -163,9 +172,9 @@ function ChildPage() {
           name: company.name,
           logo_url: company.logo_url,
           accent_color: company.accent_color,
-          phone: (company as any).phone,
-          email: (company as any).email,
-          address: (company as any).address,
+          phone: company.phone,
+          email: company.email,
+          address: company.address,
         }}
         navItems={navItems ?? []}
         seoSettings={seoSettings}

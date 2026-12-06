@@ -2,23 +2,25 @@ import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import {
-  X,
-  Clock,
-  CheckCircle2,
-  ArrowRight,
-} from "@/components/icons";
-import {
-  History,
-  RotateCcw,
-  FileCode,
-  GitCompare,
-} from "./editor-glyphs";
-import {
-  listPostRevisions,
-  getPostRevision,
-  revertPostRevision,
-} from "@/lib/posts.functions";
+import { X, Clock, CheckCircle2, ArrowRight } from "@/components/icons";
+import { History, RotateCcw, FileCode, GitCompare } from "./editor-glyphs";
+import { listPostRevisions, getPostRevision, revertPostRevision } from "@/lib/posts.functions";
+import { computeTextDiff } from "./text-diff";
+
+/**
+ * The post row revertPostRevision returns (select id/slug/title/status/updated_at).
+ * content_text/content_json are NOT returned by the RPC today, so they stay
+ * optional; the editor reads them only if a future payload carries them.
+ */
+export interface RevertedPost {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  updated_at: string;
+  content_text?: string | null;
+  content_json?: unknown;
+}
 
 export interface PostRevisionsDialogProps {
   isOpen: boolean;
@@ -27,33 +29,12 @@ export interface PostRevisionsDialogProps {
   currentTitle: string;
   currentContentHtml: string;
   currentSlug: string;
-  onRestore: (revertedPost: any) => void;
+  onRestore: (revertedPost: RevertedPost) => void;
   onClose: () => void;
   canRestore?: boolean;
 }
 
 // Simple line-based diff generator for clean visual display
-export function computeTextDiff(oldText: string, newText: string): Array<{ type: "same" | "add" | "remove"; line: string }> {
-  const oldLines = oldText.split("\n");
-  const newLines = newText.split("\n");
-  const diff: Array<{ type: "same" | "add" | "remove"; line: string }> = [];
-
-  const maxLen = Math.max(oldLines.length, newLines.length);
-  for (let i = 0; i < maxLen; i++) {
-    const o = oldLines[i];
-    const n = newLines[i];
-
-    if (o === n) {
-      if (o !== undefined) diff.push({ type: "same", line: o });
-    } else {
-      if (o !== undefined) diff.push({ type: "remove", line: o });
-      if (n !== undefined) diff.push({ type: "add", line: n });
-    }
-  }
-
-  return diff;
-}
-
 export function PostRevisionsDialog({
   isOpen,
   postId,
@@ -105,16 +86,20 @@ export function PostRevisionsDialog({
         },
       });
     },
-    onSuccess: (updatedPost: any) => {
+    onSuccess: (updatedPost) => {
       toast.success(`Restored to version ${selectedRevision?.version_no ?? ""}`);
       setArmedRestoreId(null);
       void qc.invalidateQueries({ queryKey: ["post-revisions", postId] });
       void qc.invalidateQueries({ queryKey: ["post-editor", postId] });
-      onRestore(updatedPost);
+      onRestore(updatedPost as RevertedPost);
       onClose();
     },
-    onError: (err: any) => {
-      toast.error(err.message || "Failed to restore revision");
+    onError: (err) => {
+      toast.error(
+        err instanceof Error
+          ? err.message || "Failed to restore revision"
+          : "Failed to restore revision",
+      );
       setArmedRestoreId(null);
     },
   });
@@ -174,7 +159,9 @@ export function PostRevisionsDialog({
             {isLoadingList ? (
               <p className="text-xs text-muted-foreground py-4 text-center">Loading revisions…</p>
             ) : (revisions ?? []).length === 0 ? (
-              <p className="text-xs text-muted-foreground py-4 text-center">No past revisions yet.</p>
+              <p className="text-xs text-muted-foreground py-4 text-center">
+                No past revisions yet.
+              </p>
             ) : (
               (revisions ?? []).map((rev) => {
                 const isSelected = rev.id === effectiveRevisionId;
@@ -305,7 +292,9 @@ export function PostRevisionsDialog({
                     </div>
                     <div className="rounded-lg border border-border bg-card p-3 max-h-96 overflow-y-auto space-y-0.5">
                       {diffLines.length === 0 ? (
-                        <p className="text-muted-foreground font-sans text-xs">Content is identical.</p>
+                        <p className="text-muted-foreground font-sans text-xs">
+                          Content is identical.
+                        </p>
                       ) : (
                         diffLines.map((line, idx) => (
                           <div

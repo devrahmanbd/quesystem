@@ -44,7 +44,8 @@ export function ThemeGalleryModal({
           <div>
             <h2 className="text-lg font-bold text-foreground">Design Themes & Presets</h2>
             <p className="text-xs text-muted-foreground">
-              Select an industry-tailored theme. Adopt global design tokens or instantiate full landing templates.
+              Select an industry-tailored theme. Adopt global design tokens or instantiate full
+              landing templates.
             </p>
           </div>
           <button
@@ -71,7 +72,9 @@ export function ThemeGalleryModal({
                   <QueIcon name="chevron-left" size={14} /> Back to Gallery
                 </button>
                 <span className="text-muted-foreground">|</span>
-                <span className="text-xs font-semibold">{previewTheme.name} (v{previewTheme.version}.0)</span>
+                <span className="text-xs font-semibold">
+                  {previewTheme.name} (v{previewTheme.version}.0)
+                </span>
               </div>
 
               <div className="flex items-center gap-1 rounded bg-muted p-1">
@@ -81,7 +84,9 @@ export function ThemeGalleryModal({
                     type="button"
                     onClick={() => setPreviewDevice(d)}
                     className={`rounded px-2 py-0.5 text-xs font-medium capitalize transition-colors ${
-                      previewDevice === d ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+                      previewDevice === d
+                        ? "bg-background text-foreground shadow-xs"
+                        : "text-muted-foreground"
                     }`}
                   >
                     {d}
@@ -119,21 +124,27 @@ export function ThemeGalleryModal({
                 className="w-full bg-background shadow-lg transition-[max-width] duration-200 border border-border rounded"
                 style={{
                   maxWidth:
-                    previewDevice === "mobile" ? "390px" : previewDevice === "tablet" ? "820px" : "1180px",
+                    previewDevice === "mobile"
+                      ? "390px"
+                      : previewDevice === "tablet"
+                        ? "820px"
+                        : "1180px",
                 }}
               >
-                {previewTheme.buildTree().root.map((sec) =>
-                  sec.columns.map((col) =>
-                    col.blocks.map((blk) => (
-                      <BlockRendererV2
-                        key={blk.id}
-                        block={blk}
-                        device={previewDevice}
-                        globalStyles={previewTheme.globalStyles}
-                      />
-                    )),
-                  ),
-                )}
+                {previewTheme
+                  .buildTree()
+                  .root.map((sec) =>
+                    sec.columns.map((col) =>
+                      col.blocks.map((blk) => (
+                        <BlockRendererV2
+                          key={blk.id}
+                          block={blk}
+                          device={previewDevice}
+                          globalStyles={previewTheme.globalStyles}
+                        />
+                      )),
+                    ),
+                  )}
               </div>
             </div>
           </div>
@@ -175,7 +186,9 @@ export function ThemeGalleryModal({
 
                       <div className="z-10">
                         <div className="text-base font-bold tracking-tight">{theme.name}</div>
-                        <div className="text-[11px] text-white/80 line-clamp-1">{theme.tagline}</div>
+                        <div className="text-[11px] text-white/80 line-clamp-1">
+                          {theme.tagline}
+                        </div>
                       </div>
 
                       {/* Hover Action Overlay */}
@@ -195,7 +208,9 @@ export function ThemeGalleryModal({
 
                     {/* Card Body */}
                     <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
-                      <p className="text-xs text-muted-foreground line-clamp-2">{theme.description}</p>
+                      <p className="text-xs text-muted-foreground line-clamp-2">
+                        {theme.description}
+                      </p>
 
                       {/* Token Summary Pills */}
                       <div className="flex flex-wrap gap-1.5 text-[10px]">

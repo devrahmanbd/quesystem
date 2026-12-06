@@ -13,7 +13,8 @@ test("owner decisions refresh booking history and Calendar", async ({ browser })
 
   const openBooking = async (index: number) => {
     const detail = owner.locator(".workspace-booking-table").getByRole("button", {
-      name: `View details for ${tag} ${index}`, exact: true,
+      name: `View details for ${tag} ${index}`,
+      exact: true,
     });
     await detail.click();
     const drawer = owner.getByRole("dialog").filter({
@@ -41,10 +42,12 @@ test("owner decisions refresh booking history and Calendar", async ({ browser })
   drawer = await openBooking(1);
   await expect(history().getByText(/Confirmed → No show/i)).toBeVisible();
   await owner.goto("/dashboard/calendar");
-  await owner.getByRole("group", { name: "Calendar view" }).getByRole("button", { name: "Agenda" }).click();
+  await owner
+    .getByRole("group", { name: "Calendar view" })
+    .getByRole("button", { name: "Agenda" })
+    .click();
   const agenda = owner.locator(".ws-cal__agenda");
   await expect(agenda.getByText(`${tag} 0`, { exact: true })).toBeVisible();
   await expect(agenda.getByText(`${tag} 1`, { exact: true })).toBeVisible();
   await owner.close();
-
 });

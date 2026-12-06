@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { createPublicClient, resolvePublishableConfig } from "@/integrations/supabase/shared-client";
+import {
+  createPublicClient,
+  resolvePublishableConfig,
+} from "@/integrations/supabase/shared-client";
 
 import { rateLimit, clientIp, tooManyRequests } from "@/lib/rate-limit.server";
 import { checkOrigin, forbidden } from "@/lib/csrf.server";

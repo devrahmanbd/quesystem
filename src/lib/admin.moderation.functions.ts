@@ -2,11 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
-import {
-  reportAbuse,
-  addBlocklistEntry,
-} from "@/lib/blocklist.server";
+import { reportAbuse, addBlocklistEntry } from "@/lib/blocklist.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export interface AbuseReportRow {
   id: string;
@@ -30,7 +29,7 @@ export interface BlocklistRow {
   created_at: string;
 }
 
-async function assertSuperAdmin(supabase: any, userId: string) {
+async function assertSuperAdmin(supabase: SupabaseClient<Database>, userId: string) {
   const { data: isAdmin } = await supabase.rpc("has_role", {
     _user_id: userId,
     _role: "super_admin",
@@ -87,7 +86,7 @@ export const listOpenAbuseReports = createServerFn({ method: "GET" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context.supabase, context.userId);
 
-    const { data: rows, error } = await (context.supabase as any)
+    const { data: rows, error } = await context.supabase
       .from("abuse_reports")
       .select("*")
       .eq("status", "open")
@@ -114,7 +113,7 @@ export const reviewAbuseReport = createServerFn({ method: "POST" })
     await assertSuperAdmin(context.supabase, context.userId);
 
     // Fetch the report
-    const { data: report, error: fetchErr } = await (context.supabase as any)
+    const { data: report, error: fetchErr } = await context.supabase
       .from("abuse_reports")
       .select("*")
       .eq("id", data.reportId)
@@ -124,7 +123,7 @@ export const reviewAbuseReport = createServerFn({ method: "POST" })
     const newStatus = data.action === "ignore" ? "ignored" : "blocked";
 
     // Update report status
-    const { error: updateErr } = await (context.supabase as any)
+    const { error: updateErr } = await context.supabase
       .from("abuse_reports")
       .update({ status: newStatus })
       .eq("id", data.reportId);
@@ -143,7 +142,7 @@ export const reviewAbuseReport = createServerFn({ method: "POST" })
       });
     } else if (data.action === "block_domain") {
       // Extract domain from the reported booking's customer email
-      const { data: booking } = await (context.supabase as any)
+      const { data: booking } = await context.supabase
         .from("bookings")
         .select("customer_email")
         .eq("id", report.booking_id)
@@ -183,7 +182,7 @@ export const listBlocklistEntries = createServerFn({ method: "GET" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context.supabase, context.userId);
 
-    const { data: rows, error } = await (context.supabase as any)
+    const { data: rows, error } = await context.supabase
       .from("tenant_blocklists")
       .select("*")
       .order("created_at", { ascending: false })

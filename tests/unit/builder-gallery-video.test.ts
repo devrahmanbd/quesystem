@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { parseVideoEmbed, PublicRendererV2 } from "@/cms/renderer-v2";
+import { PublicRendererV2 } from "@/cms/renderer-v2";
+import { parseVideoEmbed } from "@/cms/renderer-helpers";
 import { blockRegistry } from "@/cms/blocks/registry";
 
 describe("Step 107: Gallery & Video Widgets", () => {
@@ -222,7 +223,9 @@ describe("Step 107: Gallery & Video Widgets", () => {
         ],
       };
 
-      const html = renderToString(React.createElement(PublicRendererV2, { tree, tenant: mockTenant }));
+      const html = renderToString(
+        React.createElement(PublicRendererV2, { tree, tenant: mockTenant }),
+      );
       expect(html).toContain("Clinic Gallery");
       expect(html).toContain("Operating Room");
       expect(html).toContain("Sterile Facility");

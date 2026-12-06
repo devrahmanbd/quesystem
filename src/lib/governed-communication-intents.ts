@@ -60,12 +60,11 @@ export function communicationIntentStateCopy(
   return "Cancelled before delivery — no provider was contacted.";
 }
 
-export type GovernedCommunicationIntentError =
-  | "unauthenticated"
-  | "forbidden"
-  | "unavailable";
+export type GovernedCommunicationIntentError = "unauthenticated" | "forbidden" | "unavailable";
 
-export function classifyGovernedCommunicationIntentError(error: unknown): GovernedCommunicationIntentError {
+export function classifyGovernedCommunicationIntentError(
+  error: unknown,
+): GovernedCommunicationIntentError {
   const candidate = error as { code?: string; message?: string } | null;
   const code = candidate?.code;
   const message = candidate?.message ?? "";

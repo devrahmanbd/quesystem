@@ -30,16 +30,18 @@ export const listSecurityEvents = createServerFn({ method: "GET" })
     });
     if (!isAdmin) throw new Response("Forbidden", { status: 403 });
 
-    const { data: rows, error } = await (supabase as any)
+    const { data: rows, error } = await supabase
       .from("security_events")
-      .select("id, tenant_id, event, severity, ip, user_agent, payload, created_at, correlation, chain_hash")
+      .select(
+        "id, tenant_id, event, severity, ip, user_agent, payload, created_at, correlation, chain_hash",
+      )
       .order("created_at", { ascending: false })
       .limit(data.limit);
     if (error) {
       console.error("[admin.security] fetch failed", error.message);
       throw error;
     }
-    const safe: SecurityEventRow[] = (rows ?? []).map((r: any) => ({
+    const safe: SecurityEventRow[] = (rows ?? []).map((r) => ({
       id: r.id,
       tenant_id: r.tenant_id,
       event: r.event,
@@ -50,7 +52,9 @@ export const listSecurityEvents = createServerFn({ method: "GET" })
         ? Object.fromEntries(
             Object.entries(r.payload).map(([k, v]) => [
               k,
-              typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? v : String(v ?? ""),
+              typeof v === "string" || typeof v === "number" || typeof v === "boolean"
+                ? v
+                : String(v ?? ""),
             ]),
           )
         : null,

@@ -106,8 +106,8 @@ function McpPage() {
         <div className="workspace-module-state" role="status">
           <h2 className="workspace-module-state__title">MCP is an owner surface</h2>
           <p className="workspace-module-state__body">
-            External-agent access belongs to the workspace owner. Staff work from Today — their
-            own day, their own appointments.
+            External-agent access belongs to the workspace owner. Staff work from Today — their own
+            day, their own appointments.
           </p>
         </div>
       ) : (
@@ -115,11 +115,11 @@ function McpPage() {
           <div className="workspace-module-state" role="status">
             <h2 className="workspace-module-state__title">No MCP endpoint is live</h2>
             <p className="workspace-module-state__body">
-              The MCP server code exists — 19 tools, auth, rate-limit, tests — but it is unbuilt
-              (no compiled output), undeployed, and nothing is listening. All 19 tool handlers
-              proxy to API v1, which is retired, so there is no live API surface for them to
-              call. Connection status, usage, scopes, and tool permissions are therefore all
-              empty: there is no connection to report on, and this page will not draw one.
+              The MCP server code exists — 19 tools, auth, rate-limit, tests — but it is unbuilt (no
+              compiled output), undeployed, and nothing is listening. All 19 tool handlers proxy to
+              API v1, which is retired, so there is no live API surface for them to call. Connection
+              status, usage, scopes, and tool permissions are therefore all empty: there is no
+              connection to report on, and this page will not draw one.
             </p>
             <p className="workspace-module-state__body">
               What a live MCP would require: a live API surface for the tools to call (or a
@@ -132,14 +132,14 @@ function McpPage() {
             <p className="workspace-module-state__body">
               The one real control in this area. MCP has no separate credential — API access is
               governed by these tenant-scoped developer keys. Every key is test-only and
-              API-disabled: no issued value can authenticate a route, call a provider, invoke
-              an MCP server, or start any automation. Revoking a key is immediate and permanent
-              for that key.
+              API-disabled: no issued value can authenticate a route, call a provider, invoke an MCP
+              server, or start any automation. Revoking a key is immediate and permanent for that
+              key.
             </p>
             {!canManageKeys ? (
               <p className="workspace-module-state__body" role="status">
-                Key management needs the <code>developer_keys.manage</code> capability. An owner
-                can grant it to an authorized operator.
+                Key management needs the <code>developer_keys.manage</code> capability. An owner can
+                grant it to an authorized operator.
               </p>
             ) : keysQuery.isPending ? (
               <p className="workspace-module-state__body" role="status" aria-busy="true">
@@ -161,8 +161,7 @@ function McpPage() {
                     <span className="workspace-mcp-keys__identity">
                       <span className="workspace-mcp-keys__label">{key.label}</span>
                       <span className="workspace-mcp-keys__meta">
-                        {key.key_prefix}… · test environment · created{" "}
-                        {formatDate(key.created_at)}
+                        {key.key_prefix}… · test environment · created {formatDate(key.created_at)}
                       </span>
                     </span>
                     <span className="workspace-mcp-keys__status">
@@ -192,9 +191,9 @@ function McpPage() {
           <div className="workspace-module-note" role="note">
             <p>No audit trail exists for MCP yet — there are no connections to audit.</p>
             <p>
-              When MCP goes live, this page will show clients, scopes, tool permissions,
-              connection status, usage, and revocation history from real data. Until then it
-              shows the absence, not a simulation.
+              When MCP goes live, this page will show clients, scopes, tool permissions, connection
+              status, usage, and revocation history from real data. Until then it shows the absence,
+              not a simulation.
             </p>
           </div>
         </>

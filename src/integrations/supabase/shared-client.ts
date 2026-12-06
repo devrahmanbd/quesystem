@@ -183,7 +183,9 @@ const recoveryListeners = new Set<(ready: boolean) => void>();
 export function subscribeToRecoveryCallback(listener: (ready: boolean) => void) {
   recoveryListeners.add(listener);
   listener(recoveryCallbackReady);
-  return () => { recoveryListeners.delete(listener); };
+  return () => {
+    recoveryListeners.delete(listener);
+  };
 }
 
 export function createBrowserClient(
@@ -212,7 +214,7 @@ export function createBrowserClient(
     client.auth.onAuthStateChange((event) => {
       if (event !== "PASSWORD_RECOVERY" && event !== "SIGNED_OUT") return;
       recoveryCallbackReady = event === "PASSWORD_RECOVERY";
-      recoveryListeners.forEach(listener => listener(recoveryCallbackReady));
+      recoveryListeners.forEach((listener) => listener(recoveryCallbackReady));
     });
   }
   return client;

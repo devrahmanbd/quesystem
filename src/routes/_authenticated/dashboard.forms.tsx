@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { listForms, saveForm, deleteForm, type FormField } from "@/lib/forms-builder.functions";
+import type { Json } from "@/integrations/supabase/types";
 
 export const Route = createFileRoute("/_authenticated/dashboard/forms")({
   component: FormsPage,
@@ -33,12 +33,42 @@ function slugify(s: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+type FormRow = Awaited<ReturnType<typeof listForms>>["forms"][number];
+
+// A form being created or edited. New drafts carry only the fields the
+// "new form" button sets (no id yet); saved rows carry the full row.
+type FormDraft = Pick<FormRow, "name" | "slug" | "schema" | "settings" | "is_active"> & {
+  id?: string;
+};
+
+// The settings column is Json; the builder edits exactly the keys the
+// saveForm validator accepts (forms-builder.functions.ts). Unknown keys
+// never reach the database — the validator strips them — so the state
+// type is the validator's shape, not the raw Json.
+type FormSettings = {
+  successMessage?: string;
+  submitLabel?: string;
+  redirectUrl?: string;
+  notifyEmail?: string;
+};
+
+// The schema column is Json; the builder reads the fields array out of
+// the schema object. A malformed schema narrows to no fields, exactly
+// as the old optional-chaining reads did.
+function formFields(schema: Json): FormField[] {
+  if (schema && typeof schema === "object" && !Array.isArray(schema)) {
+    const fields = schema.fields;
+    return Array.isArray(fields) ? (fields as FormField[]) : [];
+  }
+  return [];
+}
+
 function FormsPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listForms);
   const delFn = useServerFn(deleteForm);
   const { data } = useQuery({ queryKey: ["forms"], queryFn: () => listFn() });
-  const [editing, setEditing] = useState<any | null>(null);
+  const [editing, setEditing] = useState<FormDraft | null>(null);
   const del = useMutation({
     mutationFn: (id: string) => delFn({ data: { id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["forms"] }),
@@ -86,7 +116,7 @@ function FormsPage() {
       </div>
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-        {forms.map((f: any) => (
+        {forms.map((f) => (
           <div key={f.id} className="rounded-xl border border-border bg-card p-5">
             <div className="flex items-start justify-between">
               <div>
@@ -100,7 +130,7 @@ function FormsPage() {
               </span>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              {f.schema?.fields?.length ?? 0} fields · {f.submission_count ?? 0} submissions
+              {formFields(f.schema).length} fields · {f.submission_count ?? 0} submissions
             </p>
             <div className="mt-4 flex gap-2">
               <button onClick={() => setEditing(f)} className="text-xs underline">
@@ -125,13 +155,15 @@ function FormsPage() {
   );
 }
 
-function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }) {
+function FormBuilder({ initial, onClose }: { initial: FormDraft; onClose: () => void }) {
   const save = useServerFn(saveForm);
   const [name, setName] = useState<string>(initial.name);
   const [slug, setSlug] = useState<string>(initial.slug);
   const [active, setActive] = useState<boolean>(initial.is_active ?? true);
-  const [fields, setFields] = useState<FormField[]>(initial.schema?.fields ?? []);
-  const [settings, setSettings] = useState<any>(initial.settings ?? {});
+  const [fields, setFields] = useState<FormField[]>(formFields(initial.schema));
+  const [settings, setSettings] = useState<FormSettings>(
+    () => (initial.settings ?? {}) as FormSettings,
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -149,7 +181,7 @@ function FormBuilder({ initial, onClose }: { initial: any; onClose: () => void }
         },
       }),
     onSuccess: () => onClose(),
-    onError: (e: any) => setErr(e?.message ?? "Failed to save"),
+    onError: (e) => setErr(e instanceof Error ? e.message : "Failed to save"),
   });
 
   function addField(type: FormField["type"]) {

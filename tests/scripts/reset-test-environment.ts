@@ -102,7 +102,9 @@ async function reseedAfterClear(): Promise<void> {
         resolvePromise();
         return;
       }
-      rejectPromise(new Error(`seed-test-data.ts exited with code ${code ?? "unknown"}: ${stderr.trim()}`));
+      rejectPromise(
+        new Error(`seed-test-data.ts exited with code ${code ?? "unknown"}: ${stderr.trim()}`),
+      );
     });
   });
 }

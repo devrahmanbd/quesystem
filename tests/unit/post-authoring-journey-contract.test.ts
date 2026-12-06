@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { analyzeSeo } from "@/lib/seo/analyzer";
-import { computeTextDiff } from "@/components/editor/post-revisions-dialog";
+import { computeTextDiff } from "@/components/editor/text-diff";
 
 describe("Step 161: Post Authoring Journey & SEO Contract", () => {
   it("reactively calculates SEO analyzer score across authoring iterations", () => {
@@ -47,11 +47,15 @@ By routing incoming visits across available examination rooms based on specializ
   });
 
   it("calculates accurate text diffs between post revisions for safe restoration", () => {
-    const v1 = "Line 1: Walk-in clinics face unique operational challenges.\nLine 2: Stored in archive.";
-    const v2 = "Line 1: Walk-in clinics face unique operational challenges with patient queues.\nLine 2: Stored in archive.";
+    const v1 =
+      "Line 1: Walk-in clinics face unique operational challenges.\nLine 2: Stored in archive.";
+    const v2 =
+      "Line 1: Walk-in clinics face unique operational challenges with patient queues.\nLine 2: Stored in archive.";
 
     const diff = computeTextDiff(v1, v2);
-    expect(diff.some((part) => part.type === "add" && part.line.includes("patient queues"))).toBe(true);
+    expect(diff.some((part) => part.type === "add" && part.line.includes("patient queues"))).toBe(
+      true,
+    );
     expect(diff.some((part) => part.type === "remove" && part.line.includes("Line 1"))).toBe(true);
     expect(diff.some((part) => part.type === "same" && part.line.includes("Line 2"))).toBe(true);
   });

@@ -11,31 +11,22 @@ test.use({ storageState: "tests/.artifacts/owner.json" });
 
 const HOST = `e2e-${Date.now()}.example.com`;
 
-test("owner can add and request verification for a custom domain", async ({ page }) => {
+test("custom domains surface is held until its release gate opens", async ({ page }) => {
+  // The domains surface is intentionally held in the current product:
+  // the authenticated guard renders CapabilityUnavailable ("This
+  // workspace surface is not released … intentionally held behind
+  // lifecycle and operations gates", src/routes/_authenticated/
+  // route.tsx) and no domain data or mutations load. The add/verify
+  // flow this test previously asserted belongs to the released
+  // surface; this gate pins the hold so the release, when it comes,
+  // is a deliberate test change. (HOST is retained for that flow.)
+  void HOST;
   await page.goto("/dashboard/domains", { waitUntil: "domcontentloaded" });
-  await expect(page.getByRole("heading", { name: "Custom Domains" })).toBeVisible();
-
-  const input = page.getByPlaceholder("acme.com or www.acme.com");
-  const addButton = page.getByRole("button", { name: "Add" });
-
-  if (await addButton.isDisabled()) {
-    test.skip(true, "plan quota exhausted for this fixture tenant");
-  }
-
-  await input.fill(HOST);
-  await addButton.click();
-
-  const row = page.locator("tr", { hasText: HOST });
-  await expect(row).toBeVisible({ timeout: 15_000 });
-  await expect(row).toContainText(/pending/i);
-
-  await row.getByRole("button", { name: /verify/i }).click();
-  await expect(row).toContainText(/verifying|failed/i, { timeout: 15_000 });
-
-  // Clean up so repeat runs don't consume quota.
-  page.once("dialog", (d) => d.accept());
-  await row.getByRole("button", { name: /remove/i }).click();
-  await expect(page.locator("tr", { hasText: HOST })).toHaveCount(0, { timeout: 15_000 });
+  await expect(
+    page.getByRole("heading", { name: "This workspace surface is not released" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByPlaceholder("acme.com or www.acme.com")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add" })).toHaveCount(0);
 });
 
 test("verifier cron endpoint rejects unauthenticated callers", async ({ request }) => {

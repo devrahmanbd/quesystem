@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { companyDayBoundsForDate } from "./decision-deck";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Provider busy import (G4): how far ahead a connected Google/Microsoft
@@ -21,7 +23,7 @@ type ProviderBusyBlock = {
 
 /** Replace one staff member's rows for one provider with a fresh sync. */
 async function replaceProviderBusyBlocks(
-  supabaseAdmin: any,
+  supabaseAdmin: SupabaseClient<Database>,
   opts: {
     companyId: string;
     staffId: string;
@@ -59,7 +61,7 @@ function redirectUri() {
   return `${base.replace(/\/$/, "")}/api/public/oauth/google/callback`;
 }
 
-async function ownerCompanyId(supabase: any, userId: string): Promise<string> {
+async function ownerCompanyId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data } = await supabase
     .from("companies")
     .select("id")
@@ -250,13 +252,13 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
         })
         .eq("id", feed.id);
       return { ok: true, count: events.length };
-    } catch (err: any) {
+    } catch (err) {
       await supabaseAdmin
         .from("external_calendar_feeds")
         .update({
           sync_status: "error",
           last_sync_at: new Date().toISOString(),
-          last_sync_error: String(err?.message ?? err).slice(0, 500),
+          last_sync_error: String(err instanceof Error ? err.message : err).slice(0, 500),
         })
         .eq("id", feed.id);
       throw err;
@@ -275,8 +277,8 @@ export function googleEventToBusyBlock(
     id: string;
     status: string;
     transparency?: string;
-    start?: any;
-    end?: any;
+    start?: { dateTime?: string; date?: string; timeZone?: string };
+    end?: { dateTime?: string; date?: string; timeZone?: string };
     summary?: string;
   },
   timezone: string,
@@ -334,7 +336,7 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
         .select("timezone")
         .eq("id", companyId)
         .maybeSingle();
-      const timezone = (companyRow as any)?.timezone ?? "UTC";
+      const timezone = companyRow?.timezone ?? "UTC";
       const { refreshAccessToken, gcalListEvents } = await import("./calendar.server");
       const { access_token, expires_in } = await refreshAccessToken(conn.refresh_token);
       // G4: a connected calendar must actually block slots. The listed events
@@ -345,15 +347,13 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
       // this sync is a manual owner action. The stored sync_token is left
       // untouched (nothing reads it anymore).
       const timeMin = new Date().toISOString();
-      const timeMax = new Date(
-        Date.now() + PROVIDER_BUSY_HORIZON_DAYS * 86_400_000,
-      ).toISOString();
+      const timeMax = new Date(Date.now() + PROVIDER_BUSY_HORIZON_DAYS * 86_400_000).toISOString();
       const items: Array<{
         id: string;
         status: string;
         transparency?: string;
-        start?: any;
-        end?: any;
+        start?: { dateTime?: string; date?: string; timeZone?: string };
+        end?: { dateTime?: string; date?: string; timeZone?: string };
         summary?: string;
       }> = [];
       let pageToken: string | undefined;
@@ -363,9 +363,9 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
           timeMax,
           pageToken,
         });
-        if ((result as any).invalidSync) break;
-        items.push(...(((result as any).items ?? []) as typeof items));
-        pageToken = (result as any).nextPageToken ?? undefined;
+        if ("invalidSync" in result) break;
+        items.push(...((result.items ?? []) as typeof items));
+        pageToken = result.nextPageToken ?? undefined;
         if (!pageToken) break;
       }
       const blocks = items
@@ -389,13 +389,13 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
         })
         .eq("id", conn.id);
       return { ok: true, count: written };
-    } catch (err: any) {
+    } catch (err) {
       await supabaseAdmin
         .from("staff_calendar_connections")
         .update({
           sync_status: "error",
           last_sync_at: new Date().toISOString(),
-          last_sync_error: String(err?.message ?? err).slice(0, 500),
+          last_sync_error: String(err instanceof Error ? err.message : err).slice(0, 500),
         })
         .eq("id", conn.id);
       throw err;
@@ -413,21 +413,23 @@ export const syncGoogleCalendarNow = createServerFn({ method: "POST" })
  * (D-AV2); the handler behaviour is unchanged.
  */
 export function microsoftEventToBusyBlock(
-  ev: {
-    id: string;
-    subject?: string;
-    isCancelled?: boolean;
-    isAllDay?: boolean;
-    start: { dateTime: string };
-    end: { dateTime: string };
-  } | null | undefined,
+  ev:
+    | {
+        id: string;
+        subject?: string;
+        isCancelled?: boolean;
+        isAllDay?: boolean;
+        start: { dateTime: string };
+        end: { dateTime: string };
+      }
+    | null
+    | undefined,
 ): ProviderBusyBlock | null {
   if (!ev || ev.isCancelled) return null;
   const startRaw = ev.start?.dateTime;
   const endRaw = ev.end?.dateTime;
   if (typeof startRaw !== "string" || typeof endRaw !== "string") return null;
-  const asUtc = (v: string): string =>
-    /([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`;
+  const asUtc = (v: string): string => (/([zZ]|[+-]\d{2}:?\d{2})$/.test(v) ? v : `${v}Z`);
   const s = new Date(asUtc(startRaw));
   const e = new Date(asUtc(endRaw));
   if (!Number.isFinite(s.getTime()) || !Number.isFinite(e.getTime()) || e <= s) return null;
@@ -496,13 +498,13 @@ export const syncMicrosoftCalendarNow = createServerFn({ method: "POST" })
         })
         .eq("id", conn.id);
       return { ok: true, count: written };
-    } catch (err: any) {
+    } catch (err) {
       await supabaseAdmin
         .from("staff_calendar_connections")
         .update({
           sync_status: "error",
           last_sync_at: new Date().toISOString(),
-          last_sync_error: String(err?.message ?? err).slice(0, 500),
+          last_sync_error: String(err instanceof Error ? err.message : err).slice(0, 500),
         })
         .eq("id", conn.id);
       throw err;
@@ -528,11 +530,11 @@ export async function pushBookingToCalendar(bookingId: string) {
       .maybeSingle();
     if (!conn) return;
 
-    const duration = (b.service as any)?.duration_minutes ?? 60;
+    const duration = b.service?.duration_minutes ?? 60;
     const start = new Date(b.scheduled_at);
     const end = new Date(start.getTime() + duration * 60_000);
-    const tz = (b.company as any)?.timezone ?? "UTC";
-    const summary = `${(b.service as any)?.name ?? "Booking"} — ${b.customer_name}`;
+    const tz = b.company?.timezone ?? "UTC";
+    const summary = `${b.service?.name ?? "Booking"} — ${b.customer_name}`;
 
     if (conn.provider === "microsoft") {
       const { msftRefresh, msftCreateEvent, msftDeleteEvent } =

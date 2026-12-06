@@ -89,7 +89,11 @@ export function auditTypographyV2(css: string): FontAuditFinding[] {
     }
 
     const trackMatch = /letter-spacing:\s*(-?[\d.]+)(em|rem|px)/.exec(body);
-    if (role === "display" && trackMatch && toEm(trackMatch[1], trackMatch[2]) > DISPLAY_TRACK.maxTrack) {
+    if (
+      role === "display" &&
+      trackMatch &&
+      toEm(trackMatch[1], trackMatch[2]) > DISPLAY_TRACK.maxTrack
+    ) {
       findings.push({
         family: "unknown",
         selector,

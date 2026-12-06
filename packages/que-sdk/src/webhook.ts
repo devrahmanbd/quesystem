@@ -48,7 +48,10 @@ export function verifyWebhookSignature(options: WebhookVerifyOptions): WebhookVe
   const nowSec = Math.floor(Date.now() / 1000);
   const age = Math.abs(nowSec - Number(timestamp));
   if (age > toleranceSec) {
-    return { ok: false, reason: `Signature timestamp is stale (age: ${age}s, tolerance: ${toleranceSec}s)` };
+    return {
+      ok: false,
+      reason: `Signature timestamp is stale (age: ${age}s, tolerance: ${toleranceSec}s)`,
+    };
   }
 
   // Compute expected HMAC
@@ -62,10 +65,7 @@ export function verifyWebhookSignature(options: WebhookVerifyOptions): WebhookVe
     return { ok: false, reason: "Signature length mismatch" };
   }
 
-  const isValid = crypto.timingSafeEqual(
-    Buffer.from(expectedSig),
-    Buffer.from(receivedSig),
-  );
+  const isValid = crypto.timingSafeEqual(Buffer.from(expectedSig), Buffer.from(receivedSig));
 
   if (!isValid) {
     return { ok: false, reason: "Signature mismatch" };

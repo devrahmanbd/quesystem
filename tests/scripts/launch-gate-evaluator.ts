@@ -35,13 +35,20 @@
  * parameter properties here.
  */
 
-export type GateStatus = "passed" | "failed" | "skipped" | "blocked";
+export type ReleaseProfile = "phase01-core" | "phase03";
+
+export function isGateApplicable(id: string, profile: ReleaseProfile): boolean {
+  return profile !== "phase01-core" || id !== "e2e-webhook-ssrf";
+}
+
+export type GateStatus = "passed" | "failed" | "skipped" | "blocked" | "not_applicable";
 
 export const GATE_STATUSES: readonly GateStatus[] = [
   "passed",
   "failed",
   "skipped",
   "blocked",
+  "not_applicable",
 ];
 
 export interface GateContract {
@@ -58,6 +65,7 @@ export interface LaunchGateResult {
 
 export interface LaunchVerdict {
   contractVersion: string;
+  profile: ReleaseProfile;
   timestamp: string;
   commit: string;
   overall: "pass" | "fail";
@@ -68,6 +76,7 @@ export interface LaunchVerdict {
   failed: number;
   skipped: number;
   blocked: number;
+  notApplicable: number;
   requiredFailed: string[];
   requiredSkipped: string[];
   requiredBlocked: string[];
@@ -79,6 +88,7 @@ export interface LaunchVerdict {
 }
 
 export interface EvaluateOptions {
+  profile?: ReleaseProfile;
   timestamp?: string;
   extraIntegrityErrors?: readonly string[];
 }
@@ -94,6 +104,7 @@ export function evaluateVerdict(
   commit: string,
   options: EvaluateOptions = {},
 ): LaunchVerdict {
+  const profile = options.profile ?? "phase03";
   const integrityErrors: string[] = [...(options.extraIntegrityErrors ?? [])];
 
   if (typeof commit !== "string" || commit.trim() === "") {
@@ -168,7 +179,9 @@ export function evaluateVerdict(
         !Number.isFinite(raw.durationMs) ||
         raw.durationMs < 0
       ) {
-        integrityErrors.push(`gate ${id} has invalid durationMs: ${JSON.stringify(raw.durationMs)}`);
+        integrityErrors.push(
+          `gate ${id} has invalid durationMs: ${JSON.stringify(raw.durationMs)}`,
+        );
         continue;
       }
       if (!contractIds.has(id)) {
@@ -178,6 +191,9 @@ export function evaluateVerdict(
       if (seen.has(id)) {
         integrityErrors.push(`duplicate result for gate: ${id}`);
         continue;
+      }
+      if ((raw.status === "not_applicable") === isGateApplicable(id, profile)) {
+        integrityErrors.push(`gate ${id} has incompatible applicability for ${profile}`);
       }
       seen.add(id);
       valid.push({
@@ -204,6 +220,8 @@ export function evaluateVerdict(
   const failed = ordered.filter((r) => r.status === "failed").length;
   const skipped = ordered.filter((r) => r.status === "skipped").length;
   const blocked = ordered.filter((r) => r.status === "blocked").length;
+  const notApplicable = ordered.filter((r) => r.status === "not_applicable").length;
+  const applicable = validContract.filter(({ id }) => isGateApplicable(id, profile)).length;
   const requiredFailed = ordered
     .filter((r) => r.status === "failed" && requiredById.get(r.id) === true)
     .map((r) => r.id);
@@ -225,6 +243,7 @@ export function evaluateVerdict(
 
   return {
     contractVersion,
+    profile,
     timestamp: options.timestamp ?? new Date().toISOString(),
     commit,
     overall,
@@ -233,11 +252,90 @@ export function evaluateVerdict(
     failed,
     skipped,
     blocked,
+    notApplicable,
     requiredFailed,
     requiredSkipped,
     requiredBlocked,
     integrityErrors,
     durationMs,
-    passRate: validContract.length > 0 ? passed / validContract.length : 0,
+    passRate: applicable > 0 ? passed / applicable : 0,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Playwright JSON-report summary (used by run-launch-gate's runPlaywright).
+//
+// A failed Playwright run's stdout is the ENTIRE JSON report; taking its
+// last 500 characters as the gate reason keeps only the closing stats and
+// the last (passing) suite, so the gate could report "1 of 48 failed"
+// without ever naming the failing test (Hardening run 47581692306). This
+// pure helper parses the report and names every spec whose tests ended
+// "unexpected" — the same JSON-first approach runVitest adopted in
+// 08fb33d8. Returns null when stdout is not a parseable report (timeout
+// or kill), so the caller can fall back to a raw tail.
+// ---------------------------------------------------------------------------
+
+export interface PlaywrightReportSpec {
+  title: string;
+  file?: string;
+  tests?: { status?: string }[];
+}
+
+export interface PlaywrightReportSuite {
+  title?: string;
+  file?: string;
+  specs?: PlaywrightReportSpec[];
+  suites?: PlaywrightReportSuite[];
+}
+
+export interface PlaywrightReport {
+  stats?: {
+    expected?: number;
+    unexpected?: number;
+    flaky?: number;
+    skipped?: number;
+  };
+  suites?: PlaywrightReportSuite[];
+}
+
+export function collectUnexpectedSpecs(
+  suites: PlaywrightReportSuite[] = [],
+  trail: string[] = [],
+  out: string[] = [],
+  inheritedFile = "",
+): string[] {
+  for (const suite of suites) {
+    const file = suite.file ?? inheritedFile;
+    const path = suite.title ? [...trail, suite.title] : trail;
+    for (const spec of suite.specs ?? []) {
+      if (spec.tests?.some((t) => t.status === "unexpected")) {
+        out.push(`${spec.file ?? file} › ${[...path, spec.title].join(" › ")}`);
+      }
+    }
+    collectUnexpectedSpecs(suite.suites, path, out, file);
+  }
+  return out;
+}
+
+export function summarisePlaywrightReport(stdout: string): string | null {
+  try {
+    const report = JSON.parse(stdout) as PlaywrightReport;
+    const stats = report.stats ?? {};
+    const expected = stats.expected ?? 0;
+    const unexpected = stats.unexpected ?? 0;
+    const flaky = stats.flaky ?? 0;
+    const skipped = stats.skipped ?? 0;
+    const head =
+      `Playwright ran ${expected + unexpected + flaky + skipped} tests: ` +
+      `${unexpected} failed, ${expected} passed, ${flaky} flaky, ${skipped} skipped.`;
+    const failing = collectUnexpectedSpecs(report.suites);
+    if (failing.length === 0) return head;
+    const shown = failing.slice(0, 10);
+    return (
+      `${head} Failing: ${shown.join("; ")}` +
+      (failing.length > shown.length ? `; +${failing.length - shown.length} more` : "")
+    );
+  } catch {
+    return null;
+  }
 }

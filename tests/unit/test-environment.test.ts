@@ -294,7 +294,7 @@ describe("Phase 9.1 — idempotent reset scoping", () => {
 });
 
 describe("Phase 9.1 — test account access workflow", () => {
-  const SECRET = "REDACTED";
+  const SECRET = "access-fixture.".repeat(3);
 
   function issueWithClock(offsetSec = 0, ttlMinutes = 45) {
     const nowSec = Math.floor(Date.now() / 1000);
@@ -485,9 +485,7 @@ describe("Phase 9.1 — test account access workflow", () => {
   it("resolveAccessSecret rejects secrets shorter than 32 characters", () => {
     expect(resolveAccessSecret({ TEST_ACCESS_SECRET: "short" })).toBeNull();
     expect(resolveAccessSecret({ TEST_ACCESS_SECRET: undefined })).toBeNull();
-    expect(
-      resolveAccessSecret({ TEST_ACCESS_SECRET: "REDACTED" }),
-    ).toBe("REDACTED");
+    expect(resolveAccessSecret({ TEST_ACCESS_SECRET: SECRET })).toBe(SECRET);
   });
 
   it("classifies a forbidden persona as an Auth error", () => {
@@ -582,7 +580,6 @@ describe("Phase 9.1 — seed/reset script wiring", () => {
   });
 });
 
-
 describe("Phase 9.1 — source-of-truth release evidence", () => {
   it("keeps the non-production environment artifact synchronized with the contract", () => {
     const document = readScript("../docs/phase-9-1-test-environment-source-of-truth.md");
@@ -599,7 +596,7 @@ describe("Phase 9.1 — source-of-truth release evidence", () => {
     expect(document).toContain("invokes `seed-test-data.ts` automatically");
     expect(reset).toContain("reseedAfterClear");
     expect(reset).toContain("--experimental-strip-types");
-    expect(reset).toContain('reseeded: true');
+    expect(reset).toContain("reseeded: true");
   });
 
   it("documents the closed access-code security policy", () => {

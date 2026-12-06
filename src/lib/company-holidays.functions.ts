@@ -3,6 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { CompanyLocalDateSchema } from "./availability-contract";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Owner-side company holidays (G3): the table and the evaluator read
@@ -14,7 +16,7 @@ import { CompanyLocalDateSchema } from "./availability-contract";
  * the evaluator: no slots on that company-local date, for any staff.
  */
 
-async function myCompanyId(supabase: any, userId: string): Promise<string> {
+async function myCompanyId(supabase: SupabaseClient<Database>, userId: string): Promise<string> {
   const { data, error } = await supabase
     .from("companies")
     .select("id")

@@ -10,18 +10,17 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { getDomainHealthSummary, type DomainHealthSummary } from "./domain-health.server";
 import { recheckVerifiedDomains, type RecheckOutcome } from "./domain-health.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Admin email whitelist — only these emails can access admin domain health functions.
  * Defense-in-depth: even if has_role() returns true incorrectly, the email
  * must also be in this whitelist.
  */
-const ADMIN_EMAIL_WHITELIST = new Set([
-  "admin@qubickle.com",
-  "devrahmanbd@gmail.com",
-]);
+const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.com"]);
 
-async function assertAdminEmail(context: { supabase: any; userId: string }) {
+async function assertAdminEmail(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data: userData } = await context.supabase.auth.getUser();
   const userEmail = userData?.user?.email?.toLowerCase();
 

@@ -79,12 +79,17 @@ export const updateSessionTriageSchema = z
   .object({
     sessionId: idSchema,
     priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
-    status: z.enum(["active", "human_takeover", "escalated", "waiting_customer", "resolved", "closed"]).optional(),
+    status: z
+      .enum(["active", "human_takeover", "escalated", "waiting_customer", "resolved", "closed"])
+      .optional(),
     internalNotes: z.string().trim().max(4000).optional(),
   })
-  .refine((d) => d.priority !== undefined || d.status !== undefined || d.internalNotes !== undefined, {
-    message: "At least one of priority, status, or internalNotes is required",
-  });
+  .refine(
+    (d) => d.priority !== undefined || d.status !== undefined || d.internalNotes !== undefined,
+    {
+      message: "At least one of priority, status, or internalNotes is required",
+    },
+  );
 
 export const addSupportNoteSchema = z.object({
   sessionId: idSchema,
@@ -115,7 +120,10 @@ export type CustomerTurnDeps = DbDeps & {
 };
 
 function logHandlerError(fnName: string, error: unknown): void {
-  console.error(`[conversation] ${fnName} failed:`, error instanceof Error ? error.message : String(error));
+  console.error(
+    `[conversation] ${fnName} failed:`,
+    error instanceof Error ? error.message : String(error),
+  );
 }
 
 /**
@@ -175,7 +183,7 @@ export async function handleCustomerMessage(
       .order("created_at", { ascending: true })
       .limit(20);
 
-    const history = (messages ?? []).map((m: any) => ({
+    const history = (messages ?? []).map((m) => ({
       role: m.role as "user" | "assistant" | "system" | "tool",
       content: m.content,
     }));
@@ -213,7 +221,10 @@ export async function handleCustomerMessage(
         tokens_used: result.tokenCount,
       });
       if (assistantMessageError) {
-        console.error("[conversation] assistant message log failed:", assistantMessageError.message);
+        console.error(
+          "[conversation] assistant message log failed:",
+          assistantMessageError.message,
+        );
       }
     }
 
@@ -280,7 +291,7 @@ export async function handleToggleHumanTakeover(
       .update({
         agent_paused: pause,
         status: pause ? "human_takeover" : "active",
-        takeover_by: pause ? operatorId ?? null : null,
+        takeover_by: pause ? (operatorId ?? null) : null,
       })
       .eq("id", sessionId);
 
@@ -302,13 +313,16 @@ export async function handleUpdateSessionTriage(
 ) {
   try {
     const { supabase } = deps;
-    const payload: Record<string, any> = {};
+    const payload: Record<string, unknown> = {};
 
     if (input.priority) payload.priority = input.priority;
     if (input.status) payload.status = input.status;
     if (input.internalNotes !== undefined) payload.internal_notes = input.internalNotes;
 
-    const { error } = await supabase.from("conversation_sessions").update(payload).eq("id", input.sessionId);
+    const { error } = await supabase
+      .from("conversation_sessions")
+      .update(payload)
+      .eq("id", input.sessionId);
 
     if (error) throw new Error(error.message);
     return { success: true };
@@ -365,7 +379,8 @@ export async function handleListAdminSupportSessions(deps: DbDeps) {
     const { supabase } = deps;
     const { data: sessions, error } = await supabase
       .from("conversation_sessions")
-      .select(`
+      .select(
+        `
         id,
         company_id,
         channel,
@@ -378,7 +393,8 @@ export async function handleListAdminSupportSessions(deps: DbDeps) {
         turn_count,
         created_at,
         companies ( id, name, slug )
-      `)
+      `,
+      )
       .order("last_message_at", { ascending: false })
       .limit(100);
 
@@ -394,7 +410,10 @@ export async function handleListAdminSupportSessions(deps: DbDeps) {
 /**
  * Admin query: fetches conversation messages for a given session.
  */
-export async function handleListAdminSessionMessages(input: z.infer<typeof sessionIdSchema>, deps: DbDeps) {
+export async function handleListAdminSessionMessages(
+  input: z.infer<typeof sessionIdSchema>,
+  deps: DbDeps,
+) {
   try {
     const { supabase } = deps;
     const { data: messages, error } = await supabase
@@ -430,7 +449,9 @@ const STATS_LIMIT = 5000;
  * recent STATS_LIMIT rows, with capped flags so the UI can label partial
  * coverage honestly instead of implying exact totals.
  */
-export async function handleGetSupportModerationStats(deps: DbDeps): Promise<SupportModerationStats> {
+export async function handleGetSupportModerationStats(
+  deps: DbDeps,
+): Promise<SupportModerationStats> {
   try {
     const { supabase } = deps;
     const { data: messages, error: msgErr } = await supabase
@@ -458,7 +479,8 @@ export async function handleGetSupportModerationStats(deps: DbDeps): Promise<Sup
     const ratings = sessRows
       .map((s) => s.satisfaction_rating)
       .filter((r): r is number => typeof r === "number");
-    const avg = (xs: number[]) => (xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length);
+    const avg = (xs: number[]) =>
+      xs.length === 0 ? null : xs.reduce((a, b) => a + b, 0) / xs.length;
     return {
       totalTokens,
       avgLatencyMs: avg(latencies),
@@ -528,9 +550,10 @@ export async function handleListSupportNotes(
     return (data ?? []).map((row) => ({
       id: row.id,
       authorId: row.actor_id,
-      note: typeof (row.metadata as { note?: unknown })?.note === "string"
-        ? (row.metadata as { note: string }).note
-        : "",
+      note:
+        typeof (row.metadata as { note?: unknown })?.note === "string"
+          ? (row.metadata as { note: string }).note
+          : "",
       createdAt: row.created_at,
     }));
   } catch (error) {
@@ -539,4 +562,3 @@ export async function handleListSupportNotes(
     throw new ConversationError("Failed to load coordination notes.");
   }
 }
-

@@ -13,7 +13,7 @@
  * real check_rate_limit semantics (epoch-aligned fixed windows).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   evaluateAuthRateLimit,
@@ -45,8 +45,18 @@ afterEach(() => {
 
 describe("no domain bypass", () => {
   it("a synthetic-persona-domain identity is limited exactly like any other", async () => {
-    const persona = { email: "owner-a@test.lovable.dev", action: "signin", ip: "127.0.0.1", rpc: fakeRpc };
-    const control = { email: "someone@example.com", action: "signin", ip: "127.0.0.1", rpc: fakeRpc };
+    const persona = {
+      email: "owner-a@test.lovable.dev",
+      action: "signin",
+      ip: "127.0.0.1",
+      rpc: fakeRpc,
+    };
+    const control = {
+      email: "someone@example.com",
+      action: "signin",
+      ip: "127.0.0.1",
+      rpc: fakeRpc,
+    };
     for (let i = 0; i < AUTH_RATE_LIMIT_PER_EMAIL_IP; i++) {
       expect((await evaluateAuthRateLimit(persona)).allowed).toBe(true);
       expect((await evaluateAuthRateLimit(control)).allowed).toBe(true);
@@ -64,10 +74,14 @@ describe("no domain bypass", () => {
     const root = join(process.cwd(), "src");
     const offenders: string[] = [];
     const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const p = join(dir, name);
-        if (statSync(p).isDirectory()) walk(p);
-        else if (/\.tsx?$/.test(name) && readFileSync(p, "utf8").includes("test.lovable.dev")) {
+      for (const name of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, name.name);
+        if (name.isDirectory()) walk(p);
+        else if (
+          name.isFile() &&
+          /\.tsx?$/.test(name.name) &&
+          readFileSync(p, "utf8").includes("test.lovable.dev")
+        ) {
           offenders.push(p);
         }
       }
@@ -126,7 +140,11 @@ describe("failure posture and retry accuracy", () => {
 
   it("denial retry is the exact seconds to the window reset", async () => {
     // nowSec % 900 === 300 → 600 seconds remain.
-    nowMs = (Math.floor(nowMs / (AUTH_RATE_LIMIT_WINDOW_SECONDS * 1000)) * AUTH_RATE_LIMIT_WINDOW_SECONDS + 300) * 1000;
+    nowMs =
+      (Math.floor(nowMs / (AUTH_RATE_LIMIT_WINDOW_SECONDS * 1000)) *
+        AUTH_RATE_LIMIT_WINDOW_SECONDS +
+        300) *
+      1000;
     const opts = { email: "a@example.com", action: "signin", ip: "203.0.113.1", rpc: fakeRpc };
     for (let i = 0; i < AUTH_RATE_LIMIT_PER_EMAIL_IP; i++) await evaluateAuthRateLimit(opts);
     const denied = await evaluateAuthRateLimit(opts);

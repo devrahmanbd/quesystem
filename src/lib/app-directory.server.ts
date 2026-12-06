@@ -6,6 +6,8 @@
  */
 
 import type { PartnerAppRow, PartnerRow } from "./partners.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -42,21 +44,25 @@ export interface AppDirectorySummary {
  * List all apps for the internal app directory.
  */
 export async function listAppDirectoryEntries(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
 ): Promise<AppDirectoryEntry[]> {
   // Single join query — avoids N+1 by fetching partner info in one request
-  const { data: rows, error } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { data: rows, error } = await supabase
+    .from("partner_apps")
     .select("*, partners(name, slug, tier, status)")
     .order("created_at", { ascending: false });
 
   if (error || !rows) return [];
 
-  return (rows as any[]).map((row) => {
-    const partner = row.partners as { name?: string; slug?: string; tier?: string; status?: string } | null;
-    const quotaPercentUsed = row.daily_quota > 0
-      ? Math.round((row.daily_requests_used / row.daily_quota) * 100)
-      : 0;
+  return rows.map((row) => {
+    const partner = row.partners as {
+      name?: string;
+      slug?: string;
+      tier?: string;
+      status?: string;
+    } | null;
+    const quotaPercentUsed =
+      row.daily_quota > 0 ? Math.round((row.daily_requests_used / row.daily_quota) * 100) : 0;
 
     return {
       appId: row.id,
@@ -82,34 +88,34 @@ export async function listAppDirectoryEntries(
  * Get a summary of the app directory.
  */
 export async function getAppDirectorySummary(
-  supabase: unknown,
+  supabase: SupabaseClient<Database>,
 ): Promise<AppDirectorySummary> {
-  const { count: totalApps } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { count: totalApps } = await supabase
+    .from("partner_apps")
     .select("id", { count: "exact", head: true });
 
-  const { count: activeApps } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { count: activeApps } = await supabase
+    .from("partner_apps")
     .select("id", { count: "exact", head: true })
     .eq("status", "active");
 
-  const { count: suspendedApps } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { count: suspendedApps } = await supabase
+    .from("partner_apps")
     .select("id", { count: "exact", head: true })
     .eq("status", "suspended");
 
-  const { count: totalPartners } = await (supabase as any)
-    .from("partners" as never)
+  const { count: totalPartners } = await supabase
+    .from("partners")
     .select("id", { count: "exact", head: true });
 
-  const { count: activePartners } = await (supabase as any)
-    .from("partners" as never)
+  const { count: activePartners } = await supabase
+    .from("partners")
     .select("id", { count: "exact", head: true })
     .eq("status", "active");
 
   // Calculate average quota utilization
-  const { data: apps } = await (supabase as any)
-    .from("partner_apps" as never)
+  const { data: apps } = await supabase
+    .from("partner_apps")
     .select("daily_quota, daily_requests_used")
     .eq("status", "active");
 

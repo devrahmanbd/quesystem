@@ -90,13 +90,7 @@ export type AxisTier = "rest" | "hover" | "pressed" | "disabled";
  * module docstring for the governing rule of each.
  */
 export type AxisName =
-  | "action"
-  | "energy"
-  | "attention"
-  | "live"
-  | "risk"
-  | "completion"
-  | "failure";
+  "action" | "energy" | "attention" | "live" | "risk" | "completion" | "failure";
 
 /** The closed set of semantic axes — the audit walks this set. */
 export const SEMANTIC_AXES: readonly AxisName[] = [

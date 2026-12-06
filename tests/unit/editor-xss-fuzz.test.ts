@@ -66,7 +66,7 @@ describe("Step 160: Editor XSS Fuzz Suite & Sanitization Verification", () => {
       expect(output.toLowerCase()).not.toContain("javascript:");
       expect(output.toLowerCase()).not.toContain("data:text/html");
       expect(output.toLowerCase()).not.toContain("vbscript:");
-      expect(output).not.toContain("href=\"javascript");
+      expect(output).not.toContain('href="javascript');
     });
   });
 

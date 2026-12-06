@@ -26,7 +26,10 @@ export const ObjectSeoSchema = z.object({
   canonical: z
     .string()
     .max(500)
-    .refine((v) => v.startsWith("/") || /^https?:\/\//i.test(v), "canonical must be a path or absolute URL")
+    .refine(
+      (v) => v.startsWith("/") || /^https?:\/\//i.test(v),
+      "canonical must be a path or absolute URL",
+    )
     .optional(),
   robots: z
     .object({
@@ -42,7 +45,7 @@ export const ObjectSeoSchema = z.object({
     })
     .optional(),
   schema_type: z.enum(OBJECT_SEO_SCHEMA_TYPES as unknown as [string, ...string[]]).optional(),
-  schema_overrides: z.record(z.unknown()).optional(),
+  schema_overrides: z.record(z.string(), z.unknown()).optional(),
   breadcrumb_label: z.string().max(160).optional(),
 });
 

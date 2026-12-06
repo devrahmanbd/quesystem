@@ -1,19 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, TENANT_A } from "./fixtures/tenants";
 
-test.use({ timezoneId: "Pacific/Honolulu" });
+// Session comes from the setup project's owner state: this spec's
+// subject is the calendar, not sign-in, and every UI sign-in draws
+// on the auth guard's 5-per-15-min budget for that email+IP, which
+// the full suite exhausted in CI (run 47639297748).
+test.use({ timezoneId: "Pacific/Honolulu", storageState: "tests/.artifacts/owner.json" });
 
-test("all six Calendar views preserve the selected company day and its bookings", async ({ page }) => {
-  await page.goto("/auth");
-  const email = page.locator('input[type="email"]').first();
-  if (!(await email.isVisible())) {
-    await page.getByRole("button", { name: /^Sign in$/i }).first().click();
-  }
-  await email.fill(TENANT_A.ownerEmail);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.locator('button[type="submit"]').first().click();
-  await page.waitForURL(/\/dashboard/);
-
+test("all six Calendar views preserve the selected company day and its bookings", async ({
+  page,
+}) => {
   await page.goto("/dashboard/calendar");
   const calendar = page.getByRole("region", { name: "Calendar", exact: true });
   const switcher = calendar.getByRole("group", { name: "Calendar view" });
@@ -29,7 +24,9 @@ test("all six Calendar views preserve the selected company day and its bookings"
   const offset = (displayed.getFullYear() - 2026) * 12 + displayed.getMonth() - 10;
   expect(Math.abs(offset), "fixture month must be within 24 months").toBeLessThan(24);
   for (let step = 0; step < Math.abs(offset); step++) {
-    await calendar.getByRole("button", { name: offset > 0 ? "Previous month" : "Next month" }).click();
+    await calendar
+      .getByRole("button", { name: offset > 0 ? "Previous month" : "Next month" })
+      .click();
   }
   await expect(heading).toHaveText("November 2026");
   const cell = calendar.getByRole("button", { name: /^Friday, November 20, 2026, [1-9]/ });
@@ -39,7 +36,9 @@ test("all six Calendar views preserve the selected company day and its bookings"
   await expect(agenda.getByRole("heading")).toHaveText("Friday, November 20, 2026");
   const times = agenda.locator("time[datetime]");
   await expect(times.first()).toBeVisible();
-  const expected = await times.evaluateAll(nodes => nodes.map(node => node.getAttribute("datetime")));
+  const expected = await times.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("datetime")),
+  );
 
   async function openView(label: string) {
     const control = switcher.getByRole("button", { name: label, exact: true });
@@ -48,7 +47,10 @@ test("all six Calendar views preserve the selected company day and its bookings"
     await expect(control).toHaveAttribute("aria-pressed", "true");
   }
 
-  for (const [view, days] of [["Week", 7], ["3 days", 3]] as const) {
+  for (const [view, days] of [
+    ["Week", 7],
+    ["3 days", 3],
+  ] as const) {
     await openView(view);
     const columns = calendar.locator(".ws-cal__week-grid").getByRole("button");
     await expect(columns).toHaveCount(days);
@@ -56,7 +58,9 @@ test("all six Calendar views preserve the selected company day and its bookings"
     const first = await columns.first().getAttribute("aria-label");
     await columns.last().click();
     await expect(columns.first()).toHaveAttribute("aria-label", first!);
-    await columns.and(calendar.getByRole("button", { name: /^Friday, November 20, 2026,/ })).click();
+    await columns
+      .and(calendar.getByRole("button", { name: /^Friday, November 20, 2026,/ }))
+      .click();
   }
 
   await openView("Day");
@@ -75,9 +79,13 @@ test("all six Calendar views preserve the selected company day and its bookings"
   await expect(bookingDetails).toBeHidden();
 
   await openView("Agenda");
-  await expect(calendar.locator(".ws-cal__week-grid, .ws-cal__grid, .ws-cal__lanes")).toHaveCount(0);
+  await expect(calendar.locator(".ws-cal__week-grid, .ws-cal__grid, .ws-cal__lanes")).toHaveCount(
+    0,
+  );
   await expect(times).toHaveCount(expected.length);
-  expect(await times.evaluateAll(nodes => nodes.map(node => node.getAttribute("datetime")))).toEqual(expected);
+  expect(
+    await times.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("datetime"))),
+  ).toEqual(expected);
 
   await openView("Month");
   await expect(cell).toHaveAttribute("aria-pressed", "true");

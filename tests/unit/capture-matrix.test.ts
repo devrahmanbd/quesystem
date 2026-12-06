@@ -489,7 +489,6 @@ describe("current release-governance evidence", () => {
   });
 });
 
-
 describe("Phase 9.2 — source-of-truth release evidence", () => {
   it("keeps the visual QA artifact synchronized with the pinned contract", () => {
     const document = readFileSync(

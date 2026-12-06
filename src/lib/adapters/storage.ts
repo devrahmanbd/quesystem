@@ -82,7 +82,7 @@ export async function presignUrl(
 export async function signedObjectUrl(path: string, expiresSec = 900): Promise<string | null> {
   if (storageDriver() === "s3") return presignUrl(path, "GET", expiresSec);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await (supabaseAdmin as any).storage
+  const { data } = await supabaseAdmin.storage
     .from(process.env.SUPABASE_STORAGE_BUCKET ?? "media")
     .createSignedUrl(path, expiresSec);
   return data?.signedUrl ?? null;

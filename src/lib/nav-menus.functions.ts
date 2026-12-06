@@ -5,6 +5,8 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import { mapNavMenu, mapNavMenuItem, type NavMenuSummary } from "@/lib/content-row-mappers";
 import { slugify } from "@/lib/slug";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * Step 133: Nav-menu management over `nav_menus` and `nav_menu_items` (step 37).
@@ -229,7 +231,7 @@ export const saveNavMenuItems = createServerFn({ method: "POST" })
  * Public resolver for active navigation menu by company slug.
  */
 export async function getPublicNavMenu(
-  supabaseClient: any,
+  supabaseClient: SupabaseClient<Database>,
   companyId: string,
   menuSlug = "main",
 ) {

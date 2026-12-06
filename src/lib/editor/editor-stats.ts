@@ -18,13 +18,11 @@ export function calculateEditorStats(htmlOrText: string): EditorStats {
     };
   }
 
-  // Strip tags and decode entities
+  const entities: Record<string, string> = { amp: "&", nbsp: " ", lt: "<", gt: ">" };
+  // Decode in one pass so nested entities stay literal.
   const plainText = htmlOrText
     .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
+    .replace(/&(amp|nbsp|lt|gt);/g, (_, entity: string) => entities[entity] ?? "")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -52,7 +50,8 @@ export interface LocalRecoverySnapshot {
 
 function getStorage(): Storage | null {
   if (typeof window !== "undefined" && window.localStorage) return window.localStorage;
-  if (typeof globalThis !== "undefined" && (globalThis as any).localStorage) return (globalThis as any).localStorage;
+  if (typeof globalThis !== "undefined" && (globalThis as { localStorage?: Storage }).localStorage)
+    return (globalThis as { localStorage?: Storage }).localStorage ?? null;
   return null;
 }
 

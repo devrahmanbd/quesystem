@@ -4,6 +4,7 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 import { requireCompanyAccess } from "./company-access";
 import { COUNT_QUERY, LIMIT_COLUMN, type QuotaKey } from "./quota-shared";
+import type { SupabaseClient } from "@supabase/supabase-js";
 export type { QuotaKey };
 
 export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
@@ -11,6 +12,10 @@ export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase } = context;
+    // COUNT_QUERY tables are dynamic; the typed client cannot express
+    // a column filter over a union of tables, so these count queries
+    // use the unparameterized client.
+    const dynSupabase: SupabaseClient = supabase;
     await requireCompanyAccess(supabase, context.userId, data.companyId);
     // Resolve plan via subscription -> plan
     const { data: sub } = await supabase
@@ -18,7 +23,11 @@ export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
       .select("plan_id, plans(*)")
       .eq("company_id", data.companyId)
       .maybeSingle();
-    const plan: any = (sub as any)?.plans ?? null;
+    interface PlanLimits {
+      name?: string | null;
+      [key: string]: unknown;
+    }
+    const plan: PlanLimits | null = sub?.plans ?? null;
 
     const usage: Record<string, number> = {};
     const limits: Record<string, number | null> = {};
@@ -27,14 +36,15 @@ export const getCompanyQuotaUsage = createServerFn({ method: "GET" })
     monthStart.setUTCHours(0, 0, 0, 0);
 
     for (const [k, cfg] of Object.entries(COUNT_QUERY)) {
-      let q = supabase
-        .from(cfg.table as any)
+      let q = dynSupabase
+        .from(cfg.table)
         .select("id", { count: "exact", head: true })
         .eq("company_id", data.companyId);
       if (cfg.scope === "monthly") q = q.gte("created_at", monthStart.toISOString());
       const { count } = await q;
       usage[k] = count ?? 0;
-      limits[k] = plan ? (plan[LIMIT_COLUMN[k as QuotaKey]] ?? null) : null;
+      const limitValue = plan?.[LIMIT_COLUMN[k as QuotaKey]];
+      limits[k] = typeof limitValue === "number" ? limitValue : null;
     }
     return { usage, limits, plan_name: plan?.name ?? "Free" };
   });
@@ -48,17 +58,26 @@ export const assertQuota = createServerFn({ method: "POST" })
     const cfg = COUNT_QUERY[data.key as QuotaKey];
     if (!cfg) return { ok: true };
     const { supabase } = context;
+    // COUNT_QUERY tables are dynamic; the typed client cannot express
+    // a column filter over a union of tables, so these count queries
+    // use the unparameterized client.
+    const dynSupabase: SupabaseClient = supabase;
     await requireCompanyAccess(supabase, context.userId, data.companyId);
     const { data: sub } = await supabase
       .from("subscriptions")
       .select("plan_id, plans(*)")
       .eq("company_id", data.companyId)
       .maybeSingle();
-    const plan: any = (sub as any)?.plans ?? null;
-    const limit = plan ? plan[LIMIT_COLUMN[data.key as QuotaKey]] : null;
+    interface PlanLimits {
+      name?: string | null;
+      [key: string]: unknown;
+    }
+    const plan: PlanLimits | null = sub?.plans ?? null;
+    const limitRaw = plan?.[LIMIT_COLUMN[data.key as QuotaKey]];
+    const limit = typeof limitRaw === "number" ? limitRaw : null;
     if (limit == null) return { ok: true };
-    let q = supabase
-      .from(cfg.table as any)
+    let q = dynSupabase
+      .from(cfg.table)
       .select("id", { count: "exact", head: true })
       .eq("company_id", data.companyId);
     if (cfg.scope === "monthly") {

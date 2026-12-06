@@ -45,9 +45,11 @@ function mountedSectionIds() {
     SolutionsTeaserScene: "solutions",
     ProofScene: "proof",
   };
-  return [...flagshipMain().matchAll(/<section\s+id="([^"]+)"|<(BeforeAfterScene|DepthScene|VisionScene|SolutionsTeaserScene|ProofScene)\s*\/>/g)].map(
-    (match) => match[1] ?? nestedSections[match[2]],
-  );
+  return [
+    ...flagshipMain().matchAll(
+      /<section\s+id="([^"]+)"|<(BeforeAfterScene|DepthScene|VisionScene|SolutionsTeaserScene|ProofScene)\s*\/>/g,
+    ),
+  ].map((match) => match[1] ?? nestedSections[match[2]]);
 }
 
 function visitorCopy(source: string) {
@@ -92,7 +94,9 @@ describe("flagship landing architecture", () => {
   });
 
   test.skip("the public index route delegates to the flagship landing owner", () => {
-    expect(INDEX_SRC).toContain('import { QueFlagshipLanding } from "@/components/que-flagship-landing"');
+    expect(INDEX_SRC).toContain(
+      'import { QueFlagshipLanding } from "@/components/que-flagship-landing"',
+    );
     expect(INDEX_SRC).toContain("<QueFlagshipLanding />");
   });
 
@@ -136,8 +140,7 @@ describe("landing evidence discipline", () => {
   test("accepts real capability, bounded posture, and explicit conversion evidence", () => {
     expect(
       validateSectionEvidence(getLandingSection("system") as LandingSection, {
-        text:
-          "Bookings, availability, and the day's next commitment share one operational rhythm with a separate protected context for customer appointments.",
+        text: "Bookings, availability, and the day's next commitment share one operational rhythm with a separate protected context for customer appointments.",
         actions: [],
       }).valid,
     ).toBe(true);
@@ -151,9 +154,9 @@ describe("landing evidence discipline", () => {
       text: "What happens next: choose the workspace path that fits the day you run.",
       actions: ["Start with QUE"],
     };
-    expect(validateSectionEvidence(getLandingSection("conversion") as LandingSection, conversion).valid).toBe(
-      true,
-    );
+    expect(
+      validateSectionEvidence(getLandingSection("conversion") as LandingSection, conversion).valid,
+    ).toBe(true);
     expect(scanConversionActions(conversion.actions).valid).toBe(true);
   });
 
@@ -163,12 +166,13 @@ describe("landing evidence discipline", () => {
 
   test("requires a declared product-state or illustrative basis for the hero", () => {
     const hero = getLandingSection("hero") as LandingSection;
-    expect(validateSectionEvidence(hero, { text: "Illustrative operating pattern.", actions: [] }).valid).toBe(
-      true,
-    );
-    expect(validateSectionEvidence(hero, { text: "Beautiful dashboards for everyone.", actions: [] }).valid).toBe(
-      false,
-    );
+    expect(
+      validateSectionEvidence(hero, { text: "Illustrative operating pattern.", actions: [] }).valid,
+    ).toBe(true);
+    expect(
+      validateSectionEvidence(hero, { text: "Beautiful dashboards for everyone.", actions: [] })
+        .valid,
+    ).toBe(false);
   });
 });
 
@@ -188,8 +192,8 @@ describe("flagship visitor-copy safety", () => {
   });
 
   test("mounted flagship visitor copy carries no forbidden landing claims", () => {
-    const violations = scanLandingSource(visitorCopy(flagshipMain())).violations.filter((violation) =>
-      FORBIDDEN_LANDING_PATTERNS.some((rule) => rule.name === violation.name),
+    const violations = scanLandingSource(visitorCopy(flagshipMain())).violations.filter(
+      (violation) => FORBIDDEN_LANDING_PATTERNS.some((rule) => rule.name === violation.name),
     );
     expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
   });

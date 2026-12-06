@@ -2,6 +2,7 @@
 // this file exists so TypeScript consumers — the unit tests — see its API).
 export interface ScopeEntry {
   status: string;
+  sourcePath?: string;
   path: string;
 }
 

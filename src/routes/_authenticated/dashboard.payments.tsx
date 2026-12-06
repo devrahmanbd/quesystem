@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -101,7 +100,7 @@ function PaymentsPage() {
 
         <div className="grid gap-4 md:grid-cols-2">
           {PROVIDERS.map((p) => {
-            const acc = (accounts ?? []).find((a: any) => a.provider === p.id);
+            const acc = (accounts ?? []).find((a) => a.provider === p.id);
             return (
               <div key={p.id} className="rounded-xl border border-border bg-card p-5">
                 <div className="flex items-start justify-between">
@@ -161,9 +160,7 @@ function PaymentsPage() {
                         className="rounded bg-foreground px-3 py-1.5 text-xs text-background disabled:opacity-50"
                         disabled={PAYMENTS_PARKED || onboardM.isPending}
                         title={
-                          PAYMENTS_PARKED
-                            ? "Payments are paused while Stripe is parked"
-                            : undefined
+                          PAYMENTS_PARKED ? "Payments are paused while Stripe is parked" : undefined
                         }
                       >
                         Connect with {p.label}
@@ -197,7 +194,7 @@ function ByoForm({
   provider: ProviderId;
   companyId: string;
   onDone: () => void;
-  save: any;
+  save: ReturnType<typeof useServerFn<typeof upsertPaymentAccount>>;
 }) {
   const [open, setOpen] = useState(false);
   const fields: Record<ProviderId, { name: string; placeholder: string }[]> = {
@@ -230,7 +227,7 @@ function ByoForm({
       onSubmit={async (e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        const credentials: any = {};
+        const credentials: Record<string, unknown> = {};
         fields[provider].forEach((x) => (credentials[x.name] = f.get(x.name)));
         await save({
           data: { companyId, provider, mode: "byo", credentials, is_default: true },
@@ -262,11 +259,15 @@ function ByoForm({
   );
 }
 
-function KycBanner({ company }: { company: any }) {
+function KycBanner({
+  company,
+}: {
+  company: NonNullable<Awaited<ReturnType<typeof getMyCompany>>>;
+}) {
   return (
     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-300">
-      <strong>Payments are paused.</strong> Stripe is parked, so onboarding stays disabled and
-      no customer payment can be collected through the booking flow. Stored company state: KYC{" "}
+      <strong>Payments are paused.</strong> Stripe is parked, so onboarding stays disabled and no
+      customer payment can be collected through the booking flow. Stored company state: KYC{" "}
       <span className="font-mono">{company.kyc_status}</span>, payments{" "}
       {company.payments_enabled ? "enabled" : "not enabled"}.
     </div>

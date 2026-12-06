@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +15,9 @@ import {
   adminListRegenJobs,
   adminTriggerRegen,
   checkCmsAccess,
+  type CmsPostUpsertData,
 } from "@/lib/cms.functions";
+import type { Json } from "@/integrations/supabase/types";
 import { renderMarkdown } from "@/lib/markdown";
 import { toast } from "sonner";
 import { SeoPanel } from "@/components/seo/SeoPanel";
@@ -27,6 +28,20 @@ import { PostsListV2 } from "@/components/posts/posts-list-v2";
 export const Route = createFileRoute("/_authenticated/dashboard/cms")({ component: CmsPage });
 
 type Kind = "blog" | "doc" | "legal";
+
+// Version snapshots, audit metadata and regen-job details are jsonb columns
+// (typed Json). Their writers store plain string values under the keys read
+// here (post title/slug in snapshots and audit metadata; the regen step
+// outcome under "sitemap"), so read them through this narrowing accessor:
+// non-object values and non-string entries yield undefined, which is what
+// the previous direct property reads produced for those shapes.
+function jsonString(value: Json | null | undefined, key: string): string | undefined {
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    const entry = value[key];
+    return typeof entry === "string" ? entry : undefined;
+  }
+  return undefined;
+}
 
 function CmsPage() {
   const check = useServerFn(checkCmsAccess);
@@ -64,6 +79,7 @@ function CmsConsole() {
   const qc = useQueryClient();
   const listFn = useServerFn(adminListPosts);
   const upsertFn = useServerFn(adminUpsertPost);
+  type CmsForm = CmsPostUpsertData;
   const deleteFn = useServerFn(adminDeletePost);
   const getFn = useServerFn(adminGetPost);
   const versionsFn = useServerFn(adminListVersions);
@@ -98,7 +114,8 @@ function CmsConsole() {
         ? listPostsV2Fn({
             data: {
               companyId,
-              status: postStatusFilter as any,
+              status: postStatusFilter as
+                "all" | "published" | "draft" | "scheduled" | "in_review" | "trashed",
               categoryId: postCategoryFilter || undefined,
               search: postSearch || undefined,
             },
@@ -132,7 +149,7 @@ function CmsConsole() {
     }),
     [kind],
   );
-  const [form, setForm] = useState<any>(blank);
+  const [form, setForm] = useState<CmsForm>(blank);
 
   useEffect(() => {
     if (editingId && editing) setForm(editing);
@@ -140,8 +157,8 @@ function CmsConsole() {
   }, [editing, editingId, blank]);
 
   const save = useMutation({
-    mutationFn: (data: any) => upsertFn({ data }),
-    onSuccess: (row: any) => {
+    mutationFn: (data: CmsForm) => upsertFn({ data }),
+    onSuccess: (row) => {
       toast.success("Saved — regenerating sitemap");
       setEditingId(row.id);
       qc.invalidateQueries({ queryKey: ["cms-posts"] });
@@ -151,7 +168,7 @@ function CmsConsole() {
       // server-side fetch was skipped (no PUBLIC_BASE_URL set).
       fetch("/sitemap.xml", { cache: "reload" }).catch(() => {});
     },
-    onError: (e: any) => toast.error(e?.message ?? "Save failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Save failed"),
   });
 
   const del = useMutation({
@@ -173,7 +190,7 @@ function CmsConsole() {
       qc.invalidateQueries({ queryKey: ["cms-versions", editingId] });
       setShowHistory(false);
     },
-    onError: (e: any) => toast.error(e?.message ?? "Restore failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Restore failed"),
   });
 
   const slugify = (s: string) =>
@@ -290,21 +307,21 @@ function CmsConsole() {
           : `Uploaded (${(opt.blob.size / 1024).toFixed(0)}KB)`,
       );
       if (mode === "cover") {
-        setForm((f: any) => ({ ...f, cover_url: res.url }));
+        setForm((f) => ({ ...f, cover_url: res.url }));
       } else {
         const md = `\n\n![${opt.filename}](${res.url})\n\n`;
         const el = bodyRef.current;
         const cur = form.body_md ?? "";
         if (el) {
           const start = el.selectionStart ?? cur.length;
-          setForm((f: any) => ({ ...f, body_md: cur.slice(0, start) + md + cur.slice(start) }));
+          setForm((f) => ({ ...f, body_md: cur.slice(0, start) + md + cur.slice(start) }));
         } else {
-          setForm((f: any) => ({ ...f, body_md: cur + md }));
+          setForm((f) => ({ ...f, body_md: cur + md }));
         }
       }
-    } catch (e: any) {
+    } catch (e) {
       toast.dismiss(t);
-      toast.error(e?.message ?? "Upload failed");
+      toast.error(e instanceof Error ? e.message : "Upload failed");
     }
   }
 
@@ -365,7 +382,7 @@ function CmsConsole() {
           canPublish={true}
           canDelete={true}
           isLoading={isLoadingV2}
-          onOpen={(id) => void navigate({ to: "/dashboard/cms/$id" as any, params: { id } })}
+          onOpen={(id) => void navigate({ to: "/dashboard/cms/$id", params: { id } })}
           onCreateNew={() => {
             setEditingId("new");
             setForm(blank);
@@ -392,194 +409,199 @@ function CmsConsole() {
           )}
           <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
             <aside className="space-y-2">
-          <button
-            onClick={() => {
-              setEditingId(null);
-              setForm(blank);
-            }}
-            className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            + New {kind}
-          </button>
-          <ul className="space-y-1">
-            {posts.map((p: any) => (
-              <li key={p.id}>
-                <button
-                  onClick={() => setEditingId(p.id)}
-                  className={`w-full rounded-md border px-3 py-2 text-left text-sm ${editingId === p.id ? "border-foreground bg-accent" : "border-border hover:bg-accent/50"}`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">{p.title || "(untitled)"}</span>
-                    <span
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${p.published ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}
+              <button
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(blank);
+                }}
+                className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+              >
+                + New {kind}
+              </button>
+              <ul className="space-y-1">
+                {posts.map((p) => (
+                  <li key={p.id}>
+                    <button
+                      onClick={() => setEditingId(p.id)}
+                      className={`w-full rounded-md border px-3 py-2 text-left text-sm ${editingId === p.id ? "border-foreground bg-accent" : "border-border hover:bg-accent/50"}`}
                     >
-                      {p.published ? "live" : "draft"}
-                    </span>
-                  </div>
-                  <div className="mt-1 truncate text-xs text-muted-foreground">/{p.slug}</div>
-                </button>
-              </li>
-            ))}
-            {posts.length === 0 && <li className="text-xs text-muted-foreground">No posts yet.</li>}
-          </ul>
-        </aside>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium">{p.title || "(untitled)"}</span>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${p.published ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}
+                        >
+                          {p.published ? "live" : "draft"}
+                        </span>
+                      </div>
+                      <div className="mt-1 truncate text-xs text-muted-foreground">/{p.slug}</div>
+                    </button>
+                  </li>
+                ))}
+                {posts.length === 0 && (
+                  <li className="text-xs text-muted-foreground">No posts yet.</li>
+                )}
+              </ul>
+            </aside>
 
-        <section className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <div className="grid gap-3 md:grid-cols-2">
-            <Field
-              label="Title"
-              value={form.title}
-              onChange={(v) =>
-                setForm((f: any) => ({ ...f, title: v, slug: f.slug || slugify(v) }))
-              }
-            />
-            <Field
-              label="Slug"
-              value={form.slug}
-              onChange={(v) => setForm((f: any) => ({ ...f, slug: slugify(v) }))}
-            />
-
-            <div className="md:col-span-2">
-              <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Cover image
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  value={form.cover_url ?? ""}
-                  onChange={(e) => setForm((f: any) => ({ ...f, cover_url: e.target.value }))}
-                  placeholder="https://… or upload"
-                  className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+            <section className="space-y-4 rounded-xl border border-border bg-card p-5">
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field
+                  label="Title"
+                  value={form.title}
+                  onChange={(v) => setForm((f) => ({ ...f, title: v, slug: f.slug || slugify(v) }))}
                 />
-                <label className="cursor-pointer rounded-md border border-border bg-background px-3 py-2 text-xs hover:bg-accent">
-                  Upload
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) uploadImage(f, "cover");
-                      e.target.value = "";
-                    }}
+                <Field
+                  label="Slug"
+                  value={form.slug}
+                  onChange={(v) => setForm((f) => ({ ...f, slug: slugify(v) }))}
+                />
+
+                <div className="md:col-span-2">
+                  <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Cover image
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={form.cover_url ?? ""}
+                      onChange={(e) => setForm((f) => ({ ...f, cover_url: e.target.value }))}
+                      placeholder="https://… or upload"
+                      className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                    />
+                    <label className="cursor-pointer rounded-md border border-border bg-background px-3 py-2 text-xs hover:bg-accent">
+                      Upload
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) uploadImage(f, "cover");
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {form.cover_url && (
+                      <img
+                        src={form.cover_url}
+                        alt=""
+                        loading="lazy"
+                        className="h-10 w-16 rounded object-cover"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                <Field
+                  label="Excerpt"
+                  value={form.excerpt ?? ""}
+                  onChange={(v) => setForm((f) => ({ ...f, excerpt: v }))}
+                  className="md:col-span-2"
+                />
+                <Field
+                  label="SEO title"
+                  value={form.seo_title ?? ""}
+                  onChange={(v) => setForm((f) => ({ ...f, seo_title: v }))}
+                />
+                <Field
+                  label="SEO description"
+                  value={form.seo_description ?? ""}
+                  onChange={(v) => setForm((f) => ({ ...f, seo_description: v }))}
+                />
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Markdown
+                  </label>
+                  <label className="cursor-pointer text-xs text-signature-coral underline">
+                    Insert image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) uploadImage(f, "inline");
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <textarea
+                    ref={bodyRef}
+                    value={form.body_md ?? ""}
+                    onChange={(e) => setForm((f) => ({ ...f, body_md: e.target.value }))}
+                    className="min-h-[420px] w-full rounded-md border border-border bg-background p-3 font-mono text-sm"
+                    placeholder={"# Heading\n\nWrite content in **Markdown**..."}
                   />
+                  <div
+                    className="prose prose-neutral max-w-none overflow-auto rounded-md border border-border bg-background p-4 dark:prose-invert"
+                    dangerouslySetInnerHTML={{ __html: renderMarkdown(form.body_md ?? "") }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                <label className="inline-flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={!!form.published}
+                    onChange={(e) => setForm((f) => ({ ...f, published: e.target.checked }))}
+                  />
+                  Published
                 </label>
-                {form.cover_url && (
-                  <img src={form.cover_url} alt="" loading="lazy" className="h-10 w-16 rounded object-cover" />
+                <button
+                  onClick={() => save.mutate({ ...form, id: editingId ?? undefined, kind })}
+                  disabled={save.isPending || !form.title || !form.slug}
+                  className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  {save.isPending ? "Saving…" : editingId ? "Update" : "Create"}
+                </button>
+                {editingId && (
+                  <>
+                    <button
+                      onClick={() => setShowHistory(true)}
+                      className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-accent"
+                    >
+                      History
+                    </button>
+                    <a
+                      href={`/${kind === "doc" ? "docs" : kind === "legal" ? "legal" : "blog"}/${form.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-signature-coral underline"
+                    >
+                      View ↗
+                    </a>
+                    <button
+                      onClick={() => {
+                        if (confirm("Delete this post?")) del.mutate(editingId);
+                      }}
+                      className="ml-auto rounded-lg border border-destructive px-4 py-2 text-sm text-destructive hover:bg-destructive/10"
+                    >
+                      Delete
+                    </button>
+                  </>
                 )}
               </div>
-            </div>
 
-            <Field
-              label="Excerpt"
-              value={form.excerpt ?? ""}
-              onChange={(v) => setForm((f: any) => ({ ...f, excerpt: v }))}
-              className="md:col-span-2"
-            />
-            <Field
-              label="SEO title"
-              value={form.seo_title ?? ""}
-              onChange={(v) => setForm((f: any) => ({ ...f, seo_title: v }))}
-            />
-            <Field
-              label="SEO description"
-              value={form.seo_description ?? ""}
-              onChange={(v) => setForm((f: any) => ({ ...f, seo_description: v }))}
-            />
-          </div>
-
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Markdown
-              </label>
-              <label className="cursor-pointer text-xs text-signature-coral underline">
-                Insert image
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) uploadImage(f, "inline");
-                    e.target.value = "";
-                  }}
+              {editingId && (
+                <SeoPanel
+                  entityType="cms_post"
+                  entityId={editingId}
+                  liveTitle={form.seo_title || form.title}
+                  liveDescription={form.seo_description || form.excerpt || undefined}
+                  liveSlug={form.slug}
+                  liveContent={form.body_md}
+                  defaultSchemaType={kind === "blog" ? "BlogPosting" : "Article"}
                 />
-              </label>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <textarea
-                ref={bodyRef}
-                value={form.body_md ?? ""}
-                onChange={(e) => setForm((f: any) => ({ ...f, body_md: e.target.value }))}
-                className="min-h-[420px] w-full rounded-md border border-border bg-background p-3 font-mono text-sm"
-                placeholder={"# Heading\n\nWrite content in **Markdown**..."}
-              />
-              <div
-                className="prose prose-neutral max-w-none overflow-auto rounded-md border border-border bg-background p-4 dark:prose-invert"
-                dangerouslySetInnerHTML={{ __html: renderMarkdown(form.body_md ?? "") }}
-              />
-            </div>
+              )}
+            </section>
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={!!form.published}
-                onChange={(e) => setForm((f: any) => ({ ...f, published: e.target.checked }))}
-              />
-              Published
-            </label>
-            <button
-              onClick={() => save.mutate({ ...form, id: editingId ?? undefined, kind })}
-              disabled={save.isPending || !form.title || !form.slug}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-            >
-              {save.isPending ? "Saving…" : editingId ? "Update" : "Create"}
-            </button>
-            {editingId && (
-              <>
-                <button
-                  onClick={() => setShowHistory(true)}
-                  className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-accent"
-                >
-                  History
-                </button>
-                <a
-                  href={`/${kind === "doc" ? "docs" : kind === "legal" ? "legal" : "blog"}/${form.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-signature-coral underline"
-                >
-                  View ↗
-                </a>
-                <button
-                  onClick={() => {
-                    if (confirm("Delete this post?")) del.mutate(editingId);
-                  }}
-                  className="ml-auto rounded-lg border border-destructive px-4 py-2 text-sm text-destructive hover:bg-destructive/10"
-                >
-                  Delete
-                </button>
-              </>
-            )}
-          </div>
-
-          {editingId && (
-            <SeoPanel
-              entityType="cms_post"
-              entityId={editingId}
-              liveTitle={form.seo_title || form.title}
-              liveDescription={form.seo_description || form.excerpt}
-              liveSlug={form.slug}
-              liveContent={form.body_md}
-              defaultSchemaType={kind === "blog" ? "BlogPosting" : "Article"}
-            />
-          )}
-        </section>
-      </div>
-    </div>
-  )}
+        </div>
+      )}
 
       {showHistory && editingId && (
         <HistoryDrawer
@@ -627,7 +649,7 @@ function HistoryDrawer({
   isRestoring,
 }: {
   postId: string;
-  versionsFn: any;
+  versionsFn: ReturnType<typeof useServerFn<typeof adminListVersions>>;
   onClose: () => void;
   onRestore: (id: string) => void;
   isRestoring: boolean;
@@ -649,7 +671,7 @@ function HistoryDrawer({
           </button>
         </div>
         <ul className="space-y-2">
-          {versions.map((v: any) => (
+          {versions.map((v) => (
             <li key={v.id} className="rounded-md border border-border p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">v{v.version_number}</span>
@@ -657,7 +679,9 @@ function HistoryDrawer({
                   {new Date(v.created_at).toLocaleString()}
                 </span>
               </div>
-              <div className="mt-1 truncate text-xs text-muted-foreground">{v.snapshot?.title}</div>
+              <div className="mt-1 truncate text-xs text-muted-foreground">
+                {jsonString(v.snapshot, "title")}
+              </div>
               <button
                 disabled={isRestoring}
                 onClick={() => {
@@ -678,7 +702,13 @@ function HistoryDrawer({
   );
 }
 
-function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }) {
+function AuditPanel({
+  auditFn,
+  postId,
+}: {
+  auditFn: ReturnType<typeof useServerFn<typeof adminListCmsAudit>>;
+  postId: string | null;
+}) {
   const { data: rows = [] } = useQuery({
     queryKey: ["cms-audit", postId],
     queryFn: () => auditFn({ data: postId ? { postId } : {} }),
@@ -689,14 +719,14 @@ function AuditPanel({ auditFn, postId }: { auditFn: any; postId: string | null }
         {postId ? "Activity for this post" : "Recent CMS activity"}
       </div>
       <ul className="max-h-60 space-y-1 overflow-y-auto text-xs">
-        {rows.map((r: any) => (
+        {rows.map((r) => (
           <li
             key={r.id}
             className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5"
           >
             <span className="font-mono">{r.action}</span>
             <span className="truncate text-muted-foreground">
-              {r.metadata?.title} (/{r.metadata?.slug})
+              {jsonString(r.metadata, "title")} (/{jsonString(r.metadata, "slug")})
             </span>
             <span className="shrink-0 text-muted-foreground">
               {new Date(r.created_at).toLocaleString()}
@@ -714,8 +744,8 @@ function RegenPanel({
   triggerFn,
   onTriggered,
 }: {
-  jobsFn: any;
-  triggerFn: any;
+  jobsFn: ReturnType<typeof useServerFn<typeof adminListRegenJobs>>;
+  triggerFn: ReturnType<typeof useServerFn<typeof adminTriggerRegen>>;
   onTriggered: () => void;
 }) {
   const { data: jobs = [], refetch } = useQuery({
@@ -724,7 +754,7 @@ function RegenPanel({
     refetchInterval: 10_000,
   });
   const latest = jobs[0];
-  const fail = jobs.find((j: any) => j.status === "failed");
+  const fail = jobs.find((j) => j.status === "failed");
   const trigger = useMutation({
     mutationFn: () => triggerFn(),
     onSuccess: () => {
@@ -732,7 +762,7 @@ function RegenPanel({
       onTriggered();
       refetch();
     },
-    onError: (e: any) => toast.error(e?.message ?? "Regen failed"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Regen failed"),
   });
   const statusColor = (s: string) =>
     s === "completed"
@@ -768,7 +798,7 @@ function RegenPanel({
         </div>
       )}
       <ul className="max-h-48 space-y-1 overflow-y-auto text-xs">
-        {jobs.map((j: any) => (
+        {jobs.map((j) => (
           <li
             key={j.id}
             className="flex items-center justify-between gap-2 border-b border-border/50 py-1.5"
@@ -778,7 +808,7 @@ function RegenPanel({
             </span>
             <span className="font-mono text-muted-foreground">{j.trigger}</span>
             <span className="truncate text-muted-foreground" title={j.error ?? ""}>
-              {j.detail?.sitemap ? `sitemap: ${j.detail.sitemap}` : ""}
+              {jsonString(j.detail, "sitemap") ? `sitemap: ${jsonString(j.detail, "sitemap")}` : ""}
             </span>
             <span className="shrink-0 text-muted-foreground">
               {new Date(j.created_at).toLocaleTimeString()}

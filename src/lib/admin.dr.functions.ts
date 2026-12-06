@@ -6,10 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
-import {
-  getGovernedDrHealth,
-  listGovernedDrDrills,
-} from "@/lib/governed-dr-health.functions";
+import { getGovernedDrHealth, listGovernedDrDrills } from "@/lib/governed-dr-health.functions";
 import { retiredDisasterRecoveryOperation } from "@/lib/disaster-recovery-retirement";
 
 export const getDrHealth = getGovernedDrHealth;

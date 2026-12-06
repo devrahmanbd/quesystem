@@ -1,5 +1,4 @@
-// @ts-nocheck
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute } from "@tanstack/react-router";
 /**
  * Phase 7.1 canonical communications console: a compact redacted read model
  * for database-owned booking lifecycle intent facts. This page never sends,
@@ -34,7 +33,9 @@ function formatOccurredAt(value: string) {
   const parsed = new Date(value);
   return Number.isNaN(parsed.valueOf())
     ? "Time unavailable"
-    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+    : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+        parsed,
+      );
 }
 
 function GoveredIntentRow({ intent }: { intent: GovernedCommunicationIntent }) {
@@ -61,7 +62,11 @@ function GoveredIntentRow({ intent }: { intent: GovernedCommunicationIntent }) {
 
 function GovernedCommunicationsPage() {
   const localVisualFixture = isLocalVisualDashboardFixture();
-  return localVisualFixture ? <GovernedCommunicationsLocalVisualFixture /> : <GovernedCommunicationsDataPage />;
+  return localVisualFixture ? (
+    <GovernedCommunicationsLocalVisualFixture />
+  ) : (
+    <GovernedCommunicationsDataPage />
+  );
 }
 
 function GovernedCommunicationsDataPage() {
@@ -107,8 +112,8 @@ function GovernedCommunicationsDataPage() {
         </p>
         <h1 className="mt-2 font-display text-2xl">Communication state is restricted</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          An owner can grant the tenant-scoped <code>communications.manage</code> capability to an authorized
-          operator. Dashboard visibility never substitutes for database enforcement.
+          An owner can grant the tenant-scoped <code>communications.manage</code> capability to an
+          authorized operator. Dashboard visibility never substitutes for database enforcement.
         </p>
       </section>
     );
@@ -122,13 +127,20 @@ function GovernedCommunicationsDataPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">
             Booking communications
           </p>
-          <h1 className="mt-1 font-display text-3xl tracking-tight">Lifecycle intent, not delivery</h1>
+          <h1 className="mt-1 font-display text-3xl tracking-tight">
+            Lifecycle intent, not delivery
+          </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            This ledger records governed booking lifecycle facts. Delivery is disabled, so no provider, customer,
-            credential, template, or message content is shown or contacted here.
+            This ledger records governed booking lifecycle facts. Delivery is disabled, so no
+            provider, customer, credential, template, or message content is shown or contacted here.
           </p>
         </div>
-        <Button type="button" variant="outline" onClick={() => void intentsQuery.refetch()} disabled={intentsQuery.isFetching}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => void intentsQuery.refetch()}
+          disabled={intentsQuery.isFetching}
+        >
           {intentsQuery.isFetching ? "Refreshing…" : "Refresh"}
         </Button>
       </header>
@@ -136,8 +148,9 @@ function GovernedCommunicationsDataPage() {
       <aside className="rounded-2xl border border-border bg-muted/30 p-5">
         <h2 className="font-display text-xl">Current delivery boundary</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Every displayed record is <strong className="font-semibold text-foreground">delivery disabled</strong>.
-          This phase cannot send, schedule, retry, configure, or claim delivery of email, SMS, WhatsApp, calls,
+          Every displayed record is{" "}
+          <strong className="font-semibold text-foreground">delivery disabled</strong>. This phase
+          cannot send, schedule, retry, configure, or claim delivery of email, SMS, WhatsApp, calls,
           QBX, webhooks, or automated messages.
         </p>
       </aside>
@@ -149,11 +162,18 @@ function GovernedCommunicationsDataPage() {
         onRetry={() => void channelsQuery.refetch()}
       />
 
-      <section aria-labelledby="communication-intents-heading" className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <section
+        aria-labelledby="communication-intents-heading"
+        className="rounded-2xl border border-border bg-card p-5 shadow-sm"
+      >
         <div className="flex items-baseline justify-between gap-3">
           <div>
-            <h2 id="communication-intents-heading" className="font-display text-2xl">Recent intent state</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Up to 100 redacted lifecycle records for this workspace.</p>
+            <h2 id="communication-intents-heading" className="font-display text-2xl">
+              Recent intent state
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Up to 100 redacted lifecycle records for this workspace.
+            </p>
           </div>
           <span className="text-sm tabular-nums text-muted-foreground">{intents.length}</span>
         </div>
@@ -169,13 +189,15 @@ function GovernedCommunicationsDataPage() {
           <div className="mt-5 rounded-xl border border-dashed border-border p-7 text-center">
             <h3 className="font-display text-lg">No governed lifecycle intents yet</h3>
             <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-              A new booking, cancellation, or reschedule will create a redacted internal record after the approved
-              database migration. It will not contact anyone.
+              A new booking, cancellation, or reschedule will create a redacted internal record
+              after the approved database migration. It will not contact anyone.
             </p>
           </div>
         ) : (
           <ul className="mt-5">
-            {intents.map((intent) => <GoveredIntentRow key={intent.id} intent={intent} />)}
+            {intents.map((intent) => (
+              <GoveredIntentRow key={intent.id} intent={intent} />
+            ))}
           </ul>
         )}
       </section>
@@ -286,8 +308,8 @@ function ChannelStatusSection({
           <div className="mt-5 rounded-xl border border-border p-4">
             <h3 className="font-display text-lg">Reminder attempts on record</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Scheduler records for this workspace, by the only statuses the backend
-              distinguishes. There is no delivered state anywhere in the product.
+              Scheduler records for this workspace, by the only statuses the backend distinguishes.
+              There is no delivered state anywhere in the product.
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
               {(
@@ -307,8 +329,8 @@ function ChannelStatusSection({
             </dl>
             <p className="mt-3 text-sm text-muted-foreground">
               “Sent” means the scheduler recorded a handoff to the provider path — never proven
-              carrier delivery. “Suppressed” means no sender was configured for that attempt.
-              A sent reminder must never be read as a delivered message.
+              carrier delivery. “Suppressed” means no sender was configured for that attempt. A sent
+              reminder must never be read as a delivered message.
             </p>
           </div>
         </>
@@ -357,31 +379,45 @@ function ChannelCard({
 
 function GovernedCommunicationsLocalVisualFixture() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6 pb-10" data-testid="governed-communications-fixture">
+    <div
+      className="mx-auto max-w-4xl space-y-6 pb-10"
+      data-testid="governed-communications-fixture"
+    >
       <header className="border-b border-border pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">Booking communications</p>
-        <h1 className="mt-1 font-display text-3xl tracking-tight">Lifecycle intent, not delivery</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-signature-coral">
+          Booking communications
+        </p>
+        <h1 className="mt-1 font-display text-3xl tracking-tight">
+          Lifecycle intent, not delivery
+        </h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Local fixture only. It has no identity, no customer data, no mutable identifiers, and no delivery action.
+          Local fixture only. It has no identity, no customer data, no mutable identifiers, and no
+          delivery action.
         </p>
       </header>
       <aside className="rounded-2xl border border-border bg-muted/30 p-5">
         <h2 className="font-display text-xl">Delivery remains disabled</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          This fixture demonstrates redacted state only. No provider, credential, message, recipient, action token,
-          queue, call, webhook, or retry is present.
+          This fixture demonstrates redacted state only. No provider, credential, message,
+          recipient, action token, queue, call, webhook, or retry is present.
         </p>
       </aside>
       <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex items-baseline justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl">Recent intent state</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Preview records are non-mutating and redacted.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Preview records are non-mutating and redacted.
+            </p>
           </div>
-          <span className="text-sm tabular-nums text-muted-foreground">{LOCAL_VISUAL_COMMUNICATION_INTENTS.length}</span>
+          <span className="text-sm tabular-nums text-muted-foreground">
+            {LOCAL_VISUAL_COMMUNICATION_INTENTS.length}
+          </span>
         </div>
         <ul className="mt-5">
-          {LOCAL_VISUAL_COMMUNICATION_INTENTS.map((intent) => <GoveredIntentRow key={intent.id} intent={intent} />)}
+          {LOCAL_VISUAL_COMMUNICATION_INTENTS.map((intent) => (
+            <GoveredIntentRow key={intent.id} intent={intent} />
+          ))}
         </ul>
       </section>
     </div>

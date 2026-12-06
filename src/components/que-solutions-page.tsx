@@ -34,10 +34,7 @@ import { track } from "@/lib/analytics";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { QueLogo } from "@/components/que-logo";
-import {
-  createRevealTimeline,
-  readMotionContext,
-} from "@/lib/que-motion-choreography";
+import { createRevealTimeline, readMotionContext } from "@/lib/que-motion-choreography";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -92,8 +89,14 @@ const SOLUTIONS: SolutionDestination[] = [
     scene: <StudioScene />,
     concepts: [
       { term: "Station Locks", meaning: "Chair and room assignments tied to shift hours" },
-      { term: "Stylist Routing", meaning: "Individual portfolios, service menus & commission tiers" },
-      { term: "Waitlist Auto-Fill", meaning: "Cancelled slots instantly texted to waiting clients" },
+      {
+        term: "Stylist Routing",
+        meaning: "Individual portfolios, service menus & commission tiers",
+      },
+      {
+        term: "Waitlist Auto-Fill",
+        meaning: "Cancelled slots instantly texted to waiting clients",
+      },
       { term: "Retention Recall", meaning: "Timed 4-week haircut and touch-up reminders" },
     ],
   },
@@ -112,7 +115,10 @@ const SOLUTIONS: SolutionDestination[] = [
       { term: "Master Catalog", meaning: "Global service rules with regional pricing overrides" },
       { term: "Role Hierarchy", meaning: "Local managers manage shifts; HQ audits revenue" },
       { term: "Cross-Door Sync", meaning: "Clients book across locations with shared history" },
-      { term: "Executive Roll-Up", meaning: "Consolidated multi-site analytics and occupancy rates" },
+      {
+        term: "Executive Roll-Up",
+        meaning: "Consolidated multi-site analytics and occupancy rates",
+      },
     ],
   },
 ];
@@ -225,11 +231,36 @@ const FIT_NOT = [
 ];
 
 const RESOURCES = [
-  { label: "Features", body: "What the platform does, end to end.", href: "/features", track: "features" },
-  { label: "Booking Engine", body: "The engine underneath every booking.", href: "/platform/booking-engine", track: "booking_engine" },
-  { label: "Documentation", body: "How to configure and build with QUE.", href: "/documentation", track: "documentation" },
-  { label: "Resources", body: "Guides, references and product updates.", href: "/resources", track: "resources" },
-  { label: "Pricing", body: "The commercial model, plainly explained.", href: "/pricing", track: "pricing" },
+  {
+    label: "Features",
+    body: "What the platform does, end to end.",
+    href: "/features",
+    track: "features",
+  },
+  {
+    label: "Booking Engine",
+    body: "The engine underneath every booking.",
+    href: "/platform/booking-engine",
+    track: "booking_engine",
+  },
+  {
+    label: "Documentation",
+    body: "How to configure and build with QUE.",
+    href: "/documentation",
+    track: "documentation",
+  },
+  {
+    label: "Resources",
+    body: "Guides, references and product updates.",
+    href: "/resources",
+    track: "resources",
+  },
+  {
+    label: "Pricing",
+    body: "The commercial model, plainly explained.",
+    href: "/pricing",
+    track: "pricing",
+  },
 ];
 
 /* ------------------------------------------------------------------ scenes */
@@ -332,9 +363,7 @@ function Section({
       className={`que-flagship__section que-solutions-page__section que-solutions-page__section--${accent} ${className ?? ""}`}
       aria-labelledby={id ? `${id}-title` : undefined}
     >
-      <div className="que-flagship__container que-solutions-page__container">
-        {children}
-      </div>
+      <div className="que-flagship__container que-solutions-page__container">{children}</div>
     </section>
   );
 }
@@ -376,7 +405,12 @@ export function QueSolutionsPage() {
       ".que-solutions-page__hero-headline, .que-solutions-page__hero-lede, .que-solutions-page__hero-actions, .que-solutions-page__hero-visual",
     );
     if (heroEls.length) {
-      createRevealTimeline(heroEls, { delayMs: 120, staggerMs: 110, distancePx: 26, durationMs: 800 });
+      createRevealTimeline(heroEls, {
+        delayMs: 120,
+        staggerMs: 110,
+        distancePx: 26,
+        durationMs: 800,
+      });
     }
     const intros = root.querySelectorAll<HTMLElement>(".que-solutions-page__reveal");
     intros.forEach((el) => {
@@ -453,32 +487,38 @@ export function QueSolutionsPage() {
               SOLUTIONS · THE CHOOSER
             </p>
             <h1 className="que-solutions-page__hero-headline">
-              Different businesses. <span className="que-flagship__hero-accent">One operational problem.</span>
+              Different businesses.{" "}
+              <span className="que-flagship__hero-accent">One operational problem.</span>
             </h1>
             <p className="que-solutions-page__hero-lede">
-              A clinic, studio, or multi-location team may work very differently. But behind
-              every booking are people, schedules, resources, customers and changes that need to
-              stay coordinated.
+              A clinic, studio, or multi-location team may work very differently. But behind every
+              booking are people, schedules, resources, customers and changes that need to stay
+              coordinated.
             </p>
             <div className="que-solutions-page__hero-actions">
               <a
                 className="que-flagship__primary-button"
                 href="#operations"
-                onClick={() => track("cta_click", { name: "find_your_solution", page: "solutions_hero" })}
+                onClick={() =>
+                  track("cta_click", { name: "find_your_solution", page: "solutions_hero" })
+                }
               >
-                Find your solution <ArrowRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
+                Find your solution{" "}
+                <ArrowRight className="que-icon-hover-slide" size={16} strokeWidth={2.6} />
               </a>
               <Link
                 className="que-flagship__secondary-button"
                 to="/why-que"
-                onClick={() => track("cta_click", { name: "see_how_que_works", page: "solutions_hero" })}
+                onClick={() =>
+                  track("cta_click", { name: "see_how_que_works", page: "solutions_hero" })
+                }
               >
                 See how QUE works
               </Link>
             </div>
             <p className="que-flagship__hero-caption">
-              One platform, three operating worlds. The deep industry detail lives on each
-              solution page — this is where you find yours.
+              One platform, three operating worlds. The deep industry detail lives on each solution
+              page — this is where you find yours.
             </p>
           </div>
           <div className="que-solutions-page__hero-visual" aria-hidden="true">
@@ -491,50 +531,271 @@ export function QueSolutionsPage() {
                 aria-label="Three operating worlds — clinics, studios and multi-location teams — connected by one QUE layer"
               >
                 {/* Spine: the shared QUE layer down the center */}
-                <line x1="210" y1="18" x2="210" y2="322" stroke="var(--qf-acid)" strokeWidth="1.5" />
-                <text x="210" y="336" textAnchor="middle" fontSize="11" fontFamily="monospace" fill="var(--qf-acid)">
+                <line
+                  x1="210"
+                  y1="18"
+                  x2="210"
+                  y2="322"
+                  stroke="var(--qf-acid)"
+                  strokeWidth="1.5"
+                />
+                <text
+                  x="210"
+                  y="336"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontFamily="monospace"
+                  fill="var(--qf-acid)"
+                >
                   THE QUE LAYER
                 </text>
 
                 {/* CLINICS scene — top */}
-                <rect x="30" y="30" width="150" height="96" rx="6" stroke="var(--qf-line-strong)" strokeWidth="1.2" fill="var(--qf-paper)" opacity="0.92" />
-                <text x="42" y="48" fontSize="9" fontFamily="monospace" fill="var(--qf-muted)">CLINICS</text>
-                <rect x="42" y="58" width="126" height="16" rx="4" fill="var(--qf-ink)" opacity="0.06" />
-                <text x="48" y="69" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">Booking · Laser #3 of 6</text>
-                <rect x="42" y="80" width="70" height="14" rx="3" stroke="var(--qf-line-strong)" strokeWidth="0.8" fill="transparent" />
-                <text x="48" y="90" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">Provider · Rm B</text>
-                <rect x="118" y="80" width="50" height="14" rx="3" stroke="var(--qf-line-strong)" strokeWidth="0.8" />
-                <text x="124" y="90" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">Intake ✓</text>
-                <rect x="42" y="100" width="126" height="16" rx="4" fill="var(--qf-ink)" opacity="0.9" />
-                <text x="48" y="111" fontSize="8.5" fontFamily="monospace" fill="var(--qf-paper)">Follow-up scheduled</text>
-                <line x1="180" y1="78" x2="210" y2="60" stroke="var(--qf-muted)" strokeWidth="1" strokeDasharray="3 3" />
+                <rect
+                  x="30"
+                  y="30"
+                  width="150"
+                  height="96"
+                  rx="6"
+                  stroke="var(--qf-line-strong)"
+                  strokeWidth="1.2"
+                  fill="var(--qf-paper)"
+                  opacity="0.92"
+                />
+                <text x="42" y="48" fontSize="9" fontFamily="monospace" fill="var(--qf-muted)">
+                  CLINICS
+                </text>
+                <rect
+                  x="42"
+                  y="58"
+                  width="126"
+                  height="16"
+                  rx="4"
+                  fill="var(--qf-ink)"
+                  opacity="0.06"
+                />
+                <text x="48" y="69" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">
+                  Booking · Laser #3 of 6
+                </text>
+                <rect
+                  x="42"
+                  y="80"
+                  width="70"
+                  height="14"
+                  rx="3"
+                  stroke="var(--qf-line-strong)"
+                  strokeWidth="0.8"
+                  fill="transparent"
+                />
+                <text x="48" y="90" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">
+                  Provider · Rm B
+                </text>
+                <rect
+                  x="118"
+                  y="80"
+                  width="50"
+                  height="14"
+                  rx="3"
+                  stroke="var(--qf-line-strong)"
+                  strokeWidth="0.8"
+                />
+                <text x="124" y="90" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">
+                  Intake ✓
+                </text>
+                <rect
+                  x="42"
+                  y="100"
+                  width="126"
+                  height="16"
+                  rx="4"
+                  fill="var(--qf-ink)"
+                  opacity="0.9"
+                />
+                <text x="48" y="111" fontSize="8.5" fontFamily="monospace" fill="var(--qf-paper)">
+                  Follow-up scheduled
+                </text>
+                <line
+                  x1="180"
+                  y1="78"
+                  x2="210"
+                  y2="60"
+                  stroke="var(--qf-muted)"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                />
 
                 {/* STUDIOS scene — bottom left */}
-                <rect x="30" y="200" width="150" height="96" rx="6" stroke="var(--qf-line-strong)" strokeWidth="1.2" fill="var(--qf-paper)" opacity="0.92" />
-                <text x="42" y="218" fontSize="9" fontFamily="monospace" fill="var(--qf-muted)">STUDIOS</text>
-                <rect x="42" y="228" width="126" height="16" rx="4" fill="var(--qf-ink)" opacity="0.06" />
-                <text x="48" y="239" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">Class · 6:30 pm · Cap 14</text>
-                <rect x="42" y="250" width="126" height="6" rx="3" fill="var(--qf-ink)" opacity="0.08" />
-                <rect x="42" y="250" width="80" height="6" rx="3" fill="var(--qf-ink)" opacity="0.85" />
-                <rect x="42" y="262" width="70" height="14" rx="3" stroke="var(--qf-line-strong)" strokeWidth="0.8" />
-                <text x="48" y="272" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">Waitlist 3</text>
-                <rect x="118" y="262" width="50" height="14" rx="3" stroke="var(--qf-line-strong)" strokeWidth="0.8" />
-                <text x="124" y="272" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">Sub ✓</text>
-                <line x1="180" y1="248" x2="210" y2="280" stroke="var(--qf-muted)" strokeWidth="1" strokeDasharray="3 3" />
+                <rect
+                  x="30"
+                  y="200"
+                  width="150"
+                  height="96"
+                  rx="6"
+                  stroke="var(--qf-line-strong)"
+                  strokeWidth="1.2"
+                  fill="var(--qf-paper)"
+                  opacity="0.92"
+                />
+                <text x="42" y="218" fontSize="9" fontFamily="monospace" fill="var(--qf-muted)">
+                  STUDIOS
+                </text>
+                <rect
+                  x="42"
+                  y="228"
+                  width="126"
+                  height="16"
+                  rx="4"
+                  fill="var(--qf-ink)"
+                  opacity="0.06"
+                />
+                <text x="48" y="239" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">
+                  Class · 6:30 pm · Cap 14
+                </text>
+                <rect
+                  x="42"
+                  y="250"
+                  width="126"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.08"
+                />
+                <rect
+                  x="42"
+                  y="250"
+                  width="80"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.85"
+                />
+                <rect
+                  x="42"
+                  y="262"
+                  width="70"
+                  height="14"
+                  rx="3"
+                  stroke="var(--qf-line-strong)"
+                  strokeWidth="0.8"
+                />
+                <text x="48" y="272" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">
+                  Waitlist 3
+                </text>
+                <rect
+                  x="118"
+                  y="262"
+                  width="50"
+                  height="14"
+                  rx="3"
+                  stroke="var(--qf-line-strong)"
+                  strokeWidth="0.8"
+                />
+                <text x="124" y="272" fontSize="8" fontFamily="monospace" fill="var(--qf-ink)">
+                  Sub ✓
+                </text>
+                <line
+                  x1="180"
+                  y1="248"
+                  x2="210"
+                  y2="280"
+                  stroke="var(--qf-muted)"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                />
 
                 {/* MULTI-LOCATION scene — bottom right */}
-                <rect x="240" y="118" width="150" height="104" rx="6" stroke="var(--qf-line-strong)" strokeWidth="1.2" fill="var(--qf-paper)" opacity="0.92" />
-                <text x="252" y="136" fontSize="9" fontFamily="monospace" fill="var(--qf-muted)">MULTI-LOCATION</text>
-                <rect x="252" y="146" width="126" height="14" rx="3" fill="var(--qf-ink)" opacity="0.06" />
-                <text x="258" y="156" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">Central overview</text>
-                <rect x="252" y="166" width="100" height="6" rx="3" fill="var(--qf-ink)" opacity="0.08" />
-                <rect x="252" y="166" width="88" height="6" rx="3" fill="var(--qf-ink)" opacity="0.85" />
-                <rect x="252" y="178" width="100" height="6" rx="3" fill="var(--qf-ink)" opacity="0.08" />
-                <rect x="252" y="178" width="72" height="6" rx="3" fill="var(--qf-ink)" opacity="0.85" />
-                <rect x="252" y="190" width="100" height="6" rx="3" fill="var(--qf-ink)" opacity="0.08" />
-                <rect x="252" y="190" width="58" height="6" rx="3" fill="var(--qf-ink)" opacity="0.85" />
-                <text x="252" y="212" fontSize="8" fontFamily="monospace" fill="var(--qf-muted)">A · 41 · B · 33 · C · 26</text>
-                <line x1="240" y1="170" x2="210" y2="170" stroke="var(--qf-muted)" strokeWidth="1" strokeDasharray="3 3" />
+                <rect
+                  x="240"
+                  y="118"
+                  width="150"
+                  height="104"
+                  rx="6"
+                  stroke="var(--qf-line-strong)"
+                  strokeWidth="1.2"
+                  fill="var(--qf-paper)"
+                  opacity="0.92"
+                />
+                <text x="252" y="136" fontSize="9" fontFamily="monospace" fill="var(--qf-muted)">
+                  MULTI-LOCATION
+                </text>
+                <rect
+                  x="252"
+                  y="146"
+                  width="126"
+                  height="14"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.06"
+                />
+                <text x="258" y="156" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">
+                  Central overview
+                </text>
+                <rect
+                  x="252"
+                  y="166"
+                  width="100"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.08"
+                />
+                <rect
+                  x="252"
+                  y="166"
+                  width="88"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.85"
+                />
+                <rect
+                  x="252"
+                  y="178"
+                  width="100"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.08"
+                />
+                <rect
+                  x="252"
+                  y="178"
+                  width="72"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.85"
+                />
+                <rect
+                  x="252"
+                  y="190"
+                  width="100"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.08"
+                />
+                <rect
+                  x="252"
+                  y="190"
+                  width="58"
+                  height="6"
+                  rx="3"
+                  fill="var(--qf-ink)"
+                  opacity="0.85"
+                />
+                <text x="252" y="212" fontSize="8" fontFamily="monospace" fill="var(--qf-muted)">
+                  A · 41 · B · 33 · C · 26
+                </text>
+                <line
+                  x1="240"
+                  y1="170"
+                  x2="210"
+                  y2="170"
+                  stroke="var(--qf-muted)"
+                  strokeWidth="1"
+                  strokeDasharray="3 3"
+                />
               </svg>
               <p className="que-solutions-page__hero-caption">
                 Three operating worlds. One shared layer underneath.
@@ -573,13 +834,34 @@ export function QueSolutionsPage() {
             ].map((step, i) => (
               <React.Fragment key={step}>
                 <div className="que-solutions-page__chain-item">
-                  <span className="que-solutions-page__chain-num">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="que-solutions-page__chain-num">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <span>{step}</span>
                 </div>
                 {i < 7 && (
-                  <svg className="que-solutions-page__chain-arrow" width="22" height="12" viewBox="0 0 22 12" aria-hidden="true">
-                    <line x1="1" y1="6" x2="18" y2="6" stroke="var(--qf-muted)" strokeWidth="1.2" strokeDasharray="3 3" />
-                    <path d="M18 1 L22 6 L18 11" stroke="var(--qf-muted)" strokeWidth="1.2" fill="none" />
+                  <svg
+                    className="que-solutions-page__chain-arrow"
+                    width="22"
+                    height="12"
+                    viewBox="0 0 22 12"
+                    aria-hidden="true"
+                  >
+                    <line
+                      x1="1"
+                      y1="6"
+                      x2="18"
+                      y2="6"
+                      stroke="var(--qf-muted)"
+                      strokeWidth="1.2"
+                      strokeDasharray="3 3"
+                    />
+                    <path
+                      d="M18 1 L22 6 L18 11"
+                      stroke="var(--qf-muted)"
+                      strokeWidth="1.2"
+                      fill="none"
+                    />
                   </svg>
                 )}
               </React.Fragment>
@@ -594,7 +876,9 @@ export function QueSolutionsPage() {
             <a
               className="que-flagship__primary-button"
               href="#operations"
-              onClick={() => track("cta_click", { name: "find_your_solution", page: "solutions_problem" })}
+              onClick={() =>
+                track("cta_click", { name: "find_your_solution", page: "solutions_problem" })
+              }
             >
               Find your solution <ArrowRight size={16} strokeWidth={2.6} />
             </a>
@@ -616,10 +900,15 @@ export function QueSolutionsPage() {
                   key={sol.id}
                   className={`que-solutions-page__destination que-interactive-card que-solutions-page__destination--${sol.id} que-solutions-page__reveal`}
                   href={sol.href}
-                  onClick={() => track("cta_click", { name: sol.trackName, page: "solutions_destinations" })}
+                  onClick={() =>
+                    track("cta_click", { name: sol.trackName, page: "solutions_destinations" })
+                  }
                 >
                   <div className="que-solutions-page__dest-head">
-                    <span className="que-solutions-page__dest-icon que-icon-hover-bounce" aria-hidden="true">
+                    <span
+                      className="que-solutions-page__dest-icon que-icon-hover-bounce"
+                      aria-hidden="true"
+                    >
                       <Icon size={17} strokeWidth={2} />
                     </span>
                     <p className="que-solutions-page__dest-eyebrow">{sol.eyebrow}</p>
@@ -635,7 +924,13 @@ export function QueSolutionsPage() {
                     ))}
                   </div>
                   <span className="que-solutions-page__dest-cta">
-                    {sol.cta} <ArrowRight className="que-icon-hover-slide" size={15} strokeWidth={2.6} aria-hidden="true" />
+                    {sol.cta}{" "}
+                    <ArrowRight
+                      className="que-icon-hover-slide"
+                      size={15}
+                      strokeWidth={2.6}
+                      aria-hidden="true"
+                    />
                   </span>
                 </a>
               );
@@ -655,7 +950,10 @@ export function QueSolutionsPage() {
               <span className="que-solutions-page__foundation-mark" aria-hidden="true">
                 <QueLogo contextual className="h-full w-full" />
               </span>
-              <p>One platform layer — bookings, coordination, context, automation and visibility — shared by every industry it serves.</p>
+              <p>
+                One platform layer — bookings, coordination, context, automation and visibility —
+                shared by every industry it serves.
+              </p>
             </div>
             <div className="que-solutions-page__foundation-capabilities">
               {FOUNDATION.map((cap) => {
@@ -688,7 +986,11 @@ export function QueSolutionsPage() {
             title="Same product. Different meaning."
             lead="Select your operating world. The same product concepts take on the shape of your business."
           />
-          <div className="que-solutions-page__switcher que-solutions-page__reveal" role="tablist" aria-label="Solution scenario">
+          <div
+            className="que-solutions-page__switcher que-solutions-page__reveal"
+            role="tablist"
+            aria-label="Solution scenario"
+          >
             {SOLUTIONS.map((sol) => (
               <button
                 key={sol.id}
@@ -697,7 +999,11 @@ export function QueSolutionsPage() {
                 className={`que-solutions-page__switch-btn ${scenario === sol.id ? "que-solutions-page__switch-btn--active" : ""}`}
                 onClick={() => {
                   setScenario(sol.id);
-                  track("interaction", { name: "scenario_switch", value: sol.id, page: "solutions_switcher" });
+                  track("interaction", {
+                    name: "scenario_switch",
+                    value: sol.id,
+                    page: "solutions_switcher",
+                  });
                 }}
               >
                 {sol.label}
@@ -727,7 +1033,11 @@ export function QueSolutionsPage() {
             title="The difference isn't the booking. It's the day around it."
             lead="Three operating days, told in the order they actually happen. Every scenario here is a real product flow."
           />
-          <div className="que-solutions-page__day-tabs que-solutions-page__reveal" role="tablist" aria-label="Operating day">
+          <div
+            className="que-solutions-page__day-tabs que-solutions-page__reveal"
+            role="tablist"
+            aria-label="Operating day"
+          >
             {DAYS.map((d) => (
               <button
                 key={d.id}
@@ -762,7 +1072,10 @@ export function QueSolutionsPage() {
             lead="Drag the handle to move between the two states of the operation."
           />
           <div className="que-solutions-page__wipe que-solutions-page__reveal" ref={wipeRef}>
-            <div className="que-solutions-page__wipe-before" style={{ clipPath: `inset(0 ${100 - dragX}% 0 0)` }}>
+            <div
+              className="que-solutions-page__wipe-before"
+              style={{ clipPath: `inset(0 ${100 - dragX}% 0 0)` }}
+            >
               <p className="que-solutions-page__wipe-label">BEFORE — FRAGMENTED</p>
               {[
                 "Calendar",
@@ -777,7 +1090,10 @@ export function QueSolutionsPage() {
                 </p>
               ))}
             </div>
-            <div className="que-solutions-page__wipe-after" style={{ clipPath: `inset(0 0 0 ${dragX}%)` }}>
+            <div
+              className="que-solutions-page__wipe-after"
+              style={{ clipPath: `inset(0 0 0 ${dragX}%)` }}
+            >
               <p className="que-solutions-page__wipe-label">WITH QUE — CONNECTED</p>
               {[
                 "Booking",
@@ -818,9 +1134,27 @@ export function QueSolutionsPage() {
                 body: "Teams spend less time reconstructing context — who is coming, what is prepared, what changed — because the operational record is already there.",
                 visual: (
                   <svg viewBox="0 0 200 44" aria-hidden="true">
-                    <rect x="0" y="14" width="118" height="16" rx="4" fill="var(--qf-paper)" opacity="0.08" />
-                    <rect x="24" y="14" width="94" height="16" rx="4" fill="var(--qf-acid)" opacity="0.9" />
-                    <text x="32" y="25" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">Context follows the booking</text>
+                    <rect
+                      x="0"
+                      y="14"
+                      width="118"
+                      height="16"
+                      rx="4"
+                      fill="var(--qf-paper)"
+                      opacity="0.08"
+                    />
+                    <rect
+                      x="24"
+                      y="14"
+                      width="94"
+                      height="16"
+                      rx="4"
+                      fill="var(--qf-acid)"
+                      opacity="0.9"
+                    />
+                    <text x="32" y="25" fontSize="8.5" fontFamily="monospace" fill="var(--qf-ink)">
+                      Context follows the booking
+                    </text>
                   </svg>
                 ),
               },
@@ -829,9 +1163,33 @@ export function QueSolutionsPage() {
                 body: "Operators see what needs attention today — not what was already discussed in three different tools. Exceptions surface instead of hiding.",
                 visual: (
                   <svg viewBox="0 0 200 44" aria-hidden="true">
-                    <rect x="0" y="20" width="200" height="10" rx="3" fill="var(--qf-paper)" opacity="0.08" />
-                    <rect x="0" y="20" width="140" height="10" rx="3" fill="var(--qf-acid)" opacity="0.9" />
-                    <text x="146" y="29" fontSize="8.5" fontFamily="monospace" fill="var(--qf-paper)">Attention here</text>
+                    <rect
+                      x="0"
+                      y="20"
+                      width="200"
+                      height="10"
+                      rx="3"
+                      fill="var(--qf-paper)"
+                      opacity="0.08"
+                    />
+                    <rect
+                      x="0"
+                      y="20"
+                      width="140"
+                      height="10"
+                      rx="3"
+                      fill="var(--qf-acid)"
+                      opacity="0.9"
+                    />
+                    <text
+                      x="146"
+                      y="29"
+                      fontSize="8.5"
+                      fontFamily="monospace"
+                      fill="var(--qf-paper)"
+                    >
+                      Attention here
+                    </text>
                   </svg>
                 ),
               },
@@ -842,8 +1200,24 @@ export function QueSolutionsPage() {
                   <svg viewBox="0 0 200 44" aria-hidden="true">
                     {[24, 72, 120].map((x, i) => (
                       <g key={i}>
-                        <rect x={x} y="10" width="40" height="24" rx="4" stroke="var(--qf-acid)" strokeWidth="1.2" />
-                        <text x={x + 8} y="25" fontSize="8" fontFamily="monospace" fill="var(--qf-paper)">Step {i + 1}</text>
+                        <rect
+                          x={x}
+                          y="10"
+                          width="40"
+                          height="24"
+                          rx="4"
+                          stroke="var(--qf-acid)"
+                          strokeWidth="1.2"
+                        />
+                        <text
+                          x={x + 8}
+                          y="25"
+                          fontSize="8"
+                          fontFamily="monospace"
+                          fill="var(--qf-paper)"
+                        >
+                          Step {i + 1}
+                        </text>
                       </g>
                     ))}
                   </svg>
@@ -854,16 +1228,38 @@ export function QueSolutionsPage() {
                 body: "New teams, services or locations operate from shared foundations — the catalog, roles and workflows that already work — where supported.",
                 visual: (
                   <svg viewBox="0 0 200 44" aria-hidden="true">
-                    <rect x="0" y="16" width="70" height="14" rx="4" fill="var(--qf-paper)" opacity="0.08" />
-                    <text x="8" y="26" fontSize="8" fontFamily="monospace" fill="var(--qf-paper)">Shared</text>
+                    <rect
+                      x="0"
+                      y="16"
+                      width="70"
+                      height="14"
+                      rx="4"
+                      fill="var(--qf-paper)"
+                      opacity="0.08"
+                    />
+                    <text x="8" y="26" fontSize="8" fontFamily="monospace" fill="var(--qf-paper)">
+                      Shared
+                    </text>
                     {[84, 124, 164].map((x, i) => (
-                      <rect key={i} x={x} y="16" width="28" height="14" rx="3" stroke="var(--qf-acid)" strokeWidth="1" />
+                      <rect
+                        key={i}
+                        x={x}
+                        y="16"
+                        width="28"
+                        height="14"
+                        rx="3"
+                        stroke="var(--qf-acid)"
+                        strokeWidth="1"
+                      />
                     ))}
                   </svg>
                 ),
               },
             ].map((o) => (
-              <article key={o.term} className="que-solutions-page__outcome que-solutions-page__reveal">
+              <article
+                key={o.term}
+                className="que-solutions-page__outcome que-solutions-page__reveal"
+              >
                 <h3>{o.term}</h3>
                 <p>{o.body}</p>
                 <div className="que-solutions-page__outcome-visual">{o.visual}</div>
@@ -918,15 +1314,21 @@ export function QueSolutionsPage() {
             {COMPARE_ROWS.map((row) => (
               <div key={row.name} className="que-solutions-page__compare-row">
                 <span>{row.name}</span>
-                <span className={row.clinics === "✓" ? "" : "que-solutions-page__compare-dash"}>{row.clinics}</span>
-                <span className={row.studios === "✓" ? "" : "que-solutions-page__compare-dash"}>{row.studios}</span>
-                <span className={row.multi === "✓" ? "" : "que-solutions-page__compare-dash"}>{row.multi}</span>
+                <span className={row.clinics === "✓" ? "" : "que-solutions-page__compare-dash"}>
+                  {row.clinics}
+                </span>
+                <span className={row.studios === "✓" ? "" : "que-solutions-page__compare-dash"}>
+                  {row.studios}
+                </span>
+                <span className={row.multi === "✓" ? "" : "que-solutions-page__compare-dash"}>
+                  {row.multi}
+                </span>
               </div>
             ))}
           </div>
           <p className="que-solutions-page__compare-note que-solutions-page__reveal">
-            Every cell is real product capability. Location management is the multi-location
-            system — shared catalog, overrides and roll-up reporting — which does not apply to a
+            Every cell is real product capability. Location management is the multi-location system
+            — shared catalog, overrides and roll-up reporting — which does not apply to a
             single-site clinic or studio.
           </p>
         </Section>
@@ -967,7 +1369,11 @@ export function QueSolutionsPage() {
                   className={`que-solutions-page__depth-btn ${scenario === sol.id ? "que-solutions-page__depth-btn--active" : ""}`}
                   onClick={() => {
                     setScenario(sol.id);
-                    track("interaction", { name: "depth_focus", value: sol.id, page: "solutions_depth" });
+                    track("interaction", {
+                      name: "depth_focus",
+                      value: sol.id,
+                      page: "solutions_depth",
+                    });
                   }}
                 >
                   {sol.label}
@@ -994,14 +1400,18 @@ export function QueSolutionsPage() {
                   <div className="que-solutions-page__strategy-step">
                     <span>{step}</span>
                   </div>
-                  {i < 5 && <span className="que-solutions-page__strategy-arrow" aria-hidden="true">→</span>}
+                  {i < 5 && (
+                    <span className="que-solutions-page__strategy-arrow" aria-hidden="true">
+                      →
+                    </span>
+                  )}
                 </React.Fragment>
               ),
             )}
           </div>
           <p className="que-solutions-page__strategy-note que-solutions-page__reveal">
-            QUE provides an operational layer around that reality — whatever industry the
-            business belongs to. That is why one platform serves three very different worlds.{" "}
+            QUE provides an operational layer around that reality — whatever industry the business
+            belongs to. That is why one platform serves three very different worlds.{" "}
             <Link to="/why-que">
               Why QUE <ArrowRight size={13} strokeWidth={2.6} aria-hidden="true" />
             </Link>
@@ -1037,7 +1447,10 @@ export function QueSolutionsPage() {
             title="Every industry, one engine."
             lead="The same security, automation, analytics, and integration layer underneath every industry surface."
           />
-          <div className="que-feature-illustration-grid que-solutions-page__reveal" aria-label="QUE platform capabilities">
+          <div
+            className="que-feature-illustration-grid que-solutions-page__reveal"
+            aria-label="QUE platform capabilities"
+          >
             <div className="que-feature-illustration-card">
               <img src="/images/feature-security.png" alt="Security" loading="lazy" />
               <span>Security & Isolation</span>
@@ -1076,25 +1489,30 @@ export function QueSolutionsPage() {
               THE NEXT STEP
             </p>
             <h2>
-              Find the version of QUE <span className="que-flagship__hero-accent">that fits the way you work.</span>
+              Find the version of QUE{" "}
+              <span className="que-flagship__hero-accent">that fits the way you work.</span>
             </h2>
             <p>
-              Explore your workflow, see the product in context, and understand where QUE can
-              take you. The solution page carries the deep detail — the conversation carries
-              everything else.
+              Explore your workflow, see the product in context, and understand where QUE can take
+              you. The solution page carries the deep detail — the conversation carries everything
+              else.
             </p>
             <div className="que-solutions-page__closing-actions">
               <a
                 className="que-flagship__primary-button"
                 href="#operations"
-                onClick={() => track("cta_click", { name: "explore_a_solution", page: "solutions_closing" })}
+                onClick={() =>
+                  track("cta_click", { name: "explore_a_solution", page: "solutions_closing" })
+                }
               >
                 Explore a solution <ArrowRight size={16} strokeWidth={2.6} />
               </a>
               <Link
                 className="que-flagship__secondary-button"
                 to="/contact"
-                onClick={() => track("cta_click", { name: "talk_to_que", page: "solutions_closing" })}
+                onClick={() =>
+                  track("cta_click", { name: "talk_to_que", page: "solutions_closing" })
+                }
               >
                 Talk to QUE
               </Link>

@@ -9,8 +9,15 @@
  *  - Public tenant page (/u/$slug) injects BrandStyle (--primary remapped)
  */
 import { test, expect, type Page } from "@playwright/test";
-import { SUPER_ADMIN_CONSOLE_EMAIL, TENANT_A } from "./fixtures/tenants";
-import { signIn } from "./fixtures/auth";
+import { TENANT_A } from "./fixtures/tenants";
+
+// Sessions come from the setup project's storage states: this file's
+// subject is per-role reachability, not sign-in, and every UI sign-in
+// draws on the auth guard's 5-per-15-min budget for that email+IP,
+// which the full suite exhausted in CI (runs 47639297748,
+// 47641268702). The state files map to the same personas the tests
+// previously signed in: platform.json is the console persona
+// (SUPER_ADMIN_CONSOLE_EMAIL, admin@qubickle.com).
 
 async function expectReachable(page: Page, route: string) {
   const res = await page.goto(route, { waitUntil: "domcontentloaded" });
@@ -38,41 +45,51 @@ async function expectAdminReachable(page: Page) {
   const res = await page.goto("/admin", { waitUntil: "domcontentloaded" });
   expect(res?.status(), "status for /admin").toBeLessThan(500);
   await expect(page).toHaveURL(/\/root($|\?)/, { timeout: 15_000 });
-  await expect(
-    page.getByRole("heading", { name: "Super admin console" }),
-  ).toBeVisible({ timeout: 15_000 });
-  await expect(
-    page.getByRole("navigation", { name: "Platform operations" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Super admin console" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole("navigation", { name: "Platform operations" })).toBeVisible();
   const text = (await page.locator("body").innerText()) ?? "";
   expect(text, "no 403 on /admin").not.toMatch(/don't have access|403/i);
 }
 
 test.describe("Role dashboard reachability", () => {
-  test("super-admin reaches /admin", async ({ page }) => {
+  test("super-admin reaches /admin", async ({ browser }) => {
     // Console reachability needs the persona that satisfies BOTH halves
     // of the product's admin gate (role + email whitelist) — see
     // SUPER_ADMIN_CONSOLE_EMAIL in fixtures/tenants.ts. admin@test.local
     // holds the role alone and is restricted by design.
-    await signIn(page, SUPER_ADMIN_CONSOLE_EMAIL);
+    const context = await browser.newContext({
+      storageState: "tests/.artifacts/platform.json",
+    });
+    const page = await context.newPage();
     await expectAdminReachable(page);
+    await context.close();
   });
 
-  test("owner reaches /dashboard", async ({ page }) => {
-    await signIn(page, TENANT_A.ownerEmail);
+  test("owner reaches /dashboard", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    const page = await context.newPage();
     await expectReachable(page, "/dashboard");
+    await context.close();
   });
 
-  test("staff reaches /dashboard", async ({ page }) => {
+  test("staff reaches /dashboard", async ({ browser }) => {
     test.skip(!TENANT_A.staffEmail, "no staff seeded");
-    await signIn(page, TENANT_A.staffEmail!);
+    const context = await browser.newContext({ storageState: "tests/.artifacts/staff.json" });
+    const page = await context.newPage();
     await expectReachable(page, "/dashboard");
+    await context.close();
   });
 
-  test("customer reaches /account/bookings", async ({ page }) => {
+  test("customer reaches /account/bookings", async ({ browser }) => {
     test.skip(!TENANT_A.customerEmail, "no customer seeded");
-    await signIn(page, TENANT_A.customerEmail!);
+    const context = await browser.newContext({
+      storageState: "tests/.artifacts/customer.json",
+    });
+    const page = await context.newPage();
     await expectReachable(page, "/account/bookings");
+    await context.close();
   });
 });
 
@@ -104,8 +121,9 @@ test.describe("Tenant theming on public surface", () => {
 
 // ---------- Navigation visibility per role ----------
 test.describe("Dashboard navigation per role", () => {
-  test("owner sees Services, Bookings, and Team navigation", async ({ page }) => {
-    await signIn(page, TENANT_A.ownerEmail);
+  test("owner sees Services, Bookings, and Team navigation", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    const page = await context.newPage();
     await page.goto("/dashboard");
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
@@ -115,25 +133,31 @@ test.describe("Dashboard navigation per role", () => {
         page.getByRole("link", { name: new RegExp(`^${label}$`, "i") }).first(),
       ).toBeVisible();
     }
+    await context.close();
   });
 
-  test("super-admin sees admin surfaces", async ({ page }) => {
-    await signIn(page, SUPER_ADMIN_CONSOLE_EMAIL);
+  test("super-admin sees admin surfaces", async ({ browser }) => {
+    const context = await browser.newContext({
+      storageState: "tests/.artifacts/platform.json",
+    });
+    const page = await context.newPage();
     await page.goto("/admin");
     // Same readiness rule as the reachability test: the console heading
     // proves the admin gate resolved and real admin content rendered —
     // the old body-length wait could pass on the "Checking access…"
     // shell and read too early.
-    await expect(
-      page.getByRole("heading", { name: "Super admin console" }),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Super admin console" })).toBeVisible({
+      timeout: 15_000,
+    });
     const text = (await page.locator("body").innerText()) ?? "";
     expect(text.toLowerCase()).toMatch(/admin|plans|permissions|retention/);
+    await context.close();
   });
 
-  test("staff does not see Billing/Payments tabs", async ({ page }) => {
+  test("staff does not see Billing/Payments tabs", async ({ browser }) => {
     test.skip(!TENANT_A.staffEmail, "no staff seeded");
-    await signIn(page, TENANT_A.staffEmail!);
+    const context = await browser.newContext({ storageState: "tests/.artifacts/staff.json" });
+    const page = await context.newPage();
     await page.goto("/dashboard");
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
@@ -141,16 +165,21 @@ test.describe("Dashboard navigation per role", () => {
     await expect(page.getByRole("link", { name: "My profile and availability" })).toBeVisible();
     await expect(page.getByRole("link", { name: /^billing$/i })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^payments$/i })).toHaveCount(0);
+    await context.close();
   });
 
-  test("customer sees account surface, not dashboard tabs", async ({ page }) => {
+  test("customer sees account surface, not dashboard tabs", async ({ browser }) => {
     test.skip(!TENANT_A.customerEmail, "no customer seeded");
-    await signIn(page, TENANT_A.customerEmail!);
+    const context = await browser.newContext({
+      storageState: "tests/.artifacts/customer.json",
+    });
+    const page = await context.newPage();
     await page.goto("/account/bookings");
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
     });
     await expect(page.getByRole("heading", { name: "My appointments" })).toBeVisible();
     await expect(page.getByRole("link", { name: /^services$/i })).toHaveCount(0);
+    await context.close();
   });
 });

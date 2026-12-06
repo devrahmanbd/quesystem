@@ -33,7 +33,7 @@ export const exportDisputeEvidence = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw error;
     if (!booking) throw new Error("Booking not found.");
-    const b = booking as any;
+    const b = booking;
     // Gate: the caller must own, belong to, or super-administer the
     // booking's company. This is the authorization boundary — the admin
     // read above is not, by itself, permission.
@@ -62,9 +62,9 @@ export const exportDisputeEvidence = createServerFn({ method: "GET" })
       booking: {
         id: b.id,
         companyId: b.company_id,
-        companyName: (b.company as any)?.name ?? null,
+        companyName: b.company?.name ?? null,
         serviceId: b.service_id,
-        serviceName: (service as any).name ?? null,
+        serviceName: service.name ?? null,
         staffId: b.staff_id,
         customerName: b.customer_name,
         customerEmail: b.customer_email,
@@ -82,16 +82,15 @@ export const exportDisputeEvidence = createServerFn({ method: "GET" })
       },
       policy: {
         versioned: false,
-        note:
-          "QUE does not version policies yet. This is the service's cancellation policy as configured at export time; the last-change timestamp is the service row's updated_at.",
+        note: "QUE does not version policies yet. This is the service's cancellation policy as configured at export time; the last-change timestamp is the service row's updated_at.",
         serviceId: b.service_id,
-        cancellationWindowHours: (service as any).cancellation_window_hours ?? null,
-        cancellationCutoffHours: (service as any).cancellation_cutoff_hours ?? null,
-        cancellationFeeCents: (service as any).cancellation_fee_cents ?? null,
-        rescheduleCutoffHours: (service as any).reschedule_cutoff_hours ?? null,
-        allowSelfCancel: (service as any).allow_self_cancel ?? null,
-        allowSelfReschedule: (service as any).allow_self_reschedule ?? null,
-        policyLastChangedAt: (service as any).updated_at ?? null,
+        cancellationWindowHours: service.cancellation_window_hours ?? null,
+        cancellationCutoffHours: service.cancellation_cutoff_hours ?? null,
+        cancellationFeeCents: service.cancellation_fee_cents ?? null,
+        rescheduleCutoffHours: service.reschedule_cutoff_hours ?? null,
+        allowSelfCancel: service.allow_self_cancel ?? null,
+        allowSelfReschedule: service.allow_self_reschedule ?? null,
+        policyLastChangedAt: service.updated_at ?? null,
       },
       messages: {
         reminders: reminders ?? [],

@@ -127,9 +127,9 @@ describe("icon-policy.v2.ts contract integrity", () => {
     expect(scanForbiddenIconAssets("src: https://cdn.lordicon.com/x.json")).toBe("cdn.lordicon");
     expect(scanForbiddenIconAssets("/icons/que-hero-lottie.json")).toBeNull();
     expect(scanForbiddenIconAssets("/fonts/hugeicons-stroke-rounded.woff2")).toBeNull();
-    expect(
-      scanForbiddenIconAssets('src="https://lottiefiles.com/download/x"'),
-    ).toBe("lottiefiles.com");
+    expect(scanForbiddenIconAssets('src="https://lottiefiles.com/download/x"')).toBe(
+      "lottiefiles.com",
+    );
   });
 
   it("sanitizeIconReference only accepts self-hosted sanctioned prefixes", () => {
@@ -195,7 +195,7 @@ describe("bento-icon.tsx honors the icon-policy v2 contract", () => {
     expect(code).toContain("<QueIcon");
     expect(code).not.toContain("<svg");
     expect(code).not.toContain("<path");
-    expect(code).not.toContain("glyph: \"path\"");
+    expect(code).not.toContain('glyph: "path"');
   });
 
   it("honors prefers-reduced-motion with a static fallback", () => {

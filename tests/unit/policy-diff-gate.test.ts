@@ -81,12 +81,21 @@ describe("policy-diff-gate — statement parsing", () => {
 
   it("parses DROP POLICY IF EXISTS", () => {
     expect(
-      parsePolicyStatement(`DROP POLICY IF EXISTS "read settings" ON public.platform_payment_settings`),
-    ).toMatchObject({ op: "drop", policyname: "read settings", table: "platform_payment_settings", ifExists: true });
+      parsePolicyStatement(
+        `DROP POLICY IF EXISTS "read settings" ON public.platform_payment_settings`,
+      ),
+    ).toMatchObject({
+      op: "drop",
+      policyname: "read settings",
+      table: "platform_payment_settings",
+      ifExists: true,
+    });
   });
 
   it("ignores non-policy statements", () => {
-    expect(parsePolicyStatement(`ALTER TABLE public.reminders ADD COLUMN attempts integer`)).toBeNull();
+    expect(
+      parsePolicyStatement(`ALTER TABLE public.reminders ADD COLUMN attempts integer`),
+    ).toBeNull();
     expect(parsePolicyStatement(`REVOKE SELECT ON public.oauth_tokens FROM anon`)).toBeNull();
   });
 });
@@ -94,7 +103,10 @@ describe("policy-diff-gate — statement parsing", () => {
 describe("policy-diff-gate — replay", () => {
   it("a policy dropped and later re-created (July-28 re-dump pattern) ends up live", () => {
     const { policies, replayErrors } = replayPolicies([
-      { name: "20260625140846_fix.sql", text: `DROP POLICY IF EXISTS "read settings" ON public.platform_payment_settings;` },
+      {
+        name: "20260625140846_fix.sql",
+        text: `DROP POLICY IF EXISTS "read settings" ON public.platform_payment_settings;`,
+      },
       {
         name: "20260728122932_redump.sql",
         text: `CREATE POLICY "read settings" ON public.platform_payment_settings FOR SELECT TO authenticated USING (true);`,
@@ -135,9 +147,7 @@ describe("policy-diff-gate — expression normalization", () => {
   });
 
   it("folds table qualification added by deparse (aliases stay distinct)", () => {
-    expect(
-      normalizeExpr(`c.id = company_id AND c.owner_id = auth.uid()`, tables),
-    ).toBe(
+    expect(normalizeExpr(`c.id = company_id AND c.owner_id = auth.uid()`, tables)).toBe(
       normalizeExpr(`c.id = company_members.company_id AND c.owner_id = auth.uid()`, tables),
     );
     // ...but c.id and s.id must NOT collapse into each other.
@@ -151,11 +161,18 @@ describe("policy-diff-gate — expression normalization", () => {
 
   it("folds IN -> = ANY (ARRAY[...]) and single-element IN -> =", () => {
     expect(normalizeExpr(`b.status IN ('completed', 'confirmed')`, tables)).toBe(
-      normalizeExpr(`b.status = ANY (ARRAY['completed'::booking_status, 'confirmed'::booking_status])`, tables),
+      normalizeExpr(
+        `b.status = ANY (ARRAY['completed'::booking_status, 'confirmed'::booking_status])`,
+        tables,
+      ),
     );
-    expect(normalizeExpr(`role IN ('user')`, tables)).toBe(normalizeExpr(`role = 'user'::text`, tables));
+    expect(normalizeExpr(`role IN ('user')`, tables)).toBe(
+      normalizeExpr(`role = 'user'::text`, tables),
+    );
     // Multi-element IN must not be folded into =.
-    expect(normalizeExpr(`role IN ('a', 'b')`, tables)).not.toBe(normalizeExpr(`role = 'a'`, tables));
+    expect(normalizeExpr(`role IN ('a', 'b')`, tables)).not.toBe(
+      normalizeExpr(`role = 'a'`, tables),
+    );
   });
 
   it("folds the AS alias Postgres adds to a scalar subquery", () => {
@@ -203,8 +220,12 @@ describe("policy-diff-gate — diff and baseline", () => {
 
   it("a baseline entry exempts exactly the diff it names", () => {
     const diff = { key: "t.p", kind: "mismatch", field: "qual", expected: "a", live: "b" };
-    expect(isBaselined(diff, [{ key: "t.p", kind: "mismatch", field: "qual", reason: "reviewed" }])).toBe(true);
-    expect(isBaselined(diff, [{ key: "t.p", kind: "mismatch", field: "roles", reason: "reviewed" }])).toBe(false);
+    expect(
+      isBaselined(diff, [{ key: "t.p", kind: "mismatch", field: "qual", reason: "reviewed" }]),
+    ).toBe(true);
+    expect(
+      isBaselined(diff, [{ key: "t.p", kind: "mismatch", field: "roles", reason: "reviewed" }]),
+    ).toBe(false);
     expect(isBaselined(diff, [{ key: "other.p", reason: "reviewed" }])).toBe(false);
   });
 });
@@ -231,9 +252,13 @@ describe("Phase B migrations — source contract", () => {
     expect(sql).toContain(`FOR ALL TO service_role`);
     expect(sql).toContain("REVOKE DELETE, INSERT, SELECT, UPDATE, TRUNCATE");
     expect(sql).toContain("ON public.oauth_tokens FROM anon");
-    expect(sql).toContain(`DROP POLICY IF EXISTS "checkout anon update by session" ON public.checkout_sessions`);
+    expect(sql).toContain(
+      `DROP POLICY IF EXISTS "checkout anon update by session" ON public.checkout_sessions`,
+    );
     expect(sql).toContain("REVOKE SELECT ON public.checkout_sessions FROM anon");
-    expect(sql).toContain(`DROP POLICY IF EXISTS "read settings" ON public.platform_payment_settings`);
+    expect(sql).toContain(
+      `DROP POLICY IF EXISTS "read settings" ON public.platform_payment_settings`,
+    );
     expect(sql).toContain(`"platform_payment_settings super admin read"`);
     // Bookings policies are out of scope for this migration.
     expect(sql).not.toContain("ON public.bookings");
@@ -245,7 +270,9 @@ describe("Phase B migrations — source contract", () => {
     const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
     expect(Array.isArray(baseline.entries)).toBe(true);
     for (const entry of baseline.entries) {
-      expect(entry.key).not.toMatch(/^(oauth_tokens|checkout_sessions|platform_payment_settings)\./);
+      expect(entry.key).not.toMatch(
+        /^(oauth_tokens|checkout_sessions|platform_payment_settings)\./,
+      );
     }
   });
 });

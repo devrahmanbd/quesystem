@@ -26,8 +26,12 @@
  * create/remove flow Codex exercised manually on staging).
  */
 import { test, expect, type Page } from "@playwright/test";
-import { signIn } from "./fixtures/auth";
-import { TENANT_A, PASSWORD } from "./fixtures/tenants";
+
+// Session comes from the setup project's owner state: this spec's
+// subject is the locations directory, not sign-in, and every UI
+// sign-in draws on the auth guard's 5-per-15-min budget for that
+// email+IP, which the full suite exhausted in CI (run 47639297748).
+test.use({ storageState: "tests/.artifacts/owner.json" });
 
 test.setTimeout(180_000);
 
@@ -58,8 +62,6 @@ test.describe("locations containment (F-1)", () => {
   test("long unbroken content stays contained and the editor is keyboard-reachable at five viewports", async ({
     page,
   }, testInfo) => {
-    await signIn(page, TENANT_A.ownerEmail, PASSWORD);
-
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/dashboard/locations");
     await expect(page.getByRole("heading", { name: /^locations$/i })).toBeVisible();
@@ -129,10 +131,15 @@ test.describe("locations containment (F-1)", () => {
       await otherTab.locator(".business-location-row", { hasText: NAME_PROBE }).first().click();
       await otherTab.getByRole("button", { name: "Remove location" }).click();
       await otherTab.getByRole("button", { name: "Confirm removal" }).click();
-      await expect(otherTab.locator(".business-location-row", { hasText: NAME_PROBE })).toHaveCount(0, { timeout: 30_000 });
+      await expect(otherTab.locator(".business-location-row", { hasText: NAME_PROBE })).toHaveCount(
+        0,
+        { timeout: 30_000 },
+      );
 
       await save.click();
-      await expect(page.getByRole("dialog").getByRole("alert")).toContainText("This location was removed");
+      await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
+        "This location was removed",
+      );
       await expect(row).toHaveCount(0);
     } finally {
       await otherTab.close();

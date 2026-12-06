@@ -2,9 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyAccess, ForbiddenError } from "./company-access";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 /** Loads a webhook's owning company and verifies the caller belongs to it. */
-async function assertWebhookAccess(supabase: any, userId: string, webhookId: string) {
+async function assertWebhookAccess(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  webhookId: string,
+) {
   const { data: row } = await supabase
     .from("outbound_webhooks")
     .select("company_id")
@@ -15,7 +21,11 @@ async function assertWebhookAccess(supabase: any, userId: string, webhookId: str
 }
 
 /** Prevents re-parenting an existing webhook into another tenant via update. */
-async function assertWebhookInCompany(supabase: any, webhookId: string, companyId: string) {
+async function assertWebhookInCompany(
+  supabase: SupabaseClient<Database>,
+  webhookId: string,
+  companyId: string,
+) {
   const { data: row } = await supabase
     .from("outbound_webhooks")
     .select("company_id")

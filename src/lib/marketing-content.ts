@@ -693,7 +693,7 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         heading: "Build your own",
-        body: "Signed webhooks for every domain event. A typed REST API with examples for your own stack."
+        body: "Signed webhooks for every domain event. A typed REST API with examples for your own stack.",
       },
       {
         heading: "Conferencing",
@@ -701,11 +701,11 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         heading: "CRM and helpdesk",
-        body: "Booking events export with full context — push them into the CRM you already run via the signed webhooks and typed API."
+        body: "Booking events export with full context — push them into the CRM you already run via the signed webhooks and typed API.",
       },
       {
         heading: "Self-host friendly",
-        body: "Every webhook is signed and idempotent so you can build production flows on the automation stack you already run."
+        body: "Every webhook is signed and idempotent so you can build production flows on the automation stack you already run.",
       },
     ],
     deepDive: [
@@ -728,7 +728,7 @@ export const platformPages: Record<string, MarketingPage> = {
         paragraphs: [
           "Webhooks are the contract between QUE and your stack. Signed with HMAC, delivered with at-least-once semantics, retried with exponential backoff, and observable in a delivery log you can replay from. Every domain event has a webhook: booking created, rescheduled, cancelled, paid, refunded, completed; customer created, updated, deleted; lead captured, converted; review submitted, approved.",
           "Payloads are versioned. When we evolve the schema we ship a new version and let you upgrade on your timeline. Old versions are supported for at least twelve months.",
-          "For teams without a backend, the signed webhooks and the typed API expose the same events with the same payloads. Build a flow once and migrate it to your own stack later without rebuilding."
+          "For teams without a backend, the signed webhooks and the typed API expose the same events with the same payloads. Build a flow once and migrate it to your own stack later without rebuilding.",
         ],
       },
       {
@@ -880,7 +880,7 @@ export const platformPages: Record<string, MarketingPage> = {
       },
       {
         q: "Do you have an open-source community?",
-        a: "Yes. Our SDKs are MIT-licensed on GitHub. The signed webhooks and typed API are the community-supported path to any automation platform."
+        a: "Yes. Our SDKs are MIT-licensed on GitHub. The signed webhooks and typed API are the community-supported path to any automation platform.",
       },
     ],
   },
@@ -1675,8 +1675,7 @@ export const solutionPages: Record<string, MarketingPage> = {
         tag: "Government",
         title: "Citizen appointments",
         body: "Local-government appointment portal with WCAG 2.2 AA and an accessibility audit pack.",
-        outcome:
-          "WCAG 2.2 AA and an accessibility audit pack come standard for the portal.",
+        outcome: "WCAG 2.2 AA and an accessibility audit pack come standard for the portal.",
       },
       {
         tag: "Global retailer",

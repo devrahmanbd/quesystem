@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { createHmac } from "node:crypto";
 
@@ -10,15 +9,15 @@ export const Route = createFileRoute("/api/public/preview/$token")({
   head: () => ({
     meta: [{ name: "robots", content: "noindex, nofollow" }],
   }),
-  loader: async ({ params, request }: { params: { token: string }; request: Request }) => {
+  loader: async ({ params, location }) => {
     const [expiryRaw, mac] = params.token.split(".");
-    const pageId = new URL(request.url).searchParams.get("p") ?? "";
+    const pageId = new URLSearchParams(location.searchStr).get("p") ?? "";
     const expiry = Number(expiryRaw);
     if (!expiry || !mac || !pageId || expiry < Date.now()) {
       return { ok: false as const, reason: "This preview link has expired or is invalid." };
     }
-    const { SUPABASE_SERVICE_ROLE_KEY } = await import("@/integrations/supabase/client.server");
-    const expected = createHmac("sha256", SUPABASE_SERVICE_ROLE_KEY)
+    const { requireServiceRoleConfig } = await import("@/integrations/supabase/shared-client");
+    const expected = createHmac("sha256", requireServiceRoleConfig().key)
       .update(`${pageId}|${expiry}`)
       .digest("hex");
     if (expected !== mac) {

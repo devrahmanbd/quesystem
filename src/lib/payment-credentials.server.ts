@@ -35,11 +35,7 @@
  * that variable in staging/production is an owner follow-up, not part
  * of this change.
  */
-import {
-  decryptSecret,
-  encryptSecret,
-  isRedacted,
-} from "./secret-encryption.server";
+import { decryptSecret, encryptSecret, isRedacted } from "./secret-encryption.server";
 
 export const ENCRYPTED_CREDENTIALS_VERSION = 1;
 const ENCRYPTED_KEY = "__encrypted";
@@ -105,9 +101,7 @@ export function decryptPaymentCredentials(stored: unknown): Credentials {
  * (the dashboard needs to know which fields exist); values never leave
  * the server. Works for both encrypted and legacy rows.
  */
-export function redactPaymentCredentials(
-  stored: unknown,
-): Record<string, string> {
+export function redactPaymentCredentials(stored: unknown): Record<string, string> {
   const plain = decryptPaymentCredentials(stored);
   const out: Record<string, string> = {};
   for (const key of Object.keys(plain)) out[key] = "••••";

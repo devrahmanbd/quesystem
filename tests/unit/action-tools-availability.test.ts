@@ -59,8 +59,16 @@ describe("check_availability_slots", () => {
     const fake = makeFake({
       rpcImpl: async () => ({
         data: [
-          { start_at: "2026-11-24T14:00:00.000Z", end_at: "2026-11-24T14:45:00.000Z", schedule_version: 3 },
-          { start_at: "2026-11-24T15:00:00.000Z", end_at: "2026-11-24T15:45:00.000Z", schedule_version: 3 },
+          {
+            start_at: "2026-11-24T14:00:00.000Z",
+            end_at: "2026-11-24T14:45:00.000Z",
+            schedule_version: 3,
+          },
+          {
+            start_at: "2026-11-24T15:00:00.000Z",
+            end_at: "2026-11-24T15:45:00.000Z",
+            schedule_version: 3,
+          },
         ],
         error: null,
       }),
@@ -83,7 +91,10 @@ describe("check_availability_slots", () => {
       },
     });
     expect(fake.fromCalls).toHaveLength(0);
-    expect(res.result.available_slots).toEqual(["2026-11-24T14:00:00.000Z", "2026-11-24T15:00:00.000Z"]);
+    expect(res.result.available_slots).toEqual([
+      "2026-11-24T14:00:00.000Z",
+      "2026-11-24T15:00:00.000Z",
+    ]);
     expect(res.result.slots_by_staff).toEqual([
       {
         staff_id: STAFF_A,
@@ -104,13 +115,27 @@ describe("check_availability_slots", () => {
       rpcImpl: async (_fn, args) =>
         args._staff_id === STAFF_A
           ? {
-              data: [{ start_at: "2026-11-24T14:00:00.000Z", end_at: "2026-11-24T14:45:00.000Z", schedule_version: 3 }],
+              data: [
+                {
+                  start_at: "2026-11-24T14:00:00.000Z",
+                  end_at: "2026-11-24T14:45:00.000Z",
+                  schedule_version: 3,
+                },
+              ],
               error: null,
             }
           : {
               data: [
-                { start_at: "2026-11-24T14:00:00.000Z", end_at: "2026-11-24T14:45:00.000Z", schedule_version: 3 },
-                { start_at: "2026-11-24T16:00:00.000Z", end_at: "2026-11-24T16:45:00.000Z", schedule_version: 3 },
+                {
+                  start_at: "2026-11-24T14:00:00.000Z",
+                  end_at: "2026-11-24T14:45:00.000Z",
+                  schedule_version: 3,
+                },
+                {
+                  start_at: "2026-11-24T16:00:00.000Z",
+                  end_at: "2026-11-24T16:45:00.000Z",
+                  schedule_version: 3,
+                },
               ],
               error: null,
             },
@@ -123,8 +148,14 @@ describe("check_availability_slots", () => {
     expect(res.success).toBe(true);
     expect(fake.fromCalls).toEqual(["staff_members"]);
     expect(fake.rpcCalls).toHaveLength(2);
-    expect(res.result.available_slots).toEqual(["2026-11-24T14:00:00.000Z", "2026-11-24T16:00:00.000Z"]);
-    expect(res.result.slots_by_staff.map((s: any) => s.staff_name)).toEqual(["Ana", "Ben"]);
+    expect(res.result.available_slots).toEqual([
+      "2026-11-24T14:00:00.000Z",
+      "2026-11-24T16:00:00.000Z",
+    ]);
+    expect(res.result.slots_by_staff.map((s: Record<string, unknown>) => s.staff_name)).toEqual([
+      "Ana",
+      "Ben",
+    ]);
     expect(res.result.staff_id).toBeNull();
   });
 

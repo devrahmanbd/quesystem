@@ -115,8 +115,6 @@ describe("Phase B item 1: /u/$slug/book loader must not read `search`", () => {
 
   it("loader throws notFound when the tenant config is missing", async () => {
     vi.mocked(getBookingConfig).mockResolvedValueOnce(null);
-    await expect(
-      Route.options.loader(loaderContext({ publication: undefined })),
-    ).rejects.toThrow();
+    await expect(Route.options.loader(loaderContext({ publication: undefined }))).rejects.toThrow();
   });
 });

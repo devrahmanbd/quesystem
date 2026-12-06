@@ -73,6 +73,8 @@ import {
 } from "@/lib/decision-deck";
 import { minutesInTimezone, timeOfDayToMinutes, weekdayOfDayString } from "@/lib/today-schedule";
 import { BOOKING_LIFECYCLE_STATUSES } from "@/lib/booking-lifecycle";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 export const REPORTING_CONTRACT_VERSION = "1.0.0";
 export const HOME_REPORTING_ENDPOINT = "getHomeReporting";
@@ -163,21 +165,28 @@ export function buildBookingDemand(
   timezone: string,
   today: string,
 ): BookingDemand | null {
-  const shifts = hours.flatMap(row => {
+  const shifts = hours.flatMap((row) => {
     const start = timeOfDayToMinutes(row.start_time);
     const end = timeOfDayToMinutes(row.end_time);
     return start !== null && end !== null && end > start ? [{ start, end }] : [];
   });
   if (!shifts.length) return null;
-  const opening = Math.min(...shifts.map(shift => shift.start));
-  const closing = Math.max(...shifts.map(shift => shift.end));
+  const opening = Math.min(...shifts.map((shift) => shift.start));
+  const closing = Math.max(...shifts.map((shift) => shift.end));
   if (closing - opening < 4) return null;
-  const boundaries = Array.from({ length: 5 }, (_, i) => opening + Math.round((closing - opening) * i / 4));
+  const boundaries = Array.from(
+    { length: 5 },
+    (_, i) => opening + Math.round(((closing - opening) * i) / 4),
+  );
   const windows = boundaries.slice(0, 4).map((start, i) => ({ start, end: boundaries[i + 1] }));
-  const weekdays = Array.from({ length: 7 }, (_, i) => ({ weekday: (i + 1) % 7, sampleDays: 0, totals: [0, 0, 0, 0] }));
+  const weekdays = Array.from({ length: 7 }, (_, i) => ({
+    weekday: (i + 1) % 7,
+    sampleDays: 0,
+    totals: [0, 0, 0, 0],
+  }));
   const days = Array.from({ length: 28 }, (_, i) => {
     const date = addCompanyDays(today, i - 28);
-    const weekday = weekdays.find(row => row.weekday === weekdayOfDayString(date))!;
+    const weekday = weekdays.find((row) => row.weekday === weekdayOfDayString(date))!;
     weekday.sampleDays += 1;
     const { startIso, endIso } = companyDayBoundsForDate(timezone, date);
     return { date, weekday, start: Date.parse(startIso), end: Date.parse(endIso) };
@@ -185,23 +194,33 @@ export function buildBookingDemand(
   const occupiedDays = new Set<string>();
   let outsideHours = 0;
   for (const booking of bookings) {
-    if (typeof booking.scheduled_at !== "string" || !isReportingLifecycleStatus(booking.status)) continue;
+    if (typeof booking.scheduled_at !== "string" || !isReportingLifecycleStatus(booking.status))
+      continue;
     const instant = Date.parse(booking.scheduled_at);
-    const day = days.find(candidate => instant >= candidate.start && instant < candidate.end);
+    const day = days.find((candidate) => instant >= candidate.start && instant < candidate.end);
     if (!day) continue;
     const minutes = minutesInTimezone(booking.scheduled_at, timezone);
-    const index = minutes === null ? -1 : windows.findIndex(window => minutes >= window.start && minutes < window.end);
+    const index =
+      minutes === null
+        ? -1
+        : windows.findIndex((window) => minutes >= window.start && minutes < window.end);
     if (index < 0) outsideHours += 1;
     else {
       day.weekday.totals[index] += 1;
       occupiedDays.add(`${day.date}:${index}`);
     }
   }
-  return { startDate: days[0].date, endDate: days[27].date, windows,
-    weekdays: weekdays.map(row => ({
+  return {
+    startDate: days[0].date,
+    endDate: days[27].date,
+    windows,
+    weekdays: weekdays.map((row) => ({
       ...row,
-      bookingDays: windows.map((_, index) => days.filter(day =>
-        day.weekday === row && occupiedDays.has(`${day.date}:${index}`)).length),
+      bookingDays: windows.map(
+        (_, index) =>
+          days.filter((day) => day.weekday === row && occupiedDays.has(`${day.date}:${index}`))
+            .length,
+      ),
     })),
     outsideHours,
   };
@@ -252,8 +271,7 @@ export function emptyStatusBreakdown(): StatusBreakdown {
 
 function isReportingLifecycleStatus(value: unknown): value is ReportingLifecycleStatus {
   return (
-    typeof value === "string" &&
-    (BOOKING_LIFECYCLE_STATUSES as readonly string[]).includes(value)
+    typeof value === "string" && (BOOKING_LIFECYCLE_STATUSES as readonly string[]).includes(value)
   );
 }
 
@@ -347,7 +365,7 @@ export function bucketBookings(
     if (!isReportingLifecycleStatus(row.status)) continue;
     byStatus[row.status] += 1;
     total += 1;
-    const nextDay = dayStarts.findIndex(start => start > atMs);
+    const nextDay = dayStarts.findIndex((start) => start > atMs);
     const dayIndex = (nextDay === -1 ? dayStarts.length : nextDay) - 1;
     if (dayIndex >= 0) daily[dayIndex].total += 1;
   }
@@ -508,7 +526,7 @@ export function authorizeReportingCaller(caller: ReportingCaller): {
  * no manager value in use today, so no manager path exists here.
  */
 export async function resolveReportingCompanyId(
-  supabase: any,
+  supabase: SupabaseClient<Database>,
   userId: string,
 ): Promise<string | null> {
   const { data: owned, error: ownedError } = await supabase
@@ -556,7 +574,7 @@ export const getHomeReporting = createServerFn({ method: "GET" })
       });
     }
 
-    const supabase = context.supabase as any;
+    const supabase = context.supabase;
 
     // Authorization first, before any aggregation: owner-only in this
     // round. resolveReportingCompanyId is the owner determination — it
@@ -643,9 +661,24 @@ export const getHomeReporting = createServerFn({ method: "GET" })
         capped: false,
         windows: {
           current7: { ...windows.current7, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
-          previous7: { ...windows.previous7, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
-          current30: { ...windows.current30, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
-          previous30: { ...windows.previous30, total: 0, byStatus: emptyStatusBreakdown(), daily: [] },
+          previous7: {
+            ...windows.previous7,
+            total: 0,
+            byStatus: emptyStatusBreakdown(),
+            daily: [],
+          },
+          current30: {
+            ...windows.current30,
+            total: 0,
+            byStatus: emptyStatusBreakdown(),
+            daily: [],
+          },
+          previous30: {
+            ...windows.previous30,
+            total: 0,
+            byStatus: emptyStatusBreakdown(),
+            daily: [],
+          },
         },
       },
       bookingDemand: null,
@@ -664,7 +697,11 @@ export const getHomeReporting = createServerFn({ method: "GET" })
     // Booking buckets: one bounded read covering all four windows, bucketed
     // in code so the four windows can never disagree about membership.
     try {
-      const { data: rows, error, count } = await supabase
+      const {
+        data: rows,
+        error,
+        count,
+      } = await supabase
         .from("bookings")
         .select("status, scheduled_at", { count: "exact" })
         .eq("company_id", companyId)
@@ -687,16 +724,27 @@ export const getHomeReporting = createServerFn({ method: "GET" })
         snapshot.bookings.windows.previous30 = bucketBookings(list, windows.previous30, timezone);
         if (referenceDate === companyLocalDateString(timezone, now)) {
           try {
-            const { data: staff, count: staffCount, error: staffError } = await supabase
+            const {
+              data: staff,
+              count: staffCount,
+              error: staffError,
+            } = await supabase
               .from("staff_members")
               .select("id", { count: "exact" })
               .eq("company_id", companyId)
               .limit(200);
             if (!staffError && staff?.length && staffCount === staff.length) {
-              const { data: hours, count: hoursCount, error: hoursError } = await supabase
+              const {
+                data: hours,
+                count: hoursCount,
+                error: hoursError,
+              } = await supabase
                 .from("staff_availability")
                 .select("start_time, end_time", { count: "exact" })
-                .in("staff_id", staff.map((member: { id: string }) => member.id))
+                .in(
+                  "staff_id",
+                  staff.map((member: { id: string }) => member.id),
+                )
                 .limit(500);
               if (!hoursError && Array.isArray(hours) && hoursCount === hours.length) {
                 snapshot.bookingDemand = buildBookingDemand(list, hours, timezone, referenceDate);
@@ -759,8 +807,7 @@ export const getHomeReporting = createServerFn({ method: "GET" })
       }
     } catch {
       snapshot.revenue.status = "unavailable";
-      snapshot.revenue.unavailableReason =
-        "The settled-payment source is temporarily unavailable.";
+      snapshot.revenue.unavailableReason = "The settled-payment source is temporarily unavailable.";
       snapshot.partial = true;
     }
 

@@ -1,13 +1,38 @@
-// @ts-nocheck
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getMyCompany } from "@/lib/companies.functions";
 import { getPostForEditor } from "@/lib/posts.functions";
-import { PostEditorShell } from "@/components/editor/post-editor-shell";
+import type { Json } from "@/integrations/supabase/types";
+import { PostEditorShell, type PostEditorShellProps } from "@/components/editor/post-editor-shell";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { ArrowLeft } from "@/components/icons";
 import { usePermissions } from "@/hooks/use-permissions";
+
+// The posts row carries seo as Json; the editor shell's post prop wants a
+// record (or null). The shell never reads post.seo (SeoPanel loads its own
+// data by entity id), so a non-object value narrows to null.
+function asSeoRecord(value: Json): Record<string, unknown> | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null;
+}
+
+// The payload getPostForEditor returns, in the shape PostEditorShell
+// consumes. The fn's client-side return type collapses to unknown (its
+// .handler(...) step in posts.functions.ts does not type-check), so the
+// shape is declared here from the handler's actual return value: the posts
+// row it selects (seo still raw Json, narrowed by asSeoRecord at the call
+// site) plus the category/tag/author/revision data it assembles.
+type EditorData = {
+  post: Omit<PostEditorShellProps["post"], "seo"> & { seo: Json };
+  categories: PostEditorShellProps["categories"];
+  assignedCategoryIds: string[];
+  tags: PostEditorShellProps["tags"];
+  assignedTagIds: string[];
+  authors: NonNullable<PostEditorShellProps["authors"]>;
+  revisionsCount: number;
+  featuredMedia: PostEditorShellProps["featuredMedia"];
+  latestAutosave: PostEditorShellProps["latestAutosave"];
+};
 
 export const Route = createFileRoute("/_authenticated/dashboard/cms/$id")({
   head: () => ({
@@ -40,15 +65,19 @@ function PostEditorPage() {
     error,
   } = useQuery({
     queryKey: ["post-editor", id, myCompany?.id],
-    queryFn: () =>
-      myCompany?.id
-        ? getPostFn({
-            data: {
-              companyId: myCompany.id,
-              postId: id,
-            },
-          })
-        : null,
+    queryFn: async (): Promise<EditorData | null> => {
+      if (!myCompany?.id) return null;
+      // The awaited value is the handler's return described by EditorData;
+      // the assertion is needed only because the fn's inferred client
+      // return type is unknown (see the EditorData note above).
+      const result: unknown = await getPostFn({
+        data: {
+          companyId: myCompany.id,
+          postId: id,
+        },
+      });
+      return result as EditorData;
+    },
     enabled: Boolean(myCompany?.id && id),
   });
 
@@ -74,7 +103,7 @@ function PostEditorPage() {
           </p>
           <button
             type="button"
-            onClick={() => void navigate({ to: "/dashboard/cms" as any })}
+            onClick={() => void navigate({ to: "/dashboard/cms" })}
             className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -87,10 +116,10 @@ function PostEditorPage() {
 
   return (
     <PostEditorShell
-      post={editorData.post as any}
-      categories={editorData.categories as any}
+      post={{ ...editorData.post, seo: asSeoRecord(editorData.post.seo) }}
+      categories={editorData.categories}
       assignedCategoryIds={editorData.assignedCategoryIds}
-      tags={editorData.tags as any}
+      tags={editorData.tags}
       assignedTagIds={editorData.assignedTagIds}
       authors={editorData.authors || []}
       revisionsCount={editorData.revisionsCount || 0}
@@ -99,7 +128,7 @@ function PostEditorPage() {
       companySlug={myCompany?.slug || "my-org"}
       canPublish={canPublish}
       canEditOthers={canEditOthers}
-      onBack={() => void navigate({ to: "/dashboard/cms" as any })}
+      onBack={() => void navigate({ to: "/dashboard/cms" })}
     />
   );
 }

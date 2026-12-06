@@ -53,10 +53,13 @@ export function sanitizeSvg(svgContent: string): SvgSanitizeResult {
   // 2. Strip XML entity declarations and DTD subsets (preventing billion-laughs entity expansion attacks)
   if (/<!ENTITY/i.test(cleaned) || /<!DOCTYPE/i.test(cleaned)) {
     removedThreats.push("Banned XML DTD entity declaration or DOCTYPE");
-    cleaned = cleaned.replace(/<!DOCTYPE\b[^>\[]*(?:\[[\s\S]*?\])?\s*>/gi, "");
+    cleaned = cleaned.replace(/<!DOCTYPE\b[^>[]*(?:\[[\s\S]*?\])?\s*>/gi, "");
     cleaned = cleaned.replace(/<!ENTITY\b[\s\S]*?>/gi, "");
     // Also remove custom entity references that aren't standard XML entities
-    cleaned = cleaned.replace(/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)[a-zA-Z0-9_]+;/g, "");
+    cleaned = cleaned.replace(
+      /&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)[a-zA-Z0-9_]+;/g,
+      "",
+    );
   }
 
   // 3. Strip all forbidden tags and their inner contents
@@ -85,7 +88,9 @@ export function sanitizeSvg(svgContent: string): SvgSanitizeResult {
   cleaned = cleaned.replace(
     /\s+(?:xlink:)?href\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,
     (match, val) => {
-      const unquoted = String(val).replace(/^["']|["']$/g, "").trim();
+      const unquoted = String(val)
+        .replace(/^["']|["']$/g, "")
+        .trim();
       if (DANGEROUS_PROTOCOLS.test(unquoted)) {
         removedThreats.push(`Stripped dangerous protocol link: ${unquoted}`);
         return "";
@@ -134,9 +139,8 @@ export async function auditMaliciousSvgUpload(
   if (!threats || threats.length === 0) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } = await import(
-      "@/lib/security-events.server"
-    );
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+      await import("@/lib/security-events.server");
     await logSecurityEvent(supabaseAdmin, {
       tenantId,
       event: SECURITY_EVENTS.CONTENT_SVG_SANITIZED_MALICIOUS,

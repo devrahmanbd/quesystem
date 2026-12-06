@@ -43,7 +43,7 @@ export const submitForm = createServerFn({ method: "POST" })
       .select("plans(max_submissions_per_month)")
       .eq("company_id", company.id)
       .maybeSingle();
-    const maxSubs = (sub as any)?.plans?.max_submissions_per_month ?? null;
+    const maxSubs = sub?.plans?.max_submissions_per_month ?? null;
     if (maxSubs != null) {
       const now = new Date();
       const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));

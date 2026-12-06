@@ -26,8 +26,7 @@ export const AUTH_RATE_LIMIT_PER_EMAIL_IP = 5;
 export const AUTH_RATE_LIMIT_PER_IP = 50;
 
 export type AuthRateLimitDecision =
-  | { allowed: true }
-  | { allowed: false; retryInSeconds: number; message: string };
+  { allowed: true } | { allowed: false; retryInSeconds: number; message: string };
 
 type AuthRateLimitRpc = (
   bucket: string,
@@ -67,8 +66,7 @@ export async function evaluateAuthRateLimit(opts: {
       return {
         allowed: false,
         retryInSeconds,
-        message:
-          "Too many authentication attempts from this network. Please wait 15 minutes.",
+        message: "Too many authentication attempts from this network. Please wait 15 minutes.",
       };
     }
     return { allowed: true };

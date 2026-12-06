@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -33,9 +32,7 @@ function Gallery() {
 
   const [signedMap, setSignedMap] = useState<Record<string, string>>({});
   useEffect(() => {
-    const paths = rows
-      .map((r: any) => r.image_url)
-      .filter((p: string) => p && !/^https?:/i.test(p));
+    const paths = rows.map((r) => r.image_url).filter((p: string) => p && !/^https?:/i.test(p));
     if (paths.length)
       sign({ data: { paths } })
         .then(setSignedMap)
@@ -68,8 +65,8 @@ function Gallery() {
       });
       toast.success("Photo added");
       qc.invalidateQueries({ queryKey: ["my-gallery"] });
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Failed");
     }
   }
 
@@ -95,7 +92,7 @@ function Gallery() {
         <p className="text-sm text-muted-foreground">No photos yet.</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r: any) => {
+          {rows.map((r) => {
             const src = /^https?:/i.test(r.image_url) ? r.image_url : signedMap[r.image_url];
             return (
               <div
@@ -103,7 +100,12 @@ function Gallery() {
                 className="group relative overflow-hidden rounded-xl border border-border bg-card"
               >
                 {src ? (
-                  <img src={src} alt={r.title ?? ""} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                  <img
+                    src={src}
+                    alt={r.title ?? ""}
+                    loading="lazy"
+                    className="aspect-[4/3] w-full object-cover"
+                  />
                 ) : (
                   <div className="aspect-[4/3] w-full bg-muted" />
                 )}

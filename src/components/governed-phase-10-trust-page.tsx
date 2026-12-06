@@ -45,7 +45,11 @@ export function GovernedPhase10TrustPage({
     .replace(/<\/h1>/g, "</h2>");
 
   return (
-    <main id="que-main-content" tabIndex={-1} className="que-marketing-page phase-10-trust-page min-h-screen bg-background text-ink">
+    <main
+      id="que-main-content"
+      tabIndex={-1}
+      className="que-marketing-page phase-10-trust-page min-h-screen bg-background text-ink"
+    >
       <PublicSiteNav />
       <section className="border-b border-hairline bg-surface-1">
         <div className="mx-auto grid max-w-6xl gap-12 px-6 py-24 lg:grid-cols-[minmax(0,1fr)_22rem] lg:py-32">

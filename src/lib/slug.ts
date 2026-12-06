@@ -83,7 +83,7 @@ export function slugify(input: string): string {
       out += TRANSLITERATE[ch];
     } else if (/[a-z0-9]/.test(ch)) {
       out += ch;
-    } else if (/[\s_\-]+/.test(ch)) {
+    } else if (/[\s_-]+/.test(ch)) {
       out += "-";
     }
     // everything else (punctuation, emoji, unmatched scripts) is dropped

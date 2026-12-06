@@ -32,7 +32,7 @@ export const Route = createFileRoute("/documentation")({
   },
   head: () => ({
     meta: publicMetaFor("/documentation", {
-        keywords: keywordsFor("/documentation"),
+      keywords: keywordsFor("/documentation"),
       title: "QUE Documentation — Setup, APIs and guides",
       description:
         "Task-oriented QUE documentation for booking operations, reminders, workflows, calendar sync, payments, webhooks, embeds, API, security, and self-hosting.",

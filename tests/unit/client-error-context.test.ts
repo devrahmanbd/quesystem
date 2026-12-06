@@ -30,9 +30,9 @@ describe("classifyClientError", () => {
         "Hydration failed because the initial UI does not match what was rendered on the server",
       ),
     ).toBe("hydration");
-    expect(
-      classifyClientError("Text content does not match server-rendered HTML"),
-    ).toBe("hydration");
+    expect(classifyClientError("Text content does not match server-rendered HTML")).toBe(
+      "hydration",
+    );
     expect(
       classifyClientError(
         "A tree hydrated but some attributes of the server rendered HTML didn't match the client properties",
@@ -41,9 +41,9 @@ describe("classifyClientError", () => {
   });
 
   it("detects hydration from the stack when the message is generic", () => {
-    expect(
-      classifyClientError("Error", "Error\n at hydrate (Minified React error #422)"),
-    ).toBe("hydration");
+    expect(classifyClientError("Error", "Error\n at hydrate (Minified React error #422)")).toBe(
+      "hydration",
+    );
   });
 
   it("classifies genuine client errors as other", () => {
@@ -53,9 +53,9 @@ describe("classifyClientError", () => {
     expect(classifyClientError("Failed to fetch")).toBe("other");
     expect(classifyClientError("ChunkLoadError: Loading chunk 42 failed")).toBe("other");
     // A non-hydration React code must not be swept into the family.
-    expect(classifyClientError("Minified React error #321; visit https://react.dev/errors/321")).toBe(
-      "other",
-    );
+    expect(
+      classifyClientError("Minified React error #321; visit https://react.dev/errors/321"),
+    ).toBe("other");
   });
 });
 
@@ -71,9 +71,9 @@ describe("classifyUserAgent", () => {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36",
       ),
     ).toBe("desktop");
-    expect(classifyUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")).toBe(
-      "bot",
-    );
+    expect(
+      classifyUserAgent("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"),
+    ).toBe("bot");
     expect(classifyUserAgent("curl/8.5.0")).toBe("bot");
     expect(classifyUserAgent(undefined)).toBe("unknown");
     expect(classifyUserAgent("")).toBe("unknown");

@@ -72,7 +72,11 @@ describe("webhook SSRF: the validator, for the webhook purpose", () => {
   });
 
   it("rejects IPv6 loopback, ULA and IPv4-mapped private forms", async () => {
-    for (const url of ["https://[::1]/hook", "https://[fd00::1]/hook", "https://[::ffff:10.0.0.1]/hook"]) {
+    for (const url of [
+      "https://[::1]/hook",
+      "https://[fd00::1]/hook",
+      "https://[::ffff:10.0.0.1]/hook",
+    ]) {
       await expect(validateOutboundUrl(url, "webhook")).rejects.toMatchObject({
         code: "private_address",
       });
@@ -80,9 +84,9 @@ describe("webhook SSRF: the validator, for the webhook purpose", () => {
   });
 
   it("rejects unresolvable hosts and accepts a public literal address", async () => {
-    await expect(
-      validateOutboundUrl("https://host.invalid/hook", "webhook"),
-    ).rejects.toMatchObject({ code: "unresolved_host" });
+    await expect(validateOutboundUrl("https://host.invalid/hook", "webhook")).rejects.toMatchObject(
+      { code: "unresolved_host" },
+    );
     const ok = await validateOutboundUrl("https://93.184.216.34/hook", "webhook");
     expect(ok.hostname).toBe("93.184.216.34");
     // A public IPv4-mapped IPv6 address decodes to a public IPv4 and
