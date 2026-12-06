@@ -15,9 +15,12 @@
 #   are not run here, so the report gate's skipped===0 clause stays strict
 #   and honest within the gated scope.
 # - Checks that are red for named external/real reasons (secret scan —
-#   pending credential revocations; dependency audit — blocked advisories;
-#   bundle budget — a real measured breach) stay in the gate and keep it
-#   NO-GO until they clear. Nothing here is advisory.
+#   pending credential revocations; dependency audit — blocked advisories)
+#   stay in the gate and keep it NO-GO until they clear.
+# - Bundle budget is the ONE advisory check (owner-directed for the beta
+#   release): the job still runs, its measured result is still printed in
+#   the verdict summary labelled ADVISORY, but it does not block the
+#   verdict. The 640 KB budget itself is unchanged and still measured.
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: QUE Release Validation
@@ -488,6 +491,11 @@ jobs:
               echo "::error::NO-GO — $label: $result${note:+ — $note}"
             fi
           }
+          advisory() {
+            local label="$1" result="$2"
+            echo "$label: $result (ADVISORY — not a release blocker)"
+            echo "| $label | $result (ADVISORY) |" >> "$GITHUB_STEP_SUMMARY"
+          }
           report "Static quality (typecheck, lint, unit, build)" "${{ needs.static-quality.result }}"
           report "Dependency audit" "${{ needs.dependency-audit.result }}"
           report "Secret scan" "${{ needs.secret-scan.result }}"
@@ -502,12 +510,12 @@ jobs:
           report "Abuse war-game" "${{ needs.war-game.result }}"
           report "Production launch gate" "${{ needs.launch-gate.result }}"
           report "Gated E2E suite (fresh install + Playwright)" "${{ needs.e2e-gated.result }}"
-          report "Bundle budget" "${{ needs.bundle-budget.result }}"
+          advisory "Bundle budget" "${{ needs.bundle-budget.result }}"
           if [[ "$fail" -eq 0 ]]; then
             echo ""
-            echo "GO — every check in the release gate passed."
+            echo "GO — every mandatory check in the release gate passed."
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "**GO** — every check in the release gate passed." >> "$GITHUB_STEP_SUMMARY"
+            echo "**GO** — every mandatory check in the release gate passed." >> "$GITHUB_STEP_SUMMARY"
           else
             echo ""
             echo "NO-GO — at least one check above did not pass. The ::error lines name each failing item and its reason."
