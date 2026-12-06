@@ -36,8 +36,9 @@
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { execSync } from "node:child_process";
+import { execSync, spawnSync } from "node:child_process";
 
 import {
   evaluateVerdict,
@@ -470,33 +471,83 @@ function probeQueTarget(baseUrl: string): { ok: boolean; detail: string } {
 const NO_TARGET_REASON =
   "No explicit target: BASE_URL (or SMOKE_BASE_URL) is not set. Live gates require an explicit QUE app target and never guess one — a guessed default previously graded a foreign service on this host (WS22/WS29).";
 
+function readLogTail(outPath: string, errPath: string): string {
+  const read = (p: string): string => {
+    try {
+      return fs.readFileSync(p, "utf8");
+    } catch {
+      return "";
+    }
+  };
+  const combined = [read(outPath), read(errPath)].join("\n").trim();
+  return combined.length > 500 ? `…${combined.slice(-500)}` : combined;
+}
+
 function runPlaywright(
   args: string[],
   root: string,
   timeoutMs = 300_000,
 ): { passed: boolean; durationMs: number; tail: string } {
   const start = Date.now();
+  // Stream the child's output to per-run log files instead of buffering it
+  // through execSync pipes. The JSON reporter emits its report only when
+  // the run ends, so a child killed at the timeout (or stopped by the pipe
+  // buffer limit) left the captured output empty and the gate could only
+  // report "(no output captured)" — the intermittent visual-gate symptom.
+  // With file-backed stdio, whatever the child produced before it died
+  // survives on disk and the failure tail is real evidence.
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const outPath = path.join(os.tmpdir(), `que-launch-gate-pw-${stamp}.out.log`);
+  const errPath = path.join(os.tmpdir(), `que-launch-gate-pw-${stamp}.err.log`);
+  const outFd = fs.openSync(outPath, "w");
+  const errFd = fs.openSync(errPath, "w");
+  let status: number | null = null;
+  let timedOut = false;
+  let spawnError: Error | null = null;
   try {
-    const stdout = execSync(`npx playwright test ${args.join(" ")} --reporter=json`, {
+    const result = spawnSync("npx", ["playwright", "test", ...args, "--reporter=json"], {
       cwd: root,
-      encoding: "utf8",
       timeout: timeoutMs,
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: ["ignore", outFd, errFd],
     });
-    return { passed: true, durationMs: Date.now() - start, tail: "" };
-  } catch (err) {
+    status = result.status;
+    timedOut = (result.error as { code?: string } | undefined)?.code === "ETIMEDOUT";
+    if (result.error && !timedOut) spawnError = result.error;
+  } finally {
+    fs.closeSync(outFd);
+    fs.closeSync(errFd);
+  }
+  try {
+    if (status === 0 && !timedOut && !spawnError) {
+      return { passed: true, durationMs: Date.now() - start, tail: "" };
+    }
     // The failure output is the full JSON report: summarise it (counts +
     // the names of every unexpected spec) instead of tailing it — the
     // last 500 chars are the closing stats and a passing suite, which is
     // how a gate could report "1 of 48 failed" without naming the test.
-    // Non-JSON output (timeout/kill) falls back to the raw tail.
-    const e = err as { stdout?: unknown };
-    const summary = typeof e.stdout === "string" ? summarisePlaywrightReport(e.stdout) : null;
+    // Non-JSON output (timeout/kill) falls back to the streamed log tail.
+    let stdoutText = "";
+    try {
+      stdoutText = fs.readFileSync(outPath, "utf8");
+    } catch {
+      stdoutText = "";
+    }
+    const summary = stdoutText ? summarisePlaywrightReport(stdoutText) : null;
+    const tail = summary ?? readLogTail(outPath, errPath);
     return {
       passed: false,
       durationMs: Date.now() - start,
-      tail: summary ?? captureTail(err),
+      tail: timedOut
+        ? `Playwright timed out after ${timeoutMs} ms and was killed. Last output: ${
+            tail === "" ? "(no output captured)" : tail
+          }`
+        : tail === ""
+          ? "(no output captured)"
+          : tail,
     };
+  } finally {
+    fs.rmSync(outPath, { force: true });
+    fs.rmSync(errPath, { force: true });
   }
 }
 
