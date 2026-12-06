@@ -65,7 +65,7 @@ export const TreeColumnSchema = z.object({
   width: z.number().int().min(1).max(24).default(24),
   /** 1..16 — the depth the canvas inserts into the section grid. */
   depth: z.number().int().min(1).max(4).default(1),
-  verticalAlign: ColumnVerticalAlignSchema.optional(),
+  verticalAlign: ColumnVerticalAlignSchema.removeDefault().optional(),
   blocks: z.array(BlockSchema).max(50),
 });
 export type TreeColumn = z.infer<typeof TreeColumnSchema>;
@@ -74,18 +74,18 @@ export const TreeSectionSchema = z.object({
   id: z.string().min(1).max(64),
   /** Closed template name (DB-side: blank/landing/about/contact/blog_index). */
   template: z.enum(["blank", "landing", "about", "contact", "blog_index"]).default("blank"),
-  containerWidth: SectionContainerWidthSchema.optional(),
+  containerWidth: SectionContainerWidthSchema.removeDefault().optional(),
   maxWidth: z.number().int().min(480).max(2560).optional(),
-  gap: SectionGapSchema.optional(),
-  verticalAlign: SectionVerticalAlignSchema.optional(),
+  gap: SectionGapSchema.removeDefault().optional(),
+  verticalAlign: SectionVerticalAlignSchema.removeDefault().optional(),
   columns: z.array(TreeColumnSchema).min(1).max(8),
 });
 export type TreeSection = z.infer<typeof TreeSectionSchema>;
 
 export const ResponsiveOverridesSchema = z.object({
-  desktop: z.record(z.unknown()).optional(),
-  tablet: z.record(z.unknown()).optional(),
-  mobile: z.record(z.unknown()).optional(),
+  desktop: z.record(z.string(), z.unknown()).optional(),
+  tablet: z.record(z.string(), z.unknown()).optional(),
+  mobile: z.record(z.string(), z.unknown()).optional(),
   visibility: z
     .object({
       hideOnDesktop: z.boolean().optional(),
@@ -107,7 +107,7 @@ export type BuilderMotionPreset = z.infer<typeof BuilderMotionPresetSchema>;
 const StyledBlockShape = z.object({
   id: z.string().min(1).max(64),
   type: z.enum(BLOCK_TYPE_KEYS),
-  props: z.record(z.unknown()),
+  props: z.record(z.string(), z.unknown()),
   style: BlockStyleSchema.optional(),
   responsive: ResponsiveOverridesSchema.optional(),
   anchor: z

@@ -213,7 +213,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         customerPhone: z.string().max(40).optional(),
         notes: z.string().max(1000).optional(),
         partySize: z.number().int().min(1).max(500).optional(),
-        questionAnswers: z.record(z.any()).optional(),
+        questionAnswers: z.record(z.string(), z.any()).optional(),
         // Recurring: book this same slot N more times, every `repeatIntervalDays` days.
         repeatCount: z.number().int().min(0).max(52).optional(),
         repeatIntervalDays: z.number().int().min(1).max(180).optional(),

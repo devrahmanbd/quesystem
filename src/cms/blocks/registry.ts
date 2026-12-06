@@ -10,13 +10,13 @@ export const HeroProps = z.object({
   eyebrow: z.string().max(80).optional(),
   title: z.string().min(1).max(200),
   subtitle: z.string().max(400).optional(),
-  headingLevel: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).default("h1").optional(),
+  headingLevel: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).optional(),
   ctaLabel: z.string().max(40).optional(),
   ctaHref: z.string().max(200).optional(),
   linkTarget: z.enum(["_self", "_blank"]).optional(),
   imageUrl: z.string().max(500).optional(),
   imageAlt: z.string().max(200).optional(),
-  mediaId: z.string().uuid().optional(),
+  mediaId: z.guid().optional(),
   videoUrl: z.string().max(500).optional(),
   align: z.enum(["center", "left"]).optional(),
 });
@@ -50,7 +50,7 @@ export const GalleryImageItemSchema = z.object({
   url: z.string().min(1).max(500),
   alt: z.string().max(200).default(""),
   caption: z.string().max(300).optional(),
-  mediaId: z.string().uuid().optional(),
+  mediaId: z.guid().optional(),
   aspectRatio: z.enum(["1:1", "4:3", "16:9", "auto"]).default("auto").optional(),
 });
 export type GalleryImageItem = z.infer<typeof GalleryImageItemSchema>;
@@ -82,7 +82,7 @@ export const FAQProps = z.object({
 
 export const CTAProps = z.object({
   title: z.string().min(1).max(200),
-  headingLevel: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).default("h2").optional(),
+  headingLevel: z.enum(["h1", "h2", "h3", "h4", "h5", "h6"]).optional(),
   eyebrow: z.string().max(80).optional(),
   body: z.string().max(400).optional(),
   ctaLabel: z.string().min(1).max(40),
@@ -92,7 +92,7 @@ export const CTAProps = z.object({
   linkTarget: z.enum(["_self", "_blank"]).optional(),
   imageUrl: z.string().max(500).optional(),
   imageAlt: z.string().max(200).optional(),
-  mediaId: z.string().uuid().optional(),
+  mediaId: z.guid().optional(),
   variant: z.enum(["boxed", "gradient", "minimal"]).default("boxed").optional(),
   align: z.enum(["left", "center", "right"]).default("center").optional(),
 });
@@ -101,9 +101,9 @@ export const BookingWidgetProps = z.object({
   title: z.string().max(120).optional(),
   body: z.string().max(400).optional(),
   mode: z.enum(["servicePicker", "link", "embed"]).default("servicePicker").optional(),
-  selectedServiceId: z.string().uuid().optional(),
+  selectedServiceId: z.guid().optional(),
   buttonLabel: z.string().max(60).default("Book an appointment").optional(),
-  publicationId: z.string().uuid().optional(),
+  publicationId: z.guid().optional(),
 });
 
 export const FormFieldSchema = z.object({
@@ -126,7 +126,7 @@ export const FormBlockProps = z.object({
   submitLabel: z.string().min(1).max(40).default("Send"),
   successMessage: z.string().max(200).default("Thanks — we'll be in touch shortly."),
   formName: z.string().max(60).optional(),
-  formId: z.string().uuid().optional(),
+  formId: z.guid().optional(),
   formSlug: z.string().max(80).optional(),
   consentLabel: z.string().max(240).optional(),
   consentRequired: z.boolean().default(false).optional(),

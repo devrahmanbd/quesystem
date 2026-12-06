@@ -33,7 +33,7 @@ export const PluginCustomBlockSchema = z.object({
   label: z.string().min(1).max(60),
   description: z.string().max(200).optional(),
   category: z.enum(["layout", "content", "commerce", "social", "utility"]).default("utility"),
-  defaultProps: z.record(z.unknown()).default({}),
+  defaultProps: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type PluginCustomBlock = z.infer<typeof PluginCustomBlockSchema>;
@@ -81,7 +81,7 @@ export function validatePluginManifest(raw: unknown): PluginValidationResult {
   if (!result.success) {
     return {
       valid: false,
-      errors: result.error.errors.map((e) => `${e.path.join(".")}: ${e.message}`),
+      errors: result.error.issues.map((e) => `${e.path.join(".")}: ${e.message}`),
     };
   }
   return {

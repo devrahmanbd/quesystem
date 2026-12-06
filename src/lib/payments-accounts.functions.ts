@@ -41,7 +41,7 @@ export const upsertPaymentAccount = createServerFn({ method: "POST" })
         provider: ProviderEnum,
         mode: z.enum(["platform", "byo"]),
         account_id: z.string().optional().nullable(),
-        credentials: z.record(z.any()).optional(),
+        credentials: z.record(z.string(), z.any()).optional(),
         is_default: z.boolean().optional(),
       })
       .parse(d),
