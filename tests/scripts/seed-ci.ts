@@ -176,6 +176,81 @@ for (const fixture of [
     admin.from("bookings").insert(row).select("id").single(),
   );
 }
+// Staff-assignment + availability fixtures. Three specs exercise
+// states the migration seed never establishes:
+// - staff-self-service: listMyAssignedBookings only returns bookings
+//   whose staff_id / assigned_staff_ids name the staff member; the
+//   seeded Customer A booking was assigned to nobody, so Staff A's
+//   queue was legitimately empty.
+// - calendar-views: the spec's fixture premise is a booking on Friday,
+//   November 20, 2026; the seed's only Acme booking is in December.
+// - public-hydration (book page): the provider step lists only staff
+//   with at least one staff_availability row; Staff A had none, so
+//   the step rendered "No providers are accepting bookings yet."
+const staffAUser = users.users.find(({ email }) => email === "staff-a@test.lovable.dev");
+if (!staffAUser) throw new Error("Seeded staff persona missing after provision.");
+const staffA = await read(
+  "CI staff member",
+  admin
+    .from("staff_members")
+    .select("id")
+    .eq("company_id", acme.id)
+    .eq("user_id", staffAUser.id)
+    .single(),
+);
+await read(
+  "CI staff assignment",
+  admin
+    .from("bookings")
+    .update({ staff_id: staffA.id })
+    .eq("company_id", acme.id)
+    .eq("customer_email", "customer-a@test.lovable.dev")
+    .is("staff_id", null)
+    .select("id"),
+);
+const nov20 = await read(
+  "calendar fixture lookup",
+  admin.from("bookings").select("id").eq("idempotency_key", "seed-ci:calendar-views:nov20").limit(1),
+);
+if (!nov20.length) {
+  await read(
+    "calendar fixture booking",
+    admin
+      .from("bookings")
+      .insert({
+        company_id: acme.id,
+        service_id: acmeService.id,
+        staff_id: staffA.id,
+        customer_name: "Customer A",
+        customer_email: "customer-a@test.lovable.dev",
+        status: "confirmed",
+        scheduled_at: "2026-11-20T15:00:00.000Z",
+        idempotency_key: "seed-ci:calendar-views:nov20",
+      })
+      .select("id")
+      .single(),
+  );
+}
+const existingAvailability = await read(
+  "staff availability lookup",
+  admin.from("staff_availability").select("id").eq("staff_id", staffA.id).limit(1),
+);
+if (!existingAvailability.length) {
+  await read(
+    "staff availability fixtures",
+    admin
+      .from("staff_availability")
+      .insert(
+        [1, 2, 3, 4, 5].map((weekday) => ({
+          staff_id: staffA.id,
+          weekday,
+          start_time: "09:00:00",
+          end_time: "17:00:00",
+        })),
+      )
+      .select("id"),
+  );
+}
 for (const email of [
   "owner-a@test.lovable.dev",
   "owner-b@test.lovable.dev",

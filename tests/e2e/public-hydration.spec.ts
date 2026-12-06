@@ -61,8 +61,11 @@ test.describe("public hydration (muse-frontend #418 regressions)", () => {
         timeout: 1_500,
       });
     }).toPass({ timeout: 20_000 });
-    // Provider selection advances to the day/time step.
-    await page.getByRole("heading", { name: "Rachel Kim" }).click();
+    // Provider selection advances to the day/time step. The seeded
+    // provider is the fixture tenant's "Staff A" (seed-ci gives that
+    // staff member Mon–Fri availability); the "Rachel Kim" this spec
+    // previously expected matches no seeded staff member.
+    await page.getByRole("heading", { name: "Staff A" }).click();
     await expect(page.getByRole("group", { name: "Choose a day" })).toBeVisible({
       timeout: 10_000,
     });
