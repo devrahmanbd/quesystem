@@ -28,9 +28,7 @@ for (const viewport of BREAKPOINTS) {
     await expect(page.locator("main#que-main-content")).toBeVisible();
     await expect(page.locator("h1")).toContainText("Know what the day needs.");
     await expect(page.locator(".mkt-nav")).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "Create your workspace" }).first(),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create your workspace" }).first()).toBeVisible();
     await page.waitForTimeout(250);
     await page.screenshot({
       path: testInfo.outputPath(`flagship-${viewport.name}.png`),
@@ -74,18 +72,17 @@ test("mobile menu opens, closes, and preserves anchor navigation", async ({ page
   await expect(menu).toHaveAttribute("aria-expanded", "true");
   await page.locator(".mkt-nav__panel a[href='/pricing']").click();
   await expect(page).toHaveURL(/\/pricing$/);
-  await expect(
-    page.getByRole("button", { name: "Toggle mobile menu" }),
-  ).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: "Toggle mobile menu" })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
 });
 
 test("reduced motion disables animation contracts without hiding content", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.locator("h1")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Create your workspace" }).first(),
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create your workspace" }).first()).toBeVisible();
   await expect(page.locator(".mkt-nav")).toBeVisible();
   await expect(page.locator("footer").first()).toBeVisible();
 });
@@ -96,9 +93,10 @@ test("hero actions expose valid destinations", async ({ page }) => {
     "href",
     "/auth?mode=signup",
   );
-  await expect(
-    page.getByRole("link", { name: "Contact us" }).first(),
-  ).toHaveAttribute("href", "/contact");
+  await expect(page.getByRole("link", { name: "Contact us" }).first()).toHaveAttribute(
+    "href",
+    "/contact",
+  );
   // Brand links exist in both the nav and the footer; the nav brand
   // is the one under contract here.
   await expect(page.locator(".mkt-nav a[aria-label='QUE home']")).toHaveAttribute("href", "/");

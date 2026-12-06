@@ -20,9 +20,7 @@ test.describe("public home polish", () => {
       // studios, and clinics.", primary CTA "Create your workspace".
       // The Signal Atlas-era copy this test previously asserted no
       // longer exists on the page.
-      await expect(
-        page.getByRole("heading", { name: /know what the day needs/i }),
-      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: /know what the day needs/i })).toBeVisible();
       await expect(
         page.getByRole("link", { name: /create your workspace/i }).first(),
       ).toBeVisible();

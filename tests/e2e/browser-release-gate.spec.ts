@@ -242,9 +242,10 @@ test.describe("Browser release gate — real navigation interactions", () => {
       .first();
     await destination.click();
     await expect(page).toHaveURL(/\/pricing$/);
-    await expect(
-      page.getByRole("button", { name: "Toggle mobile menu" }),
-    ).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("button", { name: "Toggle mobile menu" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     expect(failures, "mobile navigation browser failures").toEqual([]);
   });
 

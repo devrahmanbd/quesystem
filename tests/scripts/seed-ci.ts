@@ -171,10 +171,7 @@ for (const fixture of [
     idempotency_key: fixture.key,
   };
   if (fixture.status === "cancelled") row.cancelled_at = new Date().toISOString();
-  await read(
-    "design fixture booking",
-    admin.from("bookings").insert(row).select("id").single(),
-  );
+  await read("design fixture booking", admin.from("bookings").insert(row).select("id").single());
 }
 // Staff-assignment + availability fixtures. Three specs exercise
 // states the migration seed never establishes:
@@ -210,7 +207,11 @@ await read(
 );
 const nov20 = await read(
   "calendar fixture lookup",
-  admin.from("bookings").select("id").eq("idempotency_key", "seed-ci:calendar-views:nov20").limit(1),
+  admin
+    .from("bookings")
+    .select("id")
+    .eq("idempotency_key", "seed-ci:calendar-views:nov20")
+    .limit(1),
 );
 if (!nov20.length) {
   await read(

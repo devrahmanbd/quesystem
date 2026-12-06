@@ -30,9 +30,7 @@ test.describe("Media Library Lifecycle & Hardening (Phase I: Steps 166-170)", ()
     await expect(page.getByRole("heading", { name: "You don't have access" })).toBeVisible({
       timeout: 10000,
     });
-    await expect(
-      page.locator("button").filter({ hasText: /New Folder/i }),
-    ).toHaveCount(0);
+    await expect(page.locator("button").filter({ hasText: /New Folder/i })).toHaveCount(0);
     await expect(page.locator("button, a").filter({ hasText: /All Files/i })).toHaveCount(0);
   });
 

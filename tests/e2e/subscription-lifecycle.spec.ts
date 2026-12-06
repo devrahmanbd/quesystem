@@ -42,8 +42,6 @@ async function preAcceptCookies(page: import("@playwright/test").Page) {
   });
 }
 
-
-
 // ───────────────────────── Public pricing ─────────────────────────
 test.describe("Pricing surface", () => {
   test("visitor sees plan tiers on /pricing", async ({ page }) => {

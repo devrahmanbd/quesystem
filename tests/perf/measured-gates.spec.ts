@@ -166,9 +166,7 @@ test.describe("§7.2 production output (Cloudflare static build)", () => {
       const assetsDir = resolve(ROOT, ".output/public/assets");
       const entry = readdirSync(assetsDir).find((f) => /^index-.+\.js$/.test(f));
       expect(entry, "client entry bundle present in .output/public/assets").toBeTruthy();
-      const indexHtml = await fetch(
-        `http://localhost:${String(STATIC_PORT)}/assets/${entry}`,
-      );
+      const indexHtml = await fetch(`http://localhost:${String(STATIC_PORT)}/assets/${entry}`);
       const bundleText = await indexHtml.text();
       expect(indexHtml.status).toBe(200);
       const kb = (text: string) => Math.round(new TextEncoder().encode(text).length / 1024);

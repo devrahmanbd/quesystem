@@ -90,17 +90,15 @@ test.describe("Invite-ATO Proof", () => {
       // Wait for the attempt to settle before the next one: attempt 1
       // toasts the GoTrue error; attempt 2 trips the lock.
       await expect(
-        page.getByText(
-          i === 0 ? /invalid login credentials/i : /too many failed attempts/i,
-        ).first(),
+        page
+          .getByText(i === 0 ? /invalid login credentials/i : /too many failed attempts/i)
+          .first(),
       ).toBeVisible({ timeout: 10_000 });
     }
 
     // The persistent security UX: the lock banner, and the password
     // form disabled behind it (auth.tsx: passwordLocked at >= 2).
-    await expect(
-      page.getByText(/password sign-in is temporarily locked/i).first(),
-    ).toBeVisible();
+    await expect(page.getByText(/password sign-in is temporarily locked/i).first()).toBeVisible();
     await expect(page.locator('input[type="password"]').first()).toBeDisabled();
     await expect(page).not.toHaveURL(/\/dashboard/);
   });

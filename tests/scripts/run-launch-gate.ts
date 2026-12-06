@@ -491,8 +491,7 @@ function runPlaywright(
     // how a gate could report "1 of 48 failed" without naming the test.
     // Non-JSON output (timeout/kill) falls back to the raw tail.
     const e = err as { stdout?: unknown };
-    const summary =
-      typeof e.stdout === "string" ? summarisePlaywrightReport(e.stdout) : null;
+    const summary = typeof e.stdout === "string" ? summarisePlaywrightReport(e.stdout) : null;
     return {
       passed: false,
       durationMs: Date.now() - start,

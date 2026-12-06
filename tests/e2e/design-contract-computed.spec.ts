@@ -85,7 +85,10 @@ const RAIL_STATE_PATH = "tests/.artifacts/design-contract-owner.json";
 // appears after the Sign in button; its fields carry no <label>.
 async function signInIsolatedOwner(page: Page) {
   await page.goto("/auth");
-  await page.getByRole("button", { name: /^sign in$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^sign in$/i })
+    .first()
+    .click();
   await page.locator('input[type="email"]').first().fill("qa01-ci-owner@test.lovable.dev");
   await page.locator('input[type="password"]').first().fill("Test1234!");
   await page.locator('form button[type="submit"]').first().click();
@@ -475,8 +478,7 @@ test.describe.serial("design contract — computed styles", () => {
       await nextDay.click();
       await page
         .waitForFunction(
-          (prev) =>
-            document.querySelector(".ws-page-header__date")?.textContent?.trim() !== prev,
+          (prev) => document.querySelector(".ws-page-header__date")?.textContent?.trim() !== prev,
           before,
           { timeout: 15_000 },
         )
@@ -588,8 +590,7 @@ test.describe.serial("design contract — computed styles", () => {
       await nextDay.click();
       await page
         .waitForFunction(
-          (prev) =>
-            document.querySelector(".ws-page-header__date")?.textContent?.trim() !== prev,
+          (prev) => document.querySelector(".ws-page-header__date")?.textContent?.trim() !== prev,
           before,
           { timeout: 15_000 },
         )
