@@ -36,7 +36,15 @@ test.describe("Visual: marketing surface", () => {
       });
       await expect(page).toHaveScreenshot(`marketing${route.replace(/\//g, "_") || "_root"}.png`, {
         fullPage: false,
-        mask: [page.locator("[data-testid='live-clock'], time, .uptime")],
+        mask: [
+          page.locator("[data-testid='live-clock'], time, .uptime"),
+          // The home hero figure is an illustration with sample data
+          // (its own aria-label says so): its counts and times are
+          // computed from the current time, so it can never match a
+          // fixed baseline. The rest of the page — nav, hero copy,
+          // CTAs, layout — stays under full pixel contract.
+          ...(route === "/" ? [page.locator(".mkt-hero__figure")] : []),
+        ],
       });
     });
   }

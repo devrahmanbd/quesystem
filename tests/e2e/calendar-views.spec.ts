@@ -1,24 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { PASSWORD, TENANT_A } from "./fixtures/tenants";
 
-test.use({ timezoneId: "Pacific/Honolulu" });
+// Session comes from the setup project's owner state: this spec's
+// subject is the calendar, not sign-in, and every UI sign-in draws
+// on the auth guard's 5-per-15-min budget for that email+IP, which
+// the full suite exhausted in CI (run 47639297748).
+test.use({ timezoneId: "Pacific/Honolulu", storageState: "tests/.artifacts/owner.json" });
 
 test("all six Calendar views preserve the selected company day and its bookings", async ({
   page,
 }) => {
-  await page.goto("/auth");
-  const email = page.locator('input[type="email"]').first();
-  if (!(await email.isVisible())) {
-    await page
-      .getByRole("button", { name: /^Sign in$/i })
-      .first()
-      .click();
-  }
-  await email.fill(TENANT_A.ownerEmail);
-  await page.locator('input[type="password"]').first().fill(PASSWORD);
-  await page.locator('button[type="submit"]').first().click();
-  await page.waitForURL(/\/dashboard/);
-
   await page.goto("/dashboard/calendar");
   const calendar = page.getByRole("region", { name: "Calendar", exact: true });
   const switcher = calendar.getByRole("group", { name: "Calendar view" });

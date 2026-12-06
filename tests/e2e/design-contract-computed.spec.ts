@@ -95,7 +95,39 @@ async function signInIsolatedOwner(page: Page) {
   await page.waitForURL(/\/(dashboard|admin)/, { timeout: 30_000 });
 }
 
+// The deck's data calls sit behind per-user workspace rate buckets
+// (src/lib/workspace-buckets.server.ts, e.g. workspace.persona 8/60s);
+// under full-suite load a deck load can land on the deck's own error
+// surface ("Couldn't load today's decisions" + Try again) — observed
+// in CI run 47639297748, where this file's earlier tests had saturated
+// the bucket. Recover through that surface, the same action a user
+// takes, until the deck renders; the contract assertions that follow
+// are unchanged. If the deck never renders, the assertions report the
+// state as before.
+async function gotoScheduleDeck(page: Page, url: string) {
+  await page.goto(url, { waitUntil: "domcontentloaded" });
+  const nav = page.locator(".today-date-nav__button").first();
+  const retry = page.getByRole("button", { name: /try again/i }).first();
+  const deadline = Date.now() + 40_000;
+  for (;;) {
+    if (await nav.isVisible().catch(() => false)) return;
+    if (await retry.isVisible().catch(() => false)) {
+      await retry.click().catch(() => {});
+    }
+    if (Date.now() > deadline) return;
+    await page.waitForTimeout(2_000);
+  }
+}
+
 test.describe.serial("design contract — computed styles", () => {
+  // These gates poll for deck content to settle (day-stepping and the
+  // rate-bucket recovery in gotoScheduleDeck); under full-suite load
+  // that legitimately exceeds the global 60s test budget, so this
+  // file carries a 120s budget. Assertions keep their own timeouts.
+  test.beforeEach(() => {
+    test.setTimeout(120_000);
+  });
+
   test.beforeAll(async () => {
     try {
       const res = await fetch(`${BASE_URL}/api/public/healthz`, {
@@ -140,7 +172,7 @@ test.describe.serial("design contract — computed styles", () => {
   test("Today header, nav, and primary action match the contract", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: STATE_PATH });
     const page = await ctx.newPage();
-    await page.goto("/dashboard?view=schedule", { waitUntil: "domcontentloaded" });
+    await gotoScheduleDeck(page, "/dashboard?view=schedule");
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
 
     // The Today surface under contract is the schedule view (Decision
@@ -218,7 +250,7 @@ test.describe.serial("design contract — computed styles", () => {
   test("schedule blocks render mono 14/500 times on a day with bookings", async ({ browser }) => {
     const ctx = await browser.newContext({ storageState: STATE_PATH });
     const page = await ctx.newPage();
-    await page.goto("/dashboard?view=schedule", { waitUntil: "domcontentloaded" });
+    await gotoScheduleDeck(page, "/dashboard?view=schedule");
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     // Step forward day by day (at most a week) until the schedule shows
     // blocks — the run date itself may be a non-working day.
@@ -311,7 +343,7 @@ test.describe.serial("design contract — computed styles", () => {
         const cs = getComputedStyle(el);
         return { size: cs.fontSize, weight: cs.fontWeight, family: cs.fontFamily };
       });
-    await page.goto("/dashboard?view=schedule", { waitUntil: "domcontentloaded" });
+    await gotoScheduleDeck(page, "/dashboard?view=schedule");
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     // Step forward day by day (at most a week) until the schedule shows
     // blocks — the run date itself may be a non-working day, and the
@@ -454,9 +486,7 @@ test.describe.serial("design contract — computed styles", () => {
     // error surface in repeated local runs. The stepping loop below
     // remains as a fallback.
     const fixtureDay = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    await page.goto(`/dashboard?view=schedule&day=${fixtureDay}`, {
-      waitUntil: "domcontentloaded",
-    });
+    await gotoScheduleDeck(page, `/dashboard?view=schedule&day=${fixtureDay}`);
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     const maraBlock = page.locator(".today-schedule__block", { hasText: "Mara Haddad" });
     for (let step = 0; step < 7; step += 1) {
@@ -502,7 +532,7 @@ test.describe.serial("design contract — computed styles", () => {
     // before the computed colour is read.
     const ctx = await browser.newContext({ storageState: STATE_PATH });
     const page = await ctx.newPage();
-    await page.goto("/dashboard?view=schedule", { waitUntil: "domcontentloaded" });
+    await gotoScheduleDeck(page, "/dashboard?view=schedule");
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
 
     const iconColor = (locator: ReturnType<Page["locator"]>) =>
@@ -565,9 +595,7 @@ test.describe.serial("design contract — computed styles", () => {
     // booking two days out) for the same bucket-economy reason as the
     // drawer gate; the stepping loop remains as a fallback.
     const fixtureDay = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    await page.goto(`/dashboard?view=schedule&day=${fixtureDay}`, {
-      waitUntil: "domcontentloaded",
-    });
+    await gotoScheduleDeck(page, `/dashboard?view=schedule&day=${fixtureDay}`);
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     // Step forward day by day (at most a week) until the day summary
     // shows a released (open-opportunity) segment — the run date itself
@@ -623,7 +651,7 @@ test.describe.serial("design contract — computed styles", () => {
       reducedMotion: "reduce",
     });
     const page = await ctx.newPage();
-    await page.goto("/dashboard?view=schedule", { waitUntil: "domcontentloaded" });
+    await gotoScheduleDeck(page, "/dashboard?view=schedule");
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     const newBooking = page.getByRole("link", { name: /new booking/i }).first();
     await expect(newBooking).toBeVisible();
