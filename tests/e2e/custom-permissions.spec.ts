@@ -50,7 +50,9 @@ async function hasPerm(c: SupabaseClient, userId: string, perm: string, companyI
 }
 
 const MARKER_ROLE = `e2e-perm-role-${Date.now()}`;
+const TEST_PERM = "e2e.custom.permission";
 let createdRoleId: string | null = null;
+let catalogSeeded = false;
 let tenantId: string | null = null;
 
 test.beforeAll(async () => {
@@ -65,10 +67,15 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  if (!SERVICE_KEY || !createdRoleId) return;
+  if (!SERVICE_KEY) return;
   const a = adminClient();
-  // custom_role_permissions + user_custom_roles cascade off custom_roles.
-  await a.from("custom_roles").delete().eq("id", createdRoleId);
+  if (createdRoleId) {
+    // custom_role_permissions + user_custom_roles cascade off custom_roles.
+    await a.from("custom_roles").delete().eq("id", createdRoleId);
+  }
+  if (catalogSeeded) {
+    await a.from("permissions").delete().eq("key", TEST_PERM);
+  }
 });
 
 test.describe("has_permission RPC", () => {
@@ -107,9 +114,20 @@ test.describe("custom_roles binding grants scoped permission", () => {
     const a = adminClient();
     const { client: staffClient, userId: staffId } = await signIn(TENANT_A.staffEmail!);
 
-    const TEST_PERM = "e2e.custom.permission";
     // Baseline: staff doesn't have this fabricated permission.
     expect(await hasPerm(staffClient, staffId, TEST_PERM, tenantId!)).toBe(false);
+
+    // custom_role_permissions.permission_key is an FK to permissions(key):
+    // the fabricated key must exist in the catalog first. The previous
+    // version inserted the grant without the catalog row; the insert
+    // failed with an FK violation whose error was discarded, so
+    // has_permission correctly kept returning false and the test blamed
+    // the RPC. Every setup insert below asserts its error is null.
+    const { error: catalogErr } = await a
+      .from("permissions")
+      .insert({ key: TEST_PERM, category: "e2e", description: "E2E custom permission probe" });
+    expect(catalogErr).toBeNull();
+    catalogSeeded = true;
 
     // Create a custom role scoped to tenant A and grant the permission.
     const { data: role, error: roleErr } = await a
@@ -120,14 +138,16 @@ test.describe("custom_roles binding grants scoped permission", () => {
     expect(roleErr).toBeNull();
     createdRoleId = role!.id;
 
-    await a.from("custom_role_permissions").insert({
+    const { error: grantErr } = await a.from("custom_role_permissions").insert({
       custom_role_id: createdRoleId,
       permission_key: TEST_PERM,
     });
-    await a.from("user_custom_roles").insert({
+    expect(grantErr).toBeNull();
+    const { error: bindErr } = await a.from("user_custom_roles").insert({
       user_id: staffId,
       custom_role_id: createdRoleId,
     });
+    expect(bindErr).toBeNull();
 
     // Now has_permission should return true within the tenant scope.
     expect(await hasPerm(staffClient, staffId, TEST_PERM, tenantId!)).toBe(true);

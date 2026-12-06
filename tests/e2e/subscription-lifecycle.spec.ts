@@ -113,6 +113,13 @@ test.describe("Billing page per persona", () => {
 
 // ───────────────────────── Webhook signature handling ─────────────────────────
 test.describe("Stripe webhook", () => {
+  // Status contract (src/routes/api/public/webhook.stripe.ts): the
+  // STRIPE_WEBHOOK_SECRET check precedes signature verification, and
+  // Stripe is parked with no secret configured (fail-closed), so both
+  // probes answer 503 "Webhook not configured" in this environment;
+  // with a secret configured they would answer 400. The accepted set
+  // mirrors api-coverage.spec.ts' pin for the same endpoint (re-pinned
+  // 2026-12-06, E2E follow-up round).
   test("rejects unsigned payloads", async () => {
     const api = await pwRequest.newContext({
       baseURL: process.env.BASE_URL ?? "http://localhost:8080",
@@ -121,7 +128,7 @@ test.describe("Stripe webhook", () => {
       headers: { "Content-Type": "application/json" },
       data: { id: "evt_unsigned", type: "checkout.session.completed" },
     });
-    expect([400, 401, 403]).toContain(res.status());
+    expect([400, 503]).toContain(res.status());
     await api.dispose();
   });
 
@@ -138,7 +145,7 @@ test.describe("Stripe webhook", () => {
       headers: { "Content-Type": "application/json", "Stripe-Signature": `t=${ts},v1=${sig}` },
       data: body,
     });
-    expect([400, 401, 403]).toContain(res.status());
+    expect([400, 503]).toContain(res.status());
     await api.dispose();
   });
 

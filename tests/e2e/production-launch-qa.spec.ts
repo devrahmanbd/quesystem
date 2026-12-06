@@ -164,8 +164,12 @@ for (const pageDef of AUTH_PAGES) {
  */
 const API_CHECKS = [
   { path: "/api/public/healthz", expected: 200 },
-  { path: "/api/v1/bookings", expected: 401 },
-  { path: "/api/v1/event-types", expected: 401 },
+  // API v1 is retired (Phase 8): both routes answer 410
+  // DEVELOPER_PLATFORM_RETIRED for every caller and never evaluate auth,
+  // so the old 401 expectation predates the retirement (re-pinned
+  // 2026-12-06, E2E follow-up round).
+  { path: "/api/v1/bookings", expected: 410 },
+  { path: "/api/v1/event-types", expected: 410 },
 ] as const;
 
 for (const api of API_CHECKS) {

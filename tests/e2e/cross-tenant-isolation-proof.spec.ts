@@ -1,8 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { PASSWORD, TENANT_A, TENANT_B } from "./fixtures/tenants";
-// TM-1: shared chooser-aware sign-in (tests/e2e/fixtures/auth.ts).
-import { signIn } from "./fixtures/auth";
 
 /**
  * Phase 13 (TODO-HARDENING.md §13): Tenant Isolation Proof.
@@ -46,10 +44,17 @@ async function companyIdBySlug(email: string, slug: string): Promise<string> {
 
 test.describe("Cross-Tenant Isolation Proof", () => {
   test("Owner A cannot read Owner B's dashboard data via cross-companyId probing", async ({
-    page,
+    browser,
   }) => {
-    // 1. Sign in as Owner A
-    await signIn(page, TENANT_A.ownerEmail);
+    // 1. Owner A session from the setup project's storage state — this
+    // spec's subject is isolation, not sign-in, and UI sign-ins consume
+    // the product's per-email auth rate-limit budget (5/15min) that the
+    // auth-focused specs need (see auth.setup.ts).
+    const ctx = await browser.newContext({
+      storageState: "tests/.artifacts/owner.json",
+    });
+    const page = await ctx.newPage();
+    await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/dashboard/);
 
     // 2. Resolve Owner B's companyId from the seed (as Owner B — RLS hides
@@ -58,7 +63,11 @@ test.describe("Cross-Tenant Isolation Proof", () => {
     const beamCoId = await companyIdBySlug(TENANT_B.ownerEmail, TENANT_B.slug);
 
     // 3. Attempt to view Beam Co's settings while logged in as Owner A.
-    // requireCompanyAccess throws ForbiddenError (403).
+    // No /dashboard/settings route exists and nothing consumes a
+    // ?companyId= param there, so the probe can only ever end on a denial
+    // surface — never on Beam Co data (companyId-taking server functions
+    // enforce requireCompanyAccess separately; see the API-level proofs
+    // below and the rbac suite).
     await page.goto(`/dashboard/settings?companyId=${beamCoId}`);
 
     // Wait for the app to settle past its SSR shell ("QUE loading…")
@@ -75,14 +84,21 @@ test.describe("Cross-Tenant Isolation Proof", () => {
     // Primary isolation assertion: no Beam Co data is present.
     const body = await page.textContent("body");
     expect(body?.toLowerCase()).not.toContain("beam co");
-    // The denial is the product's 403 access page. Its actual copy —
-    // measured live — is "403 / you don't have access / ask your account
-    // owner to grant you the registered capability permission"; it does
-    // not use the word "forbidden" (the previous assertion's vocabulary,
-    // which failed even when the denial rendered correctly).
+    // Denial surface, measured live on the production build (2026-12-06,
+    // E2E follow-up round): the unregistered path renders the router's
+    // 404 page ("404 / page not found"). The previous pin expected the
+    // 403 AccessDenied copy from _authenticated/route.tsx — that guard
+    // renders only for a REGISTERED route with no route policy, which
+    // this path is not. Either surface is a valid denial (if a settings
+    // route is registered later, the capability guard's 403 is the
+    // denial); what must never appear is the other tenant's data, which
+    // the primary assertion above pins.
     const settled = (body?.toLowerCase() ?? "").replace(/\s+/g, " ");
-    expect(settled).toContain("403");
-    expect(settled).toContain("don't have access");
+    const denied =
+      (settled.includes("404") && settled.includes("page not found")) ||
+      (settled.includes("403") && settled.includes("don't have access"));
+    expect(denied, `expected a denial surface, got: ${settled.slice(0, 200)}`).toBe(true);
+    await ctx.close();
   });
 
   test("cancel_booking_by_customer rejects an email mismatch and leaves the booking untouched", async () => {
