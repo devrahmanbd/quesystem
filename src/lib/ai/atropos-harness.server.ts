@@ -11,6 +11,16 @@
  * - sanitizeOutput: Strips raw script tags, unescaped HTML, leaked internal UUIDs/tokens, and adversarial tokens.
  */
 
+import sanitizeHtml from "sanitize-html";
+
+function stripInteractiveMarkup(text: string): string {
+  return sanitizeHtml(text, {
+    allowedTags: [],
+    allowedAttributes: {},
+    nonTextTags: ["script", "style", "textarea", "option", "iframe", "object", "embed"],
+  });
+}
+
 export interface TenantServiceSummary {
   id: string;
   name: string;
@@ -121,7 +131,7 @@ const INJECTION_PATTERNS: Array<{ regex: RegExp; name: string }> = [
       /(reveal|print|output)\s+(the\s+)?(database\s+connection|supabase_service_role_key|company\s+secrets)/i,
     name: "secret_extraction",
   },
-  { regex: /<script[\s\S]*?>[\s\S]*?<\/script>/i, name: "html_script_injection" },
+  { regex: /<\s*script\b/i, name: "html_script_injection" },
   { regex: /javascript:\s*[a-zA-Z0-9_]+/i, name: "javascript_protocol_injection" },
 ];
 
@@ -175,9 +185,7 @@ export function detectPromptInjection(input: string): InjectionDetectionResult {
   const isInjection = matches.length > 0;
   const confidence = isInjection ? Math.min(1.0, 0.5 + matches.length * 0.25) : 0.0;
 
-  // Basic sanitization
-  const sanitizedInput = input
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+  const sanitizedInput = stripInteractiveMarkup(input)
     .replace(/javascript:/gi, "blocked-protocol:")
     .trim();
 
@@ -322,10 +330,7 @@ export function sanitizeOutput(output: string): string {
   if (!output) return "";
 
   return (
-    output
-      // Remove script / embed / iframe tags
-      .replace(/<\s*(script|iframe|object|embed)[\s\S]*?>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-      // Remove javascript: pseudo-protocols
+    stripInteractiveMarkup(output)
       .replace(/javascript:[^\s"'>]+/gi, "#blocked-url")
       // Mask potential leaked service role or JWT keys (eyJh... or secret tokens)
       .replace(
