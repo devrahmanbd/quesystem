@@ -24,6 +24,17 @@ const localChromium =
 const VISUAL_FIXTURE_SPECS =
   /e2e\/(booking-cancellation-fixture|content-workspace-fixture|dashboard-populated-visual|governed-booking-embed-fixture|governed-communication-intents-fixture|governed-developer-keys-fixture|governed-dr-health-fixture|governed-page-publishing-fixture|recovery-workspace-fixture|workspace-sidebar-fixture)\.spec\.ts$/;
 
+// tests/perf/measured-gates.spec.ts measures the CLOUDFLARE-preset
+// production output (.output/public from `npm run build`), served by
+// its own static server — it is opt-in by its own header and cannot
+// run against the Node-preset build + live stack the chromium project
+// exercises (its route documents 404 there). It runs in its own
+// project; invoke after a Cloudflare build:
+//   bun run build && bunx playwright test --project=perf-measured
+// tests/perf/baseline.spec.ts stays in chromium: it budgets the live
+// app's endpoints and belongs with the app suite.
+const MEASURED_GATES_SPEC = /perf\/measured-gates\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "./tests",
   testMatch: ["e2e/**/*.spec.ts", "perf/**/*.spec.ts"],
@@ -71,7 +82,7 @@ export default defineConfig({
     {
       name: "chromium",
       dependencies: ["setup"],
-      testIgnore: VISUAL_FIXTURE_SPECS,
+      testIgnore: [VISUAL_FIXTURE_SPECS, MEASURED_GATES_SPEC],
       use: {
         ...devices["Desktop Chrome"],
         // Local sandbox ships chromium-1194; CI uses the Playwright-managed binary.
@@ -86,6 +97,19 @@ export default defineConfig({
     {
       name: "visual-fixture",
       testMatch: VISUAL_FIXTURE_SPECS,
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions:
+          process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
+            ? {
+                executablePath: localChromium,
+              }
+            : undefined,
+      },
+    },
+    {
+      name: "perf-measured",
+      testMatch: MEASURED_GATES_SPEC,
       use: {
         ...devices["Desktop Chrome"],
         launchOptions:

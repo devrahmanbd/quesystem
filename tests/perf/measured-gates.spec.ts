@@ -23,7 +23,7 @@
  */
 import { test, expect } from "@playwright/test";
 import { spawn, ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -158,8 +158,16 @@ test.describe("§7.2 contract identity", () => {
 test.describe("§7.2 production output (Cloudflare static build)", () => {
   for (const budget of ROUTE_PERFORMANCE_BUDGETS) {
     test(`${budget.route}: production asset payloads respect the JS/font/image budgets`, async () => {
+      // The entry bundle filename carries a per-build content hash;
+      // discover it from the build output instead of pinning one
+      // build's hash (the previous pin, index-BlD0Iypb.js, 404s on
+      // every later build and failed all five route budgets before
+      // any measurement happened).
+      const assetsDir = resolve(ROOT, ".output/public/assets");
+      const entry = readdirSync(assetsDir).find((f) => /^index-.+\.js$/.test(f));
+      expect(entry, "client entry bundle present in .output/public/assets").toBeTruthy();
       const indexHtml = await fetch(
-        `http://localhost:${String(STATIC_PORT)}/assets/index-BlD0Iypb.js`,
+        `http://localhost:${String(STATIC_PORT)}/assets/${entry}`,
       );
       const bundleText = await indexHtml.text();
       expect(indexHtml.status).toBe(200);
