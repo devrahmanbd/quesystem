@@ -59,6 +59,36 @@ test("sticky tab header stays pinned while scrolling", async ({ page }) => {
   await expect.poll(async () => (await select.boundingBox())?.y ?? 0).toBeGreaterThan(120);
   await page.mouse.move(195, 200);
   await page.mouse.wheel(0, 600);
-  // Chromium can dispatch a wheel event before the compositor applies its scroll.
-  await expect.poll(async () => (await select.boundingBox())?.y ?? 999).toBeLessThanOrEqual(120);
+  // Chromium can dispatch a wheel event before the compositor applies its
+  // scroll, and under load the scroll can take well past expect.poll's
+  // default 5s timeout to land (the flaky read was y=208, the pre-scroll
+  // position). Wait for the scroll position itself to settle — scrollY
+  // unchanged across consecutive animation frames — before asserting,
+  // using the suite's waitForFunction settle pattern with its 15s timeout.
+  await page.waitForFunction(
+    () =>
+      new Promise<boolean>((resolve) => {
+        let last = window.scrollY;
+        let stableFrames = 0;
+        const tick = () => {
+          if (window.scrollY === last) {
+            stableFrames += 1;
+          } else {
+            last = window.scrollY;
+            stableFrames = 0;
+          }
+          if (window.scrollY > 0 && stableFrames >= 3) {
+            resolve(true);
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+    undefined,
+    { timeout: 15_000 },
+  );
+  await expect
+    .poll(async () => (await select.boundingBox())?.y ?? 999, { timeout: 15_000 })
+    .toBeLessThanOrEqual(120);
 });
