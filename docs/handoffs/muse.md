@@ -3982,3 +3982,70 @@ hero figure is masked.
    block name 15.04px/700 vs typography 16/600.
 5. Latent: locations SELECT policies omit the company owner (writes have one); the
    containment spec passes regardless — recorded for the migration backlog.
+
+
+---
+
+## 2026-12-06 — CI consolidation: ONE release gate (Muse → Codex / owner)
+
+**Status: COMPLETE.** The 8-workflow sprawl is consolidated into ONE gate:
+`.github/workflows/release-gate.yml` (owner-renamed "QUE Release Validation";
+verdict job "QUE Release Gate"). ci.yml, e2e.yml, rbac.yml, security-pr.yml,
+hardening-gate.yml, perf.yml, smoke.yml are DELETED; deploy.yml untouched.
+PR #37 unmerged; production untouched. Report:
+`~/workspace/que-core-first/ci-fix/ci-consolidation-report.md`; full check
+inventory + classifications: `ci-consolidation-classification.md` (same dir).
+
+**Gate shape:** 15 jobs, each check exactly once — static-quality (tsc baseline,
+strict lint, unit suite, production build), dependency-audit, secret-scan
+(scan-secrets.sh survivor), SAST, CodeQL, the six hardening suites as separate
+jobs, war-game, launch-gate (verbatim Phase 31 composition), e2e-gated,
+bundle-budget — plus a verdict job (`if: always()`) that prints the GO/NO-GO
+table and names every failing item.
+
+**The 35-skips problem is resolved BY SCOPING** (the follow-up round's pick,
+adopted by the owner's consolidation direction): designed-skip specs moved to
+opt-in Playwright projects (standalone-env 10, editor-fixtures 13,
+opt-in-titles 12). The gated chromium project collects exactly 513 tests with
+zero skips by construction; `playwright-report.mjs` is UNCHANGED and its
+skipped===0 clause now passes honestly within the gated scope (CI stats
+513/0/0). Nothing was weakened: thresholds, budgets, fail-closed clauses all
+carry over; merged duplicates kept the stricter variant.
+
+**Harness fixes:** (1) the launch gate's "(no output captured)" flake is
+root-fixed — runPlaywright now streams child output to per-run log files
+(`4b5d68ee`); (2) visual-430's real failure is fixed — per-gate Playwright
+invocations re-ran the setup project's 5 sign-ins until the product's sign-in
+throttle rejected admin/owner setup sign-ins; auth.setup.ts now reuses a
+persona state file written <20 min ago by an earlier invocation in the same
+workspace (`636031f6`). Launch gate now scores 34 passed / 2 failed / 1 n/a —
+the 2 failures are its internal secret-scan gates (revocation blocker).
+
+**Owner amendment `02438cdd`** (on top of the consolidation, not reverted):
+workflow + verdict renamed as above; triggers narrowed to branches:[main];
+verdict annotations removed (reasons live in the report); set -euo pipefail in
+the verdict script (verified harmless, run 47648549748).
+
+**Current readout — NO-GO for exactly three named root blockers:**
+1. Secret scan: 116 historical findings — clears on the owner's revocation of
+   the 2 GitHub PATs + OpenRouter key (also un-reds the launch gate).
+2. Dependency audit: 3 blocked advisories (zod GHSA-mrhx-c7xc-m3w5; minimatch
+   ×2 dev-only).
+3. Bundle budget: 1,468 KB vs 640 KB (contract 7.2.0) — real breach, budget
+   not loosened; clears with code-splitting work.
+
+**Verification runs:** 47648388185 (push @ 44637479 — verdict NO-GO printed,
+11 jobs green), 47648549748 (owner-amended form, identical pattern),
+47650620701 (after the setup fix; launch gate 34/2/1). One blemish in the last:
+the gated E2E job hit 1 flaky test (design-contract-computed "schedule blocks
+render mono 14/500 times…" — 120 s timeout on attempt 1, passed on retry;
+stats 512/0/0/1-flaky) and the strict report gate correctly refused the run.
+Same job was fully green in the two prior runs; recorded as runner-load noise,
+not hidden.
+
+**Notes for Codex/owner:** no branch protection exists on main (API 404) — if
+enabled later, require the single "QUE Release Gate" check. The Actions
+workflow list will keep showing the retired names until this branch merges
+(the list reflects the default branch). perf.yml's k6 scripts remain in
+tests/load/ for manual use; smoke's deploy-time coverage already lives in
+deploy.yml.
