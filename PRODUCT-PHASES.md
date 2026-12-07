@@ -53,6 +53,20 @@ Make QUE an intelligent operating system.
 
 Expansion consumes the same tenant-owned records and authorized commands. SMS confirmation is a channel for the Core lifecycle. Agent and external clients use the existing admission and mutation authorities. Provider selection, adapter code, intent capture and actual delivery each require their own proof. Actions affecting customers require audited tenant scope, consent where applicable and approval at the appropriate boundary.
 
+## Settled facts (Core, 2026-12-07)
+
+Recorded from the 2026-12-07 architecture audit (findings re-verified against main `5e237c34`) and the owner's decisions. These are the facts the phase taxonomy is built on; a document that contradicts one of them is wrong, not a competing view.
+
+- **Roles:** the functional business roles are owner and staff. A `manager` value exists in the `app_role` enum but is not a functional role: no permission rows are seeded for it, invite acceptance rejects non-`staff` roles, and the UI defines manager as owner-or-super-admin. Minting the manager is Required for the Core MVP (see [MVP.md](MVP.md)); until it lands, delegation is all-or-nothing. `super_admin` is the platform operator role. Content-only roles (`content_editor`, `marketing_manager`) belong to Standard.
+- **One company per owner:** `companies.owner_id` is `UNIQUE`. Branches are locations of one company, not separate companies under one owner account.
+- **Branches:** `locations` are company-scoped records. Location-scoped scheduling (per-location hours, per-location staff availability, per-location service scoping) is not Core behaviour; its design is settled in [the Core architecture document](docs/core-mvp-architecture.md) so the evaluator does not accumulate company-level assumptions. Complex multi-branch operations are future (see [Future.md](Future.md)).
+- **Resources:** no rooms, equipment, or resource model exists in Core. Resources are a future extension (see the architecture document).
+- **Operator booking creation:** no operator-create path exists in Core; "New booking" links to the public guest flow. Operator creation is Required for the Core MVP.
+- **Confirmation:** the two-step confirmation loop is Core; SMS is the transport, and it is Phase 03 Expansion. The beta ships the loop link-based with no SMS provider configured. The 2026-11-21 product definition's "SMS-first" wording is superseded on channel placement by this taxonomy and the owner's link-based-first decision (2026-11-20); the loop shape is unchanged.
+- **Deposits and card-on-file:** deferred by owner decision (2026-11-25); Stripe is parked and checkout fails closed. Not Core until un-parked with a settlement source.
+- **API v1:** retired — the auth layer returns 410 and no v1 routes exist. A future public API needs a new versioned contract.
+- **Core MVP definition:** [MVP.md](MVP.md). **Core engine requirements and extension points:** [docs/core-mvp-architecture.md](docs/core-mvp-architecture.md).
+
 ## Progression and release approval
 
 | Phase | Dependency | Required evidence before approval |

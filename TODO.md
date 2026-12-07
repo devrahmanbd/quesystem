@@ -7,7 +7,7 @@ Use [PRODUCT-PHASES.md](PRODUCT-PHASES.md) for phase scope and [TODO-REMAINING.m
 - [ ] Verify the remaining environment, CI, privacy and evidence prerequisites in the ledger.
 - [ ] Prove public booking, staff availability, role-aware Calendar and owner workflows end to end.
 - [ ] Verify lifecycle, operator/customer authority, cancellation, released capacity and waitlist admission with delivery disabled.
-- [ ] Verify services, customers, team and location workflows before release approval.
+- [ ] Verify services, customers, and team workflows before release approval. (Locations CRUD loads; location-scoped scheduling is not Core — see [MVP.md](MVP.md).)
 
 ## PHASE 02 — STANDARD
 
@@ -207,7 +207,7 @@ decision, not a fresh build by default. (ROADMAP Phases 3–4.)
 
 - [ ] **4.2. MCP server, 5 tools:** availability, expiring hold,
   book, reschedule/cancel, waitlist fill. Scopes + rate limits.
-  Fresh build; no MCP code exists today.
+  Correction 2026-12-07: an MCP server implementation exists in `apps/mcp-server` (19-tool registry), unverified and unhosted — adopt it or rebuild the planned 5-tool surface (owner decision).
 
 ## Phase D — Release hardening
 

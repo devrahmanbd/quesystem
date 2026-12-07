@@ -8,8 +8,7 @@ QUE serves appointment businesses in one multi-tenant application. [PRODUCT-PHAS
   `0.0.0.0:3100`, behind HAProxy (TLS `:443`) → OpenResty
   (`127.0.0.1:4443`, primary) / Caddy (`127.0.0.1:4444`, fallback).
   Single instance: a QUE restart is downtime for QUE.
-- **Status:** pre-beta rewrite (from PHP). Not production-ready for
-  real businesses yet. Health check and staging status: see the [verification ledger](TODO-REMAINING.md).
+- **Status:** beta live in production since 2026-12-07. Staging was torn down 2026-12-05 — QUE is production-only. Health check: see the [verification ledger](TODO-REMAINING.md).
 
 > **Caddy is production-only.** Developer/developing agents must not
 > touch Caddy. OpenResty is the path for development work, with zero
@@ -123,13 +122,11 @@ bunx playwright test    # E2E + persona matrix (164+ tests)
 bunx tsgo --noEmit      # Strict typecheck
 ```
 
-Typecheck is currently non-blocking in CI (see `TODO.md` Step 0.10 —
-re-enabling strict CI is a stabilisation item). The repository has a
+Typecheck runs in CI against the recorded baseline (see the release gate). The repository has a
 recorded unit-test result at commit `d4b3db7b` (2,687 passed / 9 skipped /
 0 failed), plus a passing bounded TLA+ check and a successful scratch
-Vite build. This is code-level evidence, not a current staging release
-baseline. The QUE staging stack has been live since 2026-11-17 (verified 2026-11-18); verify the live environment before making staging or
-production claims. See `AGENTS.md` for evidence levels and the formal,
+Vite build. This is code-level evidence, not a current production release
+baseline. The QUE staging stack was torn down 2026-12-05; QUE is production-only. Verify the live environment before making production claims. See `AGENTS.md` for evidence levels and the formal,
 property-based, and UI-exploration testing boundaries.
 
 ### HTTPS / SNI / cookie checks across subdomains
