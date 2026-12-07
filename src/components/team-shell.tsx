@@ -257,7 +257,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
           ? [...teamLinksOrdered, ownerAvailabilityLink, ownerReportsLink]
           : isStaff && !isManager
             ? [
-                ...teamLinksOrdered,
+                ...teamLinksOrdered.map((link) =>
+                  link.to === "/dashboard/customers" ? { ...link, to: "/staff/customers" } : link,
+                ),
                 staffCalendarLink,
                 staffBookingsLink,
                 staffAvailabilityLink,
@@ -283,7 +285,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // routes (DAILY_NAV_ORDER). This prevents a sixth destination from
   // compressing touch targets or undermining the canonical daily sequence.
   const mobileDockLinks = DAILY_NAV_ORDER.flatMap(({ to }) => {
-    const link = visibleLinks.find((candidate) => candidate.to === to);
+    const target = isStaff && !isManager && to === "/dashboard/customers" ? "/staff/customers" : to;
+    const link = visibleLinks.find((candidate) => candidate.to === target);
     return link ? [link] : [];
   });
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the

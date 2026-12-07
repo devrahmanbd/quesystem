@@ -14,7 +14,8 @@
  * scope "own"); an unlinked staff account gets the governed unlinked state,
  * never an empty list pretending to be complete.
  */
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { useRoles } from "@/hooks/use-roles";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -25,7 +26,7 @@ import { WorkspaceModuleHeader } from "@/components/workspace-module-header";
 import type { WorkspaceCustomer } from "@/lib/customers";
 
 export const Route = createFileRoute("/_authenticated/dashboard/customers")({
-  component: CustomersPage,
+  component: CustomersEntry,
   head: () => ({
     meta: [
       { title: "Customers — Que Workspace" },
@@ -61,6 +62,13 @@ function formatDateTime(value: string | null, timezone?: string | null): string 
     timeStyle: "short",
     timeZone: timezone ?? undefined,
   }).format(parsed);
+}
+
+function CustomersEntry() {
+  const { isStaff, isOwner, isSuperAdmin, loading } = useRoles();
+  if (loading) return <p role="status">Loading customer access…</p>;
+  if (isStaff && !isOwner && !isSuperAdmin) return <Navigate to="/staff/customers" replace />;
+  return <CustomersPage />;
 }
 
 function CustomersPage() {

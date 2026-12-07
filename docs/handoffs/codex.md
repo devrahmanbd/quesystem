@@ -719,3 +719,7 @@ Exact-head browser run [47832591864](https://github.com/devrahmanbd/quesystem/ac
 `/staff/calendar` uses the shared authenticated Staff schedule feed for day and week views with company-local dates, previous/next navigation, and Today. The endpoint fetches only the signed-in professional's primary or secondary assignments and refuses incomplete results. My Day uses the same feed. The browser specification checks the day-to-week switch and date navigation. Local verification passed 4,035 unit tests with nine skips, changed-file lint, TypeScript baseline, scope and production build.
 
 The Settings validation attempt [47900403083](https://github.com/devrahmanbd/quesystem/actions/runs/47900403083) ended in `startup_failure` before GitHub created any jobs. The updated tenant denial browser check still needs a successful authenticated run.
+
+### Staff Customers
+
+Staff now use `/staff/customers` for company-local customer and visit history. The server's `ownOnly` option only narrows access and applies the existing assignment predicate and privacy mask before aggregation. The Staff route requests that scope explicitly and refuses to display a company-wide response. The former Staff entry under `/dashboard/customers` redirects to the scoped page while the Owner entry continues to use the existing Owner surface. The browser journey covers the redirect and search. All 4,035 unit tests passed with nine skips, alongside lint, the TypeScript baseline and the production build.

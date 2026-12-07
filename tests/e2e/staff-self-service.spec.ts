@@ -89,6 +89,13 @@ test("staff can reach their scheduling controls and read their queue in company 
       await expect(page.getByLabel("Start date")).not.toHaveValue(startDate);
       await page.getByRole("button", { name: "Today", exact: true }).click();
       await expect(page.getByLabel("Start date")).toHaveValue(startDate);
+      await page.goto("/dashboard/customers");
+      await expect(page).toHaveURL(/\/staff\/customers$/);
+      await expect(page.getByRole("heading", { name: "Customers", exact: true })).toBeVisible();
+      await page
+        .getByRole("searchbox", { name: "Search customers" })
+        .fill("no matching customer 091453");
+      await expect(page.getByText("No customers match this search.")).toBeVisible();
       await page.goto("/staff/profile");
       await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
       await expect(page.getByLabel("Full name", { exact: true })).not.toHaveValue("");

@@ -104,6 +104,8 @@ export type WorkspaceCustomersEnvelope =
     };
 
 export const listWorkspaceCustomersInput = z.object({
+  /** Select the caller's own appointment history even when they also own the company. */
+  ownOnly: z.boolean().optional(),
   /** Page size, 1–100. Omitted: return the whole (search-filtered) list. */
   limit: z.number().int().min(1).max(100).optional(),
   /** Zero-based offset into the (search-filtered) customer list. */
@@ -227,7 +229,7 @@ export const listWorkspaceCustomers = createServerFn({ method: "GET" })
     ]);
     let scope: "company" | "own" = "company";
     let staffId: string | null = null;
-    if (!owned && isSuperAdmin !== true) {
+    if (data.ownOnly || (!owned && isSuperAdmin !== true)) {
       const { data: staffRow, error: staffError } = await context.supabase
         .from("staff_members")
         .select("id")

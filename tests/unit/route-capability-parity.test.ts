@@ -31,11 +31,12 @@ function listRouteFiles(dir: string, base = ""): string[] {
     if (statSync(full).isDirectory()) {
       out.push(...listRouteFiles(full, `${base}/${entry}`));
     } else if (entry.endsWith(".tsx") || entry.endsWith(".ts")) {
-      // TanStack flat files: dashboard.pages.tsx -> /dashboard/pages
+      // Staff split routes use TanStack's trailing underscore to opt out of nesting.
       const flat = entry.replace(/\.(tsx|ts)$/, "").replace(/\$\[[^\]]+\]/g, "param");
-      const fromFlat = flat.startsWith("dashboard.")
-        ? "/" + flat.replaceAll(".", "/").replace("/index", "")
-        : null;
+      const fromFlat =
+        flat.startsWith("dashboard.") || flat.startsWith("staff_.")
+          ? "/" + flat.replace("staff_.", "staff.").replaceAll(".", "/").replace("/index", "")
+          : null;
       const fromNested = base
         ? `${base}/${entry.replace(/\.(tsx|ts)$/, "").replace(/^index$/, "")}`
         : null;
@@ -51,6 +52,7 @@ function pathToFileCandidates(path: string): string[] {
   return [
     `${parts.join(".")}.tsx`,
     `${parts.join(".")}.ts`,
+    ...(parts[0] === "staff" && parts.length > 1 ? [`staff_.${parts.slice(1).join(".")}.tsx`] : []),
     join(...parts, "index.tsx"),
     join(...parts, "index.ts"),
   ];

@@ -118,6 +118,7 @@ import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_auth
 import { Route as AuthenticatedStaffAvailabilityRouteImport } from './routes/_authenticated/staff_.availability'
 import { Route as AuthenticatedStaffBookingsRouteImport } from './routes/_authenticated/staff_.bookings'
 import { Route as AuthenticatedStaffCalendarRouteImport } from './routes/_authenticated/staff_.calendar'
+import { Route as AuthenticatedStaffCustomersRouteImport } from './routes/_authenticated/staff_.customers'
 import { Route as AuthenticatedStaffProfileRouteImport } from './routes/_authenticated/staff_.profile'
 import { Route as AuthenticatedStaffServicesRouteImport } from './routes/_authenticated/staff_.services'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
@@ -787,6 +788,12 @@ const AuthenticatedStaffCalendarRoute =
     path: '/staff/calendar',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedStaffCustomersRoute =
+  AuthenticatedStaffCustomersRouteImport.update({
+    id: '/staff_/customers',
+    path: '/staff/customers',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStaffProfileRoute =
   AuthenticatedStaffProfileRouteImport.update({
     id: '/staff_/profile',
@@ -1207,6 +1214,7 @@ export interface FileRoutesByFullPath {
   '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/staff/bookings': typeof AuthenticatedStaffBookingsRoute
   '/staff/calendar': typeof AuthenticatedStaffCalendarRoute
+  '/staff/customers': typeof AuthenticatedStaffCustomersRoute
   '/staff/profile': typeof AuthenticatedStaffProfileRoute
   '/staff/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
@@ -1373,6 +1381,7 @@ export interface FileRoutesByTo {
   '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/staff/bookings': typeof AuthenticatedStaffBookingsRoute
   '/staff/calendar': typeof AuthenticatedStaffCalendarRoute
+  '/staff/customers': typeof AuthenticatedStaffCustomersRoute
   '/staff/profile': typeof AuthenticatedStaffProfileRoute
   '/staff/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
@@ -1543,6 +1552,7 @@ export interface FileRoutesById {
   '/_authenticated/staff_/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/_authenticated/staff_/bookings': typeof AuthenticatedStaffBookingsRoute
   '/_authenticated/staff_/calendar': typeof AuthenticatedStaffCalendarRoute
+  '/_authenticated/staff_/customers': typeof AuthenticatedStaffCustomersRoute
   '/_authenticated/staff_/profile': typeof AuthenticatedStaffProfileRoute
   '/_authenticated/staff_/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
@@ -1713,6 +1723,7 @@ export interface FileRouteTypes {
     | '/staff/availability'
     | '/staff/bookings'
     | '/staff/calendar'
+    | '/staff/customers'
     | '/staff/profile'
     | '/staff/services'
     | '/api/public/healthz'
@@ -1879,6 +1890,7 @@ export interface FileRouteTypes {
     | '/staff/availability'
     | '/staff/bookings'
     | '/staff/calendar'
+    | '/staff/customers'
     | '/staff/profile'
     | '/staff/services'
     | '/api/public/healthz'
@@ -2048,6 +2060,7 @@ export interface FileRouteTypes {
     | '/_authenticated/staff_/availability'
     | '/_authenticated/staff_/bookings'
     | '/_authenticated/staff_/calendar'
+    | '/_authenticated/staff_/customers'
     | '/_authenticated/staff_/profile'
     | '/_authenticated/staff_/services'
     | '/api/public/healthz'
@@ -2950,6 +2963,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStaffCalendarRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/staff_/customers': {
+      id: '/_authenticated/staff_/customers'
+      path: '/staff/customers'
+      fullPath: '/staff/customers'
+      preLoaderRoute: typeof AuthenticatedStaffCustomersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/staff_/profile': {
       id: '/_authenticated/staff_/profile'
       path: '/staff/profile'
@@ -3581,6 +3601,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStaffAvailabilityRoute: typeof AuthenticatedStaffAvailabilityRoute
   AuthenticatedStaffBookingsRoute: typeof AuthenticatedStaffBookingsRoute
   AuthenticatedStaffCalendarRoute: typeof AuthenticatedStaffCalendarRoute
+  AuthenticatedStaffCustomersRoute: typeof AuthenticatedStaffCustomersRoute
   AuthenticatedStaffProfileRoute: typeof AuthenticatedStaffProfileRoute
   AuthenticatedStaffServicesRoute: typeof AuthenticatedStaffServicesRoute
 }
@@ -3597,6 +3618,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStaffAvailabilityRoute: AuthenticatedStaffAvailabilityRoute,
   AuthenticatedStaffBookingsRoute: AuthenticatedStaffBookingsRoute,
   AuthenticatedStaffCalendarRoute: AuthenticatedStaffCalendarRoute,
+  AuthenticatedStaffCustomersRoute: AuthenticatedStaffCustomersRoute,
   AuthenticatedStaffProfileRoute: AuthenticatedStaffProfileRoute,
   AuthenticatedStaffServicesRoute: AuthenticatedStaffServicesRoute,
 }
