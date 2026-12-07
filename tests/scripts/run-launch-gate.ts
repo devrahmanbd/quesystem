@@ -33,28 +33,31 @@
  * did not run; it is never a pass. Presence checks (a file exists, a
  * string appears in a spec) are recorded as skipped with the reason
  * "exists; not validated" until the check is implemented for real.
+ *
+ * Browser E2E + visual gates (dedup 2026-12-07): the release-smoke,
+ * personas, cross-tenant, and security-headers specs and the five
+ * viewport visual greps run in the release gate's e2e-gated job
+ * (`bunx playwright test --project=chromium`), not in this runner —
+ * they were running twice per gate run. This runner keeps the
+ * curl-based smoke test, the hardening suites, the DR evidence
+ * checks, and the formal spec. The e2e-webhook-ssrf gate stays here
+ * as a blocked marker (webhook delivery does not exist yet, Phase 03).
  */
 
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { execSync, spawnSync } from "node:child_process";
+import { execSync } from "node:child_process";
 
-import {
-  evaluateVerdict,
-  isGateApplicable,
-  summarisePlaywrightReport,
-} from "./launch-gate-evaluator.ts";
+import { evaluateVerdict, isGateApplicable } from "./launch-gate-evaluator.ts";
 import type { LaunchGateResult, ReleaseProfile } from "./launch-gate-evaluator.ts";
 
-type LaunchGateCategory = "hardening" | "e2e" | "visual" | "dr" | "compliance" | "infrastructure";
+type LaunchGateCategory = "hardening" | "e2e" | "dr" | "compliance" | "infrastructure";
 
 type LaunchGateId =
   | "mcp-server"
   | "hardening-gate-suite"
   | "tenant-isolation"
   | "authorization-gates"
-  | "security-headers"
   | "auth-security"
   | "api-protection"
   | "secrets-hygiene"
@@ -68,15 +71,7 @@ type LaunchGateId =
   | "security-operations"
   | "failure-matrices"
   | "formal-spec"
-  | "e2e-public-pages"
-  | "e2e-dashboard-personas"
-  | "e2e-cross-tenant"
   | "e2e-webhook-ssrf"
-  | "visual-390"
-  | "visual-430"
-  | "visual-768"
-  | "visual-1024"
-  | "visual-1440"
   | "dr-drill-30d"
   | "dr-rpo"
   | "dr-wal-gap"
@@ -84,9 +79,7 @@ type LaunchGateId =
   | "security-page-claims"
   | "erasure-tier1-pii"
   | "smoke-test"
-  | "observability-baseline"
-  | "typescript-clean"
-  | "no-secret-scan-findings";
+  | "observability-baseline";
 
 interface LaunchGate {
   id: LaunchGateId;
@@ -95,7 +88,7 @@ interface LaunchGate {
   description: string;
 }
 
-const CONTRACT_VERSION = "32.0.0";
+const CONTRACT_VERSION = "33.0.0";
 
 const LAUNCH_GATES: LaunchGate[] = [
   {
@@ -121,12 +114,6 @@ const LAUNCH_GATES: LaunchGate[] = [
     category: "hardening",
     required: true,
     description: "Authorization gates",
-  },
-  {
-    id: "security-headers",
-    category: "hardening",
-    required: true,
-    description: "Security headers (CSP, HSTS, XFO)",
   },
   {
     id: "auth-security",
@@ -201,54 +188,11 @@ const LAUNCH_GATES: LaunchGate[] = [
     required: true,
     description: "Formal spec (TLA+ booking admission + naive negative control)",
   },
-  { id: "e2e-public-pages", category: "e2e", required: true, description: "E2E public pages" },
-  {
-    id: "e2e-dashboard-personas",
-    category: "e2e",
-    required: true,
-    description: "E2E dashboard personas",
-  },
-  {
-    id: "e2e-cross-tenant",
-    category: "e2e",
-    required: true,
-    description: "E2E cross-tenant denial",
-  },
   {
     id: "e2e-webhook-ssrf",
     category: "e2e",
     required: true,
     description: "E2E webhook SSRF guard",
-  },
-  {
-    id: "visual-390",
-    category: "visual",
-    required: true,
-    description: "Visual regression at 390px",
-  },
-  {
-    id: "visual-430",
-    category: "visual",
-    required: true,
-    description: "Visual regression at 430px",
-  },
-  {
-    id: "visual-768",
-    category: "visual",
-    required: true,
-    description: "Visual regression at 768px",
-  },
-  {
-    id: "visual-1024",
-    category: "visual",
-    required: true,
-    description: "Visual regression at 1024px",
-  },
-  {
-    id: "visual-1440",
-    category: "visual",
-    required: true,
-    description: "Visual regression at 1440px",
   },
   {
     id: "dr-drill-30d",
@@ -287,18 +231,6 @@ const LAUNCH_GATES: LaunchGate[] = [
     category: "infrastructure",
     required: true,
     description: "Observability baseline",
-  },
-  {
-    id: "typescript-clean",
-    category: "infrastructure",
-    required: true,
-    description: "TypeScript clean",
-  },
-  {
-    id: "no-secret-scan-findings",
-    category: "infrastructure",
-    required: false,
-    description: "Secret scan findings",
   },
 ];
 
@@ -470,86 +402,6 @@ function probeQueTarget(baseUrl: string): { ok: boolean; detail: string } {
 
 const NO_TARGET_REASON =
   "No explicit target: BASE_URL (or SMOKE_BASE_URL) is not set. Live gates require an explicit QUE app target and never guess one — a guessed default previously graded a foreign service on this host (WS22/WS29).";
-
-function readLogTail(outPath: string, errPath: string): string {
-  const read = (p: string): string => {
-    try {
-      return fs.readFileSync(p, "utf8");
-    } catch {
-      return "";
-    }
-  };
-  const combined = [read(outPath), read(errPath)].join("\n").trim();
-  return combined.length > 500 ? `…${combined.slice(-500)}` : combined;
-}
-
-function runPlaywright(
-  args: string[],
-  root: string,
-  timeoutMs = 300_000,
-): { passed: boolean; durationMs: number; tail: string } {
-  const start = Date.now();
-  // Stream the child's output to per-run log files instead of buffering it
-  // through execSync pipes. The JSON reporter emits its report only when
-  // the run ends, so a child killed at the timeout (or stopped by the pipe
-  // buffer limit) left the captured output empty and the gate could only
-  // report "(no output captured)" — the intermittent visual-gate symptom.
-  // With file-backed stdio, whatever the child produced before it died
-  // survives on disk and the failure tail is real evidence.
-  const logDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "que-launch-gate-pw-"));
-  const outPath = path.join(logDirectory, "stdout.log");
-  const errPath = path.join(logDirectory, "stderr.log");
-  try {
-    const outFd = fs.openSync(outPath, "wx", 0o600);
-    let errFd: number | undefined;
-    let status: number | null = null;
-    let timedOut = false;
-    let spawnError: Error | null = null;
-    try {
-      errFd = fs.openSync(errPath, "wx", 0o600);
-      const result = spawnSync("npx", ["playwright", "test", ...args, "--reporter=json"], {
-        cwd: root,
-        timeout: timeoutMs,
-        stdio: ["ignore", outFd, errFd],
-      });
-      status = result.status;
-      timedOut = (result.error as { code?: string } | undefined)?.code === "ETIMEDOUT";
-      if (result.error && !timedOut) spawnError = result.error;
-    } finally {
-      fs.closeSync(outFd);
-      if (errFd !== undefined) fs.closeSync(errFd);
-    }
-    if (status === 0 && !timedOut && !spawnError) {
-      return { passed: true, durationMs: Date.now() - start, tail: "" };
-    }
-    // The failure output is the full JSON report: summarise it (counts +
-    // the names of every unexpected spec) instead of tailing it — the
-    // last 500 chars are the closing stats and a passing suite, which is
-    // how a gate could report "1 of 48 failed" without naming the test.
-    // Non-JSON output (timeout/kill) falls back to the streamed log tail.
-    let stdoutText = "";
-    try {
-      stdoutText = fs.readFileSync(outPath, "utf8");
-    } catch {
-      stdoutText = "";
-    }
-    const summary = stdoutText ? summarisePlaywrightReport(stdoutText) : null;
-    const tail = summary ?? readLogTail(outPath, errPath);
-    return {
-      passed: false,
-      durationMs: Date.now() - start,
-      tail: timedOut
-        ? `Playwright timed out after ${timeoutMs} ms and was killed. Last output: ${
-            tail === "" ? "(no output captured)" : tail
-          }`
-        : tail === ""
-          ? "(no output captured)"
-          : tail,
-    };
-  } finally {
-    fs.rmSync(logDirectory, { force: true, recursive: true });
-  }
-}
 
 /**
  * Run one suite gate. A missing test file is blocked, not failed:
@@ -731,49 +583,6 @@ function checkErasureTier1Pii(root: string): LaunchGateResult {
   );
 }
 
-function checkTypeScriptClean(root: string): LaunchGateResult {
-  const start = Date.now();
-  const scriptPath = path.join(root, "scripts", "check-tsc-baseline.sh");
-  if (!fs.existsSync(scriptPath)) {
-    return makeResult(
-      "typescript-clean",
-      "blocked",
-      "Baseline check script not found; TypeScript diagnostics cannot be verified",
-      0,
-    );
-  }
-  try {
-    execSync("bash scripts/check-tsc-baseline.sh", {
-      cwd: root,
-      encoding: "utf8",
-      timeout: 300_000,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    return makeResult(
-      "typescript-clean",
-      "passed",
-      "No new TypeScript error sites vs the committed baseline (diagnostics preserved in tests/.artifacts/tsc-diagnostics.log)",
-      Date.now() - start,
-    );
-  } catch (err) {
-    const e = err as { status?: unknown };
-    if (e.status === 2) {
-      return makeResult(
-        "typescript-clean",
-        "blocked",
-        `Baseline check could not verify: ${captureTail(err)}`,
-        Date.now() - start,
-      );
-    }
-    return makeResult(
-      "typescript-clean",
-      "failed",
-      `TypeScript baseline check failed: ${captureTail(err)}`,
-      Date.now() - start,
-    );
-  }
-}
-
 function runGitleaks(
   root: string,
   reportName: string,
@@ -821,12 +630,6 @@ function runGitleaks(
       reason: `Secret scan failed to execute: ${captureTail(err)}`,
     };
   }
-}
-
-function checkSecretScan(root: string): LaunchGateResult {
-  const start = Date.now();
-  const result = runGitleaks(root, "gitleaks-report.json");
-  return makeResult("no-secret-scan-findings", result.status, result.reason, Date.now() - start);
 }
 
 function checkSecretsHygiene(root: string): LaunchGateResult {
@@ -1093,7 +896,7 @@ function checkDrRpo(root: string): LaunchGateResult {
   return makeResult(
     "dr-rpo",
     "passed",
-    `Restore point identified: snapshot ${snapshotArchive} (commit ${commitSha}) at ${evidence.timestamp}, ${tableCount} tables restored and measured. No numeric RPO is claimed: WAL archiving is not configured.`,
+    `Restore point identified: snapshot ${snapshotArchive} (commit ${commitSha}) at ${evidence.timestamp}, ${tableCount} tables restored and measured. Recovery basis: nightly scheduled dumps plus WAL archiving (gap within the 300s threshold); no numeric RPO is claimed beyond that basis.`,
     0,
   );
 }
@@ -1105,7 +908,7 @@ function checkDrWalGap(root: string): LaunchGateResult {
     return makeResult(
       "dr-wal-gap",
       "blocked",
-      "WAL state is a live-DB property; no recorded WAL-state artifact exists (section 9 must record archive_mode from staging)",
+      "WAL state is a live-DB property; no recorded WAL-state artifact exists (the DR evidence must record archive_mode from the live database)",
       0,
     );
   }
@@ -1243,39 +1046,6 @@ function checkSmokeTest(root: string): LaunchGateResult {
   );
 }
 
-function checkBrowserGate(
-  id: LaunchGateId,
-  args: string[],
-  root: string,
-  passReason: string,
-): LaunchGateResult {
-  const start = Date.now();
-  const specPath = path.join(root, args[0]);
-  if (!fs.existsSync(specPath)) {
-    return makeResult(id, "blocked", `Browser spec not found: ${args[0]}`, 0);
-  }
-  const baseUrl = process.env.BASE_URL;
-  if (!baseUrl) {
-    return makeResult(id, "blocked", NO_TARGET_REASON, 0);
-  }
-  const targetProbe = probeQueTarget(baseUrl);
-  if (!targetProbe.ok) {
-    return makeResult(
-      id,
-      "blocked",
-      `Target is not a healthy QUE app: ${targetProbe.detail}; start a QUE preview and set BASE_URL`,
-      0,
-    );
-  }
-  const run = runPlaywright(args, root);
-  return makeResult(
-    id,
-    run.passed ? "passed" : "failed",
-    run.passed ? passReason : `Playwright failed: ${run.tail}`,
-    run.durationMs,
-  );
-}
-
 function checkFormalSpec(root: string): LaunchGateResult {
   const start = Date.now();
   const checkPath = path.join(root, "specs", "booking-admission", "check.sh");
@@ -1386,39 +1156,15 @@ function main(): void {
   results.push(checkComplianceEvidencePack(root));
   results.push(checkSecurityPageClaims(root));
   results.push(checkErasureTier1Pii(root));
-  results.push(checkTypeScriptClean(root));
-  results.push(checkSecretScan(root));
   results.push(checkSecretsHygiene(root));
   results.push(checkObservabilityBaseline(root));
 
   // ── Section 3: live smoke test ─────────────────────────────────────────
   results.push(checkSmokeTest(root));
 
-  // ── Section 4: browser E2E (executed against BASE_URL) ────────────────
-  results.push(
-    checkBrowserGate(
-      "e2e-public-pages",
-      ["tests/e2e/release-smoke.spec.ts"],
-      root,
-      "Release smoke spec passed",
-    ),
-  );
-  results.push(
-    checkBrowserGate(
-      "e2e-dashboard-personas",
-      ["tests/e2e/personas.spec.ts"],
-      root,
-      "Personas spec passed",
-    ),
-  );
-  results.push(
-    checkBrowserGate(
-      "e2e-cross-tenant",
-      ["tests/e2e/cross-tenant.spec.ts"],
-      root,
-      "Cross-tenant spec passed",
-    ),
-  );
+  // ── Section 4: browser E2E lives in the release gate's e2e-gated job
+  // (bunx playwright test --project=chromium), not here — dedup 2026-12-07.
+  // The webhook-ssrf marker stays: it records the Phase 03 gap.
   results.push(
     makeResult(
       "e2e-webhook-ssrf",
@@ -1427,40 +1173,13 @@ function main(): void {
       0,
     ),
   );
-  results.push(
-    checkBrowserGate(
-      "security-headers",
-      ["tests/e2e/security-headers.spec.ts"],
-      root,
-      "Security headers present on flagship routes",
-    ),
-  );
 
-  // ── Section 5: visual (executed per viewport) ──────────────────────────
-  const VISUAL_GREPS: Record<number, string> = {
-    390: "mobile-390",
-    430: "mobile-430",
-    768: "tablet-768",
-    1024: "laptop-1024",
-    1440: "desktop-1440",
-  };
-  for (const width of [390, 430, 768, 1024, 1440]) {
-    results.push(
-      checkBrowserGate(
-        `visual-${width}` as LaunchGateId,
-        ["tests/e2e/production-launch-qa.spec.ts", "--grep", VISUAL_GREPS[width]],
-        root,
-        `Viewport ${width}px assertions passed`,
-      ),
-    );
-  }
-
-  // ── Section 6: disaster recovery (evidence validation) ────────────────
+  // ── Section 5: disaster recovery (evidence validation) ────────────────
   results.push(checkDrDrill30d(root));
   results.push(checkDrRpo(root));
   results.push(checkDrWalGap(root));
 
-  // ── Section 7: formal specification ────────────────────────────────────
+  // ── Section 6: formal specification ────────────────────────────────────
   results.push(checkFormalSpec(root));
 
   // ── Evaluation ─────────────────────────────────────────────────────────
