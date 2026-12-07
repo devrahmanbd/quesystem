@@ -7,6 +7,7 @@ import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security
 import { CompanyLocalDateSchema } from "./availability-contract";
 import { queryAuthoritativeSlots } from "./availability-authority.server";
 import { bookingPrecheckWindows } from "./booking-precheck-windows";
+import { missingRequiredQuestionLabels } from "./booking-questions";
 import {
   computeConfirmDeadline,
   getConfirmReleaseConfig,
@@ -34,7 +35,7 @@ export const getBookingConfig = createServerFn({ method: "GET" })
       sb
         .from("services")
         .select(
-          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size",
+          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size, booking_questions",
         )
         .eq("company_id", company.id)
         .eq("is_active", true)
@@ -400,26 +401,13 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (partySize > maxParty) throw new Error(`Party size exceeds maximum (${maxParty}).`);
     if (partySize > capacity) throw new Error(`Party size exceeds capacity (${capacity}).`);
 
-    // Validate required booking questions
-    interface BookingQuestion {
-      id: string;
-      label: string;
-      required?: boolean;
-      visibleIf?: { questionId: string; equals: unknown };
-    }
-    const questions = Array.isArray(svc.booking_questions)
-      ? (svc.booking_questions as unknown as BookingQuestion[])
-      : [];
+    // Validate required booking questions. Stored questions use `key`
+    // (see booking-questions.ts); the helper normalizes the legacy `id`
+    // shape so rows written either way keep working.
     const answers = data.questionAnswers ?? {};
-    for (const q of questions) {
-      const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
-      if (
-        visible &&
-        q.required &&
-        (answers[q.id] === undefined || answers[q.id] === "" || answers[q.id] === null)
-      ) {
-        throw new Error(`Please answer: ${q.label}`);
-      }
+    const missingQuestions = missingRequiredQuestionLabels(svc.booking_questions, answers);
+    if (missingQuestions.length > 0) {
+      throw new Error(`Please answer: ${missingQuestions[0]}`);
     }
 
     // Events: lock the scheduled time to the event's fixed start; ignore client clock.
