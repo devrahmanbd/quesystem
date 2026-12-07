@@ -679,3 +679,7 @@ The `que_staff_my_services` export is wired at `/staff/services` in the shared s
 ### Owner Business Settings
 
 The Owner settings utility now opens `/dashboard/settings`. The page reads the owner's persisted profile, time zone, currency and confirmation deadline. Name and contact email use the existing owner-only company mutation. Company hours and closures reuse the current authoritative schedule editor. Service limits and buffers remain on Services, with a direct link. The Stitch mock's workspace-level scheduling and preference fields without a persisted Core contract are still outstanding. Added an owner navigation, readback and discard browser check. The full unit suite passed 4,035 tests with nine skips.
+
+### Owner Availability
+
+The Owner uses `/dashboard/availability` for weekly professional hours, date overrides, time off, company hours, and holidays. The existing owner-scoped availability mutations and authoritative booking evaluator remain the data path. The picker prefers the Owner's linked professional profile when present. The old `/dashboard/staff-overrides` URL redirects to this page and its former UI has been removed. Preserved the owner time-off readback journey and added an assertion for the canonical route.

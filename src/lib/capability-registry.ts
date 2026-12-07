@@ -653,6 +653,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     mode: "any",
   },
   {
+    prefix: "/dashboard/availability",
+    kind: "capability",
+    description: "Availability",
+    requirement: "staff.manage",
+    mode: "any",
+  },
+  {
     prefix: "/dashboard/staff-overrides",
     kind: "capability",
     description: "Staff overrides",
