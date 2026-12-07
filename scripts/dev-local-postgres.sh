@@ -3,7 +3,9 @@
 #
 # Boots a throwaway cluster with a mock Supabase auth schema and applies the
 # migration chain the content- platform suites need. Idempotent: safe to re-run
-# after /tmp cleanup. Usage:
+# after /tmp cleanup. Works on macOS (Homebrew postgresql@18) and Linux
+# (system PostgreSQL, Debian/Ubuntu /usr/lib/postgresql/*/bin, or $PGBIN).
+# Usage:
 #   scripts/dev-local-postgres.sh boot      # init + start + migrate (default)
 #   scripts/dev-local-postgres.sh stop
 #   scripts/dev-local-postgres.sh psql      # psql into the phaseb database
@@ -14,7 +16,23 @@ DATA="/tmp/pg-phaseb"
 DB="phaseb"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 M="$ROOT/supabase/migrations"
-PGBIN="$(brew --prefix postgresql@18)/bin"
+# PostgreSQL 18 binaries, in preference order: $PGBIN if set, initdb on
+# PATH, the Debian/Ubuntu layout, then Homebrew (macOS). Fails fast with
+# instructions instead of a cryptic `brew: command not found` on Linux.
+if [[ -n "${PGBIN:-}" ]]; then
+  :
+elif command -v initdb >/dev/null 2>&1; then
+  PGBIN="$(dirname "$(command -v initdb)")"
+elif compgen -G "/usr/lib/postgresql/*/bin/initdb" >/dev/null; then
+  PGBIN="$(dirname "$(compgen -G "/usr/lib/postgresql/*/bin/initdb" | sort -V | tail -n 1)")"
+elif command -v brew >/dev/null 2>&1; then
+  PGBIN="$(brew --prefix postgresql@18)/bin"
+else
+  echo "dev-local-postgres: no PostgreSQL 18 binaries found." >&2
+  echo "Install postgresql-18 (Linux: apt install postgresql-18; macOS: brew install postgresql@18)" >&2
+  echo "or set PGBIN to the directory containing initdb/pg_ctl/psql." >&2
+  exit 2
+fi
 export PATH="$PGBIN:$PATH"
 
 case "${1:-boot}" in

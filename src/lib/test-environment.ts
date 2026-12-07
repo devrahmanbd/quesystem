@@ -68,7 +68,7 @@ export const PRODUCTION_HOST_EXACT = "supabase.co" as const;
  * forbidden unless it is not production-like — which it never can be, since
  * production suffixes win).
  */
-export const SEED_TENANT_PREFIXES = ["que-test-", "que-demo", "que-staging"] as const;
+export const SEED_TENANT_PREFIXES = ["que-test-", "que-demo"] as const;
 export type SeedTenantPrefix = (typeof SEED_TENANT_PREFIXES)[number];
 
 /**

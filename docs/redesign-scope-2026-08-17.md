@@ -78,8 +78,8 @@ All 9 images generated in `public/marketing/`, all verified visually, consistent
 | que-product-automation.png | NOT generated — merge automation into home as tab/section using que-brand-flow |
 
 Note: que-brand-after.png serves as the style reference for all product surfaces. Image paths for JSX: `/marketing/que-*.png`.
-Existing files in public/marketing kept: que-mineral-field.png, reference-direction-0{1,2,3}.png.
-Fonts available: public/fonts/{inter-latin,inter-latin-ext,inter-tight-latin,inter-tight-latin-ext}.woff2, sora-{400,500,600,700,800}.ttf, manrope-{400,500,600,700}.ttf, jetbrains-mono-{400,500,600}.ttf.
+Existing files in public/marketing kept: que-mineral-field.png.
+Fonts available: public/fonts/sora-{400,500,600,700,800}.ttf, manrope-{400,500,600,700}.ttf, jetbrains-mono-{400,500,600}.ttf.
 
 ## Phase 3 status (visual foundation complete)
 - `src/lib/phase-2-design.ts` bumped to 2.1.0: added `QUE_PALETTE_PROGRESS`, `PALETTE_PROGRESS_MARKERS`, `QUE_MOTION_CHOREOGRAPHY`; markers added to `REQUIRED_CSS_MARKERS` so the audit covers them.
