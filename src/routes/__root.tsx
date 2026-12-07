@@ -9,8 +9,16 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { Toaster } from "sonner";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+// Post-beta bundle fix (2026-12-07): the toast UI (sonner, ~33 kB) is
+// lazy-loaded so it leaves the client entry chunk and first paint. Sonner
+// queues toasts created before the Toaster subscribes ("A toast can be
+// created before the `Toaster` had a chance to subscribe"), so toasts
+// fired during the load window are still delivered once it mounts —
+// nothing is dropped, only deferred by the chunk fetch.
+const Toaster = lazy(() =>
+  import("sonner").then((m) => ({ default: m.Toaster })),
+);
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -378,7 +386,9 @@ function RootComponent() {
       <ErrorTracker />
       <Outlet />
       <CookieConsent />
-      <Toaster richColors position="top-right" />
+      <Suspense fallback={null}>
+        <Toaster richColors position="top-right" />
+      </Suspense>
     </QueryClientProvider>
   );
 }
