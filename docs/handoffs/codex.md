@@ -683,3 +683,9 @@ The Owner settings utility now opens `/dashboard/settings`. The page reads the o
 ### Owner Availability
 
 The Owner uses `/dashboard/availability` for weekly professional hours, date overrides, time off, company hours, and holidays. The existing owner-scoped availability mutations and authoritative booking evaluator remain the data path. The picker prefers the Owner's linked professional profile when present. The old `/dashboard/staff-overrides` URL redirects to this page and its former UI has been removed. Preserved the owner time-off readback journey and added an assertion for the canonical route.
+
+### Shared charcoal navigation
+
+The shared TeamShell now uses the Stitch charcoal palette for the topbar, desktop sidebar, mobile navigation sheet and dock. Existing search, help, account, collapse and mobile controls remain functional through the same components. The Owner Home component and information architecture were untouched. The checked-out baseline used light navigation and the approved reference URL remained unavailable, so the captures cannot establish a match to that reference.
+
+The browser fixture initially failed on a client-side import of Node crypto through the workspace access helper. Moved that import to the existing server-side denial path and kept the audit callable and denial behavior. Chrome development-fixture checks at 1440×900 and 390×844 confirmed the charcoal topbar, a contained viewport and no page exceptions. These captures show the shell with fixture/loading content. They do not establish authenticated role or populated-data acceptance. [Desktop](../evidence/core-dashboard-replacement/owner-shell-desktop.png) · [Mobile](../evidence/core-dashboard-replacement/owner-shell-mobile.png)

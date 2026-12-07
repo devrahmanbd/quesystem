@@ -38,6 +38,7 @@ import { QueIconTrigger } from "@/components/icon";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
+import "./workspace-navigation.css";
 import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
 import { WorkspaceCommandPalette } from "@/components/workspace-command-palette";
 import { WorkspaceHealthProvider } from "@/components/workspace-health";
@@ -374,7 +375,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       <div
         ref={workspaceRootRef}
         data-sidebar-collapsed={sidebarCollapsed}
-        className="que-workspace workspace-shell que-workspace--mineral min-h-screen w-full min-w-0 overflow-x-clip"
+        className="que-workspace workspace-shell que-workspace--mineral que-stitch-navigation min-h-screen w-full min-w-0 overflow-x-clip"
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
         suppressHydrationWarning

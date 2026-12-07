@@ -3,7 +3,6 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 export class ForbiddenError extends Error {
   status = 403;
@@ -55,7 +54,9 @@ export async function requireCompanyAccess(
   companyId: string,
 ): Promise<void> {
   if (!(await isCompanyMember(supabase, userId, companyId))) {
-    // Phase 13: Audit cross-tenant access attempts.
+    // Keep Node crypto outside the workspace development client module graph.
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+      await import("./security-events.server");
     void logSecurityEvent(supabase, {
       tenantId: companyId,
       event: SECURITY_EVENTS.CROSS_TENANT_READ_ATTEMPT,

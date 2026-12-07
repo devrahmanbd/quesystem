@@ -29,17 +29,10 @@ const STATE_PATH = "tests/.artifacts/owner.json";
 
 /** Canonical contract values as the browser reports them. */
 const ACTION = "rgb(47, 107, 255)"; // #2F6BFF
-// The shipped workspace shell is the light "mineral" layer in
-// dashboard-fixes.css: it overrides --shell-selected / --shell-text /
-// --shell-muted for .que-workspace--mineral, and the sidebar active
-// route renders those shell values (the older flat action-soft +
-// action-text rule at dashboard-fixes.css:2201 is outranked by the
-// later mineral layer at ~4673 + ~4757). Measured on the render:
-// active route background #E3EBFB, active route text #172033,
-// inactive route text #566277.
-const SHELL_SELECTED = "rgb(227, 235, 251)"; // #E3EBFB
-const SHELL_TEXT = "rgb(23, 32, 51)"; // #172033
-const SHELL_MUTED = "rgb(86, 98, 119)"; // #566277
+// The supplied Stitch charcoal palette applies to workspace navigation.
+const SHELL_SELECTED = "rgb(67, 70, 77)"; // #43464D
+const SHELL_TEXT = "rgb(229, 231, 235)"; // #E5E7EB
+const SHELL_MUTED = "rgb(156, 163, 175)"; // #9CA3AF
 // The Today header primary action (dashboard-fixes.css
 // .today-header__actions .workspace-button--primary) is
 // color-mix(in srgb, var(--que-action) 94%, var(--que-ink)) = rgb(45, 102, 242).

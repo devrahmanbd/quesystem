@@ -1,0 +1,69 @@
+.que-workspace.que-workspace--mineral.que-stitch-navigation,
+.workspace-sidebar-v2__sheet.que-stitch-navigation {
+  --shell-bg: #34363b;
+  --shell-text: #e5e7eb;
+  --shell-muted: #9ca3af;
+  --shell-divider: #464950;
+  --shell-hover: #3e4147;
+  --shell-selected: #43464d;
+}
+
+.que-workspace.que-workspace--mineral.que-stitch-navigation
+  :is(.workspace-sidebar-v2, .workspace-topbar, .workspace-mobile-dock),
+.workspace-sidebar-v2__sheet.que-stitch-navigation {
+  color: var(--shell-text);
+  background: var(--shell-bg);
+  border-color: var(--shell-divider);
+}
+
+.que-workspace.que-stitch-navigation
+  :is(
+    .workspace-sidebar-v2__workspace-name,
+    .workspace-sidebar-v2__utility,
+    .workspace-topbar__mobile-identity
+  ),
+.workspace-sidebar-v2__sheet.que-stitch-navigation
+  :is(
+    .workspace-sidebar-v2__sheet-title,
+    .workspace-sidebar-v2__utility,
+    .workspace-sidebar-v2__route
+  ) {
+  color: var(--shell-text);
+}
+
+.que-workspace.que-stitch-navigation
+  .workspace-topbar
+  :is(.workspace-menu-button, .workspace-persona__trigger, .workspace-sidebar-v2__mobile-trigger) {
+  color: var(--shell-text);
+  border-color: transparent;
+  background: transparent;
+}
+
+.que-workspace.que-stitch-navigation
+  .workspace-topbar
+  :is(
+    .workspace-menu-button,
+    .workspace-persona__trigger,
+    .workspace-sidebar-v2__mobile-trigger
+  ):hover {
+  background: var(--shell-hover);
+}
+
+.que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-search-trigger {
+  color: var(--shell-text);
+  background: var(--shell-hover);
+  border-color: var(--shell-divider);
+}
+
+.que-workspace.que-stitch-navigation .workspace-search-trigger kbd {
+  color: var(--shell-muted);
+}
+
+.que-workspace.que-stitch-navigation
+  .workspace-sidebar-v2__nav
+  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"]),
+.workspace-sidebar-v2__sheet.que-stitch-navigation
+  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"]) {
+  color: var(--shell-text);
+  background: var(--shell-selected);
+}
