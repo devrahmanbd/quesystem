@@ -109,6 +109,12 @@ const locationLink: TeamLink = {
 };
 const teamLinksOrdered = [...orderNavLinks(teamLinks), locationLink];
 const groups = ["Work", "Business"] as const;
+const staffServicesLink: TeamLink = {
+  to: "/staff/services",
+  label: "My Services",
+  icon: Layers,
+  group: "Business",
+};
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -210,7 +216,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // guard resolves, then show only destinations this session can actually open.
   const visibleLinks =
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
-      ? teamLinksOrdered
+      ? (isStaff && !isManager ? [...teamLinksOrdered, staffServicesLink] : teamLinksOrdered)
           .filter((link) => canNavigateTo(link.to))
           .map((link) =>
             isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link,

@@ -322,3 +322,58 @@ export const deleteMyAvailability = createServerFn({ method: "POST" })
     if (error) throw error;
     return { ok: true };
   });
+
+// The signed-in professional's catalogue follows company-wide service assignment.
+// Location labels are display metadata. Slot eligibility stays with booking authority.
+export const listMyAssignedServices = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: membership, error: membershipError } = await supabase
+      .from("company_members")
+      .select("company_id")
+      .eq("user_id", userId)
+      .eq("role", "staff")
+      .maybeSingle();
+    if (membershipError) throw new Error("Your staff workspace could not be verified.");
+    if (!membership) return null;
+
+    const companyId = membership.company_id;
+    const { data: professional, error: professionalError } = await supabase
+      .from("staff_members")
+      .select("id, display_name")
+      .eq("company_id", companyId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (professionalError) throw new Error("Your staff profile could not be loaded.");
+    if (!professional) return null;
+
+    const { data: services, error } = await supabase
+      .from("services")
+      .select(
+        "id, name, description, duration_minutes, buffer_before_min, buffer_after_min, price_cents, currency, is_active, location_id",
+      )
+      .eq("company_id", companyId)
+      .or(`assigned_staff_ids.cs.{${professional.id}},assigned_staff_ids.eq.{}`)
+      .order("sort_order");
+    if (error) throw new Error("Your services could not be loaded.");
+    const locationIds = [
+      ...new Set((services ?? []).flatMap((service) => service.location_id ?? [])),
+    ];
+    const { data: locations, error: locationError } = locationIds.length
+      ? await supabase
+          .from("locations")
+          .select("id, name")
+          .eq("company_id", companyId)
+          .in("id", locationIds)
+      : { data: [], error: null };
+    if (locationError) throw new Error("Your listed service locations could not be loaded.");
+    const namesById = new Map((locations ?? []).map((location) => [location.id, location.name]));
+    return {
+      professionalName: professional.display_name,
+      services: (services ?? []).map(({ location_id, ...service }) => ({
+        ...service,
+        locationName: location_id ? (namesById.get(location_id) ?? null) : null,
+      })),
+    };
+  });

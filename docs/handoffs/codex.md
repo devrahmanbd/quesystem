@@ -671,3 +671,7 @@ The Owner Locations route now uses a responsive card list and inline editor. Exi
 ### Owner professional profile
 
 Team can link an unclaimed professional profile to the signed-in owner. The server derives the owned company, conditionally claims that company's profile and relies on the existing unique owner/profile relationship for concurrent claims. A professional link writes no authorization role or membership. The generic email flow refuses to grant staff access to the owner, and unlink/delete preserves owner membership. Availability and service assignments continue through the same professional-profile contracts. No new migration. Added a role-derivation regression and a browser journey for claiming, reloading and unlinking the owner profile. The full unit suite passed 4,035 tests with nine skips. The authenticated browser journey and end-to-end booking readback still need a disposable Supabase target.
+
+### Staff My Services
+
+The `que_staff_my_services` export is wired at `/staff/services` in the shared shell. The server derives the staff membership and professional profile from the authenticated user, filters the company catalogue to that professional or workspace-wide assignments, and returns only displayed service fields. The page shows persisted duration, buffers, price, status and listed location. It gives no scheduling authority to location metadata. Added desktop/mobile coverage to the existing staff journey. That browser journey still requires a disposable authenticated fixture.
