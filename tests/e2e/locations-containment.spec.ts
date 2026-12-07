@@ -73,7 +73,7 @@ test.describe("locations containment (F-1)", () => {
     // Create the probe location with long unbroken name + address.
     await page.getByRole("button", { name: "Add location" }).first().click();
     await page.getByLabel(/location name/i).fill(LONG_NAME);
-    await page.getByLabel(/^address/i).fill(LONG_ADDRESS);
+    await page.getByLabel(/^street address/i).fill(LONG_ADDRESS);
     const timezone = page.getByLabel("Time zone");
     const save = page.getByRole("button", { name: "Save location" });
     await timezone.fill("Invalid/TimeZone");
@@ -109,7 +109,9 @@ test.describe("locations containment (F-1)", () => {
     await row.focus();
     await expect(row).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Edit location")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Edit location" })).toBeFocused({
+      timeout: 15_000,
+    });
     await page.getByLabel("Active location").uncheck();
     await save.click();
     await expect(row).toContainText("Inactive", { timeout: 15_000 });
@@ -137,9 +139,9 @@ test.describe("locations containment (F-1)", () => {
       );
 
       await save.click();
-      await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-        "This location was removed",
-      );
+      await expect(
+        page.getByRole("region", { name: "Edit location" }).getByRole("alert"),
+      ).toContainText("This location was removed");
       await expect(row).toHaveCount(0);
     } finally {
       await otherTab.close();
