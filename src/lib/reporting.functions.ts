@@ -813,3 +813,101 @@ export const getHomeReporting = createServerFn({ method: "GET" })
 
     return snapshot;
   });
+
+export const getOwnerBookingReport = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        days: z.union([z.literal(7), z.literal(30)]),
+        locationId: z.string().uuid().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { resolveOwnedCompanyId } = await import("./company-access");
+    const companyId = await resolveOwnedCompanyId(supabase, userId);
+    const rate = await checkWorkspaceBucket(getRequest(), REPORTING_RATE_BUCKET, userId);
+    if (!rate.ok && rate.reason === "rate_limited") {
+      throw new Error("Reporting is limited. Try again in a moment.");
+    }
+    const [company, services, professionals, locations] = await Promise.all([
+      supabase.from("companies").select("timezone").eq("id", companyId).single(),
+      supabase.from("services").select("id, name").eq("company_id", companyId),
+      supabase.from("staff_members").select("id, display_name").eq("company_id", companyId),
+      supabase.from("locations").select("id, name").eq("company_id", companyId).order("name"),
+    ]);
+    if (company.error || services.error || professionals.error || locations.error) {
+      throw new Error("Report details could not be loaded.");
+    }
+    if (data.locationId && !locations.data.some((location) => location.id === data.locationId)) {
+      throw new Error("Choose a location from your workspace.");
+    }
+
+    const timezone = company.data.timezone || "UTC";
+    const endDate = companyLocalDateString(timezone, new Date());
+    const startDate = addCompanyDays(endDate, 1 - data.days);
+    const startIso = companyDayBoundsForDate(timezone, startDate).startIso;
+    const endIso = companyDayBoundsForDate(timezone, endDate).endIso;
+    const query = supabase
+      .from("bookings")
+      .select("status, scheduled_at, service_id, staff_id, location_id", { count: "exact" })
+      .eq("company_id", companyId)
+      .gte("scheduled_at", startIso)
+      .lt("scheduled_at", endIso)
+      .limit(REPORTING_BOOKING_READ_LIMIT);
+    const {
+      data: rows,
+      count,
+      error,
+    } = await (data.locationId ? query.eq("location_id", data.locationId) : query);
+    if (error) throw new Error("Bookings could not be loaded for this report.");
+    if (count !== rows.length)
+      throw new Error("Choose a shorter date range to count bookings exactly.");
+
+    type ReportRow = (typeof rows)[number];
+    const group = (
+      field: "service_id" | "staff_id" | "location_id",
+      labels: Map<string, string>,
+      unassigned: string,
+    ) => {
+      const totals = new Map<ReportRow[typeof field], number>();
+      for (const row of rows) {
+        const id = row[field];
+        totals.set(id, (totals.get(id) ?? 0) + 1);
+      }
+      return Array.from(totals, ([id, total]) => ({
+        id,
+        name: id ? (labels.get(id) ?? "Archived") : unassigned,
+        total,
+      })).sort(
+        (first, second) => second.total - first.total || first.name.localeCompare(second.name),
+      );
+    };
+
+    return {
+      timezone,
+      locations: locations.data,
+      bookings: bucketBookings(
+        rows,
+        { label: "selected", startDate, endDate, startIso, endIso },
+        timezone,
+      ),
+      services: group(
+        "service_id",
+        new Map(services.data.map(({ id, name }) => [id, name])),
+        "No service",
+      ),
+      professionals: group(
+        "staff_id",
+        new Map(professionals.data.map(({ id, display_name }) => [id, display_name])),
+        "Unassigned",
+      ),
+      locationTotals: group(
+        "location_id",
+        new Map(locations.data.map(({ id, name }) => [id, name])),
+        "No location recorded",
+      ),
+    };
+  });

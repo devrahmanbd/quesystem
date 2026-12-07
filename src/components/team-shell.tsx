@@ -110,6 +110,12 @@ const locationLink: TeamLink = {
 };
 const teamLinksOrdered = [...orderNavLinks(teamLinks), locationLink];
 const groups = ["Work", "Business"] as const;
+const ownerReportsLink: TeamLink = {
+  to: "/dashboard/reports",
+  label: "Reports",
+  icon: ClipboardList,
+  group: "Business",
+};
 const ownerAvailabilityLink: TeamLink = {
   to: "/dashboard/availability",
   label: "Availability",
@@ -230,7 +236,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const visibleLinks =
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
       ? (isOwner
-          ? [...teamLinksOrdered, ownerAvailabilityLink]
+          ? [...teamLinksOrdered, ownerAvailabilityLink, ownerReportsLink]
           : isStaff && !isManager
             ? [...teamLinksOrdered, staffAvailabilityLink, staffServicesLink]
             : teamLinksOrdered

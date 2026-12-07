@@ -167,3 +167,24 @@ test("owner can reach Business Settings and discard an unsaved profile edit", as
   await expect(page.getByRole("heading", { name: "Business hours" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("owner-business-settings-1440.png") });
 });
+
+test("owner filters booking reports and downloads the selected range", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/reports");
+  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+  await page.getByLabel("Date range").selectOption("7");
+  await expect(
+    page.getByRole("region", { name: "Booking volume over time" }).getByRole("meter"),
+  ).toHaveCount(7);
+  await expect(
+    page.getByRole("region", { name: "Status distribution and attendance" }),
+  ).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  await expect((await download).suggestedFilename()).toMatch(
+    /^que-bookings-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
+  await page.screenshot({ path: testInfo.outputPath("owner-reports-1440.png") });
+});

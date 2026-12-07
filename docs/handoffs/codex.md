@@ -693,3 +693,11 @@ The browser fixture initially failed on a client-side import of Node crypto thro
 ### Staff My Availability
 
 The Staff navigation now opens `/staff/availability`, with the signed-in professional's weekly hours and time off in a responsive two-panel workspace. The legacy Staff landing page links here and no longer mounts a parallel availability editor. The existing staff profile, weekly schedule, and time-off endpoints still enforce the caller's own subject. Updated the Staff browser journey to exercise the separate page and preserve the persisted company-time assertions. The full unit suite passed 4,035 tests with nine skips. The fixture-backed browser journey remains pending.
+
+### Owner booking reports
+
+The Owner Reports page is available at `/dashboard/reports` with company-local seven- and thirty-day date ranges, recorded-location filtering, daily volume, lifecycle status, service, primary professional and location breakdowns, and CSV export. The server derives the owned company, returns aggregate data, and declines incomplete counts. The report preserves bookings that have no recorded location in a separate group. No migration. The full unit suite passed 4,035 tests with nine skips. Added a browser check for date filtering and CSV download.
+
+### Authenticated CI evidence
+
+GitHub Release Validation run [47828621901](https://github.com/devrahmanbd/quesystem/actions/runs/47828621901) succeeded for Locations commit `4c36af60`. The Playwright result metadata records the authenticated Locations containment, editing, and stale-editor journey as expected, with 511 expected tests, two flaky tests, zero unexpected results, and zero skips overall. The later [run 47832591864](https://github.com/devrahmanbd/quesystem/actions/runs/47832591864) was dispatched for Staff Availability commit `e15b729f`; it was still in progress when recorded.
