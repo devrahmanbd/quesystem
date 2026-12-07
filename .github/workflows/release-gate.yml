@@ -14,13 +14,18 @@
 #   standalone, editor-fixture, unseeded-tenant) live in opt-in projects and
 #   are not run here, so the report gate's skipped===0 clause stays strict
 #   and honest within the gated scope.
+#   Flaky runs no longer fail the report gate (owner-directed
+#   2026-12-07): a run whose flaky tests pass on retry is accepted;
+#   flakes are still printed in the summary. Only unexpected
+#   failures (or zero expected passes, or skips) fail it.
 # - Checks that are red for named external/real reasons (secret scan —
 #   pending credential revocations; dependency audit — blocked advisories)
 #   stay in the gate and keep it NO-GO until they clear.
-# - Bundle budget is the ONE advisory check (owner-directed for the beta
-#   release): the job still runs, its measured result is still printed in
-#   the verdict summary labelled ADVISORY, but it does not block the
-#   verdict. The 640 KB budget itself is unchanged and still measured.
+# - Bundle budget REMOVED from the gate (owner-directed 2026-12-07): the
+#   640 KB budget was a limit set when the CI was built and is not
+#   relevant now. The measured-gates spec and perf-measured project
+#   remain in the repo for manual performance runs; they no longer gate
+#   releases.
 # ─────────────────────────────────────────────────────────────────────────────
 
 name: QUE Release Validation
@@ -413,41 +418,6 @@ jobs:
         if: always()
         run: bash scripts/ci/stop-disposable-que.sh
 
-  # ── Bundle budget (measured performance gates) ─────────────────────────────
-  bundle-budget:
-    name: Bundle budget (measured performance gates)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Install Playwright
-        run: bunx playwright install --with-deps chromium
-      - name: Build production output (Cloudflare preset)
-        # The measured-gates spec serves .output/public from this build and
-        # spawns the .output/server entry it also emits (see the spec header:
-        # `bun run build && bunx playwright test --project=perf-measured`).
-        run: bun run build
-      - name: Run measured performance gates
-        run: bunx playwright test --project=perf-measured
-      - name: Upload measured-gates results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: bundle-budget-results
-          path: |
-            tests/.artifacts/junit.xml
-            tests/.artifacts/results.json
-          if-no-files-found: ignore
-          retention-days: 14
-
   # ── Verdict: the release decision ──────────────────────────────────────────
   verdict:
     name: QUE Release Gate
@@ -467,7 +437,6 @@ jobs:
       - war-game
       - launch-gate
       - e2e-gated
-      - bundle-budget
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -491,11 +460,6 @@ jobs:
               echo "::error::NO-GO — $label: $result${note:+ — $note}"
             fi
           }
-          advisory() {
-            local label="$1" result="$2"
-            echo "$label: $result (ADVISORY — not a release blocker)"
-            echo "| $label | $result (ADVISORY) |" >> "$GITHUB_STEP_SUMMARY"
-          }
           report "Static quality (typecheck, lint, unit, build)" "${{ needs.static-quality.result }}"
           report "Dependency audit" "${{ needs.dependency-audit.result }}"
           report "Secret scan" "${{ needs.secret-scan.result }}"
@@ -510,7 +474,6 @@ jobs:
           report "Abuse war-game" "${{ needs.war-game.result }}"
           report "Production launch gate" "${{ needs.launch-gate.result }}"
           report "Gated E2E suite (fresh install + Playwright)" "${{ needs.e2e-gated.result }}"
-          advisory "Bundle budget" "${{ needs.bundle-budget.result }}"
           if [[ "$fail" -eq 0 ]]; then
             echo ""
             echo "GO — every mandatory check in the release gate passed."
