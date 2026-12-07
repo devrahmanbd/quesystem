@@ -46,7 +46,7 @@ const MEASURED_GATES_SPEC = /perf\/measured-gates\.spec\.ts$/;
 //   bunx playwright test --project=standalone-env
 //   bunx playwright test --project=editor-fixtures
 const STANDALONE_ENV_SPECS =
-  /e2e\/(booking-queue-pagination|customer-account-actions|customer-booking-lifecycle|onboarding-resume|operator-booking-lifecycle|owner-availability|recovery-waitlist-staging|service-catalogue|team-access-staging)\.spec\.ts$/;
+  /e2e\/(booking-queue-pagination|customer-account-actions|customer-booking-lifecycle|onboarding-resume|operator-booking-lifecycle|owner-availability|service-catalogue|team-access-staging)\.spec\.ts$/;
 
 // Content-editor specs whose every test signs in through FIXTURE_EDITOR_* /
 // FIXTURE_OWNER_* accounts that CI does not configure (Phase 02 surface).

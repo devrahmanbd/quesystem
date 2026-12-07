@@ -1,7 +1,0 @@
-FAIL 58 http://127.0.0.1:3121/pricing:1 [1440px] 138 words on one screen (from y=1550) | fix: One idea per screen: cut to about 80 words, make the section an object
-REFLEX 44c http://127.0.0.1:3121/pricing:1 [1440px] hero ends at 492px of a 900px screen | fix: Fill the first screen with the visual or the headline, not with copy
-REFLEX 72 http://127.0.0.1:3121/pricing:1 [1440px] text crowds the edge of its box: details.mkt-faq bottom -49px; details.mkt-faq bottom -49px; details.mkt-faq b… | fix: Pad the box: max(8px, 0.5em) at the sides, max(4px, 0.3em) above and below
-REFLEX 77 http://127.0.0.1:3121/pricing:1 [1440px] 1 thin section: "Pricing FAQ" (65% wide) | fix: Widen the body to ten of twelve columns and give it mass: a visual 300px tall or more, a set of three across, rows, or a statement (layout.md § 4 and § 5)
-REFLEX 79 http://127.0.0.1:3121/pricing:1 [1440px] 192px of nothing between the hero's last content (y 396) and the next section | fix: Centre the content in the screen and grow the visual or the head (layout.md § 6); never fill it with copy
-WARN 58 src/routes/pricing.tsx:33 hero paragraph runs 19 words | fix: One sentence, twelve words or fewer
-WARN F19 http://127.0.0.1:3121/pricing:1 [1440px] 4 font weights in running use (400, 500, 600, 700) | fix: Three weights at most, display and body together, picked as extremes
