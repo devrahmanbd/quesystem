@@ -720,6 +720,12 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
   { prefix: "/account/security", kind: "entry", description: "Personal security", match: "exact" },
   { prefix: "/staff", kind: "entry", description: "Staff self-service", match: "exact" },
   {
+    prefix: "/staff/availability",
+    kind: "entry",
+    description: "Staff availability",
+    match: "exact",
+  },
+  {
     prefix: "/staff/services",
     kind: "entry",
     description: "Assigned staff services",

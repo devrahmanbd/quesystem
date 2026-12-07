@@ -18,6 +18,8 @@ test("staff can reach their scheduling controls and read their queue in company 
     await page.getByRole("link", { name: "My profile and availability" }).click();
     await expect(page).toHaveURL(/\/staff$/);
     await expect(page.getByRole("heading", { name: "My queue", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "My Availability", exact: true }).last().click();
+    await expect(page).toHaveURL(/\/staff\/availability$/);
     await expect(page.getByRole("heading", { name: "Weekly availability" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "My time off" })).toBeVisible();
     const timeOffTimezone = await page
@@ -26,6 +28,11 @@ test("staff can reach their scheduling controls and read their queue in company 
     const timezone = timeOffTimezone.match(/\(([^)]+)\)/)?.[1];
     expect(timezone).toBeTruthy();
     expect(timezone).not.toBe("Pacific/Honolulu");
+    await page.screenshot({
+      path: testInfo.outputPath(`staff-availability-${width}.png`),
+      mask: [page.getByRole("listitem"), page.locator("input")],
+    });
+    await page.goto("/staff");
     await expect(page.getByText(`Times shown in ${timezone}`, { exact: true })).toBeVisible();
     const queue = page.locator("section").filter({
       has: page.getByRole("heading", { name: "My queue", exact: true }),
@@ -85,6 +92,7 @@ test("assigned staff sees saved terminal statuses and can manage their own time 
   await expect(completed.getByRole("button")).toHaveCount(0);
   await expect(noShow.getByRole("button")).toHaveCount(0);
 
+  await page.goto("/staff/availability");
   const panel = page.locator("section").filter({
     has: page.getByRole("heading", { name: "My time off", exact: true }),
   });

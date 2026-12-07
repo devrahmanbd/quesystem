@@ -116,6 +116,12 @@ const ownerAvailabilityLink: TeamLink = {
   icon: CalendarDays,
   group: "Business",
 };
+const staffAvailabilityLink: TeamLink = {
+  to: "/staff/availability",
+  label: "My Availability",
+  icon: CalendarDays,
+  group: "Business",
+};
 const staffServicesLink: TeamLink = {
   to: "/staff/services",
   label: "My Services",
@@ -226,7 +232,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       ? (isOwner
           ? [...teamLinksOrdered, ownerAvailabilityLink]
           : isStaff && !isManager
-            ? [...teamLinksOrdered, staffServicesLink]
+            ? [...teamLinksOrdered, staffAvailabilityLink, staffServicesLink]
             : teamLinksOrdered
         )
           .filter((link) => canNavigateTo(link.to))

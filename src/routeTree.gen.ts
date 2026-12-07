@@ -114,6 +114,7 @@ import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './rout
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as AuthenticatedDashboardTicketsRouteImport } from './routes/_authenticated/dashboard.tickets'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
+import { Route as AuthenticatedStaffAvailabilityRouteImport } from './routes/_authenticated/staff_.availability'
 import { Route as AuthenticatedStaffServicesRouteImport } from './routes/_authenticated/staff_.services'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
 import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
@@ -758,6 +759,12 @@ const AuthenticatedDashboardWalletRoute =
     path: '/wallet',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedStaffAvailabilityRoute =
+  AuthenticatedStaffAvailabilityRouteImport.update({
+    id: '/staff_/availability',
+    path: '/staff/availability',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStaffServicesRoute =
   AuthenticatedStaffServicesRouteImport.update({
     id: '/staff_/services',
@@ -1168,6 +1175,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/staff/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
@@ -1329,6 +1337,7 @@ export interface FileRoutesByTo {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/staff/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
@@ -1494,6 +1503,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/_authenticated/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/_authenticated/staff_/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/_authenticated/staff_/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
@@ -1659,6 +1669,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/staff/availability'
     | '/staff/services'
     | '/api/public/healthz'
     | '/api/public/metrics'
@@ -1820,6 +1831,7 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/staff/availability'
     | '/staff/services'
     | '/api/public/healthz'
     | '/api/public/metrics'
@@ -1984,6 +1996,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/support'
     | '/_authenticated/dashboard/tickets'
     | '/_authenticated/dashboard/wallet'
+    | '/_authenticated/staff_/availability'
     | '/_authenticated/staff_/services'
     | '/api/public/healthz'
     | '/api/public/metrics'
@@ -2857,6 +2870,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardWalletRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/staff_/availability': {
+      id: '/_authenticated/staff_/availability'
+      path: '/staff/availability'
+      fullPath: '/staff/availability'
+      preLoaderRoute: typeof AuthenticatedStaffAvailabilityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/staff_/services': {
       id: '/_authenticated/staff_/services'
       path: '/staff/services'
@@ -3476,6 +3496,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountDevelopersRoute: typeof AuthenticatedAccountDevelopersRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
   AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
+  AuthenticatedStaffAvailabilityRoute: typeof AuthenticatedStaffAvailabilityRoute
   AuthenticatedStaffServicesRoute: typeof AuthenticatedStaffServicesRoute
 }
 
@@ -3488,6 +3509,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountDevelopersRoute: AuthenticatedAccountDevelopersRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
   AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
+  AuthenticatedStaffAvailabilityRoute: AuthenticatedStaffAvailabilityRoute,
   AuthenticatedStaffServicesRoute: AuthenticatedStaffServicesRoute,
 }
 
