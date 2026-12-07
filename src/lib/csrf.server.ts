@@ -68,6 +68,33 @@ export function checkOrigin(request: Request, opts: OriginOptions = {}): CsrfRes
   return { ok: false, reason: "origin-not-allowed" };
 }
 
+// Server-function origin guard: the same checkOrigin rule the public API
+// routes use, scoped to TanStack Start server-function RPCs.
+//
+// Root cause of the beta observation: the framework only applies its
+// built-in CSRF middleware to serverFn requests when NO start instance is
+// registered. src/start.ts registers one (error + security-headers
+// middleware), so /_serverFn/ requests never saw any origin guard. This
+// helper closes that gap with QUEs own guard instead of the frameworks:
+// same host comparison, same CSRF_ALLOWED_ORIGINS allowlist, same
+// fail-closed missing-origin / bypass-disabled rejections, and the same 403
+// shape as the public API routes. GET/HEAD server functions pass through
+// (checkOrigin allows them); only state-changing RPCs are gated.
+const SERVER_FN_BASE = process.env.TSS_SERVER_FN_BASE ?? "/_serverFn/";
+
+export function isServerFnRequest(request: Request): boolean {
+  try {
+    return new URL(request.url).pathname.startsWith(SERVER_FN_BASE);
+  } catch {
+    return false;
+  }
+}
+
+export function checkServerFnOrigin(request: Request): CsrfResult {
+  if (!isServerFnRequest(request)) return { ok: true };
+  return checkOrigin(request);
+}
+
 export function forbidden(reason: string, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify({ error: "Forbidden", reason }), {
     status: 403,

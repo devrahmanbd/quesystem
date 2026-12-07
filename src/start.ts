@@ -4,6 +4,7 @@ import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { resolveMiddlewareError } from "@/lib/unhandled-error.server";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { checkServerFnOrigin, forbidden } from "@/lib/csrf.server";
 
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
@@ -118,7 +119,26 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next, reque
   return response;
 });
 
+// Origin guard for TanStack Start server functions (/_serverFn/).
+//
+// The public API routes each call checkOrigin from @/lib/csrf.server, but
+// /_serverFn/ POSTs never reached it: the framework applies its built-in
+// CSRF middleware to serverFn requests only when NO start instance is
+// registered, and this file registers one. This middleware closes that gap
+// with QUE's own guard (same host comparison, same CSRF_ALLOWED_ORIGINS
+// allowlist, same fail-closed missing-origin / bypass-disabled rejections,
+// same 403 JSON shape as the public API). It runs after the security-headers
+// middleware so a rejected 403 still leaves with the standard security
+// headers. GET/HEAD server functions pass through untouched; the guard only
+// gates state-changing RPCs. A same-origin request calls next() unchanged,
+// so session handling downstream is exactly as before.
+const serverFnOriginGuardMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const result = checkServerFnOrigin(request);
+  if (!result.ok) return forbidden(result.reason);
+  return next();
+});
+
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, securityHeadersMiddleware],
+  requestMiddleware: [errorMiddleware, securityHeadersMiddleware, serverFnOriginGuardMiddleware],
 }));
