@@ -22,10 +22,10 @@ export async function revokeUserSessionsAsAdmin(
   adminUserId: string,
   targetUserId: string,
 ): Promise<number> {
-  const { data, error } = await (supabaseAdmin as SupabaseClient).rpc(
-    "revoke_user_auth_sessions",
-    { _admin: adminUserId, _target: targetUserId },
-  );
+  const { data, error } = await (supabaseAdmin as SupabaseClient).rpc("revoke_user_auth_sessions", {
+    _admin: adminUserId,
+    _target: targetUserId,
+  });
   if (error || typeof data !== "number")
     throw new Error("Admin session revocation could not be verified.");
   if (data > 0) {

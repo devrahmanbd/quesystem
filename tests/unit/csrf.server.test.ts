@@ -115,6 +115,9 @@ describe("checkServerFnOrigin", () => {
     const request = serverFnRequest({
       headers: { host: "app.example.test", origin: "https://app.example.test" },
     });
-    expect(checkServerFnOrigin(request)).toEqual({ ok: false, reason: "global-origin-bypass-disabled" });
+    expect(checkServerFnOrigin(request)).toEqual({
+      ok: false,
+      reason: "global-origin-bypass-disabled",
+    });
   });
 });
