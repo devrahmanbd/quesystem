@@ -1,3 +1,4 @@
+import type { BookingQuestion } from "@/lib/booking-questions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -21,15 +22,6 @@ import { SeoPanel } from "@/components/seo/SeoPanel";
 export const Route = createFileRoute("/_authenticated/dashboard/services")({
   component: Services,
 });
-
-type BookingQuestion = {
-  key: string;
-  label: string;
-  type: "text" | "textarea" | "select" | "checkbox" | "number";
-  required: boolean;
-  options?: string[];
-  visibleIf?: { key: string; equals: string };
-};
 
 type Row = {
   id?: string;
@@ -81,12 +73,12 @@ function getServiceValidationErrors(service: Row) {
     new Date(service.event_end_at) <= new Date(service.event_start_at)
   )
     errors.push("Event end time must be after the start time.");
-  const questionKeys = service.booking_questions
-    .map((question) => question.key.trim())
+  const questionIds = service.booking_questions
+    .map((question) => question.id.trim())
     .filter(Boolean);
-  if (service.booking_questions.some((question) => !question.key.trim() || !question.label.trim()))
+  if (service.booking_questions.some((question) => !question.id.trim() || !question.label.trim()))
     errors.push("Each booking question needs both a key and customer-facing label.");
-  if (new Set(questionKeys).size !== questionKeys.length)
+  if (new Set(questionIds).size !== questionIds.length)
     errors.push("Booking question keys must be unique.");
   if (
     service.booking_questions.some(
@@ -96,7 +88,8 @@ function getServiceValidationErrors(service: Row) {
     errors.push("Select booking questions need at least one option.");
   if (
     service.booking_questions.some(
-      (question) => question.visibleIf?.key && !questionKeys.includes(question.visibleIf.key),
+      (question) =>
+        question.visibleIf?.questionId && !questionIds.includes(question.visibleIf.questionId),
     )
   )
     errors.push("Conditional questions must reference an existing question key.");
@@ -971,10 +964,10 @@ function QuestionsBuilder({
   onChange: (q: BookingQuestion[]) => void;
 }) {
   const questionErrors = useMemo(() => {
-    const keys = value.map((question) => question.key.trim()).filter(Boolean);
+    const keys = value.map((question) => question.id.trim()).filter(Boolean);
     return {
       duplicates: new Set(keys).size !== keys.length,
-      incomplete: value.some((question) => !question.key.trim() || !question.label.trim()),
+      incomplete: value.some((question) => !question.id.trim() || !question.label.trim()),
       invalidSelect: value.some(
         (question) => question.type === "select" && !(question.options ?? []).length,
       ),
@@ -984,7 +977,7 @@ function QuestionsBuilder({
     const suffix = value.length + 1;
     onChange([
       ...value,
-      { key: `question_${suffix}`, label: "New question", type: "text", required: false },
+      { id: `question_${suffix}`, label: "New question", type: "text", required: false },
     ]);
   };
   const update = (index: number, patch: Partial<BookingQuestion>) =>
@@ -1044,7 +1037,7 @@ function QuestionsBuilder({
           {value.map((question, index) => {
             const questionId = `booking-question-${index}`;
             return (
-              <li key={`${question.key}-${index}`} className="question-builder__item">
+              <li key={`${question.id}-${index}`} className="question-builder__item">
                 <details open={index === 0} className="question-builder__details">
                   <summary>
                     <span className="question-builder__number">{index + 1}</span>
@@ -1064,12 +1057,12 @@ function QuestionsBuilder({
                         <input
                           className={inp}
                           aria-invalid={
-                            !question.key.trim() || questionErrors.duplicates || undefined
+                            !question.id.trim() || questionErrors.duplicates || undefined
                           }
-                          value={question.key}
+                          value={question.id}
                           onChange={(event) =>
                             update(index, {
-                              key: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_"),
+                              id: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_"),
                             })
                           }
                         />
@@ -1141,12 +1134,12 @@ function QuestionsBuilder({
                             <input
                               className={inp}
                               placeholder="question_key"
-                              value={question.visibleIf?.key ?? ""}
+                              value={question.visibleIf?.questionId ?? ""}
                               onChange={(event) =>
                                 update(index, {
                                   visibleIf: event.target.value
                                     ? {
-                                        key: event.target.value,
+                                        questionId: event.target.value,
                                         equals: question.visibleIf?.equals ?? "",
                                       }
                                     : undefined,
@@ -1159,11 +1152,14 @@ function QuestionsBuilder({
                             <input
                               className={inp}
                               placeholder="Value"
-                              value={question.visibleIf?.equals ?? ""}
+                              value={String(question.visibleIf?.equals ?? "")}
                               onChange={(event) =>
                                 update(index, {
-                                  visibleIf: question.visibleIf?.key
-                                    ? { key: question.visibleIf.key, equals: event.target.value }
+                                  visibleIf: question.visibleIf?.questionId
+                                    ? {
+                                        questionId: question.visibleIf.questionId,
+                                        equals: event.target.value,
+                                      }
                                     : undefined,
                                 })
                               }

@@ -1,5 +1,5 @@
 {
-  "base": "933a9cee09a342232c94de1c1b43c5614c08fc63",
+  "base": "5e237c34b331f7c8dc804e2a1c82cc5bf668899a",
   "type": "mixed",
-  "ownerNote": "Owner-authorized QUE Core consolidation of seven pinned snapshots, backend audit fixes, and verification evidence. The inherited frontend is included only as source-branch history. No deployment."
+  "ownerNote": "Owner-assigned QUE dashboard replacement and directly required Phase 01 Core backend, contracts, migrations, verification, and Codex coordination. Preserve Owner Home, authoritative booking and availability, tenant boundaries and staff privacy. Excludes unrelated work, CI changes, merge and deployment."
 }

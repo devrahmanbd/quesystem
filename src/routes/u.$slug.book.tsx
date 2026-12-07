@@ -1,3 +1,4 @@
+import { isBookingQuestionVisible } from "@/lib/booking-questions";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -24,25 +25,6 @@ import {
 import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
-
-// Booking-question shape, mirroring the local interface validated
-// server-side in booking.functions.ts (createPublicBooking); the services
-// row carries booking_questions as Json.
-type BookingQuestion = {
-  id: string;
-  label: string;
-  required?: boolean;
-  type?: string;
-  options?: string[];
-  visibleIf?: { questionId: string; equals: unknown };
-};
-
-// getBookingConfig does not select services.booking_questions today, so
-// the questions block below never renders; the field is typed optional to
-// preserve exactly that runtime behavior.
-type ServiceWithQuestions = Config["services"][number] & {
-  booking_questions?: BookingQuestion[];
-};
 
 /**
  * The client branch deliberately does nothing. During SSR the server branch
@@ -420,7 +402,7 @@ function BookingPage() {
     });
   }, [config.company.id, slug, isEmbed]);
 
-  const service = useMemo<ServiceWithQuestions | undefined>(
+  const service = useMemo(
     () => config.services.find((s) => s.id === serviceId),
     [config.services, serviceId],
   );
@@ -478,6 +460,7 @@ function BookingPage() {
   }, [availableSlots, slot]);
 
   function pickService(s: Config["services"][number]) {
+    if (s.id !== serviceId) setAnswers({});
     setServiceId(s.id);
     setPartySize(1);
     // For events, lock the slot to the event time and jump straight to staff → details.
@@ -925,10 +908,8 @@ function BookingPage() {
                 service.booking_questions.length > 0 && (
                   <div className="grid gap-4 border-t border-border pt-4">
                     <p className="text-sm font-medium">A few questions</p>
-                    {service.booking_questions.map((q: BookingQuestion) => {
-                      const visible =
-                        !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
-                      if (!visible) return null;
+                    {service.booking_questions.map((q) => {
+                      if (!isBookingQuestionVisible(q, answers)) return null;
                       const val = answers[q.id] ?? "";
                       const textVal = typeof val === "string" || typeof val === "number" ? val : "";
                       const set = (v: unknown) => setAnswers((a) => ({ ...a, [q.id]: v }));
@@ -962,6 +943,7 @@ function BookingPage() {
                           ) : q.type === "checkbox" ? (
                             <label className="mt-1 flex items-center gap-2 text-sm">
                               <input
+                                id={`q-${q.id}`}
                                 type="checkbox"
                                 checked={!!val}
                                 onChange={(e) => set(e.target.checked)}

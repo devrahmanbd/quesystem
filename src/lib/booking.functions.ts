@@ -14,6 +14,7 @@ import {
 } from "./confirm-release-config";
 import { resolveVerifiedEmail } from "./verified-email";
 import { readAdmittedBookingState } from "./booking-readback.server";
+import { findUnansweredRequiredQuestion, readBookingQuestions } from "./booking-questions";
 import type { Json } from "@/integrations/supabase/types";
 
 /** Public booking config: services + staff + availability for a slug. */
@@ -34,7 +35,7 @@ export const getBookingConfig = createServerFn({ method: "GET" })
       sb
         .from("services")
         .select(
-          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size",
+          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size, booking_questions",
         )
         .eq("company_id", company.id)
         .eq("is_active", true)
@@ -60,7 +61,10 @@ export const getBookingConfig = createServerFn({ method: "GET" })
         : { data: [] };
     return {
       company,
-      services: services ?? [],
+      services: (services ?? []).map((service) => ({
+        ...service,
+        booking_questions: readBookingQuestions(service.booking_questions),
+      })),
       staff: staff ?? [],
       availability: availability ?? [],
     };
@@ -400,27 +404,10 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (partySize > maxParty) throw new Error(`Party size exceeds maximum (${maxParty}).`);
     if (partySize > capacity) throw new Error(`Party size exceeds capacity (${capacity}).`);
 
-    // Validate required booking questions
-    interface BookingQuestion {
-      id: string;
-      label: string;
-      required?: boolean;
-      visibleIf?: { questionId: string; equals: unknown };
-    }
-    const questions = Array.isArray(svc.booking_questions)
-      ? (svc.booking_questions as unknown as BookingQuestion[])
-      : [];
+    const questions = readBookingQuestions(svc.booking_questions);
     const answers = data.questionAnswers ?? {};
-    for (const q of questions) {
-      const visible = !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
-      if (
-        visible &&
-        q.required &&
-        (answers[q.id] === undefined || answers[q.id] === "" || answers[q.id] === null)
-      ) {
-        throw new Error(`Please answer: ${q.label}`);
-      }
-    }
+    const unanswered = findUnansweredRequiredQuestion(questions, answers);
+    if (unanswered) throw new Error(`Please answer: ${unanswered.label}`);
 
     // Events: lock the scheduled time to the event's fixed start; ignore client clock.
     const scheduledAt = svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;

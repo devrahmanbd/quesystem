@@ -616,3 +616,54 @@ The three removed worktree paths are still absent. The authorized Git metadata c
 The deployment checkout and services were untouched. `/etc/que-build.env` was absent on the server at the read-only check. The existing manual `bun run build:node` now reads that path by default when available and supports `QUE_BUILD_ENV_FILE` explicitly. Existing process values take precedence. The loader copies only the three required browser-public build fields. The owner must provision the external file or equivalent build variables before an actual deployment.
 
 The root `.env` exception applies only to Git deletion of that exact path. The CI browser jobs use disposable Supabase and a loopback proxy to preserve production browser CSP. The launch profile records only the Phase 01 webhook delivery gate as inapplicable. Phase 03 still requires real delivery proof. Scope policy, strict test exit handling, and secret scanning still apply. The vendored skills exclusion removed the Svelte dependency error. Root lint subsequently exposed a large existing application and test backlog. No application rules or findings were disabled.
+
+## QUE Core dashboard replacement — 2026-12-07
+
+- **Branch and base:** `codex/core-dashboard-replacement` from GitHub `main` at `5e237c34b331f7c8dc804e2a1c82cc5bf668899a`. The original local main was clean at `5a208a54afe48bf24f3e24b47c4199844d6a0923`. Work is isolated from that checkout and the earlier integration worktree, which has local modifications.
+- **Codex ownership:** One shared dashboard shell, the Owner/Manager/Staff Stitch surfaces, legacy dashboard retirement, booking and availability connections, Manager invitations and delegated scope, owner bookability, operator admission, and booking question compatibility. Preserve the approved Owner Home and established booking invariants.
+- **Muse coordination:** Use established queue pagination, customer masking and session enforcement contracts. No outstanding request to Muse. Ask for contract clarification if a dependency crosses the support lane. Keep dashboard and Core operational implementation with Codex.
+- **Product inputs:** All 24 Stitch exports are present. PR #46 is open and documentation-only. Current task directions govern implementation scope.
+- **Status:** Baseline and inventory underway. No runtime verification or release action for this replacement.
+
+### Stitch route inventory and backend dependencies
+
+The routes below are implementation targets. Each export was inspected for headings, controls, data regions, breakpoints and referenced assets. The exports use desktop layouts without explicit Tailwind breakpoint variants. Small-screen behavior must be verified in the application. Where Owner and Manager share a route, the session-resolved role selects the view and the backend independently checks access.
+
+| Stitch folder | Role / route target | Main controls and data |
+| --- | --- | --- |
+| `que_availability` | Owner · `/dashboard/availability` | Professional picker, weekly hours, date exceptions and business hours. Use existing schedule and exception writes. |
+| `que_bookings` | Owner · `/dashboard/bookings` | Paginated queue, customer search, date, status, service, professional and location filters, export and new booking. |
+| `que_business_settings` | Owner · `/dashboard/settings` | Profile and booking settings form, save and discard. Map fields to settings with existing persistence. |
+| `que_calendar` | Owner · `/dashboard/calendar` | Day/week day picker, professional and location filters, booking details and new booking. Use company-local ranges and offered slots. |
+| `que_customers` | Owner · `/dashboard/customers` | Searchable customer table, history drawer, add and edit. Use tenant-scoped customer contracts. |
+| `que_locations` | Owner · `/dashboard/locations` | Branch list and address editor. Location metadata represents the company location only. |
+| `que_manager_availability` | Manager · `/dashboard/availability` | Scoped professional hours and exceptions. Branch-specific schedule controls require an explanation of Core limits. |
+| `que_manager_bookings` | Manager · `/dashboard/bookings` | Paginated scoped queue, search, date/status/professional filters and authorized booking creation. |
+| `que_manager_calendar` | Manager · `/dashboard/calendar` | Scoped staff calendar, day/week and new booking. |
+| `que_manager_customers` | Manager · `/dashboard/customers` | Scoped customer table, visit history drawer and delegated add/edit. |
+| `que_manager_dashboard` | Manager · `/dashboard` | Date and staff filters, branch metrics, upcoming and needs-attention lists, new booking. |
+| `que_manager_services` | Manager · `/dashboard/services` | Service list and detail, with assigned professional counts and scoped visibility. |
+| `que_manager_team` | Manager · `/dashboard/team` | Scoped roster, shift and operational status details. |
+| `que_reports` | Owner · `/dashboard/reports` | Date/location filters, CSV export, trends and status/service/professional breakdowns. Location charts require actual attribution. |
+| `que_services` | Owner · `/dashboard/services` | Service table, create/edit drawer, pricing, duration, assignment and booking questions. |
+| `que_shared_light_application_shell_desktop` | All · shared layout | Compact navigation, workspace and account controls, charcoal treatment and light content area. Owner Home uses its separate approved composition. |
+| `que_staff_customers` | Staff · `/staff/customers` | Own customer table and history drawer with existing masking rules. |
+| `que_staff_my_availability` | Staff · `/staff/availability` | Own weekly hours and exceptions, request time off. |
+| `que_staff_my_bookings` | Staff · `/staff/bookings` | Own bookings, search, date/status filters and permitted lifecycle actions. |
+| `que_staff_my_calendar` | Staff · `/staff/calendar` | Own day/week calendar with booking details and date navigation. |
+| `que_staff_my_day` | Staff · `/staff` | Next appointment, client/check-in actions, own schedule and task summary. |
+| `que_staff_my_services` | Staff · `/staff/services` | Assigned service readback. |
+| `que_staff_profile` | Staff · `/staff/profile` | Profile, time format, default calendar view and supported notifications. |
+| `que_team` | Owner · `/dashboard/team` | Member details, inviting, workspace role, bookability and service/location assignments. |
+
+Owner Home remains at `/dashboard`. Its existing route and component were untouched in this slice. The approved screenshot still needs a direct comparison. The legacy `/staff` and `/dashboard` implementations still serve traffic in this working tree.
+
+### Booking-question compatibility
+
+The Services editor and save endpoint write canonical `id` and `visibleIf.questionId`. Both service read paths normalize legacy `key` fields without changing their identifier values. Public booking configuration now includes normalized service questions. The public page and server submission use the same visibility rule, and server submission rejects missing visible required answers before admission. The existing serialized admission RPC still receives the answer payload. No data migration is needed for legacy JSON, and historical booking rows were not rewritten. This pass does not cover non-web booking callers or an operator-created booking path.
+
+Focused Vitest run passed 122 tests across booking questions, public booking loader, booking operations, lifecycle, cancellation/release/waitlist, masking, and authoritative availability contracts. Changed-file ESLint passed. The TypeScript baseline reported 167 existing sites and zero added sites. Browser and database-backed booking-question verification remain open.
+
+### Locations master-detail workspace
+
+The Owner Locations route now uses a responsive card list and inline editor. Existing save, status filters, stale-editor checks, and removal continue through tenant-bound server functions. The detail panel reads persisted professional and service assignments by location for the owner. The attendance schedule stays company-wide. Updated the browser regression to use the inline editor region and check keyboard focus. Production build and TypeScript baseline passed locally. The authenticated browser fixture still needs a disposable Supabase environment.
