@@ -37,6 +37,35 @@ for (const viewport of VIEWPORTS) {
         const response = await page.goto(route, { waitUntil: "domcontentloaded" });
         expect(response?.status(), `${route} HTTP status`).toBeLessThan(500);
         await expect(page.locator("body"), `${route} body`).not.toBeEmpty();
+        // The page can transiently overflow while late chunks (e.g. the
+        // lazy-loaded toast UI) and webfonts are still arriving after
+        // domcontentloaded — the flaky read was a 1.4s attempt that passed
+        // on retry at 7.6s. The test asserts the settled render, so wait
+        // for scrollWidth to stabilise across consecutive animation
+        // frames first, using the suite's waitForFunction settle pattern.
+        await page.waitForFunction(
+          () =>
+            new Promise<boolean>((resolve) => {
+              let last = document.documentElement.scrollWidth;
+              let stableFrames = 0;
+              const tick = () => {
+                if (document.documentElement.scrollWidth === last) {
+                  stableFrames += 1;
+                } else {
+                  last = document.documentElement.scrollWidth;
+                  stableFrames = 0;
+                }
+                if (stableFrames >= 3) {
+                  resolve(true);
+                } else {
+                  requestAnimationFrame(tick);
+                }
+              };
+              requestAnimationFrame(tick);
+            }),
+          undefined,
+          { timeout: 15_000 },
+        );
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth > window.innerWidth + 1,
         );

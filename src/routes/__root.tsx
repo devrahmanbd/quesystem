@@ -16,9 +16,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 // created before the `Toaster` had a chance to subscribe"), so toasts
 // fired during the load window are still delivered once it mounts —
 // nothing is dropped, only deferred by the chunk fetch.
-const Toaster = lazy(() =>
-  import("sonner").then((m) => ({ default: m.Toaster })),
-);
+const Toaster = lazy(() => import("sonner").then((m) => ({ default: m.Toaster })));
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";

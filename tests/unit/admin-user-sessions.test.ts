@@ -49,17 +49,13 @@ describe("revokeUserSessionsAsAdmin", () => {
 
   it("fails closed when the RPC errors", async () => {
     mocks.rpc.mockResolvedValue({ data: null, error: new Error("42501") });
-    await expect(revokeUserSessionsAsAdmin(ADMIN, TARGET)).rejects.toThrow(
-      "could not be verified",
-    );
+    await expect(revokeUserSessionsAsAdmin(ADMIN, TARGET)).rejects.toThrow("could not be verified");
     expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
   });
 
   it("fails closed when the RPC returns a non-number", async () => {
     mocks.rpc.mockResolvedValue({ data: "2", error: null });
-    await expect(revokeUserSessionsAsAdmin(ADMIN, TARGET)).rejects.toThrow(
-      "could not be verified",
-    );
+    await expect(revokeUserSessionsAsAdmin(ADMIN, TARGET)).rejects.toThrow("could not be verified");
     expect(mocks.logSecurityEvent).not.toHaveBeenCalled();
   });
 });
