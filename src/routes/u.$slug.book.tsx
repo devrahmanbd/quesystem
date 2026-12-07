@@ -3,6 +3,11 @@ import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
+import {
+  bookingQuestionKey,
+  bookingQuestionVisible,
+  type StoredBookingQuestion,
+} from "@/lib/booking-questions";
 import { bookingSuccessCopy } from "@/lib/booking-success-copy";
 import { resolveGovernedBookingEmbedFramePolicy } from "@/lib/governed-booking-embeds.functions";
 import { track } from "@/lib/analytics";
@@ -25,22 +30,16 @@ import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.serv
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
 
-// Booking-question shape, mirroring the local interface validated
-// server-side in booking.functions.ts (createPublicBooking); the services
-// row carries booking_questions as Json.
-type BookingQuestion = {
-  id: string;
-  label: string;
-  required?: boolean;
-  type?: string;
-  options?: string[];
-  visibleIf?: { questionId: string; equals: unknown };
-};
+// Booking questions live on the services row as Json and are selected by
+// getBookingConfig; the shape is StoredBookingQuestion (see
+// lib/booking-questions.ts): the Services form writes each question with a
+// `key`, and the page reads it through bookingQuestionKey (`key`, falling
+// back to legacy `id`).
+type BookingQuestion = StoredBookingQuestion;
 
-// getBookingConfig does not select services.booking_questions today, so
-// the questions block below never renders; the field is typed optional to
-// preserve exactly that runtime behavior.
-type ServiceWithQuestions = Config["services"][number] & {
+// The config select returns booking_questions as Json; Omit it and re-add
+// the typed shape so the page works with BookingQuestion objects.
+type ServiceWithQuestions = Omit<Config["services"][number], "booking_questions"> & {
   booking_questions?: BookingQuestion[];
 };
 
@@ -420,10 +419,20 @@ function BookingPage() {
     });
   }, [config.company.id, slug, isEmbed]);
 
-  const service = useMemo<ServiceWithQuestions | undefined>(
-    () => config.services.find((s) => s.id === serviceId),
-    [config.services, serviceId],
-  );
+  const service = useMemo<ServiceWithQuestions | undefined>(() => {
+    const found = config.services.find((s) => s.id === serviceId);
+    if (!found) return undefined;
+    // booking_questions arrives as Json; narrow it to typed questions only
+    // when it is actually an array (the render block checks Array.isArray
+    // too). A non-array payload yields no questions rather than a crash.
+    const { booking_questions, ...rest } = found;
+    return {
+      ...rest,
+      booking_questions: Array.isArray(booking_questions)
+        ? (booking_questions as unknown as BookingQuestion[])
+        : undefined,
+    };
+  }, [config.services, serviceId]);
   const staffWithAvail = useMemo(() => {
     const ids = new Set(config.availability.map((a) => a.staff_id));
     return config.staff.filter((s) => ids.has(s.id));
@@ -926,28 +935,28 @@ function BookingPage() {
                   <div className="grid gap-4 border-t border-border pt-4">
                     <p className="text-sm font-medium">A few questions</p>
                     {service.booking_questions.map((q: BookingQuestion) => {
-                      const visible =
-                        !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
-                      if (!visible) return null;
-                      const val = answers[q.id] ?? "";
+                      const qKey = bookingQuestionKey(q);
+                      if (!qKey) return null;
+                      if (!bookingQuestionVisible(q, answers)) return null;
+                      const val = answers[qKey] ?? "";
                       const textVal = typeof val === "string" || typeof val === "number" ? val : "";
-                      const set = (v: unknown) => setAnswers((a) => ({ ...a, [q.id]: v }));
+                      const set = (v: unknown) => setAnswers((a) => ({ ...a, [qKey]: v }));
                       return (
-                        <div key={q.id}>
-                          <Label htmlFor={`q-${q.id}`}>
+                        <div key={qKey}>
+                          <Label htmlFor={`q-${qKey}`}>
                             {q.label}
                             {q.required ? " *" : ""}
                           </Label>
                           {q.type === "textarea" ? (
                             <Textarea
-                              id={`q-${q.id}`}
+                              id={`q-${qKey}`}
                               rows={3}
                               value={textVal}
                               onChange={(e) => set(e.target.value)}
                             />
                           ) : q.type === "select" ? (
                             <select
-                              id={`q-${q.id}`}
+                              id={`q-${qKey}`}
                               value={textVal}
                               onChange={(e) => set(e.target.value)}
                               className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -970,7 +979,7 @@ function BookingPage() {
                             </label>
                           ) : (
                             <Input
-                              id={`q-${q.id}`}
+                              id={`q-${qKey}`}
                               type={q.type === "number" ? "number" : "text"}
                               value={textVal}
                               onChange={(e) => set(e.target.value)}
