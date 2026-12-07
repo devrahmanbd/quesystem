@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -30,12 +30,23 @@ export const Route = createFileRoute("/_authenticated/staff_/bookings")({
 });
 
 function StaffBookingsPage() {
+  const access = usePermissions();
   return (
     <TeamShell>
       <section className="min-w-0 space-y-4" aria-labelledby="staff-bookings-heading">
-        <h1 id="staff-bookings-heading" className="border-b border-border pb-3 text-2xl font-light">
-          My Bookings
-        </h1>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <h1 id="staff-bookings-heading" className="text-2xl font-light">
+            My Bookings
+          </h1>
+          {!access.loading && !access.error && access.has("bookings.create") && (
+            <Link
+              to="/dashboard/bookings/new"
+              className="workspace-button workspace-button--primary"
+            >
+              New booking
+            </Link>
+          )}
+        </header>
         <BookingsPanel />
       </section>
     </TeamShell>

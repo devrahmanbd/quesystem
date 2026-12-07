@@ -1,0 +1,133 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
+import { resolveCallerCompanyId } from "@/lib/company-access";
+import { readBookingQuestions } from "@/lib/booking-questions";
+
+export const getOperatorBookingOptions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const companyId = await resolveCallerCompanyId(supabase, userId);
+    const { data: company, error: companyError } = await supabase
+      .from("companies")
+      .select("id, owner_id, is_published, is_suspended, timezone")
+      .eq("id", companyId)
+      .single();
+    if (companyError) throw new Error("Booking setup is unavailable.");
+    const isOwner = company.owner_id === userId;
+    if (!isOwner) {
+      const [permission, membership] = await Promise.all([
+        supabase.rpc("has_permission", {
+          _user_id: userId,
+          _permission: "bookings.create",
+          _company_id: companyId,
+        }),
+        supabase
+          .from("company_members")
+          .select("role")
+          .eq("company_id", companyId)
+          .eq("user_id", userId)
+          .maybeSingle(),
+      ]);
+      if (permission.data !== true || membership.data?.role !== "staff") {
+        throw new Error("You do not have permission to create bookings.");
+      }
+    }
+    const professionals = supabase
+      .from("staff_members")
+      .select("id, display_name")
+      .eq("company_id", companyId)
+      .order("display_name");
+    const [staff, services] = await Promise.all([
+      isOwner ? professionals : professionals.eq("user_id", userId),
+      supabase
+        .from("services")
+        .select(
+          "id, name, assignment_mode, assigned_staff_ids, booking_questions, allow_group, max_party_size, capacity",
+        )
+        .eq("company_id", companyId)
+        .eq("is_active", true)
+        .order("name"),
+    ]);
+    if (staff.error || services.error) throw new Error("Booking setup is unavailable.");
+    return {
+      companyId,
+      timezone: company.timezone ?? "UTC",
+      available: company.is_published && !company.is_suspended,
+      returnTo: isOwner ? ("/dashboard/bookings" as const) : ("/staff/bookings" as const),
+      professionals: staff.data ?? [],
+      services: (services.data ?? [])
+        .filter((service) => (service.assignment_mode ?? "single") === "single")
+        .map((service) => ({
+          id: service.id,
+          name: service.name,
+          assignedStaffIds: service.assigned_staff_ids ?? [],
+          questions: readBookingQuestions(service.booking_questions),
+          maxPartySize: service.allow_group
+            ? Math.max(1, Math.min(50, service.max_party_size ?? 1, service.capacity ?? 1))
+            : 1,
+        })),
+    };
+  });
+
+const operatorBookingInput = z.object({
+  companyId: z.string().uuid(),
+  serviceId: z.string().uuid(),
+  staffId: z.string().uuid(),
+  scheduledAt: z.string().datetime({ offset: true }),
+  customerName: z.string().trim().min(1).max(200),
+  customerEmail: z.union([z.literal(""), z.string().trim().email().max(254)]),
+  customerPhone: z.string().trim().max(80),
+  notes: z.string().trim().max(2000),
+  partySize: z.number().int().min(1).max(50),
+  answers: z.record(z.string().max(60), z.union([z.string().max(2000), z.number(), z.boolean()])),
+  operationId: z.string().uuid(),
+});
+
+export const createOperatorBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) => operatorBookingInput.parse(input))
+  .handler(async ({ context, data }) => {
+    const { data: result, error } = await context.supabase.rpc(
+      "admit_booking_for_operator" as never,
+      {
+        _company_id: data.companyId,
+        _service_id: data.serviceId,
+        _staff_id: data.staffId,
+        _scheduled_at: data.scheduledAt,
+        _customer_name: data.customerName,
+        _customer_email: data.customerEmail || null,
+        _customer_phone: data.customerPhone || null,
+        _notes: data.notes || null,
+        _party_size: data.partySize,
+        _question_answers: data.answers,
+        _operation_id: data.operationId,
+      } as never,
+    );
+    if (error) {
+      if (error.message === "operator_booking_slot_conflict")
+        return { status: "slot_conflict" } as const;
+      if (error.code === "PT409") return { status: "request_conflict" } as const;
+      if (error.code === "42501") return { status: "forbidden" } as const;
+      if (error.message === "operator_booking_required_questions")
+        return { status: "questions" } as const;
+      if (error.code === "22023" || error.code === "P0001") return { status: "invalid" } as const;
+      return { status: "unavailable" } as const;
+    }
+    const receipt = z
+      .object({
+        id: z.string().uuid(),
+        scheduled_at: z.string().datetime({ offset: true }),
+      })
+      .safeParse(result);
+    if (!receipt.success) return { status: "unavailable" } as const;
+    try {
+      const { planReminderWaves } = await import("@/lib/reminder-orchestration");
+      await planReminderWaves(receipt.data.id);
+    } catch (error) {
+      console.error("[operator-booking] reminder planning failed", receipt.data.id, error);
+    }
+    return { status: "booked", booking: receipt.data } as const;
+  });

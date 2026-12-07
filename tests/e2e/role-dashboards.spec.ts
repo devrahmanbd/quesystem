@@ -95,6 +95,20 @@ test.describe("Role dashboard reachability", () => {
     }
   });
 
+  test("owner can reach the authenticated New booking form from Bookings", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/bookings");
+      await page.getByRole("link", { name: "New booking", exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\/bookings\/new$/);
+      await expect(page.getByRole("heading", { name: "New booking", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to bookings" })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
   test("staff reaches /dashboard", async ({ browser }) => {
     test.skip(!TENANT_A.staffEmail, "no staff seeded");
     const context = await browser.newContext({ storageState: "tests/.artifacts/staff.json" });

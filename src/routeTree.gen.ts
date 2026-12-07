@@ -140,6 +140,7 @@ import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as USlugAccountRouteImport } from './routes/u.$slug.account'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugLoginRouteImport } from './routes/u.$slug.login'
+import { Route as AuthenticatedDashboardBookingsNewRouteImport } from './routes/_authenticated/dashboard.bookings_.new'
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as AuthenticatedDashboardCmsIdRouteImport } from './routes/_authenticated/dashboard.cms.$id'
@@ -901,6 +902,12 @@ const USlugLoginRoute = USlugLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => USlugRoute,
 } as any)
+const AuthenticatedDashboardBookingsNewRoute =
+  AuthenticatedDashboardBookingsNewRouteImport.update({
+    id: '/bookings_/new',
+    path: '/bookings/new',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardBuilderIndexRoute =
   AuthenticatedDashboardBuilderIndexRouteImport.update({
     id: '/builder/',
@@ -1237,6 +1244,7 @@ export interface FileRoutesByFullPath {
   '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/dashboard/bookings/new': typeof AuthenticatedDashboardBookingsNewRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
@@ -1404,6 +1412,7 @@ export interface FileRoutesByTo {
   '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
+  '/dashboard/bookings/new': typeof AuthenticatedDashboardBookingsNewRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
@@ -1575,6 +1584,7 @@ export interface FileRoutesById {
   '/u/$slug/login': typeof USlugLoginRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/_authenticated/dashboard/bookings_/new': typeof AuthenticatedDashboardBookingsNewRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/_authenticated/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
@@ -1746,6 +1756,7 @@ export interface FileRouteTypes {
     | '/u/$slug/login'
     | '/dashboard/'
     | '/u/$slug/'
+    | '/dashboard/bookings/new'
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
@@ -1913,6 +1924,7 @@ export interface FileRouteTypes {
     | '/u/$slug/login'
     | '/dashboard'
     | '/u/$slug'
+    | '/dashboard/bookings/new'
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
@@ -2083,6 +2095,7 @@ export interface FileRouteTypes {
     | '/u/$slug/login'
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
+    | '/_authenticated/dashboard/bookings_/new'
     | '/_authenticated/dashboard/builder/$id'
     | '/_authenticated/dashboard/cms/$id'
     | '/_authenticated/dashboard/integrations/status'
@@ -3117,6 +3130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof USlugLoginRouteImport
       parentRoute: typeof USlugRoute
     }
+    '/_authenticated/dashboard/bookings_/new': {
+      id: '/_authenticated/dashboard/bookings_/new'
+      path: '/bookings/new'
+      fullPath: '/dashboard/bookings/new'
+      preLoaderRoute: typeof AuthenticatedDashboardBookingsNewRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/builder/': {
       id: '/_authenticated/dashboard/builder/'
       path: '/builder'
@@ -3518,6 +3538,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardTicketsRoute: typeof AuthenticatedDashboardTicketsRoute
   AuthenticatedDashboardWalletRoute: typeof AuthenticatedDashboardWalletRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardBookingsNewRoute: typeof AuthenticatedDashboardBookingsNewRoute
   AuthenticatedDashboardBuilderIdRoute: typeof AuthenticatedDashboardBuilderIdRoute
   AuthenticatedDashboardBuilderIndexRoute: typeof AuthenticatedDashboardBuilderIndexRoute
 }
@@ -3579,6 +3600,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardTicketsRoute: AuthenticatedDashboardTicketsRoute,
     AuthenticatedDashboardWalletRoute: AuthenticatedDashboardWalletRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardBookingsNewRoute:
+      AuthenticatedDashboardBookingsNewRoute,
     AuthenticatedDashboardBuilderIdRoute: AuthenticatedDashboardBuilderIdRoute,
     AuthenticatedDashboardBuilderIndexRoute:
       AuthenticatedDashboardBuilderIndexRoute,

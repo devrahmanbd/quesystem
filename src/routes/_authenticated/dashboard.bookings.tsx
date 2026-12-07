@@ -883,6 +883,14 @@ function Bookings() {
         </div>
         <div className="ws-page-header__pills">
           {isOwner && (
+            <Link
+              to="/dashboard/bookings/new"
+              className="workspace-button workspace-button--primary"
+            >
+              New booking
+            </Link>
+          )}
+          {isOwner && (
             <button
               type="button"
               className="workspace-button workspace-button--secondary"

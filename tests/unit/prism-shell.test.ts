@@ -304,10 +304,11 @@ describe("header cluster", () => {
     // a competing Book control or resolve a primary company.
     expect(teamShell).not.toContain('data-cluster-member="primary-action"');
     expect(teamShell).not.toContain('to="/u/$slug/book"');
+    expect(teamShell).not.toContain('to="/dashboard/bookings/new"');
     expect(teamShell).not.toContain("getMyPrimaryCompany");
     const deck = read("src/components/decision-deck.tsx");
     expect(deck).toContain('data-cluster-member="primary-action"');
-    expect(deck).toContain('to="/u/$slug/book"');
+    expect(deck).toContain('to="/dashboard/bookings/new"');
   });
 
   it("keeps the shell free of duplicate management labels", () => {

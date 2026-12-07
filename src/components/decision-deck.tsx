@@ -1380,9 +1380,7 @@ export function DecisionDeck({
           {deck?.companySlug ? (
             <QueIconTrigger animateOnHover animateOnTap>
               <Link
-                to="/u/$slug/book"
-                params={{ slug: deck.companySlug }}
-                search={{ embed: undefined, publication: undefined }}
+                to="/dashboard/bookings/new"
                 preload="intent"
                 className="workspace-button workspace-button--primary whitespace-nowrap"
                 data-cluster-member="primary-action"
