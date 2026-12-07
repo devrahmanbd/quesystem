@@ -71,6 +71,23 @@ test("staff can reach their scheduling controls and read their queue in company 
       path: testInfo.outputPath(`staff-services-${width}.png`),
       mask: [page.getByText(/\d+ services? for /), page.getByRole("listitem")],
     });
+    if (width === 1440) {
+      await page.goto("/staff/profile");
+      await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+      await expect(page.getByLabel("Full name", { exact: true })).not.toHaveValue("");
+      await expect(page.getByLabel("Work email", { exact: true })).toHaveValue(
+        TENANT_A.staffEmail!,
+      );
+      await expect(page.getByRole("button", { name: "Save profile" })).toBeDisabled();
+      await page.screenshot({
+        path: testInfo.outputPath("staff-profile-1440.png"),
+        mask: [
+          page.locator("input"),
+          page.locator("textarea"),
+          page.getByRole("heading", { level: 2 }),
+        ],
+      });
+    }
   }
 });
 

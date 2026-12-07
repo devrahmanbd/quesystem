@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Calendar, Save, User } from "@/components/icons";
+import { Calendar } from "@/components/icons";
 import { getMyCompanyTimezone } from "@/lib/bookings.functions";
 import { formatCompanyWhen } from "@/lib/decision-deck";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -20,7 +20,6 @@ import { refreshBookingWorkspaces } from "@/lib/booking-queue";
 import { TeamShell } from "@/components/team-shell";
 import {
   getMyStaffProfile,
-  updateMyStaffProfile,
   listMyAssignedBookings,
   updateMyAssignedBookingStatus,
 } from "@/lib/staff-portal.functions";
@@ -128,14 +127,9 @@ function StaffPage() {
           <Link className="workspace-panel__link" to="/staff/availability">
             My Availability
           </Link>
-          <ProfilePanel
-            initial={{
-              display_name: profile.display_name,
-              title: profile.title ?? "",
-              bio: profile.bio ?? "",
-              avatar_url: profile.avatar_url ?? "",
-            }}
-          />
+          <Link className="workspace-panel__link" to="/staff/profile">
+            My Profile
+          </Link>
         </div>
       </div>
     </TeamShell>
@@ -501,79 +495,5 @@ function BookingRow({
         </p>
       )}
     </li>
-  );
-}
-
-function ProfilePanel({
-  initial,
-}: {
-  initial: { display_name: string; title: string; bio: string; avatar_url: string };
-}) {
-  const save = useServerFn(updateMyStaffProfile);
-  const qc = useQueryClient();
-  const [v, setV] = useState(initial);
-  const mut = useMutation({
-    mutationFn: () => save({ data: v }),
-    onSuccess: () => {
-      toast.success("Profile updated");
-      void qc.invalidateQueries({ queryKey: ["my-staff-profile"] });
-    },
-    onError: () => toast.error("We couldn’t update your profile. Please try again."),
-  });
-  const nameError = !v.display_name.trim() ? "Add a display name before saving." : null;
-  const inp =
-    "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none";
-  return (
-    <section className="workspace-staff-self-card" aria-labelledby="staff-profile-title">
-      <header className="workspace-staff-self-card__header">
-        <User className="h-4 w-4 text-signature-coral" aria-hidden="true" />
-        <div>
-          <h2 id="staff-profile-title">My profile</h2>
-          <p>Keep your public booking profile accurate and recognisable.</p>
-        </div>
-      </header>
-      <div className="workspace-staff-profile__fields">
-        {nameError && (
-          <p className="workspace-staff-availability__error" role="alert">
-            {nameError}
-          </p>
-        )}
-        <label className="block text-xs">
-          <span className="text-muted-foreground">Display name</span>
-          <input
-            className={inp}
-            aria-invalid={Boolean(nameError) || undefined}
-            value={v.display_name}
-            onChange={(e) => setV({ ...v, display_name: e.target.value })}
-          />
-        </label>
-        <label className="block text-xs">
-          <span className="text-muted-foreground">Title</span>
-          <input
-            className={inp}
-            value={v.title}
-            onChange={(e) => setV({ ...v, title: e.target.value })}
-          />
-        </label>
-        <label className="block text-xs">
-          <span className="text-muted-foreground">Bio</span>
-          <textarea
-            rows={3}
-            className={inp}
-            value={v.bio}
-            onChange={(e) => setV({ ...v, bio: e.target.value })}
-          />
-        </label>
-      </div>
-      <button
-        type="button"
-        onClick={() => mut.mutate()}
-        disabled={mut.isPending || Boolean(nameError)}
-        className="workspace-button workspace-button--primary mt-4"
-      >
-        <Save className="h-3.5 w-3.5" aria-hidden="true" />{" "}
-        {mut.isPending ? "Saving…" : "Save profile"}
-      </button>
-    </section>
   );
 }

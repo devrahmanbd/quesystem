@@ -701,3 +701,7 @@ The Owner Reports page is available at `/dashboard/reports` with company-local s
 ### Authenticated CI evidence
 
 GitHub Release Validation run [47828621901](https://github.com/devrahmanbd/quesystem/actions/runs/47828621901) succeeded for Locations commit `4c36af60`. The Playwright result metadata records the authenticated Locations containment, editing, and stale-editor journey as expected, with 511 expected tests, two flaky tests, zero unexpected results, and zero skips overall. The later [run 47832591864](https://github.com/devrahmanbd/quesystem/actions/runs/47832591864) was dispatched for Staff Availability commit `e15b729f`; it was still in progress when recorded.
+
+### Staff Profile
+
+The Staff workspace links to `/staff/profile` for the authenticated professional's public name, role title and bio, using the existing self-profile write. Work email comes from the authenticated account and is read-only on this screen. The former Staff landing editor has been removed. Calendar defaults and per-user notification preferences in the Stitch mock still require persisted behavior. Added a browser check for name and account email readback and captured-file output when the fixture runs. The full unit suite passed 4,035 tests with nine skips.
