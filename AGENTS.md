@@ -1,6 +1,6 @@
 # AGENTS.md — QUE System
 
-> Connected to Lovable. Never rewrite published git history (force push, rebase, amend on pushed commits). Commits sync back to Lovable and show up in the editor.
+> History note: published git history was rewritten once (2026-12-06, owner-authorized) to remove exposed credentials; do not rewrite it again without explicit owner authorization. Lovable is no longer a contributor (reattributed via .mailmap, PR #40).
 
 ## Commands
 
@@ -165,7 +165,7 @@ resolve an owner decision.
 - **Framework:** TanStack Start (React 19, Vite 8, Nitro SSR)
 - **Styling:** Tailwind v4 + `src/styles.css` (monolithic, 36K lines — avoid adding to it)
 - **Backend:** Supabase (Postgres + Auth + Storage + Realtime)
-- **Deploy:** Blue-green Docker via GitHub Actions on push to `main`
+- **Deploy:** systemd service on the production host, via the manual `deploy.yml` workflow (workflow_dispatch only); no auto-deploy on push to `main`
 
 ### Key files
 
@@ -243,13 +243,12 @@ All design tokens are in `DESIGN.md`. Do not improvise colors or fonts.
 
 ## Deployment
 
-Blue-green Docker deploy on push to `main` via `.github/workflows/deploy.yml`:
-1. Build Docker image → push to GHCR
-2. SSH to production → start green on alt port 8081
-3. Health check gate (`/api/public/healthz`)
-4. Atomic symlink swap → promote green to blue
-5. Post-swap health check → auto-rollback on failure
-6. Prune old releases (keep last 5)
+Manual deploy via `.github/workflows/deploy.yml` (workflow_dispatch only):
+1. SSH to the production host → `git reset --hard` to the target SHA in /opt/quesystem2
+2. Back up the current `.output` (`.output.bak-deploy-<sha>`)
+3. `bun install --frozen-lockfile` → `bun run build:node`
+4. `systemctl restart que.service`
+5. Health check gate (`/api/public/healthz`) → auto-rollback on failure (restore backup, reset, restart)
 
 ## Conventions
 

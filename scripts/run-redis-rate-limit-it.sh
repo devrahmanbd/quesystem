@@ -20,9 +20,9 @@
 # Usage:
 #   REDIS_IT_REST_URL=http://127.0.0.1:7379 \
 #   REDIS_IT_REST_TOKEN=<any-nonempty> REDIS_IT_REST_FLAVOR=webdis \
-#   IT_ENV_FILE=/etc/que-staging.env \   # optional: enables the
-#                                        # Postgres-fallback test
-#                                        # against that Supabase
+#   IT_ENV_FILE=/etc/que.env \   # optional: enables the Postgres-fallback
+#                             # test against that Supabase (production env —
+#                             # use only deliberately; staging is gone).
 #   bash scripts/run-redis-rate-limit-it.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

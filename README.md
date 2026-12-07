@@ -81,9 +81,9 @@ or `.env` for local dev — most can also be edited live from
 Browser-side keys use the `VITE_` prefix. `systemd Environment=` takes
 no quotes or angle brackets — see the deployment map.
 
-> Stripe is untested as of 2026-11-15. Test with test keys in staging,
-> never in production. The platform Stripe key's runtime source is an
-> open Step 0 item in `TODO.md`.
+> Stripe is parked (owner decision 2026-11-25): no Stripe keys are
+> configured anywhere and checkout is fail-closed. Do not test payments
+> against production; see `TODO.md` for the resume pre-checks.
 
 ---
 
@@ -153,8 +153,10 @@ The spec asserts: (a) each subdomain is covered by its served certificate
 scoped to the app origin (no `Domain=.example.com` leak), and (d) the
 iframe-mounted booker completes a slot fetch over HTTPS.
 
-CI workflows: `.github/workflows/` (lint → typecheck → unit → Playwright →
-hardening gate → security → smoke).
+CI: one gate, `.github/workflows/release-gate.yml` (QUE Release Validation —
+static quality, audit, secret scan, SAST, CodeQL, hardening suites,
+war-game, launch gate, gated E2E) plus the manual `deploy.yml`.
+See the workflow header for the job list.
 
 ---
 
@@ -191,9 +193,8 @@ persona guides for Beginner / Advanced / Developer).
 ## Support
 
 - In-app: **Dashboard → Tickets** (tenant) / **Admin → Tickets** (platform).
-- Status: `/status` (public) — currently static marketing text; it does
-  not query `/api/public/healthz`. Wiring it to the health check is a
-  Step 0 item in `TODO.md`.
+- Status: `/status` (public) — runs a live database check on every load
+  (`src/routes/status.tsx`, same check as `/api/public/healthz`).
 - Security disclosures: see `SECURITY.md`.
 
 License: proprietary. © QUE.

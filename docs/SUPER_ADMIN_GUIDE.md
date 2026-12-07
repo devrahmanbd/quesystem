@@ -32,7 +32,7 @@ You operate the platform. Your job: keep it up, safe, billable, and growing.
 
 - [ ] Run `scripts/ops/verify-ops-security.sh` and resolve any P1.
 - [ ] Rotate `METRICS_TOKEN`, `BACKUP_CRON_SECRET`, `NOTIFICATIONS_CRON_SECRET`.
-- [ ] Test a full restore from backup into a staging DB (`scripts/backup/restore.sh`).
+- [ ] Test a full restore from backup into a disposable database — never production and never a shared environment (`scripts/backup/restore.sh`).
 - [ ] Review experiment results (`/admin/experiments`), ship the winner, archive losers.
 - [ ] Review churn + MRR; identify 3 tenants to call.
 

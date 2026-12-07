@@ -9,6 +9,11 @@
  * fell through to `<TenantHomeInline />` with no slug, whose getTenantPage
  * call fails zod validation (slug is required) and trips the root error
  * boundary on every load, including after "Try again".
+ *
+ * Staging was torn down 2026-12-05, so the staging carve-out was removed
+ * from isPlatformHost (2026-12-07) and the two staging cases below went
+ * with it. If a staging host is ever rebuilt, restore both the carve-out
+ * and these cases.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,8 +24,6 @@ describe("isPlatformHost", () => {
   it.each([
     ["que.qubickle.com", true],
     ["www.que.qubickle.com", true],
-    ["staging.qubickle.com", true],
-    ["staging.qubickle.com:443", true],
     ["localhost:3121", true],
     ["localhost:8080", true],
     ["127.0.0.1:3121", true],
