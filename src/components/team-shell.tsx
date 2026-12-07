@@ -122,6 +122,12 @@ const ownerAvailabilityLink: TeamLink = {
   icon: CalendarDays,
   group: "Business",
 };
+const staffCalendarLink: TeamLink = {
+  to: "/staff/calendar",
+  label: "My Calendar",
+  icon: CalendarDays,
+  group: "Work",
+};
 const staffBookingsLink: TeamLink = {
   to: "/staff/bookings",
   label: "My Bookings",
@@ -252,6 +258,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           : isStaff && !isManager
             ? [
                 ...teamLinksOrdered,
+                staffCalendarLink,
                 staffBookingsLink,
                 staffAvailabilityLink,
                 staffServicesLink,

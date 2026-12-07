@@ -713,3 +713,9 @@ Exact-head browser run [47832591864](https://github.com/devrahmanbd/quesystem/ac
 ### Staff My Day and My Bookings
 
 `/staff` now displays My Day from the caller's assigned bookings for the current company-local day, including secondary assignments. The day feed returns display fields and verifies the complete in-scope count before showing totals. The old combined Staff screen no longer mounts the booking queue. `/staff/bookings` uses the existing assignment-scoped queue and versioned status actions with search, range, and status filters. The Staff feature browser test now follows the dedicated pages and checks filtering. Local verification passed 4,035 unit tests with nine skips, changed-file lint, the TypeScript baseline and production build. The Staff landing at `/dashboard` still serves the legacy operational view pending retirement.
+
+### Staff My Calendar
+
+`/staff/calendar` uses the shared authenticated Staff schedule feed for day and week views with company-local dates, previous/next navigation, and Today. The endpoint fetches only the signed-in professional's primary or secondary assignments and refuses incomplete results. My Day uses the same feed. The browser specification checks the day-to-week switch and date navigation. Local verification passed 4,035 unit tests with nine skips, changed-file lint, TypeScript baseline, scope and production build.
+
+The Settings validation attempt [47900403083](https://github.com/devrahmanbd/quesystem/actions/runs/47900403083) ended in `startup_failure` before GitHub created any jobs. The updated tenant denial browser check still needs a successful authenticated run.

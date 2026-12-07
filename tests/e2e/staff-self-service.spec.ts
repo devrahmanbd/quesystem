@@ -78,6 +78,17 @@ test("staff can reach their scheduling controls and read their queue in company 
       mask: [page.getByText(/\d+ services? for /), page.getByRole("listitem")],
     });
     if (width === 1440) {
+      await page.goto("/staff/calendar");
+      await expect(page.getByRole("heading", { name: "My Calendar", exact: true })).toBeVisible();
+      const dayHeadings = page.locator('h2[id^="staff-calendar-"]');
+      await expect(dayHeadings).toHaveCount(1);
+      await page.getByRole("button", { name: "Week", exact: true }).click();
+      await expect(dayHeadings).toHaveCount(7);
+      const startDate = await page.getByLabel("Start date").inputValue();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(page.getByLabel("Start date")).not.toHaveValue(startDate);
+      await page.getByRole("button", { name: "Today", exact: true }).click();
+      await expect(page.getByLabel("Start date")).toHaveValue(startDate);
       await page.goto("/staff/profile");
       await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
       await expect(page.getByLabel("Full name", { exact: true })).not.toHaveValue("");

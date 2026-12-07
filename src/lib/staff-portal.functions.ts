@@ -1,3 +1,4 @@
+import { CompanyLocalDateSchema } from "./availability-contract";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -378,9 +379,17 @@ export const listMyAssignedServices = createServerFn({ method: "GET" })
     };
   });
 
-export const getMyStaffDay = createServerFn({ method: "GET" })
+export const getMyStaffSchedule = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
-  .handler(async ({ context }) => {
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        date: CompanyLocalDateSchema.optional(),
+        days: z.union([z.literal(1), z.literal(7)]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { data: staff, error: staffError } = await supabase
       .from("staff_members")
@@ -397,10 +406,14 @@ export const getMyStaffDay = createServerFn({ method: "GET" })
       .single();
     if (companyError) throw new Error("The company time zone could not be loaded.");
 
-    const { companyDayBoundsForDate, companyLocalDateString } = await import("./decision-deck");
+    const { addCompanyDays, companyDayBoundsForDate, companyLocalDateString } =
+      await import("./decision-deck");
     const timezone = company.timezone || "UTC";
-    const day = companyLocalDateString(timezone, new Date());
-    const bounds = companyDayBoundsForDate(timezone, day);
+    const today = companyLocalDateString(timezone, new Date());
+    const day = data.date ?? today;
+    const endDay = addCompanyDays(day, data.days - 1);
+    const start = companyDayBoundsForDate(timezone, day);
+    const end = companyDayBoundsForDate(timezone, endDay);
     const {
       data: rows,
       error,
@@ -412,8 +425,8 @@ export const getMyStaffDay = createServerFn({ method: "GET" })
       })
       .eq("company_id", staff.company_id)
       .or(staffAssignmentOrFilter(staff.id))
-      .gte("scheduled_at", bounds.startIso)
-      .lt("scheduled_at", bounds.endIso)
+      .gte("scheduled_at", start.startIso)
+      .lt("scheduled_at", end.endIso)
       .order("scheduled_at")
       .order("id")
       .limit(500);

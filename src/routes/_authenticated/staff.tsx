@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TeamShell } from "@/components/team-shell";
 import { formatCompanyDay } from "@/lib/decision-deck";
 import { formatBookingTime } from "@/lib/workspace-calendar";
-import { getMyStaffDay, getMyStaffProfile } from "@/lib/staff-portal.functions";
+import { getMyStaffSchedule, getMyStaffProfile } from "@/lib/staff-portal.functions";
 
 export const Route = createFileRoute("/_authenticated/staff")({
   component: StaffPage,
@@ -107,10 +107,10 @@ function StaffPage() {
 }
 
 function StaffDay() {
-  const read = useServerFn(getMyStaffDay);
+  const read = useServerFn(getMyStaffSchedule);
   const schedule = useQuery({
     queryKey: ["my-staff-day"],
-    queryFn: () => read(),
+    queryFn: () => read({ data: { days: 1 } }),
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
