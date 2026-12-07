@@ -705,3 +705,7 @@ GitHub Release Validation run [47828621901](https://github.com/devrahmanbd/quesy
 ### Staff Profile
 
 The Staff workspace links to `/staff/profile` for the authenticated professional's public name, role title and bio, using the existing self-profile write. Work email comes from the authenticated account and is read-only on this screen. The former Staff landing editor has been removed. Calendar defaults and per-user notification preferences in the Stitch mock still require persisted behavior. Added a browser check for name and account email readback and captured-file output when the fixture runs. The full unit suite passed 4,035 tests with nine skips.
+
+### Settings tenant-target denial
+
+Exact-head browser run [47832591864](https://github.com/devrahmanbd/quesystem/actions/runs/47832591864) had 512 expected tests, one flaky test, and one failure. The failed test expected a 404 for a tenant-targeted Settings URL because that route previously did not exist. Settings now explicitly rejects URLs targeting a company and offers a link to the signed-in owner's settings. The browser proof still requires a denial and now also verifies that returning to the normal URL displays the caller's workspace.

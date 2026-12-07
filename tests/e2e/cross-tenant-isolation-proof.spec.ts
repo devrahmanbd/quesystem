@@ -62,42 +62,17 @@ test.describe("Cross-Tenant Isolation Proof", () => {
     // no real company, so the probe tested a nonexistent tenant.
     const beamCoId = await companyIdBySlug(TENANT_B.ownerEmail, TENANT_B.slug);
 
-    // 3. Attempt to view Beam Co's settings while logged in as Owner A.
-    // No /dashboard/settings route exists and nothing consumes a
-    // ?companyId= param there, so the probe can only ever end on a denial
-    // surface — never on Beam Co data (companyId-taking server functions
-    // enforce requireCompanyAccess separately; see the API-level proofs
-    // below and the rbac suite).
+    // Settings derive the workspace from the owner session and reject explicit company targeting.
     await page.goto(`/dashboard/settings?companyId=${beamCoId}`);
+    await expect(
+      page.getByRole("alert").filter({ hasText: "403 · You don't have access" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Business name", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Beam Co", { exact: true })).toHaveCount(0);
 
-    // Wait for the app to settle past its SSR shell ("QUE loading…")
-    // before reading the body — an immediate read races hydration and
-    // asserts against the shell, not the rendered outcome.
-    await page.waitForFunction(
-      () => {
-        const t = document.body?.innerText ?? "";
-        return t.length > 20 && !/loading…/i.test(t);
-      },
-      undefined,
-      { timeout: 15_000 },
-    );
-    // Primary isolation assertion: no Beam Co data is present.
-    const body = await page.textContent("body");
-    expect(body?.toLowerCase()).not.toContain("beam co");
-    // Denial surface, measured live on the production build (2026-12-06,
-    // E2E follow-up round): the unregistered path renders the router's
-    // 404 page ("404 / page not found"). The previous pin expected the
-    // 403 AccessDenied copy from _authenticated/route.tsx — that guard
-    // renders only for a REGISTERED route with no route policy, which
-    // this path is not. Either surface is a valid denial (if a settings
-    // route is registered later, the capability guard's 403 is the
-    // denial); what must never appear is the other tenant's data, which
-    // the primary assertion above pins.
-    const settled = (body?.toLowerCase() ?? "").replace(/\s+/g, " ");
-    const denied =
-      (settled.includes("404") && settled.includes("page not found")) ||
-      (settled.includes("403") && settled.includes("don't have access"));
-    expect(denied, `expected a denial surface, got: ${settled.slice(0, 200)}`).toBe(true);
+    await page.getByRole("link", { name: "Open my workspace settings" }).click();
+    await expect(page.getByLabel("Business name", { exact: true })).not.toHaveValue("");
+    await expect(page.getByLabel("Business name", { exact: true })).not.toHaveValue(/beam co/i);
     await ctx.close();
   });
 

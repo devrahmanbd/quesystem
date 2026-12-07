@@ -8,12 +8,30 @@ import { getMyCompany, updateMyCompany } from "@/lib/companies.functions";
 import { getConfirmReleaseConfig } from "@/lib/confirm-release-config";
 
 export const Route = createFileRoute("/_authenticated/dashboard/settings")({
-  component: BusinessSettingsPage,
+  validateSearch: (search: Record<string, unknown>) => ({
+    companyId: typeof search.companyId === "string" ? search.companyId : undefined,
+  }),
+  component: SettingsEntry,
   head: () => ({ meta: [{ title: "Business settings | QUE" }] }),
 });
 
 const companyQueryKey = ["my-company"];
 type Company = NonNullable<Awaited<ReturnType<typeof getMyCompany>>>;
+
+function SettingsEntry() {
+  const { companyId } = Route.useSearch();
+  if (companyId !== undefined) {
+    return (
+      <section role="alert">
+        <h1>403 · You don't have access to these workspace settings</h1>
+        <Link to="/dashboard/settings" search={{ companyId: undefined }}>
+          Open my workspace settings
+        </Link>
+      </section>
+    );
+  }
+  return <BusinessSettingsPage />;
+}
 
 function BusinessSettingsPage() {
   const read = useServerFn(getMyCompany);
