@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import { revokeUserSessionsAsAdmin } from "@/lib/admin-user-sessions.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -301,4 +302,26 @@ export const deletePlan = createServerFn({ method: "POST" })
       target_id: data.id,
     });
     return { ok: true as const };
+  });
+
+/**
+ * Per-user admin logout (post-beta fix, item 3): a super_admin revokes
+ * every auth session of one other user. Caller must pass BOTH gates
+ * in assertAdmin (has_role super_admin AND the code-level email
+ * whitelist); the RPC re-checks super_admin inside its SECURITY
+ * DEFINER boundary and refuses self-targeting. No UI calls this yet:
+ * there is no admin user-list surface to attach the action to, so
+ * the endpoint ships wired and tested, and the button is a named
+ * follow-up for the admin users surface.
+ */
+export const adminRevokeUserSessions = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((d) => z.object({ targetUserId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    if (data.targetUserId === context.userId) {
+      throw new Response("Cannot revoke your own sessions from this endpoint.", { status: 400 });
+    }
+    const revokedSessions = await revokeUserSessionsAsAdmin(context.userId, data.targetUserId);
+    return { targetUserId: data.targetUserId, revokedSessions };
   });
