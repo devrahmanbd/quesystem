@@ -74,6 +74,27 @@ test.describe("Role dashboard reachability", () => {
     await context.close();
   });
 
+  test("owner can filter bookings by company-local date and clear the filter", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/bookings");
+      const date = page.getByLabel("Date", { exact: true });
+      await date.fill("2099-01-01");
+      await expect(
+        page.getByRole("heading", { name: "No bookings match these filters" }),
+      ).toBeVisible();
+      await expect(date).toHaveValue("2099-01-01");
+      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
+      await page.getByRole("button", { name: "Clear filters" }).click();
+      await expect(date).toHaveValue("");
+    } finally {
+      await context.close();
+    }
+  });
+
   test("staff reaches /dashboard", async ({ browser }) => {
     test.skip(!TENANT_A.staffEmail, "no staff seeded");
     const context = await browser.newContext({ storageState: "tests/.artifacts/staff.json" });

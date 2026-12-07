@@ -727,3 +727,9 @@ Staff now use `/staff/customers` for company-local customer and visit history. T
 ### Staff dashboard cutover
 
 Staff visiting `/dashboard` now land at the canonical `/staff` My Day route. Owner and Super Admin routing, customer-only routing, and first-workspace setup retain their existing precedence. The superseded Staff Flow View component and its styles have been removed. Staff lifecycle and cancellation actions remain available in My Bookings through the existing permission checks and versioned server actions. The prior Flow View server contracts remain intact. Updated the authenticated desktop and mobile browser journey to check the canonical entry and queue width. Exact-commit authenticated browser evidence for this cutover remains pending.
+
+### Owner Bookings filters and export
+
+The existing booking queue now applies company-local day, lifecycle status, service, professional (primary or secondary), and recorded location before pagination. The same filters apply to its exact count, while the customer and reference text search operates on loaded rows and discloses that limit. Added the recorded location column and CSV export of the complete loaded result. Export is available once every matching page has loaded. The existing read authorization, customer masking, lifecycle and cancellation calls remain in use. No migration.
+
+The gated browser job in [47900823706](https://github.com/devrahmanbd/quesystem/actions/runs/47900823706) passed at exact Staff Calendar commit `3fe9507966f5e5ca81d86f308438d35ff1b2ced3`. Its report contains 512 expected tests, three flaky, zero unexpected, and zero skipped. The authenticated Staff scheduling journey passed. The later Staff Customers, Staff dashboard cutover, and Owner Bookings changes require a follow-up exact-commit run.

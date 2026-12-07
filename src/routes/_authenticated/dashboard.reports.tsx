@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
+import { downloadCsv } from "@/lib/download-csv";
 import { getOwnerBookingReport } from "@/lib/reporting.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/reports")({
@@ -10,12 +11,6 @@ export const Route = createFileRoute("/_authenticated/dashboard/reports")({
 });
 
 type BookingReport = Awaited<ReturnType<typeof getOwnerBookingReport>>;
-
-function csvCell(value: string | number): string {
-  const text = String(value);
-  const safe = typeof value === "string" && /^[ \t\r\n]*[=+@-]/.test(text) ? "'" + text : text;
-  return '"' + safe.replaceAll('"', '""') + '"';
-}
 
 function exportReport(report: BookingReport) {
   const data = [
@@ -26,13 +21,7 @@ function exportReport(report: BookingReport) {
     ...report.professionals.map(({ name, total }) => ["Primary professional", name, total]),
     ...report.locationTotals.map(({ name, total }) => ["Location", name, total]),
   ];
-  const body = data.map((row) => row.map(csvCell).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" }));
-  const download = document.createElement("a");
-  download.href = url;
-  download.download = `que-bookings-${report.bookings.startDate}-${report.bookings.endDate}.csv`;
-  download.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadCsv(`que-bookings-${report.bookings.startDate}-${report.bookings.endDate}.csv`, data);
 }
 
 function ReportsPage() {

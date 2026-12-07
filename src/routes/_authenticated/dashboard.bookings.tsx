@@ -16,7 +16,11 @@ import { Calendar, CalendarClock, List, RefreshCw, Search, X } from "@/component
 import { bookingStaffNames, dayKeyOfIsoInTimezone } from "@/lib/workspace-calendar";
 import { refreshBookingWorkspaces, summarizeBookingQueue } from "@/lib/booking-queue";
 import { businessTimezoneSentence, companyLocalDateString } from "@/lib/decision-deck";
+import { downloadCsv } from "@/lib/download-csv";
 import { useRoles } from "@/hooks/use-roles";
+import { listLocations } from "@/lib/locations.functions";
+import { listMyServices } from "@/lib/services.functions";
+import { listMyStaff } from "@/lib/staff.functions";
 import {
   getBookingOperationsSnapshot,
   type BookingOperationsSnapshot,
@@ -467,6 +471,41 @@ function BookingOperationsSummary({
   );
 }
 
+function BookingFilter({
+  label,
+  value,
+  options,
+  onChange,
+  error,
+  pending,
+}: {
+  label: string;
+  value: string;
+  options: Array<{ id: string; name: string }>;
+  onChange: (value: string) => void;
+  error: boolean;
+  pending: boolean;
+}) {
+  return (
+    <label className="grid gap-1 text-xs">
+      {label}
+      <select
+        className="min-h-8 max-w-52 rounded-md border border-border bg-card px-2"
+        value={value}
+        disabled={pending || error}
+        onChange={(event) => onChange(event.currentTarget.value)}
+      >
+        <option value="">{error ? "Unavailable" : pending ? "Loading…" : "All"}</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function Bookings() {
   const list = useServerFn(listMyBookings);
   const transition = useServerFn(transitionBookingForOperator);
@@ -484,7 +523,30 @@ function Bookings() {
   // surface. The link is a usable destination only for a manager, so it
   // renders only then — the shell's "only usable authorized destinations"
   // rule (verifier D4, related finding).
-  const isManager = isOwner || isSuperAdmin;
+  const canOpenRecovery = isOwner || isSuperAdmin;
+  const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
+  const [selectedDay, setSelectedDay] = useState("");
+  const [serviceId, setServiceId] = useState("");
+  const [professionalId, setProfessionalId] = useState("");
+  const [locationId, setLocationId] = useState("");
+  const readServices = useServerFn(listMyServices);
+  const readProfessionals = useServerFn(listMyStaff);
+  const readLocations = useServerFn(listLocations);
+  const services = useQuery({
+    queryKey: ["booking-filter-services"],
+    queryFn: () => readServices(),
+    enabled: isOwner && !isLocalVisualFixture,
+  });
+  const professionals = useQuery({
+    queryKey: ["booking-filter-professionals"],
+    queryFn: () => readProfessionals(),
+    enabled: isOwner && !isLocalVisualFixture,
+  });
+  const locations = useQuery({
+    queryKey: ["booking-filter-locations"],
+    queryFn: () => readLocations({ data: {} }),
+    enabled: isOwner && !isLocalVisualFixture,
+  });
   // D15: the drawer path for a pending future booking. Staff Today is
   // today-only and the NEXT card is confirmed-only, so a staff member
   // could not open the drawer for a pending future booking at all; the
@@ -525,17 +587,21 @@ function Bookings() {
     data: queuePages,
     error,
     isLoading,
-    dataUpdatedAt: listUpdatedAt,
     refetch: refetchBookings,
     hasNextPage: hasMoreBookings,
     fetchNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: ["my-bookings"],
+    queryKey: ["my-bookings", selectedDay, statusFilter, serviceId, professionalId, locationId],
     queryFn: ({ pageParam }) =>
       list({
         data: {
           limit: BOOKING_LIST_LIMIT,
+          day: selectedDay || undefined,
+          status: statusFilter === "all" ? undefined : statusFilter,
+          serviceId: serviceId || undefined,
+          professionalId: professionalId || undefined,
+          locationId: locationId || undefined,
           ...(pageParam ? { cursor: pageParam } : {}),
         },
       }),
@@ -577,7 +643,6 @@ function Bookings() {
   const [cancellationReason, setCancellationReason] = useState("");
   const cancellationOperationIdRef = useRef<string | null>(null);
   const feedback = useTactileFeedback();
-  const [statusFilter, setStatusFilter] = useState<Status | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [showPastDays, setShowPastDays] = useState(false);
   const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLowerCase());
@@ -742,6 +807,14 @@ function Bookings() {
     });
   };
 
+  const activeFilters = Boolean(
+    selectedDay ||
+    statusFilter !== "all" ||
+    serviceId ||
+    professionalId ||
+    locationId ||
+    deferredSearchQuery,
+  );
   const filteredRows = useMemo(() => {
     return (visibleRows as BookingRow[]).filter((booking) => {
       if (statusFilter !== "all" && booking.status !== statusFilter) return false;
@@ -750,6 +823,7 @@ function Bookings() {
         booking.customer_name,
         booking.customer_email,
         booking.customer_phone,
+        bookingReference(booking.id),
         booking.id.slice(0, 8),
         booking.service?.name,
         ...bookingStaffNames(booking),
@@ -799,33 +873,51 @@ function Bookings() {
         </button>
       </section>
     );
-  if (!isLocalVisualFixture && (isLoading || timezoneQuery.isPending)) return <BookingsSkeleton />;
+  if (!isLocalVisualFixture && timezoneQuery.isPending) return <BookingsSkeleton />;
 
   return (
     <div className="workspace-booking-workbench space-y-6">
       <header className="ws-page-header">
         <div>
-          <h1 className="workspace-display text-3xl font-bold text-[var(--que-ink)]">
-            Bookings{" "}
-            <span className="workspace-count-badge" aria-label={`${filteredRows.length} bookings`}>
-              {filteredRows.length}
-            </span>
-          </h1>
+          <h1 className="text-2xl font-light text-[var(--que-ink)]">Bookings</h1>
         </div>
         <div className="ws-page-header__pills">
-          {listUpdatedAt > 0 && (
-            <span
-              className="ws-updated-pill"
-              title={`Data refreshed at ${new Date(listUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`}
+          {isOwner && (
+            <button
+              type="button"
+              className="workspace-button workspace-button--secondary"
+              disabled={isLoading || hasMoreBookings || filteredRows.length === 0}
+              aria-describedby={hasMoreBookings ? "booking-export-limit" : undefined}
+              onClick={() =>
+                downloadCsv("que-bookings.csv", [
+                  [
+                    "Reference",
+                    "Scheduled at",
+                    "Customer",
+                    "Service",
+                    "Professional",
+                    "Location",
+                    "Status",
+                  ],
+                  ...filteredRows.map((row) => [
+                    bookingReference(row.id),
+                    row.scheduled_at,
+                    row.customer_name ?? "",
+                    row.service?.name ?? "",
+                    bookingStaffNames(row).join(", "),
+                    row.location_id
+                      ? (locations.data?.find((location) => location.id === row.location_id)
+                          ?.name ?? "")
+                      : "Unassigned",
+                    row.status,
+                  ]),
+                ])
+              }
             >
-              Updated{" "}
-              {new Date(listUpdatedAt).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-                hourCycle: "h23",
-              })}
-            </span>
+              Export
+            </button>
           )}
+
           <div
             className="workspace-view-switcher"
             role="group"
@@ -853,13 +945,19 @@ function Bookings() {
               queue is still the home of released slots and waitlist backfill
               — this contextual link keeps it reachable from the work it
               belongs to instead of orphaning it behind a direct URL. */}
-          {isManager ? (
+          {canOpenRecovery ? (
             <Link to="/dashboard/recovery" className="workspace-view-switcher__button">
               Recovery queue
             </Link>
           ) : null}
         </div>
       </header>
+
+      {isOwner && hasMoreBookings && (
+        <p id="booking-export-limit" className="text-xs text-muted-foreground">
+          Load all matching records to export the complete result.
+        </p>
+      )}
 
       {timezoneQuery.isError && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -871,8 +969,9 @@ function Bookings() {
 
       {!isLocalVisualFixture && queueTotal > 0 && (
         <p role="status" className="text-sm text-muted-foreground">
-          Showing {rows.length} of {queueTotal} bookings. Search, filters and counts apply to the
-          loaded records.
+          Showing {rows.length} of {queueTotal} bookings
+          {activeFilters ? " matching the filters" : ""}.
+          {hasMoreBookings && " Search covers the records loaded so far."}
           {hasMoreBookings && (
             <>
               {" "}
@@ -990,9 +1089,11 @@ function Bookings() {
         >
           Calendar
         </Link>
-        <Link to="/dashboard/staff-overrides" preload="intent">
-          Staff exceptions
-        </Link>
+        {isOwner && (
+          <Link to="/dashboard/availability" preload="intent">
+            Availability
+          </Link>
+        )}
       </nav>
 
       <BookingOperationsSummary
@@ -1016,7 +1117,7 @@ function Bookings() {
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search customer, service, or staff"
+            placeholder="Search customer, reference, or service"
           />
           {searchQuery && (
             <button
@@ -1028,6 +1129,46 @@ function Bookings() {
             </button>
           )}
         </label>
+        {isOwner && !isLocalVisualFixture && (
+          <div className="flex min-w-0 flex-wrap gap-3">
+            <label className="grid gap-1 text-xs">
+              Date
+              <input
+                className="min-h-8 rounded-md border border-border bg-card px-2"
+                type="date"
+                value={selectedDay}
+                onChange={(event) => setSelectedDay(event.currentTarget.value)}
+              />
+            </label>
+            <BookingFilter
+              label="Service"
+              value={serviceId}
+              onChange={setServiceId}
+              options={services.data ?? []}
+              error={services.isError}
+              pending={services.isPending}
+            />
+            <BookingFilter
+              label="Professional"
+              value={professionalId}
+              onChange={setProfessionalId}
+              options={(professionals.data ?? []).map((person) => ({
+                id: person.id,
+                name: person.display_name,
+              }))}
+              error={professionals.isError}
+              pending={professionals.isPending}
+            />
+            <BookingFilter
+              label="Location"
+              value={locationId}
+              onChange={setLocationId}
+              options={[...(locations.data ?? []), { id: "unassigned", name: "Unassigned" }]}
+              error={locations.isError}
+              pending={locations.isPending}
+            />
+          </div>
+        )}
         <div className="workspace-filter-chips" role="group" aria-label="Booking status filter">
           {(["all", "pending", "confirmed", "completed", "cancelled", "no_show"] as const).map(
             (status) => (
@@ -1045,13 +1186,15 @@ function Bookings() {
         </div>
       </section>
 
+      {!isLocalVisualFixture && isLoading && <p role="status">Loading bookings…</p>}
+
       <p id="booking-status-effect" className="sr-only">
         Only the permitted next lifecycle states are available. This workflow records an auditable,
         version-checked operation; it does not reschedule, send cancellation messaging, replay
         reminders, or trigger any provider action.
       </p>
 
-      {visibleRows.length === 0 && (
+      {!isLoading && visibleRows.length === 0 && !activeFilters && (
         <section className="workspace-bookings-empty" aria-labelledby="booking-empty-title">
           <Calendar className="h-[18px] w-[18px]" aria-hidden="true" />
           <div>
@@ -1069,18 +1212,22 @@ function Bookings() {
         </section>
       )}
 
-      {visibleRows.length > 0 && filteredRows.length === 0 && (
+      {!isLoading && filteredRows.length === 0 && (visibleRows.length > 0 || activeFilters) && (
         <section className="workspace-bookings-empty" aria-labelledby="booking-filter-empty-title">
           <Search className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
           <div>
             <h2 id="booking-filter-empty-title">No bookings match these filters</h2>
-            <p>Adjust the search or status filter to see other appointments.</p>
+            <p>Adjust the filters to see other appointments.</p>
           </div>
           <button
             type="button"
             onClick={() => {
               setSearchQuery("");
               setStatusFilter("all");
+              setSelectedDay("");
+              setServiceId("");
+              setProfessionalId("");
+              setLocationId("");
             }}
             className="workspace-button workspace-button--secondary"
           >
@@ -1160,10 +1307,11 @@ function Bookings() {
             <table className="min-w-[48rem] w-full text-sm">
               <thead>
                 <tr>
-                  <th className="px-4 py-3 text-left">When</th>
+                  <th className="px-4 py-3 text-left">Date &amp; time</th>
                   <th className="px-4 py-3 text-left">Customer</th>
                   <th className="px-4 py-3 text-left">Service</th>
-                  <th className="px-4 py-3 text-left">Staff</th>
+                  <th className="px-4 py-3 text-left">Professional</th>
+                  {isOwner && <th className="px-4 py-3 text-left">Location</th>}
                   <th className="px-4 py-3 text-left">Status</th>
                   <th className="px-4 py-3 text-left">Details</th>
                 </tr>
@@ -1205,6 +1353,14 @@ function Bookings() {
                         </span>
                       )}
                     </td>
+                    {isOwner && (
+                      <td className="px-4 py-3">
+                        {r.location_id
+                          ? (locations.data?.find((location) => location.id === r.location_id)
+                              ?.name ?? "Location unavailable")
+                          : "Unassigned"}
+                      </td>
+                    )}
                     <td className="px-4 py-3">
                       <BookingStatusControl
                         booking={r}

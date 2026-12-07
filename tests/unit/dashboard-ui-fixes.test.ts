@@ -322,9 +322,9 @@ describe("dashboard UI fixes", () => {
     );
   });
 
-  it("Bookings shows the count as a badge, dates without seconds, and named lifecycle rows", () => {
+  it("Bookings shows exact queue progress, dates without seconds, and named lifecycle rows", () => {
     const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
-    expect(bookings).toContain("workspace-count-badge");
+    expect(bookings).toContain("Showing {rows.length} of {queueTotal} bookings");
     expect(bookings).not.toContain("font-mono text-base font-semibold");
     expect(bookings).not.toContain("new Date(r.scheduled_at).toLocaleString()");
     // 24-hour, like Today (contract: one consistent time presentation).
