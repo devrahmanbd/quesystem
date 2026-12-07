@@ -108,13 +108,20 @@ function ProfileForm({ profile, email }: { profile: StaffProfile; email?: string
             disabled={save.isPending}
           />
         </label>
-        <label className="grid gap-1 text-sm">
-          Work email
-          <Input type="email" value={email ?? ""} readOnly aria-describedby="profile-email-note" />
-          <span className="text-muted-foreground" id="profile-email-note">
+        <div className="grid gap-1 text-sm">
+          <label className="grid gap-1">
+            Work email
+            <Input
+              type="email"
+              value={email ?? ""}
+              readOnly
+              aria-describedby="profile-email-note"
+            />
+          </label>
+          <p className="text-muted-foreground" id="profile-email-note">
             This is the email for your QUE account.
-          </span>
-        </label>
+          </p>
+        </div>
         <label className="grid gap-1 text-sm">
           Title
           <Input
