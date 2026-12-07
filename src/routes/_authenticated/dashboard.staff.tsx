@@ -13,7 +13,13 @@ import {
 } from "@/components/ui/sheet";
 import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ChevronDown, Search, X } from "../../components/icons";
-import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
+import {
+  listMyStaff,
+  upsertMyStaff,
+  deleteMyStaff,
+  linkStaffByEmail,
+  claimOwnerBookingProfile,
+} from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -314,6 +320,12 @@ function Staff() {
           <EditableRow
             key={staff.id}
             row={staff}
+            isOwnerProfile={Boolean(company && staff.user_id === company.owner_id)}
+            canClaimOwnerProfile={Boolean(
+              company &&
+              !staff.user_id &&
+              !rows.some((profile) => profile.user_id === company.owner_id),
+            )}
             onSave={save.mutate}
             onDelete={(id) => remove.mutate(id)}
             saving={save.isPending && save.variables?.id === staff.id}
@@ -329,6 +341,8 @@ function Staff() {
 
 function EditableRow({
   row,
+  isOwnerProfile,
+  canClaimOwnerProfile,
   onSave,
   onDelete,
   saving,
@@ -337,6 +351,8 @@ function EditableRow({
   onUpload,
 }: {
   row: Row & { user_id?: string | null };
+  isOwnerProfile: boolean;
+  canClaimOwnerProfile: boolean;
   onSave: (r: Row) => void;
   onDelete: (id: string) => void;
   saving: boolean;
@@ -348,6 +364,7 @@ function EditableRow({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const link = useServerFn(linkStaffByEmail);
+  const claim = useServerFn(claimOwnerBookingProfile);
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const linked = Boolean(row.user_id);
@@ -376,7 +393,13 @@ function EditableRow({
         toast.error("Could not verify the account link. Reload Team before trying again.");
         return;
       }
-      toast.success(nextEmail ? "Portal access linked" : "Portal access unlinked");
+      toast.success(
+        isOwnerProfile
+          ? "Owner profile unlinked"
+          : nextEmail
+            ? "Portal access linked"
+            : "Portal access unlinked",
+      );
       setEmail("");
     },
     onError: (error) => {
@@ -386,6 +409,16 @@ function EditableRow({
         message.includes("already linked to another staff member")
           ? "This account is already linked to another team member."
           : "Could not verify the account access change. Reload Team before trying again.",
+      );
+    },
+  });
+
+  const claimMut = useMutation({
+    mutationFn: (id: string) => claim({ data: { id } }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["my-staff"] });
+      toast.success(
+        "Owner profile linked. Set working hours and service assignments to take bookings.",
       );
     },
   });
@@ -411,7 +444,7 @@ function EditableRow({
           <span>{row.title || "No role title added"}</span>
         </span>
         <span className={`workspace-staff-card__access ${linked ? "is-linked" : ""}`}>
-          {linked ? "Portal linked" : "Not linked"}
+          {isOwnerProfile ? "Owner profile" : linked ? "Portal linked" : "Not linked"}
         </span>
         <ChevronDown
           size={18}
@@ -487,7 +520,11 @@ function EditableRow({
             </header>
             {linked ? (
               <div className="workspace-staff-access__linked">
-                <span>Linked to an existing QUE user</span>
+                <span>
+                  {isOwnerProfile
+                    ? "Linked to your owner account"
+                    : "Linked to an existing QUE user"}
+                </span>
                 <button
                   type="button"
                   onClick={() => linkMut.mutate(null)}
@@ -512,16 +549,32 @@ function EditableRow({
                 <button
                   type="button"
                   onClick={() => email && linkMut.mutate(email)}
-                  disabled={!email || linkMut.isPending}
+                  disabled={!email || linkMut.isPending || claimMut.isPending}
                   className="workspace-button workspace-button--secondary"
                 >
                   {linkMut.isPending ? "Linking…" : "Link user"}
                 </button>
               </div>
             )}
+            {canClaimOwnerProfile && row.id && (
+              <>
+                <button
+                  type="button"
+                  className="workspace-button workspace-button--secondary"
+                  disabled={claimMut.isPending || linkMut.isPending}
+                  onClick={() => row.id && claimMut.mutate(row.id)}
+                >
+                  {claimMut.isPending
+                    ? "Linking owner profile…"
+                    : "Use as my owner booking profile"}
+                </button>
+                {claimMut.error && <p role="alert">{claimMut.error.message}</p>}
+              </>
+            )}
             <p>
-              Link an existing QUE user only when this staff member should access the staff
-              workspace.
+              {isOwnerProfile
+                ? "Your existing account keeps its owner access. This profile uses the same hours and service assignments as other professionals."
+                : "Link a staff account to grant access to the staff workspace."}
             </p>
           </section>
         </SheetContent>

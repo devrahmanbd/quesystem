@@ -17,7 +17,7 @@ export function deriveWorkspaceRoles(input: {
     if ((appRoles as readonly string[]).includes(role)) roles.add(role as WorkspaceRole);
   }
   if (input.ownsWorkspace) roles.add("owner");
-  if (input.isStaffMember) roles.add("staff");
+  if (input.isStaffMember && !input.ownsWorkspace) roles.add("staff");
   return appRoles.filter((role) => roles.has(role));
 }
 

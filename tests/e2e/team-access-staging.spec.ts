@@ -58,3 +58,38 @@ test("owner links a persisted profile and unlink removes staff portal access", a
     await staff.close();
   }
 });
+
+test("owner uses their existing account for a professional profile", async ({ page }) => {
+  await signIn(page, TENANT_A.ownerEmail);
+  await page.goto("/dashboard/staff");
+  const tag = `QA owner booking profile ${Date.now()}`;
+  const card = page.locator("article").filter({ hasText: tag });
+  const editor = page.getByRole("dialog", { name: "Edit team member" });
+
+  try {
+    await page.getByRole("button", { name: "Add team member" }).click();
+    const create = page.getByRole("dialog", { name: "Add team member" });
+    await create.getByLabel("Display name").fill(tag);
+    await create.getByRole("button", { name: "Create profile" }).click();
+    await expect(card.getByText("Not linked", { exact: true })).toBeVisible();
+    await card.locator(".workspace-staff-card__summary").click();
+    await editor.getByRole("button", { name: "Use as my owner booking profile" }).click();
+
+    await expect(editor.getByText("Linked to your owner account")).toBeVisible();
+    await page.reload();
+    await expect(card.getByText("Owner profile", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add team member" })).toBeVisible();
+
+    await card.locator(".workspace-staff-card__summary").click();
+    await editor.getByRole("button", { name: "Unlink user" }).click();
+    await expect(card.getByText("Not linked", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add team member" })).toBeVisible();
+  } finally {
+    if (await card.count()) {
+      if (!(await editor.isVisible())) await card.locator(".workspace-staff-card__summary").click();
+      await editor.getByRole("button", { name: "Remove", exact: true }).click();
+      await editor.getByRole("button", { name: "Remove profile" }).click();
+      await expect(card).toHaveCount(0);
+    }
+  }
+});

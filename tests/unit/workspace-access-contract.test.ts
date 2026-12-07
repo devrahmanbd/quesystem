@@ -17,6 +17,17 @@ describe("workspace dashboard access policy", () => {
     ).toEqual(["owner"]);
   });
 
+  it("keeps the owner role when the owner links a professional profile", () => {
+    expect(
+      deriveWorkspaceRoles({
+        persistedRoles: ["owner"],
+        membershipRoles: ["owner"],
+        ownsWorkspace: true,
+        isStaffMember: true,
+      }),
+    ).toEqual(["owner"]);
+  });
+
   it("resolves staff membership without elevating the account", () => {
     expect(
       deriveWorkspaceRoles({

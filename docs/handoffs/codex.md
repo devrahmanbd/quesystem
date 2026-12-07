@@ -667,3 +667,7 @@ Focused Vitest run passed 122 tests across booking questions, public booking loa
 ### Locations master-detail workspace
 
 The Owner Locations route now uses a responsive card list and inline editor. Existing save, status filters, stale-editor checks, and removal continue through tenant-bound server functions. The detail panel reads persisted professional and service assignments by location for the owner. The attendance schedule stays company-wide. Updated the browser regression to use the inline editor region and check keyboard focus. Production build and TypeScript baseline passed locally. The authenticated browser fixture still needs a disposable Supabase environment.
+
+### Owner professional profile
+
+Team can link an unclaimed professional profile to the signed-in owner. The server derives the owned company, conditionally claims that company's profile and relies on the existing unique owner/profile relationship for concurrent claims. A professional link writes no authorization role or membership. The generic email flow refuses to grant staff access to the owner, and unlink/delete preserves owner membership. Availability and service assignments continue through the same professional-profile contracts. No new migration. Added a role-derivation regression and a browser journey for claiming, reloading and unlinking the owner profile. The full unit suite passed 4,035 tests with nine skips. The authenticated browser journey and end-to-end booking readback still need a disposable Supabase target.
