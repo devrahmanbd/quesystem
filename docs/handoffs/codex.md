@@ -675,3 +675,7 @@ Team can link an unclaimed professional profile to the signed-in owner. The serv
 ### Staff My Services
 
 The `que_staff_my_services` export is wired at `/staff/services` in the shared shell. The server derives the staff membership and professional profile from the authenticated user, filters the company catalogue to that professional or workspace-wide assignments, and returns only displayed service fields. The page shows persisted duration, buffers, price, status and listed location. It gives no scheduling authority to location metadata. Added desktop/mobile coverage to the existing staff journey. That browser journey still requires a disposable authenticated fixture.
+
+### Owner Business Settings
+
+The Owner settings utility now opens `/dashboard/settings`. The page reads the owner's persisted profile, time zone, currency and confirmation deadline. Name and contact email use the existing owner-only company mutation. Company hours and closures reuse the current authoritative schedule editor. Service limits and buffers remain on Services, with a direct link. The Stitch mock's workspace-level scheduling and preference fields without a persisted Core contract are still outstanding. Added an owner navigation, readback and discard browser check. The full unit suite passed 4,035 tests with nine skips.

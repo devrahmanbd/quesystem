@@ -604,6 +604,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     mode: "any",
   },
   {
+    prefix: "/dashboard/settings",
+    kind: "capability",
+    description: "Business settings",
+    requirement: "workspace.manage",
+    mode: "any",
+  },
+  {
     prefix: "/dashboard/recovery",
     kind: "capability",
     description: "Recovery overview",

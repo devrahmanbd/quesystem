@@ -27,6 +27,7 @@ type WorkspaceSidebarV2Props = {
   navigationOpen: boolean;
   onNavigationOpenChange: (open: boolean) => void;
   pathname: string;
+  settingsPath: "/dashboard/profile" | "/dashboard/settings";
 };
 
 function groupDetails(group: NavGroupId) {
@@ -125,9 +126,10 @@ export function WorkspaceSidebarV2({
   navigationOpen,
   onNavigationOpenChange,
   pathname,
+  settingsPath,
 }: WorkspaceSidebarV2Props) {
   const navigate = useNavigate();
-  const utilityRoute = isManager ? "/dashboard/profile" : "/account/bookings";
+  const utilityRoute = isManager ? settingsPath : "/account/bookings";
   const utilityLabel = isManager ? "Workspace settings" : "My appointments";
   const UtilityIcon = isManager ? Settings2 : CalendarDays;
   /* Follow-up-6 (g): the footer utility is a shortcut, not a nav item — and

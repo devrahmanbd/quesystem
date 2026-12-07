@@ -107,6 +107,7 @@ import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_aut
 import { Route as AuthenticatedDashboardSecurityRouteImport } from './routes/_authenticated/dashboard.security'
 import { Route as AuthenticatedDashboardSeoRouteImport } from './routes/_authenticated/dashboard.seo'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
+import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
 import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './routes/_authenticated/dashboard.staff-overrides'
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
@@ -714,6 +715,12 @@ const AuthenticatedDashboardServicesRoute =
     path: '/services',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardSettingsRoute =
+  AuthenticatedDashboardSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardStaffRoute =
   AuthenticatedDashboardStaffRouteImport.update({
     id: '/staff',
@@ -1147,6 +1154,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
+  '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
@@ -1306,6 +1314,7 @@ export interface FileRoutesByTo {
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
+  '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
@@ -1469,6 +1478,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/_authenticated/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
+  '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/_authenticated/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
@@ -1632,6 +1642,7 @@ export interface FileRouteTypes {
     | '/dashboard/security'
     | '/dashboard/seo'
     | '/dashboard/services'
+    | '/dashboard/settings'
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
     | '/dashboard/support'
@@ -1791,6 +1802,7 @@ export interface FileRouteTypes {
     | '/dashboard/security'
     | '/dashboard/seo'
     | '/dashboard/services'
+    | '/dashboard/settings'
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
     | '/dashboard/support'
@@ -1953,6 +1965,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/security'
     | '/_authenticated/dashboard/seo'
     | '/_authenticated/dashboard/services'
+    | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/staff'
     | '/_authenticated/dashboard/staff-overrides'
     | '/_authenticated/dashboard/support'
@@ -2782,6 +2795,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardServicesRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/settings': {
+      id: '/_authenticated/dashboard/settings'
+      path: '/settings'
+      fullPath: '/dashboard/settings'
+      preLoaderRoute: typeof AuthenticatedDashboardSettingsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/staff': {
       id: '/_authenticated/dashboard/staff'
       path: '/staff'
@@ -3349,6 +3369,7 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardSecurityRoute: typeof AuthenticatedDashboardSecurityRoute
   AuthenticatedDashboardSeoRoute: typeof AuthenticatedDashboardSeoRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
+  AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
   AuthenticatedDashboardStaffOverridesRoute: typeof AuthenticatedDashboardStaffOverridesRoute
   AuthenticatedDashboardSupportRoute: typeof AuthenticatedDashboardSupportRoute
@@ -3405,6 +3426,7 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardSecurityRoute: AuthenticatedDashboardSecurityRoute,
     AuthenticatedDashboardSeoRoute: AuthenticatedDashboardSeoRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
+    AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
     AuthenticatedDashboardStaffRoute: AuthenticatedDashboardStaffRoute,
     AuthenticatedDashboardStaffOverridesRoute:
       AuthenticatedDashboardStaffOverridesRoute,

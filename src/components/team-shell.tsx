@@ -387,6 +387,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
               navigationOpen={mobileNavigationOpen}
               onNavigationOpenChange={setMobileNavigationOpen}
               pathname={pathname}
+              settingsPath={isOwner ? "/dashboard/settings" : "/dashboard/profile"}
             />
           )}
           {/* Command palette: keyboard-only jump (Cmd/Ctrl+K) across the

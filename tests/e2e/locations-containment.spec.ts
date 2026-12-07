@@ -148,3 +148,22 @@ test.describe("locations containment (F-1)", () => {
     }
   });
 });
+
+test("owner can reach Business Settings and discard an unsaved profile edit", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/locations");
+  await page.getByRole("link", { name: "Workspace settings" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
+  const businessName = page.getByLabel("Business name", { exact: true });
+  await expect(businessName).not.toHaveValue("");
+  const storedName = await businessName.inputValue();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  await businessName.fill("Unsaved business profile test");
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(businessName).toHaveValue(storedName);
+  await expect(page.getByRole("heading", { name: "Business hours" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("owner-business-settings-1440.png") });
+});
