@@ -18,7 +18,7 @@ const SESSION_FUNCTIONS = [
 describe("Customer session booking actions (Phase Q1 migration)", () => {
   it("adds the Q1 session actor; the follow-up restores the parallel account actor", () => {
     expect(migrationSource).toContain(
-      "CHECK (actor_kind IN ('operator', 'customer_token', 'customer_email', 'system', 'customer_session'))",
+      "CHECK (actor_kind IN ('operator', 'customer_token', 'customer_email', 'customer_account', 'system', 'customer_session'))",
     );
     expect(migrationSource).toContain("DROP CONSTRAINT booking_lifecycle_events_actor_kind_check");
   });
