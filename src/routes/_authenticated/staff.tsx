@@ -1,48 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
-import { Calendar } from "@/components/icons";
-import { getMyCompanyTimezone } from "@/lib/bookings.functions";
-import { formatCompanyWhen } from "@/lib/decision-deck";
-import { usePermissions } from "@/hooks/use-permissions";
-import {
-  operatorNextStatuses,
-  classifyBookingLifecycleFailure,
-  type BookingLifecycleStatus,
-} from "@/lib/booking-lifecycle";
-import {
-  canAuthorizedOperatorCancelBooking,
-  classifyBookingCancellationFailure,
-} from "@/lib/booking-cancellation";
-import { refreshBookingWorkspaces } from "@/lib/booking-queue";
+import { useQuery } from "@tanstack/react-query";
 import { TeamShell } from "@/components/team-shell";
-import {
-  getMyStaffProfile,
-  listMyAssignedBookings,
-  updateMyAssignedBookingStatus,
-} from "@/lib/staff-portal.functions";
+import { formatCompanyDay } from "@/lib/decision-deck";
+import { formatBookingTime } from "@/lib/workspace-calendar";
+import { getMyStaffDay, getMyStaffProfile } from "@/lib/staff-portal.functions";
 
 export const Route = createFileRoute("/_authenticated/staff")({
   component: StaffPage,
   head: () => ({
     meta: [
-      { title: "Staff workspace | QUE" },
+      { title: "My Day | QUE" },
       { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "googlebot", content: "noindex, nofollow, noarchive" },
     ],
   }),
 });
-
-const STAFF_HISTORY_PAGE_SIZE = 20;
-const STAFF_BOOKING_READ_LIMIT = 500;
-type Status = BookingLifecycleStatus;
-const ACTION_LABEL: Partial<Record<Status, string>> = {
-  confirmed: "Confirm appointment",
-  completed: "Mark completed",
-  no_show: "Mark no-show",
-};
 
 function StaffPage() {
   const getMe = useServerFn(getMyStaffProfile);
@@ -102,12 +75,9 @@ function StaffPage() {
     <TeamShell>
       <div className="workspace-staff-self__header">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
-            Staff portal
-          </p>
-          <h1 className="mt-2 font-display text-3xl">{profile.display_name}</h1>
+          <h1 className="text-2xl font-light">My Day</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {profile.title || "Team member"} · {profile.company?.name}
+            {profile.display_name} · {profile.company?.name}
           </p>
         </div>
         {profile.company?.slug && (
@@ -121,379 +91,129 @@ function StaffPage() {
         )}
       </div>
 
-      <div className="workspace-staff-self__grid">
-        <BookingsPanel />
-        <div className="space-y-6">
+      <div className="min-w-0 space-y-4">
+        <StaffDay />
+        <nav className="flex flex-wrap gap-4" aria-label="My workspace">
           <Link className="workspace-panel__link" to="/staff/availability">
             My Availability
           </Link>
           <Link className="workspace-panel__link" to="/staff/profile">
             My Profile
           </Link>
-        </div>
+        </nav>
       </div>
     </TeamShell>
   );
 }
 
-function BookingsPanel() {
-  const list = useServerFn(listMyAssignedBookings);
-  const getTimezone = useServerFn(getMyCompanyTimezone);
-  const { data: zone, isPending: timezoneLoading } = useQuery({
-    queryKey: ["my-company-timezone"],
-    queryFn: () => getTimezone(),
-  });
-  const timezone = zone?.timezone ?? "UTC";
-  const [pastLimit, setPastLimit] = useState(STAFF_HISTORY_PAGE_SIZE);
-  const update = useServerFn(updateMyAssignedBookingStatus);
-  const access = usePermissions();
-  const request = useRef<{
-    id: string;
-    expectedVersion: number;
-    status: Status;
-    reason?: string;
-    operationId: string;
-  } | null>(null);
-  const submitting = useRef(false);
-  const [saving, setSaving] = useState(false);
-  const [feedback, setFeedback] = useState<{ id: string; text: string; error?: boolean } | null>(
-    null,
-  );
-  const qc = useQueryClient();
-  const {
-    data: rows = [],
-    error,
-    isLoading,
-    refetch,
-  } = useQuery({
-    queryKey: ["my-assigned-bookings"],
-    queryFn: () => list(),
+function StaffDay() {
+  const read = useServerFn(getMyStaffDay);
+  const schedule = useQuery({
+    queryKey: ["my-staff-day"],
+    queryFn: () => read(),
     staleTime: 30_000,
-    retry: 1,
+    refetchInterval: 60_000,
   });
 
-  const mut = useMutation({
-    mutationFn: update,
-  });
-
-  async function updateBooking({
-    id,
-    status,
-    expectedVersion,
-    reason,
-  }: {
-    id: string;
-    status: Status;
-    expectedVersion: number;
-    reason?: string;
-  }) {
-    if (submitting.current || access.loading || access.error) return;
-    if (!access.has(status === "cancelled" ? "bookings.cancel" : "bookings.edit")) return;
-    submitting.current = true;
-    setSaving(true);
-    setFeedback(null);
-    const previous = request.current;
-    const command =
-      previous?.id === id &&
-      previous.status === status &&
-      previous.expectedVersion === expectedVersion &&
-      previous.reason === reason
-        ? previous
-        : { id, status, expectedVersion, reason, operationId: crypto.randomUUID() };
-    request.current = command;
-    try {
-      const result = await mut.mutateAsync({ data: command });
-      request.current = null;
-      await refreshBookingWorkspaces(qc);
-      const saved = qc
-        .getQueryData<typeof rows>(["my-assigned-bookings"])
-        ?.find((row) => row.id === id);
-      if (
-        qc.getQueryState(["my-assigned-bookings"])?.status === "success" &&
-        saved?.status === status &&
-        saved.operation_version === result.operation_version
-      ) {
-        setFeedback({ id, text: "Appointment updated." });
-      } else {
-        setFeedback({
-          id,
-          text: "Could not verify the change. Reload before trying again.",
-          error: true,
-        });
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : undefined;
-      const kind =
-        status === "cancelled"
-          ? classifyBookingCancellationFailure(message)
-          : classifyBookingLifecycleFailure(message);
-      if (kind === "conflict" || kind === "forbidden" || kind === "invalid") {
-        request.current = null;
-        await refetch();
-      }
-      const text =
-        kind === "conflict"
-          ? "This appointment changed. Review its current status before trying again."
-          : kind === "forbidden"
-            ? "You do not have permission to change this appointment."
-            : kind === "invalid"
-              ? "This change is no longer available for the appointment."
-              : "The change could not be verified. Try again to check the same request.";
-      setFeedback({ id, text, error: true });
-    } finally {
-      submitting.current = false;
-      setSaving(false);
-    }
-  }
-
-  if (isLoading || timezoneLoading) return <StaffQueueSkeleton />;
-  if (error) {
+  if (schedule.isPending) return <p role="status">Loading today’s appointments…</p>;
+  if (schedule.isError) {
     return (
-      <section className="rounded-xl border border-border bg-card p-6" role="alert">
-        <h2 className="font-display text-lg">My queue</h2>
-        <p className="mt-2 text-sm">Your assigned bookings could not be loaded.</p>
-        <button type="button" className="workspace-panel__link mt-3" onClick={() => void refetch()}>
-          Retry assigned bookings
+      <div role="alert">
+        <p>Today’s schedule could not be loaded.</p>
+        <button
+          className="workspace-panel__link"
+          type="button"
+          onClick={() => void schedule.refetch()}
+        >
+          Try again
         </button>
-      </section>
+      </div>
     );
   }
+  if (!schedule.data) return null;
 
-  const recentCutoff = Date.now() - 60 * 60 * 1000;
-  const upcoming = rows
-    .filter((row) => new Date(row.scheduled_at).getTime() >= recentCutoff)
-    .reverse();
-  const past = rows.filter((row) => new Date(row.scheduled_at).getTime() < recentCutoff);
-  const reachedReadLimit = rows.length >= STAFF_BOOKING_READ_LIMIT;
-
-  return (
-    <section className="rounded-xl border border-border bg-card p-6">
-      <header className="mb-4 flex items-center gap-2">
-        <Calendar className="h-4 w-4 text-signature-coral" />
-        <h2 className="font-display text-lg">My queue</h2>
-        <span className="ml-auto text-xs text-muted-foreground">
-          {rows.length} {reachedReadLimit ? "loaded" : "total"}
-        </span>
-      </header>
-
-      <p className="mb-3 text-xs text-muted-foreground">
-        {zone?.timezone
-          ? `Times shown in ${timezone}`
-          : "Company time zone unavailable. Times shown in UTC."}
-      </p>
-      {reachedReadLimit && (
-        <p className="mb-3 text-sm text-muted-foreground">
-          Older bookings may be missing from this queue.
-        </p>
-      )}
-
-      {rows.length === 0 && (
-        <p className="rounded-md border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          No bookings assigned to you yet.
-        </p>
-      )}
-
-      {upcoming.length > 0 && (
-        <>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Upcoming
-          </h3>
-          <ul className="space-y-2">
-            {upcoming.map((b) => (
-              <BookingRow
-                key={b.id}
-                b={b}
-                timezone={timezone}
-                disabled={saving || access.loading}
-                canEdit={!access.error && access.has("bookings.edit")}
-                canCancel={!access.error && access.has("bookings.cancel")}
-                feedback={feedback?.id === b.id ? feedback : null}
-                onStatus={(status, reason) =>
-                  updateBooking({
-                    id: b.id,
-                    status,
-                    expectedVersion: b.operation_version,
-                    reason,
-                  })
-                }
-              />
-            ))}
-          </ul>
-        </>
-      )}
-
-      {past.length > 0 && (
-        <>
-          <h3 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Past
-          </h3>
-          <ul className="space-y-2 opacity-80">
-            {past.slice(0, pastLimit).map((b) => (
-              <BookingRow
-                key={b.id}
-                b={b}
-                timezone={timezone}
-                disabled={saving || access.loading}
-                canEdit={!access.error && access.has("bookings.edit")}
-                canCancel={!access.error && access.has("bookings.cancel")}
-                feedback={feedback?.id === b.id ? feedback : null}
-                onStatus={(status, reason) =>
-                  updateBooking({
-                    id: b.id,
-                    status,
-                    expectedVersion: b.operation_version,
-                    reason,
-                  })
-                }
-              />
-            ))}
-          </ul>
-          {past.length > pastLimit && (
-            <button
-              type="button"
-              className="workspace-panel__link mt-3"
-              onClick={() => setPastLimit((limit) => limit + STAFF_HISTORY_PAGE_SIZE)}
-            >
-              Show older bookings
-            </button>
-          )}
-        </>
-      )}
-    </section>
+  const { day, timezone, bookings } = schedule.data;
+  const upcoming = bookings.find(
+    (booking) =>
+      (booking.status === "pending" || booking.status === "confirmed") &&
+      Date.parse(booking.scheduled_at) >= Date.now(),
   );
-}
+  const pending = bookings.filter((booking) => booking.status === "pending").length;
+  const scheduled = bookings.filter((booking) => booking.status !== "cancelled").length;
 
-function StaffQueueSkeleton() {
   return (
-    <section
-      className="rounded-xl border border-border bg-card p-6"
-      aria-busy="true"
-      aria-label="Loading your assigned appointments"
-    >
-      <div className="h-5 w-28 animate-pulse rounded bg-muted" />
-      <div className="mt-5 space-y-3">
-        {[0, 1, 2].map((item) => (
-          <div
-            key={item}
-            className="h-20 animate-pulse rounded-lg border border-border bg-background"
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function BookingRow({
-  b,
-  timezone,
-  onStatus,
-  disabled,
-  canEdit,
-  canCancel,
-  feedback,
-}: {
-  b: Awaited<ReturnType<typeof listMyAssignedBookings>>[number];
-  timezone: string;
-  onStatus: (status: Status, reason?: string) => Promise<void>;
-  disabled: boolean;
-  canEdit: boolean;
-  canCancel: boolean;
-  feedback: { text: string; error?: boolean } | null;
-}) {
-  const when = formatCompanyWhen(b.scheduled_at, timezone);
-  const [reason, setReason] = useState("");
-  const [showCancel, setShowCancel] = useState(false);
-  const hasVersion = Number.isInteger(b.operation_version) && b.operation_version >= 1;
-  const actions = canEdit && hasVersion ? operatorNextStatuses(b.status) : [];
-  const cancellable = canCancel && hasVersion && canAuthorizedOperatorCancelBooking(b.status);
-  return (
-    <li className="rounded-lg border border-border p-3 text-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-medium">{b.customer_name}</p>
-          <p className="text-xs text-muted-foreground">
-            {b.service?.name || "Booking"}
-            {b.service?.duration_minutes ? ` · ${b.service.duration_minutes} min` : ""}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            <time dateTime={b.scheduled_at}>
-              {when.day} · {when.time}
-            </time>
-          </p>
-          {b.notes && <p className="mt-1 text-xs italic text-muted-foreground">"{b.notes}"</p>}
-        </div>
-        <span className="shrink-0 capitalize text-muted-foreground">
-          {b.status.replaceAll("_", " ")}
-        </span>
-      </div>
-      {(actions.length > 0 || cancellable) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {actions.map((status) => (
-            <button
-              key={status}
-              type="button"
-              className="workspace-button workspace-button--secondary"
-              disabled={disabled || showCancel}
-              onClick={() => void onStatus(status)}
-            >
-              {ACTION_LABEL[status]}
-            </button>
-          ))}
-          {cancellable && !showCancel && (
-            <button
-              type="button"
-              className="workspace-button workspace-button--secondary"
-              disabled={disabled}
-              onClick={() => setShowCancel(true)}
-            >
-              Cancel appointment
-            </button>
-          )}
-        </div>
-      )}
-      {cancellable && showCancel && (
-        <form
-          className="mt-3 grid gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (reason.trim()) void onStatus("cancelled", reason.trim());
-          }}
-        >
-          <label className="grid gap-1">
-            Reason for cancellation
-            <textarea
-              required
-              maxLength={500}
-              value={reason}
-              disabled={disabled}
-              className="rounded-md border border-input p-2"
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="workspace-button workspace-button--secondary"
-              disabled={disabled}
-              onClick={() => setShowCancel(false)}
-            >
-              Keep appointment
-            </button>
-            <button
-              type="submit"
-              className="workspace-button workspace-button--danger"
-              disabled={disabled || !reason.trim()}
-            >
-              Confirm cancellation
-            </button>
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section
+        className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-5"
+        aria-labelledby="staff-day-next"
+      >
+        <h2 id="staff-day-next" className="font-medium">
+          Next appointment
+        </h2>
+        {upcoming ? (
+          <>
+            <p className="text-xl font-medium [overflow-wrap:anywhere]">{upcoming.customer_name}</p>
+            <p className="text-sm text-muted-foreground">
+              {upcoming.service?.name || "Appointment"} ·{" "}
+              {formatBookingTime(upcoming.scheduled_at, timezone)}
+            </p>
+            <p className="text-sm capitalize">{upcoming.status}</p>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">No more scheduled appointments today.</p>
+        )}
+        <Link className="workspace-panel__link" to="/staff/bookings">
+          Open My Bookings
+        </Link>
+      </section>
+      <section
+        className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-5"
+        aria-labelledby="staff-day-overview"
+      >
+        <h2 id="staff-day-overview" className="font-medium">
+          Today’s schedule overview
+        </h2>
+        <p className="text-sm text-muted-foreground">{formatCompanyDay(timezone, day)}</p>
+        <dl className="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <dt>Scheduled</dt>
+            <dd className="tabular-nums">{scheduled}</dd>
           </div>
-        </form>
-      )}
-      {feedback && (
-        <p role={feedback.error ? "alert" : "status"} className="mt-2 text-sm">
-          {feedback.text}
-        </p>
-      )}
-    </li>
+          <div>
+            <dt>Awaiting confirmation</dt>
+            <dd className="tabular-nums">{pending}</dd>
+          </div>
+        </dl>
+      </section>
+      <section
+        className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-5 lg:col-span-2"
+        aria-labelledby="staff-day-list"
+      >
+        <h2 id="staff-day-list" className="font-medium">
+          My appointments today
+        </h2>
+        {bookings.length ? (
+          <ul className="divide-y divide-border">
+            {bookings.map((booking) => (
+              <li
+                key={booking.id}
+                className="flex flex-wrap items-baseline justify-between gap-3 py-2 text-sm"
+              >
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <p className="font-medium">{booking.customer_name}</p>
+                  <p className="text-muted-foreground">{booking.service?.name || "Appointment"}</p>
+                </div>
+                <time dateTime={booking.scheduled_at} className="tabular-nums">
+                  {formatBookingTime(booking.scheduled_at, timezone)}
+                </time>
+                <span className="capitalize">{booking.status.replaceAll("_", " ")}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">No appointments assigned for this day.</p>
+        )}
+      </section>
+    </div>
   );
 }

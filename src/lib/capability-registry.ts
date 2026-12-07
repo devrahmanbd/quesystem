@@ -726,6 +726,12 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
   { prefix: "/account/reviews", kind: "entry", description: "Personal reviews", match: "exact" },
   { prefix: "/account/security", kind: "entry", description: "Personal security", match: "exact" },
   { prefix: "/staff", kind: "entry", description: "Staff self-service", match: "exact" },
+  {
+    prefix: "/staff/bookings",
+    kind: "entry",
+    description: "Assigned staff bookings",
+    match: "exact",
+  },
   { prefix: "/staff/profile", kind: "entry", description: "Staff profile", match: "exact" },
   {
     prefix: "/staff/availability",

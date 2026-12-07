@@ -709,3 +709,7 @@ The Staff workspace links to `/staff/profile` for the authenticated professional
 ### Settings tenant-target denial
 
 Exact-head browser run [47832591864](https://github.com/devrahmanbd/quesystem/actions/runs/47832591864) had 512 expected tests, one flaky test, and one failure. The failed test expected a 404 for a tenant-targeted Settings URL because that route previously did not exist. Settings now explicitly rejects URLs targeting a company and offers a link to the signed-in owner's settings. The browser proof still requires a denial and now also verifies that returning to the normal URL displays the caller's workspace.
+
+### Staff My Day and My Bookings
+
+`/staff` now displays My Day from the caller's assigned bookings for the current company-local day, including secondary assignments. The day feed returns display fields and verifies the complete in-scope count before showing totals. The old combined Staff screen no longer mounts the booking queue. `/staff/bookings` uses the existing assignment-scoped queue and versioned status actions with search, range, and status filters. The Staff feature browser test now follows the dedicated pages and checks filtering. Local verification passed 4,035 unit tests with nine skips, changed-file lint, the TypeScript baseline and production build. The Staff landing at `/dashboard` still serves the legacy operational view pending retirement.

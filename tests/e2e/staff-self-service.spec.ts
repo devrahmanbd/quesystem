@@ -17,7 +17,8 @@ test("staff can reach their scheduling controls and read their queue in company 
     await page.goto("/dashboard");
     await page.getByRole("link", { name: "My profile and availability" }).click();
     await expect(page).toHaveURL(/\/staff$/);
-    await expect(page.getByRole("heading", { name: "My queue", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My Day", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My appointments today" })).toBeVisible();
     await page.getByRole("link", { name: "My Availability", exact: true }).last().click();
     await expect(page).toHaveURL(/\/staff\/availability$/);
     await expect(page.getByRole("heading", { name: "Weekly availability" })).toBeVisible();
@@ -32,7 +33,12 @@ test("staff can reach their scheduling controls and read their queue in company 
       path: testInfo.outputPath(`staff-availability-${width}.png`),
       mask: [page.getByRole("listitem"), page.locator("input")],
     });
-    await page.goto("/staff");
+    await page.goto("/staff/bookings");
+    await expect(page.getByRole("heading", { name: "My Bookings", exact: true })).toBeVisible();
+    const search = page.getByRole("searchbox", { name: "Search bookings" });
+    await search.fill("no matching appointment 091453");
+    await expect(page.getByText("No bookings match these filters.")).toBeVisible();
+    await search.clear();
     await expect(page.getByText(`Times shown in ${timezone}`, { exact: true })).toBeVisible();
     const queue = page.locator("section").filter({
       has: page.getByRole("heading", { name: "My queue", exact: true }),
@@ -98,7 +104,7 @@ test("assigned staff sees saved terminal statuses and can manage their own time 
   test.skip(!tag, "Requires the disposable owner lifecycle fixtures after their transitions.");
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, TENANT_A.staffEmail!);
-  await page.goto("/staff");
+  await page.goto("/staff/bookings");
   const queue = page.locator("section").filter({
     has: page.getByRole("heading", { name: "My queue", exact: true }),
   });
@@ -139,7 +145,7 @@ test("assigned staff confirms a booking and reads the persisted status", async (
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, TENANT_A.staffEmail!);
-  await page.goto("/staff");
+  await page.goto("/staff/bookings");
   const row = page.getByRole("listitem").filter({ hasText: marker });
   await row.getByRole("button", { name: "Confirm appointment", exact: true }).click();
   await expect(row.getByRole("status")).toHaveText("Appointment updated.");

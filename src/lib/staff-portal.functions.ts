@@ -377,3 +377,48 @@ export const listMyAssignedServices = createServerFn({ method: "GET" })
       })),
     };
   });
+
+export const getMyStaffDay = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: staff, error: staffError } = await supabase
+      .from("staff_members")
+      .select("id, company_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (staffError) throw new Error("Your staff profile could not be loaded.");
+    if (!staff) return null;
+
+    const { data: company, error: companyError } = await supabase
+      .from("companies")
+      .select("timezone")
+      .eq("id", staff.company_id)
+      .single();
+    if (companyError) throw new Error("The company time zone could not be loaded.");
+
+    const { companyDayBoundsForDate, companyLocalDateString } = await import("./decision-deck");
+    const timezone = company.timezone || "UTC";
+    const day = companyLocalDateString(timezone, new Date());
+    const bounds = companyDayBoundsForDate(timezone, day);
+    const {
+      data: rows,
+      error,
+      count,
+    } = await supabase
+      .from("bookings")
+      .select("id, scheduled_at, status, customer_name, service:services(name, duration_minutes)", {
+        count: "exact",
+      })
+      .eq("company_id", staff.company_id)
+      .or(staffAssignmentOrFilter(staff.id))
+      .gte("scheduled_at", bounds.startIso)
+      .lt("scheduled_at", bounds.endIso)
+      .order("scheduled_at")
+      .order("id")
+      .limit(500);
+
+    if (error) throw new Error("Your schedule could not be loaded.");
+    if (count !== rows.length) throw new Error("Your schedule was too large to load completely.");
+    return { day, timezone, bookings: rows };
+  });
