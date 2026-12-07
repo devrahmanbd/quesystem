@@ -712,7 +712,7 @@ Exact-head browser run [47832591864](https://github.com/devrahmanbd/quesystem/ac
 
 ### Staff My Day and My Bookings
 
-`/staff` now displays My Day from the caller's assigned bookings for the current company-local day, including secondary assignments. The day feed returns display fields and verifies the complete in-scope count before showing totals. The old combined Staff screen no longer mounts the booking queue. `/staff/bookings` uses the existing assignment-scoped queue and versioned status actions with search, range, and status filters. The Staff feature browser test now follows the dedicated pages and checks filtering. Local verification passed 4,035 unit tests with nine skips, changed-file lint, the TypeScript baseline and production build. The Staff landing at `/dashboard` still serves the legacy operational view pending retirement.
+`/staff` now displays My Day from the caller's assigned bookings for the current company-local day, including secondary assignments. The day feed returns display fields and verifies the complete in-scope count before showing totals. The old combined Staff screen no longer mounts the booking queue. `/staff/bookings` uses the existing assignment-scoped queue and versioned status actions with search, range, and status filters. The Staff feature browser test now follows the dedicated pages and checks filtering. Local verification passed 4,035 unit tests with nine skips, changed-file lint, the TypeScript baseline and production build. The Staff landing at `/dashboard` now redirects to My Day.
 
 ### Staff My Calendar
 
@@ -723,3 +723,7 @@ The Settings validation attempt [47900403083](https://github.com/devrahmanbd/que
 ### Staff Customers
 
 Staff now use `/staff/customers` for company-local customer and visit history. The server's `ownOnly` option only narrows access and applies the existing assignment predicate and privacy mask before aggregation. The Staff route requests that scope explicitly and refuses to display a company-wide response. The former Staff entry under `/dashboard/customers` redirects to the scoped page while the Owner entry continues to use the existing Owner surface. The browser journey covers the redirect and search. All 4,035 unit tests passed with nine skips, alongside lint, the TypeScript baseline and the production build.
+
+### Staff dashboard cutover
+
+Staff visiting `/dashboard` now land at the canonical `/staff` My Day route. Owner and Super Admin routing, customer-only routing, and first-workspace setup retain their existing precedence. The superseded Staff Flow View component and its styles have been removed. Staff lifecycle and cancellation actions remain available in My Bookings through the existing permission checks and versioned server actions. The prior Flow View server contracts remain intact. Updated the authenticated desktop and mobile browser journey to check the canonical entry and queue width. Exact-commit authenticated browser evidence for this cutover remains pending.

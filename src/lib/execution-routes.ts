@@ -240,7 +240,7 @@ export const EXECUTION_PROOF_ARTIFACTS: readonly ExecutionProofArtifact[] = [
     proofFor: "P0",
     files: [
       "src/components/decision-deck.tsx",
-      "src/components/staff-flow-view.tsx",
+      "src/routes/_authenticated/staff.tsx",
       "src/lib/decision-deck.functions.ts",
       "src/lib/flow-view.functions.ts",
       "src/lib/decision-deck.ts",

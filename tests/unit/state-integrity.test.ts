@@ -143,12 +143,11 @@ describe("surface datum kinds and payload bounds", () => {
     expect(validateBoundedDetailFields(null)).toBe(false);
   });
 
-  it("list/metric surfaces render through the decision deck and flow view", () => {
+  it("the owner run sheet is capped and My Day reads one day", () => {
     const deckCode = codeOnly(read("src/components/decision-deck.tsx"));
-    const flowCode = codeOnly(read("src/components/staff-flow-view.tsx"));
-    // The run sheet rows and queue rows stay bounded by their own caps.
+    const flowCode = codeOnly(read("src/routes/_authenticated/staff.tsx"));
     expect(deckCode).toContain("run_sheet_max_rows");
-    expect(flowCode).toContain("queue");
+    expect(flowCode).toContain("days: 1");
   });
 });
 
@@ -235,9 +234,9 @@ describe("no implied success", () => {
     expect(SUCCESS_NEVER_KINDS).toEqual(["idle", "busy", "failed", "retrying"]);
   });
 
-  it("deck and flow components never imply success from a non-settled state", () => {
+  it("Owner Home and My Day never imply success from a non-settled state", () => {
     const deckCode = codeOnly(read("src/components/decision-deck.tsx"));
-    const flowCode = codeOnly(read("src/components/staff-flow-view.tsx"));
+    const flowCode = codeOnly(read("src/routes/_authenticated/staff.tsx"));
     // The loading/busy surfaces render as loading states — aria-busy is set,
     // and no success marker class is attached to the loading state.
     expect(deckCode).toContain('aria-busy="true"');
@@ -269,7 +268,7 @@ describe("tenant lookup discipline", () => {
 
   it("route components resolve tenant through company-access, not by hand", () => {
     const deckCode = codeOnly(read("src/components/decision-deck.tsx"));
-    const flowCode = codeOnly(read("src/components/staff-flow-view.tsx"));
+    const flowCode = codeOnly(read("src/routes/_authenticated/staff.tsx"));
     // Neither surface may import the shared auth client directly for tenant
     // resolution — they are data consumers, not tenant resolvers.
     expect(deckCode).not.toContain('from("companies")');

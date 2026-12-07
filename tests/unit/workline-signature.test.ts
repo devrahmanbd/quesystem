@@ -732,11 +732,6 @@ describe("cross-file wiring", () => {
     expect(shell).not.toContain("workspace-workline-wrap");
   });
 
-  it("the staff flow view still mounts LiveWorkline inside its own content", () => {
-    const flowView = read("src/components/staff-flow-view.tsx");
-    expect(flowView).toContain("LiveWorkline");
-  });
-
   it("negative probe: the handler must not render customer content in the strip path", () => {
     const source = read("src/lib/workspace-pulse.functions.ts");
     const wireRegion = source.slice(source.indexOf("export interface WorkspaceWorklineSignature"));

@@ -1,5 +1,5 @@
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Navigate, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
@@ -10,7 +10,6 @@ import { CircleAlert, RefreshCw } from "@/components/icons";
 import { BusinessHome } from "@/components/business-home";
 import { DecisionDeck } from "@/components/decision-deck";
 import { OwnerWorkspaceRunway } from "@/components/owner-workspace-runway";
-import { StaffFlowView } from "@/components/staff-flow-view";
 import { WorkspaceAccessEmpty } from "@/components/workspace-operational-home";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -87,7 +86,7 @@ function Dashboard() {
   if (error || accessUnavailable)
     return <WorkspaceAccessResolutionError onRetry={() => void retry()} />;
   if (isOwner || isSuperAdmin) return <OwnerDashboard />;
-  if (isStaff) return <StaffDashboard />;
+  if (isStaff) return <Navigate to="/staff" replace />;
   if (accessUnlinked) return <WorkspaceAccessEmpty />;
   // No workspace role resolved: hold the access-check state while the
   // customer-context check is in flight (and while the redirect lands)
@@ -143,18 +142,6 @@ function OwnerDashboard() {
 
 function FirstWorkspace({ onCreated }: { onCreated: () => void }) {
   return <OwnerWorkspaceRunway onCreated={onCreated} />;
-}
-
-/**
- * Phase 5.2: the staff home leads with the Flow View — one lead (the next
- * appointment and its preparation state), a personal chronological queue,
- * availability status, and the Workline as operational context. The flow
- * view owns its own query; the route does not carry a staff pulse query
- * anymore, because the deck's twin lives entirely in the component and
- * observes its own failures through the shared health contract.
- */
-function StaffDashboard() {
-  return <StaffFlowView />;
 }
 
 /**

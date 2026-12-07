@@ -162,7 +162,8 @@ test.describe("Dashboard navigation per role", () => {
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
     });
-    await expect(page.getByRole("link", { name: "My profile and availability" })).toBeVisible();
+    await expect(page).toHaveURL(/\/staff$/);
+    await expect(page.getByRole("heading", { name: "My Day", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /^billing$/i })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^payments$/i })).toHaveCount(0);
     await context.close();

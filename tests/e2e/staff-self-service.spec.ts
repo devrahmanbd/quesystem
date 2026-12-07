@@ -15,7 +15,6 @@ test("staff can reach their scheduling controls and read their queue in company 
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/dashboard");
-    await page.getByRole("link", { name: "My profile and availability" }).click();
     await expect(page).toHaveURL(/\/staff$/);
     await expect(page.getByRole("heading", { name: "My Day", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "My appointments today" })).toBeVisible();
@@ -35,6 +34,9 @@ test("staff can reach their scheduling controls and read their queue in company 
     });
     await page.goto("/staff/bookings");
     await expect(page.getByRole("heading", { name: "My Bookings", exact: true })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+      .toBeLessThanOrEqual(0);
     const search = page.getByRole("searchbox", { name: "Search bookings" });
     await search.fill("no matching appointment 091453");
     await expect(page.getByText("No bookings match these filters.")).toBeVisible();

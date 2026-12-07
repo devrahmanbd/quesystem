@@ -60,12 +60,6 @@ function StaffPage() {
             Ask your business owner to link your email to a staff profile from their dashboard. Once
             linked, your queue and schedule appear here.
           </p>
-          <Link
-            to="/dashboard"
-            className="mt-6 inline-block rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
-          >
-            Go to my dashboard
-          </Link>
         </div>
       </TeamShell>
     );
