@@ -129,3 +129,40 @@ export const listManagerBookingSchedule = createServerFn({ method: "GET" })
     if (error) throw new Error("The Manager schedule could not be loaded.");
     return managerScheduleSchema.parse(schedule);
   });
+
+const managerDirectorySchema = z.object({
+  team: z.array(
+    z.object({
+      id: z.string().uuid(),
+      name: z.string(),
+      title: z.string().nullable(),
+      owner: z.boolean(),
+    }),
+  ),
+  services: z.array(
+    z.object({
+      id: z.string().uuid(),
+      name: z.string(),
+      description: z.string().nullable(),
+      duration_minutes: z.number().int(),
+      price_cents: z.number().int(),
+      currency: z.string().regex(/^[A-Za-z]{3}$/),
+      is_active: z.boolean(),
+      professionals: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+export const getManagerDirectory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: directory, error } = await context.supabase.rpc(
+      "get_manager_directory" as never,
+      {
+        _company_id: data.companyId,
+      } as never,
+    );
+    if (error) throw new Error("The Manager directory could not be loaded.");
+    return managerDirectorySchema.parse(directory);
+  });

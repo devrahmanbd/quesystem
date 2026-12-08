@@ -743,6 +743,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     description: "Scoped Manager calendar",
     match: "exact",
   },
+  {
+    prefix: "/manager/services",
+    kind: "entry",
+    description: "Scoped Manager services",
+    match: "exact",
+  },
+  { prefix: "/manager/team", kind: "entry", description: "Scoped Manager team", match: "exact" },
   { prefix: "/staff", kind: "entry", description: "Staff self-service", match: "exact" },
   {
     prefix: "/staff/customers",

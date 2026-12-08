@@ -753,3 +753,7 @@ The native SQL proof passed invite issuance, different verified email denial, on
 ### Manager Bookings and Calendar
 
 `/manager/bookings` and `/manager/calendar` now use the same authenticated Manager schedule read. The query scopes rows and exact counts before applying a company-local day or week, the lifecycle filter, and pagination. The Manager shell links to each page. Calendar displays the booking schedule and does not imply separate location scheduling rules. The focused PostgreSQL proof covers cross-branch row and count isolation, status filtering, and foreign-company denial. Manager booking mutations, professional filters and full visual acceptance remain open.
+
+### Manager Services and Team
+
+`/manager/services` and `/manager/team` provide searchable, read-only operational directories. The server uses the recorded Manager assignment to filter professionals and location-specific services. The catalogue also includes company-wide services and counts assigned professionals within the same scope. Mutation controls remain with the Owner. Native PostgreSQL proved that another branch's professional and service remain outside the result. An isolated fixture-based Playwright journey now exercises Owner issuance, Manager acceptance, booking isolation and desktop/mobile Manager screenshots. The new browser journey still needs an exact-commit run.

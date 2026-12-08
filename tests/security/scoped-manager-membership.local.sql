@@ -25,6 +25,13 @@ INSERT INTO public.bookings (company_id, location_id, customer_name, scheduled_a
     (current_date + 5 + time '10:00') AT TIME ZONE 'UTC', 'pending'),
   ('b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000003', 'Unrelated appointment',
     (current_date + 5 + time '10:00') AT TIME ZONE 'UTC', 'confirmed');
+INSERT INTO public.staff_members (id, company_id, location_id, display_name) VALUES
+  ('b4400000-0000-0000-0000-000000000001', 'b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000001', 'Assigned professional'),
+  ('b4400000-0000-0000-0000-000000000002', 'b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000003', 'Unrelated professional');
+INSERT INTO public.services (company_id, location_id, name) VALUES
+  ('b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000001', 'Assigned service'),
+  ('b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000003', 'Unrelated service'),
+  ('b4200000-0000-0000-0000-000000000001', NULL, 'Shared company service');
 INSERT INTO public.invite_tokens (company_id, token_hash, email, role, issued_by, expires_at)
 VALUES ('b4200000-0000-0000-0000-000000000001', repeat('d', 64), 'intended-staff@example.invalid',
         'staff', 'b4100000-0000-0000-0000-000000000001', now() + interval '1 day');
@@ -105,6 +112,12 @@ BEGIN
     RAISE EXCEPTION 'An unrelated company schedule was accessible';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+
+  IF public.get_manager_directory('b4200000-0000-0000-0000-000000000001')#>>'{team,0,name}' IS DISTINCT FROM 'Assigned professional'
+     OR jsonb_array_length(public.get_manager_directory('b4200000-0000-0000-0000-000000000001')->'team') IS DISTINCT FROM 1
+     OR jsonb_array_length(public.get_manager_directory('b4200000-0000-0000-0000-000000000001')->'services') IS DISTINCT FROM 2 THEN
+    RAISE EXCEPTION 'Manager received unrelated directory records or lost company-wide services';
+  END IF;
 
   PERFORM set_config('request.jwt.claim.sub', 'b4100000-0000-0000-0000-000000000004', true);
   PERFORM set_config('request.jwt.claims', '{"role":"authenticated","session_id":"b4110000-0000-0000-0000-000000000004"}', true);

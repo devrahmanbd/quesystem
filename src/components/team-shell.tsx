@@ -259,6 +259,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
           { to: "/manager", label: "Dashboard", icon: Home, group: "Work" },
           { to: "/manager/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
           { to: "/manager/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
+          { to: "/manager/services", label: "Services", icon: Layers, group: "Business" },
+          { to: "/manager/team", label: "Team", icon: UsersRound, group: "Business" },
         ] satisfies TeamLink[])
       : hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
         ? (isOwner
