@@ -637,13 +637,13 @@ The routes below are implementation targets. Each export was inspected for headi
 | `que_calendar` | Owner · `/dashboard/calendar` | Day/week day picker, professional and location filters, booking details and new booking. Use company-local ranges and offered slots. |
 | `que_customers` | Owner · `/dashboard/customers` | Searchable customer table, history drawer, add and edit. Use tenant-scoped customer contracts. |
 | `que_locations` | Owner · `/dashboard/locations` | Branch list and address editor. Location metadata represents the company location only. |
-| `que_manager_availability` | Manager · `/dashboard/availability` | Scoped professional hours and exceptions. Branch-specific schedule controls require an explanation of Core limits. |
-| `que_manager_bookings` | Manager · `/dashboard/bookings` | Paginated scoped queue, search, date/status/professional filters and authorized booking creation. |
-| `que_manager_calendar` | Manager · `/dashboard/calendar` | Scoped staff calendar, day/week and new booking. |
-| `que_manager_customers` | Manager · `/dashboard/customers` | Scoped customer table, visit history drawer and delegated add/edit. |
-| `que_manager_dashboard` | Manager · `/dashboard` | Date and staff filters, branch metrics, upcoming and needs-attention lists, new booking. |
-| `que_manager_services` | Manager · `/dashboard/services` | Service list and detail, with assigned professional counts and scoped visibility. |
-| `que_manager_team` | Manager · `/dashboard/team` | Scoped roster, shift and operational status details. |
+| `que_manager_availability` | Manager · `/manager/availability` | Scoped professional hours and exceptions. Branch-specific schedule controls require an explanation of Core limits. |
+| `que_manager_bookings` | Manager · `/manager/bookings` | Paginated scoped queue, search, date/status/professional filters and authorized booking creation. |
+| `que_manager_calendar` | Manager · `/manager/calendar` | Scoped staff calendar, day/week and new booking. |
+| `que_manager_customers` | Manager · `/manager/customers` | Scoped customer table, visit history drawer and delegated add/edit. |
+| `que_manager_dashboard` | Manager · `/manager` | Date and staff filters, branch metrics, upcoming and needs-attention lists, new booking. |
+| `que_manager_services` | Manager · `/manager/services` | Service list and detail, with assigned professional counts and scoped visibility. |
+| `que_manager_team` | Manager · `/manager/team` | Scoped roster, shift and operational status details. |
 | `que_reports` | Owner · `/dashboard/reports` | Date/location filters, CSV export, trends and status/service/professional breakdowns. Location charts require actual attribution. |
 | `que_services` | Owner · `/dashboard/services` | Service table, create/edit drawer, pricing, duration, assignment and booking questions. |
 | `que_shared_light_application_shell_desktop` | All · shared layout | Compact navigation, workspace and account controls, charcoal treatment and light content area. Owner Home uses its separate approved composition. |
@@ -654,7 +654,7 @@ The routes below are implementation targets. Each export was inspected for headi
 | `que_staff_my_day` | Staff · `/staff` | Next appointment, client/check-in actions, own schedule and task summary. |
 | `que_staff_my_services` | Staff · `/staff/services` | Assigned service readback. |
 | `que_staff_profile` | Staff · `/staff/profile` | Profile, time format, default calendar view and supported notifications. |
-| `que_team` | Owner · `/dashboard/team` | Member details, inviting, workspace role, bookability and service/location assignments. |
+| `que_team` | Owner · `/dashboard/staff` | Member details, inviting, workspace role, bookability and service/location assignments. |
 
 Owner Home remains at `/dashboard`. Its existing route and component were untouched in this slice. The approved screenshot still needs a direct comparison. The legacy `/staff` and `/dashboard` implementations still serve traffic in this working tree.
 
@@ -757,3 +757,9 @@ The native SQL proof passed invite issuance, different verified email denial, on
 ### Manager Services and Team
 
 `/manager/services` and `/manager/team` provide searchable, read-only operational directories. The server uses the recorded Manager assignment to filter professionals and location-specific services. The catalogue also includes company-wide services and counts assigned professionals within the same scope. Mutation controls remain with the Owner. Native PostgreSQL proved that another branch's professional and service remain outside the result. An isolated fixture-based Playwright journey now exercises Owner issuance, Manager acceptance, booking isolation and desktop/mobile Manager screenshots. The new browser journey still needs an exact-commit run.
+
+### Manager Customers and Availability
+
+`/manager/customers` groups customers from scoped booking records with the existing customer aggregation rules. Search, pagination, contact summaries, and visit history remain inside the assigned operational scope. `/manager/availability` reads regular professional hours, company hours, and upcoming overrides and time off from the existing scheduling inputs. Manager availability is read-only. A recorded location scope restricts professional visibility and does not configure separate location scheduling.
+
+Native SQL verified the assigned customer history, assigned professional schedule, and denial when requesting an unrelated professional. The disposable Manager browser specification now covers the seven Manager routes. The route inventory reflects the canonical Manager URLs and the current Owner Team path.

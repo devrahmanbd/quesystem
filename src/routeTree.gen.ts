@@ -117,8 +117,10 @@ import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './rout
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as AuthenticatedDashboardTicketsRouteImport } from './routes/_authenticated/dashboard.tickets'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
+import { Route as AuthenticatedManagerAvailabilityRouteImport } from './routes/_authenticated/manager_.availability'
 import { Route as AuthenticatedManagerBookingsRouteImport } from './routes/_authenticated/manager_.bookings'
 import { Route as AuthenticatedManagerCalendarRouteImport } from './routes/_authenticated/manager_.calendar'
+import { Route as AuthenticatedManagerCustomersRouteImport } from './routes/_authenticated/manager_.customers'
 import { Route as AuthenticatedManagerServicesRouteImport } from './routes/_authenticated/manager_.services'
 import { Route as AuthenticatedManagerTeamRouteImport } from './routes/_authenticated/manager_.team'
 import { Route as AuthenticatedStaffAvailabilityRouteImport } from './routes/_authenticated/staff_.availability'
@@ -787,6 +789,12 @@ const AuthenticatedDashboardWalletRoute =
     path: '/wallet',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedManagerAvailabilityRoute =
+  AuthenticatedManagerAvailabilityRouteImport.update({
+    id: '/manager_/availability',
+    path: '/manager/availability',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedManagerBookingsRoute =
   AuthenticatedManagerBookingsRouteImport.update({
     id: '/manager_/bookings',
@@ -797,6 +805,12 @@ const AuthenticatedManagerCalendarRoute =
   AuthenticatedManagerCalendarRouteImport.update({
     id: '/manager_/calendar',
     path: '/manager/calendar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedManagerCustomersRoute =
+  AuthenticatedManagerCustomersRouteImport.update({
+    id: '/manager_/customers',
+    path: '/manager/customers',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedManagerServicesRoute =
@@ -1260,8 +1274,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/manager/availability': typeof AuthenticatedManagerAvailabilityRoute
   '/manager/bookings': typeof AuthenticatedManagerBookingsRoute
   '/manager/calendar': typeof AuthenticatedManagerCalendarRoute
+  '/manager/customers': typeof AuthenticatedManagerCustomersRoute
   '/manager/services': typeof AuthenticatedManagerServicesRoute
   '/manager/team': typeof AuthenticatedManagerTeamRoute
   '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
@@ -1434,8 +1450,10 @@ export interface FileRoutesByTo {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/manager/availability': typeof AuthenticatedManagerAvailabilityRoute
   '/manager/bookings': typeof AuthenticatedManagerBookingsRoute
   '/manager/calendar': typeof AuthenticatedManagerCalendarRoute
+  '/manager/customers': typeof AuthenticatedManagerCustomersRoute
   '/manager/services': typeof AuthenticatedManagerServicesRoute
   '/manager/team': typeof AuthenticatedManagerTeamRoute
   '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
@@ -1612,8 +1630,10 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/_authenticated/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/_authenticated/manager_/availability': typeof AuthenticatedManagerAvailabilityRoute
   '/_authenticated/manager_/bookings': typeof AuthenticatedManagerBookingsRoute
   '/_authenticated/manager_/calendar': typeof AuthenticatedManagerCalendarRoute
+  '/_authenticated/manager_/customers': typeof AuthenticatedManagerCustomersRoute
   '/_authenticated/manager_/services': typeof AuthenticatedManagerServicesRoute
   '/_authenticated/manager_/team': typeof AuthenticatedManagerTeamRoute
   '/_authenticated/staff_/availability': typeof AuthenticatedStaffAvailabilityRoute
@@ -1790,8 +1810,10 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/manager/availability'
     | '/manager/bookings'
     | '/manager/calendar'
+    | '/manager/customers'
     | '/manager/services'
     | '/manager/team'
     | '/staff/availability'
@@ -1964,8 +1986,10 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/manager/availability'
     | '/manager/bookings'
     | '/manager/calendar'
+    | '/manager/customers'
     | '/manager/services'
     | '/manager/team'
     | '/staff/availability'
@@ -2141,8 +2165,10 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/support'
     | '/_authenticated/dashboard/tickets'
     | '/_authenticated/dashboard/wallet'
+    | '/_authenticated/manager_/availability'
     | '/_authenticated/manager_/bookings'
     | '/_authenticated/manager_/calendar'
+    | '/_authenticated/manager_/customers'
     | '/_authenticated/manager_/services'
     | '/_authenticated/manager_/team'
     | '/_authenticated/staff_/availability'
@@ -3046,6 +3072,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardWalletRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/manager_/availability': {
+      id: '/_authenticated/manager_/availability'
+      path: '/manager/availability'
+      fullPath: '/manager/availability'
+      preLoaderRoute: typeof AuthenticatedManagerAvailabilityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/manager_/bookings': {
       id: '/_authenticated/manager_/bookings'
       path: '/manager/bookings'
@@ -3058,6 +3091,13 @@ declare module '@tanstack/react-router' {
       path: '/manager/calendar'
       fullPath: '/manager/calendar'
       preLoaderRoute: typeof AuthenticatedManagerCalendarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager_/customers': {
+      id: '/_authenticated/manager_/customers'
+      path: '/manager/customers'
+      fullPath: '/manager/customers'
+      preLoaderRoute: typeof AuthenticatedManagerCustomersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/manager_/services': {
@@ -3741,8 +3781,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountDevelopersRoute: typeof AuthenticatedAccountDevelopersRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
   AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
+  AuthenticatedManagerAvailabilityRoute: typeof AuthenticatedManagerAvailabilityRoute
   AuthenticatedManagerBookingsRoute: typeof AuthenticatedManagerBookingsRoute
   AuthenticatedManagerCalendarRoute: typeof AuthenticatedManagerCalendarRoute
+  AuthenticatedManagerCustomersRoute: typeof AuthenticatedManagerCustomersRoute
   AuthenticatedManagerServicesRoute: typeof AuthenticatedManagerServicesRoute
   AuthenticatedManagerTeamRoute: typeof AuthenticatedManagerTeamRoute
   AuthenticatedStaffAvailabilityRoute: typeof AuthenticatedStaffAvailabilityRoute
@@ -3763,8 +3805,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountDevelopersRoute: AuthenticatedAccountDevelopersRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
   AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
+  AuthenticatedManagerAvailabilityRoute: AuthenticatedManagerAvailabilityRoute,
   AuthenticatedManagerBookingsRoute: AuthenticatedManagerBookingsRoute,
   AuthenticatedManagerCalendarRoute: AuthenticatedManagerCalendarRoute,
+  AuthenticatedManagerCustomersRoute: AuthenticatedManagerCustomersRoute,
   AuthenticatedManagerServicesRoute: AuthenticatedManagerServicesRoute,
   AuthenticatedManagerTeamRoute: AuthenticatedManagerTeamRoute,
   AuthenticatedStaffAvailabilityRoute: AuthenticatedStaffAvailabilityRoute,

@@ -259,6 +259,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
           { to: "/manager", label: "Dashboard", icon: Home, group: "Work" },
           { to: "/manager/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
           { to: "/manager/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
+          { to: "/manager/customers", label: "Customers", icon: UserCheck, group: "Work" },
+          { to: "/manager/availability", label: "Availability", icon: CalendarDays, group: "Work" },
           { to: "/manager/services", label: "Services", icon: Layers, group: "Business" },
           { to: "/manager/team", label: "Team", icon: UsersRound, group: "Business" },
         ] satisfies TeamLink[])
@@ -295,7 +297,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // routes (DAILY_NAV_ORDER). This prevents a sixth destination from
   // compressing touch targets or undermining the canonical daily sequence.
   const mobileDockLinks = isScopedManager
-    ? visibleLinks
+    ? visibleLinks.filter((link) => link.group === "Work")
     : DAILY_NAV_ORDER.flatMap(({ to }) => {
         const target =
           isStaff && !isManager && to === "/dashboard/customers" ? "/staff/customers" : to;

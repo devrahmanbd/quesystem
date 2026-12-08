@@ -106,6 +106,16 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
     await expect(page.getByRole("heading", { name: "Branch Overview" })).toBeVisible();
     await expect(page.getByText(`Assigned workspace ${marker}`, { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Business Settings", exact: true })).toHaveCount(0);
+    for (const [slug, heading] of [
+      ["calendar", "Calendar"],
+      ["customers", "Customers"],
+      ["services", "Services"],
+      ["team", "Team"],
+      ["availability", "Availability"],
+    ]) {
+      await page.goto(`/manager/${slug}`);
+      await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    }
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/manager/bookings");

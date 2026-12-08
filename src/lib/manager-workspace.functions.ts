@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
 import { BOOKING_LIFECYCLE_STATUSES } from "@/lib/booking-lifecycle";
+import { aggregateWorkspaceCustomers } from "@/lib/customers";
 
 const managerScopeSchema = z.object({
   company_id: z.string().uuid(),
@@ -165,4 +166,74 @@ export const getManagerDirectory = createServerFn({ method: "GET" })
     );
     if (error) throw new Error("The Manager directory could not be loaded.");
     return managerDirectorySchema.parse(directory);
+  });
+
+const managerCustomerSource = z.object({
+  total: z.number().int().nonnegative(),
+  rows: z.array(
+    z.object({
+      id: z.string().uuid(),
+      customer_name: z.string().nullable(),
+      customer_email: z.string().nullable(),
+      customer_phone: z.string().nullable(),
+      customer_account_id: z.string().uuid().nullable(),
+      scheduled_at: z.string(),
+      status: z.string(),
+      serviceName: z.string().nullable(),
+      staffName: z.string().nullable(),
+    }),
+  ),
+});
+
+export const listManagerCustomers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: records, error } = await context.supabase.rpc(
+      "get_manager_customer_bookings" as never,
+      {
+        _company_id: data.companyId,
+      } as never,
+    );
+    if (error) throw new Error("The Manager customer directory could not be loaded.");
+    const { rows, total } = managerCustomerSource.parse(records);
+    return {
+      customers: aggregateWorkspaceCustomers(rows, new Date()),
+      truncated: rows.length < total,
+    };
+  });
+
+const hours = z.array(
+  z.object({ id: z.string(), weekday: z.number().int(), start: z.string(), end: z.string() }),
+);
+const managerInputs = z.object({
+  weekly: hours,
+  companyHours: hours,
+  overrides: z.array(
+    z.object({
+      id: z.string(),
+      day: CompanyLocalDateSchema,
+      closed: z.boolean(),
+      start: z.string().nullable(),
+      end: z.string().nullable(),
+    }),
+  ),
+  timeOff: z.array(z.object({ id: z.string(), startsAt: z.string(), endsAt: z.string() })),
+});
+
+export const getManagerAvailabilityInputs = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) =>
+    z.object({ companyId: z.string().uuid(), staffId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: availability, error } = await context.supabase.rpc(
+      "get_manager_availability_inputs" as never,
+      {
+        _company_id: data.companyId,
+        _staff_id: data.staffId,
+      } as never,
+    );
+    if (error) throw new Error("The Manager availability settings could not be loaded.");
+    return managerInputs.parse(availability);
   });

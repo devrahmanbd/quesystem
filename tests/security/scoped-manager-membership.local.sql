@@ -28,6 +28,9 @@ INSERT INTO public.bookings (company_id, location_id, customer_name, scheduled_a
 INSERT INTO public.staff_members (id, company_id, location_id, display_name) VALUES
   ('b4400000-0000-0000-0000-000000000001', 'b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000001', 'Assigned professional'),
   ('b4400000-0000-0000-0000-000000000002', 'b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000003', 'Unrelated professional');
+INSERT INTO public.staff_availability (staff_id, weekday, start_time, end_time) VALUES
+  ('b4400000-0000-0000-0000-000000000001', 1, '09:00', '17:00'),
+  ('b4400000-0000-0000-0000-000000000002', 1, '08:00', '12:00');
 INSERT INTO public.services (company_id, location_id, name) VALUES
   ('b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000001', 'Assigned service'),
   ('b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000003', 'Unrelated service'),
@@ -118,6 +121,22 @@ BEGIN
      OR jsonb_array_length(public.get_manager_directory('b4200000-0000-0000-0000-000000000001')->'services') IS DISTINCT FROM 2 THEN
     RAISE EXCEPTION 'Manager received unrelated directory records or lost company-wide services';
   END IF;
+
+  IF public.get_manager_customer_bookings('b4200000-0000-0000-0000-000000000001')->>'total' IS DISTINCT FROM '1'
+     OR public.get_manager_customer_bookings('b4200000-0000-0000-0000-000000000001')#>>'{rows,0,customer_name}' IS DISTINCT FROM 'Assigned appointment' THEN
+    RAISE EXCEPTION 'Manager customer history included the other branch';
+  END IF;
+  IF public.get_manager_availability_inputs(
+       'b4200000-0000-0000-0000-000000000001', 'b4400000-0000-0000-0000-000000000001'
+     )#>>'{weekly,0,start}' IS DISTINCT FROM '09:00:00' THEN
+    RAISE EXCEPTION 'Manager could not read the assigned professional weekly schedule';
+  END IF;
+  BEGIN
+    PERFORM public.get_manager_availability_inputs(
+      'b4200000-0000-0000-0000-000000000001', 'b4400000-0000-0000-0000-000000000002');
+    RAISE EXCEPTION 'Manager could read an unrelated professional schedule';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
 
   PERFORM set_config('request.jwt.claim.sub', 'b4100000-0000-0000-0000-000000000004', true);
   PERFORM set_config('request.jwt.claims', '{"role":"authenticated","session_id":"b4110000-0000-0000-0000-000000000004"}', true);

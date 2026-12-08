@@ -749,6 +749,18 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     description: "Scoped Manager services",
     match: "exact",
   },
+  {
+    prefix: "/manager/customers",
+    kind: "entry",
+    description: "Scoped Manager customers",
+    match: "exact",
+  },
+  {
+    prefix: "/manager/availability",
+    kind: "entry",
+    description: "Scoped Manager availability",
+    match: "exact",
+  },
   { prefix: "/manager/team", kind: "entry", description: "Scoped Manager team", match: "exact" },
   { prefix: "/staff", kind: "entry", description: "Staff self-service", match: "exact" },
   {
