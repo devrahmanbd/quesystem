@@ -11,7 +11,7 @@
 export const CAPABILITY_REGISTRY_VERSION = "2026-09-04.phase-a-content-families" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
-export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
+export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "manager", "staff"] as const;
 export type CurrentPersistedWorkspaceRole = (typeof CURRENT_PERSISTED_WORKSPACE_ROLES)[number];
 
 /**
@@ -725,6 +725,7 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
   },
   { prefix: "/account/reviews", kind: "entry", description: "Personal reviews", match: "exact" },
   { prefix: "/account/security", kind: "entry", description: "Personal security", match: "exact" },
+  { prefix: "/manager", kind: "entry", description: "Scoped Manager workspace", match: "exact" },
   { prefix: "/staff", kind: "entry", description: "Staff self-service", match: "exact" },
   {
     prefix: "/staff/customers",
@@ -819,7 +820,7 @@ export function isKnownDashboardRoute(pathname: string): boolean {
 }
 
 export function isRegistryProtectedNamespace(pathname: string): boolean {
-  return ["/dashboard", "/admin", "/root", "/account", "/staff"].some(
+  return ["/dashboard", "/admin", "/root", "/account", "/staff", "/manager"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }

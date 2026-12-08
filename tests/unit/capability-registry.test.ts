@@ -73,7 +73,7 @@ describe("Capability registry", () => {
   });
 
   it("keeps future roles separate from currently persisted role values", () => {
-    expect(CURRENT_PERSISTED_WORKSPACE_ROLES).toEqual(["super_admin", "owner", "staff"]);
+    expect(CURRENT_PERSISTED_WORKSPACE_ROLES).toEqual(["super_admin", "owner", "manager", "staff"]);
     expect(TARGET_WORKSPACE_ROLES).toContain("workspace_admin");
     expect(CURRENT_PERSISTED_WORKSPACE_ROLES).not.toContain("workspace_admin");
   });

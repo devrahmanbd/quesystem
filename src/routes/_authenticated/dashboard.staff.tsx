@@ -11,6 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ManagerInvite } from "@/components/manager-invite";
 import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ChevronDown, Search, X } from "../../components/icons";
 import {
@@ -189,7 +190,8 @@ function Staff() {
         }
       />
       {company && (
-        <div className="space-y-1">
+        <div className="space-y-2">
+          <ManagerInvite />
           <Link className="workspace-panel__link" to="/dashboard/staff-overrides">
             Manage staff availability
           </Link>

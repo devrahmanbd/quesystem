@@ -162,12 +162,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
     isOwner,
     isSuperAdmin,
     isStaff,
+    isManager: hasScopedManagerRole,
     loading,
     error: accessError,
     accessStatus,
     accessUnavailable,
   } = useRoles();
   const isManager = isOwner || isSuperAdmin;
+  const isScopedManager = hasScopedManagerRole && !isManager;
   // Phase C design direction: the header carries identity, role, the
   // account control, and one primary action — never status pills. The
   // health chip and the live workline strip left the header; status now
@@ -178,7 +180,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     !accessError &&
     !accessUnavailable &&
     accessStatus === "ready" &&
-    (isManager || isStaff);
+    (isManager || isStaff || isScopedManager);
   const {
     has: hasPermission,
     hasAny: hasAnyPermission,
@@ -252,27 +254,29 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // until the same server-authorized permission envelope used by the route
   // guard resolves, then show only destinations this session can actually open.
   const visibleLinks =
-    hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
-      ? (isOwner
-          ? [...teamLinksOrdered, ownerAvailabilityLink, ownerReportsLink]
-          : isStaff && !isManager
-            ? [
-                ...teamLinksOrdered.map((link) =>
-                  link.to === "/dashboard/customers" ? { ...link, to: "/staff/customers" } : link,
-                ),
-                staffCalendarLink,
-                staffBookingsLink,
-                staffAvailabilityLink,
-                staffServicesLink,
-                staffProfileLink,
-              ]
-            : teamLinksOrdered
-        )
-          .filter((link) => canNavigateTo(link.to))
-          .map((link) =>
-            isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link,
+    isScopedManager && hasVerifiedWorkspaceAccess
+      ? [{ to: "/manager", label: "Dashboard", icon: Home, group: "Work" } satisfies TeamLink]
+      : hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
+        ? (isOwner
+            ? [...teamLinksOrdered, ownerAvailabilityLink, ownerReportsLink]
+            : isStaff && !isManager
+              ? [
+                  ...teamLinksOrdered.map((link) =>
+                    link.to === "/dashboard/customers" ? { ...link, to: "/staff/customers" } : link,
+                  ),
+                  staffCalendarLink,
+                  staffBookingsLink,
+                  staffAvailabilityLink,
+                  staffServicesLink,
+                  staffProfileLink,
+                ]
+              : teamLinksOrdered
           )
-      : [];
+            .filter((link) => canNavigateTo(link.to))
+            .map((link) =>
+              isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link,
+            )
+        : [];
   // Staged capabilities surface only for a manager (owner / super admin),
   // and only where the same permission check passes — the section is
   // discoverability for honest previews, never a second nav. They live in
@@ -284,11 +288,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // The fixed mobile dock intentionally stays on the five audited daily work
   // routes (DAILY_NAV_ORDER). This prevents a sixth destination from
   // compressing touch targets or undermining the canonical daily sequence.
-  const mobileDockLinks = DAILY_NAV_ORDER.flatMap(({ to }) => {
-    const target = isStaff && !isManager && to === "/dashboard/customers" ? "/staff/customers" : to;
-    const link = visibleLinks.find((candidate) => candidate.to === target);
-    return link ? [link] : [];
-  });
+  const mobileDockLinks = isScopedManager
+    ? visibleLinks
+    : DAILY_NAV_ORDER.flatMap(({ to }) => {
+        const target =
+          isStaff && !isManager && to === "/dashboard/customers" ? "/staff/customers" : to;
+        const link = visibleLinks.find((candidate) => candidate.to === target);
+        return link ? [link] : [];
+      });
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.

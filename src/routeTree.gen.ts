@@ -20,6 +20,7 @@ import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as JoinManagerRouteImport } from './routes/join-manager'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -34,6 +35,7 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as WhyQueRouteImport } from './routes/why-que'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedManagerRouteImport } from './routes/_authenticated/manager'
 import { Route as AuthenticatedRootRouteImport } from './routes/_authenticated/root'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -233,6 +235,11 @@ const HelpRoute = HelpRouteImport.update({
   path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinManagerRoute = JoinManagerRouteImport.update({
+  id: '/join-manager',
+  path: '/join-manager',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LandingRoute = LandingRouteImport.update({
   id: '/landing',
   path: '/landing',
@@ -301,6 +308,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedManagerRoute = AuthenticatedManagerRouteImport.update({
+  id: '/manager',
+  path: '/manager',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRootRoute = AuthenticatedRootRouteImport.update({
@@ -1124,6 +1136,7 @@ export interface FileRoutesByFullPath {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
@@ -1138,6 +1151,7 @@ export interface FileRoutesByFullPath {
   '/why-que': typeof WhyQueRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/manager': typeof AuthenticatedManagerRoute
   '/root': typeof AuthenticatedRootRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -1294,6 +1308,7 @@ export interface FileRoutesByTo {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
@@ -1307,6 +1322,7 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/why-que': typeof WhyQueRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/manager': typeof AuthenticatedManagerRoute
   '/root': typeof AuthenticatedRootRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -1464,6 +1480,7 @@ export interface FileRoutesById {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
@@ -1478,6 +1495,7 @@ export interface FileRoutesById {
   '/why-que': typeof WhyQueRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/_authenticated/manager': typeof AuthenticatedManagerRoute
   '/_authenticated/root': typeof AuthenticatedRootRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -1636,6 +1654,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
@@ -1650,6 +1669,7 @@ export interface FileRouteTypes {
     | '/why-que'
     | '/admin'
     | '/dashboard'
+    | '/manager'
     | '/root'
     | '/staff'
     | '/blog/$slug'
@@ -1806,6 +1826,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
@@ -1819,6 +1840,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/why-que'
     | '/admin'
+    | '/manager'
     | '/root'
     | '/staff'
     | '/blog/$slug'
@@ -1975,6 +1997,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
@@ -1989,6 +2012,7 @@ export interface FileRouteTypes {
     | '/why-que'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
+    | '/_authenticated/manager'
     | '/_authenticated/root'
     | '/_authenticated/staff'
     | '/blog/$slug'
@@ -2147,6 +2171,7 @@ export interface RootRouteChildren {
   DocumentationRoute: typeof DocumentationRoute
   FeaturesRoute: typeof FeaturesRoute
   HelpRoute: typeof HelpRoute
+  JoinManagerRoute: typeof JoinManagerRoute
   LandingRoute: typeof LandingRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PricingRoute: typeof PricingRoute
@@ -2290,6 +2315,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join-manager': {
+      id: '/join-manager'
+      path: '/join-manager'
+      fullPath: '/join-manager'
+      preLoaderRoute: typeof JoinManagerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/landing': {
       id: '/landing'
       path: '/landing'
@@ -2386,6 +2418,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager': {
+      id: '/_authenticated/manager'
+      path: '/manager'
+      fullPath: '/manager'
+      preLoaderRoute: typeof AuthenticatedManagerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/root': {
@@ -3615,6 +3654,7 @@ const AuthenticatedDashboardRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
+  AuthenticatedManagerRoute: typeof AuthenticatedManagerRoute
   AuthenticatedRootRoute: typeof AuthenticatedRootRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedAccountBookingsRoute: typeof AuthenticatedAccountBookingsRoute
@@ -3632,6 +3672,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
+  AuthenticatedManagerRoute: AuthenticatedManagerRoute,
   AuthenticatedRootRoute: AuthenticatedRootRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedAccountBookingsRoute: AuthenticatedAccountBookingsRoute,
@@ -3733,6 +3774,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocumentationRoute: DocumentationRoute,
   FeaturesRoute: FeaturesRoute,
   HelpRoute: HelpRoute,
+  JoinManagerRoute: JoinManagerRoute,
   LandingRoute: LandingRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PricingRoute: PricingRoute,

@@ -1,0 +1,95 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
+import { CompanyLocalDateSchema } from "@/lib/availability-contract";
+
+const managerScopeSchema = z.object({
+  company_id: z.string().uuid(),
+  company_name: z.string(),
+  timezone: z.string().nullable(),
+  scope: z.enum(["company", "location"]),
+  location_id: z.string().uuid().nullable(),
+  location_name: z.string().nullable(),
+});
+
+export const getMyManagerScopes = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.rpc("get_my_manager_scope" as never);
+    if (error) throw new Error("Manager workspace access is unavailable.");
+    return z.array(managerScopeSchema).parse(data);
+  });
+
+const overviewSchema = z.object({
+  day: CompanyLocalDateSchema,
+  total: z.number().int(),
+  statuses: z.record(z.string(), z.number()),
+  services: z.array(z.object({ service: z.string(), count: z.number() })),
+  bookings: z.array(
+    z.object({
+      id: z.string().uuid(),
+      customer_name: z.string().nullable(),
+      scheduled_at: z.string().datetime({ offset: true }),
+      service: z.string(),
+      status: z.string(),
+    }),
+  ),
+});
+
+export const getManagerOverview = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        day: CompanyLocalDateSchema.optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: overview, error } = await context.supabase.rpc(
+      "get_manager_overview" as never,
+      {
+        _company_id: data.companyId,
+        _day: data.day ?? null,
+      } as never,
+    );
+    if (error) throw new Error("This manager overview is unavailable.");
+    return overviewSchema.parse(overview);
+  });
+
+export const issueManagerInvitation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        email: z.string().trim().email().max(254),
+        locationId: z.string().uuid().nullable(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { generateInviteToken, hashInviteToken } = await import("@/lib/invite-hygiene.server");
+    const token = generateInviteToken();
+    const { data: issued, error } = await context.supabase.rpc(
+      "issue_manager_invitation" as never,
+      {
+        _email: data.email,
+        _hash: hashInviteToken(token),
+        _location_id: data.locationId,
+      } as never,
+    );
+    return { token: !error && issued === true ? token : null };
+  });
+
+export const acceptManagerInvitation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((data: unknown) =>
+    z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    const { acceptInviteToken } = await import("@/lib/invite-hygiene.server");
+    const result = await acceptInviteToken(context.supabase, { rawToken: data.token });
+    return { accepted: result.ok };
+  });

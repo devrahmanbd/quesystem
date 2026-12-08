@@ -19,9 +19,8 @@ import { classifyCompanyInsertError, isValidTimezone } from "@/lib/companies.fun
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
 
-/** No manager role, permission, or manager-gated code anywhere in this round. */
+/** Existing Ops functions continue to resolve their original authority. */
 const BACKEND_FILES = [
-  "src/lib/company-access.ts",
   "src/lib/locations.functions.ts",
   "src/lib/staff-overrides.functions.ts",
   "src/lib/staff-availability.functions.ts",
@@ -40,12 +39,17 @@ const BACKEND_FILES = [
   "supabase/migrations/20261125030000_plans_max_services.sql",
 ];
 
-describe("backend workflows — no manager concept introduced", () => {
-  it("none of the changed backend files gates on a manager role", () => {
+describe("backend workflows — scoped Manager isolation", () => {
+  it("existing generic backend workflows do not treat Manager as an existing capability role", () => {
     for (const file of BACKEND_FILES) {
       const source = read(file);
       expect(source).not.toMatch(/manager_role|ManagerRole|role:\s*"manager"|"manager"/);
     }
+  });
+
+  it("generic company resolution excludes location-scoped Manager memberships", () => {
+    const source = read("src/lib/company-access.ts");
+    expect(source.match(/String\(member.role\) !== "manager"/g)).toHaveLength(2);
   });
 });
 

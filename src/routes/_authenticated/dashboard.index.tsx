@@ -37,6 +37,7 @@ function Dashboard() {
     isOwner,
     isSuperAdmin,
     isStaff,
+    isManager,
     loading,
     error,
     accessFirstRun,
@@ -65,6 +66,7 @@ function Dashboard() {
     !accessUnlinked &&
     !isOwner &&
     !isSuperAdmin &&
+    !isManager &&
     !isStaff;
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
   const customerContext = useQuery({
@@ -86,6 +88,7 @@ function Dashboard() {
   if (error || accessUnavailable)
     return <WorkspaceAccessResolutionError onRetry={() => void retry()} />;
   if (isOwner || isSuperAdmin) return <OwnerDashboard />;
+  if (isManager) return <Navigate to="/manager" replace />;
   if (isStaff) return <Navigate to="/staff" replace />;
   if (accessUnlinked) return <WorkspaceAccessEmpty />;
   // No workspace role resolved: hold the access-check state while the

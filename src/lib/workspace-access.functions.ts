@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 
-const appRoles = ["super_admin", "owner", "staff"] as const;
+import { CURRENT_PERSISTED_WORKSPACE_ROLES as appRoles } from "@/lib/capability-registry";
 export type WorkspaceRole = (typeof appRoles)[number];
 
 export function deriveWorkspaceRoles(input: {
@@ -14,8 +14,10 @@ export function deriveWorkspaceRoles(input: {
 }): WorkspaceRole[] {
   const roles = new Set<WorkspaceRole>();
   for (const role of [...input.persistedRoles, ...input.membershipRoles]) {
-    if ((appRoles as readonly string[]).includes(role)) roles.add(role as WorkspaceRole);
+    if (role !== "manager" && (appRoles as readonly string[]).includes(role))
+      roles.add(role as WorkspaceRole);
   }
+  if (input.membershipRoles.includes("manager")) roles.add("manager");
   if (input.ownsWorkspace) roles.add("owner");
   if (input.isStaffMember && !input.ownsWorkspace) roles.add("staff");
   return appRoles.filter((role) => roles.has(role));

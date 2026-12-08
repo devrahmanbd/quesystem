@@ -109,6 +109,20 @@ test.describe("Role dashboard reachability", () => {
     }
   });
 
+  test("owner can assign scope when preparing a Manager invitation", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/staff");
+      await page.getByRole("button", { name: "Invite manager" }).click();
+      const dialog = page.getByRole("dialog", { name: "Invite manager" });
+      await expect(dialog.getByLabel("Manager email")).toBeVisible();
+      await expect(dialog.getByLabel("Operational scope")).toBeEnabled();
+    } finally {
+      await context.close();
+    }
+  });
+
   test("staff reaches /dashboard", async ({ browser }) => {
     test.skip(!TENANT_A.staffEmail, "no staff seeded");
     const context = await browser.newContext({ storageState: "tests/.artifacts/staff.json" });
