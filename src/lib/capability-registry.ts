@@ -738,6 +738,12 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     match: "exact",
   },
   {
+    prefix: "/manager/bookings/new",
+    kind: "entry",
+    description: "Scoped Manager booking creation",
+    match: "exact",
+  },
+  {
     prefix: "/manager/calendar",
     kind: "entry",
     description: "Scoped Manager calendar",

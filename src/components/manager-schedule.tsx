@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -48,6 +49,15 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
                 ))}
               </select>
             </label>
+          )}
+          {scope && (
+            <Link
+              to="/manager/bookings/new"
+              search={{ company: scope.company_id }}
+              className="workspace-button workspace-button--primary"
+            >
+              New booking
+            </Link>
           )}
         </header>
         {scopes.isPending && <p role="status">Loading manager access…</p>}

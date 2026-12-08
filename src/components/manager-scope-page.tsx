@@ -10,13 +10,15 @@ export type ManagerWorkspaceScope = Awaited<ReturnType<typeof getMyManagerScopes
 export function ManagerScopePage({
   title,
   children,
+  companyId,
 }: {
   title: string;
+  companyId?: string;
   children: (scope: ManagerWorkspaceScope) => ReactNode;
 }) {
   const read = useServerFn(getMyManagerScopes);
   const scopes = useQuery({ queryKey: ["manager-scopes"], queryFn: () => read() });
-  const [company, setCompany] = useState("");
+  const [company, setCompany] = useState(companyId ?? "");
   const scope = scopes.data?.find((item) => item.company_id === company) ?? scopes.data?.[0];
   return (
     <TeamShell>

@@ -153,6 +153,7 @@ import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as AuthenticatedDashboardCmsIdRouteImport } from './routes/_authenticated/dashboard.cms.$id'
 import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
+import { Route as AuthenticatedManagerBookingsNewRouteImport } from './routes/_authenticated/manager_.bookings_.new'
 import { Route as ApiPublicCronConfirmReleaseRouteImport } from './routes/api/public/cron.confirm-release'
 import { Route as ApiPublicCronDomainRecheckRouteImport } from './routes/api/public/cron.domain-recheck'
 import { Route as ApiPublicCronDomainVerifyRouteImport } from './routes/api/public/cron.domain-verify'
@@ -986,6 +987,12 @@ const AuthenticatedDashboardIntegrationsStatusRoute =
     path: '/status',
     getParentRoute: () => AuthenticatedDashboardIntegrationsRoute,
   } as any)
+const AuthenticatedManagerBookingsNewRoute =
+  AuthenticatedManagerBookingsNewRouteImport.update({
+    id: '/manager_/bookings_/new',
+    path: '/manager/bookings/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicCronConfirmReleaseRoute =
   ApiPublicCronConfirmReleaseRouteImport.update({
     id: '/api/public/cron/confirm-release',
@@ -1310,6 +1317,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/manager/bookings/new': typeof AuthenticatedManagerBookingsNewRoute
   '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1486,6 +1494,7 @@ export interface FileRoutesByTo {
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/manager/bookings/new': typeof AuthenticatedManagerBookingsNewRoute
   '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1666,6 +1675,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/_authenticated/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/_authenticated/manager_/bookings_/new': typeof AuthenticatedManagerBookingsNewRoute
   '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1846,6 +1856,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
+    | '/manager/bookings/new'
     | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -2022,6 +2033,7 @@ export interface FileRouteTypes {
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
+    | '/manager/bookings/new'
     | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -2201,6 +2213,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/builder/$id'
     | '/_authenticated/dashboard/cms/$id'
     | '/_authenticated/dashboard/integrations/status'
+    | '/_authenticated/manager_/bookings_/new'
     | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -3324,6 +3337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardIntegrationsStatusRouteImport
       parentRoute: typeof AuthenticatedDashboardIntegrationsRoute
     }
+    '/_authenticated/manager_/bookings_/new': {
+      id: '/_authenticated/manager_/bookings_/new'
+      path: '/manager/bookings/new'
+      fullPath: '/manager/bookings/new'
+      preLoaderRoute: typeof AuthenticatedManagerBookingsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/cron/confirm-release': {
       id: '/api/public/cron/confirm-release'
       path: '/api/public/cron/confirm-release'
@@ -3793,6 +3813,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedStaffCustomersRoute: typeof AuthenticatedStaffCustomersRoute
   AuthenticatedStaffProfileRoute: typeof AuthenticatedStaffProfileRoute
   AuthenticatedStaffServicesRoute: typeof AuthenticatedStaffServicesRoute
+  AuthenticatedManagerBookingsNewRoute: typeof AuthenticatedManagerBookingsNewRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -3817,6 +3838,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedStaffCustomersRoute: AuthenticatedStaffCustomersRoute,
   AuthenticatedStaffProfileRoute: AuthenticatedStaffProfileRoute,
   AuthenticatedStaffServicesRoute: AuthenticatedStaffServicesRoute,
+  AuthenticatedManagerBookingsNewRoute: AuthenticatedManagerBookingsNewRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

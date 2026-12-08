@@ -763,3 +763,9 @@ The native SQL proof passed invite issuance, different verified email denial, on
 `/manager/customers` groups customers from scoped booking records with the existing customer aggregation rules. Search, pagination, contact summaries, and visit history remain inside the assigned operational scope. `/manager/availability` reads regular professional hours, company hours, and upcoming overrides and time off from the existing scheduling inputs. Manager availability is read-only. A recorded location scope restricts professional visibility and does not configure separate location scheduling.
 
 Native SQL verified the assigned customer history, assigned professional schedule, and denial when requesting an unrelated professional. The disposable Manager browser specification now covers the seven Manager routes. The route inventory reflects the canonical Manager URLs and the current Owner Team path.
+
+### Scoped Manager booking creation
+
+Manager Bookings and Calendar now link to `/manager/bookings/new`, which uses the same form and authenticated admission as Owner and Staff. The server verifies current Manager membership and the selected professional and service within its configured scope. A location-scoped admission attaches the recorded location in the same transaction and protects against duplicates outside that scope. The existing availability evaluator, booking questions, lifecycle, and audit receipt stay authoritative. The explicit professional workflow still supports single assignment mode only.
+
+The native scope proof passed Manager booking options, denied an unrelated professional, admitted and replayed the scoped booking, and read back its recorded location. Owner and Staff admission regressions passed. The disposable Manager browser journey now includes form submission, required questions, and direct fixture readback. Browser execution for this exact revision remains pending.

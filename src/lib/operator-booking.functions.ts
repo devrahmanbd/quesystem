@@ -131,3 +131,41 @@ export const createOperatorBooking = createServerFn({ method: "POST" })
     }
     return { status: "booked", booking: receipt.data } as const;
   });
+
+const managerOptions = z.object({
+  timezone: z.string(),
+  available: z.boolean(),
+  professionals: z.array(z.object({ id: z.string().uuid(), display_name: z.string() })),
+  services: z.array(
+    z.object({
+      id: z.string().uuid(),
+      name: z.string(),
+      assignedStaffIds: z.array(z.string().uuid()),
+      questions: z.unknown(),
+      maxPartySize: z.number().int().min(1).max(50),
+    }),
+  ),
+});
+
+export const getManagerBookingOptions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: raw, error } = await context.supabase.rpc(
+      "get_manager_booking_options" as never,
+      {
+        _company_id: data.companyId,
+      } as never,
+    );
+    if (error) throw new Error("Booking setup is unavailable.");
+    const options = managerOptions.parse(raw);
+    return {
+      ...options,
+      companyId: data.companyId,
+      returnTo: "/manager/bookings" as const,
+      services: options.services.map((service) => ({
+        ...service,
+        questions: readBookingQuestions(service.questions),
+      })),
+    };
+  });

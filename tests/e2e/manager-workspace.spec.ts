@@ -32,6 +32,8 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
   const email = `manager-${marker}@example.invalid`;
   const assigned = randomUUID();
   const outside = randomUUID();
+  const professionalId = randomUUID();
+  const serviceId = randomUUID();
   const ownBooking = randomUUID();
   const otherBooking = randomUUID();
   const ownerContext = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
@@ -60,6 +62,31 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
       { id: outside, company_id: companyId, name: `Outside workspace ${marker}` },
     ]);
     expect(locations.error).toBeNull();
+    const professional = await admin.from("staff_members").insert({
+      id: professionalId,
+      company_id: companyId,
+      location_id: assigned,
+      display_name: "Manager fixture professional",
+    });
+    expect(professional.error).toBeNull();
+    const hours = await admin.from("staff_availability").insert(
+      Array.from({ length: 7 }, (_, weekday) => ({
+        staff_id: professionalId,
+        weekday,
+        start_time: "09:00",
+        end_time: "17:00",
+      })),
+    );
+    expect(hours.error).toBeNull();
+    const service = await admin.from("services").insert({
+      id: serviceId,
+      company_id: companyId,
+      location_id: assigned,
+      name: "Manager fixture service",
+      assigned_staff_ids: [professionalId],
+      booking_questions: [{ id: "topic", label: "Topic", type: "text", required: true }],
+    });
+    expect(service.error).toBeNull();
     const appointment = new Date(Date.now() + 24 * 60 * 60 * 1000);
     const dateFields = new Intl.DateTimeFormat("en", {
       timeZone: company.data.timezone ?? "UTC",
@@ -130,10 +157,37 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
         contentType: "image/png",
       });
     }
+    await page.getByRole("link", { name: "New booking", exact: true }).click();
+    await expect(page).toHaveURL(/\/manager\/bookings\/new/);
+    await page.getByLabel("Service", { exact: true }).selectOption(serviceId);
+    await page.getByLabel("Professional", { exact: true }).selectOption(professionalId);
+    await page.getByLabel("Date", { exact: true }).fill(day);
+    const times = page.getByLabel(/^Time \(/);
+    await expect.poll(() => times.locator("option").count()).toBeGreaterThan(1);
+    await times.selectOption({ index: 1 });
+    await page.getByLabel("Customer name").fill("Operator appointment");
+    await page.getByLabel("Topic (required)", { exact: true }).fill("Manager fixture answer");
+    await page.getByLabel("Notes", { exact: true }).fill(`manager-e2e-${marker}`);
+    await page.getByRole("button", { name: "Create booking", exact: true }).click();
+    await expect(page.getByText(/Booking created. Reference/)).toBeVisible();
+    const saved = await admin
+      .from("bookings")
+      .select("location_id, staff_id, question_answers")
+      .eq("notes", `manager-e2e-${marker}`)
+      .single();
+    expect(saved.error).toBeNull();
+    expect(saved.data).toEqual({
+      location_id: assigned,
+      staff_id: professionalId,
+      question_answers: { topic: "Manager fixture answer" },
+    });
   } finally {
     await ownerContext.close();
     await managerContext.close();
     await admin.from("bookings").delete().in("id", [ownBooking, otherBooking]);
+    await admin.from("bookings").delete().eq("notes", `manager-e2e-${marker}`);
+    await admin.from("services").delete().eq("id", serviceId);
+    await admin.from("staff_members").delete().eq("id", professionalId);
     await admin.from("invite_tokens").delete().eq("email", email);
     await admin.from("locations").delete().in("id", [assigned, outside]);
     if (userId) await admin.auth.admin.deleteUser(userId);

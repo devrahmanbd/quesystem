@@ -31,10 +31,10 @@ INSERT INTO public.staff_members (id, company_id, location_id, display_name) VAL
 INSERT INTO public.staff_availability (staff_id, weekday, start_time, end_time) VALUES
   ('b4400000-0000-0000-0000-000000000001', 1, '09:00', '17:00'),
   ('b4400000-0000-0000-0000-000000000002', 1, '08:00', '12:00');
-INSERT INTO public.services (company_id, location_id, name) VALUES
-  ('b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000001', 'Assigned service'),
-  ('b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000003', 'Unrelated service'),
-  ('b4200000-0000-0000-0000-000000000001', NULL, 'Shared company service');
+INSERT INTO public.services (id, company_id, location_id, name) VALUES
+  ('b4500000-0000-0000-0000-000000000001', 'b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000001', 'Assigned service'),
+  ('b4500000-0000-0000-0000-000000000002', 'b4200000-0000-0000-0000-000000000001', 'b4300000-0000-0000-0000-000000000003', 'Unrelated service'),
+  ('b4500000-0000-0000-0000-000000000003', 'b4200000-0000-0000-0000-000000000001', NULL, 'Shared company service');
 INSERT INTO public.invite_tokens (company_id, token_hash, email, role, issued_by, expires_at)
 VALUES ('b4200000-0000-0000-0000-000000000001', repeat('d', 64), 'intended-staff@example.invalid',
         'staff', 'b4100000-0000-0000-0000-000000000001', now() + interval '1 day');
@@ -136,6 +136,37 @@ BEGIN
       'b4200000-0000-0000-0000-000000000001', 'b4400000-0000-0000-0000-000000000002');
     RAISE EXCEPTION 'Manager could read an unrelated professional schedule';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  IF jsonb_array_length(public.get_manager_booking_options('b4200000-0000-0000-0000-000000000001')->'professionals') IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'Manager operator form received unrelated professionals';
+  END IF;
+
+  DECLARE
+    service_id uuid := 'b4500000-0000-0000-0000-000000000001';
+    receipt jsonb;
+    start_at timestamptz := (current_date + ((8 - extract(dow FROM current_date)::int) % 7 + 7) + time '12:00') AT TIME ZONE 'UTC';
+    operation_id uuid := gen_random_uuid();
+  BEGIN
+    BEGIN
+      PERFORM public.admit_booking_for_operator(
+        'b4200000-0000-0000-0000-000000000001', service_id,
+        'b4400000-0000-0000-0000-000000000002', start_at, 'Wrong branch', NULL, NULL, NULL, 1, '{}', gen_random_uuid());
+      RAISE EXCEPTION 'Manager admitted for a professional from another branch';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    receipt := public.admit_booking_for_operator(
+      'b4200000-0000-0000-0000-000000000001', service_id,
+      'b4400000-0000-0000-0000-000000000001', start_at, 'Manager booking', NULL, NULL, NULL, 1, '{}', operation_id);
+    IF receipt->>'id' IS NULL OR receipt IS DISTINCT FROM public.admit_booking_for_operator(
+      'b4200000-0000-0000-0000-000000000001', service_id,
+      'b4400000-0000-0000-0000-000000000001', start_at, 'Manager booking', NULL, NULL, NULL, 1, '{}', operation_id
+    ) THEN RAISE EXCEPTION 'Manager could not admit and replay within assigned scope'; END IF;
+    IF public.list_manager_booking_schedule(
+      'b4200000-0000-0000-0000-000000000001', start_at::date, start_at::date, 0, NULL
+    )#>>'{rows,0,id}' IS DISTINCT FROM receipt->>'id' THEN
+      RAISE EXCEPTION 'Manager booking was not recorded in assigned branch';
+    END IF;
   END;
 
   PERFORM set_config('request.jwt.claim.sub', 'b4100000-0000-0000-0000-000000000004', true);
