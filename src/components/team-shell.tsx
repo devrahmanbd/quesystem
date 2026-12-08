@@ -255,7 +255,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // guard resolves, then show only destinations this session can actually open.
   const visibleLinks =
     isScopedManager && hasVerifiedWorkspaceAccess
-      ? [{ to: "/manager", label: "Dashboard", icon: Home, group: "Work" } satisfies TeamLink]
+      ? ([
+          { to: "/manager", label: "Dashboard", icon: Home, group: "Work" },
+          { to: "/manager/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
+          { to: "/manager/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
+        ] satisfies TeamLink[])
       : hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
         ? (isOwner
             ? [...teamLinksOrdered, ownerAvailabilityLink, ownerReportsLink]

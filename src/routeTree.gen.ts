@@ -117,6 +117,8 @@ import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './rout
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as AuthenticatedDashboardTicketsRouteImport } from './routes/_authenticated/dashboard.tickets'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
+import { Route as AuthenticatedManagerBookingsRouteImport } from './routes/_authenticated/manager_.bookings'
+import { Route as AuthenticatedManagerCalendarRouteImport } from './routes/_authenticated/manager_.calendar'
 import { Route as AuthenticatedStaffAvailabilityRouteImport } from './routes/_authenticated/staff_.availability'
 import { Route as AuthenticatedStaffBookingsRouteImport } from './routes/_authenticated/staff_.bookings'
 import { Route as AuthenticatedStaffCalendarRouteImport } from './routes/_authenticated/staff_.calendar'
@@ -783,6 +785,18 @@ const AuthenticatedDashboardWalletRoute =
     path: '/wallet',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedManagerBookingsRoute =
+  AuthenticatedManagerBookingsRouteImport.update({
+    id: '/manager_/bookings',
+    path: '/manager/bookings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedManagerCalendarRoute =
+  AuthenticatedManagerCalendarRouteImport.update({
+    id: '/manager_/calendar',
+    path: '/manager/calendar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStaffAvailabilityRoute =
   AuthenticatedStaffAvailabilityRouteImport.update({
     id: '/staff_/availability',
@@ -1232,6 +1246,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/manager/bookings': typeof AuthenticatedManagerBookingsRoute
+  '/manager/calendar': typeof AuthenticatedManagerCalendarRoute
   '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/staff/bookings': typeof AuthenticatedStaffBookingsRoute
   '/staff/calendar': typeof AuthenticatedStaffCalendarRoute
@@ -1402,6 +1418,8 @@ export interface FileRoutesByTo {
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/manager/bookings': typeof AuthenticatedManagerBookingsRoute
+  '/manager/calendar': typeof AuthenticatedManagerCalendarRoute
   '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/staff/bookings': typeof AuthenticatedStaffBookingsRoute
   '/staff/calendar': typeof AuthenticatedStaffCalendarRoute
@@ -1576,6 +1594,8 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/_authenticated/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/_authenticated/manager_/bookings': typeof AuthenticatedManagerBookingsRoute
+  '/_authenticated/manager_/calendar': typeof AuthenticatedManagerCalendarRoute
   '/_authenticated/staff_/availability': typeof AuthenticatedStaffAvailabilityRoute
   '/_authenticated/staff_/bookings': typeof AuthenticatedStaffBookingsRoute
   '/_authenticated/staff_/calendar': typeof AuthenticatedStaffCalendarRoute
@@ -1750,6 +1770,8 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/manager/bookings'
+    | '/manager/calendar'
     | '/staff/availability'
     | '/staff/bookings'
     | '/staff/calendar'
@@ -1920,6 +1942,8 @@ export interface FileRouteTypes {
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/manager/bookings'
+    | '/manager/calendar'
     | '/staff/availability'
     | '/staff/bookings'
     | '/staff/calendar'
@@ -2093,6 +2117,8 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/support'
     | '/_authenticated/dashboard/tickets'
     | '/_authenticated/dashboard/wallet'
+    | '/_authenticated/manager_/bookings'
+    | '/_authenticated/manager_/calendar'
     | '/_authenticated/staff_/availability'
     | '/_authenticated/staff_/bookings'
     | '/_authenticated/staff_/calendar'
@@ -2994,6 +3020,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardWalletRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/manager_/bookings': {
+      id: '/_authenticated/manager_/bookings'
+      path: '/manager/bookings'
+      fullPath: '/manager/bookings'
+      preLoaderRoute: typeof AuthenticatedManagerBookingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager_/calendar': {
+      id: '/_authenticated/manager_/calendar'
+      path: '/manager/calendar'
+      fullPath: '/manager/calendar'
+      preLoaderRoute: typeof AuthenticatedManagerCalendarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/staff_/availability': {
       id: '/_authenticated/staff_/availability'
       path: '/staff/availability'
@@ -3661,6 +3701,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountDevelopersRoute: typeof AuthenticatedAccountDevelopersRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
   AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
+  AuthenticatedManagerBookingsRoute: typeof AuthenticatedManagerBookingsRoute
+  AuthenticatedManagerCalendarRoute: typeof AuthenticatedManagerCalendarRoute
   AuthenticatedStaffAvailabilityRoute: typeof AuthenticatedStaffAvailabilityRoute
   AuthenticatedStaffBookingsRoute: typeof AuthenticatedStaffBookingsRoute
   AuthenticatedStaffCalendarRoute: typeof AuthenticatedStaffCalendarRoute
@@ -3679,6 +3721,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountDevelopersRoute: AuthenticatedAccountDevelopersRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
   AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
+  AuthenticatedManagerBookingsRoute: AuthenticatedManagerBookingsRoute,
+  AuthenticatedManagerCalendarRoute: AuthenticatedManagerCalendarRoute,
   AuthenticatedStaffAvailabilityRoute: AuthenticatedStaffAvailabilityRoute,
   AuthenticatedStaffBookingsRoute: AuthenticatedStaffBookingsRoute,
   AuthenticatedStaffCalendarRoute: AuthenticatedStaffCalendarRoute,

@@ -42,7 +42,9 @@ describe("workspace dashboard access policy", () => {
   it("requires company membership before presenting the Manager workspace", () => {
     const identity = { persistedRoles: ["manager"], ownsWorkspace: false, isStaffMember: false };
     expect(deriveWorkspaceRoles({ ...identity, membershipRoles: [] })).toEqual([]);
-    expect(deriveWorkspaceRoles({ ...identity, membershipRoles: ["manager"] })).toEqual(["manager"]);
+    expect(deriveWorkspaceRoles({ ...identity, membershipRoles: ["manager"] })).toEqual([
+      "manager",
+    ]);
   });
 
   it("keeps unlinked and unrecognized records unprivileged", () => {

@@ -89,6 +89,23 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
 
+  IF public.list_manager_booking_schedule(
+       'b4200000-0000-0000-0000-000000000001', current_date + 3, current_date + 9, 0, NULL
+     )->>'total' IS DISTINCT FROM '1' THEN
+    RAISE EXCEPTION 'Manager schedule counted an unrelated branch';
+  END IF;
+  IF public.list_manager_booking_schedule(
+       'b4200000-0000-0000-0000-000000000001', current_date + 3, current_date + 9, 0, 'confirmed'
+     )->>'total' IS DISTINCT FROM '0' THEN
+    RAISE EXCEPTION 'Status filtering exposed another branch';
+  END IF;
+  BEGIN
+    PERFORM public.list_manager_booking_schedule(
+      'b4200000-0000-0000-0000-000000000002', current_date + 3, current_date + 9, 0, NULL);
+    RAISE EXCEPTION 'An unrelated company schedule was accessible';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
   PERFORM set_config('request.jwt.claim.sub', 'b4100000-0000-0000-0000-000000000004', true);
   PERFORM set_config('request.jwt.claims', '{"role":"authenticated","session_id":"b4110000-0000-0000-0000-000000000004"}', true);
   IF NOT public.accept_account_invitation(repeat('d', 64)) THEN

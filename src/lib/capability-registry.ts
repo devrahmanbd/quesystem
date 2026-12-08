@@ -11,7 +11,12 @@
 export const CAPABILITY_REGISTRY_VERSION = "2026-09-04.phase-a-content-families" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
-export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "manager", "staff"] as const;
+export const CURRENT_PERSISTED_WORKSPACE_ROLES = [
+  "super_admin",
+  "owner",
+  "manager",
+  "staff",
+] as const;
 export type CurrentPersistedWorkspaceRole = (typeof CURRENT_PERSISTED_WORKSPACE_ROLES)[number];
 
 /**
@@ -726,6 +731,18 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
   { prefix: "/account/reviews", kind: "entry", description: "Personal reviews", match: "exact" },
   { prefix: "/account/security", kind: "entry", description: "Personal security", match: "exact" },
   { prefix: "/manager", kind: "entry", description: "Scoped Manager workspace", match: "exact" },
+  {
+    prefix: "/manager/bookings",
+    kind: "entry",
+    description: "Scoped Manager bookings",
+    match: "exact",
+  },
+  {
+    prefix: "/manager/calendar",
+    kind: "entry",
+    description: "Scoped Manager calendar",
+    match: "exact",
+  },
   { prefix: "/staff", kind: "entry", description: "Staff self-service", match: "exact" },
   {
     prefix: "/staff/customers",

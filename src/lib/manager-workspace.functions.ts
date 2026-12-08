@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
+import { BOOKING_LIFECYCLE_STATUSES } from "@/lib/booking-lifecycle";
 
 const managerScopeSchema = z.object({
   company_id: z.string().uuid(),
@@ -92,4 +93,39 @@ export const acceptManagerInvitation = createServerFn({ method: "POST" })
     const { acceptInviteToken } = await import("@/lib/invite-hygiene.server");
     const result = await acceptInviteToken(context.supabase, { rawToken: data.token });
     return { accepted: result.ok };
+  });
+
+const managerScheduleSchema = z.object({
+  total: z.number().int().nonnegative(),
+  rows: z.array(
+    overviewSchema.shape.bookings.element.extend({ professional: z.string().nullable() }),
+  ),
+});
+
+export const listManagerBookingSchedule = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        from: CompanyLocalDateSchema,
+        through: CompanyLocalDateSchema,
+        page: z.number().int().min(0).max(10_000),
+        status: z.enum(BOOKING_LIFECYCLE_STATUSES).optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: schedule, error } = await context.supabase.rpc(
+      "list_manager_booking_schedule" as never,
+      {
+        _company_id: data.companyId,
+        _from: data.from,
+        _through: data.through,
+        _page: data.page,
+        _status: data.status ?? null,
+      } as never,
+    );
+    if (error) throw new Error("The Manager schedule could not be loaded.");
+    return managerScheduleSchema.parse(schedule);
   });
