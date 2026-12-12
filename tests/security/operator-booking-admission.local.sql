@@ -123,7 +123,7 @@ BEGIN
     WHERE company_id = 'b3200000-0000-0000-0000-000000000001'
       AND staff_id = 'b3300000-0000-0000-0000-000000000001'
       AND question_answers = '{"topic":"Consultation"}'
-      AND status = 'pending' AND confirm_deadline IS NOT NULL
+      AND status = 'confirmed' AND confirm_deadline IS NULL
   ) <> 1 THEN
     RAISE EXCEPTION 'The booking and its question answers were not persisted';
   END IF;

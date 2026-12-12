@@ -181,14 +181,23 @@ END;
 $$;
 
 RESET ROLE;
-DELETE FROM public.locations WHERE id = 'b4300000-0000-0000-0000-000000000001';
+-- I-5 (20261212160000): location deletion is blocked while a manager is
+-- scoped to it; silent NULL demotion is no longer possible.
+DO $$ BEGIN
+  BEGIN
+    DELETE FROM public.locations WHERE id = 'b4300000-0000-0000-0000-000000000001';
+    RAISE EXCEPTION 'Deleting a scoped location was not blocked';
+  EXCEPTION WHEN foreign_key_violation THEN NULL;
+  END;
+END $$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'b4100000-0000-0000-0000-000000000002', true);
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","session_id":"b4110000-0000-0000-0000-000000000002"}', true);
 DO $$
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.get_my_manager_scope()) THEN
-    RAISE EXCEPTION 'Deleting a location widened the Manager scope';
+  IF NOT EXISTS (SELECT 1 FROM public.get_my_manager_scope()
+                 WHERE location_id = 'b4300000-0000-0000-0000-000000000001') THEN
+    RAISE EXCEPTION 'Blocked location deletion changed the Manager scope';
   END IF;
 END;
 $$;
