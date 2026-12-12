@@ -20,9 +20,9 @@ function ManagerOverviewPage() {
   return (
     <TeamShell>
       <section className="min-w-0 space-y-4">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <header className="workspace-page-header">
           <div>
-            <h1 className="text-2xl font-light">
+            <h1 className="workspace-page-title">
               {access?.scope === "company" ? "Company Overview" : "Branch Overview"}
             </h1>
             {access && (

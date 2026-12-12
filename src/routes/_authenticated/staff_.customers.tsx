@@ -36,7 +36,7 @@ function StaffCustomers() {
   return (
     <TeamShell>
       <section className="min-w-0 space-y-4" aria-labelledby="staff-customers-title">
-        <h1 id="staff-customers-title" className="border-b border-border pb-3 text-2xl font-light">
+        <h1 id="staff-customers-title" className="workspace-page-title">
           Customers
         </h1>
         <label className="grid max-w-sm gap-1 text-sm">

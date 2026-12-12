@@ -34,7 +34,7 @@ function StaffCalendarPage() {
     <TeamShell>
       <section className="min-w-0 space-y-4" aria-labelledby="staff-calendar-title">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-          <h1 id="staff-calendar-title" className="text-2xl font-light">
+          <h1 id="staff-calendar-title" className="workspace-page-title">
             My Calendar
           </h1>
           <Link to="/staff/bookings" className="workspace-button workspace-button--secondary">

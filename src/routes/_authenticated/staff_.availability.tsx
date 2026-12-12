@@ -32,7 +32,7 @@ function StaffAvailabilityPage() {
   return (
     <TeamShell>
       <section aria-labelledby="my-availability-title" className="min-w-0 space-y-4">
-        <h1 id="my-availability-title" className="border-b border-border pb-3 text-2xl font-light">
+        <h1 id="my-availability-title" className="workspace-page-title">
           My Availability
         </h1>
         {profile.isPending ? (

@@ -28,7 +28,7 @@ function StaffProfilePage() {
   return (
     <TeamShell>
       <section className="min-w-0 space-y-4" aria-labelledby="my-profile-title">
-        <h1 id="my-profile-title" className="border-b border-border pb-3 text-2xl font-light">
+        <h1 id="my-profile-title" className="workspace-page-title">
           Profile
         </h1>
         {profile.isPending ? (

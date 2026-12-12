@@ -32,8 +32,8 @@ export function CalendarPage() {
 
   return (
     <div className="workspace-settings-page space-y-8">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <h1 className="text-2xl font-light">Calendar</h1>
+      <header className="workspace-page-header">
+        <h1 className="workspace-page-title">Calendar</h1>
         {isOwner && tab === "calendar" && (
           <Link to="/dashboard/bookings/new" className="workspace-button workspace-button--primary">
             New booking

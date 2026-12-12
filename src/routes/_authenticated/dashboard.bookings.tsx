@@ -879,7 +879,7 @@ function Bookings() {
     <div className="workspace-booking-workbench space-y-6">
       <header className="ws-page-header">
         <div>
-          <h1 className="text-2xl font-light text-[var(--que-ink)]">Bookings</h1>
+          <h1 className="workspace-page-title">Bookings</h1>
         </div>
         <div className="ws-page-header__pills">
           {isOwner && (

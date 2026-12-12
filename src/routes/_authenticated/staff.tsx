@@ -69,7 +69,7 @@ function StaffPage() {
     <TeamShell>
       <div className="workspace-staff-self__header">
         <div>
-          <h1 className="text-2xl font-light">My Day</h1>
+          <h1 className="workspace-page-title">My Day</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {profile.display_name} · {profile.company?.name}
           </p>
