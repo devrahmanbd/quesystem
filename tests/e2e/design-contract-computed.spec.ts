@@ -435,6 +435,8 @@ test.describe.serial("design contract — computed styles", () => {
     const ctx = await browser.newContext({ storageState: STATE_PATH });
     const page = await ctx.newPage();
     await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
+    // Day leads (Stitch); month chips live in Month view.
+    await page.getByRole("button", { name: "Month", exact: true }).click();
     await page.locator(".ws-cal-chip__time").first().waitFor({ timeout: 15_000 });
     const chips = await page.evaluate(() =>
       [...document.querySelectorAll(".ws-cal-chip")].map((chip) => {

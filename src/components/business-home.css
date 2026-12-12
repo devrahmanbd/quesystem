@@ -240,3 +240,114 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
   .home-stat-strip > div:nth-child(n+3) { border-block-start: 1px solid var(--home-line); }
   .home-overview { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Stitch Home follow-up (2026-12-13): schedule table + Needs attention +
+   Team on shift rail; mobile recomposes the table into stacked cards. */
+.home-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-panel--schedule {
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 20px;
+}
+.home-schedule-head {
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  justify-content: space-between; gap: 12px; margin-block-end: 8px;
+}
+.home-schedule-sub { color: var(--home-muted); font-size: 13px; margin-block-start: 2px; }
+.home-schedule-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.home-staff-filter select {
+  min-block-size: 2.5rem; padding: 4px 8px; border: 1px solid var(--home-line);
+  border-radius: 8px; background: #fff; color: var(--home-ink);
+  font: 500 14px/1.4 var(--home-interface);
+}
+.home-schedule-table-wrap { overflow-x: auto; }
+.home-schedule-table { inline-size: 100%; border-collapse: collapse; }
+.home-schedule-table th {
+  text-align: start; color: var(--home-muted); font-size: 13px; font-weight: 500;
+  padding: 10px 12px; border-block-end: 1px solid var(--home-line);
+  background: var(--que-surface-muted, #f1f4f9);
+}
+.home-schedule-table td {
+  padding: 14px 12px; border-block-end: 1px solid var(--home-line);
+  vertical-align: middle; font-size: 14px;
+}
+.home-schedule-table tbody tr:last-child td { border-block-end: 0; }
+.home-schedule-time time { font: 500 14px var(--que-font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-schedule-ref { display: block; font: 500 12px var(--que-font-mono); color: var(--home-muted); }
+.home-schedule-action { text-align: end; }
+.home-row-action {
+  min-block-size: 2.5rem; padding: 6px 14px; border: 1px solid var(--home-line);
+  border-radius: 8px; background: #fff; color: var(--home-ink);
+  font: 600 14px/1.4 var(--home-interface); cursor: pointer;
+}
+.home-row-action:hover { border-color: var(--home-accent); color: var(--home-accent); }
+.home-row-action:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 2px; }
+.home-section-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-block-end: 8px;
+}
+.home-section-heading h3 { font: 700 18px/1.625rem var(--que-font-display); letter-spacing: -.015em; }
+.home-attention-count { color: var(--home-muted); font-size: 13px; font-weight: 500; }
+.home-panel--team {
+  border: 1px solid var(--home-line); border-radius: 10px; background: #fff;
+  padding: 20px; margin-block-start: 24px;
+}
+.home-team-list { list-style: none; margin: 0; padding: 0; }
+.home-team-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 0;
+}
+.home-team-row + .home-team-row { border-block-start: 1px solid var(--home-line); }
+.home-team-avatar {
+  display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem;
+  flex-shrink: 0; border-radius: 999px; background: var(--que-action-soft, #eef3ff);
+  color: var(--home-accent); font: 600 13px var(--home-interface);
+}
+.home-team-identity { flex: 1; min-inline-size: 0; display: grid; }
+.home-team-identity strong { font-weight: 600; overflow-wrap: anywhere; }
+.home-team-identity small { font-size: 13px; }
+.home-team-state {
+  flex-shrink: 0; border-radius: 999px; padding: 3px 10px;
+  background: #f1f4f9; color: var(--home-muted); font-size: 13px; font-weight: 600;
+}
+.home-team-state[data-state="in-session"] { background: var(--que-completion-soft); color: var(--que-completion-pressed, #0f7c52); }
+.home-team-state[data-state="available"] { background: var(--que-action-soft, #eef3ff); color: var(--home-accent); }
+.home-team-empty { color: var(--home-muted); }
+@media (max-width: 767px) {
+  /* Mobile Home is its own composition: stat strip 2x2, schedule rows as
+     stacked cards with a full-width action, then attention and team. */
+  .home-heading-actions { inline-size: 100%; }
+  .home-heading-actions .workspace-button--primary { flex: 1; justify-content: center; }
+  .home-panel--schedule { padding: 16px; }
+  .home-schedule-table thead { display: none; }
+  .home-schedule-table, .home-schedule-table tbody, .home-schedule-table tr, .home-schedule-table td { display: block; }
+  .home-schedule-table tr {
+    border: 1px solid var(--home-line); border-radius: 10px;
+    padding: 12px 14px; margin-block-end: 12px;
+  }
+  .home-schedule-table td { border-block-end: 0; padding: 2px 0; }
+  .home-schedule-action { text-align: start; margin-block-start: 8px; }
+  .home-row-action { inline-size: 100%; min-block-size: 2.75rem; }
+  .home-panel--team { margin-block-start: 16px; }
+}
+.home-schedule-table th:nth-child(1), .home-schedule-table td:nth-child(1) { inline-size: 6.75rem; }
+.home-appointment-state { white-space: nowrap; padding-inline: 8px; }
+@media (max-width: 767px) {
+  .home-stat-strip > div { padding: 12px 14px; }
+  .home-stat-strip strong { font-size: 16px; }
+  .home-heading { margin-block-end: 16px; }
+  .home-schedule-table th, .home-schedule-table td { inline-size: auto; min-inline-size: 0; }
+}
+.home-schedule-table th, .home-schedule-table td { padding-inline: 10px; }
+.home-schedule-time { font-size: 12.5px; }
+.home-schedule-table .home-appointment-state { font-size: 12px; }
+.home-schedule-table td:last-child .home-action { padding-inline: 10px; }
+.home-schedule-table { table-layout: fixed; }
+.home-schedule-table th:nth-child(1) { inline-size: 17%; }
+.home-schedule-table th:nth-child(2) { inline-size: 19%; }
+.home-schedule-table th:nth-child(3) { inline-size: 19%; }
+.home-schedule-table th:nth-child(4) { inline-size: 14%; }
+.home-schedule-table th:nth-child(5) { inline-size: 19%; }
+.home-schedule-table th:nth-child(6) { inline-size: 12%; }
+.home-row-action { padding-inline: 10px; white-space: nowrap; }
+@media (max-width: 767px) { .home-schedule-table { table-layout: auto; } }

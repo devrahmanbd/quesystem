@@ -16,6 +16,12 @@ import { listMyStaff } from "@/lib/staff.functions";
 import { listLocations } from "@/lib/locations.functions";
 import { RUN_SHEET_STATUS_LABELS } from "@/lib/decision-deck";
 import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_CALENDAR,
+  LOCAL_VISUAL_LOCATIONS,
+  LOCAL_VISUAL_STAFF,
+} from "@/lib/local-visual-dashboard-fixture";
+import {
   WEEKDAY_HEADERS,
   addDays,
   addMonths,
@@ -33,13 +39,15 @@ import {
   type CalendarBookingLike,
 } from "@/lib/workspace-calendar";
 
+// Stitch order leads with Day / Week / Agenda; Month, 3 days and Team
+// Timeline remain available views after them.
 const views = [
-  ["month", "Month", "month"],
-  ["week", "Week", "week"],
-  ["three", "3 days", "three days"],
   ["day", "Day", "day"],
-  ["timeline", "Team Timeline", "day"],
+  ["week", "Week", "week"],
   ["agenda", "Agenda", "day"],
+  ["month", "Month", "month"],
+  ["three", "3 days", "three days"],
+  ["timeline", "Team Timeline", "day"],
 ] as const;
 type CalendarView = (typeof views)[number][0];
 
@@ -65,13 +73,15 @@ function statusLabel(status: string): string {
  */
 export function WorkspaceCalendar() {
   const getCompanyTimezone = useServerFn(getMyCompanyTimezone);
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { data: tzData, isLoading: tzLoading } = useQuery({
     queryKey: ["my-company-timezone"],
     queryFn: () => getCompanyTimezone(),
+    enabled: !isLocalVisualFixture,
     staleTime: 300_000,
     retry: 1,
   });
-  if (tzLoading) {
+  if (tzLoading && !isLocalVisualFixture) {
     return (
       <section className="ws-cal" aria-busy="true" aria-live="polite" aria-label="Loading calendar">
         <div className="workspace-skeleton h-9 w-56" />
@@ -79,24 +89,40 @@ export function WorkspaceCalendar() {
       </section>
     );
   }
-  return <WorkspaceCalendarGrid companyTimezone={tzData?.timezone ?? null} />;
+  return (
+    <WorkspaceCalendarGrid
+      companyTimezone={
+        isLocalVisualFixture ? LOCAL_VISUAL_CALENDAR.timezone : (tzData?.timezone ?? null)
+      }
+    />
+  );
 }
 
 function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | null }) {
   const list = useServerFn(listBookingsInRange);
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { isOwner } = useRoles();
   const loadTeam = useServerFn(listMyStaff);
   const loadLocations = useServerFn(listLocations);
-  const team = useQuery({
+  const teamQuery = useQuery({
     queryKey: ["calendar-professional-options"],
     queryFn: () => loadTeam(),
-    enabled: isOwner,
+    enabled: isOwner && !isLocalVisualFixture,
   });
-  const locations = useQuery({
+  const locationsQuery = useQuery({
     queryKey: ["calendar-location-options"],
     queryFn: () => loadLocations({ data: {} }),
-    enabled: isOwner,
+    enabled: isOwner && !isLocalVisualFixture,
   });
+  // DEV-only fixture: the preview has no server identity, so every calendar
+  // read is served from the local specimen instead of failing into the
+  // "Couldn't load the calendar" error state.
+  const team = isLocalVisualFixture
+    ? { data: LOCAL_VISUAL_STAFF, isSuccess: true, isError: false, isPending: false }
+    : teamQuery;
+  const locations = isLocalVisualFixture
+    ? { data: LOCAL_VISUAL_LOCATIONS, isSuccess: true, isError: false, isPending: false }
+    : locationsQuery;
   const [professionalId, setProfessionalId] = useState("");
   const [locationId, setLocationId] = useState("");
   // The company day, as a noon-local Date: its LOCAL parts are the company
@@ -109,7 +135,14 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   );
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selectedKey, setSelectedKey] = useState<string>(() => dayKeyOf(today));
-  const [view, setView] = useState<CalendarView>("month");
+  const [view, setView] = useState<CalendarView>("day");
+  const viewTouched = useRef(false);
+  // Mobile leads with the chronological Agenda (Stitch mobile composition);
+  // desktop leads with Day staff lanes. Applied after mount so SSR and the
+  // first client paint agree, and never after the operator picks a view.
+  useEffect(() => {
+    if (!viewTouched.current && window.innerWidth < 768) setView("agenda");
+  }, []);
 
   const [threeStart, setThreeStart] = useState(selectedKey);
   const [detail, setDetail] = useState<CalendarBookingLike | null>(null);
@@ -130,7 +163,12 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   const from = visibleKeys[0]!;
   const to = visibleKeys[visibleKeys.length - 1]!;
 
-  const { data, error, isLoading, refetch } = useQuery({
+  const {
+    data: queriedData,
+    error: queryError,
+    isLoading: queryLoading,
+    refetch,
+  } = useQuery({
     queryKey: [
       "my-bookings",
       "calendar-range",
@@ -149,9 +187,29 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
           locationId: locationId || undefined,
         },
       }),
+    enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
+  const data: typeof queriedData = useMemo(
+    () =>
+      isLocalVisualFixture
+        ? {
+            ...LOCAL_VISUAL_CALENDAR,
+            rows: LOCAL_VISUAL_CALENDAR.rows.filter(
+              (row) =>
+                (!professionalId || row.staff_id === professionalId) &&
+                (!locationId ||
+                  (locationId === "unassigned"
+                    ? !row.location_id
+                    : row.location_id === locationId)),
+            ),
+          }
+        : queriedData,
+    [isLocalVisualFixture, professionalId, locationId, queriedData],
+  );
+  const error = isLocalVisualFixture ? null : queryError;
+  const isLoading = isLocalVisualFixture ? false : queryLoading;
 
   const rangeTimezone = data?.timezone ?? companyTimezone;
   const byDay = useMemo(
@@ -227,6 +285,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                 aria-pressed={view === v}
                 className={`ws-cal__view-button ${view === v ? "ws-cal__view-button--active" : ""}`}
                 onClick={() => {
+                  viewTouched.current = true;
                   if (v === "month") {
                     const date = new Date(`${selectedKey}T12:00:00`);
                     setCursor({ year: date.getFullYear(), month: date.getMonth() });
@@ -269,11 +328,11 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
       </div>
 
       {isOwner && (
-        <div className="flex flex-wrap gap-3 pb-3">
-          <label className="grid gap-1 text-sm">
-            Professional
+        <div className="ws-cal__filters">
+          <label className="ws-cal__filter">
+            <span>Staff</span>
             <select
-              className="rounded-md border border-border bg-card px-2 py-1"
+              className="ws-cal__filter-select"
               aria-label="Professional"
               value={professionalId}
               disabled={!team.isSuccess}
@@ -289,10 +348,10 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
               ))}
             </select>
           </label>
-          <label className="grid gap-1 text-sm">
-            Location
+          <label className="ws-cal__filter">
+            <span>Location</span>
             <select
-              className="rounded-md border border-border bg-card px-2 py-1"
+              className="ws-cal__filter-select"
               aria-label="Location"
               value={locationId}
               disabled={!locations.isSuccess}

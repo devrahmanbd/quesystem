@@ -24,6 +24,13 @@ import {
 } from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_COMPANY,
+  LOCAL_VISUAL_LOCATIONS,
+  LOCAL_VISUAL_SERVICES,
+  LOCAL_VISUAL_STAFF,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard/staff")({
   component: Staff,
@@ -63,6 +70,7 @@ function StaffSkeleton() {
 }
 
 function Staff() {
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const list = useServerFn(listMyStaff);
   const readLocations = useServerFn(listLocations);
   const readServices = useServerFn(listMyServices);
@@ -71,21 +79,29 @@ function Staff() {
   const getMine = useServerFn(getMyCompany);
   const qc = useQueryClient();
   const {
-    data: rows = [],
-    error,
-    isLoading,
+    data: queriedRows = [],
+    error: queryError,
+    isLoading: queryLoading,
   } = useQuery({
     queryKey: ["my-staff"],
     queryFn: () => list(),
+    enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
-  const { data: company, error: companyError } = useQuery({
+  const { data: queriedCompany, error: queriedCompanyError } = useQuery({
     queryKey: ["my-company"],
     queryFn: () => getMine(),
+    enabled: !isLocalVisualFixture,
     staleTime: 60_000,
     retry: 1,
   });
+  // DEV-only fixture: populated team specimen; mutations stay disabled.
+  const rows = isLocalVisualFixture ? LOCAL_VISUAL_STAFF : queriedRows;
+  const company = isLocalVisualFixture ? LOCAL_VISUAL_COMPANY : queriedCompany;
+  const error = isLocalVisualFixture ? null : queryError;
+  const companyError = isLocalVisualFixture ? null : queriedCompanyError;
+  const isLoading = isLocalVisualFixture ? false : queryLoading;
 
   const [draft, setDraft] = useState<Row>({
     display_name: "",
@@ -158,14 +174,18 @@ function Staff() {
     }
   }
 
-  const locations = useQuery({
+  const locationsQuery = useQuery({
     queryKey: ["team-location-summary"],
     queryFn: () => readLocations({ data: {} }),
+    enabled: !isLocalVisualFixture,
   });
-  const services = useQuery({
+  const servicesQuery = useQuery({
     queryKey: ["my-services"],
     queryFn: () => readServices(),
+    enabled: !isLocalVisualFixture,
   });
+  const locations = isLocalVisualFixture ? { data: LOCAL_VISUAL_LOCATIONS } : locationsQuery;
+  const services = isLocalVisualFixture ? { data: LOCAL_VISUAL_SERVICES } : servicesQuery;
 
   const filteredRows = useMemo(
     () =>
@@ -190,16 +210,19 @@ function Staff() {
       <header className="workspace-page-header">
         <div>
           <h1 className="workspace-page-title">Team</h1>
-          <p className="workspace-page-subtitle">{rows.length} professional profiles</p>
+          <p className="workspace-page-subtitle">
+            {rows.length} team members · Roles, location assignments, and bookable services
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {company && <ManagerInvite />}
+          {company && !isLocalVisualFixture && <ManagerInvite />}
           <button
             type="button"
             className="workspace-button workspace-button--primary"
             onClick={() => setIsCreating(true)}
+            disabled={isLocalVisualFixture}
           >
-            Add team member
+            Invite member
           </button>
         </div>
       </header>
@@ -537,7 +560,9 @@ function EditableRow({
             <button
               type="button"
               onClick={() => onSave(v)}
-              disabled={saving || isUploading || !v.display_name.trim()}
+              disabled={
+                saving || isUploading || !v.display_name.trim() || isLocalVisualDashboardFixture()
+              }
               className="workspace-button workspace-button--primary"
             >
               <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}
@@ -556,7 +581,7 @@ function EditableRow({
                 <button
                   type="button"
                   onClick={() => v.id && onDelete(v.id)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--danger"
                 >
                   {deleting ? "Removing…" : "Remove profile"}
@@ -564,7 +589,7 @@ function EditableRow({
                 <button
                   type="button"
                   onClick={() => setIsConfirmingDelete(false)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--secondary"
                 >
                   Cancel
