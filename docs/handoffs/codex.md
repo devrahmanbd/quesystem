@@ -803,3 +803,7 @@ The authenticated run [48984725707](https://github.com/devrahmanbd/quesystem/act
 [Owner Calendar browser capture from 2a5e24db](../evidence/core-dashboard-replacement/owner-calendar.png)
 
 The Manager details browser run reached the narrow layout and exposed a missing independent text element for the customer value. The visible mobile field label and value now have separate elements. The browser journey uses the assigned appointment row to open the details and still asserts that the excluded appointment is absent.
+
+### Manager schedule search and professional filters
+
+Manager Bookings searches customer name, appointment ID and service. Bookings and Calendar filter by professionals from the scoped directory, matching primary and secondary assignments. The new schedule RPC applies tenant, location and filter predicates before calculating totals and selecting a page. The earlier RPC delegates to the same implementation. Browser coverage searches for a record outside the assigned branch, finds the scoped record by ID and filters by its assigned professional.

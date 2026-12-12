@@ -103,6 +103,7 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
         company_id: companyId,
         location_id: assigned,
         customer_name: "Assigned appointment",
+        assigned_staff_ids: [professionalId],
         scheduled_at: appointment.toISOString(),
       },
       {
@@ -183,6 +184,17 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
       await page.getByLabel("Date", { exact: true }).fill(day);
       await expect(page.getByText("Assigned appointment", { exact: true })).toBeVisible();
       await expect(page.getByText("Excluded appointment", { exact: true })).toHaveCount(0);
+      if (width === 1440) {
+        const search = page.getByRole("searchbox", { name: "Search bookings" });
+        await search.fill("Excluded appointment");
+        await expect(page.getByText("No bookings match this view.", { exact: true })).toBeVisible();
+        await expect(page.getByText("Excluded appointment", { exact: true })).toHaveCount(0);
+        await search.fill(ownBooking);
+        await expect(page.getByText("Assigned appointment", { exact: true })).toBeVisible();
+        await search.clear();
+        await page.getByLabel("Professional", { exact: true }).selectOption(professionalId);
+        await expect(page.getByText("Assigned appointment", { exact: true })).toBeVisible();
+      }
       const appointmentRow = page.getByRole("row").filter({ hasText: "Assigned appointment" });
       await appointmentRow.getByRole("button", { name: "View details", exact: true }).click();
       const details = page.getByRole("dialog", { name: "Booking details" });

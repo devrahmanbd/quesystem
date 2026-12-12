@@ -1,8 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
-import { getMyManagerScopes, listManagerBookingSchedule } from "@/lib/manager-workspace.functions";
+import { useDeferredValue, useState } from "react";
+import {
+  getManagerDirectory,
+  getMyManagerScopes,
+  listManagerBookingSchedule,
+} from "@/lib/manager-workspace.functions";
 import {
   addCompanyDays,
   companyLocalDateString,
@@ -109,12 +113,39 @@ function Schedule({
   const [page, setPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [status, setStatus] = useState<BookingLifecycleStatus | "">("");
+  const [search, setSearch] = useState("");
+  const [professionalId, setProfessionalId] = useState("");
+  const searchTerm = useDeferredValue(search.trim());
   const read = useServerFn(listManagerBookingSchedule);
+  const readDirectory = useServerFn(getManagerDirectory);
+  const directory = useQuery({
+    queryKey: ["manager-directory", companyId],
+    queryFn: () => readDirectory({ data: { companyId } }),
+  });
   const through = week ? addCompanyDays(date, 6) : date;
   const schedule = useQuery({
-    queryKey: ["manager-schedule", companyId, date, through, page, status],
+    queryKey: [
+      "manager-schedule",
+      companyId,
+      date,
+      through,
+      page,
+      status,
+      searchTerm,
+      professionalId,
+    ],
     queryFn: () =>
-      read({ data: { companyId, from: date, through, page, status: status || undefined } }),
+      read({
+        data: {
+          companyId,
+          from: date,
+          through,
+          page,
+          status: status || undefined,
+          search: searchTerm || undefined,
+          professionalId: professionalId || undefined,
+        },
+      }),
   });
   const detail = schedule.data?.rows.find((row) => row.id === selectedId);
   function selectDate(value: string) {
@@ -127,6 +158,47 @@ function Schedule({
   return (
     <>
       <div className="flex flex-wrap items-end gap-3">
+        {!calendar && (
+          <label className="grid min-w-0 gap-1 text-sm">
+            Search bookings
+            <input
+              className={inputClass}
+              type="search"
+              placeholder="Customer, reference, or service"
+              maxLength={120}
+              value={search}
+              onChange={(event) => {
+                setSearch(event.currentTarget.value);
+                setPage(0);
+              }}
+            />
+          </label>
+        )}
+        <label className="grid min-w-0 gap-1 text-sm">
+          Professional
+          <select
+            className={`${inputClass} max-w-full`}
+            value={professionalId}
+            disabled={!directory.data}
+            onChange={(event) => {
+              setProfessionalId(event.currentTarget.value);
+              setPage(0);
+            }}
+          >
+            <option value="">
+              {directory.isError
+                ? "Professionals unavailable"
+                : directory.isPending
+                  ? "Loading professionals"
+                  : "All professionals"}
+            </option>
+            {directory.data?.team.map((professional) => (
+              <option key={professional.id} value={professional.id}>
+                {professional.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="grid gap-1 text-sm">
           Date
           <input

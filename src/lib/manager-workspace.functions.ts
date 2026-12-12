@@ -113,18 +113,22 @@ export const listManagerBookingSchedule = createServerFn({ method: "GET" })
         through: CompanyLocalDateSchema,
         page: z.number().int().min(0).max(10_000),
         status: z.enum(BOOKING_LIFECYCLE_STATUSES).optional(),
+        search: z.string().trim().max(120).optional(),
+        professionalId: z.string().uuid().optional(),
       })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
     const { data: schedule, error } = await context.supabase.rpc(
-      "list_manager_booking_schedule" as never,
+      "search_manager_booking_schedule" as never,
       {
         _company_id: data.companyId,
         _from: data.from,
         _through: data.through,
         _page: data.page,
         _status: data.status ?? null,
+        _search: data.search ?? null,
+        _professional_id: data.professionalId ?? null,
       } as never,
     );
     if (error) throw new Error("The Manager schedule could not be loaded.");
