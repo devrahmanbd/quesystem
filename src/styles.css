@@ -4902,40 +4902,6 @@ mark.doc-mark {
   gap: 0.5rem;
   margin-top: 1rem;
 }
-.workspace-staff-directory {
-  display: grid;
-  gap: 0.75rem;
-}
-.workspace-staff-card {
-  overflow: hidden;
-  border: 1px solid var(--que-hairline);
-  border-radius: var(--que-radius-panel);
-  background: var(--que-surface-opaque);
-  transition:
-    border-color 160ms var(--que-ease-out),
-    box-shadow 160ms var(--que-ease-out);
-}
-.workspace-staff-card:hover,
-.workspace-staff-card:focus-visible,
-.workspace-staff-card:focus-within,
-.workspace-staff-card.is-expanded {
-  border-color: color-mix(in srgb, var(--que-action) 30%, var(--que-hairline));
-  box-shadow: 0 10px 24px -24px color-mix(in srgb, var(--que-ink) 50%, transparent);
-}
-.workspace-staff-card__summary {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 1rem 1.125rem;
-  color: var(--que-ink);
-  text-align: left;
-}
-.workspace-staff-card__summary:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--que-action) 32%, transparent);
-  outline-offset: -3px;
-}
 .workspace-staff-card__avatar {
   display: grid;
   width: 2.375rem;
@@ -4948,43 +4914,6 @@ mark.doc-mark {
   font-family: var(--que-font-display);
   font-size: 0.75rem;
   font-weight: 800;
-}
-.workspace-staff-card__summary strong,
-.workspace-staff-card__summary > span:nth-child(2) > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workspace-staff-card__summary strong {
-  font-size: 0.9375rem;
-  font-weight: 800;
-}
-.workspace-staff-card__summary > span:nth-child(2) > span {
-  margin-top: 0.25rem;
-  color: var(--que-ink-muted);
-  font-size: 0.75rem;
-}
-.workspace-staff-card__access {
-  flex: 0 0 auto;
-  border-radius: 999px;
-  background: var(--que-surface-muted);
-  color: var(--que-ink-muted);
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-.workspace-staff-card__access.is-linked {
-  background: color-mix(in srgb, var(--que-completion) 12%, var(--que-surface-opaque));
-  color: var(--que-completion);
-}
-.workspace-staff-card__chevron {
-  flex: 0 0 auto;
-  color: var(--que-ink-muted);
-  transition: transform 180ms var(--que-ease-out);
-}
-.workspace-staff-card__chevron.is-open {
-  transform: rotate(180deg);
 }
 .workspace-staff-card__editor {
   display: grid;
@@ -5057,19 +4986,6 @@ mark.doc-mark {
   .workspace-staff__header .workspace-button,
   .workspace-staff-access__form .workspace-button {
     justify-content: center;
-  }
-  .workspace-staff-card__summary {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .workspace-staff-card__summary > span:nth-child(2) {
-    min-width: calc(100% - 3.375rem);
-  }
-  .workspace-staff-card__access {
-    margin-left: 3.25rem;
-  }
-  .workspace-staff-card__chevron {
-    margin-left: auto;
   }
 }
 

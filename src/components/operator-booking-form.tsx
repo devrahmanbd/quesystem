@@ -193,6 +193,7 @@ function BookingForm({ options }: { options: Options }) {
           <select
             className={field}
             required
+            aria-label="Service"
             value={serviceId}
             onChange={(event) => {
               setServiceId(event.currentTarget.value);
@@ -215,6 +216,7 @@ function BookingForm({ options }: { options: Options }) {
           <select
             className={field}
             required
+            aria-label="Professional"
             value={staffId}
             disabled={!service}
             onChange={(event) => {

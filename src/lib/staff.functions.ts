@@ -55,6 +55,7 @@ const staffInput = z.object({
   title: z.string().max(120).nullable().optional(),
   bio: z.string().max(1000).nullable().optional(),
   avatar_url: z.string().max(500).nullable().optional(),
+  location_id: z.string().uuid().nullable().optional(),
   sort_order: z.number().int().min(0).default(0),
 });
 
@@ -63,6 +64,16 @@ export const upsertMyStaff = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => staffInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
+    if (data.location_id) {
+      const { data: location, error } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("id", data.location_id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!location) throw new Error("Choose a location from this workspace.");
+    }
     // D3: a supplied id selects the update path ONLY when the row exists
     // for this company. Branching on id presence alone sent an insert
     // with an arbitrary id down the update path, where .single() on zero

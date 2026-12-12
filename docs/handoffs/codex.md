@@ -783,3 +783,9 @@ Owner Services now shows compact rows organized by service, duration, price, pro
 ### Owner Calendar
 
 Owner Calendar now filters the existing tenant-scoped range by primary or secondary professional assignment and recorded location, including unassigned records. The same predicates apply before its exact count and range cap. The calendar links to the authenticated New booking form and retains its booking details and sync controls. The acceptance specs now attach an Owner Calendar capture and redacted Staff Bookings captures to the authenticated report.
+
+### Owner Team
+
+Team now uses a compact professional directory with role, account access, recorded location and active service assignment counts. The existing professional editor shows a location selector. Saves validate location ownership on the server and verify the stored location before reporting success. Locations remain metadata for this workflow. The Owner profile link and Manager invitation use the existing account and scope operations.
+
+The exact role-navigation run [48982937763](https://github.com/devrahmanbd/quesystem/actions/runs/48982937763) passed static quality and failed two browser assertions. The design probe found the wrong inactive rail token. The Manager test reached New booking but could not resolve the exact Service label. The branch restores the muted rail token and sets explicit accessible names for form controls. The same browser test now also verifies Owner Team location assignment and Manager booking save/readback.

@@ -117,6 +117,40 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
 
     const owner = await ownerContext.newPage();
     await owner.goto("/dashboard/staff");
+    await owner
+      .getByRole("button", { name: "Edit Manager fixture professional", exact: true })
+      .click();
+    const editor = owner.getByRole("dialog", { name: "Edit team member" });
+    await editor.getByLabel("Location", { exact: true }).selectOption(outside);
+    await editor.getByRole("button", { name: "Save changes", exact: true }).click();
+    await expect
+      .poll(
+        async () =>
+          (
+            await admin
+              .from("staff_members")
+              .select("location_id")
+              .eq("id", professionalId)
+              .single()
+          ).data?.location_id,
+      )
+      .toBe(outside);
+    await editor.getByLabel("Location", { exact: true }).selectOption(assigned);
+    await editor.getByRole("button", { name: "Save changes", exact: true }).click();
+    await expect
+      .poll(
+        async () =>
+          (
+            await admin
+              .from("staff_members")
+              .select("location_id")
+              .eq("id", professionalId)
+              .single()
+          ).data?.location_id,
+      )
+      .toBe(assigned);
+    await owner.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
     await owner.getByRole("button", { name: "Invite manager", exact: true }).click();
     await owner.getByLabel("Manager email").fill(email);
     await owner.getByLabel("Operational scope").selectOption(assigned);
@@ -159,8 +193,12 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
     }
     await page.getByRole("link", { name: "New booking", exact: true }).click();
     await expect(page).toHaveURL(/\/manager\/bookings\/new/);
-    await page.getByLabel("Service", { exact: true }).selectOption(serviceId);
-    await page.getByLabel("Professional", { exact: true }).selectOption(professionalId);
+    const servicePicker = page.getByLabel("Service", { exact: true });
+    await expect(servicePicker).toBeEnabled();
+    await servicePicker.selectOption(serviceId, { timeout: 10_000 });
+    await page
+      .getByLabel("Professional", { exact: true })
+      .selectOption(professionalId, { timeout: 10_000 });
     await page.getByLabel("Date", { exact: true }).fill(day);
     const times = page.getByLabel(/^Time \(/);
     await expect.poll(() => times.locator("option").count()).toBeGreaterThan(1);

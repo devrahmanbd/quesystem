@@ -274,6 +274,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
             Professional
             <select
               className="rounded-md border border-border bg-card px-2 py-1"
+              aria-label="Professional"
               value={professionalId}
               disabled={!team.isSuccess}
               onChange={(event) => setProfessionalId(event.currentTarget.value)}
@@ -292,6 +293,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
             Location
             <select
               className="rounded-md border border-border bg-card px-2 py-1"
+              aria-label="Location"
               value={locationId}
               disabled={!locations.isSuccess}
               onChange={(event) => setLocationId(event.currentTarget.value)}

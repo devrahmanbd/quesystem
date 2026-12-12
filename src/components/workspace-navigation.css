@@ -76,7 +76,7 @@
   .workspace-sidebar-v2__route:not(.is-active):not(:hover),
 .que-workspace.que-workspace--mineral.que-stitch-navigation
   .workspace-mobile-dock .workspace-mobile-dock__link:not(.is-active) {
-  color: var(--shell-text);
+  color: var(--shell-muted);
 }
 
 .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-sidebar-v2__utility,
