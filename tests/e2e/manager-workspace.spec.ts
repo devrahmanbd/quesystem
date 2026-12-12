@@ -29,6 +29,10 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const marker = randomUUID().slice(0, 8);
+  // Unique per attempt: a timed-out attempt whose cleanup could not run
+  // must not leave a same-name professional that makes the retry's exact
+  // Edit locator resolve to two rows (gate run 48997534888).
+  const professionalName = `Manager fixture professional ${marker}`;
   const email = `manager-${marker}@example.invalid`;
   const assigned = randomUUID();
   const outside = randomUUID();
@@ -66,7 +70,7 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
       id: professionalId,
       company_id: companyId,
       location_id: assigned,
-      display_name: "Manager fixture professional",
+      display_name: professionalName,
     });
     expect(professional.error).toBeNull();
     const hours = await admin.from("staff_availability").insert(
@@ -119,9 +123,7 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
 
     const owner = await ownerContext.newPage();
     await owner.goto("/dashboard/staff");
-    await owner
-      .getByRole("button", { name: "Edit Manager fixture professional", exact: true })
-      .click();
+    await owner.getByRole("button", { name: `Edit ${professionalName}`, exact: true }).click();
     const editor = owner.getByRole("dialog", { name: "Edit team member" });
     await editor.getByLabel("Location", { exact: true }).selectOption(outside);
     await editor.getByRole("button", { name: "Save changes", exact: true }).click();
@@ -239,8 +241,10 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
       question_answers: { topic: "Manager fixture answer" },
     });
   } finally {
-    await ownerContext.close();
-    await managerContext.close();
+    // A test timeout closes the contexts itself, so close() throws here;
+    // that must not skip the fixture deletes below (it did in gate run
+    // 48997534888, leaving the professional behind for the retry).
+    await Promise.allSettled([ownerContext.close(), managerContext.close()]);
     await admin.from("bookings").delete().in("id", [ownBooking, otherBooking]);
     await admin.from("bookings").delete().eq("notes", `manager-e2e-${marker}`);
     await admin.from("services").delete().eq("id", serviceId);
