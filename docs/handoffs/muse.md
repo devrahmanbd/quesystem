@@ -4132,3 +4132,36 @@ deploy.yml.
   production migration apply. PR #46 untouched.
 - **Recipient / action:** Codex + owner — delta re-review of policies,
   admission stamping, override audit; merge/deploy remain owner calls.
+
+## 2026-12-12 — PR #48 gated-E2E failures fixed (Muse, owner-authorized)
+
+- **Gate run 48997534888** (473 passed, 5 failed) root causes + fixes:
+  1. `dashboard-responsive`: H1 renamed "Business overview" -> "Home" in
+     the Stitch polish; locator now accepts the truthful Home heading.
+  2. `design-contract-computed`: Stitch 28/600 page title resolved to the
+     typography.ts v2.3.0 contract (Sora 30/700) in
+     `workspace-navigation.css` + Home H1 in `business-home.css`.
+  3. `manager-workspace`: attempt 0 hung on `getByLabel("Professional",
+     {exact:true})` — a wrapping-label select without `aria-label` never
+     matches exact label text (option text is included); the timeout
+     then made `finally` context-close throw, skipping fixture cleanup,
+     so retries inserted a duplicate same-name professional (strict-mode
+     violation). Select now carries `aria-label`; cleanup closes are
+     `allSettled`; professional name is per-attempt unique.
+  4. `role-dashboards` customers: same exact-label select hang on
+     Sort/Booking status; both selects now carry `aria-label` (the
+     calendar/operator pattern). No locator changes.
+  5. `dashboard-smoke` sign-in: not an auth regression — the responsive
+     serial describe re-ran its owner-a UI sign-in on each retry, so
+     setup + auth.spec + 3 responsive sign-ins exhausted the
+     5-per-15-min budget and smoke was the denied sixth attempt.
+     Fixing (1) removes the retries; budget use returns to 4.
+- **Evidence:** exact-label semantics verified on static markup in
+  headless Chromium (count 0 without `aria-label`, 1 with);
+  `vitest run tests/unit` 4061 passed / 9 skipped; tsc baseline gate
+  PASS (baseline 167, current 166, added 0); ESLint 0 errors on changed
+  files; `bun run build:node` exit 0. Authenticated Playwright specs
+  are CI/disposable-Supabase only and were not run locally — the gate
+  re-run is the proof. No deploy, production untouched, PR #46 untouched.
+- **Recipient / action:** Codex + owner — gate re-run on the pushed head;
+  merge/deploy remain owner calls.
