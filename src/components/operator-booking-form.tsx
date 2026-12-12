@@ -58,6 +58,14 @@ function BookingForm({ options }: { options: Options }) {
   const [partySize, setPartySize] = useState(1);
   const [time, setTime] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
+  const [locationId, setLocationId] = useState("");
+  const [blocklistMatch, setBlocklistMatch] = useState<{
+    scope: string;
+    entryType: string;
+    entryValue: string;
+  } | null>(null);
+  const [blocklistOverride, setBlocklistOverride] = useState(false);
+  const [blocklistOverrideReason, setBlocklistOverrideReason] = useState("");
   const [notice, setNotice] = useState("");
   const [record, setRecord] = useState<{ id: string; scheduled_at: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -118,6 +126,10 @@ function BookingForm({ options }: { options: Options }) {
           setNotice(`Please answer ${missing.label}.`);
           return;
         }
+        if (blocklistOverride && !blocklistOverrideReason.trim()) {
+          setNotice("Give a reason for overriding the blocklist.");
+          return;
+        }
         const values = new FormData(event.currentTarget);
         const command = {
           companyId: options.companyId,
@@ -134,6 +146,9 @@ function BookingForm({ options }: { options: Options }) {
               )
               .map((question) => [question.id, answers[question.id]]),
           ),
+          locationId: locationId || null,
+          blocklistOverride,
+          blocklistOverrideReason: blocklistOverride ? blocklistOverrideReason.trim() : "",
           customerName: String(values.get("name") ?? ""),
           customerEmail: String(values.get("email") ?? ""),
           customerPhone: String(values.get("phone") ?? ""),
@@ -158,6 +173,16 @@ function BookingForm({ options }: { options: Options }) {
           if (result.status === "booked") {
             setRecord(result.booking);
             void refreshBookingWorkspaces(cache);
+          } else if (result.status === "blocklisted") {
+            setBlocklistMatch(result.match);
+            setBlocklistOverride(false);
+            setNotice(
+              result.match
+                ? `This customer is blocklisted (${result.match.entryType}: ${result.match.entryValue}). Tick the override and give a reason to book anyway.`
+                : "This customer is blocklisted. Tick the override and give a reason to book anyway.",
+            );
+          } else if (result.status === "location_required") {
+            setNotice("Choose a location for this booking.");
           } else if (result.status === "slot_conflict") {
             setTime("");
             void slots.refetch();
@@ -232,6 +257,24 @@ function BookingForm({ options }: { options: Options }) {
             ))}
           </select>
         </label>
+        {options.locations.length > 1 && (
+          <label className={label}>
+            Location
+            <select
+              className={field}
+              aria-label="Location"
+              value={locationId}
+              onChange={(event) => setLocationId(event.currentTarget.value)}
+            >
+              <option value="">Automatic (from professional or service)</option>
+              {options.locations.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className={label}>
           Date
           <input
@@ -383,6 +426,30 @@ function BookingForm({ options }: { options: Options }) {
             </label>
           ))}
       </fieldset>
+      {blocklistMatch && (
+        <fieldset className="grid gap-2 rounded-md border border-border p-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={blocklistOverride}
+              onChange={(event) => setBlocklistOverride(event.currentTarget.checked)}
+            />
+            Override blocklist ({blocklistMatch.entryType}: {blocklistMatch.entryValue})
+          </label>
+          {blocklistOverride && (
+            <label className={label}>
+              Override reason (recorded in the audit log)
+              <input
+                className={field}
+                maxLength={500}
+                required
+                value={blocklistOverrideReason}
+                onChange={(event) => setBlocklistOverrideReason(event.currentTarget.value)}
+              />
+            </label>
+          )}
+        </fieldset>
+      )}
       {!!notice && (
         <p role="alert" className="text-sm">
           {notice}

@@ -40,13 +40,19 @@ export const getOperatorBookingOptions = createServerFn({ method: "GET" })
       .select("id, display_name")
       .eq("company_id", companyId)
       .order("display_name");
-    const [staff, services] = await Promise.all([
+    const [staff, services, locations] = await Promise.all([
       isOwner ? professionals : professionals.eq("user_id", userId),
       supabase
         .from("services")
         .select(
           "id, name, assignment_mode, assigned_staff_ids, booking_questions, allow_group, max_party_size, capacity",
         )
+        .eq("company_id", companyId)
+        .eq("is_active", true)
+        .order("name"),
+      supabase
+        .from("locations")
+        .select("id, name")
         .eq("company_id", companyId)
         .eq("is_active", true)
         .order("name"),
@@ -57,6 +63,7 @@ export const getOperatorBookingOptions = createServerFn({ method: "GET" })
       timezone: company.timezone ?? "UTC",
       available: company.is_published && !company.is_suspended,
       returnTo: isOwner ? ("/dashboard/bookings" as const) : ("/staff/bookings" as const),
+      locations: locations.error ? [] : (locations.data ?? []),
       professionals: staff.data ?? [],
       services: (services.data ?? [])
         .filter((service) => (service.assignment_mode ?? "single") === "single")
@@ -72,6 +79,15 @@ export const getOperatorBookingOptions = createServerFn({ method: "GET" })
     };
   });
 
+function safeJson(value: unknown): unknown {
+  if (typeof value !== "string") return null;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
 const operatorBookingInput = z.object({
   companyId: z.string().uuid(),
   serviceId: z.string().uuid(),
@@ -84,6 +100,9 @@ const operatorBookingInput = z.object({
   partySize: z.number().int().min(1).max(50),
   answers: z.record(z.string().max(60), z.union([z.string().max(2000), z.number(), z.boolean()])),
   operationId: z.string().uuid(),
+  locationId: z.string().uuid().nullable().default(null),
+  blocklistOverride: z.boolean().default(false),
+  blocklistOverrideReason: z.string().trim().max(500).default(""),
 });
 
 export const createOperatorBooking = createServerFn({ method: "POST" })
@@ -104,6 +123,9 @@ export const createOperatorBooking = createServerFn({ method: "POST" })
         _party_size: data.partySize,
         _question_answers: data.answers,
         _operation_id: data.operationId,
+        _location_id: data.locationId,
+        _blocklist_override: data.blocklistOverride,
+        _blocklist_override_reason: data.blocklistOverrideReason || null,
       } as never,
     );
     if (error) {
@@ -113,6 +135,27 @@ export const createOperatorBooking = createServerFn({ method: "POST" })
       if (error.code === "42501") return { status: "forbidden" } as const;
       if (error.message === "operator_booking_required_questions")
         return { status: "questions" } as const;
+      if (error.message === "operator_booking_blocklisted") {
+        const match = z
+          .object({
+            scope: z.string(),
+            entry_type: z.string(),
+            entry_value: z.string(),
+          })
+          .safeParse(safeJson(error.details));
+        return {
+          status: "blocklisted",
+          match: match.success
+            ? {
+                scope: match.data.scope,
+                entryType: match.data.entry_type,
+                entryValue: match.data.entry_value,
+              }
+            : null,
+        } as const;
+      }
+      if (error.message === "operator_booking_location_required")
+        return { status: "location_required" } as const;
       if (error.code === "22023" || error.code === "P0001") return { status: "invalid" } as const;
       return { status: "unavailable" } as const;
     }
@@ -135,6 +178,7 @@ export const createOperatorBooking = createServerFn({ method: "POST" })
 const managerOptions = z.object({
   timezone: z.string(),
   available: z.boolean(),
+  locations: z.array(z.object({ id: z.string().uuid(), name: z.string() })).default([]),
   professionals: z.array(z.object({ id: z.string().uuid(), display_name: z.string() })),
   services: z.array(
     z.object({

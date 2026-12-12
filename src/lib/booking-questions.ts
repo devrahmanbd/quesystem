@@ -71,7 +71,6 @@ export function missingRequiredQuestionLabels(
   return missing;
 }
 
-
 const identifier = z.string().min(1).max(60);
 const visibilitySchema = z
   .union([z.object({ questionId: identifier }), z.object({ key: identifier })])
@@ -110,8 +109,13 @@ export const bookingQuestionSchema = z
 
 // `key` is always present after normalization; optional in the type so
 // builder UIs can construct a question by `id` before it is stored.
-export type BookingQuestion = Omit<z.output<typeof bookingQuestionSchema>, "key"> & {
+export type BookingQuestion = Omit<z.output<typeof bookingQuestionSchema>, "key" | "visibleIf"> & {
   key?: string;
+  visibleIf?: {
+    questionId: string;
+    key?: string;
+    equals: string | number | boolean;
+  };
 };
 
 /**
