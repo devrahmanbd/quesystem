@@ -166,7 +166,7 @@ function CustomersPage() {
         }
         countLabel={
           envelope?.linked
-            ? `${envelope.customers.length} client profiles · Booking history and contact details`
+            ? `${envelope.customers.length} client profiles · Contact details and visit records`
             : undefined
         }
       />
