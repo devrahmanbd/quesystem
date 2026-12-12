@@ -12,6 +12,15 @@ import {
 import { BOOKING_LIFECYCLE_STATUSES, type BookingLifecycleStatus } from "@/lib/booking-lifecycle";
 import { dayKeyOfIsoInTimezone } from "@/lib/workspace-calendar";
 import { TeamShell } from "@/components/team-shell";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+
+type ScheduledBooking = Awaited<ReturnType<typeof listManagerBookingSchedule>>["rows"][number];
 
 const inputClass = "min-w-0 rounded-md border border-border bg-card px-2 py-1";
 const actionClass = "workspace-button workspace-button--secondary";
@@ -98,6 +107,7 @@ function Schedule({
   const [date, setDate] = useState(today);
   const [week, setWeek] = useState(calendar);
   const [page, setPage] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [status, setStatus] = useState<BookingLifecycleStatus | "">("");
   const read = useServerFn(listManagerBookingSchedule);
   const through = week ? addCompanyDays(date, 6) : date;
@@ -106,6 +116,7 @@ function Schedule({
     queryFn: () =>
       read({ data: { companyId, from: date, through, page, status: status || undefined } }),
   });
+  const detail = schedule.data?.rows.find((row) => row.id === selectedId);
   function selectDate(value: string) {
     if (value) {
       setDate(value);
@@ -218,7 +229,13 @@ function Schedule({
                           <time dateTime={row.scheduled_at}>
                             {formatCompanyWhen(row.scheduled_at, timezone).time}
                           </time>
-                          <p className="font-medium">{row.customer_name ?? "Customer booking"}</p>
+                          <button
+                            type="button"
+                            className="workspace-panel__link text-left font-medium"
+                            onClick={() => setSelectedId(row.id)}
+                          >
+                            {row.customer_name ?? "Customer booking"}
+                          </button>
                           <p>
                             {row.service} · {row.professional ?? "Unassigned"}
                           </p>
@@ -232,34 +249,69 @@ function Schedule({
             </div>
           ) : (
             !!schedule.data.rows.length && (
-              <div className="max-w-full overflow-x-auto">
-                <table className="w-full min-w-[36rem] text-left text-sm">
-                  <thead className="border-b border-border">
+              <div className="max-w-full">
+                <table className="block w-full text-left text-sm md:table">
+                  <thead className="hidden border-b border-border md:table-header-group">
                     <tr>
-                      {["Date & time", "Customer", "Service", "Professional", "Status"].map(
-                        (header) => (
-                          <th className="px-3 py-2 font-normal" scope="col" key={header}>
-                            {header}
-                          </th>
-                        ),
-                      )}
+                      {[
+                        "Date & time",
+                        "Customer",
+                        "Service",
+                        "Professional",
+                        "Status",
+                        "Action",
+                      ].map((header) => (
+                        <th className="px-3 py-2 font-normal" scope="col" key={header}>
+                          {header}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="block divide-y divide-border md:table-row-group">
                     {schedule.data.rows.map((row) => {
                       const when = formatCompanyWhen(row.scheduled_at, timezone);
                       return (
-                        <tr key={row.id}>
-                          <td className="px-3 py-2">
+                        <tr key={row.id} className="grid grid-cols-2 gap-x-2 py-2 md:table-row">
+                          <td className="min-w-0 px-2 py-1 [overflow-wrap:anywhere] md:px-3 md:py-2">
+                            <span className="block text-xs text-muted-foreground md:hidden">
+                              Date &amp; time
+                            </span>
                             <time dateTime={row.scheduled_at}>
                               {when.day} · {when.time}
                             </time>
                           </td>
-                          <td className="px-3 py-2">{row.customer_name ?? "Customer booking"}</td>
-                          <td className="px-3 py-2">{row.service}</td>
-                          <td className="px-3 py-2">{row.professional ?? "Unassigned"}</td>
-                          <td className="px-3 py-2 capitalize">
+                          <td className="min-w-0 px-2 py-1 [overflow-wrap:anywhere] md:px-3 md:py-2">
+                            <span className="block text-xs text-muted-foreground md:hidden">
+                              Customer
+                            </span>
+                            {row.customer_name ?? "Customer booking"}
+                          </td>
+                          <td className="min-w-0 px-2 py-1 [overflow-wrap:anywhere] md:px-3 md:py-2">
+                            <span className="block text-xs text-muted-foreground md:hidden">
+                              Service
+                            </span>
+                            {row.service}
+                          </td>
+                          <td className="min-w-0 px-2 py-1 [overflow-wrap:anywhere] md:px-3 md:py-2">
+                            <span className="block text-xs text-muted-foreground md:hidden">
+                              Professional
+                            </span>
+                            {row.professional ?? "Unassigned"}
+                          </td>
+                          <td className="min-w-0 px-2 py-1 capitalize [overflow-wrap:anywhere] md:px-3 md:py-2">
+                            <span className="block text-xs text-muted-foreground md:hidden">
+                              Status
+                            </span>
                             {row.status.replaceAll("_", " ")}
+                          </td>
+                          <td className="px-2 py-1 md:px-3 md:py-2">
+                            <button
+                              type="button"
+                              className="workspace-panel__link"
+                              onClick={() => setSelectedId(row.id)}
+                            >
+                              View details
+                            </button>
                           </td>
                         </tr>
                       );
@@ -292,6 +344,40 @@ function Schedule({
           </footer>
         </section>
       )}
+      <Sheet
+        open={Boolean(detail)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedId(null);
+        }}
+      >
+        <SheetContent className="overflow-y-auto">
+          <SheetHeader>
+            <SheetTitle>Booking details</SheetTitle>
+            <SheetDescription>Appointment information in your assigned scope.</SheetDescription>
+          </SheetHeader>
+          {detail && <BookingDetails booking={detail} timezone={timezone} />}
+        </SheetContent>
+      </Sheet>
     </>
+  );
+}
+
+function BookingDetails({ booking, timezone }: { booking: ScheduledBooking; timezone: string }) {
+  const when = formatCompanyWhen(booking.scheduled_at, timezone);
+  return (
+    <dl className="mt-5 grid grid-cols-2 gap-3 text-sm [overflow-wrap:anywhere]">
+      <dt>Customer</dt>
+      <dd>{booking.customer_name ?? "Customer booking"}</dd>
+      <dt>Date and time</dt>
+      <dd>
+        {when.day} · {when.time}
+      </dd>
+      <dt>Service</dt>
+      <dd>{booking.service}</dd>
+      <dt>Professional</dt>
+      <dd>{booking.professional ?? "Unassigned"}</dd>
+      <dt>Status</dt>
+      <dd className="capitalize">{booking.status.replaceAll("_", " ")}</dd>
+    </dl>
   );
 }

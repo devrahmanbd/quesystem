@@ -183,6 +183,11 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
       await page.getByLabel("Date", { exact: true }).fill(day);
       await expect(page.getByText("Assigned appointment", { exact: true })).toBeVisible();
       await expect(page.getByText("Excluded appointment", { exact: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "View details", exact: true }).click();
+      const details = page.getByRole("dialog", { name: "Booking details" });
+      await expect(details.getByText("Assigned appointment", { exact: true })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(details).toBeHidden();
       await expect
         .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
         .toBeLessThanOrEqual(0);

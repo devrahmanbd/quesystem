@@ -789,3 +789,7 @@ Owner Calendar now filters the existing tenant-scoped range by primary or second
 Team now uses a compact professional directory with role, account access, recorded location and active service assignment counts. The existing professional editor shows a location selector. Saves validate location ownership on the server and verify the stored location before reporting success. Locations remain metadata for this workflow. The Owner profile link and Manager invitation use the existing account and scope operations.
 
 The exact role-navigation run [48982937763](https://github.com/devrahmanbd/quesystem/actions/runs/48982937763) passed static quality and failed two browser assertions. The design probe found the wrong inactive rail token. The Manager test reached New booking but could not resolve the exact Service label. The branch restores the muted rail token and sets explicit accessible names for form controls. The same browser test now also verifies Owner Team location assignment and Manager booking save/readback.
+
+### Responsive Manager Bookings and legacy Home components
+
+Manager Bookings now reflows into labelled appointment rows on a narrow viewport. The desktop table retains its columns. Bookings and Calendar open the same scoped appointment details sheet from the data already authorized for that Manager. Removed the unused Owner and Staff pulse dashboards from the old home module. The live Owner Home, Staff My Day, and existing workspace access recovery state remain in use.
