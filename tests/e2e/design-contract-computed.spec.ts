@@ -29,10 +29,10 @@ const STATE_PATH = "tests/.artifacts/owner.json";
 
 /** Canonical contract values as the browser reports them. */
 const ACTION = "rgb(47, 107, 255)"; // #2F6BFF
-// The supplied Stitch charcoal palette applies to workspace navigation.
-const SHELL_SELECTED = "rgb(67, 70, 77)"; // #43464D
-const SHELL_TEXT = "rgb(229, 231, 235)"; // #E5E7EB
-const SHELL_MUTED = "rgb(156, 163, 175)"; // #9CA3AF
+// The supplied Stitch ink palette applies to workspace navigation.
+const SHELL_SELECTED = "rgb(29, 43, 64)"; // #1D2B40 (Stitch shell selected)
+const SHELL_TEXT = "rgb(247, 249, 252)"; // #F7F9FC (Stitch shell text)
+const SHELL_MUTED = "rgb(174, 187, 208)"; // #AEBBD0 (Stitch shell muted)
 // The Today header primary action (dashboard-fixes.css
 // .today-header__actions .workspace-button--primary) is
 // color-mix(in srgb, var(--que-action) 94%, var(--que-ink)) = rgb(45, 102, 242).
@@ -205,7 +205,7 @@ test.describe.serial("design contract — computed styles", () => {
     expect(navStyle.weight).toBe("600");
     expect(navStyle.size).toBe("14px");
     expect(navStyle.beforeBackground).toBe(ACTION);
-    expect(navStyle.beforeWidth).toBe("3px");
+    expect(navStyle.beforeWidth).toBe("4px");
     expect(navStyle.afterContent).toBe("none");
 
     const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
@@ -538,15 +538,13 @@ test.describe.serial("design contract — computed styles", () => {
     await page.waitForTimeout(300);
     expect(await iconColor(inactiveNav.locator("[data-que-icon]"))).toBe(ENERGY);
 
-    // The active route's icon: the 2026-11-23 revision kept it action
-    // blue, but the later mineral shell layer restyles route icons to
-    // inherit the route text colour (dashboard-fixes.css ~4680:
-    // color: inherit !important), so the active icon reads shell text.
-    // Deviation flagged in the round report.
+    // The active route's icon: Stitch shell selected state is action
+    // blue (workspace-navigation.css route-icon rule wins the cascade
+    // over the mineral inherit layer by specificity).
     const activeNav = page.locator(".workspace-sidebar-v2__route.is-active").first();
     await activeNav.hover();
     await page.waitForTimeout(300);
-    expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(SHELL_TEXT);
+    expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(ACTION);
 
     // The account menu button: hovering shifts its chevron to Energy,
     // while the avatar icon stays shell text. (The first
