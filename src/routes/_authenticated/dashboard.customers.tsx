@@ -223,6 +223,7 @@ function CustomersPage() {
             <label className="grid gap-1 text-sm">
               Booking status
               <select
+                aria-label="Booking status"
                 className="rounded-md border border-border bg-card p-2"
                 value={status}
                 onChange={(event) => setStatus(event.currentTarget.value)}
@@ -235,6 +236,7 @@ function CustomersPage() {
             <label className="grid gap-1 text-sm">
               Sort
               <select
+                aria-label="Sort"
                 className="rounded-md border border-border bg-card p-2"
                 value={sort}
                 onChange={(event) => setSort(event.currentTarget.value)}

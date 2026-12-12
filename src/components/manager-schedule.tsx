@@ -177,6 +177,7 @@ function Schedule({
         <label className="grid min-w-0 gap-1 text-sm">
           Professional
           <select
+            aria-label="Professional"
             className={`${inputClass} max-w-full`}
             value={professionalId}
             disabled={!directory.data}
@@ -212,6 +213,7 @@ function Schedule({
           <label className="grid gap-1 text-sm">
             View
             <select
+              aria-label="View"
               className={inputClass}
               value={week ? "week" : "day"}
               onChange={(event) => {
