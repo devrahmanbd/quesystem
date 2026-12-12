@@ -182,3 +182,61 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 
 .home-performance { margin-block-start: 32px; }
 .home-agenda-context { margin-block-start: 16px; }
+
+/* Stitch Home composition (PR #48): title, stat strip, schedule card,
+   needs-attention rail. Real deck counts only; no fabricated metrics. */
+.business-home {
+  --home-display-size: 28px;
+  inline-size: auto;
+  margin-inline: 0;
+  padding: 32px;
+}
+.que-workspace .business-home h1 { font-weight: 600; line-height: 2.25rem; letter-spacing: -.02em; }
+.home-heading { margin-block-end: 24px; align-items: flex-start; }
+.home-date { color: var(--home-muted); font-size: 14px; }
+.home-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 24px;
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.home-stat-strip > div { padding: 16px 20px; min-inline-size: 0; }
+.home-stat-strip > div + div { border-inline-start: 1px solid var(--home-line); }
+.home-stat-strip dt { color: var(--home-muted); font-size: 13px; }
+.home-stat-strip dd { margin: 4px 0 0; display: grid; gap: 2px; }
+.home-stat-strip strong { font: 600 18px/1.625rem var(--que-font-display); letter-spacing: -.015em; color: var(--home-ink); }
+.home-stat-strip dd span { color: var(--home-muted); font-size: 13px; }
+.home-overview { grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem); gap: 24px; }
+.home-context-rail { border-inline-start: 0; padding-inline-start: 0; }
+.home-context-title { display: none; }
+.home-panel--decisions {
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 20px;
+}
+.home-panel--decisions[data-attention="needed"] { background: #fff; }
+.home-panel--activity {
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 20px 12px;
+  margin-block-start: 16px;
+}
+.home-disclosure { border-block-start: 0; }
+.home-agenda-heading { font: 600 18px/1.625rem var(--que-font-display); letter-spacing: -.015em; }
+.home-agenda-row { min-block-size: 4.5rem; }
+.home-appointment-state { border-radius: 999px; padding: 3px 10px; background: #f1f4f9; font-weight: 600; font-size: 13px; }
+.home-appointment-state[data-state="confirmed"] { background: var(--que-completion-soft); color: var(--que-completion-pressed, #0f7c52); }
+.home-appointment-state[data-state="pending"] { background: #fff7e5; color: #924d00; }
+.home-day-strip { border-block: 0; padding-block: 0; margin-block-end: 4px; }
+@media (max-width: 1023px) {
+  .business-home { padding: 16px 16px 96px; }
+  .home-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-stat-strip > div:nth-child(3) { border-inline-start: 0; }
+  .home-stat-strip > div:nth-child(n+3) { border-block-start: 1px solid var(--home-line); }
+  .home-overview { grid-template-columns: minmax(0, 1fr); }
+}

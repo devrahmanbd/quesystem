@@ -187,10 +187,10 @@ function Staff() {
 
   return (
     <div className="workspace-staff business-module space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+      <header className="workspace-page-header">
         <div>
-          <h1 className="text-2xl font-light">Team</h1>
-          <p className="pt-1 text-sm text-muted-foreground">{rows.length} professional profiles</p>
+          <h1 className="workspace-page-title">Team</h1>
+          <p className="workspace-page-subtitle">{rows.length} professional profiles</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {company && <ManagerInvite />}
@@ -334,13 +334,13 @@ function Staff() {
       <div
         className={
           filteredRows.length
-            ? "overflow-hidden rounded-lg border border-border bg-card"
+            ? "workspace-directory-card overflow-hidden rounded-lg border border-border bg-card"
             : undefined
         }
       >
         {!!filteredRows.length && (
           <div
-            className="hidden grid-cols-[minmax(10rem,2fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1fr)_minmax(4rem,1fr)] gap-3 border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
+            className="hidden grid-cols-[minmax(10rem,2fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1fr)_minmax(4rem,1fr)] gap-3 workspace-directory-head border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
             aria-hidden="true"
           >
             <span>Member</span>

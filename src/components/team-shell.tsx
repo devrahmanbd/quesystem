@@ -38,6 +38,11 @@ import { QueIconTrigger } from "@/components/icon";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
+// Shell style delivery: dashboard-fixes.css was previously loaded only by
+// the dashboard route head, so direct Manager/Staff entry rendered without
+// it (search trigger wrapped, dock unstyled). Importing it here, before the
+// Stitch navigation layer, gives every TeamShell route the same styles.
+import "../styles/dashboard-fixes.css";
 import "./workspace-navigation.css";
 import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
 import { WorkspaceCommandPalette } from "@/components/workspace-command-palette";
@@ -314,6 +319,20 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
 
+  // Stitch shell context: desktop breadcrumb (company / group / page) and a
+  // mobile title block, both derived from the authorized navigation links.
+  const currentLink =
+    visibleLinks.find((link) => pathname === link.to) ??
+    visibleLinks.find(
+      (link) => !isWorkspaceHomePath(link.to) && pathname.startsWith(`${link.to}/`),
+    );
+  const currentGroupLabel =
+    currentLink?.group === "Business"
+      ? "Catalog & people"
+      : currentLink?.group === "Work"
+        ? "Daily work"
+        : null;
+
   useEffect(() => {
     if (loading || (!isManager && !isStaff)) {
       setContextCheckEnabled(false);
@@ -492,9 +511,31 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
+              {currentLink && (
+                <nav className="workspace-topbar__breadcrumb" aria-label="Breadcrumb">
+                  {companyIdentityLabel && (
+                    <>
+                      <span className="workspace-topbar__breadcrumb-company">
+                        {companyIdentityLabel}
+                      </span>
+                      <span aria-hidden="true">/</span>
+                    </>
+                  )}
+                  {currentGroupLabel && (
+                    <>
+                      <span>{currentGroupLabel}</span>
+                      <span aria-hidden="true">/</span>
+                    </>
+                  )}
+                  <strong>{currentLink.label}</strong>
+                </nav>
+              )}
               {!mobileNavigationOpen && (
-                <span className="workspace-topbar__mobile-identity truncate">
-                  {companyIdentityLabel}
+                <span className="workspace-topbar__mobile-title">
+                  <strong>{currentLink?.label ?? companyIdentityLabel}</strong>
+                  <span className="workspace-topbar__mobile-identity truncate">
+                    {companyIdentityLabel}
+                  </span>
                 </span>
               )}
             </div>
@@ -505,7 +546,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
               <Link
                 to="/docs"
                 aria-label="Help"
-                className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center"
+                className="workspace-menu-button workspace-topbar__help inline-flex min-h-11 min-w-11 items-center justify-center"
               >
                 <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" />
               </Link>

@@ -21,9 +21,9 @@ export function ManagerDirectory({ services }: { services: boolean }) {
   return (
     <TeamShell>
       <section className="min-w-0 space-y-4">
-        <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border pb-3">
+        <header className="workspace-page-header">
           <div>
-            <h1 className="text-2xl font-light">{services ? "Services" : "Team"}</h1>
+            <h1 className="workspace-page-title">{services ? "Services" : "Team"}</h1>
             {selected && (
               <p className="text-sm text-muted-foreground">
                 {selected.location_name ?? selected.company_name}

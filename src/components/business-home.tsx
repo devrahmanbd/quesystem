@@ -120,7 +120,7 @@ export function BusinessHome() {
     <div className="business-home">
       <header className="home-heading">
         <div>
-          <h1>Business overview</h1>
+          <h1>Home</h1>
           {deck && (
             <p className="home-date">
               <time dateTime={deck.viewedDay}>
@@ -139,6 +139,45 @@ export function BusinessHome() {
           </Link>
         )}
       </header>
+
+      {available && (
+        <dl className="home-stat-strip" aria-label="Today at a glance">
+          <div>
+            <dt>{deck.isToday ? "Today's bookings" : "Bookings"}</dt>
+            <dd>
+              <strong>{deck.appointmentsCount} scheduled</strong>
+              <span>{pending} awaiting confirmation</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Awaiting confirmation</dt>
+            <dd>
+              <strong>{pending} waiting</strong>
+              <span>Pending customer confirmation</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Released slots</dt>
+            <dd>
+              <strong>{released} open</strong>
+              <span>Available to refill from the waitlist</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Needs attention</dt>
+            <dd>
+              <strong>
+                {attention.length} {attention.length === 1 ? "item" : "items"}
+              </strong>
+              <span>
+                {deck.hasConflict
+                  ? "Includes overlapping bookings"
+                  : "Booking decisions for this day"}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      )}
 
       <div className="home-overview">
         <div className="home-main-flow">
@@ -167,7 +206,7 @@ export function BusinessHome() {
               open
             >
               <summary id="home-activity" className="home-agenda-heading">
-                Agenda
+                Today’s schedule
                 {available && deck.appointmentsCount > 0 && (
                   <span className="home-agenda-count">
                     {deck.appointmentsCount}{" "}
@@ -276,7 +315,7 @@ export function BusinessHome() {
               aria-labelledby="home-decisions"
             >
               <header className="home-section-heading">
-                <h3 id="home-decisions">Needs your attention</h3>
+                <h3 id="home-decisions">Needs attention</h3>
               </header>
 
               {agendaReady && !available && (

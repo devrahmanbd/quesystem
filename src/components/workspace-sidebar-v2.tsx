@@ -36,7 +36,7 @@ function groupDetails(group: NavGroupId) {
     case "Work":
       return { label: "Daily work" };
     case "Business":
-      return { label: "Business" };
+      return { label: "Catalog & people" };
     case "Growth":
       return { label: "Content & growth" };
     default:
@@ -187,41 +187,34 @@ export function WorkspaceSidebarV2({
          * duplicate the sidebar single current item on /dashboard
          * (harness check (i) counts document-wide). A plain anchor +
          * navigate keeps client-side routing without ever being current. */}
-        <a
-          href={homePath}
-          className="workspace-sidebar-v2__identity"
-          aria-label="QUE workspace home"
-          onClick={(event) => {
-            if (
-              event.defaultPrevented ||
-              event.metaKey ||
-              event.ctrlKey ||
-              event.shiftKey ||
-              event.altKey ||
-              event.button !== 0
-            ) {
-              return;
-            }
-            event.preventDefault();
-            navigate({ to: homePath });
-          }}
-        >
-          <span className="workspace-sidebar-v2__mark" aria-hidden="true">
-            <QueLogo className="h-6 w-6" contextual />
-          </span>
-          <div className="min-w-0">
-            <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
-          </div>
-        </a>
-        <RouteList
-          groups={groups}
-          links={links}
-          pathname={pathname}
-          variant="desktop"
-          compact={collapsed}
-        />
-        <div className="workspace-sidebar-v2__footer">
-          {utility}
+        <div className="workspace-sidebar-v2__identity-row">
+          <a
+            href={homePath}
+            className="workspace-sidebar-v2__identity"
+            aria-label="QUE workspace home"
+            onClick={(event) => {
+              if (
+                event.defaultPrevented ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0
+              ) {
+                return;
+              }
+              event.preventDefault();
+              navigate({ to: homePath });
+            }}
+          >
+            <span className="workspace-sidebar-v2__mark" aria-hidden="true">
+              <QueLogo className="h-6 w-6" contextual />
+            </span>
+            <div className="min-w-0">
+              <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
+              <p className="workspace-sidebar-v2__workspace-mode">QUE Workspace</p>
+            </div>
+          </a>
           <button
             type="button"
             className="workspace-sidebar-v2__collapse"
@@ -238,6 +231,14 @@ export function WorkspaceSidebarV2({
             )}
           </button>
         </div>
+        <RouteList
+          groups={groups}
+          links={links}
+          pathname={pathname}
+          variant="desktop"
+          compact={collapsed}
+        />
+        <div className="workspace-sidebar-v2__footer">{utility}</div>
       </aside>
 
       <Sheet open={navigationOpen} onOpenChange={onNavigationOpenChange}>

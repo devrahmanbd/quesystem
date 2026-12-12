@@ -35,7 +35,7 @@ function StaffBookingsPage() {
     <TeamShell>
       <section className="min-w-0 space-y-4" aria-labelledby="staff-bookings-heading">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-          <h1 id="staff-bookings-heading" className="text-2xl font-light">
+          <h1 id="staff-bookings-heading" className="workspace-page-title">
             My Bookings
           </h1>
           {!access.loading && !access.error && access.has("bookings.create") && (

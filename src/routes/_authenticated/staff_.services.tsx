@@ -20,7 +20,7 @@ function StaffServicesPage() {
     <TeamShell>
       <section aria-labelledby="assigned-services-title" className="min-w-0 space-y-4">
         <header className="flex flex-wrap items-baseline gap-x-3 border-b border-border pb-3">
-          <h1 id="assigned-services-title" className="text-2xl font-light">
+          <h1 id="assigned-services-title" className="workspace-page-title">
             My Services
           </h1>
           {query.data && (
