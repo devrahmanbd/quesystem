@@ -24,6 +24,11 @@ import { getMyCompany } from "@/lib/companies.functions";
 import { getMyCompanyTimezone } from "@/lib/bookings.functions";
 import { WorkspaceModuleHeader } from "@/components/workspace-module-header";
 import type { WorkspaceCustomer } from "@/lib/customers";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_COMPANY,
+  LOCAL_VISUAL_CUSTOMERS,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard/customers")({
   component: CustomersEntry,
@@ -72,6 +77,7 @@ function CustomersEntry() {
 }
 
 function CustomersPage() {
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const list = useServerFn(listWorkspaceCustomers);
   const getCompany = useServerFn(getMyCompany);
   const getTimezone = useServerFn(getMyCompanyTimezone);
@@ -80,21 +86,34 @@ function CustomersPage() {
   const [status, setStatus] = useState("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  const customersQuery = useQuery({
+  const customersQueryRaw = useQuery({
     queryKey: ["workspace-customers"],
     queryFn: () => list(),
+    enabled: !isLocalVisualFixture,
   });
-  const companyQuery = useQuery({
+  const companyQueryRaw = useQuery({
     queryKey: ["my-company"],
     queryFn: () => getCompany(),
+    enabled: !isLocalVisualFixture,
   });
+  // DEV-only fixture: populated directory specimen, no server read.
+  const customersQuery = isLocalVisualFixture
+    ? {
+        data: LOCAL_VISUAL_CUSTOMERS,
+        isPending: false,
+        isError: false,
+        refetch: customersQueryRaw.refetch,
+      }
+    : customersQueryRaw;
+  const companyQuery = isLocalVisualFixture ? { data: LOCAL_VISUAL_COMPANY } : companyQueryRaw;
   // Member-safe company timezone (D2): the customers page serves staff
   // too, and getMyCompany is owner-only — this lookup works for both.
   const timezoneQuery = useQuery({
     queryKey: ["my-company-timezone"],
     queryFn: () => getTimezone(),
+    enabled: !isLocalVisualFixture,
   });
-  const companyTimezone = timezoneQuery.data?.timezone ?? null;
+  const companyTimezone = isLocalVisualFixture ? "UTC" : (timezoneQuery.data?.timezone ?? null);
 
   const envelope = customersQuery.data;
   const customers = useMemo(() => {
@@ -145,7 +164,11 @@ function CustomersPage() {
             </div>
           )
         }
-        countLabel={envelope?.linked ? `${envelope.customers.length} customers` : undefined}
+        countLabel={
+          envelope?.linked
+            ? `${envelope.customers.length} client profiles · Booking history and contact details`
+            : undefined
+        }
       />
 
       {customersQuery.isPending ? (
@@ -260,7 +283,7 @@ function CustomersPage() {
                 <li className="workspace-customers__columns" aria-hidden="true">
                   <span>Customer</span>
                   <span>Contact</span>
-                  <span>Bookings</span>
+                  <span>Visits</span>
                   <span>Last booking</span>
                 </li>
                 {customers.map((customer) => {
@@ -281,7 +304,7 @@ function CustomersPage() {
                           className="workspace-customers__count"
                           aria-label={`${customer.bookingCount} bookings`}
                         >
-                          <span className="workspace-customers__mobile-label">Bookings</span>
+                          <span className="workspace-customers__mobile-label">Visits</span>
                           {customer.bookingCount}
                         </span>
                         <span className="workspace-customers__dates">

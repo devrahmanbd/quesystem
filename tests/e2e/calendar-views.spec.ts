@@ -12,11 +12,15 @@ test("all six Calendar views preserve the selected company day and its bookings"
   await page.goto("/dashboard/calendar");
   const calendar = page.getByRole("region", { name: "Calendar", exact: true });
   const switcher = calendar.getByRole("group", { name: "Calendar view" });
+  // Stitch composition: Day leads. Open Month to navigate to the fixture
+  // month (bookings live in November 2026) without assuming the browser
+  // clock and company clock agree.
+  const day = switcher.getByRole("button", { name: "Day", exact: true });
+  await expect(day).toHaveAttribute("aria-pressed", "true");
   const month = switcher.getByRole("button", { name: "Month", exact: true });
+  await month.click();
   await expect(month).toHaveAttribute("aria-pressed", "true");
 
-  // The live fixture has bookings in November 2026. Navigate to the fixture
-  // month instead of assuming the browser clock and company clock agree.
   const heading = calendar.getByRole("heading", { level: 2 }).first();
   const monthLabel = await heading.innerText();
   const displayed = new Date(`${monthLabel} 1`);

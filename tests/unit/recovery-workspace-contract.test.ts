@@ -48,12 +48,11 @@ describe("E1 governed Recovery workspace contract", () => {
 
     expect(registry).toContain('prefix: "/dashboard/recovery"');
     expect(registry).toContain('requirement: "bookings.view"');
-    // Contract 5.0.0 (2026-11-22 workspace redesign): Recovery left the
-    // daily rail — the rail is the MVP six — but the queue stays reachable
-    // from the surface that owns it (Bookings), and the shell still gates it
-    // through the capability registry.
+    // Stitch follow-up (2026-12-13, owner-directed): Recovery is back in
+    // the primary rail and stays reachable from Bookings; the shell
+    // still gates it through the capability registry.
     expect(bookings).toContain('to="/dashboard/recovery"');
-    expect(shell).not.toContain('to: "/dashboard/recovery"');
+    expect(shell).toContain('to: "/dashboard/recovery"');
     expect(shell).toContain("canDiscoverCapabilityRequirement");
     expect(shell).not.toContain("ownerOnly");
   });

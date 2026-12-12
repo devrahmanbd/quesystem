@@ -16,7 +16,7 @@ async function openPopulatedWorkspace(page: Page) {
   });
   await page.goto(populatedWorkspace, { waitUntil: "domcontentloaded" });
   await expect(page.locator("#workspace-main")).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole("heading", { name: /atlas preview workspace/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
   expect(
     runtimeFaults.some((fault) => /React error #520|is not iterable|tree hydrated/i.test(fault)),
     `dashboard emitted a React initialization fault:\n${runtimeFaults.join("\n")}`,
@@ -42,7 +42,9 @@ async function expectContainedDesktopSidebar(
   await expect(sidebar).toBeVisible();
   await expect(sidebar.getByRole("navigation", { name: "Workspace navigation" })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Bookings" })).toBeVisible();
-  await expect(sidebar.getByRole("link", { name: "Locations" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Recovery" })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Locations" })).toHaveCount(0);
+  await expect(sidebar.getByRole("link", { name: "Reports" })).toHaveCount(0);
   await expect(page.locator(".workspace-sidebar-v2__sheet")).toHaveCount(0);
   await expect
     .poll(() =>
@@ -110,7 +112,7 @@ test.describe("contained workspace sidebar populated fixture", () => {
           await expect(
             dialog.getByRole("navigation", { name: "Workspace navigation" }),
           ).toBeVisible();
-          await expect(dialog.getByRole("link", { name: "Locations" })).toBeVisible();
+          await expect(dialog.getByRole("link", { name: "Recovery" })).toBeVisible();
           await dialog.getByRole("button", { name: "Close" }).focus();
           await page.keyboard.press("Enter");
           await expect(dialog).toBeHidden();

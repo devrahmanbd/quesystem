@@ -12,6 +12,7 @@ import {
   type ScheduleTimeWindow,
 } from "@/lib/today-schedule";
 import { useRoles } from "@/hooks/use-roles";
+import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
 import {
   getHomeReporting,
   type BookingWindowBucket,
@@ -130,7 +131,7 @@ export function OwnerPerformance({
   children: ReactNode;
 }) {
   const { isOwner, loading, error } = useRoles();
-  const canReadReporting = isOwner && !loading && !error;
+  const canReadReporting = isOwner && !loading && !error && !isLocalVisualDashboardFixture();
   const getReport = useServerFn(getHomeReporting);
   const reporting = useQuery({
     queryKey: ["business-home", "owner-reporting"],
@@ -146,7 +147,7 @@ export function OwnerPerformance({
   const website = useQuery({
     queryKey: ["business-home", "site-activity", days],
     queryFn: () => getAnalytics({ data: { days } }),
-    enabled: canReadWebsite,
+    enabled: canReadWebsite && !isLocalVisualDashboardFixture(),
     staleTime: 60_000,
     retry: false,
   });
@@ -245,7 +246,7 @@ export function OwnerPerformance({
           )}
         </section>
       )}
-      {canReadWebsite && (
+      {canReadWebsite && !isLocalVisualDashboardFixture() && (
         <details className="home-disclosure">
           <summary>Website activity</summary>
           <div className="home-performance-detail">

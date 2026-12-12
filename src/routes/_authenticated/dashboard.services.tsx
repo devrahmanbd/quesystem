@@ -17,6 +17,11 @@ import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/ico
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
 import { SeoPanel } from "@/components/seo/SeoPanel";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_COMPANY,
+  LOCAL_VISUAL_SERVICES,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard/services")({
   component: Services,
@@ -141,29 +146,37 @@ function ServicesSkeleton() {
 }
 
 function Services() {
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const router = useRouter();
   const list = useServerFn(listMyServices);
   const getCompany = useServerFn(getMyCompany);
-  const { data: company } = useQuery({
+  const { data: queriedCompany } = useQuery({
     queryKey: ["my-company"],
     queryFn: () => getCompany(),
+    enabled: !isLocalVisualFixture,
     staleTime: 60_000,
   });
+  const company = isLocalVisualFixture ? LOCAL_VISUAL_COMPANY : queriedCompany;
   const currency = company?.default_currency?.toUpperCase();
   const upsert = useServerFn(upsertMyService);
   const del = useServerFn(deleteMyService);
   const qc = useQueryClient();
   const {
-    data: rows = [],
-    error,
-    isLoading,
+    data: queriedRows = [],
+    error: queryError,
+    isLoading: queryLoading,
     refetch: refetchServices,
   } = useQuery({
     queryKey: ["my-services"],
     queryFn: () => list(),
+    enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
+  // DEV-only fixture: populated catalogue specimen; mutations stay disabled.
+  const rows = isLocalVisualFixture ? LOCAL_VISUAL_SERVICES : queriedRows;
+  const error = isLocalVisualFixture ? null : queryError;
+  const isLoading = isLocalVisualFixture ? false : queryLoading;
 
   const [draft, setDraft] = useState<Row>(emptyRow);
   const [isCreating, setIsCreating] = useState(false);
@@ -252,15 +265,18 @@ function Services() {
         <div>
           <h1 className="workspace-page-title">Services</h1>
           <p className="workspace-page-subtitle">
-            {rows.length} {rows.length === 1 ? "service" : "services"}
+            {rows.filter((row) => row.is_active).length} active bookable{" "}
+            {rows.filter((row) => row.is_active).length === 1 ? "service" : "services"} · Duration,
+            buffer, and pricing rules
           </p>
         </div>
         <button
           type="button"
           className="workspace-button workspace-button--primary"
           onClick={() => setIsCreating(true)}
+          disabled={isLocalVisualFixture}
         >
-          New service
+          Add service
         </button>
       </header>
 
@@ -381,13 +397,14 @@ function Services() {
       >
         {filteredRows.length > 0 && (
           <div
-            className="hidden grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)] gap-3 workspace-directory-head border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
+            className="hidden grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)] gap-3 workspace-directory-head border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
             aria-hidden="true"
           >
             <span>Service</span>
             <span>Duration</span>
+            <span>Buffer</span>
             <span>Price</span>
-            <span>Professionals</span>
+            <span>Assigned staff</span>
             <span className="text-right">Status</span>
           </div>
         )}
@@ -447,7 +464,7 @@ function ServiceRow({
         aria-label={`Edit ${row.name || "untitled service"}`}
         aria-expanded={isExpanded}
         aria-controls={editorId}
-        className="grid w-full min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-left text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)]"
+        className="grid w-full min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-left text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)]"
       >
         <span className="col-span-2 min-w-0 [overflow-wrap:anywhere] md:col-span-1">
           <strong className="block font-medium">{row.name || "Untitled service"}</strong>
@@ -460,14 +477,20 @@ function ServiceRow({
           {row.duration_minutes} min
         </span>
         <span>
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Buffer</span>
+          {row.buffer_before_min + row.buffer_after_min} min
+        </span>
+        <span>
           <span className="mr-1 text-xs text-muted-foreground md:hidden">Price</span>
           {price}
         </span>
         <span>
-          <span className="mr-1 text-xs text-muted-foreground md:hidden">Professionals</span>
-          {row.assigned_staff_ids.length || "All eligible"}
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Assigned staff</span>
+          {row.assigned_staff_ids.length
+            ? `${row.assigned_staff_ids.length} staff`
+            : "All eligible"}
         </span>
-        <span className="md:text-right">{row.is_active ? "Active" : "Inactive"}</span>
+        <span className="md:text-right">{row.is_active ? "Active" : "Paused"}</span>
       </button>
 
       <Sheet
@@ -488,7 +511,7 @@ function ServiceRow({
             <button
               type="button"
               onClick={() => onSave(v)}
-              disabled={saving || validationErrors.length > 0}
+              disabled={saving || validationErrors.length > 0 || isLocalVisualDashboardFixture()}
               className="workspace-button workspace-button--primary"
             >
               <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}
@@ -507,7 +530,7 @@ function ServiceRow({
                 <button
                   type="button"
                   onClick={() => v.id && onDelete(v.id)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--danger"
                 >
                   {deleting ? "Deleting…" : "Delete service"}
@@ -515,7 +538,7 @@ function ServiceRow({
                 <button
                   type="button"
                   onClick={() => setIsConfirmingDelete(false)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--secondary"
                 >
                   Cancel

@@ -4934,3 +4934,27 @@ button.today-workline__event:focus-visible {
 .ws-cal__timeline-track { position: relative; min-block-size: 32px; border-block-end: 1px solid var(--que-hairline); }
 .ws-cal__timeline-booking { position: absolute; inset-block-start: 2px; min-inline-size: 44px; min-block-size: 28px; }
 .ws-cal__timeline-booking:focus-visible { outline: 2px solid var(--que-action); outline-offset: -2px; }
+
+/* Stitch Calendar follow-up: inline staff/location filters. */
+.ws-cal__filters { display: flex; flex-wrap: wrap; gap: 12px; padding-block-end: 12px; }
+.ws-cal__filter { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--que-ink-muted); font-weight: 500; }
+.ws-cal__filter-select {
+  min-block-size: 2.5rem; padding: 4px 8px; border: 1px solid var(--que-hairline);
+  border-radius: 8px; background: var(--que-surface-opaque); color: var(--que-ink);
+}
+
+/* Stitch follow-up mobile fixes: search flex-basis must not become height
+   in column controls; calendar agenda rows wrap instead of truncating. */
+@media (max-width: 767px) {
+  .que-workspace .business-module :is(.workspace-service-controls, .workspace-staff-controls) > .workspace-booking-search {
+    flex: 0 0 auto;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+  }
+  .ws-cal__agenda-row { flex-wrap: wrap; }
+  .ws-cal__agenda-row .ws-cal-chip { margin-inline-start: 4.75rem; }
+}
+@media (max-width: 767px) {
+  .ws-cal__agenda-row > div { flex: 1 1 calc(100% - 5rem); }
+  .ws-cal__agenda-row .ws-cal-chip { order: 3; }
+}

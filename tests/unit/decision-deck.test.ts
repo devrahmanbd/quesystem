@@ -803,7 +803,7 @@ describe("appointment detail drawer (6.1.0)", () => {
 
   it("the local visual fixture rows carry an operation version", () => {
     const fixture = read("src/lib/local-visual-dashboard-fixture.ts");
-    expect((fixture.match(/operationVersion: 1/g) ?? []).length).toBe(3);
+    expect((fixture.match(/operationVersion: 1/g) ?? []).length).toBe(5);
   });
 
   it("selecting a schedule block opens the detail drawer over the schedule", () => {

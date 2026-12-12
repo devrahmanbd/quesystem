@@ -47,6 +47,15 @@ export const LOCAL_VISUAL_WORKSPACE_ACCESS: WorkspaceAccessResult = {
  */
 export const LOCAL_VISUAL_OWNER_PERMISSIONS = [
   "bookings.view",
+  "bookings.create",
+  "bookings.edit",
+  "bookings.cancel",
+  "calendar.view",
+  "services.manage",
+  "staff.manage",
+  "workspace.manage",
+  "locations.manage",
+  "analytics.view",
   "cms.manage",
   "communications.manage",
   "developer_keys.manage",
@@ -77,11 +86,18 @@ function inHours(hours: number) {
   return new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
 }
 
+/** Today (UTC, the fixture timezone) at a fixed daytime hour. */
+function atHour(hour: number, minute = 0) {
+  const day = new Date();
+  day.setUTCHours(hour, minute, 0, 0);
+  return day.toISOString();
+}
+
 const runSheet: DecisionRunSheetRow[] = [
   {
     id: "00000000-0000-4000-8000-000000000001",
     customerName: "Preview customer A",
-    scheduledAt: inHours(2),
+    scheduledAt: atHour(11, 0),
     status: "pending",
     operationVersion: 1,
     serviceName: "Strategy session",
@@ -91,7 +107,7 @@ const runSheet: DecisionRunSheetRow[] = [
   {
     id: "00000000-0000-4000-8000-000000000002",
     customerName: "Preview customer B",
-    scheduledAt: inHours(4),
+    scheduledAt: atHour(11, 30),
     status: "confirmed",
     operationVersion: 1,
     serviceName: "Product consult",
@@ -101,12 +117,32 @@ const runSheet: DecisionRunSheetRow[] = [
   {
     id: "00000000-0000-4000-8000-000000000003",
     customerName: "Preview customer C",
-    scheduledAt: inHours(6),
+    scheduledAt: atHour(13, 30),
     status: "confirmed",
     operationVersion: 1,
     serviceName: "Implementation review",
     durationMinutes: 60,
     staffDisplayName: "Mira Shah",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000004",
+    customerName: "Preview customer D",
+    scheduledAt: atHour(14, 45),
+    status: "confirmed",
+    operationVersion: 1,
+    serviceName: "Studio session",
+    durationMinutes: 60,
+    staffDisplayName: "June Okafor",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000005",
+    customerName: "Preview customer E",
+    scheduledAt: atHour(16, 0),
+    status: "pending",
+    operationVersion: 1,
+    serviceName: "Follow-up review",
+    durationMinutes: 30,
+    staffDisplayName: "Ellis Park",
   },
 ];
 
@@ -119,16 +155,49 @@ export const LOCAL_VISUAL_DECISION_DECK = {
   viewedDay: new Date().toISOString().slice(0, 10),
   isToday: true,
   priority: "awaiting-confirmation" as const,
-  awaitingCount: 1,
+  awaitingCount: 2,
   oldestPendingAt: inHours(-2),
   hasConflict: false,
   conflictRows: [],
   isEmpty: false,
-  appointmentsCount: 3,
-  releasedCount: 0,
-  cancelledRows: [],
-  waitingCount: 0,
-  waitingRows: [],
+  appointmentsCount: 5,
+  dayStatusCounts: { pending: 2, confirmed: 3, completed: 2, cancelled: 1, no_show: 0 },
+  releasedCount: 1,
+  cancelledRows: [
+    {
+      id: "00000000-0000-4000-8000-000000000006",
+      customerName: "Preview customer F",
+      scheduledAt: atHour(12, 0),
+      status: "cancelled" as const,
+      operationVersion: 2,
+      serviceName: "Product consult",
+      durationMinutes: 30,
+      staffDisplayName: "June Okafor",
+    },
+  ],
+  cancelledTruncated: false,
+  cancelledTotal: 1,
+  waitingCount: 2,
+  waitingTotal: 2,
+  waitlistTruncated: false,
+  waitingRows: [
+    {
+      id: "00000000-0000-4000-8000-000000000701",
+      customerName: "Preview customer G",
+      preferredFrom: inHours(1),
+      preferredTo: inHours(5),
+    },
+    {
+      id: "00000000-0000-4000-8000-000000000702",
+      customerName: "Preview customer H",
+      preferredFrom: inHours(5),
+      preferredTo: inHours(9),
+    },
+  ],
+  reminderFailedCount: 0,
+  reminderFailedRows: [],
+  nextUpcomingAt: runSheet[0].scheduledAt,
+  nextUpcomingStatus: "pending" as const,
   hasAnyBookings: true,
   nextConfirmedAt: runSheet[1].scheduledAt,
   runSheet,
@@ -138,7 +207,7 @@ export const LOCAL_VISUAL_DECISION_DECK = {
   fetchedAt: new Date().toISOString(),
 };
 
-export const LOCAL_VISUAL_BOOKINGS = runSheet.map((row, index) => ({
+export const LOCAL_VISUAL_BOOKINGS = runSheet.slice(0, 3).map((row, index) => ({
   id: row.id,
   scheduled_at: row.scheduledAt,
   status: row.status,
@@ -390,4 +459,237 @@ export const LOCAL_VISUAL_RECOVERY_QUEUE = {
   urgentCount: 2,
   overdueCount: 1,
   fetchedAt: new Date().toISOString(),
+};
+
+/**
+ * Populated directory fixtures for the Stitch visual round (Home, Calendar,
+ * Customers, Services, Team). Preview-only specimen data: example.test
+ * contacts, zeroed ids, no mutable authority. These branches exist so the
+ * preview renders populated states instead of skeletons/errors; production
+ * builds compile the fixture out entirely.
+ */
+export const LOCAL_VISUAL_STAFF = [
+  {
+    id: "00000000-0000-4000-8000-000000000501",
+    display_name: "Mira Shah",
+    title: "Workspace Owner · Practitioner",
+    bio: "Strategy and implementation sessions.",
+    avatar_url: null,
+    sort_order: 0,
+    location_id: "00000000-0000-4000-8000-000000000601",
+    user_id: "00000000-0000-4000-8000-000000000900",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000502",
+    display_name: "Ellis Park",
+    title: "Senior Practitioner",
+    bio: "Product consults and follow-up reviews.",
+    avatar_url: null,
+    sort_order: 1,
+    location_id: "00000000-0000-4000-8000-000000000601",
+    user_id: "00000000-0000-4000-8000-000000000901",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000503",
+    display_name: "June Okafor",
+    title: "Practitioner",
+    bio: "Studio sessions.",
+    avatar_url: null,
+    sort_order: 2,
+    location_id: "00000000-0000-4000-8000-000000000601",
+    user_id: null,
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000504",
+    display_name: "Theo Lindqvist",
+    title: "Front Desk Coordinator",
+    bio: "Operations only.",
+    avatar_url: null,
+    sort_order: 3,
+    location_id: null,
+    user_id: null,
+  },
+];
+
+export const LOCAL_VISUAL_LOCATIONS = [
+  { id: "00000000-0000-4000-8000-000000000601", name: "Preview Studio" },
+];
+
+export const LOCAL_VISUAL_COMPANY = {
+  id: "00000000-0000-4000-8000-000000000000",
+  name: "Atlas Preview Workspace",
+  slug: "atlas-preview",
+  owner_id: "00000000-0000-4000-8000-000000000900",
+  default_currency: "USD",
+  timezone: "UTC",
+};
+
+const serviceBase = {
+  description: null as string | null,
+  sort_order: 0,
+  buffer_before_min: 0,
+  capacity: 1,
+  is_recurring: false,
+  recurrence_rule: null,
+  cancellation_window_hours: 24,
+  min_notice_minutes: 0,
+  booking_window_days: 60,
+  is_event: false,
+  event_start_at: null,
+  event_end_at: null,
+  allow_group: false,
+  max_party_size: 1,
+  assignment_mode: "single" as const,
+  daily_booking_cap: 0,
+  weekly_booking_cap: 0,
+  booking_questions: [],
+};
+
+export const LOCAL_VISUAL_SERVICES = [
+  {
+    ...serviceBase,
+    id: "00000000-0000-4000-8000-000000000401",
+    name: "Strategy session",
+    description: "Consultations",
+    duration_minutes: 45,
+    price_cents: 9500,
+    is_active: true,
+    buffer_after_min: 15,
+    assigned_staff_ids: [
+      LOCAL_VISUAL_STAFF[0].id,
+      LOCAL_VISUAL_STAFF[1].id,
+      LOCAL_VISUAL_STAFF[2].id,
+    ],
+  },
+  {
+    ...serviceBase,
+    id: "00000000-0000-4000-8000-000000000402",
+    name: "Product consult",
+    description: "Consultations",
+    duration_minutes: 30,
+    price_cents: 6500,
+    is_active: true,
+    buffer_after_min: 10,
+    assigned_staff_ids: [LOCAL_VISUAL_STAFF[0].id, LOCAL_VISUAL_STAFF[1].id],
+  },
+  {
+    ...serviceBase,
+    id: "00000000-0000-4000-8000-000000000403",
+    name: "Studio session",
+    description: "Studio sessions",
+    duration_minutes: 60,
+    price_cents: 14000,
+    is_active: true,
+    buffer_after_min: 15,
+    assigned_staff_ids: [LOCAL_VISUAL_STAFF[0].id, LOCAL_VISUAL_STAFF[2].id],
+  },
+  {
+    ...serviceBase,
+    id: "00000000-0000-4000-8000-000000000404",
+    name: "Express check-in",
+    description: "Follow-ups",
+    duration_minutes: 15,
+    price_cents: 3500,
+    is_active: false,
+    buffer_after_min: 5,
+    assigned_staff_ids: [LOCAL_VISUAL_STAFF[1].id],
+  },
+];
+
+function fixtureCustomer(
+  index: number,
+  bookingCount: number,
+  lastServiceName: string,
+  lastStaffName: string,
+  statusCounts: Record<string, number>,
+) {
+  const letter = String.fromCharCode(65 + index);
+  return {
+    key: `email:preview-${index + 1}@example.test`,
+    displayName: `Preview customer ${letter}`,
+    email: `preview-${index + 1}@example.test`,
+    phone: null,
+    bookingCount,
+    firstBookingAt: inHours(-24 * 60),
+    lastBookingAt: inHours(index + 1),
+    firstVisitAt: inHours(-24 * 60),
+    lastVisitAt: inHours(-24 * (index + 2)),
+    nextBookingAt: inHours(index + 1),
+    upcomingCount: 1,
+    statusCounts,
+    lastServiceName,
+    lastStaffName,
+    hasAccount: index % 2 === 0,
+    recentBookings: [
+      {
+        id: `00000000-0000-4000-8000-00000000010${index}`,
+        scheduledAt: inHours(index + 1),
+        status: "confirmed",
+        serviceName: lastServiceName,
+        staffName: lastStaffName,
+      },
+      {
+        id: `00000000-0000-4000-8000-00000000011${index}`,
+        scheduledAt: inHours(-24 * (index + 2)),
+        status: "completed",
+        serviceName: lastServiceName,
+        staffName: lastStaffName,
+      },
+    ],
+  };
+}
+
+export const LOCAL_VISUAL_CUSTOMERS = {
+  linked: true as const,
+  scope: "company" as const,
+  customers: [
+    fixtureCustomer(0, 8, "Strategy session", "Mira Shah", {
+      completed: 6,
+      confirmed: 1,
+      pending: 1,
+    }),
+    fixtureCustomer(1, 12, "Product consult", "Ellis Park", { completed: 10, confirmed: 2 }),
+    fixtureCustomer(2, 3, "Implementation review", "Mira Shah", { completed: 2, confirmed: 1 }),
+    fixtureCustomer(3, 2, "Studio session", "June Okafor", { completed: 1, no_show: 1 }),
+    fixtureCustomer(4, 5, "Follow-up review", "Ellis Park", { completed: 4, pending: 1 }),
+  ],
+};
+
+/** Calendar rows derived from the same run sheet the deck shows. */
+export const LOCAL_VISUAL_CALENDAR = {
+  timezone: "UTC",
+  from: atHour(0),
+  to: atHour(23, 59),
+  rows: runSheet.map((row) => ({
+    id: row.id,
+    scheduled_at: row.scheduledAt,
+    status: row.status,
+    customer_name: row.customerName,
+    customer_email: null,
+    customer_phone: null,
+    question_answers: null,
+    created_at: row.scheduledAt,
+    operation_version: 1,
+    party_size: 1,
+    location_id: "00000000-0000-4000-8000-000000000601",
+    staff_id:
+      LOCAL_VISUAL_STAFF.find((person) => person.display_name === row.staffDisplayName)?.id ?? null,
+    assigned_staff_ids: [
+      LOCAL_VISUAL_STAFF.find((person) => person.display_name === row.staffDisplayName)?.id ?? "",
+    ],
+    assigned_staff: [
+      {
+        id:
+          LOCAL_VISUAL_STAFF.find((person) => person.display_name === row.staffDisplayName)?.id ??
+          "",
+        display_name: row.staffDisplayName,
+      },
+    ],
+    service: { name: row.serviceName, duration_minutes: row.durationMinutes },
+    staff: { display_name: row.staffDisplayName },
+  })),
+  total: runSheet.length,
+  returned: runSheet.length,
+  truncated: false,
+  truncatedDays: [] as string[],
 };
