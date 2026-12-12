@@ -178,7 +178,6 @@ describe("sendEmailSmtp over real SMTP (WS18)", () => {
     setSettings(sinkSettings());
     await expect(
       sendEmail({
-        apiKey: null,
         from: "Que <noreply@fake.local>",
         to: "second@example.com",
         subject: "Dispatcher wire probe",
@@ -202,7 +201,6 @@ describe("sendEmailSmtp over real SMTP (WS18)", () => {
   it("fails visibly (never fake success) when the SMTP server is unreachable", async () => {
     setSettings({ ...sinkSettings(), SMTP_PORT: "1" });
     const err = await sendEmail({
-      apiKey: null,
       from: "Que <noreply@fake.local>",
       to: "nobody@example.com",
       subject: "Must fail",

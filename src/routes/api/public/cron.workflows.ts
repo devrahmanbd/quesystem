@@ -20,22 +20,50 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
           return new Response("Unauthorized", { status: 401 });
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { sendEmail, sendSmsTwilio } = await import("@/lib/notifications.server");
+        const { dispatchNotification } = await import("@/lib/notification-adapters.server");
         const { getPlatformSetting } = await import("@/lib/platform-settings.server");
 
-        async function send(channel: "email" | "sms", to: string, subject: string, body: string) {
+        // Legacy workflow sends go through the same router as lifecycle
+        // reminders: SMTP-only email (Resend removed 2026-12-12), Twilio
+        // SMS, and the per-channel provider enable switch (default OFF).
+        // A suppressed report (disabled / not configured) is terminal and
+        // recorded as `skipped`, never retried and never marked sent.
+        async function send(
+          channel: "email" | "sms",
+          to: string,
+          subject: string,
+          body: string,
+        ): Promise<"sent" | "skipped"> {
           if (!to) throw new Error("missing recipient");
-          if (channel === "email") {
-            const apiKey = await getPlatformSetting("RESEND_API_KEY");
-            const from = (await getPlatformSetting("RESEND_FROM")) || "no-reply@example.com";
-            await sendEmail({ apiKey, from, to, subject, text: body });
-          } else {
-            const sid = await getPlatformSetting("TWILIO_ACCOUNT_SID");
-            const token = await getPlatformSetting("TWILIO_AUTH_TOKEN");
-            const from = await getPlatformSetting("TWILIO_FROM");
-            if (!sid || !token || !from) throw new Error("Twilio not configured");
-            await sendSmsTwilio({ sid, token, from, to, body });
+          const report =
+            channel === "email"
+              ? await dispatchNotification(
+                  {
+                    channel: "email",
+                    to,
+                    from: (await getPlatformSetting("SMTP_FROM")) || "no-reply@example.com",
+                    subject,
+                    body,
+                  },
+                  {},
+                )
+              : await dispatchNotification(
+                  { channel: "sms", to, body },
+                  {
+                    twilio: {
+                      accountSid: await getPlatformSetting("TWILIO_ACCOUNT_SID"),
+                      authToken: await getPlatformSetting("TWILIO_AUTH_TOKEN"),
+                      fromNumber:
+                        (await getPlatformSetting("TWILIO_FROM_NUMBER")) ??
+                        (await getPlatformSetting("TWILIO_FROM")),
+                    },
+                  },
+                );
+          if (report.status === "sent") return "sent";
+          if (report.status === "suppressed" || report.status === "unsupported") {
+            return "skipped";
           }
+          throw new Error(report.error ?? "provider send failed");
         }
 
         // 1. Schedule new runs for upcoming bookings against before_booking workflows
@@ -116,7 +144,7 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
               return;
             }
             try {
-              await send(
+              const result = await send(
                 wf.channel as "email" | "sms",
                 wf.channel === "sms" ? (bk.customer_phone ?? "") : (bk.customer_email ?? ""),
                 wf.subject ?? "Reminder",
@@ -124,12 +152,13 @@ export const Route = createFileRoute("/api/public/cron/workflows")({
               );
               await supabaseAdmin
                 .from("workflow_runs")
-                .update({
-                  status: "sent",
-                  sent_at: new Date().toISOString(),
-                })
+                .update(
+                  result === "sent"
+                    ? { status: "sent", sent_at: new Date().toISOString() }
+                    : { status: "skipped" },
+                )
                 .eq("id", r.id);
-              sent++;
+              if (result === "sent") sent++;
             } catch (e) {
               await supabaseAdmin
                 .from("workflow_runs")

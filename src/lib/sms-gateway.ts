@@ -1,12 +1,18 @@
 /**
  * QUE Phase 15 — SMS gateway slot contract.
  *
- * SMS_GATEWAY_CONTRACT_VERSION 1.0.0 — single source of truth for the SMS
+ * SMS_GATEWAY_CONTRACT_VERSION 2.0.0 — single source of truth for the SMS
  * vocabulary. SMS travels through the same carrier-slot pattern as voice:
- * every sender is an adapter behind one interface, so the existing Twilio
- * and Ultramsg adapters keep working unchanged while a future self-hosted
+ * every sender is an adapter behind one interface, so a future self-hosted
  * SMSC adapter (Kannel/Jasmin class) can be registered with zero product
- * code changes.
+ * code changes. The general router contract lives in
+ * notification-router.ts; concrete adapters + `resolveSmsGateway` live in
+ * notification-adapters.server.ts.
+ *
+ * 2.0.0 (2026-12-12): UltraMsg removed from selection entirely (owner
+ * decision 2026-11-20: WhatsApp = Meta Cloud API, NOT UltraMsg). Selection
+ * can never return it, even when only UltraMsg credentials exist. WhatsApp
+ * now resolves to Meta (`meta_whatsapp`) when Meta credentials exist.
  *
  * Honest posture on lock-in: A2P messaging fundamentally requires a
  * registered sender, whether that registry lives at Twilio, a local
@@ -16,7 +22,7 @@
  * channels; nothing queues up and nothing fails open.
  */
 
-export const SMS_GATEWAY_CONTRACT_VERSION = "1.0.0" as const;
+export const SMS_GATEWAY_CONTRACT_VERSION = "2.0.0" as const;
 
 export type SmsChannelId = "sms" | "whatsapp";
 
@@ -59,10 +65,11 @@ export interface SmsDeliveryReport {
 }
 
 /**
- * One SMS gateway adapter. The Twilio/Ultramsg senders already in
- * `notifications.server.ts` are wrapped as adapters at the orchestration
- * boundary (`resolveSmsGateway`), not inlined here, keeping this contract
- * vendor-free.
+ * One SMS gateway adapter. Concrete adapters wrap the senders in
+ * `notifications.server.ts` and are resolved via `resolveSmsGateway`
+ * (notification-adapters.server.ts), keeping this contract vendor-free.
+ * The general multi-channel form is `NotificationAdapter` in
+ * notification-router.ts.
  */
 export interface SmsGatewayAdapter {
   readonly id: string;
@@ -82,30 +89,31 @@ export interface SmsGatewayAdapter {
 }
 
 /**
- * Resolve which gateway adapter serves a channel for a company. Returns
- * `null` when nothing is configured — the orchestration layer then falls
- * through to email/in-app rather than erroring.
+ * Resolve which gateway serves a channel for a company. Returns `null`
+ * when nothing is configured — orchestration then falls through to
+ * email/in-app rather than erroring.
  *
- * Resolution order (configurable per company via company settings in a
- * later row; today provider-first, then fallback):
- *   1. sms    → twilio if company_secrets.twilio_account_sid present
- *   2. whatsapp → ultramsg if company_secrets.ultramsg_instance_id present
- *   3. sms    → ultramsg (whatsapp numbers can receive sms on some carriers)
+ * Resolution (provider enable switch is checked separately at dispatch;
+ * credential presence alone never enables a send):
+ *   1. sms      -> twilio if company_secrets.twilio_account_sid present
+ *   2. whatsapp -> meta_whatsapp if Meta phone-number-id present
+ * UltraMsg credentials are ignored entirely: never selected, any channel.
  */
 export function selectSmsAdapter(params: {
   channel: SmsChannelId;
   secrets: {
     twilio_account_sid?: string | null;
+    /** Legacy UltraMsg instance id — accepted for call-site compat, ignored. */
     ultramsg_instance_id?: string | null;
+    meta_whatsapp_phone_number_id?: string | null;
   };
-}): "twilio" | "ultramsg" | null {
+}): "twilio" | "meta_whatsapp" | null {
   const s = params.secrets ?? {};
   if (params.channel === "sms") {
     if (s.twilio_account_sid) return "twilio";
-    if (s.ultramsg_instance_id) return "ultramsg";
     return null;
   }
-  if (s.ultramsg_instance_id) return "ultramsg";
+  if (s.meta_whatsapp_phone_number_id) return "meta_whatsapp";
   return null;
 }
 

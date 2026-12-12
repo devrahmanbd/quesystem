@@ -175,12 +175,9 @@ interface CompanyRow {
   reminder_employee_enabled: boolean | null;
   reminder_appointee_enabled: boolean | null;
   telephony_enabled: boolean | null;
-  resend_api_key: string | null;
   twilio_account_sid: string | null;
   twilio_auth_token: string | null;
   twilio_from_number: string | null;
-  ultramsg_instance_id: string | null;
-  ultramsg_token: string | null;
   sms_gateway: string | null;
 }
 
@@ -188,9 +185,6 @@ interface SecretsRow {
   twilio_account_sid: string | null;
   twilio_auth_token: string | null;
   twilio_from_number: string | null;
-  ultramsg_instance_id: string | null;
-  ultramsg_token: string | null;
-  resend_api_key: string | null;
 }
 
 interface StaffRow {
@@ -544,10 +538,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
       // SMS when gateway available + consent, else email, else in_app record.
       const smsGateway = selectSmsAdapter({
         channel: "sms",
-        secrets: {
-          twilio_account_sid: sec.twilio_account_sid,
-          ultramsg_instance_id: sec.ultramsg_instance_id,
-        },
+        secrets: { twilio_account_sid: sec.twilio_account_sid },
       });
       const consent = checkSmsConsent({
         companySmsEnabled: c.notify_sms_enabled && c.reminder_sms_enabled,
@@ -566,7 +557,7 @@ export async function planReminderWaves(bookingId: string): Promise<{
         provider = smsGateway;
       } else if (c.notify_email_enabled && c.notify_from_email && email) {
         channel = "email";
-        provider = c.resend_api_key ? "resend" : "smtp";
+        provider = "smtp";
       } else if (email) {
         // Email recipient exists but company email is disabled: record the
         // suppression honestly instead of silently dropping.
@@ -703,24 +694,19 @@ export async function queueReminderRow(opts: {
   if (opts.channel === "sms") {
     const { data: secrets } = await s
       .from("company_secrets")
-      .select("twilio_account_sid, ultramsg_instance_id")
+      .select("twilio_account_sid")
       .eq("company_id", opts.companyId)
       .maybeSingle();
     provider =
       selectSmsAdapter({
         channel: "sms",
-        secrets: {
-          twilio_account_sid: secrets?.twilio_account_sid ?? null,
-          ultramsg_instance_id: secrets?.ultramsg_instance_id ?? null,
-        },
+        secrets: { twilio_account_sid: secrets?.twilio_account_sid ?? null },
       }) ?? "none";
   } else if (opts.channel === "email") {
-    const { data: secrets } = await s
-      .from("company_secrets")
-      .select("resend_api_key")
-      .eq("company_id", opts.companyId)
-      .maybeSingle();
-    provider = secrets?.resend_api_key ? "resend" : "smtp";
+    // SMTP is the only email transport (Resend removed 2026-12-12).
+    provider = "smtp";
+  } else if (opts.channel === "whatsapp") {
+    provider = "meta_whatsapp";
   }
 
   const { error } = await s.from("reminders").upsert(
@@ -896,9 +882,28 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
     }
 
     try {
-      // 2.2: the provider message id (Twilio SID) is the delivery
-      // receipt; it is stored on the row for delivery measurement.
-      const providerMessageId = await dispatchSingleReminder(row);
+      // Router report: `sent` records the provider message id (Twilio SID /
+      // Meta wamid) as the delivery receipt. `suppressed`/`unsupported`
+      // (provider disabled — the default — not configured, company
+      // preference off) are TERMINAL: recorded once, never retried.
+      // `failed` throws into the retry/backoff path below.
+      const report = await dispatchSingleReminder(row);
+      if (report.status === "failed") {
+        throw new Error(report.error ?? "provider send failed");
+      }
+      if (report.status === "suppressed" || report.status === "unsupported") {
+        await s
+          .from("reminders")
+          .update({
+            status: "suppressed",
+            attempts: attempt,
+            error: report.error ?? report.status,
+            provider: report.providerId,
+          })
+          .eq("id", row.id);
+        outcome.suppressed += 1;
+        continue;
+      }
       await s
         .from("reminders")
         .update({
@@ -906,7 +911,8 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
           sent_at: new Date().toISOString(),
           attempts: attempt,
           error: null,
-          ...(providerMessageId ? { provider_message_id: providerMessageId } : {}),
+          provider: report.providerId,
+          ...(report.externalId ? { provider_message_id: report.externalId } : {}),
         })
         .eq("id", row.id);
       outcome.dispatched += 1;
@@ -937,26 +943,22 @@ export async function dispatchDueReminders(): Promise<DispatchOutcome> {
 }
 
 /**
- * Send one reminder row through its resolved channel. Kept narrow on
+ * Send one reminder row through the notification router. Kept narrow on
  * purpose: the orchestration handles scheduling and retry; this function
- * renders and transmits. Throwing marks failure for the retry loop.
- * Returns the provider message id when the provider supplies one
- * (Twilio SID for SMS), else null.
+ * renders, resolves credentials/preferences, and routes. It returns the
+ * router's DeliveryReport — `failed` drives retry, `suppressed` /
+ * `unsupported` are terminal (provider off by default, not configured,
+ * or company preference off), `sent` carries the provider message id.
+ *
+ * Both enable layers must allow a send: the platform provider switch
+ * (checked inside the router, default OFF) AND the company's
+ * notify_*_enabled preference (checked here).
  */
-async function dispatchSingleReminder(row: ReminderRow): Promise<string | null> {
-  // 2.2 fix (Phase 15 bug, first exposed by 2.2's sweep): this used to
-  // dynamic-import ./notifications.server with a Vite-ignore directive,
-  // which the Nitro build leaves as a path that does not exist in .output
-  // (the module is bundled under a hashed chunk name), so every dispatch
-  // threw "Cannot find module .../notifications.server" and no message
-  // could ever be sent from a built app. The import is dynamic WITHOUT
-  // the ignore directive now, so Rolldown code-splits notifications.server
-  // into its own chunk and rewrites the import to the chunk. (A static
-  // import was tried first and breaks the nitro build: it pulls in
-  // worker-mailer, which needs cloudflare:sockets — see the matching
-  // ignore on the worker-mailer import in notifications.server.ts.)
-  const { renderTemplate, sendEmail, sendSmsTwilio, sendWhatsAppUltraMsg, DEFAULT_TEMPLATES } =
-    await import("./notifications.server");
+async function dispatchSingleReminder(
+  row: ReminderRow,
+): Promise<import("./notification-router").DeliveryReport> {
+  const { renderTemplate, DEFAULT_TEMPLATES } = await import("./notifications.server");
+  const { dispatchNotification } = await import("./notification-adapters.server");
   const payload = (row.payload ?? {}) as Record<string, unknown>;
   const payloadStr = (k: string): string | undefined =>
     typeof payload[k] === "string" && (payload[k] as string).length > 0
@@ -976,8 +978,6 @@ async function dispatchSingleReminder(row: ReminderRow): Promise<string | null> 
     notes: "",
   };
 
-  // Pull booking context (cached per booking in the worker would be
-  // cheaper at volume; correct first, optimize after measurement).
   const s = db();
   const { data: booking } = await s
     .from("bookings")
@@ -986,11 +986,22 @@ async function dispatchSingleReminder(row: ReminderRow): Promise<string | null> 
     )
     .eq("id", row.booking_id)
     .maybeSingle();
-  if (!booking) return null; // cancelled/removed booking: reminders simply don't fire
+  if (!booking) {
+    // Cancelled/removed booking: reminders simply don't fire (as before,
+    // the row settles without a send).
+    return {
+      status: "sent",
+      channel: "email",
+      providerId: row.channel === "in_app" ? "que" : "none",
+      externalId: null,
+    };
+  }
   const b = booking as unknown as DispatchBookingRow;
   const { data: company } = await s
     .from("companies")
-    .select("name, timezone")
+    .select(
+      "name, timezone, notify_email_enabled, notify_sms_enabled, notify_whatsapp_enabled, notify_from_email, notify_from_name",
+    )
     .eq("id", b.company_id)
     .maybeSingle();
   ctx.customer_name = b.customer_name ?? "";
@@ -1000,15 +1011,11 @@ async function dispatchSingleReminder(row: ReminderRow): Promise<string | null> 
   ctx.scheduled_at_local = localTime(b.scheduled_at, company?.timezone || "UTC");
   ctx.scheduled_at_iso = b.scheduled_at;
 
-  // 2.2 payload overrides: the row payload wins over booking-derived
-  // values. A waitlist offer is addressed to the waiter, not to the freed
-  // booking's customer, and the action links live in the payload.
   for (const k of ["customer_name", "confirm_url", "accept_url", "scheduled_at_local"]) {
     const v = payloadStr(k);
     if (v !== undefined) ctx[k] = v;
   }
 
-  // Per-wave template (legacy waves keep booking_reminder, as before).
   const templateKey =
     row.wave_key === "confirm_request"
       ? "booking_confirm_request"
@@ -1026,56 +1033,79 @@ async function dispatchSingleReminder(row: ReminderRow): Promise<string | null> 
     `Reminder: {{customer_name}} has an appointment at {{company_name}} on {{scheduled_at_local}}.`;
   const body = renderTemplate(template, ctx);
 
+  const companyDisabled = (
+    channel: "email" | "sms" | "whatsapp",
+  ): import("./notification-router").DeliveryReport => ({
+    status: "suppressed",
+    channel,
+    providerId: "none",
+    error: `company_disabled:${channel}`,
+  });
+
   if (row.channel === "sms" && row.recipient_phone_e164) {
+    if (!company?.notify_sms_enabled) return companyDisabled("sms");
     const { data: secrets } = await s
       .from("company_secrets")
-      .select(
-        "twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token",
-      )
+      .select("twilio_account_sid, twilio_auth_token, twilio_from_number")
       .eq("company_id", row.company_id)
       .maybeSingle();
-    const sec = secrets;
-    const adapter = selectSmsAdapter({
-      channel: "sms",
-      secrets: {
-        twilio_account_sid: sec?.twilio_account_sid,
-        ultramsg_instance_id: sec?.ultramsg_instance_id,
+    return dispatchNotification(
+      { channel: "sms", to: row.recipient_phone_e164, body, idempotencyKey: row.id },
+      {
+        companyId: row.company_id,
+        twilio: {
+          accountSid: secrets?.twilio_account_sid,
+          authToken: secrets?.twilio_auth_token,
+          fromNumber: secrets?.twilio_from_number,
+        },
       },
-    });
-    if (adapter === "twilio" && sec?.twilio_account_sid && sec?.twilio_auth_token) {
-      return await sendSmsTwilio({
-        sid: sec.twilio_account_sid,
-        token: sec.twilio_auth_token,
-        from: sec.twilio_from_number ?? "",
+    );
+  }
+
+  if (row.channel === "whatsapp" && row.recipient_phone_e164) {
+    if (!company?.notify_whatsapp_enabled) return companyDisabled("whatsapp");
+    const providerSecrets = await loadProviderSecrets(row.company_id);
+    return dispatchNotification(
+      {
+        channel: "whatsapp",
         to: row.recipient_phone_e164,
         body,
-      });
-    }
-    if (adapter === "ultramsg" && sec?.ultramsg_instance_id && sec?.ultramsg_token) {
-      await sendWhatsAppUltraMsg({
-        instanceId: sec.ultramsg_instance_id,
-        token: sec.ultramsg_token,
-        to: row.recipient_phone_e164,
-        body,
-      });
-      return null;
-    }
-    throw new Error(`No SMS adapter configured for company ${row.company_id}`);
+        idempotencyKey: row.id,
+        template: {
+          name: providerSecrets?.meta_whatsapp_template_name ?? "",
+          language: providerSecrets?.meta_whatsapp_template_language ?? "en_US",
+          parameters: {
+            customer_name: ctx.customer_name,
+            company_name: ctx.company_name,
+            service_name: ctx.service_name,
+            staff_name: ctx.staff_name,
+            scheduled_at_local: ctx.scheduled_at_local,
+            confirm_url: ctx.confirm_url,
+            accept_url: ctx.accept_url,
+          },
+        },
+      },
+      {
+        companyId: row.company_id,
+        metaWhatsapp: {
+          accessToken: providerSecrets?.metaWhatsappToken,
+          phoneNumberId: providerSecrets?.meta_whatsapp_phone_number_id,
+          templateName: providerSecrets?.meta_whatsapp_template_name,
+          templateLanguage: providerSecrets?.meta_whatsapp_template_language,
+        },
+      },
+    );
   }
 
   if (row.channel === "email" && row.recipient_email) {
-    const { data: secrets } = await s
-      .from("company_secrets")
-      .select("resend_api_key")
-      .eq("company_id", row.company_id)
-      .maybeSingle();
-    const { data: company } = await s
-      .from("companies")
-      .select("notify_from_email, notify_from_name")
-      .eq("id", row.company_id)
-      .maybeSingle();
+    if (company?.notify_email_enabled === false) return companyDisabled("email");
     if (!company?.notify_from_email) {
-      throw new Error("Company email sender not configured");
+      return {
+        status: "suppressed",
+        channel: "email",
+        providerId: "none",
+        error: "provider_not_configured:email",
+      };
     }
     const from = company.notify_from_name
       ? `${company.notify_from_name} <${company.notify_from_email}>`
@@ -1090,21 +1120,63 @@ async function dispatchSingleReminder(row: ReminderRow): Promise<string | null> 
             : row.wave_key === "waitlist_offer"
               ? `A spot opened up — ${ctx.company_name}`
               : `Reminder: appointment ${ctx.scheduled_at_local}`;
-    await sendEmail({
-      apiKey: secrets?.resend_api_key,
-      from,
-      to: row.recipient_email,
-      subject,
-      text: body,
-    });
-    return null;
+    return dispatchNotification(
+      { channel: "email", to: row.recipient_email, from, subject, body, idempotencyKey: row.id },
+      { companyId: row.company_id },
+    );
   }
 
   if (row.channel === "in_app") {
     // In-app reminders are surfaced by the dashboard reading `reminders`
     // rows for the company. Nothing to transmit; recording IS delivery.
-    return null;
+    return { status: "sent", channel: "email", providerId: "que", externalId: null };
   }
 
-  throw new Error(`Unsupported reminder channel: ${row.channel}`);
+  return {
+    status: "unsupported",
+    channel: "email",
+    providerId: "none",
+    error: `unsupported_reminder_channel:${row.channel}`,
+  };
+}
+
+interface ProviderSecretsRow {
+  meta_whatsapp_phone_number_id: string | null;
+  meta_whatsapp_template_name: string | null;
+  meta_whatsapp_template_language: string | null;
+  metaWhatsappToken: string | null;
+}
+
+/**
+ * Load Meta WhatsApp config from the service-role-only provider-secrets
+ * table (migration 20261212090000), decrypting the token server-side.
+ * A missing table (migration not yet applied) or missing row means
+ * "not configured" — fail closed, never crash dispatch.
+ */
+async function loadProviderSecrets(companyId: string): Promise<ProviderSecretsRow | null> {
+  try {
+    const s = db();
+    const { data, error } = await s
+      .from("company_notification_provider_secrets" as never)
+      .select(
+        "encrypted_meta_whatsapp_access_token, meta_whatsapp_phone_number_id, meta_whatsapp_template_name, meta_whatsapp_template_language" as never,
+      )
+      .eq("company_id" as never, companyId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const row = data as unknown as {
+      encrypted_meta_whatsapp_access_token: string | null;
+      meta_whatsapp_phone_number_id: string | null;
+      meta_whatsapp_template_name: string | null;
+      meta_whatsapp_template_language: string | null;
+    };
+    let token: string | null = null;
+    if (row.encrypted_meta_whatsapp_access_token) {
+      const { decryptSecret } = await import("./secret-encryption.server");
+      token = decryptSecret(row.encrypted_meta_whatsapp_access_token);
+    }
+    return { ...row, metaWhatsappToken: token };
+  } catch {
+    return null;
+  }
 }

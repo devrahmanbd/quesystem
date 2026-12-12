@@ -559,15 +559,16 @@ export function serviceStore(): ConfirmReleaseStore {
     async loadSecrets(companyId) {
       const { data, error } = await s
         .from("company_secrets")
-        .select("twilio_account_sid, ultramsg_instance_id, resend_api_key")
+        .select("twilio_account_sid")
         .eq("company_id", companyId)
         .maybeSingle();
       if (error) throw error;
-      return (data ?? null) as unknown as {
-        twilio_account_sid: string | null;
-        ultramsg_instance_id: string | null;
-        resend_api_key: string | null;
-      } | null;
+      if (!data) return null;
+      return {
+        twilio_account_sid: data.twilio_account_sid,
+        ultramsg_instance_id: null,
+        resend_api_key: null,
+      };
     },
     async loadBooking(bookingId) {
       const { data, error } = await s
@@ -829,12 +830,11 @@ export function pickChannel(
   phone: string | null,
   email: string | null,
 ): ReminderChannel {
+  // UltraMsg is never selected (2026-11-20 decision, enforced 2026-12-12):
+  // only a Twilio SID makes the SMS channel reachable.
   const smsGateway = selectSmsAdapter({
     channel: "sms",
-    secrets: {
-      twilio_account_sid: secrets?.twilio_account_sid ?? null,
-      ultramsg_instance_id: secrets?.ultramsg_instance_id ?? null,
-    },
+    secrets: { twilio_account_sid: secrets?.twilio_account_sid ?? null },
   });
   const consent = checkSmsConsent({
     companySmsEnabled: Boolean(company?.notify_sms_enabled && company?.reminder_sms_enabled),
@@ -860,14 +860,13 @@ export function reminderProviderForChannel(
     return (
       selectSmsAdapter({
         channel: "sms",
-        secrets: {
-          twilio_account_sid: secrets?.twilio_account_sid ?? null,
-          ultramsg_instance_id: secrets?.ultramsg_instance_id ?? null,
-        },
+        secrets: { twilio_account_sid: secrets?.twilio_account_sid ?? null },
       }) ?? "none"
     );
   }
-  if (channel === "email") return secrets?.resend_api_key ? "resend" : "smtp";
+  // SMTP is the only email transport (Resend removed 2026-12-12).
+  if (channel === "email") return "smtp";
+  if (channel === "whatsapp") return "meta_whatsapp";
   return "que";
 }
 
