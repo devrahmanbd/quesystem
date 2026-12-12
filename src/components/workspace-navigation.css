@@ -6,10 +6,10 @@
  * Colours are expressed through the brand.ts v2.1.0 shell tokens already in
  * the contract (ink #07111F, elevated #142133, divider/selected #1D2B40,
  * shell muted #AEBBD0) and the canonical --que-* variables; no new palette.
- * Type follows the Stitch scale (Sora 28/600 page title, Manrope 14 body /
- * 13 supporting / 12 meta, JetBrains Mono for operational data). The 28/600
- * title differs from typography.ts v2.3.0's 30/700 workspace-title role and
- * is reported as a deliberate Stitch deviation, not a new contract role.
+ * Type follows the Stitch scale for body/supporting/meta (Manrope 14/13/12,
+ * JetBrains Mono for operational data), but the page title follows the
+ * typography.ts v2.3.0 workspace-title contract (Sora 30/700): the Stitch
+ * 28/600 title was a deviation from that contract and is resolved to it.
  *
  * This sheet is imported by TeamShell after dashboard-fixes.css, so Owner,
  * Manager and Staff direct entry all receive the same shell styles. (Before
@@ -424,7 +424,7 @@
 .que-workspace.que-stitch-navigation .workspace-module-header h1 {
   margin: 0;
   color: var(--que-ink);
-  font: 600 1.75rem/2.25rem var(--que-font-display);
+  font: 700 1.875rem/2.25rem var(--que-font-display);
   letter-spacing: -0.02em;
 }
 .que-workspace.que-stitch-navigation .workspace-page-subtitle {
@@ -544,7 +544,7 @@
     padding: 1rem 1rem 6rem;
   }
   .que-workspace.que-stitch-navigation .workspace-page-title {
-    font-size: 1.75rem;
+    font-size: 1.875rem;
   }
 }
 
@@ -573,7 +573,7 @@
 .que-workspace.que-stitch-navigation .workspace-module-header__title,
 .que-workspace.que-stitch-navigation .ws-page-header h1 {
   margin: 0;
-  font: 600 1.75rem/2.25rem var(--que-font-display);
+  font: 700 1.875rem/2.25rem var(--que-font-display);
   letter-spacing: -0.02em;
   color: var(--que-ink);
 }
