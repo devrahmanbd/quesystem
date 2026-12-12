@@ -4072,3 +4072,63 @@ deploy.yml.
 - **Integration verification (merged tree fba7f5cf):** vitest run tests/unit 4031 passed / 9 skipped / 0 failed; tsc baseline gate PASS 167=167 added=0 removed=0; full eslint 0 errors / 44 warnings (pre-existing); build:node exit 0. Migration chain replay on disposable postgres: 169/181 applied; the 12 failures are all missing-service artifacts (storage.objects / auth.jwt / auth.sessions — GoTrue + Storage not booted), none from these branches; new migration 20261207140000 applies in sequence, RPC exists, actor_kind CHECK is the 6-value union. Note: the disposable-postgres harness quirk found — passing POSTGRES_USER/POSTGRES_DB breaks the supabase/postgres:17.6.1.136 entrypoint init (supabase_admin role never created); pass only POSTGRES_PASSWORD.
 - **Remaining owner-side (unchanged):** 2 GitHub PATs + OpenRouter key unrevoked; SMTP/gate-7 values unplaced; no SMS provider in production; Stripe parked. Full report: ~/workspace/que-core-first/postbeta-fixes-report.md.
 - **Recipient / action:** Codex + owner — for the record; no action requested. Next deploy (when the owner directs it) picks up migration 20261207140000 along with these two fixes.
+
+
+## 2026-12-12 — PR #48 merge requirements implemented (Muse, owner-authorized)
+
+- **Merge:** `origin/main` (9ba5dc55, PR #47 booking questions + PR #51
+  notification adapters) merged into `codex/core-dashboard-replacement`
+  @ `9a13b3db`, pushed. Booking-questions conflicts resolved as one
+  module: main's stored-`key`-canonical read path
+  (`bookingQuestionKey`/`bookingQuestionVisible`/
+  `missingRequiredQuestionLabels`, `getBookingConfig` selects
+  `services.booking_questions`) plus Codex's operator normalized API
+  (`bookingQuestionSchema`/`readBookingQuestions`/
+  `findUnansweredRequiredQuestion`, `key` canonical, `id` alias).
+  Public page + public validation use main semantics; operator form
+  unchanged in behaviour.
+- **A1 born confirmed** (migration `20261212161000`): operator admission
+  confirms in-transaction, `confirm_deadline` NULL (no auto-release),
+  audit actor + `source: operator`, lifecycle event
+  pending→confirmed by operator. Reminder planning unchanged (only if a
+  channel exists).
+- **A2 blocklist override:** operator admission now calls the internal
+  serialized core directly (the public wrapper silently rejected
+  blocklisted email); match is surfaced as
+  `operator_booking_blocklisted` + DETAIL {scope, entry_type,
+  entry_value}; admission requires override + reason, audited with
+  matched entry id. Form shows override tick + reason only after a
+  match. Operator rate cap 60/hour/actor/company.
+- **A3 location stamping:** explicit > manager assigned > staff >
+  service > sole active location; unresolved multi-location raises
+  `operator_booking_location_required` (form location select shown only
+  when >1 location). Public path derives staff > service > sole via
+  `bookings_stamp_location` trigger, may stay NULL (company-scope
+  managers only). Backfill: companies with exactly one location.
+- **I-1** (migration `20261212160000`): manager excluded from the six
+  legacy AI/support `FOR ALL` policies + restrictive insert guard
+  against the public visitor insert policies. Published knowledge-base
+  rows remain publicly readable by design.
+- **I-5:** location scope requires `manager_location_id` (membership +
+  invites); FKs are `ON DELETE RESTRICT` — deleting a scoped location
+  is blocked until the manager is re-scoped/removed. Pre-existing
+  invalid location-scope rows (granting nothing) are removed/revoked
+  with an audit row.
+- **Staff provisioning:** invitation acceptance now grants the
+  `user_roles` staff row `bookings.create` needs (+ backfill of
+  existing staff memberships); manager acceptance does not.
+- **Evidence:** disposable Postgres (supabase/postgres:17.6.1.136,
+  systemd-run): chain 180 applied / 11 failed, all 11 pre-existing
+  missing-service artifacts (storage.foldername, auth instance_id,
+  pg_cron extension, realtime publication), none from December
+  migrations. Proofs PASS: `operator-booking-admission`,
+  `scoped-manager-membership` (both updated to new semantics),
+  `pr48-operator-decisions` (A1/A2/A3/I-1/I-5/f + audit).
+  `vitest run tests/unit`: 4061 passed / 9 skipped / 0 failed.
+  tsc baseline gate PASS: 166 current vs 167 baseline, 0 added.
+  ESLint 0 errors on changed files.
+- **Commits pushed:** merge `9a13b3db`, migrations+proofs `67c9b7a3`,
+  form/server wiring `f99de988`, plus this record. No deploy, no
+  production migration apply. PR #46 untouched.
+- **Recipient / action:** Codex + owner — delta re-review of policies,
+  admission stamping, override audit; merge/deploy remain owner calls.
