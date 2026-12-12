@@ -209,7 +209,7 @@ function BookingsPanel() {
   const reachedReadLimit = rows.length >= STAFF_BOOKING_READ_LIMIT;
 
   return (
-    <section className="rounded-xl border border-border bg-card p-6">
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <header className="mb-4 flex items-center gap-2">
         <Calendar className="h-4 w-4 text-signature-coral" />
         <h2 className="font-display text-lg">My queue</h2>
@@ -223,6 +223,7 @@ function BookingsPanel() {
           Search bookings
           <input
             type="search"
+            placeholder="Search customer or service"
             className="min-w-0 rounded-md border border-border bg-background px-3 py-2"
             value={search}
             onChange={(event) => setSearch(event.currentTarget.value)}
@@ -281,7 +282,8 @@ function BookingsPanel() {
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Upcoming
           </h3>
-          <ul className="space-y-2">
+          <BookingColumns />
+          <ul className="divide-y divide-border rounded-b-lg border border-t-0 border-border">
             {upcoming.map((b) => (
               <BookingRow
                 key={b.id}
@@ -310,7 +312,8 @@ function BookingsPanel() {
           <h3 className="mb-2 mt-6 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Past
           </h3>
-          <ul className="space-y-2 opacity-80">
+          <BookingColumns />
+          <ul className="divide-y divide-border rounded-b-lg border border-t-0 border-border">
             {past.slice(0, pastLimit).map((b) => (
               <BookingRow
                 key={b.id}
@@ -366,6 +369,25 @@ function StaffQueueSkeleton() {
   );
 }
 
+const bookingColumns =
+  "lg:grid-cols-[minmax(8rem,1fr)_minmax(7rem,1fr)_minmax(7rem,1fr)_minmax(5rem,0.8fr)_minmax(5rem,0.7fr)_minmax(8rem,1.2fr)]";
+
+function BookingColumns() {
+  return (
+    <div
+      aria-hidden="true"
+      className={`hidden gap-3 rounded-t-lg border border-border px-4 py-2 text-xs text-muted-foreground lg:grid ${bookingColumns}`}
+    >
+      <span>Date &amp; time</span>
+      <span>Customer</span>
+      <span>Service</span>
+      <span>Location</span>
+      <span>Status</span>
+      <span>Action</span>
+    </div>
+  );
+}
+
 function BookingRow({
   b,
   timezone,
@@ -390,32 +412,41 @@ function BookingRow({
   const actions = canEdit && hasVersion ? operatorNextStatuses(b.status) : [];
   const cancellable = canCancel && hasVersion && canAuthorizedOperatorCancelBooking(b.status);
   return (
-    <li className="rounded-lg border border-border p-3 text-sm">
-      <div className="flex items-start justify-between gap-3">
+    <li className="border-border p-4 text-sm first:border-t lg:first:border-t-0">
+      <div
+        className={`grid grid-cols-2 items-start gap-3 [overflow-wrap:anywhere] ${bookingColumns}`}
+      >
         <div>
-          <p className="font-medium">{b.customer_name}</p>
-          <p className="text-xs text-muted-foreground">
-            {b.service?.name || "Booking"}
-            {b.service?.duration_minutes ? ` · ${b.service.duration_minutes} min` : ""}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            <time dateTime={b.scheduled_at}>
-              {when.day} · {when.time}
-            </time>
-          </p>
-          {b.notes && <p className="mt-1 text-xs italic text-muted-foreground">"{b.notes}"</p>}
+          <span className="block text-xs text-muted-foreground lg:hidden">Date &amp; time</span>
+          <time dateTime={b.scheduled_at} className="tabular-nums">
+            {when.day} · {when.time}
+          </time>
         </div>
-        <span className="shrink-0 capitalize text-muted-foreground">
-          {b.status.replaceAll("_", " ")}
-        </span>
-      </div>
-      {(actions.length > 0 || cancellable) && (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div>
+          <span className="block text-xs text-muted-foreground lg:hidden">Customer</span>
+          <span data-booking-private className="font-medium">
+            {b.customer_name}
+          </span>
+        </div>
+        <div>
+          <span className="block text-xs text-muted-foreground lg:hidden">Service</span>
+          {b.service?.name || "Booking"}
+          {b.service?.duration_minutes ? ` · ${b.service.duration_minutes} min` : ""}
+        </div>
+        <div>
+          <span className="block text-xs text-muted-foreground lg:hidden">Location</span>
+          {b.location?.name ?? "—"}
+        </div>
+        <div>
+          <span className="block text-xs text-muted-foreground lg:hidden">Status</span>
+          <span className="capitalize">{b.status.replaceAll("_", " ")}</span>
+        </div>
+        <div className="col-span-2 flex flex-wrap gap-x-3 gap-y-1 lg:col-span-1">
           {actions.map((status) => (
             <button
               key={status}
               type="button"
-              className="workspace-button workspace-button--secondary"
+              className="workspace-panel__link text-left disabled:opacity-50"
               disabled={disabled || showCancel}
               onClick={() => void onStatus(status)}
             >
@@ -425,7 +456,7 @@ function BookingRow({
           {cancellable && !showCancel && (
             <button
               type="button"
-              className="workspace-button workspace-button--secondary"
+              className="workspace-panel__link text-left disabled:opacity-50"
               disabled={disabled}
               onClick={() => setShowCancel(true)}
             >
@@ -433,6 +464,11 @@ function BookingRow({
             </button>
           )}
         </div>
+      </div>
+      {b.notes && (
+        <p data-booking-private className="mt-2 text-xs text-muted-foreground">
+          {b.notes}
+        </p>
       )}
       {cancellable && showCancel && (
         <form

@@ -793,3 +793,11 @@ The exact role-navigation run [48982937763](https://github.com/devrahmanbd/quesy
 ### Responsive Manager Bookings and legacy Home components
 
 Manager Bookings now reflows into labelled appointment rows on a narrow viewport. The desktop table retains its columns. Bookings and Calendar open the same scoped appointment details sheet from the data already authorized for that Manager. Removed the unused Owner and Staff pulse dashboards from the old home module. The live Owner Home, Staff My Day, and existing workspace access recovery state remain in use.
+
+### Staff My Bookings
+
+The assignment queue now uses compact columns on desktop and labelled rows on mobile, with the recorded appointment location read through the existing authenticated and assignment-scoped query. Existing range, status, customer and service search, time zone and lifecycle actions remain available. The browser capture masks customer names and appointment notes while leaving the table structure visible.
+
+The authenticated run [48984725707](https://github.com/devrahmanbd/quesystem/actions/runs/48984725707) on `2a5e24db` passed the browser job with 519 expected tests, one flaky test, zero unexpected results and zero skips. That run exercised the Manager invitation, scope, booking save/readback and Owner Team location assignment. Its dependency audit failed separately. The next run [48986570160](https://github.com/devrahmanbd/quesystem/actions/runs/48986570160) verifies `ccd02e87`.
+
+[Owner Calendar browser capture from 2a5e24db](../evidence/core-dashboard-replacement/owner-calendar.png)

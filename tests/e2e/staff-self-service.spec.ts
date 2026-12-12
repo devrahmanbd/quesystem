@@ -67,7 +67,8 @@ test("staff can reach their scheduling controls and read their queue in company 
     );
     const evidence = await page.screenshot({
       path: testInfo.outputPath(`staff-self-service-${width}.png`),
-      mask: [page.locator("li"), page.locator("input")],
+      mask: [queue.locator("[data-booking-private]")],
+      maskColor: "#e5e7eb",
     });
     await testInfo.attach(`staff-bookings-${width}`, { body: evidence, contentType: "image/png" });
     await page.goto("/staff/services");

@@ -95,7 +95,7 @@ export const updateMyStaffProfile = createServerFn({ method: "POST" })
  * is included so status updates can pass the RPC its version check.
  */
 export const STAFF_ASSIGNED_BOOKING_SELECT =
-  "id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version, service:services(name, duration_minutes)";
+  "id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version, service:services(name, duration_minutes), location:locations(name)";
 
 export const listMyAssignedBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
