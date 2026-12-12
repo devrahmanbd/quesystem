@@ -284,7 +284,7 @@ function Schedule({
                             <span className="block text-xs text-muted-foreground md:hidden">
                               Customer
                             </span>
-                            {row.customer_name ?? "Customer booking"}
+                            <span>{row.customer_name ?? "Customer booking"}</span>
                           </td>
                           <td className="min-w-0 px-2 py-1 [overflow-wrap:anywhere] md:px-3 md:py-2">
                             <span className="block text-xs text-muted-foreground md:hidden">

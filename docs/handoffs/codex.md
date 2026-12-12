@@ -801,3 +801,5 @@ The assignment queue now uses compact columns on desktop and labelled rows on mo
 The authenticated run [48984725707](https://github.com/devrahmanbd/quesystem/actions/runs/48984725707) on `2a5e24db` passed the browser job with 519 expected tests, one flaky test, zero unexpected results and zero skips. That run exercised the Manager invitation, scope, booking save/readback and Owner Team location assignment. Its dependency audit failed separately. The next run [48986570160](https://github.com/devrahmanbd/quesystem/actions/runs/48986570160) verifies `ccd02e87`.
 
 [Owner Calendar browser capture from 2a5e24db](../evidence/core-dashboard-replacement/owner-calendar.png)
+
+The Manager details browser run reached the narrow layout and exposed a missing independent text element for the customer value. The visible mobile field label and value now have separate elements. The browser journey uses the assigned appointment row to open the details and still asserts that the excluded appointment is absent.
