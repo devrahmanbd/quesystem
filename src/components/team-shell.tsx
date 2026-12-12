@@ -51,7 +51,12 @@ import {
   persistWorkspaceDensityPreference,
   readWorkspaceDensityPreference,
 } from "@/components/workspace-foundation";
-import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
+import {
+  DAILY_NAV_ORDER,
+  isWorkspaceHomePath,
+  orderNavLinks,
+  type NavGroupId,
+} from "@/lib/prism-shell";
 
 /* The contract governs identity, group taxonomy, and order. Phase 4.1.
  * Contract 5.0.0 (2026-11-22 workspace redesign): the rail is restrained to
@@ -153,6 +158,16 @@ const staffServicesLink: TeamLink = {
   group: "Business",
 };
 
+const staffLinks: TeamLink[] = [
+  { to: "/staff", label: "My Day", icon: Home, group: "Work" },
+  staffCalendarLink,
+  staffBookingsLink,
+  { to: "/staff/customers", label: "Customers", icon: UserCheck, group: "Work" },
+  staffAvailabilityLink,
+  staffServicesLink,
+  staffProfileLink,
+];
+
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const localVisualFixture = isLocalVisualDashboardFixture();
@@ -170,6 +185,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   } = useRoles();
   const isManager = isOwner || isSuperAdmin;
   const isScopedManager = hasScopedManagerRole && !isManager;
+  const isStaffWorkspace = isStaff && !isManager && !isScopedManager;
   // Phase C design direction: the header carries identity, role, the
   // account control, and one primary action — never status pills. The
   // health chip and the live workline strip left the header; status now
@@ -267,17 +283,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
       : hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
         ? (isOwner
             ? [...teamLinksOrdered, ownerAvailabilityLink, ownerReportsLink]
-            : isStaff && !isManager
-              ? [
-                  ...teamLinksOrdered.map((link) =>
-                    link.to === "/dashboard/customers" ? { ...link, to: "/staff/customers" } : link,
-                  ),
-                  staffCalendarLink,
-                  staffBookingsLink,
-                  staffAvailabilityLink,
-                  staffServicesLink,
-                  staffProfileLink,
-                ]
+            : isStaffWorkspace
+              ? staffLinks
               : teamLinksOrdered
           )
             .filter((link) => canNavigateTo(link.to))
@@ -296,14 +303,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // The fixed mobile dock intentionally stays on the five audited daily work
   // routes (DAILY_NAV_ORDER). This prevents a sixth destination from
   // compressing touch targets or undermining the canonical daily sequence.
-  const mobileDockLinks = isScopedManager
-    ? visibleLinks.filter((link) => link.group === "Work")
-    : DAILY_NAV_ORDER.flatMap(({ to }) => {
-        const target =
-          isStaff && !isManager && to === "/dashboard/customers" ? "/staff/customers" : to;
-        const link = visibleLinks.find((candidate) => candidate.to === target);
-        return link ? [link] : [];
-      });
+  const mobileDockLinks =
+    isScopedManager || isStaffWorkspace
+      ? visibleLinks.filter((link) => link.group === "Work")
+      : DAILY_NAV_ORDER.flatMap(({ to }) => {
+          const link = visibleLinks.find((candidate) => candidate.to === to);
+          return link ? [link] : [];
+        });
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
@@ -454,6 +460,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
               navigationOpen={mobileNavigationOpen}
               onNavigationOpenChange={setMobileNavigationOpen}
               pathname={pathname}
+              homePath={isScopedManager ? "/manager" : isStaffWorkspace ? "/staff" : "/dashboard"}
               settingsPath={isOwner ? "/dashboard/settings" : "/dashboard/profile"}
             />
           )}
@@ -643,7 +650,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   const Icon = link.icon;
                   const active =
                     pathname === link.to ||
-                    (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                    (!isWorkspaceHomePath(link.to) && pathname.startsWith(`${link.to}/`));
                   // Plain anchor, not a router Link: a TanStack Link forces
                   // the router current-page marker on its active route,
                   // which would duplicate the sidebar single current item

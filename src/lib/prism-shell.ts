@@ -230,3 +230,7 @@ export function validateNavOrder<T extends { to: string; group: NavGroupId }>(
   }
   return { ok: true };
 }
+
+export function isWorkspaceHomePath(path: string): boolean {
+  return path === "/dashboard" || path === "/manager" || path === "/staff";
+}

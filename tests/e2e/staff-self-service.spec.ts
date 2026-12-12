@@ -32,7 +32,8 @@ test("staff can reach their scheduling controls and read their queue in company 
       path: testInfo.outputPath(`staff-availability-${width}.png`),
       mask: [page.getByRole("listitem"), page.locator("input")],
     });
-    await page.goto("/staff/bookings");
+    await page.goto("/dashboard/bookings");
+    await expect(page).toHaveURL(/\/staff\/bookings$/);
     await expect(page.getByRole("heading", { name: "My Bookings", exact: true })).toBeVisible();
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))

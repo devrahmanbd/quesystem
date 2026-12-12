@@ -67,3 +67,26 @@
   color: var(--shell-text);
   background: var(--shell-selected);
 }
+
+.que-workspace.que-workspace--mineral.que-stitch-navigation
+  .workspace-sidebar-v2__nav
+  .workspace-sidebar-v2__route:not(.is-active):not(:hover),
+.workspace-sidebar-v2__sheet.que-stitch-navigation
+  .workspace-sidebar-v2__nav
+  .workspace-sidebar-v2__route:not(.is-active):not(:hover),
+.que-workspace.que-workspace--mineral.que-stitch-navigation
+  .workspace-mobile-dock .workspace-mobile-dock__link:not(.is-active) {
+  color: var(--shell-text);
+}
+
+.que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-sidebar-v2__utility,
+.workspace-sidebar-v2__sheet.que-stitch-navigation .workspace-sidebar-v2__utility {
+  color: var(--shell-text);
+  background: transparent;
+  border-color: var(--shell-divider);
+}
+
+.que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-sidebar-v2__utility:hover,
+.workspace-sidebar-v2__sheet.que-stitch-navigation .workspace-sidebar-v2__utility:hover {
+  background: var(--shell-hover);
+}

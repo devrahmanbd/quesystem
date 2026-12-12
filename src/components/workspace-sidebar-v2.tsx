@@ -15,12 +15,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import type { TeamLink } from "@/components/team-shell";
-import type { NavGroupId } from "@/lib/prism-shell";
+import { isWorkspaceHomePath, type NavGroupId } from "@/lib/prism-shell";
 
 type WorkspaceSidebarV2Props = {
   collapsed: boolean;
   onToggleCollapse: () => void;
   companyIdentityLabel: string;
+  homePath: "/dashboard" | "/manager" | "/staff";
   groups: readonly NavGroupId[];
   isManager: boolean;
   links: TeamLink[];
@@ -88,7 +89,7 @@ function RouteList({
                 const Icon = link.icon;
                 const active =
                   pathname === link.to ||
-                  (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                  (!isWorkspaceHomePath(link.to) && pathname.startsWith(`${link.to}/`));
                 return (
                   <Link
                     key={link.to}
@@ -96,7 +97,7 @@ function RouteList({
                     title={compact ? link.label : undefined}
                     to={link.to as "/dashboard"}
                     preload="intent"
-                    activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}
+                    activeOptions={isWorkspaceHomePath(link.to) ? { exact: true } : undefined}
                     aria-current={active ? "page" : undefined}
                     className={`workspace-sidebar-v2__route workspace-nav-link ${active ? "is-active" : ""}`}
                     onClick={onRouteChange}
@@ -120,6 +121,7 @@ export function WorkspaceSidebarV2({
   collapsed,
   onToggleCollapse,
   companyIdentityLabel,
+  homePath,
   groups,
   isManager,
   links,
@@ -186,7 +188,7 @@ export function WorkspaceSidebarV2({
          * (harness check (i) counts document-wide). A plain anchor +
          * navigate keeps client-side routing without ever being current. */}
         <a
-          href="/dashboard"
+          href={homePath}
           className="workspace-sidebar-v2__identity"
           aria-label="QUE workspace home"
           onClick={(event) => {
@@ -201,7 +203,7 @@ export function WorkspaceSidebarV2({
               return;
             }
             event.preventDefault();
-            navigate({ to: "/dashboard" });
+            navigate({ to: homePath });
           }}
         >
           <span className="workspace-sidebar-v2__mark" aria-hidden="true">

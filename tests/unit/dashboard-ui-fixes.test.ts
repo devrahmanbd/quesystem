@@ -154,7 +154,7 @@ describe("dashboard UI fixes", () => {
     expect(deck).toContain("New booking");
   });
 
-  it("the Today link is exact-active so it cannot stay highlighted on sub-routes", () => {
+  it("workspace home links are exact-active so they cannot stay highlighted on sub-routes", () => {
     // Root cause of the sidebar double-active: TanStack marks a
     // /dashboard link active (aria-current="page") on every
     // /dashboard/* route, and the workspace CSS highlights any
@@ -165,14 +165,14 @@ describe("dashboard UI fixes", () => {
     // exact-active options is gone with its router Links.
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
     expect(sidebar).toContain(
-      'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
+      "activeOptions={isWorkspaceHomePath(link.to) ? { exact: true } : undefined}",
     );
     // The brand block is a plain anchor home, never a router Link: a
     // TanStack Link forces aria-current="page" on /dashboard itself,
     // duplicating the Today item (harness check (i) counts
     // document-wide). It navigates client-side via navigate().
     expect(sidebar).toContain('className="workspace-sidebar-v2__identity"');
-    expect(sidebar).toContain('navigate({ to: "/dashboard" })');
+    expect(sidebar).toContain("navigate({ to: homePath })");
     expect(sidebar).not.toContain("activeOptions={{ exact: true }}");
     const shell = read("src/components/team-shell.tsx");
     expect(shell).not.toContain("aria-current");
