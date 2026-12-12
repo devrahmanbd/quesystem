@@ -393,8 +393,6 @@ describe("design contract — type roles as authored", () => {
     expect(workline).not.toMatch(/hour:\s*"numeric"/);
     expect(workline).toContain("formatAppointmentTime(");
     expect(workline).toContain("companyTimezone");
-    const staff = read("src/components/staff-flow-view.tsx");
-    expect(staff).toContain("<LiveWorkline companyTimezone={schedule?.companyTimezone ?? null} />");
   });
 });
 

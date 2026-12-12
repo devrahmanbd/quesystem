@@ -12,7 +12,8 @@
  * An OAuth return (`?connected=1`) defaults to the sync tab, where the
  * "Calendar connected" confirmation lives.
  */
-import { lazyRouteComponent, useNavigate, useSearch } from "@tanstack/react-router";
+import { lazyRouteComponent, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useRoles } from "@/hooks/use-roles";
 import { WorkspaceCalendar } from "@/components/workspace-calendar";
 
 const CalendarIntegrationsLazy = lazyRouteComponent(
@@ -22,6 +23,7 @@ const CalendarIntegrationsLazy = lazyRouteComponent(
 
 export function CalendarPage() {
   const navigate = useNavigate();
+  const { isOwner } = useRoles();
   const search = useSearch({ from: "/_authenticated/dashboard/calendar" }) as {
     connected?: string;
     tab?: string;
@@ -30,9 +32,13 @@ export function CalendarPage() {
 
   return (
     <div className="workspace-settings-page space-y-8">
-      <header className="workspace-page-intro">
+      <header className="workspace-page-header">
         <h1 className="workspace-page-title">Calendar</h1>
-        <p className="workspace-page-subtitle">Bookings by staff, on a month, week, or day grid.</p>
+        {isOwner && tab === "calendar" && (
+          <Link to="/dashboard/bookings/new" className="workspace-button workspace-button--primary">
+            New booking
+          </Link>
+        )}
       </header>
 
       {/* Tabs are buttons, not router Links: a TanStack Link forces

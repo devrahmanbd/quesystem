@@ -221,8 +221,11 @@ describe("workspace calendar range wiring", () => {
     expect(source).toContain("useServerFn(listBookingsInRange)");
     expect(source).not.toContain("listMyBookings");
     expect(source).toContain("week.map((cell) => cell.key)");
-    expect(source).toContain('"my-bookings", "calendar-range", companyTimezone, from, to');
-    expect(source).toContain("list({ data: { from, to } })");
+    expect(source).toMatch(
+      /"my-bookings",\s*"calendar-range",\s*companyTimezone,\s*from,\s*to,\s*professionalId,\s*locationId/,
+    );
+    expect(source).toContain("professionalId: professionalId || undefined");
+    expect(source).toContain("locationId: locationId || undefined");
     expect(source).toContain("data.truncatedDays");
     expect(source).toContain("Showing {data.returned} of {data.total} bookings");
     expect(source).toContain("dayRows.length === 0 && !isIncomplete(key)");

@@ -11,7 +11,12 @@
 export const CAPABILITY_REGISTRY_VERSION = "2026-09-04.phase-a-content-families" as const;
 
 /** Roles currently persisted by workspace-access.functions.ts. */
-export const CURRENT_PERSISTED_WORKSPACE_ROLES = ["super_admin", "owner", "staff"] as const;
+export const CURRENT_PERSISTED_WORKSPACE_ROLES = [
+  "super_admin",
+  "owner",
+  "manager",
+  "staff",
+] as const;
 export type CurrentPersistedWorkspaceRole = (typeof CURRENT_PERSISTED_WORKSPACE_ROLES)[number];
 
 /**
@@ -604,6 +609,20 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     mode: "any",
   },
   {
+    prefix: "/dashboard/settings",
+    kind: "capability",
+    description: "Business settings",
+    requirement: "workspace.manage",
+    mode: "any",
+  },
+  {
+    prefix: "/dashboard/reports",
+    kind: "capability",
+    description: "Booking reports",
+    requirement: "workspace.manage",
+    mode: "any",
+  },
+  {
     prefix: "/dashboard/recovery",
     kind: "capability",
     description: "Recovery overview",
@@ -643,6 +662,13 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     kind: "capability",
     description: "Services",
     requirement: "services.manage",
+    mode: "any",
+  },
+  {
+    prefix: "/dashboard/availability",
+    kind: "capability",
+    description: "Availability",
+    requirement: "staff.manage",
     mode: "any",
   },
   {
@@ -704,7 +730,72 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
   },
   { prefix: "/account/reviews", kind: "entry", description: "Personal reviews", match: "exact" },
   { prefix: "/account/security", kind: "entry", description: "Personal security", match: "exact" },
+  { prefix: "/manager", kind: "entry", description: "Scoped Manager workspace", match: "exact" },
+  {
+    prefix: "/manager/bookings",
+    kind: "entry",
+    description: "Scoped Manager bookings",
+    match: "exact",
+  },
+  {
+    prefix: "/manager/bookings/new",
+    kind: "entry",
+    description: "Scoped Manager booking creation",
+    match: "exact",
+  },
+  {
+    prefix: "/manager/calendar",
+    kind: "entry",
+    description: "Scoped Manager calendar",
+    match: "exact",
+  },
+  {
+    prefix: "/manager/services",
+    kind: "entry",
+    description: "Scoped Manager services",
+    match: "exact",
+  },
+  {
+    prefix: "/manager/customers",
+    kind: "entry",
+    description: "Scoped Manager customers",
+    match: "exact",
+  },
+  {
+    prefix: "/manager/availability",
+    kind: "entry",
+    description: "Scoped Manager availability",
+    match: "exact",
+  },
+  { prefix: "/manager/team", kind: "entry", description: "Scoped Manager team", match: "exact" },
   { prefix: "/staff", kind: "entry", description: "Staff self-service", match: "exact" },
+  {
+    prefix: "/staff/customers",
+    kind: "capability",
+    description: "Staff customer history",
+    requirement: "bookings.view",
+    mode: "any",
+  },
+  { prefix: "/staff/calendar", kind: "entry", description: "Staff calendar", match: "exact" },
+  {
+    prefix: "/staff/bookings",
+    kind: "entry",
+    description: "Assigned staff bookings",
+    match: "exact",
+  },
+  { prefix: "/staff/profile", kind: "entry", description: "Staff profile", match: "exact" },
+  {
+    prefix: "/staff/availability",
+    kind: "entry",
+    description: "Staff availability",
+    match: "exact",
+  },
+  {
+    prefix: "/staff/services",
+    kind: "entry",
+    description: "Assigned staff services",
+    match: "exact",
+  },
 ] as const;
 
 const capabilitySet = new Set<string>(CAPABILITIES);
@@ -771,7 +862,7 @@ export function isKnownDashboardRoute(pathname: string): boolean {
 }
 
 export function isRegistryProtectedNamespace(pathname: string): boolean {
-  return ["/dashboard", "/admin", "/root", "/account", "/staff"].some(
+  return ["/dashboard", "/admin", "/root", "/account", "/staff", "/manager"].some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }

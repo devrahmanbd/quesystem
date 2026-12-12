@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import type { Json } from "@/integrations/supabase/types";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
+import { staffAssignmentOrFilter } from "./booking-assignment";
 import { resolveCallerCompanyId } from "./company-access";
 import { addCompanyDays, companyDayBoundsForDate, companyLocalDateString } from "./decision-deck";
 import {
@@ -219,6 +220,11 @@ export interface BookingQueueCursor {
 
 export const bookingQueueInputSchema = z.object({
   limit: z.number().int().min(1).max(BOOKING_QUEUE_MAX_PAGE).default(BOOKING_QUEUE_MAX_PAGE),
+  day: CompanyLocalDateSchema.optional(),
+  status: z.enum(BOOKING_LIFECYCLE_STATUSES).optional(),
+  serviceId: z.string().uuid().optional(),
+  professionalId: z.string().uuid().optional(),
+  locationId: z.union([z.string().uuid(), z.literal("unassigned")]).optional(),
   cursor: z
     .object({ scheduled_at: z.string().datetime({ offset: true }), id: z.string().uuid() })
     .optional(),
@@ -227,7 +233,7 @@ export const bookingQueueInputSchema = z.object({
 export interface BookingQueuePage {
   /** This page's rows in queue order, D7-masked like before. */
   rows: BookingRangeRow[];
-  /** Exact count of bookings in the caller's company (the whole queue). */
+  /** Exact count of matching bookings in the caller's company. */
   total: number;
   /** Rows in this page (rows.length). */
   returned: number;
@@ -316,24 +322,56 @@ export const listMyBookings = createServerFn({ method: "GET" })
     // predicate is applied in the query itself, one lookahead row
     // decides nextCursor, and the exact company total rides along —
     // the same count-exact pattern as listBookingsInRange.
+    const filters = {
+      ...(input.status && { status: input.status }),
+      ...(input.serviceId && { service_id: input.serviceId }),
+    };
     let pageQuery = supabaseAdmin
       .from("bookings")
       .select(
-        "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+        "id, staff_id, location_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
       )
       .eq("company_id", companyId)
+      .match(filters)
       .order("scheduled_at", { ascending: true })
       .order("id", { ascending: true })
       .limit(input.limit + 1);
-    if (input.cursor) {
-      pageQuery = pageQuery.or(bookingQueueCursorFilter(input.cursor));
+    let countQuery = supabaseAdmin
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", companyId)
+      .match(filters);
+    if (input.day) {
+      const { data: company, error } = await context.supabase
+        .from("companies")
+        .select("timezone")
+        .eq("id", companyId)
+        .single();
+      if (error) throw error;
+      const { startIso, endIso } = companyDayBoundsForDate(company?.timezone ?? null, input.day);
+      pageQuery = pageQuery.gte("scheduled_at", startIso).lt("scheduled_at", endIso);
+      countQuery = countQuery.gte("scheduled_at", startIso).lt("scheduled_at", endIso);
+    }
+    if (input.locationId === "unassigned") {
+      pageQuery = pageQuery.is("location_id", null);
+      countQuery = countQuery.is("location_id", null);
+    } else if (input.locationId) {
+      pageQuery = pageQuery.eq("location_id", input.locationId);
+      countQuery = countQuery.eq("location_id", input.locationId);
+    }
+    const cursorFilter = input.cursor ? bookingQueueCursorFilter(input.cursor) : null;
+    if (input.professionalId) {
+      const professional = staffAssignmentOrFilter(input.professionalId);
+      countQuery = countQuery.or(professional);
+      pageQuery = pageQuery.or(
+        cursorFilter ? `and(or(${professional}),or(${cursorFilter}))` : professional,
+      );
+    } else if (cursorFilter) {
+      pageQuery = pageQuery.or(cursorFilter);
     }
     const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
       pageQuery,
-      supabaseAdmin
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .eq("company_id", companyId),
+      countQuery,
     ]);
     if (error) throw error;
     if (countError) throw countError;
@@ -449,6 +487,7 @@ export function deriveRangeTruncation(params: {
  * serializer accepts). */
 export interface BookingRangeRow {
   id: string;
+  location_id?: string | null;
   staff_id: string | null;
   /** Every assignee id stored on the booking (WS33); may be empty. */
   assigned_staff_ids: string[];
@@ -492,6 +531,8 @@ export interface BookingRangeResult {
 const bookingRangeInput = z.object({
   from: CompanyLocalDateSchema,
   to: CompanyLocalDateSchema,
+  professionalId: z.string().uuid().optional(),
+  locationId: z.union([z.string().uuid(), z.literal("unassigned")]).optional(),
 });
 
 export const listBookingsInRange = createServerFn({ method: "GET" })
@@ -529,23 +570,37 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
     // the projected, viewer-masked rows leave this server function.
     // The exact count rides along so a capped range can say "N of M"
     // instead of silently dropping the latest bookings in the range.
+    let pageQuery = supabaseAdmin
+      .from("bookings")
+      .select(
+        "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+      )
+      .eq("company_id", companyId)
+      .gte("scheduled_at", bounds.startIso)
+      .lt("scheduled_at", bounds.endIso)
+      .order("scheduled_at", { ascending: true })
+      .limit(BOOKING_RANGE_MAX_ROWS);
+    let countQuery = supabaseAdmin
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", companyId)
+      .gte("scheduled_at", bounds.startIso)
+      .lt("scheduled_at", bounds.endIso);
+    if (input.professionalId) {
+      const assignment = staffAssignmentOrFilter(input.professionalId);
+      pageQuery = pageQuery.or(assignment);
+      countQuery = countQuery.or(assignment);
+    }
+    if (input.locationId === "unassigned") {
+      pageQuery = pageQuery.is("location_id", null);
+      countQuery = countQuery.is("location_id", null);
+    } else if (input.locationId) {
+      pageQuery = pageQuery.eq("location_id", input.locationId);
+      countQuery = countQuery.eq("location_id", input.locationId);
+    }
     const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
-      supabaseAdmin
-        .from("bookings")
-        .select(
-          "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
-        )
-        .eq("company_id", companyId)
-        .gte("scheduled_at", bounds.startIso)
-        .lt("scheduled_at", bounds.endIso)
-        .order("scheduled_at", { ascending: true })
-        .limit(BOOKING_RANGE_MAX_ROWS),
-      supabaseAdmin
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .gte("scheduled_at", bounds.startIso)
-        .lt("scheduled_at", bounds.endIso),
+      pageQuery,
+      countQuery,
     ]);
     if (error) throw error;
     if (countError) throw countError;

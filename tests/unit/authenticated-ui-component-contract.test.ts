@@ -46,7 +46,7 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(bookings).toContain("confirmed today");
     expect(bookings).toContain("no-shows to review");
     expect(bookings).toContain('to="/dashboard/calendar"');
-    expect(bookings).toContain('to="/dashboard/staff-overrides"');
+    expect(bookings).toContain('to="/dashboard/availability"');
     expect(bookings).toContain("booking-status-effect");
     expect(bookings).toContain("version-checked operation");
     expect(bookings).toContain("it does not reschedule");

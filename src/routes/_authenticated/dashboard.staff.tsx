@@ -11,9 +11,17 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { BusinessModuleHeader } from "@/components/business-module-header";
-import { ChevronDown, Search, X } from "../../components/icons";
-import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
+import { ManagerInvite } from "@/components/manager-invite";
+import { listLocations } from "@/lib/locations.functions";
+import { listMyServices } from "@/lib/services.functions";
+import { Search, X } from "../../components/icons";
+import {
+  listMyStaff,
+  upsertMyStaff,
+  deleteMyStaff,
+  linkStaffByEmail,
+  claimOwnerBookingProfile,
+} from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -24,6 +32,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/staff")({
 const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+type TeamLocation = { id: string; name: string };
+
 type Row = {
   id?: string;
   display_name: string;
@@ -31,6 +41,7 @@ type Row = {
   bio: string | null;
   avatar_url: string | null;
   sort_order: number;
+  location_id?: string | null;
 };
 
 function StaffSkeleton() {
@@ -53,6 +64,8 @@ function StaffSkeleton() {
 
 function Staff() {
   const list = useServerFn(listMyStaff);
+  const readLocations = useServerFn(listLocations);
+  const readServices = useServerFn(listMyServices);
   const upsert = useServerFn(upsertMyStaff);
   const del = useServerFn(deleteMyStaff);
   const getMine = useServerFn(getMyCompany);
@@ -89,7 +102,13 @@ function Staff() {
 
   const save = useMutation({
     mutationFn: (row: Row) => upsert({ data: row }),
-    onSuccess: (_result, row) => {
+    onSuccess: (result, row) => {
+      if (row.location_id !== undefined && result.location_id !== row.location_id) {
+        toast.error("The location assignment could not be verified.");
+        void qc.invalidateQueries({ queryKey: ["my-staff"] });
+        return;
+      }
+      void qc.invalidateQueries({ queryKey: ["operator-booking-options"] });
       toast.success(row.id ? "Staff profile updated" : "Staff profile created");
       void qc.invalidateQueries({ queryKey: ["my-staff"] });
       if (!row.id) {
@@ -139,6 +158,15 @@ function Staff() {
     }
   }
 
+  const locations = useQuery({
+    queryKey: ["team-location-summary"],
+    queryFn: () => readLocations({ data: {} }),
+  });
+  const services = useQuery({
+    queryKey: ["my-services"],
+    queryFn: () => readServices(),
+  });
+
   const filteredRows = useMemo(
     () =>
       (rows as Array<Row & { user_id?: string | null }>).filter((staff) => {
@@ -159,32 +187,25 @@ function Staff() {
 
   return (
     <div className="workspace-staff business-module space-y-6">
-      <BusinessModuleHeader
-        title="Team"
-        description="Manage bookable profiles and workspace access."
-        action={isCreating ? "Close editor" : "Add team member"}
-        onAction={() => setIsCreating((current) => !current)}
-        expanded={isCreating}
-        summary={
-          <>
-            <div>
-              <dt>Team members</dt>
-              <dd>{rows.length}</dd>
-            </div>
-            <div>
-              <dt>Account linked</dt>
-              <dd>{rows.filter((member) => member.user_id).length}</dd>
-            </div>
-            <div>
-              <dt>Unlinked</dt>
-              <dd>{rows.filter((member) => !member.user_id).length}</dd>
-            </div>
-          </>
-        }
-      />
+      <header className="workspace-page-header">
+        <div>
+          <h1 className="workspace-page-title">Team</h1>
+          <p className="workspace-page-subtitle">{rows.length} professional profiles</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {company && <ManagerInvite />}
+          <button
+            type="button"
+            className="workspace-button workspace-button--primary"
+            onClick={() => setIsCreating(true)}
+          >
+            Add team member
+          </button>
+        </div>
+      </header>
       {company && (
-        <div className="space-y-1">
-          <Link className="workspace-panel__link" to="/dashboard/staff-overrides">
+        <div className="space-y-2">
+          <Link className="workspace-panel__link" to="/dashboard/availability">
             Manage staff availability
           </Link>
           <p className="text-sm text-muted-foreground">
@@ -244,6 +265,7 @@ function Staff() {
             </SheetDescription>
           </SheetHeader>
           <StaffForm
+            locations={locations.data}
             value={draft}
             onChange={setDraft}
             isUploading={isUploading}
@@ -309,11 +331,48 @@ function Staff() {
           </button>
         </section>
       )}
-      <div className="workspace-staff-directory">
+      <div
+        className={
+          filteredRows.length
+            ? "workspace-directory-card overflow-hidden rounded-lg border border-border bg-card"
+            : undefined
+        }
+      >
+        {!!filteredRows.length && (
+          <div
+            className="hidden grid-cols-[minmax(10rem,2fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1fr)_minmax(4rem,1fr)] gap-3 workspace-directory-head border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
+            aria-hidden="true"
+          >
+            <span>Member</span>
+            <span>Workspace role</span>
+            <span>Access</span>
+            <span>Location</span>
+            <span>Services</span>
+          </div>
+        )}
         {filteredRows.map((staff) => (
           <EditableRow
             key={staff.id}
             row={staff}
+            locations={locations.data}
+            locationName={
+              locations.data?.find((location) => location.id === staff.location_id)?.name ??
+              (staff.location_id ? "Unavailable" : "Unassigned")
+            }
+            serviceCount={
+              services.data?.filter(
+                (service) =>
+                  service.is_active &&
+                  (service.assigned_staff_ids.length === 0 ||
+                    (staff.id !== undefined && service.assigned_staff_ids.includes(staff.id))),
+              ).length
+            }
+            isOwnerProfile={Boolean(company && staff.user_id === company.owner_id)}
+            canClaimOwnerProfile={Boolean(
+              company &&
+              !staff.user_id &&
+              !rows.some((profile) => profile.user_id === company.owner_id),
+            )}
             onSave={save.mutate}
             onDelete={(id) => remove.mutate(id)}
             saving={save.isPending && save.variables?.id === staff.id}
@@ -329,6 +388,11 @@ function Staff() {
 
 function EditableRow({
   row,
+  locations,
+  locationName,
+  serviceCount,
+  isOwnerProfile,
+  canClaimOwnerProfile,
   onSave,
   onDelete,
   saving,
@@ -336,7 +400,12 @@ function EditableRow({
   isUploading,
   onUpload,
 }: {
+  locations?: TeamLocation[];
+  locationName: string;
+  serviceCount?: number;
   row: Row & { user_id?: string | null };
+  isOwnerProfile: boolean;
+  canClaimOwnerProfile: boolean;
   onSave: (r: Row) => void;
   onDelete: (id: string) => void;
   saving: boolean;
@@ -348,6 +417,7 @@ function EditableRow({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const link = useServerFn(linkStaffByEmail);
+  const claim = useServerFn(claimOwnerBookingProfile);
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const linked = Boolean(row.user_id);
@@ -376,7 +446,13 @@ function EditableRow({
         toast.error("Could not verify the account link. Reload Team before trying again.");
         return;
       }
-      toast.success(nextEmail ? "Portal access linked" : "Portal access unlinked");
+      toast.success(
+        isOwnerProfile
+          ? "Owner profile unlinked"
+          : nextEmail
+            ? "Portal access linked"
+            : "Portal access unlinked",
+      );
       setEmail("");
     },
     onError: (error) => {
@@ -390,8 +466,18 @@ function EditableRow({
     },
   });
 
+  const claimMut = useMutation({
+    mutationFn: (id: string) => claim({ data: { id } }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["my-staff"] });
+      toast.success(
+        "Owner profile linked. Set working hours and service assignments to take bookings.",
+      );
+    },
+  });
+
   return (
-    <article className={`workspace-staff-card ${isExpanded ? "is-expanded" : ""}`}>
+    <article className="border-b border-border last:border-b-0">
       <button
         type="button"
         onClick={() => {
@@ -399,26 +485,31 @@ function EditableRow({
           setIsConfirmingDelete(false);
           setIsExpanded(true);
         }}
+        aria-label={`Edit ${row.display_name || "team member"}`}
         aria-expanded={isExpanded}
         aria-controls={editorId}
-        className="workspace-staff-card__summary"
+        className="grid w-full min-w-0 grid-cols-2 items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted md:grid-cols-[minmax(10rem,2fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1fr)_minmax(4rem,1fr)]"
       >
-        <span className="workspace-staff-card__avatar" aria-hidden="true">
-          {initials}
+        <span className="col-span-2 flex min-w-0 items-center gap-2 md:col-span-1">
+          <span className="workspace-staff-card__avatar shrink-0" aria-hidden="true">
+            {initials}
+          </span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
+            <strong className="block font-medium">
+              {row.display_name || "Unnamed staff member"}
+            </strong>
+            {row.title && <span className="block text-xs text-muted-foreground">{row.title}</span>}
+          </span>
         </span>
-        <span className="min-w-0 flex-1 text-left">
-          <strong>{row.display_name || "Unnamed staff member"}</strong>
-          <span>{row.title || "No role title added"}</span>
+        <span>{isOwnerProfile ? "Owner" : linked ? "Staff" : "No account role"}</span>
+        <span className="text-sm">
+          {isOwnerProfile ? "Owner profile" : linked ? "Portal linked" : "Not linked"}
         </span>
-        <span className={`workspace-staff-card__access ${linked ? "is-linked" : ""}`}>
-          {linked ? "Portal linked" : "Not linked"}
+        <span className="[overflow-wrap:anywhere]">{locationName}</span>
+        <span>
+          {serviceCount ?? "Unavailable"}
+          <span className="ml-1 text-xs text-muted-foreground md:hidden">services</span>
         </span>
-        <ChevronDown
-          size={18}
-          strokeWidth={1.9}
-          aria-hidden="true"
-          className={`workspace-staff-card__chevron ${isExpanded ? "is-open" : ""}`}
-        />
       </button>
       <Sheet
         open={isExpanded}
@@ -434,6 +525,7 @@ function EditableRow({
             </SheetDescription>
           </SheetHeader>
           <StaffForm
+            locations={locations}
             value={v}
             onChange={setV}
             isUploading={isUploading}
@@ -487,7 +579,11 @@ function EditableRow({
             </header>
             {linked ? (
               <div className="workspace-staff-access__linked">
-                <span>Linked to an existing QUE user</span>
+                <span>
+                  {isOwnerProfile
+                    ? "Linked to your owner account"
+                    : "Linked to an existing QUE user"}
+                </span>
                 <button
                   type="button"
                   onClick={() => linkMut.mutate(null)}
@@ -512,16 +608,32 @@ function EditableRow({
                 <button
                   type="button"
                   onClick={() => email && linkMut.mutate(email)}
-                  disabled={!email || linkMut.isPending}
+                  disabled={!email || linkMut.isPending || claimMut.isPending}
                   className="workspace-button workspace-button--secondary"
                 >
                   {linkMut.isPending ? "Linking…" : "Link user"}
                 </button>
               </div>
             )}
+            {canClaimOwnerProfile && row.id && (
+              <>
+                <button
+                  type="button"
+                  className="workspace-button workspace-button--secondary"
+                  disabled={claimMut.isPending || linkMut.isPending}
+                  onClick={() => row.id && claimMut.mutate(row.id)}
+                >
+                  {claimMut.isPending
+                    ? "Linking owner profile…"
+                    : "Use as my owner booking profile"}
+                </button>
+                {claimMut.error && <p role="alert">{claimMut.error.message}</p>}
+              </>
+            )}
             <p>
-              Link an existing QUE user only when this staff member should access the staff
-              workspace.
+              {isOwnerProfile
+                ? "Your existing account keeps its owner access. This profile uses the same hours and service assignments as other professionals."
+                : "Link a staff account to grant access to the staff workspace."}
             </p>
           </section>
         </SheetContent>
@@ -533,11 +645,13 @@ function EditableRow({
 const inp =
   "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none";
 function StaffForm({
+  locations,
   value,
   onChange,
   onUpload,
   isUploading,
 }: {
+  locations?: TeamLocation[];
   value: Row;
   onChange: (r: Row) => void;
   onUpload: (f: File) => void;
@@ -562,6 +676,25 @@ function StaffForm({
           value={value.title ?? ""}
           onChange={(e) => onChange({ ...value, title: e.target.value })}
         />
+      </label>
+      <label className="sm:col-span-2">
+        <span className="text-sm">Location</span>
+        <select
+          className={inp}
+          aria-label="Location"
+          value={value.location_id ?? ""}
+          disabled={!locations}
+          onChange={(event) =>
+            onChange({ ...value, location_id: event.currentTarget.value || null })
+          }
+        >
+          <option value="">{locations ? "Unassigned" : "Locations unavailable"}</option>
+          {locations?.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="sm:col-span-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Bio</span>

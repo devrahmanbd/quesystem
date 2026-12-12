@@ -74,6 +74,105 @@ test.describe("Role dashboard reachability", () => {
     await context.close();
   });
 
+  test("owner can filter bookings by company-local date and clear the filter", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/bookings");
+      const date = page.getByLabel("Date", { exact: true });
+      await date.fill("2099-01-01");
+      await expect(
+        page.getByRole("heading", { name: "No bookings match these filters" }),
+      ).toBeVisible();
+      await expect(date).toHaveValue("2099-01-01");
+      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
+      await page.getByRole("button", { name: "Clear filters" }).click();
+      await expect(date).toHaveValue("");
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("owner can filter the customer directory and open booking history", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/dashboard/customers");
+      await expect(page.getByRole("button", { name: "Add customer", exact: true })).toBeDisabled();
+      const search = page.getByRole("searchbox", { name: "Search customers" });
+      await search.fill("anonymous no match 59683");
+      await expect(
+        page.getByRole("heading", { name: "No customers match these filters" }),
+      ).toBeVisible();
+      await search.clear();
+      await page.getByLabel("Sort", { exact: true }).selectOption("name");
+      await page.getByLabel("Booking status", { exact: true }).selectOption("all");
+      const directory = page.getByRole("list", { name: "Customer directory" });
+      await directory.getByRole("button").first().click();
+      await expect(page.getByRole("heading", { name: /booking history/i })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      );
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("owner Calendar supports recorded location filtering and booking creation", async ({
+    browser,
+  }, testInfo) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/calendar");
+      await expect(page.getByRole("heading", { name: "Calendar", exact: true })).toBeVisible();
+      const location = page.getByLabel("Location", { exact: true });
+      await location.selectOption("unassigned");
+      await expect(location).toHaveValue("unassigned");
+      const professional = page.getByLabel("Professional", { exact: true });
+      await expect(professional).toBeEnabled();
+      await testInfo.attach("owner-calendar", {
+        body: await page.screenshot({ mask: [page.locator(".ws-cal-chip")] }),
+        contentType: "image/png",
+      });
+      await page.getByRole("link", { name: "New booking", exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\/bookings\/new$/);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("owner can reach the authenticated New booking form from Bookings", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/bookings");
+      await page.getByRole("link", { name: "New booking", exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\/bookings\/new$/);
+      await expect(page.getByRole("heading", { name: "New booking", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to bookings" })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("owner can assign scope when preparing a Manager invitation", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/staff");
+      await page.getByRole("button", { name: "Invite manager" }).click();
+      const dialog = page.getByRole("dialog", { name: "Invite manager" });
+      await expect(dialog.getByLabel("Manager email")).toBeVisible();
+      await expect(dialog.getByLabel("Operational scope")).toBeEnabled();
+    } finally {
+      await context.close();
+    }
+  });
+
   test("staff reaches /dashboard", async ({ browser }) => {
     test.skip(!TENANT_A.staffEmail, "no staff seeded");
     const context = await browser.newContext({ storageState: "tests/.artifacts/staff.json" });
@@ -162,7 +261,8 @@ test.describe("Dashboard navigation per role", () => {
     await page.waitForFunction(() => (document.body?.innerText?.length ?? 0) > 40, undefined, {
       timeout: 15_000,
     });
-    await expect(page.getByRole("link", { name: "My profile and availability" })).toBeVisible();
+    await expect(page).toHaveURL(/\/staff$/);
+    await expect(page.getByRole("heading", { name: "My Day", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /^billing$/i })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^payments$/i })).toHaveCount(0);
     await context.close();

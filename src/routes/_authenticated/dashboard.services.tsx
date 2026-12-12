@@ -1,3 +1,4 @@
+import type { BookingQuestion } from "@/lib/booking-questions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -12,7 +13,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
@@ -21,15 +21,6 @@ import { SeoPanel } from "@/components/seo/SeoPanel";
 export const Route = createFileRoute("/_authenticated/dashboard/services")({
   component: Services,
 });
-
-type BookingQuestion = {
-  key: string;
-  label: string;
-  type: "text" | "textarea" | "select" | "checkbox" | "number";
-  required: boolean;
-  options?: string[];
-  visibleIf?: { key: string; equals: string };
-};
 
 type Row = {
   id?: string;
@@ -81,12 +72,12 @@ function getServiceValidationErrors(service: Row) {
     new Date(service.event_end_at) <= new Date(service.event_start_at)
   )
     errors.push("Event end time must be after the start time.");
-  const questionKeys = service.booking_questions
-    .map((question) => question.key.trim())
+  const questionIds = service.booking_questions
+    .map((question) => question.id.trim())
     .filter(Boolean);
-  if (service.booking_questions.some((question) => !question.key.trim() || !question.label.trim()))
+  if (service.booking_questions.some((question) => !question.id.trim() || !question.label.trim()))
     errors.push("Each booking question needs both a key and customer-facing label.");
-  if (new Set(questionKeys).size !== questionKeys.length)
+  if (new Set(questionIds).size !== questionIds.length)
     errors.push("Booking question keys must be unique.");
   if (
     service.booking_questions.some(
@@ -96,7 +87,8 @@ function getServiceValidationErrors(service: Row) {
     errors.push("Select booking questions need at least one option.");
   if (
     service.booking_questions.some(
-      (question) => question.visibleIf?.key && !questionKeys.includes(question.visibleIf.key),
+      (question) =>
+        question.visibleIf?.questionId && !questionIds.includes(question.visibleIf.questionId),
     )
   )
     errors.push("Conditional questions must reference an existing question key.");
@@ -256,29 +248,21 @@ function Services() {
 
   return (
     <div className="workspace-services business-module space-y-6">
-      <BusinessModuleHeader
-        title="Services"
-        description="Manage the appointments customers can book."
-        action={isCreating ? "Close editor" : "New service"}
-        onAction={() => setIsCreating((current) => !current)}
-        expanded={isCreating}
-        summary={
-          <>
-            <div>
-              <dt>Services</dt>
-              <dd>{rows.length}</dd>
-            </div>
-            <div>
-              <dt>Active</dt>
-              <dd>{rows.filter((service) => service.is_active).length}</dd>
-            </div>
-            <div>
-              <dt>Inactive</dt>
-              <dd>{rows.filter((service) => !service.is_active).length}</dd>
-            </div>
-          </>
-        }
-      />
+      <header className="workspace-page-header">
+        <div>
+          <h1 className="workspace-page-title">Services</h1>
+          <p className="workspace-page-subtitle">
+            {rows.length} {rows.length === 1 ? "service" : "services"}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="workspace-button workspace-button--primary"
+          onClick={() => setIsCreating(true)}
+        >
+          New service
+        </button>
+      </header>
 
       <section className="workspace-service-controls" aria-label="Find services">
         <label className="workspace-booking-search">
@@ -388,7 +372,25 @@ function Services() {
           </button>
         </section>
       )}
-      <div className="workspace-service-catalogue">
+      <div
+        className={
+          filteredRows.length
+            ? "workspace-directory-card overflow-hidden rounded-lg border border-border bg-card"
+            : undefined
+        }
+      >
+        {filteredRows.length > 0 && (
+          <div
+            className="hidden grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)] gap-3 workspace-directory-head border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
+            aria-hidden="true"
+          >
+            <span>Service</span>
+            <span>Duration</span>
+            <span>Price</span>
+            <span>Professionals</span>
+            <span className="text-right">Status</span>
+          </div>
+        )}
         {filteredRows.map((service) => (
           <ServiceRow
             key={service.id}
@@ -434,7 +436,7 @@ function ServiceRow({
       : `${row.price_cents.toLocaleString()} cents`;
 
   return (
-    <article className={`workspace-service-card ${isExpanded ? "is-expanded" : ""}`}>
+    <article className="border-b border-border last:border-b-0" data-service-row>
       <button
         type="button"
         onClick={() => {
@@ -442,35 +444,30 @@ function ServiceRow({
           setIsConfirmingDelete(false);
           setIsExpanded(true);
         }}
+        aria-label={`Edit ${row.name || "untitled service"}`}
         aria-expanded={isExpanded}
         aria-controls={editorId}
-        className="workspace-service-card__summary"
+        className="grid w-full min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-left text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)]"
       >
-        <span
-          className={`workspace-service-card__state ${row.is_active ? "is-active" : ""}`}
-          aria-hidden="true"
-        />
-        <span className="workspace-service-card__state-label">
-          {row.is_active ? "Active" : "Inactive"}
+        <span className="col-span-2 min-w-0 [overflow-wrap:anywhere] md:col-span-1">
+          <strong className="block font-medium">{row.name || "Untitled service"}</strong>
+          {row.description && (
+            <span className="block text-xs text-muted-foreground">{row.description}</span>
+          )}
         </span>
-        <span className="min-w-0 flex-1 text-left">
-          <strong>{row.name || "Untitled service"}</strong>
-          <span>{row.description || `${row.capacity} per slot`}</span>
-        </span>
-        <span className="workspace-service-card__metric">
-          <small>Duration</small>
+        <span>
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Duration</span>
           {row.duration_minutes} min
         </span>
-        <span className="workspace-service-card__metric">
-          <small>Price</small>
+        <span>
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Price</span>
           {price}
         </span>
-        <ChevronDown
-          size={18}
-          strokeWidth={1.9}
-          aria-hidden="true"
-          className={`workspace-service-card__chevron ${isExpanded ? "is-open" : ""}`}
-        />
+        <span>
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Professionals</span>
+          {row.assigned_staff_ids.length || "All eligible"}
+        </span>
+        <span className="md:text-right">{row.is_active ? "Active" : "Inactive"}</span>
       </button>
 
       <Sheet
@@ -971,10 +968,10 @@ function QuestionsBuilder({
   onChange: (q: BookingQuestion[]) => void;
 }) {
   const questionErrors = useMemo(() => {
-    const keys = value.map((question) => question.key.trim()).filter(Boolean);
+    const keys = value.map((question) => question.id.trim()).filter(Boolean);
     return {
       duplicates: new Set(keys).size !== keys.length,
-      incomplete: value.some((question) => !question.key.trim() || !question.label.trim()),
+      incomplete: value.some((question) => !question.id.trim() || !question.label.trim()),
       invalidSelect: value.some(
         (question) => question.type === "select" && !(question.options ?? []).length,
       ),
@@ -984,7 +981,7 @@ function QuestionsBuilder({
     const suffix = value.length + 1;
     onChange([
       ...value,
-      { key: `question_${suffix}`, label: "New question", type: "text", required: false },
+      { id: `question_${suffix}`, label: "New question", type: "text", required: false },
     ]);
   };
   const update = (index: number, patch: Partial<BookingQuestion>) =>
@@ -1044,7 +1041,7 @@ function QuestionsBuilder({
           {value.map((question, index) => {
             const questionId = `booking-question-${index}`;
             return (
-              <li key={`${question.key}-${index}`} className="question-builder__item">
+              <li key={`${question.id}-${index}`} className="question-builder__item">
                 <details open={index === 0} className="question-builder__details">
                   <summary>
                     <span className="question-builder__number">{index + 1}</span>
@@ -1064,12 +1061,12 @@ function QuestionsBuilder({
                         <input
                           className={inp}
                           aria-invalid={
-                            !question.key.trim() || questionErrors.duplicates || undefined
+                            !question.id.trim() || questionErrors.duplicates || undefined
                           }
-                          value={question.key}
+                          value={question.id}
                           onChange={(event) =>
                             update(index, {
-                              key: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_"),
+                              id: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_"),
                             })
                           }
                         />
@@ -1141,12 +1138,12 @@ function QuestionsBuilder({
                             <input
                               className={inp}
                               placeholder="question_key"
-                              value={question.visibleIf?.key ?? ""}
+                              value={question.visibleIf?.questionId ?? ""}
                               onChange={(event) =>
                                 update(index, {
                                   visibleIf: event.target.value
                                     ? {
-                                        key: event.target.value,
+                                        questionId: event.target.value,
                                         equals: question.visibleIf?.equals ?? "",
                                       }
                                     : undefined,
@@ -1159,11 +1156,14 @@ function QuestionsBuilder({
                             <input
                               className={inp}
                               placeholder="Value"
-                              value={question.visibleIf?.equals ?? ""}
+                              value={String(question.visibleIf?.equals ?? "")}
                               onChange={(event) =>
                                 update(index, {
-                                  visibleIf: question.visibleIf?.key
-                                    ? { key: question.visibleIf.key, equals: event.target.value }
+                                  visibleIf: question.visibleIf?.questionId
+                                    ? {
+                                        questionId: question.visibleIf.questionId,
+                                        equals: event.target.value,
+                                      }
                                     : undefined,
                                 })
                               }

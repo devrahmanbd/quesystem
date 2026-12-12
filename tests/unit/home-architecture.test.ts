@@ -50,7 +50,7 @@ describe("owner Home acceptance", () => {
     expect(home).toContain("day: selectedDay ?? undefined");
     expect(home).toContain("<AppointmentDetailDrawer");
     expect(home).toContain("canOpen(destinations.bookings)");
-    expect(route).toMatch(/if \(isStaff\) return <StaffDashboard/);
+    expect(route).toContain('if (isStaff) return <Navigate to="/staff" replace />;');
   });
 
   it("uses booked demand and all-status exact counts independently of the agenda list", () => {

@@ -55,6 +55,7 @@ const staffInput = z.object({
   title: z.string().max(120).nullable().optional(),
   bio: z.string().max(1000).nullable().optional(),
   avatar_url: z.string().max(500).nullable().optional(),
+  location_id: z.string().uuid().nullable().optional(),
   sort_order: z.number().int().min(0).default(0),
 });
 
@@ -63,6 +64,16 @@ export const upsertMyStaff = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => staffInput.parse(data))
   .handler(async ({ data, context }) => {
     const companyId = await myCompanyId(context.supabase, context.userId);
+    if (data.location_id) {
+      const { data: location, error } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("company_id", companyId)
+        .eq("id", data.location_id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!location) throw new Error("Choose a location from this workspace.");
+    }
     // D3: a supplied id selects the update path ONLY when the row exists
     // for this company. Branching on id presence alone sent an insert
     // with an arbitrary id down the update path, where .single() on zero
@@ -135,7 +146,7 @@ export const deleteMyStaff = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .eq("company_id", companyId);
     if (error) throw error;
-    if (linkedUserId) {
+    if (linkedUserId && linkedUserId !== context.userId) {
       // Mirror the linkStaffByEmail unlink cleanup: drop this company's
       // membership when no other staff row still links the same login.
       // The global 'staff' user_roles grant is left alone — it may
@@ -176,6 +187,9 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
       .eq("company_id", companyId)
       .maybeSingle();
     const previousUserId = (previous as { user_id?: string | null } | null)?.user_id ?? null;
+    if (data.email && previousUserId === context.userId) {
+      throw new Error("Unlink your owner profile before linking another user here.");
+    }
     let userId: string | null = null;
     if (data.email) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -203,6 +217,9 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
       }
       if (!match) throw new Error("No user found with that email. They must sign up first.");
       userId = match.id;
+      if (userId === context.userId) {
+        throw new Error("Use the owner booking profile action to link your own account.");
+      }
       // Audit F10: refuse to link the same login to a second staff row
       // in this company — a double link breaks every `.maybeSingle()`
       // staff lookup in the portal. The partial unique index in
@@ -218,13 +235,15 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
         throw new Error("This person is already linked to another staff member in this workspace.");
       }
     }
-    const { data: updated, error } = await context.supabase
+    const linkUpdate = context.supabase
       .from("staff_members")
       .update({ user_id: userId })
       .eq("id", data.id)
-      .eq("company_id", companyId)
-      .select()
-      .single();
+      .eq("company_id", companyId);
+    const unchangedLink = previousUserId
+      ? linkUpdate.eq("user_id", previousUserId)
+      : linkUpdate.is("user_id", null);
+    const { data: updated, error } = await unchangedLink.select().single();
     if (error) throw error;
     // Provision the workspace access the staff RPC gate requires.
     // resolveCallerCompanyId, can_view_booking_queue, and the
@@ -253,7 +272,7 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
       if (roleGrant.error || membershipGrant.error) {
         throw new Error("Staff linked but workspace access provisioning failed - retry the link.");
       }
-    } else if (previousUserId) {
+    } else if (previousUserId && previousUserId !== context.userId) {
       // Unlink: drop this company's membership when no other staff row
       // in the company still links the same login. The global 'staff'
       // user_roles grant is left alone - it may serve another company.
@@ -275,4 +294,28 @@ export const linkStaffByEmail = createServerFn({ method: "POST" })
       }
     }
     return updated;
+  });
+
+/** Link an existing professional profile to the owner without granting staff access. */
+export const claimOwnerBookingProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    const companyId = await myCompanyId(context.supabase, context.userId);
+    const { data: profile, error } = await context.supabase
+      .from("staff_members")
+      .update({ user_id: context.userId })
+      .eq("company_id", companyId)
+      .eq("id", data.id)
+      .or(`user_id.is.null,user_id.eq.${context.userId}`)
+      .select("id, user_id")
+      .maybeSingle();
+
+    if (error?.code === "23505") {
+      throw new Error("Your QUE account already has a professional profile in this workspace.");
+    }
+    if (error) throw new Error("Your professional profile could not be linked.");
+    if (!profile)
+      throw new Error("This profile is unavailable or already belongs to another user.");
+    return profile;
   });
