@@ -13,7 +13,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
@@ -249,29 +248,21 @@ function Services() {
 
   return (
     <div className="workspace-services business-module space-y-6">
-      <BusinessModuleHeader
-        title="Services"
-        description="Manage the appointments customers can book."
-        action={isCreating ? "Close editor" : "New service"}
-        onAction={() => setIsCreating((current) => !current)}
-        expanded={isCreating}
-        summary={
-          <>
-            <div>
-              <dt>Services</dt>
-              <dd>{rows.length}</dd>
-            </div>
-            <div>
-              <dt>Active</dt>
-              <dd>{rows.filter((service) => service.is_active).length}</dd>
-            </div>
-            <div>
-              <dt>Inactive</dt>
-              <dd>{rows.filter((service) => !service.is_active).length}</dd>
-            </div>
-          </>
-        }
-      />
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+        <div>
+          <h1 className="text-2xl font-light">Services</h1>
+          <p className="pt-1 text-sm text-muted-foreground">
+            {rows.length} {rows.length === 1 ? "service" : "services"}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="workspace-button workspace-button--primary"
+          onClick={() => setIsCreating(true)}
+        >
+          New service
+        </button>
+      </header>
 
       <section className="workspace-service-controls" aria-label="Find services">
         <label className="workspace-booking-search">
@@ -381,7 +372,25 @@ function Services() {
           </button>
         </section>
       )}
-      <div className="workspace-service-catalogue">
+      <div
+        className={
+          filteredRows.length
+            ? "overflow-hidden rounded-lg border border-border bg-card"
+            : undefined
+        }
+      >
+        {filteredRows.length > 0 && (
+          <div
+            className="hidden grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)] gap-3 border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
+            aria-hidden="true"
+          >
+            <span>Service</span>
+            <span>Duration</span>
+            <span>Price</span>
+            <span>Professionals</span>
+            <span className="text-right">Status</span>
+          </div>
+        )}
         {filteredRows.map((service) => (
           <ServiceRow
             key={service.id}
@@ -427,7 +436,7 @@ function ServiceRow({
       : `${row.price_cents.toLocaleString()} cents`;
 
   return (
-    <article className={`workspace-service-card ${isExpanded ? "is-expanded" : ""}`}>
+    <article className="border-b border-border last:border-b-0" data-service-row>
       <button
         type="button"
         onClick={() => {
@@ -435,35 +444,30 @@ function ServiceRow({
           setIsConfirmingDelete(false);
           setIsExpanded(true);
         }}
+        aria-label={`Edit ${row.name || "untitled service"}`}
         aria-expanded={isExpanded}
         aria-controls={editorId}
-        className="workspace-service-card__summary"
+        className="grid w-full min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-left text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)]"
       >
-        <span
-          className={`workspace-service-card__state ${row.is_active ? "is-active" : ""}`}
-          aria-hidden="true"
-        />
-        <span className="workspace-service-card__state-label">
-          {row.is_active ? "Active" : "Inactive"}
+        <span className="col-span-2 min-w-0 [overflow-wrap:anywhere] md:col-span-1">
+          <strong className="block font-medium">{row.name || "Untitled service"}</strong>
+          {row.description && (
+            <span className="block text-xs text-muted-foreground">{row.description}</span>
+          )}
         </span>
-        <span className="min-w-0 flex-1 text-left">
-          <strong>{row.name || "Untitled service"}</strong>
-          <span>{row.description || `${row.capacity} per slot`}</span>
-        </span>
-        <span className="workspace-service-card__metric">
-          <small>Duration</small>
+        <span>
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Duration</span>
           {row.duration_minutes} min
         </span>
-        <span className="workspace-service-card__metric">
-          <small>Price</small>
+        <span>
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Price</span>
           {price}
         </span>
-        <ChevronDown
-          size={18}
-          strokeWidth={1.9}
-          aria-hidden="true"
-          className={`workspace-service-card__chevron ${isExpanded ? "is-open" : ""}`}
-        />
+        <span>
+          <span className="mr-1 text-xs text-muted-foreground md:hidden">Professionals</span>
+          {row.assigned_staff_ids.length || "All eligible"}
+        </span>
+        <span className="md:text-right">{row.is_active ? "Active" : "Inactive"}</span>
       </button>
 
       <Sheet

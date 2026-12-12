@@ -4440,69 +4440,6 @@ mark.doc-mark {
   gap: 0.5rem;
   margin-top: 1rem;
 }
-.workspace-service-catalogue {
-  display: grid;
-  gap: 0.75rem;
-}
-.workspace-service-card {
-  overflow: hidden;
-  border: 1px solid var(--que-hairline);
-  border-radius: var(--que-radius-panel);
-  background: var(--que-surface-opaque);
-  transition:
-    border-color 160ms var(--que-ease-out),
-    box-shadow 160ms var(--que-ease-out);
-}
-.workspace-service-card:hover,
-.workspace-service-card:focus-visible,
-.workspace-service-card:focus-within,
-.workspace-service-card.is-expanded {
-  border-color: color-mix(in srgb, var(--que-action) 30%, var(--que-hairline));
-  box-shadow: 0 10px 24px -24px color-mix(in srgb, var(--que-ink) 50%, transparent);
-}
-.workspace-service-card__summary {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 1rem 1.125rem;
-  color: var(--que-ink);
-  text-align: left;
-}
-.workspace-service-card__summary:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--que-action) 32%, transparent);
-  outline-offset: -3px;
-}
-.workspace-service-card__state {
-  width: 0.625rem;
-  height: 0.625rem;
-  flex: 0 0 auto;
-  border-radius: 999px;
-  background: var(--que-ink-muted);
-  box-shadow: 0 0 0 4px var(--que-surface-muted);
-}
-.workspace-service-card__state.is-active {
-  background: var(--que-completion);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--que-completion) 20%, transparent);
-}
-.workspace-service-card__summary strong,
-.workspace-service-card__summary > span:nth-child(2) > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workspace-service-card__summary strong {
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.workspace-service-card__summary > span:nth-child(2) > span {
-  margin-top: 0.25rem;
-  color: var(--que-ink-muted);
-  font-size: 0.75rem;
-}
-
 /* Signal Meridian mobile workbench: a booking is a readable operational card,
    never a horizontally clipped desktop row. Desktop retains the dense table. */
 .workspace-booking-mobile-list {
@@ -4567,33 +4504,6 @@ mark.doc-mark {
   outline: 3px solid color-mix(in srgb, var(--que-action) 48%, transparent);
   outline-offset: 2px;
 }
-.workspace-service-card__metric {
-  display: grid;
-  min-width: 4.5rem;
-  gap: 0.125rem;
-  color: var(--que-ink);
-  font-family: var(--que-font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.workspace-service-card__metric small {
-  color: var(--que-ink-muted);
-  font-family: var(--que-font-body);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.workspace-service-card__chevron {
-  flex: 0 0 auto;
-  color: var(--que-ink-muted);
-  transition: transform 180ms var(--que-ease-out);
-}
-.workspace-service-card__chevron.is-open {
-  transform: rotate(180deg);
-}
 .workspace-service-card__editor {
   padding: 1.125rem;
   border-top: 1px solid var(--que-hairline);
@@ -4650,19 +4560,6 @@ mark.doc-mark {
   .workspace-service-controls {
     align-items: stretch;
     flex-direction: column;
-  }
-  .workspace-service-card__summary {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .workspace-service-card__summary > span:nth-child(2) {
-    min-width: calc(100% - 2rem);
-  }
-  .workspace-service-card__metric {
-    text-align: left;
-  }
-  .workspace-service-card__chevron {
-    margin-left: auto;
   }
   .workspace-service-card__actions .ml-auto {
     margin-left: 0;

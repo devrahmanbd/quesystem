@@ -7,11 +7,11 @@
 .business-module-summary > div { display: flex; align-items: baseline; gap: 8px; }
 .business-module-summary dt { color: var(--que-ink-muted); font-size: 13px; }
 .business-module-summary dd { margin: 0; color: var(--que-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-.business-module :is(.workspace-service-catalogue,.workspace-staff-directory,.business-location-directory) { display: grid; gap: 0; border-block: 1px solid var(--que-hairline); }
-.business-module :is(.workspace-service-card,.workspace-staff-card) { border: 0; border-radius: 0; box-shadow: none; border-block-end: 1px solid var(--que-hairline); }
-.business-module :is(.workspace-service-card,.workspace-staff-card):last-child { border-block-end: 0; }
-.business-module :is(.workspace-service-card__summary,.workspace-staff-card__summary,.business-location-row) { background: var(--que-surface-opaque); }
-.business-module :is(.workspace-service-card__summary,.workspace-staff-card__summary,.business-location-row):hover { background: var(--que-canvas); }
+.business-module :is(.workspace-staff-directory,.business-location-directory) { display: grid; gap: 0; border-block: 1px solid var(--que-hairline); }
+.business-module .workspace-staff-card { border: 0; border-radius: 0; box-shadow: none; border-block-end: 1px solid var(--que-hairline); }
+.business-module .workspace-staff-card:last-child { border-block-end: 0; }
+.business-module :is(.workspace-staff-card__summary,.business-location-row) { background: var(--que-surface-opaque); }
+.business-module :is(.workspace-staff-card__summary,.business-location-row):hover { background: var(--que-canvas); }
 .business-location-row { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; inline-size: 100%; text-align: start; padding: 14px 16px; border-block-end: 1px solid var(--que-hairline); min-block-size: 64px; }
 .business-location-row:last-child { border-block-end: 0; }
 .business-location-row span { min-inline-size: 0; overflow-wrap: anywhere; }

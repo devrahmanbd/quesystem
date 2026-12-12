@@ -3908,15 +3908,6 @@ button.today-workline__event:focus-visible {
   line-height: 1.35;
 }
 
-/* D11 — service status is a readable label, never a colour-only dot. */
-.que-workspace .workspace-service-card__state-label {
-  font-family: var(--que-font-body);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--que-ink);
-  white-space: nowrap;
-}
-
 /* D12 — the calendar Today button is a neutral control, never a
  * washed-out action colour. Root cause: the global disabled rule in
  * styles.css paints every disabled workspace control
