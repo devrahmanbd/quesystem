@@ -111,6 +111,7 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
         company_id: companyId,
         location_id: outside,
         customer_name: "Excluded appointment",
+        assigned_staff_ids: [],
         scheduled_at: appointment.toISOString(),
       },
     ]);

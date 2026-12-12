@@ -807,3 +807,11 @@ The Manager details browser run reached the narrow layout and exposed a missing 
 ### Manager schedule search and professional filters
 
 Manager Bookings searches customer name, appointment ID and service. Bookings and Calendar filter by professionals from the scoped directory, matching primary and secondary assignments. The new schedule RPC applies tenant, location and filter predicates before calculating totals and selecting a page. The earlier RPC delegates to the same implementation. Browser coverage searches for a record outside the assigned branch, finds the scoped record by ID and filters by its assigned professional.
+
+### Owner customer directory
+
+Owner Customers shows compact customer, contact, booking count and last-booking columns, with search, upcoming-booking status and sort. It keeps the existing booking-derived detail panel and customer account privacy. The export's Add customer control is disabled with an explanation because Core customer records come from bookings. The retained detail view supplies contact and booking history.
+
+Authenticated run [48988187497](https://github.com/devrahmanbd/quesystem/actions/runs/48988187497) on `ba6f79f0` recorded 520 expected Playwright results with zero skips, unexpected results or retries. Staff capture [desktop](../evidence/core-dashboard-replacement/staff-bookings-1440.png) and [mobile](../evidence/core-dashboard-replacement/staff-bookings-390.png) mask customer names and notes. Inspection of Manager captures showed workspace search wrapping on direct mobile entry. The shared shell style delivery still needs correction on direct Manager and Staff entry.
+
+Run [48989377858](https://github.com/devrahmanbd/quesystem/actions/runs/48989377858) on `8f2fc4d3` passed static quality. The Manager browser fixture failed during insertion because PostgREST treated the omitted secondary-assignment array in one row of the batch as null. The fixture now supplies an empty assignment array for the excluded appointment.

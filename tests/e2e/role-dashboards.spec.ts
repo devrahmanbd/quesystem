@@ -95,6 +95,32 @@ test.describe("Role dashboard reachability", () => {
     }
   });
 
+  test("owner can filter the customer directory and open booking history", async ({ browser }) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/dashboard/customers");
+      await expect(page.getByRole("button", { name: "Add customer", exact: true })).toBeDisabled();
+      const search = page.getByRole("searchbox", { name: "Search customers" });
+      await search.fill("anonymous no match 59683");
+      await expect(
+        page.getByRole("heading", { name: "No customers match these filters" }),
+      ).toBeVisible();
+      await search.clear();
+      await page.getByLabel("Sort", { exact: true }).selectOption("name");
+      await page.getByLabel("Booking status", { exact: true }).selectOption("all");
+      const directory = page.getByRole("list", { name: "Customer directory" });
+      await directory.getByRole("button").first().click();
+      await expect(page.getByRole("heading", { name: /booking history/i })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        390,
+      );
+    } finally {
+      await context.close();
+    }
+  });
+
   test("owner Calendar supports recorded location filtering and booking creation", async ({
     browser,
   }, testInfo) => {

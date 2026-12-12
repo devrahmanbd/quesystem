@@ -76,6 +76,8 @@ function CustomersPage() {
   const getCompany = useServerFn(getMyCompany);
   const getTimezone = useServerFn(getMyCompanyTimezone);
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState("recent");
+  const [status, setStatus] = useState("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
   const customersQuery = useQuery({
@@ -98,14 +100,22 @@ function CustomersPage() {
   const customers = useMemo(() => {
     if (!envelope?.linked) return [];
     const needle = query.trim().toLowerCase();
-    if (!needle) return envelope.customers;
-    return envelope.customers.filter(
-      (customer) =>
+    const filtered = envelope.customers.filter((customer) => {
+      const matchesSearch =
+        !needle ||
         customer.displayName.toLowerCase().includes(needle) ||
         (customer.email ?? "").toLowerCase().includes(needle) ||
-        (customer.phone ?? "").includes(needle),
-    );
-  }, [envelope, query]);
+        (customer.phone ?? "").includes(needle);
+      const matchesStatus =
+        status === "all" || Boolean(customer.nextBookingAt) === (status === "upcoming");
+      return matchesSearch && matchesStatus;
+    });
+    return sort === "name"
+      ? filtered.sort((first, second) => first.displayName.localeCompare(second.displayName))
+      : filtered.sort(
+          (first, second) => Date.parse(second.lastBookingAt) - Date.parse(first.lastBookingAt),
+        );
+  }, [envelope, query, sort, status]);
 
   const selected = useMemo(
     () =>
@@ -117,7 +127,24 @@ function CustomersPage() {
     <section className="workspace-customers space-y-6" aria-label="Customers">
       <WorkspaceModuleHeader
         title="Customers"
-        description="People who have booked with you, built from your booking records — visits, last service, and next booking. Customer account profile fields are not visible to operators, so they are not shown here."
+        actions={
+          envelope?.linked &&
+          envelope.scope !== "own" && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                className="workspace-button workspace-button--secondary"
+                disabled
+                aria-describedby="customer-add-description"
+              >
+                Add customer
+              </button>
+              <span id="customer-add-description" className="text-xs text-muted-foreground">
+                Customers appear after their first booking.
+              </span>
+            </div>
+          )
+        }
         countLabel={envelope?.linked ? `${envelope.customers.length} customers` : undefined}
       />
 
@@ -179,30 +206,61 @@ function CustomersPage() {
               <p>Staff see the customers they serve — the whole-company list is for the owner.</p>
             </div>
           ) : null}
-          <div className="workspace-customers__search">
-            <label htmlFor="customers-search" className="workspace-customers__search-label">
-              Search customers
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="workspace-customers__search">
+              <label htmlFor="customers-search" className="workspace-customers__search-label">
+                Search customers
+              </label>
+              <input
+                id="customers-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Name, email, or phone"
+                className="workspace-customers__search-input"
+              />
+            </div>
+            <label className="grid gap-1 text-sm">
+              Booking status
+              <select
+                className="rounded-md border border-border bg-card p-2"
+                value={status}
+                onChange={(event) => setStatus(event.currentTarget.value)}
+              >
+                <option value="all">All customers</option>
+                <option value="upcoming">Has an upcoming booking</option>
+                <option value="none">No upcoming bookings</option>
+              </select>
             </label>
-            <input
-              id="customers-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Name, email, or phone"
-              className="workspace-customers__search-input"
-            />
+            <label className="grid gap-1 text-sm">
+              Sort
+              <select
+                className="rounded-md border border-border bg-card p-2"
+                value={sort}
+                onChange={(event) => setSort(event.currentTarget.value)}
+              >
+                <option value="recent">Recent booking</option>
+                <option value="name">Customer name</option>
+              </select>
+            </label>
           </div>
 
           {customers.length === 0 ? (
             <div className="workspace-module-state" role="status">
-              <h2 className="workspace-module-state__title">No customers match this search</h2>
+              <h2 className="workspace-module-state__title">No customers match these filters</h2>
               <p className="workspace-module-state__body">
-                Try a different name, email, or phone number.
+                Change the booking status or search for a different name, email, or phone number.
               </p>
             </div>
           ) : (
             <div className="workspace-customers__layout">
-              <ul className="workspace-customers__list">
+              <ul className="workspace-customers__list" aria-label="Customer directory">
+                <li className="workspace-customers__columns" aria-hidden="true">
+                  <span>Customer</span>
+                  <span>Contact</span>
+                  <span>Bookings</span>
+                  <span>Last booking</span>
+                </li>
                 {customers.map((customer) => {
                   const active = customer.key === selectedKey;
                   return (
@@ -213,26 +271,20 @@ function CustomersPage() {
                         aria-current={active ? "true" : undefined}
                         onClick={() => setSelectedKey(active ? null : customer.key)}
                       >
-                        <span className="workspace-customers__identity">
-                          <span className="workspace-customers__name">{customer.displayName}</span>
-                          <span className="workspace-customers__contact">
-                            {customer.email ?? "No email on bookings"}
-                            {customer.phone ? ` · ${customer.phone}` : ""}
-                          </span>
+                        <span className="workspace-customers__name">{customer.displayName}</span>
+                        <span className="workspace-customers__contact">
+                          {customer.email ?? customer.phone ?? "—"}
                         </span>
-                        <span className="workspace-customers__meta">
-                          <span className="workspace-customers__count">
-                            {customer.bookingCount}{" "}
-                            {customer.bookingCount === 1 ? "booking" : "bookings"}
-                          </span>
-                          <span className="workspace-customers__dates">
-                            {customer.lastVisitAt
-                              ? `Last visit ${formatDate(customer.lastVisitAt, companyTimezone)}`
-                              : "No visits yet"}
-                            {customer.nextBookingAt
-                              ? ` · Next ${formatDate(customer.nextBookingAt, companyTimezone)}`
-                              : ""}
-                          </span>
+                        <span
+                          className="workspace-customers__count"
+                          aria-label={`${customer.bookingCount} bookings`}
+                        >
+                          <span className="workspace-customers__mobile-label">Bookings</span>
+                          {customer.bookingCount}
+                        </span>
+                        <span className="workspace-customers__dates">
+                          <span className="workspace-customers__mobile-label">Last booking</span>
+                          {formatDate(customer.lastBookingAt, companyTimezone)}
                         </span>
                       </button>
                     </li>
@@ -265,8 +317,8 @@ function CustomersPage() {
               name can appear as one row.
             </p>
             <p>
-              Account linkage only records whether a booking is linked to a customer account;
-              account profile fields stay with the customer.
+              Customer account profile fields are not visible to operators. Account linkage in
+              booking records shows whether a customer account is linked.
             </p>
           </div>
         </>
@@ -319,7 +371,9 @@ function CustomerDetail({
         </div>
         <div>
           <dt>Last visit</dt>
-          <dd>{formatDate(customer.lastVisitAt, timezone)}</dd>
+          <dd>
+            {customer.lastVisitAt ? formatDate(customer.lastVisitAt, timezone) : "No visits yet"}
+          </dd>
         </div>
         <div>
           <dt>Next booking</dt>
