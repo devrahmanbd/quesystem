@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import type { Json } from "@/integrations/supabase/types";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
+import { staffAssignmentOrFilter } from "./booking-assignment";
 import { resolveCallerCompanyId } from "./company-access";
 import { addCompanyDays, companyDayBoundsForDate, companyLocalDateString } from "./decision-deck";
 import {
@@ -360,7 +361,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
     }
     const cursorFilter = input.cursor ? bookingQueueCursorFilter(input.cursor) : null;
     if (input.professionalId) {
-      const professional = `staff_id.eq.${input.professionalId},assigned_staff_ids.cs.{${input.professionalId}}`;
+      const professional = staffAssignmentOrFilter(input.professionalId);
       countQuery = countQuery.or(professional);
       pageQuery = pageQuery.or(
         cursorFilter ? `and(or(${professional}),or(${cursorFilter}))` : professional,
@@ -530,6 +531,8 @@ export interface BookingRangeResult {
 const bookingRangeInput = z.object({
   from: CompanyLocalDateSchema,
   to: CompanyLocalDateSchema,
+  professionalId: z.string().uuid().optional(),
+  locationId: z.union([z.string().uuid(), z.literal("unassigned")]).optional(),
 });
 
 export const listBookingsInRange = createServerFn({ method: "GET" })
@@ -567,23 +570,37 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
     // the projected, viewer-masked rows leave this server function.
     // The exact count rides along so a capped range can say "N of M"
     // instead of silently dropping the latest bookings in the range.
+    let pageQuery = supabaseAdmin
+      .from("bookings")
+      .select(
+        "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+      )
+      .eq("company_id", companyId)
+      .gte("scheduled_at", bounds.startIso)
+      .lt("scheduled_at", bounds.endIso)
+      .order("scheduled_at", { ascending: true })
+      .limit(BOOKING_RANGE_MAX_ROWS);
+    let countQuery = supabaseAdmin
+      .from("bookings")
+      .select("id", { count: "exact", head: true })
+      .eq("company_id", companyId)
+      .gte("scheduled_at", bounds.startIso)
+      .lt("scheduled_at", bounds.endIso);
+    if (input.professionalId) {
+      const assignment = staffAssignmentOrFilter(input.professionalId);
+      pageQuery = pageQuery.or(assignment);
+      countQuery = countQuery.or(assignment);
+    }
+    if (input.locationId === "unassigned") {
+      pageQuery = pageQuery.is("location_id", null);
+      countQuery = countQuery.is("location_id", null);
+    } else if (input.locationId) {
+      pageQuery = pageQuery.eq("location_id", input.locationId);
+      countQuery = countQuery.eq("location_id", input.locationId);
+    }
     const [{ data: rows, error }, { count: total, error: countError }] = await Promise.all([
-      supabaseAdmin
-        .from("bookings")
-        .select(
-          "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
-        )
-        .eq("company_id", companyId)
-        .gte("scheduled_at", bounds.startIso)
-        .lt("scheduled_at", bounds.endIso)
-        .order("scheduled_at", { ascending: true })
-        .limit(BOOKING_RANGE_MAX_ROWS),
-      supabaseAdmin
-        .from("bookings")
-        .select("id", { count: "exact", head: true })
-        .eq("company_id", companyId)
-        .gte("scheduled_at", bounds.startIso)
-        .lt("scheduled_at", bounds.endIso),
+      pageQuery,
+      countQuery,
     ]);
     if (error) throw error;
     if (countError) throw countError;

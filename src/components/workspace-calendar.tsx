@@ -11,6 +11,9 @@ import {
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "@/components/icons";
 import { getMyCompanyTimezone, listBookingsInRange } from "@/lib/bookings.functions";
+import { useRoles } from "@/hooks/use-roles";
+import { listMyStaff } from "@/lib/staff.functions";
+import { listLocations } from "@/lib/locations.functions";
 import { RUN_SHEET_STATUS_LABELS } from "@/lib/decision-deck";
 import {
   WEEKDAY_HEADERS,
@@ -81,6 +84,21 @@ export function WorkspaceCalendar() {
 
 function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | null }) {
   const list = useServerFn(listBookingsInRange);
+  const { isOwner } = useRoles();
+  const loadTeam = useServerFn(listMyStaff);
+  const loadLocations = useServerFn(listLocations);
+  const team = useQuery({
+    queryKey: ["calendar-professional-options"],
+    queryFn: () => loadTeam(),
+    enabled: isOwner,
+  });
+  const locations = useQuery({
+    queryKey: ["calendar-location-options"],
+    queryFn: () => loadLocations({ data: {} }),
+    enabled: isOwner,
+  });
+  const [professionalId, setProfessionalId] = useState("");
+  const [locationId, setLocationId] = useState("");
   // The company day, as a noon-local Date: its LOCAL parts are the company
   // calendar day, so every local-date helper below (dayKeyOf,
   // buildMonthGrid, month/day titles) reads the company day, never the
@@ -113,8 +131,24 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   const to = visibleKeys[visibleKeys.length - 1]!;
 
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: ["my-bookings", "calendar-range", companyTimezone, from, to],
-    queryFn: () => list({ data: { from, to } }),
+    queryKey: [
+      "my-bookings",
+      "calendar-range",
+      companyTimezone,
+      from,
+      to,
+      professionalId,
+      locationId,
+    ],
+    queryFn: () =>
+      list({
+        data: {
+          from,
+          to,
+          professionalId: professionalId || undefined,
+          locationId: locationId || undefined,
+        },
+      }),
     staleTime: 30_000,
     retry: 1,
   });
@@ -233,6 +267,52 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
           </div>
         </div>
       </div>
+
+      {isOwner && (
+        <div className="flex flex-wrap gap-3 pb-3">
+          <label className="grid gap-1 text-sm">
+            Professional
+            <select
+              className="rounded-md border border-border bg-card px-2 py-1"
+              value={professionalId}
+              disabled={!team.isSuccess}
+              onChange={(event) => setProfessionalId(event.currentTarget.value)}
+            >
+              <option value="">
+                {team.isError ? "Unavailable" : team.isPending ? "Loading…" : "All professionals"}
+              </option>
+              {team.data?.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.display_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-sm">
+            Location
+            <select
+              className="rounded-md border border-border bg-card px-2 py-1"
+              value={locationId}
+              disabled={!locations.isSuccess}
+              onChange={(event) => setLocationId(event.currentTarget.value)}
+            >
+              <option value="">
+                {locations.isError
+                  ? "Unavailable"
+                  : locations.isPending
+                    ? "Loading…"
+                    : "All locations"}
+              </option>
+              <option value="unassigned">Unassigned</option>
+              {locations.data?.map((location) => (
+                <option key={location.id} value={location.id}>
+                  {location.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
 
       {isLoading ? (
         <div aria-busy="true" role="status" className="ws-cal__note">

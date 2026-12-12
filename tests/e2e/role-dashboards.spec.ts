@@ -95,6 +95,30 @@ test.describe("Role dashboard reachability", () => {
     }
   });
 
+  test("owner Calendar supports recorded location filtering and booking creation", async ({
+    browser,
+  }, testInfo) => {
+    const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
+    try {
+      const page = await context.newPage();
+      await page.goto("/dashboard/calendar");
+      await expect(page.getByRole("heading", { name: "Calendar", exact: true })).toBeVisible();
+      const location = page.getByLabel("Location", { exact: true });
+      await location.selectOption("unassigned");
+      await expect(location).toHaveValue("unassigned");
+      const professional = page.getByLabel("Professional", { exact: true });
+      await expect(professional).toBeEnabled();
+      await testInfo.attach("owner-calendar", {
+        body: await page.screenshot({ mask: [page.locator(".ws-cal-chip")] }),
+        contentType: "image/png",
+      });
+      await page.getByRole("link", { name: "New booking", exact: true }).click();
+      await expect(page).toHaveURL(/\/dashboard\/bookings\/new$/);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("owner can reach the authenticated New booking form from Bookings", async ({ browser }) => {
     const context = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
     try {

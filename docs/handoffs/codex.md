@@ -779,3 +779,7 @@ The exact Manager pages revision `c8126ef0` passed [GitHub verification 47982815
 ### Owner Services catalogue
 
 Owner Services now shows compact rows organized by service, duration, price, professional assignment and active status. The desktop column layout reflows into labelled rows for narrow screens. The New service control opens the existing authenticated creation editor. Each service row opens its existing edit sheet, including booking questions, verification after save and deletion confirmation. The superseded card markup and card-only rules were removed. The Stitch desktop inline detail pane is still represented by the edit sheet.
+
+### Owner Calendar
+
+Owner Calendar now filters the existing tenant-scoped range by primary or secondary professional assignment and recorded location, including unassigned records. The same predicates apply before its exact count and range cap. The calendar links to the authenticated New booking form and retains its booking details and sync controls. The acceptance specs now attach an Owner Calendar capture and redacted Staff Bookings captures to the authenticated report.

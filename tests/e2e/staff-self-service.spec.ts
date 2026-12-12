@@ -65,10 +65,11 @@ test("staff can reach their scheduling controls and read their queue in company 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page.screenshot({
+    const evidence = await page.screenshot({
       path: testInfo.outputPath(`staff-self-service-${width}.png`),
-      mask: [page.getByRole("heading", { level: 1 }), page.locator("li"), page.locator("input")],
+      mask: [page.locator("li"), page.locator("input")],
     });
+    await testInfo.attach(`staff-bookings-${width}`, { body: evidence, contentType: "image/png" });
     await page.goto("/staff/services");
     await expect(page.getByRole("heading", { name: "My Services" })).toBeVisible();
     await expect(page.getByText(/\d+ services? for /)).toBeVisible();
