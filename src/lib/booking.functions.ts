@@ -7,6 +7,7 @@ import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security
 import { CompanyLocalDateSchema } from "./availability-contract";
 import { queryAuthoritativeSlots } from "./availability-authority.server";
 import { bookingPrecheckWindows } from "./booking-precheck-windows";
+import { missingRequiredQuestionLabels } from "./booking-questions";
 import {
   computeConfirmDeadline,
   getConfirmReleaseConfig,
@@ -14,7 +15,7 @@ import {
 } from "./confirm-release-config";
 import { resolveVerifiedEmail } from "./verified-email";
 import { readAdmittedBookingState } from "./booking-readback.server";
-import { findUnansweredRequiredQuestion, readBookingQuestions } from "./booking-questions";
+import { readBookingQuestions } from "./booking-questions";
 import type { Json } from "@/integrations/supabase/types";
 
 /** Public booking config: services + staff + availability for a slug. */
@@ -404,10 +405,14 @@ export const createPublicBooking = createServerFn({ method: "POST" })
     if (partySize > maxParty) throw new Error(`Party size exceeds maximum (${maxParty}).`);
     if (partySize > capacity) throw new Error(`Party size exceeds capacity (${capacity}).`);
 
-    const questions = readBookingQuestions(svc.booking_questions);
+    // Validate required booking questions. Stored questions use `key`
+    // (see booking-questions.ts); the helper normalizes the legacy `id`
+    // shape so rows written either way keep working.
     const answers = data.questionAnswers ?? {};
-    const unanswered = findUnansweredRequiredQuestion(questions, answers);
-    if (unanswered) throw new Error(`Please answer: ${unanswered.label}`);
+    const missingQuestions = missingRequiredQuestionLabels(svc.booking_questions, answers);
+    if (missingQuestions.length > 0) {
+      throw new Error(`Please answer: ${missingQuestions[0]}`);
+    }
 
     // Events: lock the scheduled time to the event's fixed start; ignore client clock.
     const scheduledAt = svc.is_event && svc.event_start_at ? svc.event_start_at : data.scheduledAt;
