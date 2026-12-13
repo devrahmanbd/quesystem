@@ -297,9 +297,12 @@ test.describe.serial("design contract — computed styles", () => {
         const cs = getComputedStyle(el);
         return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
       });
-    expect(countStyle.family).toContain("JetBrains Mono");
-    expect(countStyle.size).toBe("14px");
-    expect(countStyle.weight).toBe("500");
+    // Desktop Stitch fidelity Task 4: the summary line is the page
+    // subtitle — counts are Manrope 13/600 tabular like the other
+    // directory subtitles; mono is reserved for the When times below.
+    expect(countStyle.family).toContain("Manrope");
+    expect(countStyle.size).toBe("13px");
+    expect(countStyle.weight).toBe("600");
     // 24-hour When column: a time like "14:00" with no AM/PM marker.
     const when = page.locator(".workspace-booking-table tbody tr td").first();
     if ((await when.count()) > 0) {
