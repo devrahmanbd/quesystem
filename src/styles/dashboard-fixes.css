@@ -6548,6 +6548,7 @@ button.today-workline__event:focus-visible {
     border-top: 0;
   }
   .que-workspace.que-stitch-navigation .ws-team-directory td {
+    grid-column: 1;
     border-top: 0;
     padding: 0.125rem 0;
   }
