@@ -81,13 +81,16 @@ test.describe("Role dashboard reachability", () => {
     try {
       const page = await context.newPage();
       await page.goto("/dashboard/bookings");
+      // Desktop Stitch fidelity Task 4: secondary filters (Date,
+      // Service, Location) live behind the More filters disclosure.
+      await page.locator(".ws-bookings-more-filters summary").click();
       const date = page.getByLabel("Date", { exact: true });
       await date.fill("2099-01-01");
       await expect(
         page.getByRole("heading", { name: "No bookings match these filters" }),
       ).toBeVisible();
       await expect(date).toHaveValue("2099-01-01");
-      await expect(page.getByRole("button", { name: "Export", exact: true })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Export CSV", exact: true })).toBeDisabled();
       await page.getByRole("button", { name: "Clear filters" }).click();
       await expect(date).toHaveValue("");
     } finally {
@@ -110,8 +113,12 @@ test.describe("Role dashboard reachability", () => {
       await search.clear();
       await page.getByLabel("Sort", { exact: true }).selectOption("name");
       await page.getByLabel("Booking status", { exact: true }).selectOption("all");
-      const directory = page.getByRole("list", { name: "Customer directory" });
-      await directory.getByRole("button").first().click();
+      // Desktop Stitch fidelity Task 5: the directory is a ledger
+      // table; the profile opens via the row Open button.
+      await page
+        .getByRole("button", { name: /^Open profile for / })
+        .first()
+        .click();
       await expect(page.getByRole("heading", { name: /booking history/i })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         390,

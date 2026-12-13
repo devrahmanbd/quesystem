@@ -22,7 +22,6 @@ import { useMemo, useState } from "react";
 import { listWorkspaceCustomers } from "@/lib/customers.functions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { getMyCompanyTimezone } from "@/lib/bookings.functions";
-import { WorkspaceModuleHeader } from "@/components/workspace-module-header";
 import type { WorkspaceCustomer } from "@/lib/customers";
 import {
   isLocalVisualDashboardFixture,
@@ -143,33 +142,38 @@ function CustomersPage() {
   );
 
   return (
-    <section className="workspace-customers space-y-6" aria-label="Customers">
-      <WorkspaceModuleHeader
-        title="Customers"
-        actions={
-          envelope?.linked &&
-          envelope.scope !== "own" && (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <button
-                type="button"
-                className="workspace-button workspace-button--secondary"
-                disabled
-                aria-describedby="customer-add-description"
-              >
-                Add customer
-              </button>
-              <span id="customer-add-description" className="text-xs text-muted-foreground">
-                Customers appear after their first booking.
-              </span>
-            </div>
-          )
-        }
-        countLabel={
-          envelope?.linked
-            ? `${envelope.customers.length} client profiles · Contact details and visit records`
-            : undefined
-        }
-      />
+    <section className="workspace-customers ws-customers-page" aria-label="Customers">
+      {/* Stitch directory header: title, profile-count subtitle, and the
+          end-aligned Add customer action. Adding is not a real capability
+          yet — customers appear after their first booking — so the action
+          stays honestly disabled with its reason attached, never a fake
+          working button. */}
+      <header className="ws-page-header ws-customers-header">
+        <div className="ws-customers-header__title">
+          <h1 className="workspace-page-title">Customers</h1>
+          {envelope?.linked ? (
+            <p className="ws-customers-subtitle">
+              {envelope.customers.length} client profiles · Booking history, contact details, and
+              reliability
+            </p>
+          ) : null}
+        </div>
+        {envelope?.linked && envelope.scope !== "own" ? (
+          <div className="ws-customers-header__actions">
+            <button
+              type="button"
+              className="workspace-button workspace-button--primary"
+              disabled
+              aria-describedby="customer-add-description"
+            >
+              Add customer
+            </button>
+            <span id="customer-add-description" className="ws-customers-add-note">
+              Customers appear after their first booking.
+            </span>
+          </div>
+        ) : null}
+      </header>
 
       {customersQuery.isPending ? (
         <div className="space-y-3" role="status" aria-busy="true" aria-label="Loading customers">
@@ -229,25 +233,23 @@ function CustomersPage() {
               <p>Staff see the customers they serve — the whole-company list is for the owner.</p>
             </div>
           ) : null}
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="workspace-customers__search">
-              <label htmlFor="customers-search" className="workspace-customers__search-label">
-                Search customers
+          {/* One filter card: search, booking-status and sort selects, and
+              the showing count end-aligned (Stitch directory geometry). */}
+          <div className="ws-customers-filters">
+            <div className="ws-customers-filters__row">
+              <label className="ws-customers-search">
+                <span className="sr-only">Search customers</span>
+                <input
+                  id="customers-search"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search name, email, or phone…"
+                />
               </label>
-              <input
-                id="customers-search"
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Name, email, or phone"
-                className="workspace-customers__search-input"
-              />
-            </div>
-            <label className="grid gap-1 text-sm">
-              Booking status
               <select
                 aria-label="Booking status"
-                className="rounded-md border border-border bg-card p-2"
+                className="ws-customers-filter-select ws-customers-status"
                 value={status}
                 onChange={(event) => setStatus(event.currentTarget.value)}
               >
@@ -255,19 +257,21 @@ function CustomersPage() {
                 <option value="upcoming">Has an upcoming booking</option>
                 <option value="none">No upcoming bookings</option>
               </select>
-            </label>
-            <label className="grid gap-1 text-sm">
-              Sort
               <select
                 aria-label="Sort"
-                className="rounded-md border border-border bg-card p-2"
+                className="ws-customers-filter-select ws-customers-sort"
                 value={sort}
                 onChange={(event) => setSort(event.currentTarget.value)}
               >
                 <option value="recent">Recent booking</option>
                 <option value="name">Customer name</option>
               </select>
-            </label>
+              <span className="ws-customers-filters__showing">
+                {customers.length === 0
+                  ? `Showing 0 of ${envelope.customers.length}`
+                  : `Showing 1–${customers.length} of ${envelope.customers.length}`}
+              </span>
+            </div>
           </div>
 
           {customers.length === 0 ? (
@@ -278,44 +282,74 @@ function CustomersPage() {
               </p>
             </div>
           ) : (
-            <div className="workspace-customers__layout">
-              <ul className="workspace-customers__list" aria-label="Customer directory">
-                <li className="workspace-customers__columns" aria-hidden="true">
-                  <span>Customer</span>
-                  <span>Contact</span>
-                  <span>Visits</span>
-                  <span>Last booking</span>
-                </li>
-                {customers.map((customer) => {
-                  const active = customer.key === selectedKey;
-                  return (
-                    <li key={customer.key}>
-                      <button
-                        type="button"
-                        className={`workspace-customers__row ${active ? "is-active" : ""}`}
-                        aria-current={active ? "true" : undefined}
-                        onClick={() => setSelectedKey(active ? null : customer.key)}
-                      >
-                        <span className="workspace-customers__name">{customer.displayName}</span>
-                        <span className="workspace-customers__contact">
-                          {customer.email ?? customer.phone ?? "—"}
-                        </span>
-                        <span
-                          className="workspace-customers__count"
-                          aria-label={`${customer.bookingCount} bookings`}
+            <>
+              {/* Stitch directory ledger, full width. Two reference columns
+                  are deliberately absent: there is no persisted customer ID
+                  (customers are grouped from bookings by email/name, and
+                  customer_accounts is not operator-readable), and there is
+                  no genuine lifetime-spend source (no payment settlement
+                  read; bookings.total_cents is unset on nearly every live
+                  booking, so a spend column would mislead). Visits counts
+                  past held appointments only; no-shows ride along as the
+                  reliability signal. */}
+              <div className="ws-customers-directory">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Customer</th>
+                      <th scope="col">Phone</th>
+                      <th scope="col">Visits</th>
+                      <th scope="col">Last booking</th>
+                      <th scope="col" className="ws-customers-profile-head">
+                        Profile
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customers.map((customer) => {
+                      const active = customer.key === selectedKey;
+                      const noShows = customer.statusCounts.no_show ?? 0;
+                      return (
+                        <tr
+                          key={customer.key}
+                          className={active ? "is-active" : undefined}
+                          aria-current={active ? "true" : undefined}
+                          onClick={() => setSelectedKey(active ? null : customer.key)}
                         >
-                          <span className="workspace-customers__mobile-label">Visits</span>
-                          {customer.bookingCount}
-                        </span>
-                        <span className="workspace-customers__dates">
-                          <span className="workspace-customers__mobile-label">Last booking</span>
-                          {formatDate(customer.lastBookingAt, companyTimezone)}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+                          <td>
+                            <span className="ws-customers-name">{customer.displayName}</span>
+                            <span className="ws-customers-email">{customer.email ?? "—"}</span>
+                          </td>
+                          <td className="ws-customers-phone">{customer.phone ?? "—"}</td>
+                          <td className="ws-customers-visits">
+                            {customer.visitCount} {customer.visitCount === 1 ? "visit" : "visits"}
+                            {noShows > 0
+                              ? ` · ${noShows} ${noShows === 1 ? "no-show" : "no-shows"}`
+                              : ""}
+                          </td>
+                          <td className="ws-customers-last">
+                            {formatDate(customer.lastBookingAt, companyTimezone)}
+                          </td>
+                          <td className="ws-customers-profile">
+                            <button
+                              type="button"
+                              className="ws-customers-open"
+                              aria-expanded={active}
+                              aria-label={`${active ? "Close" : "Open"} profile for ${customer.displayName}`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedKey(active ? null : customer.key);
+                              }}
+                            >
+                              {active ? "Close" : "Open"}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
               {selected ? (
                 <CustomerDetail
@@ -323,18 +357,8 @@ function CustomersPage() {
                   timezone={companyTimezone}
                   onClose={() => setSelectedKey(null)}
                 />
-              ) : (
-                <div
-                  className="workspace-module-state workspace-customers__detail-empty"
-                  role="status"
-                >
-                  <h2 className="workspace-module-state__title">Select a customer</h2>
-                  <p className="workspace-module-state__body">
-                    Visit history, contact details from bookings, and the next booking appear here.
-                  </p>
-                </div>
-              )}
-            </div>
+              ) : null}
+            </>
           )}
           <div className="workspace-module-note" role="note">
             <p>
@@ -389,6 +413,10 @@ function CustomerDetail({
         <div>
           <dt>Bookings</dt>
           <dd>{customer.bookingCount}</dd>
+        </div>
+        <div>
+          <dt>Visits</dt>
+          <dd>{customer.visitCount}</dd>
         </div>
         <div>
           <dt>First visit</dt>

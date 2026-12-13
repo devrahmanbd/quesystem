@@ -270,3 +270,114 @@ export function formatBookingTime(iso: string, timezone?: string | null): string
     });
   }
 }
+
+/** "Sun, Dec 13, 2026" — the compact period label in the date nav group. */
+export function shortDayTitle(key: string): string {
+  return new Date(`${key}T12:00:00`).toLocaleDateString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+/**
+ * Short timezone label for the day grid's time column ("CET", "UTC").
+ * Derived from the company timezone at the selected day's noon UTC; a
+ * missing/invalid zone falls back to UTC, matching formatBookingTime.
+ */
+export function timezoneAbbreviation(timezone: string | null, dayKey: string): string {
+  const tz = typeof timezone === "string" && timezone.trim().length > 0 ? timezone.trim() : "UTC";
+  const when = new Date(`${dayKey}T12:00:00Z`);
+  try {
+    const part = new Intl.DateTimeFormat([], {
+      timeZone: tz,
+      timeZoneName: "short",
+    })
+      .formatToParts(when)
+      .find((entry) => entry.type === "timeZoneName");
+    return part?.value ?? tz;
+  } catch {
+    return "UTC";
+  }
+}
+
+/** Company-local start hour (0-23) of a booking, or null when unparseable. */
+export function bookingStartHour(iso: string, timezone?: string | null): number | null {
+  const time = formatBookingTime(iso, timezone);
+  if (!time) return null;
+  const hour = Number(time.slice(0, 2));
+  return Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : null;
+}
+
+/**
+ * Company-local end time label ("11:45") from the service duration, or
+ * null when the duration is unknown — the grid then shows the start only
+ * rather than inventing an end.
+ */
+export function bookingEndTimeLabel(
+  row: CalendarBookingLike,
+  timezone?: string | null,
+): string | null {
+  const duration = row.service?.duration_minutes;
+  if (typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0) return null;
+  const start = Date.parse(row.scheduled_at);
+  if (Number.isNaN(start)) return null;
+  return formatBookingTime(new Date(start + duration * 60_000).toISOString(), timezone) || null;
+}
+
+/**
+ * Hour rows for the desktop day grid: every hour a booking starts in or
+ * runs through, padded to at least six rows so a sparse day still reads
+ * as a schedule. The range never invents business hours — it is bounded
+ * by the day's real bookings. Rows are capped to the day.
+ */
+export function dayGridHours(
+  rows: readonly CalendarBookingLike[],
+  timezone: string | null,
+): number[] {
+  let first = 24;
+  let lastExclusive = 0;
+  for (const row of rows) {
+    const startHour = bookingStartHour(row.scheduled_at, timezone);
+    if (startHour === null) continue;
+    first = Math.min(first, startHour);
+    const duration = row.service?.duration_minutes;
+    const endMs =
+      Date.parse(row.scheduled_at) +
+      (typeof duration === "number" && Number.isFinite(duration) && duration > 0
+        ? duration * 60_000
+        : 0);
+    const endLabel = formatBookingTime(new Date(endMs).toISOString(), timezone);
+    const endHour = endLabel ? Number(endLabel.slice(0, 2)) : startHour;
+    const endMinute = endLabel ? Number(endLabel.slice(3, 5)) : 0;
+    // A booking ending exactly on the hour does not claim the next row;
+    // one running past midnight stays inside the selected day's grid.
+    const rowEnd =
+      endHour < startHour ? 24 : endMinute > 0 || endHour === startHour ? endHour + 1 : endHour;
+    lastExclusive = Math.max(lastExclusive, Math.min(24, rowEnd));
+  }
+  if (first === 24) return [];
+  // Pad to six rows, extending the end first, then the start.
+  while (lastExclusive - first < 6 && lastExclusive < 24) lastExclusive += 1;
+  while (lastExclusive - first < 6 && first > 0) first -= 1;
+  return Array.from({ length: lastExclusive - first }, (_, index) => first + index);
+}
+
+/**
+ * Order day lanes by the team roster (sort_order) when it is known, so
+ * columns read in the business's own staff order; lanes absent from the
+ * roster (unassigned, name-unavailable) keep their relative order after
+ * roster staff. Without a roster the lane order is unchanged.
+ */
+export function orderLanesByRoster<T extends CalendarBookingLike>(
+  lanes: readonly StaffLane<T>[],
+  rosterIds: readonly string[],
+): StaffLane<T>[] {
+  if (rosterIds.length === 0) return [...lanes];
+  const rank = new Map(rosterIds.map((id, index) => [id, index]));
+  return [...lanes].sort(
+    (a, b) =>
+      (rank.get(a.staffKey) ?? rosterIds.length) - (rank.get(b.staffKey) ?? rosterIds.length),
+  );
+}

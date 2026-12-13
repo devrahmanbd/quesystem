@@ -20,7 +20,12 @@ import {
   formatBookingTime,
   groupBookingsByDay,
   monthTitle,
+  bookingEndTimeLabel,
+  dayGridHours,
+  orderLanesByRoster,
+  shortDayTitle,
   staffLanes,
+  timezoneAbbreviation,
   weekKeysOf,
   weekTitle,
 } from "@/lib/workspace-calendar";
@@ -245,4 +250,67 @@ it("puts a shared booking in each distinct assigned staff lane", () => {
   const lanes = staffLanes([shared]);
   expect(lanes.map((lane) => lane.staffKey)).toEqual(["staff-a", "staff-b"]);
   expect(lanes.map((lane) => lane.rows)).toEqual([[shared], [shared]]);
+});
+
+describe("desktop day schedule grid helpers", () => {
+  const row = (time: string, duration: number | null) => ({
+    id: time,
+    scheduled_at: `2026-11-20T${time}:00Z`,
+    status: "confirmed",
+    service: { name: "Session", duration_minutes: duration },
+  });
+
+  it("bounds hour rows by the day's real bookings, padded to six", () => {
+    expect(dayGridHours([row("11:00", 45), row("16:00", 30)], "UTC")).toEqual([
+      11, 12, 13, 14, 15, 16,
+    ]);
+    expect(dayGridHours([row("09:00", 45)], "UTC")).toEqual([9, 10, 11, 12, 13, 14]);
+    expect(dayGridHours([], "UTC")).toEqual([]);
+  });
+
+  it("does not claim the next hour row for a booking ending on the hour", () => {
+    expect(dayGridHours([row("10:15", 45), row("15:00", 30)], "UTC")).toEqual([
+      10, 11, 12, 13, 14, 15,
+    ]);
+  });
+
+  it("derives the end label from duration and never invents one", () => {
+    expect(bookingEndTimeLabel(row("11:00", 45), "UTC")).toBe("11:45");
+    expect(bookingEndTimeLabel(row("11:00", null), "UTC")).toBeNull();
+  });
+
+  it("labels the period and timezone from real values", () => {
+    expect(shortDayTitle("2026-11-20")).toContain("Nov 20, 2026");
+    expect(timezoneAbbreviation("UTC", "2026-11-20")).toBe("UTC");
+    expect(timezoneAbbreviation(null, "2026-11-20")).toBe("UTC");
+    expect(timezoneAbbreviation("Not/AZone", "2026-11-20")).toBe("UTC");
+  });
+
+  it("orders lanes by roster, unassigned last", () => {
+    const lanes = staffLanes([
+      {
+        id: "1",
+        scheduled_at: "2026-11-20T09:00:00Z",
+        status: "confirmed",
+        staff_id: "b",
+        staff: { display_name: "Bee" },
+      },
+      {
+        id: "2",
+        scheduled_at: "2026-11-20T09:00:00Z",
+        status: "confirmed",
+        staff_id: "a",
+        staff: { display_name: "Aye" },
+      },
+      { id: "3", scheduled_at: "2026-11-20T09:00:00Z", status: "confirmed" },
+    ]);
+    expect(orderLanesByRoster(lanes, ["a", "b"]).map((lane) => lane.staffKey)).toEqual([
+      "a",
+      "b",
+      "unassigned",
+    ]);
+    expect(orderLanesByRoster(lanes, []).map((lane) => lane.staffKey)).toEqual(
+      lanes.map((lane) => lane.staffKey),
+    );
+  });
 });

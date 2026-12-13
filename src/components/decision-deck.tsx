@@ -171,7 +171,7 @@ export function DateNav({
         className="today-date-nav__button"
         aria-label="Previous day"
       >
-        <ChevronLeft size={18} strokeWidth={1.9} aria-hidden="true" />
+        <ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" />
       </button>
       <label className="today-date-nav__date-control">
         <CalendarDays size={16} aria-hidden="true" />
@@ -196,7 +196,7 @@ export function DateNav({
         className="today-date-nav__button"
         aria-label="Next day"
       >
-        <ChevronRight size={18} strokeWidth={1.9} aria-hidden="true" />
+        <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" />
       </button>
     </nav>
   );

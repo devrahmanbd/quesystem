@@ -133,9 +133,13 @@ export function BusinessHome() {
   const pending = available && deck ? deck.awaitingCount : 0;
   const released = available && deck ? deck.releasedCount : 0;
   const completed = deck?.dayStatusCounts?.completed ?? null;
-  const link = (path: (typeof destinations)[keyof typeof destinations], label: string) =>
+  const link = (
+    path: (typeof destinations)[keyof typeof destinations],
+    label: string,
+    className = "home-action",
+  ) =>
     canOpen(path) && (
-      <Link to={path} className="home-action">
+      <Link to={path} className={className}>
         {label}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>
@@ -189,7 +193,7 @@ export function BusinessHome() {
               search={{ tab: "calendar", connected: undefined }}
               className="workspace-button workspace-button--secondary"
             >
-              <CalendarDays size={17} aria-hidden="true" /> Open calendar
+              <CalendarDays size={16} aria-hidden="true" /> Open calendar
             </Link>
           )}
           {canOpen(destinations.bookings) && (
@@ -258,10 +262,7 @@ export function BusinessHome() {
                 <h2 id="home-schedule" className="home-agenda-heading">
                   {deck?.isToday === false ? "Schedule" : "Today’s schedule"}
                 </h2>
-                <p className="home-schedule-sub">
-                  Chronological arrivals and active sessions
-                  {deck?.companyName ? ` for ${deck.companyName}` : ""}
-                </p>
+                <p className="home-schedule-sub">Chronological arrivals and active sessions</p>
               </div>
               <div className="home-schedule-tools">
                 {(deck || selectedDay) && (
@@ -292,7 +293,7 @@ export function BusinessHome() {
                     </select>
                   </label>
                 )}
-                {link(destinations.bookings, "View all")}
+                {link(destinations.bookings, "View all", "home-action home-view-all")}
               </div>
             </header>
             <div className="home-panel-body">
@@ -318,9 +319,7 @@ export function BusinessHome() {
                           <th scope="col">Service</th>
                           <th scope="col">Staff</th>
                           <th scope="col">Status</th>
-                          <th scope="col">
-                            <span className="sr-only">Action</span>
-                          </th>
+                          <th scope="col">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -457,7 +456,7 @@ export function BusinessHome() {
                             <h3>{item.title}</h3>
                             <p>{item.detail}</p>
                           </div>
-                          {link(item.path, item.action)}
+                          {link(item.path, item.action, "home-action home-attention-action")}
                         </li>
                       ))}
                     </ul>
@@ -481,7 +480,7 @@ export function BusinessHome() {
               <header className="home-section-heading">
                 <h3 id="home-team">Team on shift</h3>
                 {canOpen("/dashboard/availability") && (
-                  <Link to="/dashboard/availability" className="home-action">
+                  <Link to="/dashboard/availability" className="home-action home-rail-link">
                     Availability
                   </Link>
                 )}
@@ -585,7 +584,7 @@ function TeamOnShiftRow({
   const state = inSession
     ? "In session"
     : freeNow
-      ? "Available now"
+      ? "Available"
       : nextBlock
         ? `Next ${minutesLabel(nextBlock.startMinutes)}`
         : window

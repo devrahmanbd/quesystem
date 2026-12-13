@@ -297,19 +297,29 @@ test.describe.serial("design contract — computed styles", () => {
         const cs = getComputedStyle(el);
         return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
       });
-    expect(countStyle.family).toContain("JetBrains Mono");
-    expect(countStyle.size).toBe("14px");
-    expect(countStyle.weight).toBe("500");
-    // 24-hour When column: a time like "14:00" with no AM/PM marker.
-    const when = page.locator(".workspace-booking-table tbody tr td").first();
-    if ((await when.count()) > 0) {
-      const whenStyle = await when.evaluate((el) => {
+    // Desktop Stitch fidelity Task 4: the summary line is the page
+    // subtitle — counts are Manrope 13/600 tabular like the other
+    // directory subtitles; mono is reserved for the When times below.
+    expect(countStyle.family).toContain("Manrope");
+    expect(countStyle.size).toBe("13px");
+    expect(countStyle.weight).toBe("600");
+    // Task 4 ledger: the first column is the booking Reference (mono
+    // ref-id 12/500); the When column carries the 24-hour range with
+    // no AM/PM marker.
+    const ref = page.locator(".ws-bookings-directory tbody tr td.ws-bookings-ref").first();
+    if ((await ref.count()) > 0) {
+      const refStyle = await ref.evaluate((el) => {
         const cs = getComputedStyle(el);
-        return { family: cs.fontFamily, size: cs.fontSize, text: (el as HTMLElement).innerText };
+        return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
       });
-      expect(whenStyle.family).toContain("JetBrains Mono");
-      expect(whenStyle.size).toBe("14px");
-      expect(whenStyle.text).not.toMatch(/AM|PM/i);
+      expect(refStyle.family).toContain("JetBrains Mono");
+      expect(refStyle.size).toBe("12px");
+      expect(refStyle.weight).toBe("500");
+      const whenText = await page
+        .locator(".ws-bookings-directory tbody tr td.ws-bookings-when")
+        .first()
+        .innerText();
+      expect(whenText).not.toMatch(/AM|PM/i);
     }
     await ctx.close();
   });
@@ -320,9 +330,9 @@ test.describe.serial("design contract — computed styles", () => {
     await page.goto("/dashboard/customers", { waitUntil: "domcontentloaded" });
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     expect(await page.locator(".workspace-module-header__eyebrow").count()).toBe(0);
-    await expect(page.locator(".workspace-module-header__title").first()).toContainText(
-      "Customers",
-    );
+    // Task 5 directory header: the page H1 carries the title (the old
+    // module-header title element is gone from this page).
+    await expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible();
     await ctx.close();
   });
 
@@ -363,11 +373,13 @@ test.describe.serial("design contract — computed styles", () => {
     expect(opsH2.family).toContain("Sora");
 
     await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
-    await page.locator(".ws-cal__month").first().waitFor({ timeout: 15_000 });
-    const monthH2 = await h2Style(page.locator(".ws-cal__month"));
-    expect(monthH2.size).toBe("18px");
-    expect(monthH2.weight).toBe("700");
-    expect(monthH2.family).toContain("Sora");
+    // Desktop Stitch fidelity Task 3: the calendar period label is the
+    // date-nav group label (contract h4 role), not a section H2.
+    await page.locator(".ws-cal__period").first().waitFor({ timeout: 15_000 });
+    const periodLabel = await h2Style(page.locator(".ws-cal__period"));
+    expect(periodLabel.size).toBe("14px");
+    expect(periodLabel.weight).toBe("600");
+    expect(periodLabel.family).toContain("Manrope");
     await ctx.close();
   });
 

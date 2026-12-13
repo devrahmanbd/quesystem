@@ -207,13 +207,46 @@ export const LOCAL_VISUAL_DECISION_DECK = {
   fetchedAt: new Date().toISOString(),
 };
 
-export const LOCAL_VISUAL_BOOKINGS = runSheet.slice(0, 3).map((row, index) => ({
-  id: row.id,
+// Bookings directory specimen (Task 4): five rows spanning the real
+// lifecycle statuses so every status pill and the Recover action render,
+// with distinct short references, contact lines, and persisted-total fees
+// in the fixture company currency (USD). Specimen data only.
+const LOCAL_VISUAL_BOOKING_STATUSES = [
+  "pending",
+  "confirmed",
+  "confirmed",
+  "no_show",
+  "completed",
+] as const;
+const LOCAL_VISUAL_BOOKING_FEES_CENTS = [9500, 6500, 14000, 9500, 6500];
+const LOCAL_VISUAL_BOOKING_STAFF_IDS: Record<string, string> = {
+  "Mira Shah": "00000000-0000-4000-8000-000000000501",
+  "Ellis Park": "00000000-0000-4000-8000-000000000502",
+  "June Okafor": "00000000-0000-4000-8000-000000000503",
+};
+export const LOCAL_VISUAL_BOOKINGS = runSheet.map((row, index) => ({
+  id: `${["a1b2c3", "d4e5f6", "071829", "3a4b5c", "6d7e8f"][index]}00-0000-4000-8000-00000000000${index + 1}`,
   scheduled_at: row.scheduledAt,
-  status: row.status,
+  created_at: inHours(-24 * (index + 1)),
+  status: LOCAL_VISUAL_BOOKING_STATUSES[index],
+  operation_version: 1,
+  party_size: 1,
+  total_cents: LOCAL_VISUAL_BOOKING_FEES_CENTS[index],
+  location_id: "00000000-0000-4000-8000-000000000601",
+  // Staff ids mirror LOCAL_VISUAL_STAFF below (declared later in the
+  // module, so the ids are spelled out here to avoid a TDZ reference).
+  staff_id: LOCAL_VISUAL_BOOKING_STAFF_IDS[row.staffDisplayName ?? ""] ?? null,
+  assigned_staff_ids: [LOCAL_VISUAL_BOOKING_STAFF_IDS[row.staffDisplayName ?? ""] ?? ""],
+  assigned_staff: [
+    {
+      id: LOCAL_VISUAL_BOOKING_STAFF_IDS[row.staffDisplayName ?? ""] ?? "",
+      display_name: row.staffDisplayName,
+    },
+  ],
   customer_name: `Preview customer ${String.fromCharCode(65 + index)}`,
   customer_email: `preview-${index + 1}@example.test`,
-  customer_phone: null,
+  customer_phone: `+1 555 010 000${index + 1}`,
+  question_answers: null,
   service: row.serviceName
     ? { name: row.serviceName, duration_minutes: row.durationMinutes }
     : null,
@@ -506,7 +539,7 @@ export const LOCAL_VISUAL_STAFF = [
     bio: "Operations only.",
     avatar_url: null,
     sort_order: 3,
-    location_id: null,
+    location_id: "00000000-0000-4000-8000-000000000601",
     user_id: null,
   },
 ];
@@ -543,6 +576,8 @@ const serviceBase = {
   daily_booking_cap: 0,
   weekly_booking_cap: 0,
   booking_questions: [],
+  deposit_amount_cents: 0,
+  deposit_percent: 0,
 };
 
 export const LOCAL_VISUAL_SERVICES = [
@@ -555,6 +590,7 @@ export const LOCAL_VISUAL_SERVICES = [
     price_cents: 9500,
     is_active: true,
     buffer_after_min: 15,
+    deposit_amount_cents: 2500,
     assigned_staff_ids: [
       LOCAL_VISUAL_STAFF[0].id,
       LOCAL_VISUAL_STAFF[1].id,
@@ -570,6 +606,7 @@ export const LOCAL_VISUAL_SERVICES = [
     price_cents: 6500,
     is_active: true,
     buffer_after_min: 10,
+    deposit_amount_cents: 2000,
     assigned_staff_ids: [LOCAL_VISUAL_STAFF[0].id, LOCAL_VISUAL_STAFF[1].id],
   },
   {
@@ -581,7 +618,12 @@ export const LOCAL_VISUAL_SERVICES = [
     price_cents: 14000,
     is_active: true,
     buffer_after_min: 15,
-    assigned_staff_ids: [LOCAL_VISUAL_STAFF[0].id, LOCAL_VISUAL_STAFF[2].id],
+    deposit_percent: 50,
+    assigned_staff_ids: [
+      LOCAL_VISUAL_STAFF[0].id,
+      LOCAL_VISUAL_STAFF[1].id,
+      LOCAL_VISUAL_STAFF[2].id,
+    ],
   },
   {
     ...serviceBase,
@@ -608,8 +650,9 @@ function fixtureCustomer(
     key: `email:preview-${index + 1}@example.test`,
     displayName: `Preview customer ${letter}`,
     email: `preview-${index + 1}@example.test`,
-    phone: null,
+    phone: `+1 416 555 010${index}`,
     bookingCount,
+    visitCount: statusCounts.completed ?? 0,
     firstBookingAt: inHours(-24 * 60),
     lastBookingAt: inHours(index + 1),
     firstVisitAt: inHours(-24 * 60),
@@ -671,6 +714,7 @@ export const LOCAL_VISUAL_CALENDAR = {
     created_at: row.scheduledAt,
     operation_version: 1,
     party_size: 1,
+    total_cents: 0,
     location_id: "00000000-0000-4000-8000-000000000601",
     staff_id:
       LOCAL_VISUAL_STAFF.find((person) => person.display_name === row.staffDisplayName)?.id ?? null,

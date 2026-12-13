@@ -10,14 +10,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LocationPin,
-  CalendarClock,
+  Clock,
+  Calendar,
+  FileText,
+  RefreshCcw,
   CalendarDays,
   ChevronDown,
   ClipboardList,
   CircleHelp,
   Layers,
-  ListChecks,
-  UserCheck,
   Home,
   Menu,
   Lock,
@@ -25,7 +26,7 @@ import {
   Network,
   Sparkles,
   User,
-  UsersRound,
+  Users,
 } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/use-roles";
@@ -83,13 +84,13 @@ export type TeamLink = {
 
 const teamLinks: TeamLink[] = [
   { to: "/dashboard", label: "Home", icon: Home, group: "Work" },
-  { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
+  { to: "/dashboard/calendar", label: "Calendar", icon: Calendar, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  { to: "/dashboard/recovery", label: "Recovery", icon: ListChecks, group: "Work" },
-  { to: "/dashboard/services", label: "Services", icon: Layers, group: "Business" },
-  { to: "/dashboard/customers", label: "Customers", icon: UserCheck, group: "Business" },
-  { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
-  { to: "/dashboard/availability", label: "Availability", icon: CalendarClock, group: "Business" },
+  { to: "/dashboard/recovery", label: "Recovery", icon: RefreshCcw, group: "Work" },
+  { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business" },
+  { to: "/dashboard/customers", label: "Customers", icon: User, group: "Business" },
+  { to: "/dashboard/staff", label: "Team", icon: Users, group: "Business" },
+  { to: "/dashboard/availability", label: "Availability", icon: Clock, group: "Business" },
 ];
 
 /* Non-rail capabilities are NOT daily navigation and never enter teamLinks
@@ -150,7 +151,7 @@ const staffLinks: TeamLink[] = [
   { to: "/staff", label: "My Day", icon: Home, group: "Work" },
   staffCalendarLink,
   staffBookingsLink,
-  { to: "/staff/customers", label: "Customers", icon: UserCheck, group: "Work" },
+  { to: "/staff/customers", label: "Customers", icon: User, group: "Work" },
   staffAvailabilityLink,
   staffServicesLink,
   staffProfileLink,
@@ -261,15 +262,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
     isScopedManager && hasVerifiedWorkspaceAccess
       ? ([
           { to: "/manager", label: "Dashboard", icon: Home, group: "Work" },
-          { to: "/manager/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
+          { to: "/manager/calendar", label: "Calendar", icon: Calendar, group: "Work" },
           { to: "/manager/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-          { to: "/manager/services", label: "Services", icon: Layers, group: "Business" },
-          { to: "/manager/customers", label: "Customers", icon: UserCheck, group: "Business" },
-          { to: "/manager/team", label: "Team", icon: UsersRound, group: "Business" },
+          { to: "/manager/services", label: "Services", icon: FileText, group: "Business" },
+          { to: "/manager/customers", label: "Customers", icon: User, group: "Business" },
+          { to: "/manager/team", label: "Team", icon: Users, group: "Business" },
           {
             to: "/manager/availability",
             label: "Availability",
-            icon: CalendarClock,
+            icon: Clock,
             group: "Business",
           },
         ] satisfies TeamLink[])
@@ -531,7 +532,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 aria-label="Help"
                 className="workspace-menu-button workspace-topbar__help inline-flex min-h-11 min-w-11 items-center justify-center"
               >
-                <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" />
+                <CircleHelp size={16} strokeWidth={1.8} aria-hidden="true" />
               </Link>
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
