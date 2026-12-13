@@ -1,0 +1,105 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUE — Services (390px)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        canvas: "#F7F9FC",
+        surface: "#FFFFFF",
+        "surface-muted": "#F1F4F9",
+        ink: "#07111F",
+        muted: "#5C6B82",
+        hairline: "#DCE5F1",
+        action: "#2F6BFF",
+        "action-hover": "#1E53E5",
+        "action-pressed": "#1646C8",
+        "action-soft": "#EAF0FF",
+        risk: "#F5A524",
+        "risk-pressed": "#924D00",
+        "risk-soft": "#FFF7E5",
+        completion: "#16A36A",
+        "completion-pressed": "#0F7C52",
+        "completion-soft": "#EBFAF2",
+        failure: "#E5484D",
+        "failure-pressed": "#B8343A",
+        "failure-soft": "#FFF0F0",
+        "shell-bg": "#07111F",
+        "shell-elevated": "#142133",
+        "shell-text": "#F7F9FC",
+        "shell-muted": "#AEBBD0",
+        "shell-divider": "#1D2B40",
+        "shell-hover": "#142133",
+        "shell-selected": "#1D2B40",
+      },
+      fontFamily: {
+        display: ["Sora", "system-ui", "-apple-system", "sans-serif"],
+        body: ["Manrope", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      fontSize: {
+        "h1": ["1.75rem", { lineHeight: "2.25rem", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "h2": ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.015em", fontWeight: "600" }],
+        "h3": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "h4": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "body": ["0.875rem", { lineHeight: "1.375rem", fontWeight: "400" }],
+        "supporting": ["0.8125rem", { lineHeight: "1.25rem", fontWeight: "400" }],
+        "nav": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "500" }],
+        "nav-active": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "cta": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "form-label": ["0.75rem", { lineHeight: "1rem", fontWeight: "600" }],
+        "meta": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+        "ref-id": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+      },
+      borderRadius: {
+        dialog: "0.75rem",
+        card: "0.625rem",
+        control: "0.5rem",
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@400;500;600;700&amp;family=Sora:wght@600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-canvas" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="h-14 bg-shell-bg text-shell-text border-b border-shell-divider px-4 flex items-center justify-between gap-2 sticky top-0 z-30">
+      <div class="flex items-center gap-2 min-w-0">
+        <button type="button" aria-label="Open navigation" class="w-11 h-11 rounded-control text-shell-text inline-flex items-center justify-center shrink-0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+        <div class="min-w-0"><p class="text-h4 text-shell-text truncate">Services</p><p class="text-meta text-shell-muted truncate">6 active</p></div>
+      </div>
+      <button type="button" class="h-10 px-3.5 rounded-control bg-action-hover text-surface text-cta">Add</button>
+    </header>
+    <main class="flex-1 px-4 py-5 space-y-4">
+      <section class="bg-surface border border-hairline rounded-card divide-y divide-hairline">
+        <div class="p-4 space-y-1.5">
+          <div class="flex items-center justify-between"><span class="text-h4 text-ink">Initial Consultation</span><span class="px-2.5 py-0.5 rounded-full bg-completion-soft text-completion-pressed text-meta">Active</span></div>
+          <p class="text-supporting text-muted tabular-nums">45 min · 15 min buffer · €95.00 · €25.00 deposit</p>
+          <p class="font-mono text-ref-id text-muted">SVC-CONS-45</p>
+        </div>
+        <div class="p-4 space-y-1.5">
+          <div class="flex items-center justify-between"><span class="text-h4 text-ink">Follow-up Review</span><span class="px-2.5 py-0.5 rounded-full bg-completion-soft text-completion-pressed text-meta">Active</span></div>
+          <p class="text-supporting text-muted tabular-nums">30 min · 10 min buffer · €65.00 · €20.00 deposit</p>
+          <p class="font-mono text-ref-id text-muted">SVC-REV-30</p>
+        </div>
+        <div class="p-4 space-y-1.5">
+          <div class="flex items-center justify-between"><span class="text-h4 text-ink">Studio Session</span><span class="px-2.5 py-0.5 rounded-full bg-completion-soft text-completion-pressed text-meta">Active</span></div>
+          <p class="text-supporting text-muted tabular-nums">60 min · 15 min buffer · €140.00 · 50% upfront</p>
+          <p class="font-mono text-ref-id text-muted">SVC-STUD-60</p>
+        </div>
+        <div class="p-4 space-y-1.5">
+          <div class="flex items-center justify-between"><span class="text-h4 text-ink">Express Check-in</span><span class="px-2.5 py-0.5 rounded-full bg-surface-muted text-muted text-meta">Paused</span></div>
+          <p class="text-supporting text-muted tabular-nums">15 min · 5 min buffer · €35.00 · No deposit</p>
+          <p class="font-mono text-ref-id text-muted">SVC-EXP-15</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>
