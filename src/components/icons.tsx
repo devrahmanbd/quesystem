@@ -30,6 +30,8 @@ type ShimProps = Omit<QueIconProps, "name" | "label"> & {
 /** Size inference from Tailwind size classes, matching the product scale. */
 function sizeFromClassName(className?: string): number {
   if (!className) return 24;
+  const arbitrary = className.match(/h-\[(\d+(?:\.\d+)?)px\]/);
+  if (arbitrary) return Math.max(8, Number(arbitrary[1]));
   const match = className.match(/h-(\d+)(?:\s|$|")/);
   if (!match) return 24;
   const px = Number(match[1]) * 4;
@@ -145,6 +147,7 @@ export const Link2 = shim("external-link");
 export const List = shim("list");
 export const ListTodo = shim("list-todo");
 export const Settings2 = shim("settings");
+export const RefreshCcw = shim("refresh");
 export const Lock = shim("lock");
 export const LifeBuoy = shim("help");
 export const Mail = shim("mail");

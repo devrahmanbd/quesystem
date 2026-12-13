@@ -118,9 +118,9 @@ export function WorkspaceCommandPalette({
           setOpen(true);
         }}
       >
-        <Search size={18} strokeWidth={1.8} aria-hidden="true" />
-        <span>Search workspace</span>
-        <kbd>⌘ / Ctrl K</kbd>
+        <Search size={16} strokeWidth={1.8} aria-hidden="true" />
+        <span>Search…</span>
+        <kbd>⌘K</kbd>
       </button>
       {open && (
         <div
