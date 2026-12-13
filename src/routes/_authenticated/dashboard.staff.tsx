@@ -23,6 +23,11 @@ import {
   claimOwnerBookingProfile,
 } from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
+import {
+  teamMemberAccessLabel,
+  teamMemberRoleLabel,
+  teamMemberStatus,
+} from "@/lib/team-member-display";
 import { supabase } from "@/integrations/supabase/client";
 import {
   isLocalVisualDashboardFixture,
@@ -206,12 +211,16 @@ function Staff() {
   if (isLoading) return <StaffSkeleton />;
 
   return (
-    <div className="workspace-staff business-module space-y-6">
-      <header className="workspace-page-header">
-        <div>
+    <div className="workspace-staff business-module ws-team-page">
+      {/* Stitch directory header: title, member-count subtitle, and the
+          end-aligned Invite member action (Invite manager stays beside
+          it — manager invitations are a real, separate workflow). */}
+      <header className="workspace-page-header ws-team-header">
+        <div className="ws-team-header__title">
           <h1 className="workspace-page-title">Team</h1>
-          <p className="workspace-page-subtitle">
-            {rows.length} team members · Roles, location assignments, and bookable services
+          <p className="ws-team-subtitle">
+            {rows.length} team {rows.length === 1 ? "member" : "members"} · Roles, location
+            assignments, and bookable services
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -226,52 +235,57 @@ function Staff() {
           </button>
         </div>
       </header>
-      {company && (
-        <div className="space-y-2">
-          <Link className="workspace-panel__link" to="/dashboard/availability">
-            Manage staff availability
-          </Link>
-          <p className="text-sm text-muted-foreground">
-            Set weekly hours for new team members before they can take bookings.
-          </p>
-        </div>
-      )}
-      <section className="workspace-staff-controls" aria-label="Find staff">
-        <label className="workspace-booking-search">
-          <Search size={17} strokeWidth={1.9} aria-hidden="true" />
-          <span className="sr-only">Search staff</span>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search name, title, or bio"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear staff search"
-            >
-              <X size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
+      {/* Filter card: the reference has none, but search + access
+          filtering are real directory functions, so they stay in the
+          same 66px directory filter card as Bookings/Customers/
+          Services. The availability entry point moves into the card
+          so weekly-hours management stays reachable from Team. */}
+      <section className="workspace-staff-controls ws-team-filters" aria-label="Find staff">
+        <div className="ws-team-filters__row">
+          <label className="workspace-booking-search ws-team-search">
+            <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+            <span className="sr-only">Search staff</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search name, title, or bio"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear staff search"
+              >
+                <X size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          <div className="workspace-filter-chips" role="group" aria-label="Staff access filter">
+            {(["all", "linked", "unlinked"] as const).map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setAccessFilter(filter)}
+                aria-pressed={accessFilter === filter}
+                className={`workspace-filter-chip ${accessFilter === filter ? "is-active" : ""}`}
+              >
+                {filter === "all"
+                  ? "All access"
+                  : filter === "linked"
+                    ? "Portal linked"
+                    : "Not linked"}
+              </button>
+            ))}
+          </div>
+          {company && (
+            <Link className="ws-team-availability-link" to="/dashboard/availability">
+              Manage staff availability
+            </Link>
           )}
-        </label>
-        <div className="workspace-filter-chips" role="group" aria-label="Staff access filter">
-          {(["all", "linked", "unlinked"] as const).map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              onClick={() => setAccessFilter(filter)}
-              aria-pressed={accessFilter === filter}
-              className={`workspace-filter-chip ${accessFilter === filter ? "is-active" : ""}`}
-            >
-              {filter === "all"
-                ? "All access"
-                : filter === "linked"
-                  ? "Portal linked"
-                  : "Not linked"}
-            </button>
-          ))}
+          <span className="ws-team-filters__showing">
+            Showing {filteredRows.length} of {rows.length}
+          </span>
         </div>
       </section>
       <Sheet
@@ -354,57 +368,64 @@ function Staff() {
           </button>
         </section>
       )}
-      <div
-        className={
-          filteredRows.length
-            ? "workspace-directory-card overflow-hidden rounded-lg border border-border bg-card"
-            : undefined
-        }
-      >
-        {!!filteredRows.length && (
-          <div
-            className="hidden grid-cols-[minmax(10rem,2fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1fr)_minmax(4rem,1fr)] gap-3 workspace-directory-head border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
-            aria-hidden="true"
-          >
-            <span>Member</span>
-            <span>Workspace role</span>
-            <span>Access</span>
-            <span>Location</span>
-            <span>Services</span>
-          </div>
-        )}
-        {filteredRows.map((staff) => (
-          <EditableRow
-            key={staff.id}
-            row={staff}
-            locations={locations.data}
-            locationName={
-              locations.data?.find((location) => location.id === staff.location_id)?.name ??
-              (staff.location_id ? "Unavailable" : "Unassigned")
-            }
-            serviceCount={
-              services.data?.filter(
-                (service) =>
-                  service.is_active &&
-                  (service.assigned_staff_ids.length === 0 ||
-                    (staff.id !== undefined && service.assigned_staff_ids.includes(staff.id))),
-              ).length
-            }
-            isOwnerProfile={Boolean(company && staff.user_id === company.owner_id)}
-            canClaimOwnerProfile={Boolean(
-              company &&
-              !staff.user_id &&
-              !rows.some((profile) => profile.user_id === company.owner_id),
-            )}
-            onSave={save.mutate}
-            onDelete={(id) => remove.mutate(id)}
-            saving={save.isPending && save.variables?.id === staff.id}
-            deleting={remove.isPending && remove.variables === staff.id}
-            isUploading={isUploading}
-            onUpload={(file, setPath) => upload(file, setPath)}
-          />
-        ))}
-      </div>
+      {/* Directory ledger: Member, Role, Location, Assigned services,
+          Status, Manage. staff_members has no email column, so the
+          Member cell's second line restates account access (the old
+          Access column folded in, not deleted); Role is the persisted
+          title with an account-role fallback; Status restates
+          active-service eligibility (see team-member-display.ts). */}
+      {filteredRows.length > 0 && (
+        <section className="ws-team-directory" aria-label="Team directory">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Role</th>
+                <th scope="col">Location</th>
+                <th scope="col">Assigned services</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="ws-team-manage-head">
+                  Manage
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRows.map((staff) => (
+                <EditableRow
+                  key={staff.id}
+                  row={staff}
+                  locations={locations.data}
+                  locationName={
+                    locations.data?.find((location) => location.id === staff.location_id)?.name ??
+                    (staff.location_id ? "Unavailable" : "Unassigned")
+                  }
+                  serviceCount={
+                    services.data?.filter(
+                      (service) =>
+                        service.is_active &&
+                        (service.assigned_staff_ids.length === 0 ||
+                          (staff.id !== undefined &&
+                            service.assigned_staff_ids.includes(staff.id))),
+                    ).length
+                  }
+                  isOwnerProfile={Boolean(company && staff.user_id === company.owner_id)}
+                  canClaimOwnerProfile={Boolean(
+                    company &&
+                    !staff.user_id &&
+                    !rows.some((profile) => profile.user_id === company.owner_id),
+                  )}
+                  onSave={save.mutate}
+                  onDelete={(id) => remove.mutate(id)}
+                  saving={save.isPending && save.variables?.id === staff.id}
+                  deleting={remove.isPending && remove.variables === staff.id}
+                  isUploading={isUploading}
+                  onUpload={(file, setPath) => upload(file, setPath)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }
@@ -445,14 +466,6 @@ function EditableRow({
   const [email, setEmail] = useState("");
   const linked = Boolean(row.user_id);
   const editorId = `staff-editor-${row.id}`;
-  const initials =
-    v.display_name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "?";
   const linkMut = useMutation({
     mutationFn: (nextEmail: string | null) => link({ data: { id: row.id!, email: nextEmail } }),
     onSuccess: async (result, nextEmail) => {
@@ -499,41 +512,62 @@ function EditableRow({
     },
   });
 
+  const access = { isOwnerProfile, linked };
+  const status = teamMemberStatus(serviceCount);
+  const openEditor = () => {
+    setV(row);
+    setIsConfirmingDelete(false);
+    setIsExpanded(true);
+  };
+
   return (
-    <article className="border-b border-border last:border-b-0">
-      <button
-        type="button"
-        onClick={() => {
-          setV(row);
-          setIsConfirmingDelete(false);
-          setIsExpanded(true);
-        }}
-        aria-label={`Edit ${row.display_name || "team member"}`}
-        aria-expanded={isExpanded}
-        aria-controls={editorId}
-        className="grid w-full min-w-0 grid-cols-2 items-center gap-3 px-4 py-3 text-left text-sm hover:bg-muted md:grid-cols-[minmax(10rem,2fr)_minmax(6rem,1fr)_minmax(5rem,1fr)_minmax(6rem,1fr)_minmax(4rem,1fr)]"
-      >
-        <span className="col-span-2 flex min-w-0 items-center gap-2 md:col-span-1">
-          <span className="workspace-staff-card__avatar shrink-0" aria-hidden="true">
-            {initials}
+    <>
+      <tr data-team-row onClick={openEditor}>
+        <td className="ws-team-member">
+          <span className="ws-team-name">{row.display_name || "Unnamed staff member"}</span>
+          <span className="ws-team-access">{teamMemberAccessLabel(access)}</span>
+        </td>
+        <td className="ws-team-role">
+          <span className="ws-team-mobile-label">Role</span>
+          {teamMemberRoleLabel(row.title, access)}
+        </td>
+        <td className="ws-team-location">
+          <span className="ws-team-mobile-label">Location</span>
+          {locationName}
+        </td>
+        <td className={status.bookable ? "ws-team-services" : "ws-team-services is-none"}>
+          <span className="ws-team-mobile-label">Assigned services</span>
+          {status.assignedLabel}
+        </td>
+        <td className="ws-team-status-cell">
+          <span
+            className={`ws-team-status ${
+              status.bookable
+                ? "is-bookable"
+                : status.bookable === false
+                  ? "is-operations"
+                  : "is-unavailable"
+            }`}
+          >
+            {status.statusLabel}
           </span>
-          <span className="min-w-0 [overflow-wrap:anywhere]">
-            <strong className="block font-medium">
-              {row.display_name || "Unnamed staff member"}
-            </strong>
-            {row.title && <span className="block text-xs text-muted-foreground">{row.title}</span>}
-          </span>
-        </span>
-        <span>{isOwnerProfile ? "Owner" : linked ? "Staff" : "No account role"}</span>
-        <span className="text-sm">
-          {isOwnerProfile ? "Owner profile" : linked ? "Portal linked" : "Not linked"}
-        </span>
-        <span className="[overflow-wrap:anywhere]">{locationName}</span>
-        <span>
-          {serviceCount ?? "Unavailable"}
-          <span className="ml-1 text-xs text-muted-foreground md:hidden">services</span>
-        </span>
-      </button>
+        </td>
+        <td className="ws-team-manage-cell">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              openEditor();
+            }}
+            aria-label={`Edit ${row.display_name || "team member"}`}
+            aria-expanded={isExpanded}
+            aria-controls={editorId}
+            className="ws-team-edit"
+          >
+            Edit
+          </button>
+        </td>
+      </tr>
       <Sheet
         open={isExpanded}
         onOpenChange={(value) => {
@@ -663,7 +697,7 @@ function EditableRow({
           </section>
         </SheetContent>
       </Sheet>
-    </article>
+    </>
   );
 }
 

@@ -539,7 +539,7 @@ export const LOCAL_VISUAL_STAFF = [
     bio: "Operations only.",
     avatar_url: null,
     sort_order: 3,
-    location_id: null,
+    location_id: "00000000-0000-4000-8000-000000000601",
     user_id: null,
   },
 ];
@@ -619,7 +619,11 @@ export const LOCAL_VISUAL_SERVICES = [
     is_active: true,
     buffer_after_min: 15,
     deposit_percent: 50,
-    assigned_staff_ids: [LOCAL_VISUAL_STAFF[0].id, LOCAL_VISUAL_STAFF[2].id],
+    assigned_staff_ids: [
+      LOCAL_VISUAL_STAFF[0].id,
+      LOCAL_VISUAL_STAFF[1].id,
+      LOCAL_VISUAL_STAFF[2].id,
+    ],
   },
   {
     ...serviceBase,
