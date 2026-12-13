@@ -73,7 +73,9 @@ test("all six Calendar views preserve the selected company day and its bookings"
   // Day period label is the short day title; the full day title is the
   // agenda heading asserted above.
   await expect(heading).toHaveText("Fri, Nov 20, 2026");
-  await expect(calendar.locator(".ws-cal__lanes time[datetime]")).toHaveCount(expected.length);
+  // Desktop Day is the Task 3 time-grid: bookings are grid blocks,
+  // not lane rows (lanes are the mobile Day layout).
+  await expect(calendar.locator(".ws-cal__day-grid .ws-cal__booking")).toHaveCount(expected.length);
 
   await openView("Team Timeline");
   const timeline = calendar.getByRole("region", { name: "Team booking timeline" });

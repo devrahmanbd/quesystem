@@ -303,16 +303,23 @@ test.describe.serial("design contract — computed styles", () => {
     expect(countStyle.family).toContain("Manrope");
     expect(countStyle.size).toBe("13px");
     expect(countStyle.weight).toBe("600");
-    // 24-hour When column: a time like "14:00" with no AM/PM marker.
-    const when = page.locator(".workspace-booking-table tbody tr td").first();
-    if ((await when.count()) > 0) {
-      const whenStyle = await when.evaluate((el) => {
+    // Task 4 ledger: the first column is the booking Reference (mono
+    // ref-id 12/500); the When column carries the 24-hour range with
+    // no AM/PM marker.
+    const ref = page.locator(".ws-bookings-directory tbody tr td.ws-bookings-ref").first();
+    if ((await ref.count()) > 0) {
+      const refStyle = await ref.evaluate((el) => {
         const cs = getComputedStyle(el);
-        return { family: cs.fontFamily, size: cs.fontSize, text: (el as HTMLElement).innerText };
+        return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
       });
-      expect(whenStyle.family).toContain("JetBrains Mono");
-      expect(whenStyle.size).toBe("14px");
-      expect(whenStyle.text).not.toMatch(/AM|PM/i);
+      expect(refStyle.family).toContain("JetBrains Mono");
+      expect(refStyle.size).toBe("12px");
+      expect(refStyle.weight).toBe("500");
+      const whenText = await page
+        .locator(".ws-bookings-directory tbody tr td.ws-bookings-when")
+        .first()
+        .innerText();
+      expect(whenText).not.toMatch(/AM|PM/i);
     }
     await ctx.close();
   });
