@@ -11,7 +11,12 @@
  *      product decision: pick a role, pick a glyph in
  *      `src/components/icon.tsx`'s GLYPH_MAP, and update the test
  *      expectations.
- *   2. The stroke band is 1.8–2.0, size-derived. `strokeForPolicySize`
+ *   2. The stroke is a constant 1.8 at every size (adapter 2.6.0,
+ *      Stitch fidelity: the reference renders every icon at
+ *      stroke-width 1.8 on a 24 viewBox, so an 18px nav icon paints
+ *      1.35px and a 16px control icon 1.2px; the old size-derived
+ *      1.8–2.0 scale plus a CSS non-scaling-stroke override painted
+ *      a flat 1.9px — visibly thicker than the reference).
  *      here must match the renderer's own scale exactly (the tests
  *      import both sides and compare them).
  *   3. The icon size band is 12–48 px; the product decorative scale is
@@ -19,11 +24,11 @@
  */
 
 export const ICON_FAMILY = "hugeicons-stroke-rounded" as const;
-export const ICON_ADAPTER_VERSION = "2.5.0" as const;
+export const ICON_ADAPTER_VERSION = "2.6.0" as const;
 
-/** The sanctioned stroke-width band. No stroke may fall outside it. */
+/** The sanctioned stroke width: one constant value at every size. */
 export const ICON_STROKE_MIN = 1.8 as const;
-export const ICON_STROKE_MAX = 2.0 as const;
+export const ICON_STROKE_MAX = 1.8 as const;
 
 /**
  * Direct Lucide imports are prohibited in product surfaces. This explicit
@@ -271,16 +276,16 @@ export const ICON_SIZE_MIN = 12;
 export const ICON_SIZE_MAX = 48;
 
 /**
- * The single stroke-width scale, size-derived (mirrors the renderer in
- * `src/components/icon.tsx` byte-for-byte — the audit tests assert both
- * implementations agree).
+ * The single stroke width (mirrors the renderer in
+ * `src/components/icon.tsx` — the audit tests assert both agree).
+ * Constant 1.8 on the 24 viewBox at every rendered size, matching the
+ * Stitch reference exactly; the painted stroke therefore scales with
+ * the glyph (18px → 1.35px, 16px → 1.2px). Never reintroduce a
+ * size-derived scale or a CSS `vector-effect: non-scaling-stroke`
+ * override: both paint thicker than the reference.
  */
-export function strokeForPolicySize(size: number): number {
-  if (size <= 16) return ICON_STROKE_MAX; // 2.0
-  if (size >= 24) return ICON_STROKE_MIN; // 1.8
-  return Number(
-    (ICON_STROKE_MAX - ((size - 16) / 8) * (ICON_STROKE_MAX - ICON_STROKE_MIN)).toFixed(2),
-  );
+export function strokeForPolicySize(_size: number): number {
+  return ICON_STROKE_MIN;
 }
 
 /** Guard: is this name part of the closed set? Used by the audit tests. */

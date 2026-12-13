@@ -116,10 +116,10 @@ const policySource = readFileSync(POLICY_PATH, "utf8");
  * --------------------------------------------------------------------------- */
 
 describe("icon-policy contract integrity", () => {
-  it("pins the contract version to 2.5.0 on both sides", () => {
-    expect(ICON_ADAPTER_VERSION).toBe("2.5.0");
-    expect(policySource).toContain('ICON_ADAPTER_VERSION = "2.5.0"');
-    expect(adapterSource).toContain('ICON_ADAPTER_VERSION = "2.5.0"');
+  it("pins the contract version to 2.6.0 on both sides", () => {
+    expect(ICON_ADAPTER_VERSION).toBe("2.6.0");
+    expect(policySource).toContain('ICON_ADAPTER_VERSION = "2.6.0"');
+    expect(adapterSource).toContain('ICON_ADAPTER_VERSION = "2.6.0"');
   });
 
   it("pins the family to hugeicons-stroke-rounded on both sides", () => {
@@ -137,9 +137,9 @@ describe("icon-policy contract integrity", () => {
     }
   });
 
-  it("keeps the stroke band at 1.8–2.0, size-derived and monotonic", () => {
+  it("keeps the stroke at a constant 1.8 at every size (Stitch fidelity)", () => {
     expect(ICON_STROKE_MIN).toBe(1.8);
-    expect(ICON_STROKE_MAX).toBe(2.0);
+    expect(ICON_STROKE_MAX).toBe(1.8);
     // Monotonic: larger size → same or thinner stroke.
     let prev = strokeForPolicySize(ICON_SIZE_MIN);
     for (let size = ICON_SIZE_MIN + 1; size <= ICON_SIZE_MAX; size++) {
@@ -149,9 +149,12 @@ describe("icon-policy contract integrity", () => {
       expect(stroke).toBeLessThanOrEqual(ICON_STROKE_MAX);
       prev = stroke;
     }
-    // The three decorative sizes the product renders carry exact values.
-    expect(strokeForPolicySize(16)).toBe(2.0);
-    expect(strokeForPolicySize(20)).toBeCloseTo(1.9, 9);
+    // Constant at every size: the painted stroke scales with the glyph
+    // (18px nav → 1.35px, 16px control → 1.2px), matching the Stitch
+    // reference. A size-derived scale painted thicker than reference.
+    expect(strokeForPolicySize(16)).toBe(1.8);
+    expect(strokeForPolicySize(18)).toBe(1.8);
+    expect(strokeForPolicySize(20)).toBe(1.8);
     expect(strokeForPolicySize(24)).toBe(1.8);
   });
 
@@ -514,7 +517,7 @@ describe("animated icon variants (adapter 2.5.0)", () => {
     expect(animated).toContain("data-que-icon-animated");
     const stroke = animated.match(/stroke-width="([0-9.]+)"/);
     expect(stroke, "animated check renders a stroke-width").toBeTruthy();
-    expect(Number.parseFloat(stroke![1])).toBeCloseTo(1.9, 1);
+    expect(Number.parseFloat(stroke![1])).toBeCloseTo(1.8, 1);
     // A role with no animated variant renders its static glyph and
     // ignores trigger props entirely.
     const staticRendered = renderToString(

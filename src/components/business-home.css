@@ -359,7 +359,15 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
    geometry carries the shell prefix to win for Home only. */
 @media (min-width: 1024px) {
   .home-heading { align-items: flex-end; }
-  .home-date { font-size: 13px; line-height: 20px; }
+  /* Specificity: the generic `.que-workspace .business-home p/h2/h3`
+     rules at the top of this sheet out-specify plain role classes, so
+     the Stitch supporting/heading values below never painted (subtitle
+     rendered 14/21.7 instead of 13/20, decision titles 16 instead of
+     14). Role rules in this block therefore carry the shell prefix. */
+  .que-workspace .business-home .home-date { font-size: 13px; line-height: 20px; }
+  .que-workspace .business-home .home-agenda-heading {
+    font: 700 18px/26px var(--que-font-display); letter-spacing: -.015em;
+  }
   .home-heading-actions .workspace-button { padding-inline: 16px; }
   .home-heading-actions .workspace-button--secondary svg { display: none; }
   .home-stat-strip dt { font-size: 12px; line-height: 16px; font-weight: 500; }
@@ -371,7 +379,9 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
     border-block-end: 1px solid var(--home-line);
   }
   .home-schedule-head > div:first-child { min-inline-size: 0; }
-  .home-schedule-sub { margin-block-start: 0; line-height: 20px; }
+  .que-workspace .business-home .home-schedule-sub {
+    margin-block-start: 0; font-size: 13px; line-height: 20px;
+  }
   .home-schedule-tools { flex-wrap: nowrap; flex-shrink: 0; }
   .home-schedule-tools .today-date-nav { gap: 6px; }
   .home-schedule-tools .today-date-nav__button {
@@ -441,7 +451,9 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
     padding: 14px 20px; margin-block-end: 0;
     border-block-end: 1px solid var(--home-line);
   }
-  .home-section-heading h3 { font: 600 16px/24px var(--home-interface); letter-spacing: -.01em; }
+  .que-workspace .business-home .home-section-heading h3 {
+    font: 600 16px/24px var(--home-interface); letter-spacing: -.01em;
+  }
   .home-attention-count { font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .home-rail-link, .home-attention-action {
     min-block-size: 0; font-size: 12px; line-height: 16px; font-weight: 500;
@@ -452,8 +464,12 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
     display: flex; align-items: flex-start; justify-content: space-between;
     gap: 12px; padding: 14px 20px;
   }
-  .home-decision-list h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
-  .home-decision-list p { font-size: 13px; line-height: 20px; }
+  .que-workspace .business-home .home-decision-list h3 {
+    font-size: 14px; line-height: 20px; font-weight: 600;
+  }
+  .que-workspace .business-home .home-decision-list p {
+    font-size: 13px; line-height: 20px;
+  }
   .home-attention-action { flex-shrink: 0; padding-block-start: 2px; }
   .home-clear { margin-block-start: 0; padding: 14px 20px; }
   .home-panel--decisions .home-panel-body { padding: 14px 20px; }

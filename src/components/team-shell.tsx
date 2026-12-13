@@ -532,7 +532,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                 aria-label="Help"
                 className="workspace-menu-button workspace-topbar__help inline-flex min-h-11 min-w-11 items-center justify-center"
               >
-                <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" />
+                <CircleHelp size={16} strokeWidth={1.8} aria-hidden="true" />
               </Link>
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);

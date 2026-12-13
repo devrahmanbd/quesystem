@@ -9,8 +9,8 @@
  *
  * Each name below is a component — not a raw glyph — so call sites keep
  * working (`<ChevronRight className="h-4 w-4" />`) while every render
- * passes through the single sanctioned stroke scale (1.8–2.0, derived
- * from size) and the decorative-by-default accessibility contract
+ * passes through the single sanctioned stroke width (constant 1.8)
+ * and the decorative-by-default accessibility contract
  * (aria-hidden unless a `label` is given).
  *
  * New icon roles belong in `./icon.tsx` (the closed `QUE_ICON_NAMES` set).
@@ -42,11 +42,10 @@ function sizeFromClassName(className?: string): number {
 function shim(name: QueIconName) {
   const Component = ({ className, label, strokeWidth, ...rest }: ShimProps) => {
     const size = sizeFromClassName(className);
-    // The product stroke scale is size-derived; a per-call-site strokeWidth
-    // cannot escape the 1.8–2.0 band (spec §2.4), so clamp instead of fail.
-    if (strokeWidth !== undefined) {
-      void Math.max(1.8, Math.min(2.0, strokeWidth));
-    }
+    // The product stroke is a constant 1.8 (adapter 2.6.0); a
+    // per-call-site strokeWidth is ignored rather than honoured, so no
+    // call site can paint thicker than the reference.
+    void strokeWidth;
     return <QueIcon name={name} size={size} className={className} label={label} {...rest} />;
   };
   Component.displayName = name;

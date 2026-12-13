@@ -173,7 +173,7 @@ function Inbox() {
       </header>
       <section className="workspace-inbox__toolbar" aria-label="Filter inbox">
         <label className="workspace-booking-search">
-          <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+          <Search size={16} strokeWidth={1.8} aria-hidden="true" />
           <span className="sr-only">Search submissions</span>
           <input
             type="search"

@@ -299,7 +299,7 @@ function Services() {
       >
         <div className="ws-services-filters__row">
           <label className="ws-services-search">
-            <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+            <Search size={16} strokeWidth={1.8} aria-hidden="true" />
             <span className="sr-only">Search services</span>
             <input
               type="search"
@@ -714,7 +714,7 @@ function ServiceForm({
             <strong>Advanced scheduling</strong>
             <small>Buffers, capacity, recurrence, group bookings, and events</small>
           </span>
-          <ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" />
+          <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
         </summary>
         <div className="service-form-section__body grid gap-4 sm:grid-cols-2">
           <label>
@@ -1113,7 +1113,7 @@ function QuestionsBuilder({
                         {question.required ? " · required" : " · optional"}
                       </small>
                     </span>
-                    <ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" />
+                    <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
                   </summary>
                   <div id={questionId} className="question-builder__body">
                     <div className="grid gap-3 sm:grid-cols-4">

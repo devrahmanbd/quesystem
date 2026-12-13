@@ -5412,6 +5412,7 @@ button.today-workline__event:focus-visible {
   color: var(--que-ink-muted);
   font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -5506,7 +5507,7 @@ button.today-workline__event:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.que-workspace.que-stitch-navigation .ws-bookings-staff {
+.que-workspace.que-stitch-navigation td.ws-bookings-staff {
   font-size: 0.8125rem;
   line-height: 1.25rem;
 }
@@ -5749,6 +5750,7 @@ button.today-workline__event:focus-visible {
   color: var(--que-ink-muted);
   font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -5809,7 +5811,7 @@ button.today-workline__event:focus-visible {
   font-weight: 500;
   line-height: 1rem;
 }
-.que-workspace.que-stitch-navigation .ws-customers-phone {
+.que-workspace.que-stitch-navigation td.ws-customers-phone {
   font-size: 0.8125rem;
   line-height: 1.25rem;
   font-variant-numeric: tabular-nums;
@@ -5819,7 +5821,7 @@ button.today-workline__event:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.que-workspace.que-stitch-navigation .ws-customers-last {
+.que-workspace.que-stitch-navigation td.ws-customers-last {
   color: var(--que-ink-muted);
   font-size: 0.8125rem;
   line-height: 1.25rem;
@@ -6041,6 +6043,7 @@ button.today-workline__event:focus-visible {
   color: var(--que-ink-muted);
   font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -6102,15 +6105,15 @@ button.today-workline__event:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.que-workspace.que-stitch-navigation .ws-services-buffer,
-.que-workspace.que-stitch-navigation .ws-services-staff {
+.que-workspace.que-stitch-navigation td.ws-services-buffer,
+.que-workspace.que-stitch-navigation td.ws-services-staff {
   color: var(--que-ink-muted);
   font-size: 0.8125rem;
   line-height: 1.25rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.que-workspace.que-stitch-navigation .ws-services-deposit {
+.que-workspace.que-stitch-navigation td.ws-services-deposit {
   font-size: 0.8125rem;
   line-height: 1.25rem;
   font-variant-numeric: tabular-nums;
@@ -6387,6 +6390,7 @@ button.today-workline__event:focus-visible {
   color: var(--que-ink-muted);
   font-size: 0.75rem;
   font-weight: 500;
+  line-height: 1rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -6443,16 +6447,16 @@ button.today-workline__event:focus-visible {
   font-weight: 500;
   line-height: 1rem;
 }
-.que-workspace.que-stitch-navigation .ws-team-role {
+.que-workspace.que-stitch-navigation td.ws-team-role {
   font-size: 0.8125rem;
   line-height: 1.25rem;
 }
-.que-workspace.que-stitch-navigation .ws-team-location {
+.que-workspace.que-stitch-navigation td.ws-team-location {
   color: var(--que-ink-muted);
   font-size: 0.8125rem;
   line-height: 1.25rem;
 }
-.que-workspace.que-stitch-navigation .ws-team-services {
+.que-workspace.que-stitch-navigation td.ws-team-services {
   font-size: 0.8125rem;
   line-height: 1.25rem;
   font-variant-numeric: tabular-nums;

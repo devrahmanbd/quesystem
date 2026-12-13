@@ -22,11 +22,11 @@
  *   1. A CLOSED name set. `QUE_ICON_NAME` is the only way to reference an
  *      icon; the name table maps each product role to one glyph. New icons
  *      require a role, a glyph choice, and a rationale.
- *   2. ONE stroke-width scale. The stroke is derived from the rendered
- *      size — smaller glyphs carry stronger strokes — so the product
- *      never carries a per-call-site stroke:
- *        size 16 → 2.0   size 20 → 1.9   size 24 → 1.8
- *      All values sit inside the §2.4 band (1.8–2.0).
+ *   2. ONE stroke width: a constant 1.8 on the 24 viewBox at every
+ *      rendered size (adapter 2.6.0, Stitch fidelity), so the painted
+ *      stroke scales with the glyph — 18px nav icons paint 1.35px,
+ *      16px control icons 1.2px, exactly as the reference renders.
+ *      The product never carries a per-call-site stroke.
  *   3. Decorative by default. Every render is `aria-hidden="true"`. An
  *      icon-only control MUST pass `label`; the adapter then sets
  *      role="img" + aria-label and removes aria-hidden. Text labels
@@ -71,7 +71,7 @@ import BellOffIcon from "@hugeicons/core-free-icons/BellOffIcon";
 import Location01Icon from "@hugeicons/core-free-icons/Location01Icon";
 import ArrowDataTransferHorizontalIcon from "@hugeicons/core-free-icons/ArrowDataTransferHorizontalIcon";
 import Building01Icon from "@hugeicons/core-free-icons/Building01Icon";
-import Calendar01Icon from "@hugeicons/core-free-icons/Calendar01Icon";
+import Calendar04Icon from "@hugeicons/core-free-icons/Calendar04Icon";
 import CalendarCheckIcon from "@hugeicons/core-free-icons/CalendarCheckIcon";
 import CalendarClockIcon from "@hugeicons/core-free-icons/CalendarClockIcon";
 import CalendarDaysIcon from "@hugeicons/core-free-icons/CalendarDaysIcon";
@@ -112,7 +112,7 @@ import GripHorizontalIcon from "@hugeicons/core-free-icons/GripHorizontalIcon";
 import GripVerticalIcon from "@hugeicons/core-free-icons/GripVerticalIcon";
 import HeartIcon from "@hugeicons/core-free-icons/HeartIcon";
 import HelpCircleIcon from "@hugeicons/core-free-icons/HelpCircleIcon";
-import Home01Icon from "@hugeicons/core-free-icons/Home01Icon";
+import Home03Icon from "@hugeicons/core-free-icons/Home03Icon";
 import InboxIcon from "@hugeicons/core-free-icons/InboxIcon";
 import InboxUnreadIcon from "@hugeicons/core-free-icons/InboxUnreadIcon";
 import LandmarkIcon from "@hugeicons/core-free-icons/LandmarkIcon";
@@ -140,7 +140,7 @@ import QuoteDownIcon from "@hugeicons/core-free-icons/QuoteDownIcon";
 import QuotesIcon from "@hugeicons/core-free-icons/QuotesIcon";
 import ReceiptCentIcon from "@hugeicons/core-free-icons/ReceiptCentIcon";
 import ReceiptDollarIcon from "@hugeicons/core-free-icons/ReceiptDollarIcon";
-import Refresh01Icon from "@hugeicons/core-free-icons/Refresh01Icon";
+import RefreshCcwIcon from "@hugeicons/core-free-icons/RefreshCcwIcon";
 import RefreshDotIcon from "@hugeicons/core-free-icons/RefreshDotIcon";
 import SaveIcon from "@hugeicons/core-free-icons/SaveIcon";
 import Scroll01Icon from "@hugeicons/core-free-icons/Scroll01Icon";
@@ -174,11 +174,11 @@ export type { QueIconPolicyName as QueIconName } from "../lib/icon-policy";
 
 /** Pinned identity contract version — bumped when the family or scale changes. */
 export const ICON_FAMILY = "hugeicons-stroke-rounded" as const;
-export const ICON_ADAPTER_VERSION = "2.5.0" as const;
+export const ICON_ADAPTER_VERSION = "2.6.0" as const;
 
-/** The sanctioned stroke-width band. No stroke may fall outside it. */
+/** The sanctioned stroke width: one constant value at every size. */
 const ICON_STROKE_MIN = 1.8 as const;
-const ICON_STROKE_MAX = 2.0 as const;
+const ICON_STROKE_MAX = 1.8 as const;
 
 // ---------------------------------- names -----------------------------------
 
@@ -200,7 +200,7 @@ type QueIconName = (typeof QUE_ICON_NAMES)[number];
  * update the table and the audit test will enforce the new shape.
  */
 const GLYPH_MAP: Record<QueIconName, IconSvgElement> = {
-  home: Home01Icon,
+  home: Home03Icon,
   activity: Activity01Icon,
   "calendar-check": CalendarCheckIcon,
   "clipboard-list": ClipboardListIcon,
@@ -234,7 +234,7 @@ const GLYPH_MAP: Record<QueIconName, IconSvgElement> = {
   "calendar-heart": CalendarHeartIcon,
   "calendar-love": CalendarLove01Icon,
   "users-round": UserMultipleIcon,
-  calendar: Calendar01Icon,
+  calendar: Calendar04Icon,
   "calendar-range": CalendarRangeIcon,
   inbox: InboxIcon,
   mail: Mail01Icon,
@@ -283,7 +283,7 @@ const GLYPH_MAP: Record<QueIconName, IconSvgElement> = {
   "external-link": ExternalLinkIcon,
   list: ListStartIcon,
   archive: ArchiveIcon,
-  refresh: Refresh01Icon,
+  refresh: RefreshCcwIcon,
   "corner-down-right": CornerDownRightIcon,
   quotes: QuotesIcon,
   chart: BarChartIcon,
@@ -350,9 +350,8 @@ const ANIMATED_MAP: Partial<Record<QueIconName, ComponentType<QueAnimatedIconPro
 // ---------------------------------- scale -----------------------------------
 
 /**
- * The single stroke-width scale. Stroke is inversely related to size: a
- * 16px glyph at 1.8 reads thinner and blurrier than a 24px glyph at 2.0
- * relative to its body, so smaller sizes carry more ink.
+ * The single stroke width: constant 1.8 at every size (see
+ * `src/lib/icon-policy.ts` for the Stitch-fidelity rationale).
  */
 function strokeForSize(size: number): number {
   return strokeForPolicySize(size); // one scale, owned by the policy module

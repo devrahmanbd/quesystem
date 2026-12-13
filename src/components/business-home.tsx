@@ -193,7 +193,7 @@ export function BusinessHome() {
               search={{ tab: "calendar", connected: undefined }}
               className="workspace-button workspace-button--secondary"
             >
-              <CalendarDays size={17} aria-hidden="true" /> Open calendar
+              <CalendarDays size={16} aria-hidden="true" /> Open calendar
             </Link>
           )}
           {canOpen(destinations.bookings) && (

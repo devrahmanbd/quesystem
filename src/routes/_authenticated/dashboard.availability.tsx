@@ -216,7 +216,7 @@ function OverridesEditor({ staffId, staffName }: { staffId: string; staffName: s
       </header>
       <div className="workspace-override-form">
         <div className="workspace-override-form__intro">
-          <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+          <Plus size={16} strokeWidth={1.8} aria-hidden="true" />
           <div>
             <h3>Add availability override</h3>
             <p>Use a closure for a full day off, or choose a partial-day time window.</p>

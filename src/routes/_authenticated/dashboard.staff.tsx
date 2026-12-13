@@ -243,7 +243,7 @@ function Staff() {
       <section className="workspace-staff-controls ws-team-filters" aria-label="Find staff">
         <div className="ws-team-filters__row">
           <label className="workspace-booking-search ws-team-search">
-            <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+            <Search size={16} strokeWidth={1.8} aria-hidden="true" />
             <span className="sr-only">Search staff</span>
             <input
               type="search"

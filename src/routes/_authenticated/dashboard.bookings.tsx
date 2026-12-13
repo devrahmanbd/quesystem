@@ -1164,7 +1164,7 @@ function Bookings() {
       >
         <div className="ws-bookings-filters__row">
           <label className="workspace-booking-search ws-bookings-search">
-            <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+            <Search size={16} strokeWidth={1.8} aria-hidden="true" />
             <span className="sr-only">Search bookings</span>
             <input
               type="search"
