@@ -329,7 +329,7 @@ export const listMyBookings = createServerFn({ method: "GET" })
     let pageQuery = supabaseAdmin
       .from("bookings")
       .select(
-        "id, staff_id, location_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+        "id, staff_id, location_id, assigned_staff_ids, party_size, total_cents, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
       )
       .eq("company_id", companyId)
       .match(filters)
@@ -497,6 +497,11 @@ export interface BookingRangeRow {
   assigned_staff: AssignedStaffEntry[];
   /** Party size booked for the appointment (WS33). */
   party_size: number;
+  /** Persisted booking total in cents (bookings.total_cents). The Bookings
+   * directory Fee column renders this real value; 0 means no fee was
+   * recorded on the booking and renders as an em dash, never a price
+   * derived from the service's current price. */
+  total_cents: number;
   customer_name: string | null;
   customer_email: string | null;
   customer_phone: string | null;
@@ -573,7 +578,7 @@ export const listBookingsInRange = createServerFn({ method: "GET" })
     let pageQuery = supabaseAdmin
       .from("bookings")
       .select(
-        "id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+        "id, staff_id, location_id, assigned_staff_ids, party_size, total_cents, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
       )
       .eq("company_id", companyId)
       .gte("scheduled_at", bounds.startIso)
@@ -644,12 +649,19 @@ export const getMyCompanyTimezone = createServerFn({ method: "GET" })
     const companyId = await myCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("companies")
-      .select("timezone")
+      .select("timezone, default_currency")
       .eq("id", companyId)
       .maybeSingle();
     if (error) throw error;
     const timezone = (data as { timezone?: unknown } | null)?.timezone;
-    return { timezone: typeof timezone === "string" ? timezone : null };
+    const currency = (data as { default_currency?: unknown } | null)?.default_currency;
+    return {
+      timezone: typeof timezone === "string" ? timezone : null,
+      // Additive: the Bookings directory formats the persisted booking
+      // total (total_cents) in the company currency; bookings carry no
+      // currency column of their own.
+      currency: typeof currency === "string" && currency.length > 0 ? currency : null,
+    };
   });
 
 const statusSchema = z.enum(BOOKING_LIFECYCLE_STATUSES);
