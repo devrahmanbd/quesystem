@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
+import { formatServiceMoney, serviceDepositLabel } from "@/lib/service-deposit";
 import { listMyStaff } from "@/lib/staff.functions";
 import { SeoPanel } from "@/components/seo/SeoPanel";
 import {
@@ -53,6 +54,11 @@ type Row = {
   daily_booking_cap: number;
   weekly_booking_cap: number;
   booking_questions: BookingQuestion[];
+  // Persisted deposit rule (services.deposit_amount_cents /
+  // deposit_percent). Display-only: no editor writes these yet —
+  // deposits are deferred — so they read 0/"None" for real services.
+  deposit_amount_cents: number;
+  deposit_percent: number;
 };
 
 function getServiceValidationErrors(service: Row) {
@@ -125,6 +131,8 @@ const emptyRow: Row = {
   daily_booking_cap: 0,
   weekly_booking_cap: 0,
   booking_questions: [],
+  deposit_amount_cents: 0,
+  deposit_percent: 0,
 };
 
 function ServicesSkeleton() {
@@ -260,14 +268,16 @@ function Services() {
   if (isLoading) return <ServicesSkeleton />;
 
   return (
-    <div className="workspace-services business-module space-y-6">
-      <header className="workspace-page-header">
-        <div>
+    <div className="workspace-services business-module ws-services-page">
+      {/* Stitch directory header: title, active-count subtitle, and the
+          end-aligned Add service action. */}
+      <header className="workspace-page-header ws-services-header">
+        <div className="ws-services-header__title">
           <h1 className="workspace-page-title">Services</h1>
-          <p className="workspace-page-subtitle">
+          <p className="ws-services-subtitle">
             {rows.filter((row) => row.is_active).length} active bookable{" "}
             {rows.filter((row) => row.is_active).length === 1 ? "service" : "services"} · Duration,
-            buffer, and pricing rules
+            buffer, and deposit rules
           </p>
         </div>
         <button
@@ -280,38 +290,49 @@ function Services() {
         </button>
       </header>
 
-      <section className="workspace-service-controls" aria-label="Find services">
-        <label className="workspace-booking-search">
-          <Search size={17} strokeWidth={1.9} aria-hidden="true" />
-          <span className="sr-only">Search services</span>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search service name or description"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear service search"
-            >
-              <X size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        <div className="workspace-filter-chips" role="group" aria-label="Service status filter">
-          {(["all", "active", "inactive"] as const).map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => setStatusFilter(status)}
-              aria-pressed={statusFilter === status}
-              className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}
-            >
-              {status}
-            </button>
-          ))}
+      {/* Filter card: the reference has none, but search + status
+          filtering are real catalogue functions, so they stay in the
+          same 66px directory filter card as Bookings/Customers. */}
+      <section
+        className="workspace-service-controls ws-services-filters"
+        aria-label="Find services"
+      >
+        <div className="ws-services-filters__row">
+          <label className="ws-services-search">
+            <Search size={17} strokeWidth={1.9} aria-hidden="true" />
+            <span className="sr-only">Search services</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search service name or description"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear service search"
+              >
+                <X size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          <div className="workspace-filter-chips" role="group" aria-label="Service status filter">
+            {(["all", "active", "inactive"] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                aria-pressed={statusFilter === status}
+                className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}
+              >
+                {status === "all" ? "All" : status === "active" ? "Active" : "Paused"}
+              </button>
+            ))}
+          </div>
+          <span className="ws-services-filters__showing">
+            Showing {filteredRows.length} of {rows.length}
+          </span>
         </div>
       </section>
 
@@ -388,38 +409,44 @@ function Services() {
           </button>
         </section>
       )}
-      <div
-        className={
-          filteredRows.length
-            ? "workspace-directory-card overflow-hidden rounded-lg border border-border bg-card"
-            : undefined
-        }
-      >
-        {filteredRows.length > 0 && (
-          <div
-            className="hidden grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)] gap-3 workspace-directory-head border-b border-border bg-muted px-4 py-2 text-xs text-muted-foreground md:grid"
-            aria-hidden="true"
-          >
-            <span>Service</span>
-            <span>Duration</span>
-            <span>Buffer</span>
-            <span>Price</span>
-            <span>Assigned staff</span>
-            <span className="text-right">Status</span>
-          </div>
-        )}
-        {filteredRows.map((service) => (
-          <ServiceRow
-            key={service.id}
-            row={service}
-            currency={currency}
-            onSave={save.mutate}
-            onDelete={(id) => remove.mutate(id)}
-            saving={save.isPending && save.variables?.id === service.id}
-            deleting={remove.isPending && remove.variables === service.id}
-          />
-        ))}
-      </div>
+      {/* Directory ledger: Service, Duration, Buffer, Price, Deposit,
+          Assigned staff, Status, Edit. The reference Code column is
+          omitted — services has no persisted code/SKU field, and a
+          derived code would be invented data. Deposit restates the
+          persisted deposit_amount_cents / deposit_percent. */}
+      {filteredRows.length > 0 && (
+        <section className="ws-services-directory" aria-label="Service catalogue">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col">Duration</th>
+                <th scope="col">Buffer</th>
+                <th scope="col">Price</th>
+                <th scope="col">Deposit</th>
+                <th scope="col">Assigned staff</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="ws-services-edit-head">
+                  Edit
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRows.map((service) => (
+                <ServiceRow
+                  key={service.id}
+                  row={service}
+                  currency={currency}
+                  onSave={save.mutate}
+                  onDelete={(id) => remove.mutate(id)}
+                  saving={save.isPending && save.variables?.id === service.id}
+                  deleting={remove.isPending && remove.variables === service.id}
+                />
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }
@@ -445,53 +472,64 @@ function ServiceRow({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const validationErrors = getServiceValidationErrors(v);
   const editorId = `service-editor-${row.id}`;
-  const price =
-    currency && /^[A-Z]{3}$/.test(currency)
-      ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(
-          row.price_cents / 100,
-        )
-      : `${row.price_cents.toLocaleString()} cents`;
+  const price = formatServiceMoney(row.price_cents, currency);
+  const deposit = serviceDepositLabel(row, currency);
+  const openEditor = () => {
+    setV(row);
+    setIsConfirmingDelete(false);
+    setIsExpanded(true);
+  };
 
   return (
-    <article className="border-b border-border last:border-b-0" data-service-row>
-      <button
-        type="button"
-        onClick={() => {
-          setV(row);
-          setIsConfirmingDelete(false);
-          setIsExpanded(true);
-        }}
-        aria-label={`Edit ${row.name || "untitled service"}`}
-        aria-expanded={isExpanded}
-        aria-controls={editorId}
-        className="grid w-full min-w-0 grid-cols-2 items-center gap-x-3 gap-y-2 px-4 py-3 text-left text-sm hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary md:grid-cols-[minmax(11rem,2fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_minmax(5rem,1fr)]"
-      >
-        <span className="col-span-2 min-w-0 [overflow-wrap:anywhere] md:col-span-1">
-          <strong className="block font-medium">{row.name || "Untitled service"}</strong>
-          {row.description && (
-            <span className="block text-xs text-muted-foreground">{row.description}</span>
-          )}
-        </span>
-        <span>
-          <span className="mr-1 text-xs text-muted-foreground md:hidden">Duration</span>
+    <>
+      <tr data-service-row onClick={openEditor}>
+        <td className="ws-services-service">
+          <span className="ws-services-name">{row.name || "Untitled service"}</span>
+          {row.description && <span className="ws-services-description">{row.description}</span>}
+        </td>
+        <td className="ws-services-duration">
+          <span className="ws-services-mobile-label">Duration</span>
           {row.duration_minutes} min
-        </span>
-        <span>
-          <span className="mr-1 text-xs text-muted-foreground md:hidden">Buffer</span>
+        </td>
+        <td className="ws-services-buffer">
+          <span className="ws-services-mobile-label">Buffer</span>
           {row.buffer_before_min + row.buffer_after_min} min
-        </span>
-        <span>
-          <span className="mr-1 text-xs text-muted-foreground md:hidden">Price</span>
+        </td>
+        <td className="ws-services-price">
+          <span className="ws-services-mobile-label">Price</span>
           {price}
-        </span>
-        <span>
-          <span className="mr-1 text-xs text-muted-foreground md:hidden">Assigned staff</span>
+        </td>
+        <td className={deposit === "None" ? "ws-services-deposit is-none" : "ws-services-deposit"}>
+          <span className="ws-services-mobile-label">Deposit</span>
+          {deposit}
+        </td>
+        <td className="ws-services-staff">
+          <span className="ws-services-mobile-label">Assigned staff</span>
           {row.assigned_staff_ids.length
             ? `${row.assigned_staff_ids.length} staff`
             : "All eligible"}
-        </span>
-        <span className="md:text-right">{row.is_active ? "Active" : "Paused"}</span>
-      </button>
+        </td>
+        <td className="ws-services-status-cell">
+          <span className={`ws-services-status ${row.is_active ? "is-active" : "is-paused"}`}>
+            {row.is_active ? "Active" : "Paused"}
+          </span>
+        </td>
+        <td className="ws-services-edit-cell">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              openEditor();
+            }}
+            aria-label={`Edit ${row.name || "untitled service"}`}
+            aria-expanded={isExpanded}
+            aria-controls={editorId}
+            className="ws-services-edit"
+          >
+            Edit
+          </button>
+        </td>
+      </tr>
 
       <Sheet
         open={isExpanded}
@@ -571,7 +609,7 @@ function ServiceRow({
           )}
         </SheetContent>
       </Sheet>
-    </article>
+    </>
   );
 }
 

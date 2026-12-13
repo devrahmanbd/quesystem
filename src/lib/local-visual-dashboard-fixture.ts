@@ -576,6 +576,8 @@ const serviceBase = {
   daily_booking_cap: 0,
   weekly_booking_cap: 0,
   booking_questions: [],
+  deposit_amount_cents: 0,
+  deposit_percent: 0,
 };
 
 export const LOCAL_VISUAL_SERVICES = [
@@ -588,6 +590,7 @@ export const LOCAL_VISUAL_SERVICES = [
     price_cents: 9500,
     is_active: true,
     buffer_after_min: 15,
+    deposit_amount_cents: 2500,
     assigned_staff_ids: [
       LOCAL_VISUAL_STAFF[0].id,
       LOCAL_VISUAL_STAFF[1].id,
@@ -603,6 +606,7 @@ export const LOCAL_VISUAL_SERVICES = [
     price_cents: 6500,
     is_active: true,
     buffer_after_min: 10,
+    deposit_amount_cents: 2000,
     assigned_staff_ids: [LOCAL_VISUAL_STAFF[0].id, LOCAL_VISUAL_STAFF[1].id],
   },
   {
@@ -614,6 +618,7 @@ export const LOCAL_VISUAL_SERVICES = [
     price_cents: 14000,
     is_active: true,
     buffer_after_min: 15,
+    deposit_percent: 50,
     assigned_staff_ids: [LOCAL_VISUAL_STAFF[0].id, LOCAL_VISUAL_STAFF[2].id],
   },
   {

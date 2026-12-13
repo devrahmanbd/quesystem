@@ -5901,3 +5901,330 @@ button.today-workline__event:focus-visible {
     padding-left: 0.75rem;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Desktop Stitch fidelity Task 6 (Services): the Stitch service catalogue
+ * — title + active-count subtitle with Add service end-aligned, then the
+ * full-width ledger table (Service, Duration, Buffer, Price, Deposit,
+ * Assigned staff, Status pill, Edit). The reference has no filter card;
+ * search + status filtering are real catalogue functions, so they stay in
+ * the same 66px directory filter card as Bookings/Customers (filter card
+ * y=160, table y=246; the reference table sits at y=160). The reference
+ * Code column is omitted: services has no persisted code/SKU field.
+ * Deposit restates persisted deposit_amount_cents / deposit_percent
+ * ("None" until deposits are un-deferred; no editor writes them yet).
+ * Tokens only (brand.ts v2.1.0 via --que-*; typography.ts v2.3.0: H1
+ * 30/700 contract, body 14/400, supporting 13/400, meta 12/500; no mono
+ * on this page — there is no ID/code to set in it). Mobile keeps a
+ * stacked row layout with inline labels.
+ * --------------------------------------------------------------------------- */
+.que-workspace.que-stitch-navigation .ws-services-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.que-workspace.que-stitch-navigation .ws-services-page .ws-services-header {
+  margin-bottom: 0;
+  align-items: flex-end;
+}
+.que-workspace.que-stitch-navigation .ws-services-header__title {
+  min-width: 0;
+}
+.que-workspace.que-stitch-navigation .ws-services-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--que-ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.que-workspace.que-stitch-navigation .ws-services-header .workspace-button {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Filter card: one white card, 40px controls, showing count right. */
+.que-workspace.que-stitch-navigation .ws-services-page .ws-services-filters {
+  padding: 0.75rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.625rem;
+  background: var(--que-surface-opaque);
+  box-shadow: none;
+}
+.que-workspace.que-stitch-navigation .ws-services-filters__row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+.que-workspace.que-stitch-navigation .ws-services-page .ws-services-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 0 1 20rem;
+  width: 20rem;
+  max-width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-canvas);
+  color: var(--que-ink-muted);
+  box-sizing: border-box;
+}
+.que-workspace.que-stitch-navigation .ws-services-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--que-ink);
+  font: 400 0.875rem/1.375rem var(--que-font-body);
+  outline: none;
+}
+.que-workspace.que-stitch-navigation .ws-services-search:focus-within {
+  border-color: var(--que-action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--que-action) 25%, transparent);
+}
+.que-workspace.que-stitch-navigation .ws-services-search button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--que-ink-muted);
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-services-search button:hover {
+  background: var(--que-surface-muted);
+  color: var(--que-ink);
+}
+.que-workspace.que-stitch-navigation .ws-services-filters .workspace-filter-chips {
+  display: flex;
+  padding: 0;
+  align-items: center;
+  gap: 0.375rem;
+}
+.que-workspace.que-stitch-navigation .ws-services-filters .workspace-filter-chip {
+  box-sizing: border-box;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+  color: var(--que-ink);
+  font: 500 0.875rem/1.25rem var(--que-font-body);
+  text-transform: none;
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-services-filters .workspace-filter-chip:hover {
+  background: var(--que-surface-muted);
+}
+.que-workspace.que-stitch-navigation .ws-services-filters .workspace-filter-chip.is-active {
+  border-color: color-mix(in srgb, var(--que-action) 25%, transparent);
+  background: var(--que-action-soft);
+  color: var(--que-action-pressed);
+  font-weight: 600;
+}
+.que-workspace.que-stitch-navigation .ws-services-filters .workspace-filter-chip:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: 2px;
+}
+.que-workspace.que-stitch-navigation .ws-services-filters__showing {
+  margin-left: auto;
+  color: var(--que-ink-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Directory ledger: muted 40px header, hairline rows, canvas hover. */
+.que-workspace.que-stitch-navigation .ws-services-page .ws-services-directory {
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.625rem;
+  background: var(--que-surface-opaque);
+  box-shadow: none;
+  overflow: hidden;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory thead {
+  background: var(--que-surface-muted);
+}
+.que-workspace.que-stitch-navigation .ws-services-directory th {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--que-hairline);
+  color: var(--que-ink-muted);
+  font: 600 0.75rem/1rem var(--que-font-body);
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory td {
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--que-hairline);
+  color: var(--que-ink);
+  font: 400 0.875rem/1.375rem var(--que-font-body);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory tbody tr:first-child td {
+  border-top: 0;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory tbody tr {
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory tbody tr:hover {
+  background: var(--que-canvas);
+}
+.que-workspace.que-stitch-navigation .ws-services-name {
+  display: block;
+  font-weight: 500;
+}
+.que-workspace.que-stitch-navigation .ws-services-description {
+  display: block;
+  color: var(--que-ink-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+.que-workspace.que-stitch-navigation .ws-services-duration,
+.que-workspace.que-stitch-navigation .ws-services-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-services-buffer,
+.que-workspace.que-stitch-navigation .ws-services-staff {
+  color: var(--que-ink-muted);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-services-deposit {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-services-deposit.is-none {
+  color: var(--que-ink-muted);
+}
+.que-workspace.que-stitch-navigation .ws-services-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-services-status.is-active {
+  background: color-mix(in srgb, var(--que-completion) 12%, var(--que-surface-opaque));
+  color: var(--que-completion-pressed);
+}
+.que-workspace.que-stitch-navigation .ws-services-status.is-paused {
+  background: var(--que-surface-muted);
+  color: var(--que-ink-muted);
+}
+.que-workspace.que-stitch-navigation .ws-services-edit-head,
+.que-workspace.que-stitch-navigation .ws-services-edit-cell {
+  text-align: right;
+}
+.que-workspace.que-stitch-navigation .ws-services-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+  color: var(--que-ink);
+  font: 600 0.8125rem/1.25rem var(--que-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-services-edit:hover {
+  background: var(--que-surface-muted);
+}
+.que-workspace.que-stitch-navigation .ws-services-edit:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: 2px;
+}
+.que-workspace.que-stitch-navigation .ws-services-mobile-label {
+  display: none;
+}
+
+.que-workspace.que-stitch-navigation .ws-services-directory th:nth-child(1) {
+  width: 26%;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory th:nth-child(2) {
+  width: 11%;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory th:nth-child(3) {
+  width: 9%;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory th:nth-child(4) {
+  width: 11%;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory th:nth-child(5) {
+  width: 16%;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory th:nth-child(6) {
+  width: 12%;
+}
+.que-workspace.que-stitch-navigation .ws-services-directory th:nth-child(7) {
+  width: 10%;
+}
+
+/* Mobile: stacked rows, no horizontal table scroll. The directory keeps
+   service, duration, buffer, price, deposit, staff, status, and Edit. */
+@media (max-width: 767px) {
+  .que-workspace.que-stitch-navigation .ws-services-page .ws-services-search {
+    width: 100%;
+    flex-basis: 100%;
+  }
+  .que-workspace.que-stitch-navigation .ws-services-filters__showing {
+    margin-left: 0;
+  }
+  .que-workspace.que-stitch-navigation .ws-services-directory thead {
+    display: none;
+  }
+  .que-workspace.que-stitch-navigation .ws-services-directory tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--que-hairline);
+  }
+  .que-workspace.que-stitch-navigation .ws-services-directory tbody tr:first-child {
+    border-top: 0;
+  }
+  .que-workspace.que-stitch-navigation .ws-services-directory td {
+    border-top: 0;
+    padding: 0.125rem 0;
+  }
+  .que-workspace.que-stitch-navigation .ws-services-directory td.ws-services-edit-cell {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+    padding-left: 0.75rem;
+  }
+  .que-workspace.que-stitch-navigation .ws-services-mobile-label {
+    display: inline;
+    margin-right: 0.25rem;
+    color: var(--que-ink-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
