@@ -330,9 +330,9 @@ test.describe.serial("design contract — computed styles", () => {
     await page.goto("/dashboard/customers", { waitUntil: "domcontentloaded" });
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     expect(await page.locator(".workspace-module-header__eyebrow").count()).toBe(0);
-    await expect(page.locator(".workspace-module-header__title").first()).toContainText(
-      "Customers",
-    );
+    // Task 5 directory header: the page H1 carries the title (the old
+    // module-header title element is gone from this page).
+    await expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible();
     await ctx.close();
   });
 
