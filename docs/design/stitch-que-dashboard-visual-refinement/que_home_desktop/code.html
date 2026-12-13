@@ -1,0 +1,402 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUE — Home (1440px)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        canvas: "#F7F9FC",
+        surface: "#FFFFFF",
+        "surface-muted": "#F1F4F9",
+        ink: "#07111F",
+        muted: "#5C6B82",
+        hairline: "#DCE5F1",
+        action: "#2F6BFF",
+        "action-hover": "#1E53E5",
+        "action-pressed": "#1646C8",
+        "action-soft": "#EAF0FF",
+        risk: "#F5A524",
+        "risk-pressed": "#924D00",
+        "risk-soft": "#FFF7E5",
+        completion: "#16A36A",
+        "completion-pressed": "#0F7C52",
+        "completion-soft": "#EBFAF2",
+        failure: "#E5484D",
+        "failure-pressed": "#B8343A",
+        "failure-soft": "#FFF0F0",
+        "shell-bg": "#07111F",
+        "shell-elevated": "#142133",
+        "shell-text": "#F7F9FC",
+        "shell-muted": "#AEBBD0",
+        "shell-divider": "#1D2B40",
+        "shell-hover": "#142133",
+        "shell-selected": "#1D2B40",
+      },
+      fontFamily: {
+        display: ["Sora", "system-ui", "-apple-system", "sans-serif"],
+        body: ["Manrope", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      fontSize: {
+        "h1": ["1.75rem", { lineHeight: "2.25rem", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "h2": ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.015em", fontWeight: "600" }],
+        "h3": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "h4": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "body": ["0.875rem", { lineHeight: "1.375rem", fontWeight: "400" }],
+        "supporting": ["0.8125rem", { lineHeight: "1.25rem", fontWeight: "400" }],
+        "nav": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "500" }],
+        "nav-active": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "cta": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "form-label": ["0.75rem", { lineHeight: "1rem", fontWeight: "600" }],
+        "meta": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+        "ref-id": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+      },
+      borderRadius: {
+        dialog: "0.75rem",
+        card: "0.625rem",
+        control: "0.5rem",
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@400;500;600;700&amp;family=Sora:wght@600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+  <div class="min-h-[1024px] flex bg-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Left Sidebar (240px) -->
+    <aside class="w-60 shrink-0 min-h-[1024px] bg-shell-bg text-shell-text border-r border-shell-divider flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div>
+        <div class="h-14 px-4 border-b border-shell-divider flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-control bg-surface flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.5" stroke="#07111F" stroke-width="2.2"></circle><path d="M15.5 15.5L20 20" stroke="#2F6BFF" stroke-width="2.2" stroke-linecap="round"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <p class="text-nav-active text-shell-text truncate">Acme Studio</p>
+              <p class="text-meta text-shell-muted truncate">QUE Workspace</p>
+            </div>
+          </div>
+          <button type="button" aria-label="Collapse sidebar" title="Collapse sidebar" class="w-8 h-8 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text inline-flex items-center justify-center shrink-0 transition-colors">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+          </button>
+        </div>
+
+        <nav class="px-3 py-4 space-y-5" aria-label="Workspace navigation">
+          <div>
+            <p class="px-2.5 mb-1.5 text-meta text-shell-muted">Daily work</p>
+            <ul class="space-y-1">
+              <li>
+                <a href="#" aria-current="page" class="relative flex items-center gap-2.5 h-10 px-2.5 rounded-control bg-shell-selected text-shell-text text-nav-active">
+                  <span class="absolute left-0 top-2 bottom-2 w-1 rounded-r bg-action" aria-hidden="true"></span>
+                  <svg width="18" height="18" class="shrink-0 text-action" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+                  <span>Home</span>
+                </a>
+              </li>
+              <li>
+                <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+                  <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+                  <span>Calendar</span>
+                </a>
+              </li>
+              <li>
+                <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+                  <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg>
+                  <span>Bookings</span>
+                </a>
+              </li>
+              <li>
+                <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+                  <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>
+                  <span>Recovery</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="px-2.5 mb-1.5 text-meta text-shell-muted">Catalog &amp; people</p>
+            <ul class="space-y-1">
+              <li>
+                <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+                  <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M9 13h6M9 17h4"></path></svg>
+                  <span>Services</span>
+                </a>
+              </li>
+              <li>
+                <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+                  <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path></svg>
+                  <span>Customers</span>
+                </a>
+              </li>
+              <li>
+                <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+                  <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                  <span>Team</span>
+                </a>
+              </li>
+              <li>
+                <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+                  <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                  <span>Availability</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div class="p-3 border-t border-shell-divider">
+        <a href="#" class="flex items-center gap-2.5 h-10 px-2.5 rounded-control border border-shell-divider text-shell-muted hover:bg-shell-hover hover:text-shell-text text-nav transition-colors">
+          <svg width="18" height="18" class="shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <span>Workspace settings</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Global Topbar (56px) -->
+      <header class="h-14 bg-surface border-b border-hairline px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-supporting text-muted whitespace-nowrap">
+            <span class="font-semibold text-ink">Acme Studio</span>
+            <span aria-hidden="true">/</span>
+            <span>Daily work</span>
+            <span aria-hidden="true">/</span>
+            <span class="font-semibold text-ink">Home</span>
+          </nav>
+          <span class="px-2 py-0.5 rounded bg-canvas border border-hairline font-mono text-ref-id text-muted shrink-0">Europe/Berlin</span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" class="h-10 w-44 xl:w-64 px-3 rounded-control border border-hairline bg-canvas hover:bg-surface-muted text-supporting text-muted flex items-center justify-between gap-2 transition-colors">
+            <span class="inline-flex items-center gap-2 truncate">
+              <svg width="16" height="16" class="text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <span>Search…</span>
+            </span>
+            <kbd class="px-1.5 py-0.5 rounded bg-surface border border-hairline font-mono text-ref-id text-muted">⌘K</kbd>
+          </button>
+
+          <button type="button" class="h-10 px-4 rounded-control bg-action-hover hover:bg-action-pressed text-surface text-cta transition-colors">New booking</button>
+
+          <button type="button" class="h-10 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-ink text-supporting font-semibold inline-flex items-center gap-2 transition-colors">
+            <span>Berlin Mitte</span>
+            <svg width="16" height="16" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+
+          <button type="button" class="h-10 pl-2 pr-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-ink text-supporting font-semibold inline-flex items-center gap-2 transition-colors">
+            <span class="w-6 h-6 rounded-full bg-action-soft text-action-pressed text-meta inline-flex items-center justify-center">A</span>
+            <span>Account</span>
+            <svg width="16" height="16" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Fluid Workspace Content (32px horizontal padding) -->
+      <main class="flex-1 bg-canvas px-8 py-6 space-y-6">
+        <!-- Page Header -->
+        <div class="flex items-end justify-between gap-4">
+          <div>
+            <h1 class="text-h1 text-ink">Home</h1>
+            <p class="mt-1 text-supporting text-muted tabular-nums">Friday, November 20, 2026 · Berlin Mitte · 11:20 CET</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="h-10 px-4 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-ink text-cta transition-colors">Open calendar</button>
+            <button type="button" class="h-10 px-4 rounded-control bg-action-hover hover:bg-action-pressed text-surface text-cta transition-colors">Walk-in check-in</button>
+          </div>
+        </div>
+
+        <!-- Operational Summary Strip (Aligned tabular row, not giant KPI cards) -->
+        <section aria-label="Today operational summary" class="bg-surface border border-hairline rounded-card grid grid-cols-4 divide-x divide-hairline">
+          <div class="px-5 py-4">
+            <p class="text-meta text-muted">Today’s bookings</p>
+            <p class="mt-1 text-h2 text-ink tabular-nums">14 scheduled</p>
+            <p class="mt-0.5 text-supporting text-muted tabular-nums">6 completed · 8 remaining</p>
+          </div>
+          <div class="px-5 py-4">
+            <p class="text-meta text-muted">Arrivals &amp; check-ins</p>
+            <p class="mt-1 text-h2 text-ink tabular-nums">2 waiting</p>
+            <p class="mt-0.5 text-supporting text-muted">Next slot at 11:30</p>
+          </div>
+          <div class="px-5 py-4">
+            <p class="text-meta text-muted">Pending deposits</p>
+            <p class="mt-1 text-h2 text-ink tabular-nums">2 holds</p>
+            <p class="mt-0.5 text-supporting text-risk-pressed tabular-nums">€160.00 awaiting payment</p>
+          </div>
+          <div class="px-5 py-4">
+            <p class="text-meta text-muted">Recovery queue</p>
+            <p class="mt-1 text-h2 text-ink tabular-nums">3 open</p>
+            <p class="mt-0.5 text-supporting text-failure-pressed">1 no-show · 2 cancelled</p>
+          </div>
+        </section>
+
+        <!-- Primary Workspace Grid: Today's Schedule + Shift & Attention Rail -->
+        <div class="grid grid-cols-12 gap-6 items-start">
+          <!-- Main Operation: Today's Queue (8 cols) -->
+          <section class="col-span-8 bg-surface border border-hairline rounded-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-hairline flex items-center justify-between gap-4">
+              <div>
+                <h2 class="text-h2 text-ink">Today’s schedule</h2>
+                <p class="text-supporting text-muted">Chronological arrivals and active sessions for Berlin Mitte</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select aria-label="Filter by staff" class="h-8 px-3 rounded-control border border-hairline bg-surface text-supporting text-ink">
+                  <option>All staff (3)</option>
+                  <option>Maya Lin</option>
+                  <option>Lukas Meyer</option>
+                  <option>Sofia Rossi</option>
+                </select>
+                <a href="#" class="h-8 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-supporting font-semibold text-ink inline-flex items-center">View all</a>
+              </div>
+            </div>
+
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-surface-muted border-b border-hairline h-10">
+                <tr>
+                  <th class="px-3 text-form-label text-muted">Time</th>
+                  <th class="px-3 text-form-label text-muted">Client</th>
+                  <th class="px-3 text-form-label text-muted">Service</th>
+                  <th class="px-3 text-form-label text-muted">Staff</th>
+                  <th class="px-3 text-form-label text-muted">Status</th>
+                  <th class="px-3 text-form-label text-muted text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-hairline">
+                <tr class="hover:bg-canvas transition-colors">
+                  <td class="px-3 py-3.5 text-supporting font-semibold text-ink tabular-nums whitespace-nowrap">11:00–11:45</td>
+                  <td class="px-3 py-3.5"><p class="text-body font-medium text-ink">Elena Rostova</p><p class="font-mono text-ref-id text-muted">QUE-2047</p></td>
+                  <td class="px-3 py-3.5 text-supporting text-muted">Studio Session</td>
+                  <td class="px-3 py-3.5 text-supporting text-ink whitespace-nowrap">Maya Lin</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-action-soft text-action-pressed text-meta">In session</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <button type="button" class="h-8 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-supporting font-semibold text-ink">Complete</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-canvas transition-colors">
+                  <td class="px-3 py-3.5 text-supporting font-semibold text-ink tabular-nums whitespace-nowrap">11:30–12:15</td>
+                  <td class="px-3 py-3.5"><p class="text-body font-medium text-ink">Clara Weber</p><p class="font-mono text-ref-id text-muted">QUE-2048</p></td>
+                  <td class="px-3 py-3.5 text-supporting text-muted">Initial Consultation</td>
+                  <td class="px-3 py-3.5 text-supporting text-ink whitespace-nowrap">Lukas Meyer</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-completion-soft text-completion-pressed text-meta">Checked in</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <button type="button" class="h-8 px-3 rounded-control bg-action-hover hover:bg-action-pressed text-surface text-supporting font-semibold">Start</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-canvas transition-colors">
+                  <td class="px-3 py-3.5 text-supporting font-semibold text-ink tabular-nums whitespace-nowrap">12:00–12:30</td>
+                  <td class="px-3 py-3.5"><p class="text-body font-medium text-ink">Jonas Becker</p><p class="font-mono text-ref-id text-muted">QUE-2049</p></td>
+                  <td class="px-3 py-3.5 text-supporting text-muted">Follow-up Review</td>
+                  <td class="px-3 py-3.5 text-supporting text-ink whitespace-nowrap">Sofia Rossi</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-risk-soft text-risk-pressed text-meta">Pending deposit</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <button type="button" class="h-8 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-supporting font-semibold text-ink">Send link</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-canvas transition-colors">
+                  <td class="px-3 py-3.5 text-supporting font-semibold text-ink tabular-nums whitespace-nowrap">13:30–14:30</td>
+                  <td class="px-3 py-3.5"><p class="text-body font-medium text-ink">Nadia Hoffman</p><p class="font-mono text-ref-id text-muted">QUE-2050</p></td>
+                  <td class="px-3 py-3.5 text-supporting text-muted">Studio Session</td>
+                  <td class="px-3 py-3.5 text-supporting text-ink whitespace-nowrap">Maya Lin</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-completion-soft text-completion-pressed text-meta">Confirmed</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <button type="button" class="h-8 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-supporting font-semibold text-ink">Check in</button>
+                  </td>
+                </tr>
+                <tr class="hover:bg-canvas transition-colors">
+                  <td class="px-3 py-3.5 text-supporting font-semibold text-ink tabular-nums whitespace-nowrap">14:45–15:30</td>
+                  <td class="px-3 py-3.5"><p class="text-body font-medium text-ink">Tariq Al-Mansoor</p><p class="font-mono text-ref-id text-muted">QUE-2051</p></td>
+                  <td class="px-3 py-3.5 text-supporting text-muted">Initial Consultation</td>
+                  <td class="px-3 py-3.5 text-supporting text-ink whitespace-nowrap">Lukas Meyer</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-completion-soft text-completion-pressed text-meta">Confirmed</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <button type="button" class="h-8 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-supporting font-semibold text-ink">Check in</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- Secondary Rail: Team on Shift + Needs Attention (4 cols) -->
+          <div class="col-span-4 space-y-5">
+            <section class="bg-surface border border-hairline rounded-card overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
+                <h2 class="text-h3 text-ink">Needs attention</h2>
+                <span class="text-meta text-muted tabular-nums">3 items</span>
+              </div>
+              <div class="divide-y divide-hairline">
+                <div class="px-5 py-3.5 flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-h4 text-ink">Deposit hold expiring</p>
+                    <p class="text-supporting text-muted">Jonas Becker · <span class="font-mono text-ref-id">QUE-2049</span> · 12:00</p>
+                  </div>
+                  <button type="button" class="text-meta text-action-hover hover:underline shrink-0">Remind</button>
+                </div>
+                <div class="px-5 py-3.5 flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-h4 text-ink">No-show follow-up</p>
+                    <p class="text-supporting text-muted">Marcello Conti · <span class="font-mono text-ref-id">QUE-2041</span> · 09:30</p>
+                  </div>
+                  <button type="button" class="text-meta text-action-hover hover:underline shrink-0">Recover</button>
+                </div>
+                <div class="px-5 py-3.5 flex items-start justify-between gap-3">
+                  <div>
+                    <p class="text-h4 text-ink">Open 16:00 slot</p>
+                    <p class="text-supporting text-muted">Sofia Rossi · 2 waitlist matches</p>
+                  </div>
+                  <button type="button" class="text-meta text-action-hover hover:underline shrink-0">Fill slot</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="bg-surface border border-hairline rounded-card overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-hairline flex items-center justify-between">
+                <h2 class="text-h3 text-ink">Team on shift</h2>
+                <a href="#" class="text-meta text-action-hover hover:underline">Availability</a>
+              </div>
+              <div class="divide-y divide-hairline">
+                <div class="px-5 py-3 flex items-center justify-between">
+                  <div>
+                    <p class="text-h4 text-ink">Maya Lin</p>
+                    <p class="text-supporting text-muted tabular-nums">09:00 – 17:30 · 5 bookings</p>
+                  </div>
+                  <span class="text-meta text-action-pressed">In session</span>
+                </div>
+                <div class="px-5 py-3 flex items-center justify-between">
+                  <div>
+                    <p class="text-h4 text-ink">Lukas Meyer</p>
+                    <p class="text-supporting text-muted tabular-nums">10:00 – 18:00 · 5 bookings</p>
+                  </div>
+                  <span class="text-meta text-completion-pressed">Available</span>
+                </div>
+                <div class="px-5 py-3 flex items-center justify-between">
+                  <div>
+                    <p class="text-h4 text-ink">Sofia Rossi</p>
+                    <p class="text-supporting text-muted tabular-nums">11:00 – 19:00 · 4 bookings</p>
+                  </div>
+                  <span class="text-meta text-completion-pressed">Available</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
