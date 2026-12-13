@@ -296,7 +296,6 @@ describe("design contract — type roles as authored", () => {
     for (const fragment of [
       ".today-workline__heading",
       ".workspace-booking-operations__header h2",
-      ".ws-cal__month",
       ".today-schedule__heading",
     ]) {
       expect(hasSize(fragment), `${fragment} at 1.125rem`).toBe(true);
@@ -311,6 +310,16 @@ describe("design contract — type roles as authored", () => {
         (rule) =>
           rule.selector.includes(".que-workspace .today-workline__heading") &&
           rule.body.includes("1.125rem"),
+      ),
+    ).toBe(true);
+    // Desktop Stitch fidelity Task 3: the calendar period label is the
+    // date-nav group label at the contract h4 role (Manrope 14/600),
+    // not a section H2; pin its authored style here instead.
+    expect(
+      rules.some(
+        (rule) =>
+          rule.selector.includes(".ws-cal__period") &&
+          rule.body.includes("600 0.875rem/1.25rem var(--que-font-body)"),
       ),
     ).toBe(true);
   });

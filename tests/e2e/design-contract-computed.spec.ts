@@ -363,11 +363,13 @@ test.describe.serial("design contract — computed styles", () => {
     expect(opsH2.family).toContain("Sora");
 
     await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
-    await page.locator(".ws-cal__month").first().waitFor({ timeout: 15_000 });
-    const monthH2 = await h2Style(page.locator(".ws-cal__month"));
-    expect(monthH2.size).toBe("18px");
-    expect(monthH2.weight).toBe("700");
-    expect(monthH2.family).toContain("Sora");
+    // Desktop Stitch fidelity Task 3: the calendar period label is the
+    // date-nav group label (contract h4 role), not a section H2.
+    await page.locator(".ws-cal__period").first().waitFor({ timeout: 15_000 });
+    const periodLabel = await h2Style(page.locator(".ws-cal__period"));
+    expect(periodLabel.size).toBe("14px");
+    expect(periodLabel.weight).toBe("600");
+    expect(periodLabel.family).toContain("Manrope");
     await ctx.close();
   });
 

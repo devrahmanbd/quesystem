@@ -100,15 +100,6 @@
   gap: 0.75rem;
 }
 
-.ws-cal__month {
-  margin: 0;
-  color: var(--que-ink);
-  font-family: var(--que-font-display);
-  font-size: 1.375rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
 .ws-cal__nav {
   display: flex;
   align-items: center;
@@ -3872,10 +3863,6 @@ button.today-workline__event:focus-visible {
   letter-spacing: -0.02em;
 }
 
-.que-workspace .ws-cal__month {
-  font-size: 1.125rem;
-}
-
 .que-workspace .today-schedule__heading,
 .que-workspace .workspace-schedule__empty h2 {
   margin: 0 0 0.5rem;
@@ -4957,4 +4944,357 @@ button.today-workline__event:focus-visible {
 @media (max-width: 767px) {
   .ws-cal__agenda-row > div { flex: 1 1 calc(100% - 5rem); }
   .ws-cal__agenda-row .ws-cal-chip { order: 3; }
+}
+
+/* ---------------------------------------------------------------------------
+ * Desktop Stitch fidelity Task 3 (Calendar, >=768px): the Stitch time-grid
+ * Day view — 88px time column, one column per professional, 80px hour
+ * rows, booking blocks with status left-bar — plus the single toolbar
+ * row (date nav + Today | staff/location filters + view switcher) and
+ * header-row section tabs. Tokens only (brand.ts v2.1.0 via --que-*;
+ * typography.ts v2.3.0 roles: H1 30/700 contract, staff/period 14/600,
+ * supporting 13/400, meta 12/500, mono ref-id 12/500, times Manrope
+ * tabular). Mobile (<768px) keeps the lane cards and Agenda default;
+ * only the shared toolbar wraps there.
+ * --------------------------------------------------------------------------- */
+.que-workspace.que-stitch-navigation .ws-cal-page .workspace-page-header.ws-cal-page__header {
+  align-items: center;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  min-width: 0;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-dash-tabs {
+  margin-top: 0;
+  border-bottom: 0;
+  gap: 0.25rem;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-dash-tabs__tab {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 0;
+  border-radius: 0.5rem;
+  font: 500 0.875rem/1.25rem var(--que-font-body);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-dash-tabs__tab--active {
+  background: var(--que-action-soft);
+  color: var(--que-action-pressed);
+  font-weight: 600;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal {
+  margin-top: 1.25rem;
+}
+
+/* Toolbar: one 40px row at desktop widths. */
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__toolbar {
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__toolbar-lead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__nav {
+  display: inline-flex;
+  align-items: stretch;
+  height: 2.5rem;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--que-ink);
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__nav-button:first-child {
+  border-right: 1px solid var(--que-hairline);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__nav-button:last-child {
+  border-left: 1px solid var(--que-hairline);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__nav-button:hover {
+  background: var(--que-surface-muted);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__period {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 1rem;
+  color: var(--que-ink);
+  font: 600 0.875rem/1.25rem var(--que-font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__today-button {
+  height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+  color: var(--que-ink);
+  font: 600 0.875rem/1.25rem var(--que-font-body);
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__today-button:hover {
+  background: var(--que-surface-muted);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__filter {
+  display: inline-flex;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__filter-select {
+  height: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+  color: var(--que-ink);
+  font: 400 0.875rem/1.375rem var(--que-font-body);
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__view-switcher {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.5rem;
+  background: var(--que-surface-opaque);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__view-button {
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  color: var(--que-ink-muted);
+  font: 500 0.8125rem/1.25rem var(--que-font-body);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__view-button:hover {
+  color: var(--que-ink);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__view-button--active {
+  background: var(--que-action-soft);
+  color: var(--que-action-pressed);
+  font-weight: 600;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__nav-button:focus-visible,
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__today-button:focus-visible,
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__view-button:focus-visible,
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__filter-select:focus-visible,
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-dash-tabs__tab:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: 2px;
+}
+
+/* Day schedule grid. */
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-wrap {
+  margin-top: 1.25rem;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-wrap .ws-cal__note {
+  margin: 0 0 0.75rem;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__empty--card {
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.625rem;
+  background: var(--que-surface-opaque);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-scroll {
+  overflow-x: auto;
+  contain: paint;
+  border: 1px solid var(--que-hairline);
+  border-radius: 0.625rem;
+  background: var(--que-surface-opaque);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-scroll:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: 2px;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid {
+  display: grid;
+  min-width: 100%;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--que-hairline);
+  background: var(--que-surface-muted);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-tz {
+  justify-content: flex-start;
+  padding: 0.75rem;
+  color: var(--que-ink-muted);
+  font: 500 0.75rem/1rem var(--que-font-body);
+  font-variant-numeric: tabular-nums;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-staff {
+  border-left: 1px solid var(--que-hairline);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-staff-text {
+  min-width: 0;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-staff h3 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--que-ink);
+  font: 600 0.875rem/1.25rem var(--que-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-staff p {
+  margin: 0;
+  color: var(--que-ink-muted);
+  font: 500 0.75rem/1rem var(--que-font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--que-completion);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-dot--live {
+  background: var(--que-action);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-time {
+  min-height: 5rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--que-hairline);
+  color: var(--que-ink-muted);
+  font: 500 0.75rem/1rem var(--que-font-body);
+  font-variant-numeric: tabular-nums;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-time--now {
+  color: var(--que-action-pressed);
+  font-weight: 600;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-cell {
+  display: flex;
+  min-height: 5rem;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--que-hairline);
+  border-left: 1px solid var(--que-hairline);
+}
+/* Last hour row carries no bottom hairline inside the card radius. */
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__day-grid-row--last {
+  border-bottom: 0;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--que-hairline);
+  border-left: 4px solid var(--que-completion);
+  border-radius: 0.5rem;
+  background: var(--que-canvas);
+  color: var(--que-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking:hover {
+  background: var(--que-surface-muted);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking:focus-visible {
+  outline: 2px solid var(--que-action);
+  outline-offset: 2px;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking-name {
+  overflow: hidden;
+  font: 600 0.875rem/1.25rem var(--que-font-body);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking-ref {
+  flex-shrink: 0;
+  color: var(--que-ink-muted);
+  font: 500 0.75rem/1rem var(--que-font-mono);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking-meta {
+  overflow: hidden;
+  color: var(--que-ink-muted);
+  font: 400 0.8125rem/1.25rem var(--que-font-body);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--pending {
+  border-left-color: var(--que-risk);
+  background: var(--que-risk-soft);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--pending:hover {
+  background: var(--que-risk-soft);
+  border-color: var(--que-risk);
+  border-left-color: var(--que-risk);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--pending .ws-cal__booking-ref,
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--pending .ws-cal__booking-meta {
+  color: var(--que-risk-pressed);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--completed {
+  background: var(--que-completion-soft);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--live {
+  border: 1px solid var(--que-action);
+  background: var(--que-action-soft);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--live:hover {
+  background: var(--que-action-soft);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--live .ws-cal__booking-ref {
+  color: var(--que-action-pressed);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--live .ws-cal__booking-meta {
+  color: var(--que-ink);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--muted {
+  border-left-color: var(--que-hairline-strong, var(--que-hairline));
+  background: var(--que-surface-muted);
+  color: var(--que-ink-muted);
+}
+.que-workspace.que-stitch-navigation .ws-cal-page .ws-cal__booking--muted .ws-cal__booking-name {
+  text-decoration: line-through;
 }
