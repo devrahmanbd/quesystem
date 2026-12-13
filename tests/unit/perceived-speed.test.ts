@@ -273,7 +273,7 @@ describe("EARLY_TYPE_FONT_FAMILIES", () => {
     // eager preload already fetched every glyph on every page, so the
     // split bought no bytes.
     expect(code).not.toContain("import(");
-    expect(code).toMatch(/import\s+\w+icon\s+from\s+"@hugeicons\/core-free-icons\/\w+"/);
+    expect(code).toMatch(/from\s+"lucide-react"/);
   });
 });
 

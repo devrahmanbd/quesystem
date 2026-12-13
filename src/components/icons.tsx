@@ -4,7 +4,7 @@
  * The prior adapter rendered MingCute font glyphs, which coupled core
  * controls to a global stylesheet and made failed font requests look like
  * missing UI. This module preserves that existing import surface while
- * rendering inline, tree-shakeable Hugeicons SVGs through the typed
+ * rendering inline, tree-shakeable reference/Lucide SVGs through the typed
  * product adapter (`./icon.tsx`, Phase 2.4).
  *
  * Each name below is a component — not a raw glyph — so call sites keep
@@ -205,3 +205,5 @@ export const Users = shim("users");
 export const Webhook = shim("network");
 export const X = shim("close");
 export const Zap = shim("zap");
+/** Exact Stitch reference QUE mark (sidebar brand block, 18px). */
+export const QueMark = shim("que-mark");

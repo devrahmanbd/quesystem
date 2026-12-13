@@ -5,8 +5,7 @@
  * "half collapsed" state.
  */
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Settings2 } from "./icons";
-import { QueLogo } from "./que-logo";
+import { CalendarDays, ChevronLeft, ChevronRight, QueMark, Settings2 } from "./icons";
 import {
   Sheet,
   SheetContent,
@@ -208,7 +207,7 @@ export function WorkspaceSidebarV2({
             }}
           >
             <span className="workspace-sidebar-v2__mark" aria-hidden="true">
-              <QueLogo className="h-[18px] w-[18px]" contextual />
+              <QueMark className="h-[18px] w-[18px]" />
             </span>
             <div className="min-w-0">
               <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>

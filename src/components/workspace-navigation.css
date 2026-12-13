@@ -33,6 +33,15 @@
 
 /* ------------------------------------------------------------------ shell */
 
+/* Icon set (adapter 3.0.0): vendored ui/* library glyphs are Lucide at
+ * its default stroke 2; inside the workspace they paint at the Stitch
+ * reference stroke 1.8 on the 24 viewBox (scaled, never non-scaling),
+ * matching the QueIcon adapter. */
+.que-workspace svg.lucide {
+  stroke-width: 1.8;
+}
+
+
 .que-workspace.que-stitch-navigation .workspace-sidebar-v2,
 .workspace-sidebar-v2__sheet.que-stitch-navigation {
   color: var(--shell-text);
