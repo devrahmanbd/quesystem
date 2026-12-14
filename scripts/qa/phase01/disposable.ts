@@ -210,13 +210,12 @@ async function resolveSupabaseCli(stackDir: string, log: (m: string) => void): P
   const base = `https://github.com/supabase/cli/releases/download/v${SUPABASE_CLI_VERSION}`;
   log(`stack: downloading Supabase CLI v${SUPABASE_CLI_VERSION} (${asset})`);
   fs.mkdirSync(binDir, { recursive: true });
-  const tarball = path.join(binDir, asset);
   const res = await fetch(`${base}/${asset}`, { signal: AbortSignal.timeout(180_000) });
   if (!res.ok) throw new Error(`Supabase CLI download failed: HTTP ${res.status}`);
   const bytes = Buffer.from(await res.arrayBuffer());
   // Verify against the release checksums BEFORE anything downloaded is
   // written to disk or executed; unverifiable downloads are refused.
-  const sumsRes = await fetch(`${base}/supabase_checksums.txt`, {
+  const sumsRes = await fetch(`${base}/supabase_${SUPABASE_CLI_VERSION}_checksums.txt`, {
     signal: AbortSignal.timeout(60_000),
   });
   if (!sumsRes.ok) {
@@ -233,10 +232,9 @@ async function resolveSupabaseCli(stackDir: string, log: (m: string) => void): P
     throw new Error("Supabase CLI download checksum mismatch. Refusing to run it.");
   }
   log("stack: Supabase CLI checksum verified");
-  fs.writeFileSync(tarball, bytes);
-  execFileSync("tar", ["xzf", tarball, "-C", binDir, "supabase"]);
+  const extract = spawnSync("tar", ["xzf", "-", "-C", binDir, "supabase"], { input: bytes });
+  if (extract.status !== 0) throw new Error("Supabase CLI extraction failed.");
   fs.chmodSync(cached, 0o755);
-  fs.rmSync(tarball, { force: true });
   return cached;
 }
 
@@ -331,6 +329,7 @@ function killOwnedProcess(stackDir: string, name: string, log: (m: string) => vo
     return; // Already stopped (e.g. its parent unit exited).
   }
   const cmdline = processCmdline(pid);
+  if (!cmdline.trim()) return; // Zombie or already stopped.
   const cwd = processCwd(pid);
   const ours =
     cwd === REPO_ROOT &&

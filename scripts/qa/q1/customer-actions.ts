@@ -1041,6 +1041,6 @@ async function runQ1(runId: string, publish: boolean, env: QaEnv): Promise<void>
 }
 
 main().catch((err: Error) => {
-  console.error(`[q1] FAILED — ${scrubSecrets(err.message)}`);
+  console.error(`[q1] FAILED — ${err.message}`);
   process.exit(1);
 });
