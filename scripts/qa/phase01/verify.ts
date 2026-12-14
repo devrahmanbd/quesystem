@@ -1,8 +1,8 @@
 /**
- * Phase 01 staging acceptance — post-run database verification.
+ * Phase 01 disposable acceptance — post-run database verification.
  *
  * The browser specs assert what the UI shows; this module asserts what the
- * DATABASE persisted. Every check reads the staging database through the
+ * DATABASE persisted. Every check reads the disposable database through the
  * service-role admin client after Playwright has finished:
  *   - lifecycle transitions persisted with the expected end statuses;
  *   - each real transition advanced operation_version exactly once, and the

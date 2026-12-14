@@ -1,5 +1,5 @@
 /**
- * Phase 01 staging acceptance — fixture provisioner.
+ * Phase 01 disposable acceptance — fixture provisioner.
  *
  * Creates one isolated, uniquely tagged fixture run on the run's OWN
  * isolated fixture tenant (tenant.ts — created per run, never the shared
@@ -10,7 +10,7 @@
  * booking_lifecycle_events rows are written by the product, never here.
  *
  * Guarantees:
- *   - staging identity is asserted (env.ts) before any write;
+ *   - disposable loopback identity is asserted (env.ts) before any write;
  *   - every created record carries the run tag and is read back and
  *     validated before the manifest is returned;
  *   - the customer reschedule day is chosen by calling the product's own
@@ -34,13 +34,8 @@ import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  adminClient,
-  assertStagingIdentity,
-  probeStagingDatabase,
-  resolveQaEnv,
-  type QaEnv,
-} from "./env";
+import { ensureDisposableStack } from "./disposable";
+import { adminClient, assertDisposableIdentity, probeDisposableDatabase, type QaEnv } from "./env";
 import { ensureIsolatedTenant } from "./tenant";
 
 export const TENANT_A_SLUG = "acme-studio";
@@ -290,8 +285,8 @@ export function planOperations(runId: string): string[] {
 // ── Provisioning ───────────────────────────────────────────────────────────
 
 export async function provisionRun(env: QaEnv, runId: string): Promise<ProvisionResult> {
-  assertStagingIdentity(env);
-  await probeStagingDatabase(env);
+  assertDisposableIdentity(env);
+  await probeDisposableDatabase(env);
   const sb = adminClient(env);
   const names = fixtureNames(runId);
   const tag = names.tag;
@@ -925,8 +920,8 @@ export async function validateFixtures(
 
 /** Verification-only mode: identity + ownership invariants of an existing run. */
 export async function verifyExistingRun(env: QaEnv, runId: string): Promise<string[]> {
-  assertStagingIdentity(env);
-  await probeStagingDatabase(env);
+  assertDisposableIdentity(env);
+  await probeDisposableDatabase(env);
   const sb = adminClient(env);
   const manifest = loadManifest(runId);
   const notes: string[] = [];
@@ -964,13 +959,35 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const runIdIdx = args.indexOf("--run-id");
   const runId = runIdIdx >= 0 ? args[runIdIdx + 1] : generateRunId();
-  const env = resolveQaEnv();
+  // Provisioning only makes sense against a stack that stays up, so a
+  // stack started here is kept (stop it via run.ts --stop-stack).
+  // Dry-run/verify reuse a kept/external stack when present and stop
+  // a stack they had to start.
+  const keepStack = !args.includes("--dry-run") && !args.includes("--verify-only");
+  const stack = await ensureDisposableStack({
+    log: (m) => console.log(`[provision] ${m}`),
+    keepStack,
+    needApp: false,
+  });
+  try {
+    await runCli(args, runId, stack.env);
+  } finally {
+    await stack.cleanup();
+  }
+}
+
+async function runCli(args: string[], runId: string, env: QaEnv): Promise<void> {
   if (args.includes("--dry-run")) {
-    assertStagingIdentity(env);
-    await probeStagingDatabase(env);
+    assertDisposableIdentity(env);
+    await probeDisposableDatabase(env);
     console.log(
       JSON.stringify(
-        { mode: "dry-run", runId, identity: "staging verified", plan: planOperations(runId) },
+        {
+          mode: "dry-run",
+          runId,
+          identity: "disposable local stack verified",
+          plan: planOperations(runId),
+        },
         null,
         2,
       ),

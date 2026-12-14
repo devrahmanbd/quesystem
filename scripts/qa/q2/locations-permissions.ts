@@ -1,12 +1,12 @@
 /**
- * Phase Q2 — staging qualification of Location management + a
+ * Phase Q2 — disposable-stack qualification of Location management + a
  * server-layer sweep for remaining Core scheduling/permission gaps.
  *
  * Locations are qualified at the layer that enforces them: the server
  * functions (listLocations / upsertLocation / deleteLocation) resolve
  * the company server-side and write through the caller's own client,
  * so the RLS policies are the enforcement boundary — this harness
- * exercises them with real staging JWTs per role and reads back the
+ * exercises them with real disposable-stack JWTs per role and reads back the
  * database state. (The functions themselves were exercised end-to-end
  * through the dashboard in the muse-frontend follow-up round.)
  *
@@ -17,21 +17,15 @@
  * no policy. Contrast cases (services, staff availability) verify the
  * narrower model where it exists.
  *
- * Staging-only, fail-closed identity via ../phase01/env. Fixture rows
+ * Disposable loopback stack only, fail-closed identity via ../phase01/env. Fixture rows
  * created here are tagged and removed by the harness itself where the
  * model permits (locations, availability probe rows); nothing governed
  * or append-only is touched.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  STAGING_IDENTITY_LABEL,
-  adminClient,
-  assertStagingIdentity,
-  probeStagingDatabase,
-  resolveQaEnv,
-  type QaEnv,
-} from "../phase01/env";
+import { ensureDisposableStack } from "../phase01/disposable";
+import { DISPOSABLE_IDENTITY_LABEL, adminClient, type QaEnv } from "../phase01/env";
 import { REPO_ROOT, generateRunId } from "../phase01/provision";
 import { ensureIsolatedTenant } from "../phase01/tenant";
 
@@ -117,12 +111,24 @@ async function main(): Promise<void> {
   const runIdIdx = args.indexOf("--run-id");
   const runId = runIdIdx >= 0 ? args[runIdIdx + 1] : generateRunId();
   const publish = args.includes("--publish-evidence");
-  const env = resolveQaEnv();
-  assertStagingIdentity(env);
-  await probeStagingDatabase(env);
+  // Same disposable environment as Phase 01 (API-only: no app build
+  // needed); reuse a kept/external stack, else start and stop one.
+  const stack = await ensureDisposableStack({
+    log: (m) => console.log(`[q2] ${m}`),
+    keepStack: args.includes("--keep-stack"),
+    needApp: false,
+  });
+  try {
+    await runQ2(runId, publish, stack.env);
+  } finally {
+    await stack.cleanup();
+  }
+}
+
+async function runQ2(runId: string, publish: boolean, env: QaEnv): Promise<void> {
   const admin = adminClient(env);
   const tag = `Q2 ${runId}`;
-  console.log(`[q2] run ${runId}: identity ok (${STAGING_IDENTITY_LABEL})`);
+  console.log(`[q2] run ${runId}: identity ok (${DISPOSABLE_IDENTITY_LABEL})`);
 
   // Tenant A is an ISOLATED per-run fixture tenant (own personas,
   // Premium plan) from the shared scaffolding — never the shared
@@ -306,9 +312,9 @@ async function main(): Promise<void> {
   const hasServiceLocation = serviceCols.rows.length > 0 && "location_id" in serviceCols.rows[0];
   check(
     "locations",
-    "OWNER-DECISION: no location-scoped scheduling model exists (no location_id on bookings/services)",
-    !hasBookingLocation && !hasServiceLocation,
-    "locations carry their own timezone field but nothing in the booking/availability model references a location — recorded as owner decision OD-Q2-1, not implemented",
+    "location-scoped scheduling model exists (location_id on bookings and services, stamped at admission)",
+    hasBookingLocation && hasServiceLocation,
+    `bookings.location_id=${hasBookingLocation} services.location_id=${hasServiceLocation} (PR #48 scoped-manager/operator model; OD-Q2-1 closed)`,
   );
 
   // ── Sweep probes: member-broad policies vs the product model ─────────
@@ -475,7 +481,7 @@ async function main(): Promise<void> {
   fs.mkdirSync(outDir, { recursive: true });
   const result = {
     runId,
-    identity: STAGING_IDENTITY_LABEL,
+    identity: DISPOSABLE_IDENTITY_LABEL,
     checks,
     totals: { qualified: checks.length - findings.length, findings: findings.length },
     verdict: "QUALIFIED WITH FINDINGS",
@@ -486,7 +492,7 @@ async function main(): Promise<void> {
   const md = [
     `# Phase Q2 locations + permission sweep — run ${runId}`,
     "",
-    `- Environment: ${STAGING_IDENTITY_LABEL}`,
+    `- Environment: ${DISPOSABLE_IDENTITY_LABEL}`,
     `- Locations backend: QUALIFIED (server functions + RLS agree; CRUD/role/tenant contracts verified with real JWTs).`,
     `- Sweep findings recorded as owner decisions (no policy changed by this round): ${findings.length}`,
     "",

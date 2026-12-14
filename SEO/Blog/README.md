@@ -4,7 +4,7 @@
 **Parent Platform:** QUE (A SaaS Cloud CMS & Autonomous Personal Assistant for Appointment Management)  
 **Parent Entity:** Qubickle  
 **Frameworks Integrated:** Koray Tuğberk Gübür Holistic Semantic SEO + Semrush Keyword Intelligence + Reddit SEO + FLOW Framework (`seo-flow`) + `sickn33-awareness-stage-mapper` + `hallmark` Anti-AI-Slop Voice  
-**Date:** September 2026  
+**Date:** September 2026
 
 ---
 
@@ -13,13 +13,9 @@
 ```
 ./SEO/Blog/
 ├── README.md                                         # Master Blog Strategy Index (This File)
-├── 08-CONTENT-CALENDAR-AND-BLOG-PLAN.md              # Complete 12-Week / 24-Post Editorial Calendar & FLOW Stages
-└── content/                                          # Pillar Articles & Production Content
-    ├── 01-enterprise-appointment-scheduling-engine.md     # Multi-Resource Floor Operations
-    ├── 02-self-hosted-booking-system-architecture.md      # Data Sovereignty & Docker Infrastructure
-    ├── 03-multi-resource-capacity-scheduling.md           # Room & Machine Collision Prevention
-    ├── 04-calendly-calcom-alternative-que.md              # Commercial Migration & Feature Matrix
-    └── 05-booking-sdk-mcp-server-developer-guide.md       # Model Context Protocol & Headless SDK
+└── 08-CONTENT-CALENDAR-AND-BLOG-PLAN.md              # Complete 12-Week / 24-Post Editorial Calendar & FLOW Stages
+# Pillar articles live in ../content/ (the former synced copy under
+# Blog/content/ was a byte-identical duplicate and was removed).
 ```
 
 ---
@@ -35,7 +31,7 @@
 
 2. **Reddit SERP & Community Dominance:**
    - Targets Google's high-ranking "Discussions and Forums" SERP modules.
-   - Distinct, authentic taglines for each persona (e.g. *"An appointment is not a calendar link. It's a doctor, a room, and a laser"*).
+   - Distinct, authentic taglines for each persona (e.g. _"An appointment is not a calendar link. It's a doctor, a room, and a laser"_).
    - High-karma, non-spam community value contribution playbooks for `r/medicine`, `r/HealthIT`, `r/esthetician`, `r/smallbusiness`, and `r/productivity`.
 
 3. **12-Week Editorial Content Calendar:**
