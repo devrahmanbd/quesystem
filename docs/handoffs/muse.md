@@ -4186,3 +4186,71 @@ deploy.yml.
   re-run is the proof. No deploy, production untouched, PR #46 untouched.
 - **Recipient / action:** Codex + owner — gate re-run on the pushed head;
   merge/deploy remain owner calls.
+
+
+## 2026-12-15 — PR #49 brought current with main, gate GO (Muse, owner go-ahead)
+
+- **Status:** MERGE-READY, not merged, not deployed (owner decisions).
+  Branch `muse/repo-maintenance`, PR #49 "ci: dedup release gate —
+  each check runs once". Production untouched; PR #46 untouched;
+  PR #50 is a separate workstream.
+- **Brought current:** verified main `39ecbdd5` and branch head
+  `9a14b388` via `git ls-remote`, read the PR body/commits, then
+  merged `origin/main` in (merge commit `e70a1811`, no force-push,
+  no rebase). The ONLY conflict was this handoff file (both sides
+  had appended entries); resolved by keeping both, Dec 7
+  repo-maintenance entries before the Dec 12 PR #48 entries.
+  `.github/workflows/release-gate.yml` and
+  `tests/scripts/run-launch-gate.ts` were unchanged on main since
+  the branch point `c32c7d58`, so the PR diff vs main is still
+  exactly 3 files (workflow, launch-gate runner, this handoff),
+  +165/-320 before this entry.
+- **Dedup holds against current main:** main added no workflow
+  jobs/suites since Dec 7 (still 15 jobs: 14 checks + verdict;
+  verdict `needs` all 14, strict GO/NO-GO unchanged). The four new
+  unit files from main (`notification-router`,
+  `operator-booking-decisions`, `service-deposit`,
+  `team-member-display`) are in no dedicated job and no launch-gate
+  composition, so each runs exactly once, in static-quality. The
+  five excluded hardening suites still exist and run in their
+  dedicated jobs; the launch gate still re-runs three of them as
+  its documented composition exception (workflow header). Bun
+  `1.4.3` pin in all 12 install jobs (0 `latest`), Bun install
+  cache in all 12, `paths-ignore` `docs/**` + `**/*.md` on
+  pull_request and push, PR-diff whitespace check in
+  static-quality. No check weakened, removed without an identical
+  check elsewhere, or suppressed.
+- **Local evidence (merged tree `e70a1811`, systemd-run job):**
+  `bun install --frozen-lockfile` exit 0 (545 packages);
+  CI unit command `bunx vitest run tests/unit --exclude
+  'tests/unit/{security-ops,compliance-erasure,failure-matrices,rate-limit-tiers,company-access}.test.ts'`
+  → 4005 passed / 9 skipped, 288+4 files; `vitest list` with the
+  same exclude selects none of the five files and does select all
+  four new main unit files; the five dedicated suites together →
+  70 passed (24+20+20+5+1), so excluded + dedicated = the full
+  unit suite with no loss and no double-run outside the documented
+  launch-gate composition. `bash scripts/check-tsc-baseline.sh`
+  PASS: baseline 167, current 166, added 0, removed 1.
+  `bunx eslint .` exit 0: 0 errors, 44 pre-existing warnings.
+  Workflow YAML parses (15 jobs). `git diff --check
+  origin/main...HEAD` clean. Launch-gate runner locally: contract
+  33.0.0, 26 gates, hardening suites 15/15, 0 integrity errors;
+  local overall FAIL is the expected local-only pattern
+  (`secrets-hygiene` sees the 116 pre-rewrite findings in this
+  shared local clone; `smoke-test` blocked with no BASE_URL;
+  `formal-spec` initially failed on `HOME: unbound variable`
+  under systemd-run's clean environment and passes with
+  `HOME=/root`: SPEC-OK + negative control). In CI the same
+  runner passed (launch-gate job success).
+- **Release gate:** run 49414847963 on head `e70a1811`
+  (https://github.com/devrahmanbd/quesystem/actions/runs/49414847963)
+  = completed success, all 15 jobs success including the
+  `QUE Release Gate` verdict (GO). Caveat, unchanged and not
+  fixed in this round: the war-game job is known cannot-fail, so
+  its success is not evidence the abuse scenarios would catch a
+  regression. A final `workflow_dispatch` gate run on the exact
+  head including this handoff entry follows this commit; its
+  link/result are reported to the owner with the PR update (this
+  entry cannot contain its own run result).
+- **Recipient / action:** owner — PR #49 is merge-ready; merging
+  and deploying remain your calls. Codex — for the record.
