@@ -4173,3 +4173,74 @@ deploy.yml.
   re-run is the proof. No deploy, production untouched, PR #46 untouched.
 - **Recipient / action:** Codex + owner — gate re-run on the pushed head;
   merge/deploy remain owner calls.
+
+### 2026-12-15 — PR #50 completion + Phase 01 acceptance repair (Muse)
+
+- **Merged main** `39ecbdd5` into `muse/repo-maintenance-cleanup`
+  (merge commit `2a34e494`; only conflict was append-append in this
+  file, resolved as union). No force-push.
+- **Diff review of the 5,884-file cleanup vs current main:** 5,861
+  deletions + 22 modifications + `.gitattributes` before this round's
+  repair commit. `skills/ruflo copy/` (5,814 files) and
+  `SEO/Blog/content/` are byte-identical duplicates of kept trees
+  (identical git tree hashes). Reference scan of the merged tree for
+  every other deleted path/basename found no live reference (fonts,
+  marketing/studio images, 9 dead scripts, `.hallmark/`,
+  `docker-compose.template.yml`, `test_fix.ts` unreferenced; SEO
+  article links point at kept `SEO/content/`). **Nothing restored.**
+  Two stale SEO tree diagrams fixed. Retained files verified intact:
+  `scripts/remediate/`, `design-system/que-platform/`,
+  `ops/prometheus/prometheus.yml`,
+  `ops/grafana/que-backend-observability.json`,
+  `ops/prometheus/que-alerts.yml`. F4.1 production grants untouched —
+  owner/Codex decision, as recorded above.
+- **Phase 01 conversion** (`d47c6c43`): the runner no longer reads
+  `/etc/que-staging.env`, the staging Kong (8011) or project
+  `que-staging`. `scripts/qa/phase01/disposable.ts` stands up the
+  repository disposable environment locally (pinned Supabase CLI
+  2.45.5 applying the migration chain, `tests/scripts/seed-ci.ts`,
+  `bun run build:node`, app + loopback proxy on 3222/3223, Supabase
+  API/DB on 55421/55422), loopback-only and fail-closed (non-loopback
+  targets, ports 8011/8013, staging/production project ids and
+  non-service-role keys refused; no staging/production fallback).
+  Stacks started by a run are stopped on exit; `--keep-stack` /
+  `--stop-stack` manage a kept stack; an external disposable stack
+  (CI shape) can be supplied via `QUE_QA_ENV_FILE`. Q1/Q2 and the
+  security harnesses share the same environment. CI disposable
+  scripts accept local ports/env files; gate defaults unchanged.
+- **Coverage restored, not dropped:** deleted
+  `recovery-waitlist-staging.spec.ts` replaced by
+  `tests/e2e/recovery-waitlist.spec.ts` with the same assertions on
+  the isolated fixture tenant; `team-access-staging.spec.ts` renamed
+  `team-access.spec.ts`; operator/team specs adapted to the current
+  dashboard UI (Recover-booking action, Agenda day stepping, Invite
+  member, team table rows, My Day) without weakening assertions.
+  Dedicated `phase01` Playwright project runs the complete set.
+- **Evidence** (sanitized, under `docs/evidence/qa-phase01/`):
+  - `disp-final1` and `disp-final2` — two consecutive
+    `bun run test:e2e:phase01` runs, each from a fresh disposable
+    stack that the runner started and stopped: six areas executed
+    (operator 1, staff 3, customer 1, recovery+waitlist 1, team 2,
+    owner availability 1), **9 passed / 0 failed / 0 skipped /
+    0 not executed**, auth setup 5/5 per spec, **10/10 DB readbacks
+    PASS** on both.
+  - `q1-disp5` — Q1 **30/30 PASS** (tenant-B control booking seeded
+    via new idempotent Beam Provider fixture in `seed-ci.ts`;
+    post-unlink read now asserts the account-only contract — the
+    F-Q1-1 email-fallback divergence is closed in product code).
+  - `q2-disp5` — Q2 **16 qualified, 0 findings** (location model
+    check updated to the PR #48 `location_id` contract; OD-Q2-1
+    closed).
+- **Checks on `d47c6c43`:** `bunx vitest run tests/unit` 4,083 passed
+  / 9 skipped; `bunx eslint .` 0 errors / 44 warnings;
+  `scripts/check-tsc-baseline.sh` PASS (baseline 167, current 166,
+  added 0, removed 1); `git diff --check` clean. New unit tests:
+  `tests/unit/phase01-disposable-env.test.ts` (11, loopback/identity
+  refusals).
+- **Not done / owner calls:** merge and deploy; F4.1 production
+  grants; release gate runs on the pushed head of this branch (link
+  reported with the round; war-game job remains known cannot-fail).
+  Production untouched throughout; disposable containers/ports
+  verified gone after the runs.
+- **Recipient / action:** owner — merge decision on PR #50 once the
+  gate on the pushed head is green.
