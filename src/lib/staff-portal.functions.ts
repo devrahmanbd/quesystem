@@ -1,3 +1,4 @@
+import { CompanyLocalDateSchema } from "./availability-contract";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -94,7 +95,7 @@ export const updateMyStaffProfile = createServerFn({ method: "POST" })
  * is included so status updates can pass the RPC its version check.
  */
 export const STAFF_ASSIGNED_BOOKING_SELECT =
-  "id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version, service:services(name, duration_minutes)";
+  "id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version, service:services(name, duration_minutes), location:locations(name)";
 
 export const listMyAssignedBookings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
@@ -321,4 +322,116 @@ export const deleteMyAvailability = createServerFn({ method: "POST" })
       .eq("staff_id", staff.id);
     if (error) throw error;
     return { ok: true };
+  });
+
+// The signed-in professional's catalogue follows company-wide service assignment.
+// Location labels are display metadata. Slot eligibility stays with booking authority.
+export const listMyAssignedServices = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const { data: membership, error: membershipError } = await supabase
+      .from("company_members")
+      .select("company_id")
+      .eq("user_id", userId)
+      .eq("role", "staff")
+      .maybeSingle();
+    if (membershipError) throw new Error("Your staff workspace could not be verified.");
+    if (!membership) return null;
+
+    const companyId = membership.company_id;
+    const { data: professional, error: professionalError } = await supabase
+      .from("staff_members")
+      .select("id, display_name")
+      .eq("company_id", companyId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (professionalError) throw new Error("Your staff profile could not be loaded.");
+    if (!professional) return null;
+
+    const { data: services, error } = await supabase
+      .from("services")
+      .select(
+        "id, name, description, duration_minutes, buffer_before_min, buffer_after_min, price_cents, currency, is_active, location_id",
+      )
+      .eq("company_id", companyId)
+      .or(`assigned_staff_ids.cs.{${professional.id}},assigned_staff_ids.eq.{}`)
+      .order("sort_order");
+    if (error) throw new Error("Your services could not be loaded.");
+    const locationIds = [
+      ...new Set((services ?? []).flatMap((service) => service.location_id ?? [])),
+    ];
+    const { data: locations, error: locationError } = locationIds.length
+      ? await supabase
+          .from("locations")
+          .select("id, name")
+          .eq("company_id", companyId)
+          .in("id", locationIds)
+      : { data: [], error: null };
+    if (locationError) throw new Error("Your listed service locations could not be loaded.");
+    const namesById = new Map((locations ?? []).map((location) => [location.id, location.name]));
+    return {
+      professionalName: professional.display_name,
+      services: (services ?? []).map(({ location_id, ...service }) => ({
+        ...service,
+        locationName: location_id ? (namesById.get(location_id) ?? null) : null,
+      })),
+    };
+  });
+
+export const getMyStaffSchedule = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        date: CompanyLocalDateSchema.optional(),
+        days: z.union([z.literal(1), z.literal(7)]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const { data: staff, error: staffError } = await supabase
+      .from("staff_members")
+      .select("id, company_id")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (staffError) throw new Error("Your staff profile could not be loaded.");
+    if (!staff) return null;
+
+    const { data: company, error: companyError } = await supabase
+      .from("companies")
+      .select("timezone")
+      .eq("id", staff.company_id)
+      .single();
+    if (companyError) throw new Error("The company time zone could not be loaded.");
+
+    const { addCompanyDays, companyDayBoundsForDate, companyLocalDateString } =
+      await import("./decision-deck");
+    const timezone = company.timezone || "UTC";
+    const today = companyLocalDateString(timezone, new Date());
+    const day = data.date ?? today;
+    const endDay = addCompanyDays(day, data.days - 1);
+    const start = companyDayBoundsForDate(timezone, day);
+    const end = companyDayBoundsForDate(timezone, endDay);
+    const {
+      data: rows,
+      error,
+      count,
+    } = await supabase
+      .from("bookings")
+      .select("id, scheduled_at, status, customer_name, service:services(name, duration_minutes)", {
+        count: "exact",
+      })
+      .eq("company_id", staff.company_id)
+      .or(staffAssignmentOrFilter(staff.id))
+      .gte("scheduled_at", start.startIso)
+      .lt("scheduled_at", end.endIso)
+      .order("scheduled_at")
+      .order("id")
+      .limit(500);
+
+    if (error) throw new Error("Your schedule could not be loaded.");
+    if (count !== rows.length) throw new Error("Your schedule was too large to load completely.");
+    return { day, timezone, bookings: rows };
   });

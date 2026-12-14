@@ -50,6 +50,10 @@ export type WorkspaceCustomer = {
   email: string | null;
   phone: string | null;
   bookingCount: number;
+  /** Past held visits only (completed, or confirmed at/before now) — the
+   *  directory's "Visits" figure. Future, pending, cancelled, and no-show
+   *  bookings never count (D9); no-shows surface via statusCounts. */
+  visitCount: number;
   firstBookingAt: string;
   lastBookingAt: string;
   /** Earliest past visit — a completed/confirmed booking at or before
@@ -143,6 +147,7 @@ export function aggregateWorkspaceCustomers(
             ? row.customer_phone.trim()
             : null,
         bookingCount: 1,
+        visitCount: isVisit ? 1 : 0,
         firstBookingAt: row.scheduled_at,
         lastBookingAt: row.scheduled_at,
         firstVisitAt: isVisit ? row.scheduled_at : null,
@@ -161,6 +166,7 @@ export function aggregateWorkspaceCustomers(
     }
 
     existing.bookingCount += 1;
+    if (isVisit) existing.visitCount += 1;
     existing.statusCounts[row.status] = (existing.statusCounts[row.status] ?? 0) + 1;
     if (scheduledMs < toMs(existing.firstBookingAt)) existing.firstBookingAt = row.scheduled_at;
     if (isVisit) {

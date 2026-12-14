@@ -119,19 +119,26 @@ describe("sms-gateway contract", () => {
     );
   });
 
-  it("falls back through ultramsg for sms, then whatsapp", () => {
-    expect(selectSmsAdapter({ channel: "sms", secrets: { ultramsg_instance_id: "inst" } })).toBe(
-      "ultramsg",
-    );
+  it("never selects ultramsg, even with only ultramsg credentials (2026-11-20 decision)", () => {
+    expect(
+      selectSmsAdapter({ channel: "sms", secrets: { ultramsg_instance_id: "inst" } }),
+    ).toBeNull();
     expect(
       selectSmsAdapter({ channel: "whatsapp", secrets: { ultramsg_instance_id: "inst" } }),
-    ).toBe("ultramsg");
+    ).toBeNull();
     expect(selectSmsAdapter({ channel: "sms", secrets: {} })).toBeNull();
     expect(selectSmsAdapter({ channel: "whatsapp", secrets: {} })).toBeNull();
     // whatsapp channel does NOT inherit a twilio-only config.
     expect(
       selectSmsAdapter({ channel: "whatsapp", secrets: { twilio_account_sid: "ACx" } }),
     ).toBeNull();
+    // whatsapp resolves to Meta when Meta credentials exist.
+    expect(
+      selectSmsAdapter({
+        channel: "whatsapp",
+        secrets: { meta_whatsapp_phone_number_id: "12345", ultramsg_instance_id: "inst" },
+      }),
+    ).toBe("meta_whatsapp");
   });
 
   it("only allows SMS with consent AND company enablement", () => {
@@ -154,7 +161,7 @@ describe("sms-gateway contract", () => {
     expect(SMS_TEMPLATE_VARIABLES).toContain("scheduled_at_local");
     expect(SMS_TEMPLATE_VARIABLES).toContain("cancel_url");
     expect(SMS_TEMPLATE_VARIABLES).toHaveLength(8);
-    expect(SMS_GATEWAY_CONTRACT_VERSION).toBe("1.0.0");
+    expect(SMS_GATEWAY_CONTRACT_VERSION).toBe("2.0.0");
   });
 });
 

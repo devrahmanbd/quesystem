@@ -14,6 +14,8 @@ test("owner can add, change and remove staff time off in the company time zone",
   );
   await signIn(page, TENANT_A.ownerEmail);
   await page.goto("/dashboard/staff-overrides");
+  await expect(page).toHaveURL(/\/dashboard\/availability$/);
+  await expect(page.getByRole("heading", { name: "Availability", exact: true })).toBeVisible();
   const chooseStaff = page
     .getByRole("region", { name: "Choose a staff member" })
     .getByRole("combobox");

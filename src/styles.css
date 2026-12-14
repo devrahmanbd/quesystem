@@ -1466,10 +1466,10 @@ mark.doc-mark {
    This scope belongs exclusively to /dashboard through TeamShell.
    It intentionally does not alter public, customer, or platform-owner shells.
    ============================================================ */
-.que-workspace svg.lucide {
-  /* Contract: one outline family, ~1.75–1.9 stroke, everywhere. */
-  stroke-width: 1.9;
-}
+/* Icon stroke is owned by the QueIcon adapter (constant 1.8 on the 24
+ * viewBox, icon-policy 2.6.0). No CSS stroke-width override may live
+ * here: a stylesheet value beats the SVG presentation attribute and
+ * silently re-thickens every workspace icon. */
 
 .que-workspace {
   /* Workspace Design contract (brand.ts 2.1.0): the workspace renders on
@@ -3690,197 +3690,6 @@ mark.doc-mark {
   color: var(--que-failure);
 }
 
-/* Phase 5.2 Staff Flow View — one lead, the personal queue, governed
- * availability. Deliberate surfaces: loading, error, unlinked, partial.
- * Palette strictly from design tokens — no hex anywhere in this block. */
-.flow-view-root {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  padding: 0.25rem 0 2rem;
-}
-.flow-view-root__workline-context {
-  margin-top: 0.25rem;
-}
-.flow-view-root__context-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-.flow-view-root__lead {
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-.flow-view-root__footer {
-  display: flex;
-  justify-content: flex-start;
-}
-.flow-view-root--loading {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.25rem 0 2rem;
-}
-.flow-view-root--error {
-  padding: 0.25rem 0 2rem;
-}
-.flow-view-root--unlinked {
-  padding: 0.25rem 0 2rem;
-}
-
-.workspace-flow-appointment {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--que-hairline);
-  border-radius: 0.875rem;
-  background: var(--que-surface-opaque);
-}
-.workspace-flow-appointment__body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1875rem;
-}
-.workspace-flow-appointment__label {
-  display: flex;
-  align-items: baseline;
-  gap: 0.625rem;
-}
-.workspace-flow-appointment__label .workspace-decision__title {
-  font-size: 0.75rem;
-}
-.workspace-flow-appointment__time {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--que-ink);
-}
-.workspace-flow-appointment__service {
-  font-size: 0.875rem;
-  color: var(--que-ink);
-  font-weight: 600;
-}
-.workspace-flow-appointment__duration {
-  font-weight: 400;
-  color: var(--que-ink-muted);
-}
-.workspace-flow-appointment__prep {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-.workspace-flow-appointment__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 0.625rem;
-  background: var(--que-action-soft);
-  color: var(--que-action-pressed);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  transition: background-color 160ms var(--que-ease-out);
-}
-.workspace-flow-appointment__action:hover {
-  background: color-mix(in srgb, var(--que-action-soft) 82%, var(--que-action-pressed));
-}
-/* Phase 5.3 hover parity — the keyboard path must carry the same cue. */
-.workspace-flow-appointment__action:focus-visible {
-  background: color-mix(in srgb, var(--que-action-soft) 82%, var(--que-action-pressed));
-  outline: 3px solid var(--que-focus);
-  outline-offset: 2px;
-}
-
-/* The card action is a real <button> opening the detail drawer, not a
- * link: button reset so it renders exactly like the link it replaces. */
-button.workspace-flow-appointment__action {
-  appearance: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-}
-
-.workspace-flow-queue {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-.workspace-flow-queue__heading {
-  display: flex;
-  align-items: center;
-  gap: 0.4375rem;
-  font-size: 0.8125rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--que-ink-muted);
-}
-.workspace-flow-queue__cap {
-  font-weight: 500;
-  color: var(--que-ink-muted);
-}
-.workspace-flow-queue__empty {
-  font-size: 0.875rem;
-  color: var(--que-ink-muted);
-  padding: 0.5rem 0 0.25rem;
-}
-.workspace-flow-queue-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.workspace-flow-queue-row__label {
-  flex: 1;
-  font-size: 0.875rem;
-  color: var(--que-ink);
-}
-.workspace-flow-queue-row__service {
-  color: var(--que-ink-muted);
-}
-
-.workspace-flow-availability {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.3125rem 0.625rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.workspace-flow-unlinked {
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 1.25rem 1rem;
-  border: 1px dashed var(--que-hairline);
-  border-radius: 1rem;
-  background: var(--que-surface-opaque);
-}
-.workspace-flow-unlinked > div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-.workspace-flow-unlinked svg {
-  flex-shrink: 0;
-  color: var(--que-ink-muted);
-}
-
-.workspace-flow-partial {
-  font-size: 0.8125rem;
-  color: var(--que-ink-muted);
-  padding: 0.375rem 0.75rem;
-  border-radius: 0.625rem;
-  background: var(--que-risk-soft, var(--que-surface-opaque));
-  border: 1px solid var(--que-risk);
-}
-
 /* Phase 5.3 Interaction contract — centralized timing/easing tokens and the
  * settlement/announcement surfaces. Transform and opacity only; geometry,
  * blur, and text animation are forbidden except the audited rail layout
@@ -4126,104 +3935,6 @@ button.workspace-flow-appointment__action {
 @media (prefers-reduced-motion: reduce) {
   .workspace-route-content {
     animation: none;
-  }
-}
-
-/* Phase 3.1–3.2 operational workload signals */
-.workspace-pulse-strip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: hidden;
-  border: 1px solid var(--que-hairline);
-  border-radius: var(--que-radius-panel);
-  background: color-mix(in srgb, var(--que-surface-opaque) 88%, transparent);
-}
-
-.workspace-pulse-metric {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  border-right: 1px solid var(--que-hairline);
-}
-
-.workspace-pulse-metric:last-child {
-  border-right: 0;
-}
-
-.workspace-pulse-metric__icon {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 0.625rem;
-  background: var(--que-action-soft);
-  color: var(--que-action);
-}
-
-.workspace-pulse-metric > div {
-  min-width: 0;
-}
-.workspace-pulse-metric span:not(.workspace-pulse-metric__icon) {
-  display: block;
-  color: var(--que-ink-muted);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  line-height: 0.875rem;
-  text-transform: uppercase;
-}
-
-.workspace-pulse-metric strong {
-  display: block;
-  overflow: hidden;
-  margin-top: 0.125rem;
-  color: var(--que-ink);
-  font-family: var(--que-font-mono);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.125rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workspace-pulse-metric--attention .workspace-pulse-metric__icon {
-  background: color-mix(in srgb, var(--que-risk) 14%, var(--que-surface-opaque));
-  color: var(--que-risk);
-}
-.workspace-pulse-metric--attention strong {
-  color: var(--que-risk);
-}
-.workspace-pulse-metric--clear .workspace-pulse-metric__icon {
-  background: color-mix(in srgb, var(--que-completion) 12%, var(--que-surface-opaque));
-  color: var(--que-completion);
-}
-.workspace-pulse-metric--clear strong {
-  color: var(--que-completion);
-}
-
-@media (max-width: 639px) {
-  .workspace-pulse-strip {
-    grid-template-columns: 1fr;
-  }
-  .workspace-pulse-metric {
-    border-right: 0;
-    border-bottom: 1px solid var(--que-hairline);
-  }
-  .workspace-pulse-metric:last-child {
-    border-bottom: 0;
-  }
-}
-
-.workspace-pulse-strip--two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (max-width: 639px) {
-  .workspace-pulse-strip--two {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -4631,69 +4342,6 @@ button.workspace-flow-appointment__action {
   gap: 0.5rem;
   margin-top: 1rem;
 }
-.workspace-service-catalogue {
-  display: grid;
-  gap: 0.75rem;
-}
-.workspace-service-card {
-  overflow: hidden;
-  border: 1px solid var(--que-hairline);
-  border-radius: var(--que-radius-panel);
-  background: var(--que-surface-opaque);
-  transition:
-    border-color 160ms var(--que-ease-out),
-    box-shadow 160ms var(--que-ease-out);
-}
-.workspace-service-card:hover,
-.workspace-service-card:focus-visible,
-.workspace-service-card:focus-within,
-.workspace-service-card.is-expanded {
-  border-color: color-mix(in srgb, var(--que-action) 30%, var(--que-hairline));
-  box-shadow: 0 10px 24px -24px color-mix(in srgb, var(--que-ink) 50%, transparent);
-}
-.workspace-service-card__summary {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 1rem 1.125rem;
-  color: var(--que-ink);
-  text-align: left;
-}
-.workspace-service-card__summary:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--que-action) 32%, transparent);
-  outline-offset: -3px;
-}
-.workspace-service-card__state {
-  width: 0.625rem;
-  height: 0.625rem;
-  flex: 0 0 auto;
-  border-radius: 999px;
-  background: var(--que-ink-muted);
-  box-shadow: 0 0 0 4px var(--que-surface-muted);
-}
-.workspace-service-card__state.is-active {
-  background: var(--que-completion);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--que-completion) 20%, transparent);
-}
-.workspace-service-card__summary strong,
-.workspace-service-card__summary > span:nth-child(2) > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workspace-service-card__summary strong {
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.workspace-service-card__summary > span:nth-child(2) > span {
-  margin-top: 0.25rem;
-  color: var(--que-ink-muted);
-  font-size: 0.75rem;
-}
-
 /* Signal Meridian mobile workbench: a booking is a readable operational card,
    never a horizontally clipped desktop row. Desktop retains the dense table. */
 .workspace-booking-mobile-list {
@@ -4758,33 +4406,6 @@ button.workspace-flow-appointment__action {
   outline: 3px solid color-mix(in srgb, var(--que-action) 48%, transparent);
   outline-offset: 2px;
 }
-.workspace-service-card__metric {
-  display: grid;
-  min-width: 4.5rem;
-  gap: 0.125rem;
-  color: var(--que-ink);
-  font-family: var(--que-font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.workspace-service-card__metric small {
-  color: var(--que-ink-muted);
-  font-family: var(--que-font-body);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.workspace-service-card__chevron {
-  flex: 0 0 auto;
-  color: var(--que-ink-muted);
-  transition: transform 180ms var(--que-ease-out);
-}
-.workspace-service-card__chevron.is-open {
-  transform: rotate(180deg);
-}
 .workspace-service-card__editor {
   padding: 1.125rem;
   border-top: 1px solid var(--que-hairline);
@@ -4841,19 +4462,6 @@ button.workspace-flow-appointment__action {
   .workspace-service-controls {
     align-items: stretch;
     flex-direction: column;
-  }
-  .workspace-service-card__summary {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .workspace-service-card__summary > span:nth-child(2) {
-    min-width: calc(100% - 2rem);
-  }
-  .workspace-service-card__metric {
-    text-align: left;
-  }
-  .workspace-service-card__chevron {
-    margin-left: auto;
   }
   .workspace-service-card__actions .ml-auto {
     margin-left: 0;
@@ -5196,40 +4804,6 @@ button.workspace-flow-appointment__action {
   gap: 0.5rem;
   margin-top: 1rem;
 }
-.workspace-staff-directory {
-  display: grid;
-  gap: 0.75rem;
-}
-.workspace-staff-card {
-  overflow: hidden;
-  border: 1px solid var(--que-hairline);
-  border-radius: var(--que-radius-panel);
-  background: var(--que-surface-opaque);
-  transition:
-    border-color 160ms var(--que-ease-out),
-    box-shadow 160ms var(--que-ease-out);
-}
-.workspace-staff-card:hover,
-.workspace-staff-card:focus-visible,
-.workspace-staff-card:focus-within,
-.workspace-staff-card.is-expanded {
-  border-color: color-mix(in srgb, var(--que-action) 30%, var(--que-hairline));
-  box-shadow: 0 10px 24px -24px color-mix(in srgb, var(--que-ink) 50%, transparent);
-}
-.workspace-staff-card__summary {
-  display: flex;
-  width: 100%;
-  min-width: 0;
-  align-items: center;
-  gap: 0.875rem;
-  padding: 1rem 1.125rem;
-  color: var(--que-ink);
-  text-align: left;
-}
-.workspace-staff-card__summary:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--que-action) 32%, transparent);
-  outline-offset: -3px;
-}
 .workspace-staff-card__avatar {
   display: grid;
   width: 2.375rem;
@@ -5242,43 +4816,6 @@ button.workspace-flow-appointment__action {
   font-family: var(--que-font-display);
   font-size: 0.75rem;
   font-weight: 800;
-}
-.workspace-staff-card__summary strong,
-.workspace-staff-card__summary > span:nth-child(2) > span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.workspace-staff-card__summary strong {
-  font-size: 0.9375rem;
-  font-weight: 800;
-}
-.workspace-staff-card__summary > span:nth-child(2) > span {
-  margin-top: 0.25rem;
-  color: var(--que-ink-muted);
-  font-size: 0.75rem;
-}
-.workspace-staff-card__access {
-  flex: 0 0 auto;
-  border-radius: 999px;
-  background: var(--que-surface-muted);
-  color: var(--que-ink-muted);
-  padding: 0.25rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-.workspace-staff-card__access.is-linked {
-  background: color-mix(in srgb, var(--que-completion) 12%, var(--que-surface-opaque));
-  color: var(--que-completion);
-}
-.workspace-staff-card__chevron {
-  flex: 0 0 auto;
-  color: var(--que-ink-muted);
-  transition: transform 180ms var(--que-ease-out);
-}
-.workspace-staff-card__chevron.is-open {
-  transform: rotate(180deg);
 }
 .workspace-staff-card__editor {
   display: grid;
@@ -5351,19 +4888,6 @@ button.workspace-flow-appointment__action {
   .workspace-staff__header .workspace-button,
   .workspace-staff-access__form .workspace-button {
     justify-content: center;
-  }
-  .workspace-staff-card__summary {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .workspace-staff-card__summary > span:nth-child(2) {
-    min-width: calc(100% - 3.375rem);
-  }
-  .workspace-staff-card__access {
-    margin-left: 3.25rem;
-  }
-  .workspace-staff-card__chevron {
-    margin-left: auto;
   }
 }
 
@@ -29368,7 +28892,12 @@ button.workspace-flow-appointment__action {
   border-radius: 999px;
 }
 
-.que-workspace :is(button, a, [role="button"]) svg,
+/* Workspace icons paint the adapter stroke scaled by glyph size
+ * (18px → 1.35px, 16px → 1.2px, the Stitch reference). The former
+ * workspace rule forced stroke-width 1.9 with
+ * vector-effect: non-scaling-stroke, painting a flat 1.9px at every
+ * size — the thickness mismatch the owner flagged. Flagship keeps its
+ * existing treatment; it is outside the workspace contract. */
 .que-flagship :is(button, a, [role="button"]) svg {
   stroke-width: 1.9;
   vector-effect: non-scaling-stroke;

@@ -124,12 +124,12 @@ describe("Today page title and decision action", () => {
 
   it("the Today header owns the single primary action (New booking)", () => {
     // Step 2: the shell topbar carries no primary action; the Today header
-    // owns exactly one — New booking to the company's public book page.
+    // owns exactly one — New booking to the authenticated creation form.
     // The deck is the only file that may render the primary-action cluster
     // member, and it renders it once.
     const component = read("src/components/decision-deck.tsx");
     expect(component).toContain("New booking");
-    expect(component).toContain('to="/u/$slug/book"');
+    expect(component).toContain('to="/dashboard/bookings/new"');
     expect(component).toContain('data-cluster-member="primary-action"');
     // The header rule is scoped to the DecisionDeck function body: the
     // appointment detail drawer is a different surface earlier in the

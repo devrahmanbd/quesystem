@@ -487,6 +487,7 @@ function BookingPage() {
   }, [availableSlots, slot]);
 
   function pickService(s: Config["services"][number]) {
+    if (s.id !== serviceId) setAnswers({});
     setServiceId(s.id);
     setPartySize(1);
     // For events, lock the slot to the event time and jump straight to staff → details.
@@ -971,6 +972,7 @@ function BookingPage() {
                           ) : q.type === "checkbox" ? (
                             <label className="mt-1 flex items-center gap-2 text-sm">
                               <input
+                                id={`q-${qKey}`}
                                 type="checkbox"
                                 checked={!!val}
                                 onChange={(e) => set(e.target.checked)}

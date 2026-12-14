@@ -1,5 +1,6 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
 import dashboardFixesCss from "../../styles/dashboard-fixes.css?url";
+import { useRoles } from "@/hooks/use-roles";
 import { TeamShell } from "@/components/team-shell";
 import { WorkspaceErrorState } from "@/components/workspace-error-state";
 import { IntentPrefetcher } from "@/components/intent-prefetcher";
@@ -12,7 +13,12 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   // Phase C: show the skeleton immediately — holding the previous page
   // at the new URL for ~5s was the stale-page flash defect.
   pendingMs: 0,
-  errorComponent: ({ error, reset }) => <WorkspaceErrorState error={error} reset={reset} />,
+  errorComponent: ({ error, reset }) => (
+    <WorkspaceErrorState
+      error={error instanceof Error ? error : new Error("Workspace route failed")}
+      reset={reset}
+    />
+  ),
   head: () => ({
     meta: [
       { title: "Workspace — Que" },
@@ -37,8 +43,34 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   }),
 });
 
+const staffEntry = {
+  "/dashboard/bookings": "/staff/bookings",
+  "/dashboard/calendar": "/staff/calendar",
+  "/dashboard/services": "/staff/services",
+} as const;
+
 function DashboardLayout() {
   const localVisualFixture = isLocalVisualDashboardFixture();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const destination = Object.hasOwn(staffEntry, pathname)
+    ? staffEntry[pathname as keyof typeof staffEntry]
+    : undefined;
+  const roles = useRoles();
+
+  if (destination && !localVisualFixture) {
+    if (roles.loading) return <DashboardPending />;
+    if (roles.error || roles.accessUnavailable) {
+      return (
+        <WorkspaceErrorState
+          error={roles.error ?? new Error("Workspace access is unavailable.")}
+          reset={() => void roles.retry()}
+        />
+      );
+    }
+    if (roles.isStaff && !roles.isOwner && !roles.isSuperAdmin && !roles.isManager) {
+      return <Navigate to={destination} replace />;
+    }
+  }
 
   // The fixture route is a DEV-only, static visual specimen. It mounts the
   // real shared shell using only the explicit local fixture envelopes exposed

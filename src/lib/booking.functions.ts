@@ -15,6 +15,7 @@ import {
 } from "./confirm-release-config";
 import { resolveVerifiedEmail } from "./verified-email";
 import { readAdmittedBookingState } from "./booking-readback.server";
+import { readBookingQuestions } from "./booking-questions";
 import type { Json } from "@/integrations/supabase/types";
 
 /** Public booking config: services + staff + availability for a slug. */
@@ -61,7 +62,10 @@ export const getBookingConfig = createServerFn({ method: "GET" })
         : { data: [] };
     return {
       company,
-      services: services ?? [],
+      services: (services ?? []).map((service) => ({
+        ...service,
+        booking_questions: readBookingQuestions(service.booking_questions),
+      })),
       staff: staff ?? [],
       availability: availability ?? [],
     };

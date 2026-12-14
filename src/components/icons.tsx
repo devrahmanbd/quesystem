@@ -4,13 +4,13 @@
  * The prior adapter rendered MingCute font glyphs, which coupled core
  * controls to a global stylesheet and made failed font requests look like
  * missing UI. This module preserves that existing import surface while
- * rendering inline, tree-shakeable Hugeicons SVGs through the typed
+ * rendering inline, tree-shakeable reference/Lucide SVGs through the typed
  * product adapter (`./icon.tsx`, Phase 2.4).
  *
  * Each name below is a component — not a raw glyph — so call sites keep
  * working (`<ChevronRight className="h-4 w-4" />`) while every render
- * passes through the single sanctioned stroke scale (1.8–2.0, derived
- * from size) and the decorative-by-default accessibility contract
+ * passes through the single sanctioned stroke width (constant 1.8)
+ * and the decorative-by-default accessibility contract
  * (aria-hidden unless a `label` is given).
  *
  * New icon roles belong in `./icon.tsx` (the closed `QUE_ICON_NAMES` set).
@@ -30,6 +30,8 @@ type ShimProps = Omit<QueIconProps, "name" | "label"> & {
 /** Size inference from Tailwind size classes, matching the product scale. */
 function sizeFromClassName(className?: string): number {
   if (!className) return 24;
+  const arbitrary = className.match(/h-\[(\d+(?:\.\d+)?)px\]/);
+  if (arbitrary) return Math.max(8, Number(arbitrary[1]));
   const match = className.match(/h-(\d+)(?:\s|$|")/);
   if (!match) return 24;
   const px = Number(match[1]) * 4;
@@ -40,11 +42,10 @@ function sizeFromClassName(className?: string): number {
 function shim(name: QueIconName) {
   const Component = ({ className, label, strokeWidth, ...rest }: ShimProps) => {
     const size = sizeFromClassName(className);
-    // The product stroke scale is size-derived; a per-call-site strokeWidth
-    // cannot escape the 1.8–2.0 band (spec §2.4), so clamp instead of fail.
-    if (strokeWidth !== undefined) {
-      void Math.max(1.8, Math.min(2.0, strokeWidth));
-    }
+    // The product stroke is a constant 1.8 (adapter 2.6.0); a
+    // per-call-site strokeWidth is ignored rather than honoured, so no
+    // call site can paint thicker than the reference.
+    void strokeWidth;
     return <QueIcon name={name} size={size} className={className} label={label} {...rest} />;
   };
   Component.displayName = name;
@@ -145,6 +146,7 @@ export const Link2 = shim("external-link");
 export const List = shim("list");
 export const ListTodo = shim("list-todo");
 export const Settings2 = shim("settings");
+export const RefreshCcw = shim("refresh");
 export const Lock = shim("lock");
 export const LifeBuoy = shim("help");
 export const Mail = shim("mail");
@@ -203,3 +205,5 @@ export const Users = shim("users");
 export const Webhook = shim("network");
 export const X = shim("close");
 export const Zap = shim("zap");
+/** Exact Stitch reference QUE mark (sidebar brand block, 18px). */
+export const QueMark = shim("que-mark");

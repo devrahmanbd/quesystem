@@ -3,7 +3,6 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "./security-events.server";
 
 export class ForbiddenError extends Error {
   status = 403;
@@ -38,14 +37,14 @@ export async function isCompanyMember(
       .maybeSingle(),
     supabase
       .from("company_members")
-      .select("user_id")
+      .select("user_id, role")
       .eq("company_id", companyId)
       .eq("user_id", userId)
       .maybeSingle(),
     supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" }),
   ]);
 
-  return !!owned || !!member || superAdmin === true;
+  return !!owned || (!!member && String(member.role) !== "manager") || superAdmin === true;
 }
 
 /** Throws `ForbiddenError` unless the caller may act on `companyId`. */
@@ -55,7 +54,9 @@ export async function requireCompanyAccess(
   companyId: string,
 ): Promise<void> {
   if (!(await isCompanyMember(supabase, userId, companyId))) {
-    // Phase 13: Audit cross-tenant access attempts.
+    // Keep Node crypto outside the workspace development client module graph.
+    const { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } =
+      await import("./security-events.server");
     void logSecurityEvent(supabase, {
       tenantId: companyId,
       event: SECURITY_EVENTS.CROSS_TENANT_READ_ATTEMPT,
@@ -124,10 +125,10 @@ export async function resolveCallerCompanyId(
 
   const { data: member } = await supabase
     .from("company_members")
-    .select("company_id")
+    .select("company_id, role")
     .eq("user_id", userId)
     .maybeSingle();
-  if (member?.company_id) return member.company_id as string;
+  if (member?.company_id && String(member.role) !== "manager") return member.company_id as string;
 
   throw new Error("No company found for this account.");
 }

@@ -44,7 +44,7 @@ export const EXTENDED_OPERATIONAL_VERSION = "2.4.0";
  * workspace (2.4.0) shares this family; a second family on marketing is a
  * documented product decision that must land here first.
  */
-export const MARKETING_ICON_FAMILY = "hugeicons-stroke-rounded" as const;
+export const MARKETING_ICON_FAMILY = "stitch-reference" as const;
 
 /** Marketing stroke band: 1.5–2.0 (sub-band of the operational 1.8–2.0
  *  when size-derived; flat decorative marketing icons may run 1.5). */

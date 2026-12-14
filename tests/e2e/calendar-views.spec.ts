@@ -12,12 +12,18 @@ test("all six Calendar views preserve the selected company day and its bookings"
   await page.goto("/dashboard/calendar");
   const calendar = page.getByRole("region", { name: "Calendar", exact: true });
   const switcher = calendar.getByRole("group", { name: "Calendar view" });
+  // Stitch composition: Day leads. Open Month to navigate to the fixture
+  // month (bookings live in November 2026) without assuming the browser
+  // clock and company clock agree.
+  const day = switcher.getByRole("button", { name: "Day", exact: true });
+  await expect(day).toHaveAttribute("aria-pressed", "true");
   const month = switcher.getByRole("button", { name: "Month", exact: true });
+  await month.click();
   await expect(month).toHaveAttribute("aria-pressed", "true");
 
-  // The live fixture has bookings in November 2026. Navigate to the fixture
-  // month instead of assuming the browser clock and company clock agree.
-  const heading = calendar.getByRole("heading", { level: 2 }).first();
+  // Desktop Stitch fidelity Task 3: the period label is the date-nav
+  // group label (.ws-cal__period, contract h4 role), not a section H2.
+  const heading = calendar.locator(".ws-cal__period");
   const monthLabel = await heading.innerText();
   const displayed = new Date(`${monthLabel} 1`);
   expect(Number.isNaN(displayed.getTime())).toBe(false);
@@ -64,8 +70,12 @@ test("all six Calendar views preserve the selected company day and its bookings"
   }
 
   await openView("Day");
-  await expect(heading).toHaveText("Friday, November 20, 2026");
-  await expect(calendar.locator(".ws-cal__lanes time[datetime]")).toHaveCount(expected.length);
+  // Day period label is the short day title; the full day title is the
+  // agenda heading asserted above.
+  await expect(heading).toHaveText("Fri, Nov 20, 2026");
+  // Desktop Day is the Task 3 time-grid: bookings are grid blocks,
+  // not lane rows (lanes are the mobile Day layout).
+  await expect(calendar.locator(".ws-cal__day-grid .ws-cal__booking")).toHaveCount(expected.length);
 
   await openView("Team Timeline");
   const timeline = calendar.getByRole("region", { name: "Team booking timeline" });

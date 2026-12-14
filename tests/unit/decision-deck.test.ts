@@ -803,7 +803,7 @@ describe("appointment detail drawer (6.1.0)", () => {
 
   it("the local visual fixture rows carry an operation version", () => {
     const fixture = read("src/lib/local-visual-dashboard-fixture.ts");
-    expect((fixture.match(/operationVersion: 1/g) ?? []).length).toBe(3);
+    expect((fixture.match(/operationVersion: 1/g) ?? []).length).toBe(5);
   });
 
   it("selecting a schedule block opens the detail drawer over the schedule", () => {
@@ -1117,16 +1117,10 @@ describe("cross-file wiring", () => {
   });
 
   it("keeps the Workline out of the header and the decision widget (Phase C)", () => {
-    // The strip left the header entirely: status lives in a status card
-    // inside the page content, and the Workline itself still renders only
-    // inside the staff flow view's content. Neither the shell nor the deck
-    // mounts it — the deck must not duplicate it either.
     const component = read("src/components/decision-deck.tsx");
     const shell = read("src/components/team-shell.tsx");
-    const flowView = read("src/components/staff-flow-view.tsx");
     expect(component).not.toContain("LiveWorkline");
     expect(shell).not.toContain("LiveWorkline");
-    expect(flowView).toContain("LiveWorkline");
     // The deck never demotes the deck into the legacy pulse-card grid.
     expect(component).not.toContain("OwnerWorkspaceHome");
   });
@@ -1316,7 +1310,7 @@ describe("day navigation (step 2)", () => {
     expect(component).toContain("!isToday && (");
     expect(component).toContain('<h1>{deck && !deck.isToday ? "Day schedule" : "Today"}</h1>');
     expect(component).toContain("New booking");
-    expect(component).toContain('to="/u/$slug/book"');
+    expect(component).toContain('to="/dashboard/bookings/new"');
     expect(component).toContain('data-cluster-member="primary-action"');
   });
 

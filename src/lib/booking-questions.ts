@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * Booking-question identity (G6 fix).
  *
@@ -67,4 +69,91 @@ export function missingRequiredQuestionLabels(
     }
   }
   return missing;
+}
+
+const identifier = z.string().min(1).max(60);
+const visibilitySchema = z
+  .union([z.object({ questionId: identifier }), z.object({ key: identifier })])
+  .and(z.object({ equals: z.union([z.string(), z.number(), z.boolean()]) }))
+  .transform((rule) => {
+    const ref = "questionId" in rule ? rule.questionId : rule.key;
+    // Emit both spellings: `key` is canonical (main/PR #47), `questionId`
+    // is the normalized alias the operator form reads.
+    return { questionId: ref, key: ref, equals: rule.equals };
+  });
+
+export const bookingQuestionSchema = z
+  .union([z.object({ id: identifier }), z.object({ key: identifier })])
+  .and(
+    z.object({
+      label: z.string().min(1).max(200),
+      type: z.enum(["text", "textarea", "select", "checkbox", "number"]).default("text"),
+      required: z.boolean().default(false),
+      options: z.array(z.string()).optional(),
+      visibleIf: visibilitySchema.optional(),
+    }),
+  )
+  .transform((question) => {
+    // Stored `key` is canonical; when both are present `key` wins (PR #47).
+    const key = "key" in question ? question.key : question.id;
+    return {
+      id: key,
+      key,
+      label: question.label,
+      type: question.type,
+      required: question.required,
+      ...(question.options && { options: question.options }),
+      ...(question.visibleIf && { visibleIf: question.visibleIf }),
+    };
+  });
+
+// `key` is always present after normalization; optional in the type so
+// builder UIs can construct a question by `id` before it is stored.
+export type BookingQuestion = Omit<z.output<typeof bookingQuestionSchema>, "key" | "visibleIf"> & {
+  key?: string;
+  visibleIf?: {
+    questionId: string;
+    key?: string;
+    equals: string | number | boolean;
+  };
+};
+
+/**
+ * Normalized questions for operator/services surfaces. Malformed entries
+ * (no usable key/id, bad label) are dropped rather than throwing, so a
+ * broken stored question can never brick booking config (PR #47 intent).
+ */
+export function readBookingQuestions(value: unknown): BookingQuestion[] {
+  if (!Array.isArray(value)) return [];
+  const out: BookingQuestion[] = [];
+  for (const entry of value) {
+    const parsed = bookingQuestionSchema.safeParse(entry);
+    if (parsed.success) out.push(parsed.data);
+  }
+  return out;
+}
+
+export function isBookingQuestionVisible(
+  question: BookingQuestion,
+  answers: Record<string, unknown>,
+): boolean {
+  return bookingQuestionVisible(question, answers);
+}
+
+export function findUnansweredRequiredQuestion(
+  questions: BookingQuestion[],
+  answers: Record<string, unknown>,
+): BookingQuestion | undefined {
+  return questions.find((question) => {
+    const answerKey = question.key ?? question.id;
+    const answer = Object.hasOwn(answers, answerKey) ? answers[answerKey] : undefined;
+    return (
+      question.required &&
+      isBookingQuestionVisible(question, answers) &&
+      (answer === undefined ||
+        answer === null ||
+        (typeof answer === "string" && !answer.trim()) ||
+        (Array.isArray(answer) && answer.length === 0))
+    );
+  });
 }
