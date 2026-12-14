@@ -517,6 +517,6 @@ async function runQ2(runId: string, publish: boolean, env: QaEnv): Promise<void>
 }
 
 main().catch((err: Error) => {
-  console.error(`[q2] FAILED — ${err.message}`);
+  console.error("[q2] FAILED — see tests/.artifacts/qa-q2 for details");
   process.exit(1);
 });

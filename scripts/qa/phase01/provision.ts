@@ -1026,7 +1026,7 @@ async function runCli(args: string[], runId: string, env: QaEnv): Promise<void> 
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err: Error) => {
-    console.error(`provision: FAILED (${err.name}) — re-run with the stack env checked`);
+    console.error("provision: FAILED — re-run with the stack env checked");
     process.exit(1);
   });
 }

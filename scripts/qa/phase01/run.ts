@@ -467,6 +467,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: Error) => {
-  console.error(`[phase01] FAILED (${err.name}) — see tests/.artifacts/phase01 for details`);
+  console.error("[phase01] FAILED — see tests/.artifacts/phase01 for details");
   process.exit(1);
 });
