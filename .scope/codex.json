@@ -1,5 +1,5 @@
 {
-  "base": "5e237c34b331f7c8dc804e2a1c82cc5bf668899a",
+  "base": "39ecbdd5643bed8fb1d8baea7b333c93c2abef8b",
   "type": "mixed",
-  "ownerNote": "Owner-assigned QUE dashboard replacement and directly required Phase 01 Core backend, contracts, migrations, verification, and Codex coordination. Preserve Owner Home, authoritative booking and availability, tenant boundaries and staff privacy. Excludes unrelated work, CI changes, merge and deployment."
+  "ownerNote": "Owner-authorized Manager booking lifecycle lane. Scope is the Manager schedule components and server functions, additive SQL for scoped operator RPC authorization and schedule projection, Manager SQL and Playwright coverage, and the Codex handoff and scope declaration. No merge, production migration application, deployment, or CI changes."
 }

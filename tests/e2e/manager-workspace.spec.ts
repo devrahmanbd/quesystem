@@ -5,6 +5,7 @@ import { signIn } from "./fixtures/auth";
 import { PASSWORD, TENANT_A } from "./fixtures/tenants";
 
 const dbUrl = process.env.VITE_SUPABASE_URL ?? process.env.SUPABASE_URL;
+const publicKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_PUBLISHABLE_KEY;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const localDatabase = Boolean(
   dbUrl && ["localhost", "127.0.0.1"].includes(new URL(dbUrl).hostname),
@@ -14,16 +15,20 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
   browser,
   baseURL,
 }, testInfo) => {
-  test.skip(!localDatabase || !serviceKey, "Requires the isolated local QUE fixture stack.");
+  test.skip(
+    !localDatabase || !serviceKey || !publicKey,
+    "Requires the isolated local QUE fixture stack.",
+  );
   if (
     !dbUrl ||
     !serviceKey ||
+    !publicKey ||
     !baseURL ||
     !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname)
   ) {
     throw new Error("This test only creates fixtures on the isolated local QUE app.");
   }
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
 
   const admin = createClient(dbUrl, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -40,6 +45,9 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
   const serviceId = randomUUID();
   const ownBooking = randomUUID();
   const otherBooking = randomUUID();
+  const cancelledBooking = randomUUID();
+  const noShowBooking = randomUUID();
+  const racedBooking = randomUUID();
   const ownerContext = await browser.newContext({ storageState: "tests/.artifacts/owner.json" });
   const managerContext = await browser.newContext();
   let userId: string | undefined;
@@ -101,16 +109,31 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
     const day = ["year", "month", "day"]
       .map((part) => dateFields.find((value) => value.type === part)?.value)
       .join("-");
+    const localBooking = {
+      company_id: companyId,
+      location_id: assigned,
+      service_id: serviceId,
+      staff_id: professionalId,
+      assigned_staff_ids: [professionalId],
+      scheduled_at: appointment.toISOString(),
+      status: "pending",
+    };
     const inserted = await admin.from("bookings").insert([
       {
+        ...localBooking,
         id: ownBooking,
-        company_id: companyId,
-        location_id: assigned,
         customer_name: "Assigned appointment",
-        assigned_staff_ids: [professionalId],
-        scheduled_at: appointment.toISOString(),
       },
+      { ...localBooking, id: cancelledBooking, customer_name: "Cancellation appointment" },
       {
+        ...localBooking,
+        id: noShowBooking,
+        customer_name: "No-show appointment",
+        status: "confirmed",
+      },
+      { ...localBooking, id: racedBooking, customer_name: "Concurrent appointment" },
+      {
+        ...localBooking,
         id: otherBooking,
         company_id: companyId,
         location_id: outside,
@@ -202,6 +225,17 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
       await appointmentRow.getByRole("button", { name: "View details", exact: true }).click();
       const details = page.getByRole("dialog", { name: "Booking details" });
       await expect(details.getByText("Assigned appointment", { exact: true })).toBeVisible();
+      await expect(details.getByRole("button", { name: "Confirm booking" })).toBeEnabled();
+      await expect(details.getByRole("button", { name: "Cancel booking" })).toBeEnabled();
+      await expect(details.getByRole("button", { name: "Reschedule" })).toBeEnabled();
+      if (width === 1440) {
+        const path = testInfo.outputPath("manager-booking-details-1440x900.png");
+        await page.screenshot({ path });
+        await testInfo.attach("manager-booking-details-1440x900", {
+          path,
+          contentType: "image/png",
+        });
+      }
       await page.keyboard.press("Escape");
       await expect(details).toBeHidden();
       await expect
@@ -212,6 +246,124 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
         contentType: "image/png",
       });
     }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const details = page.getByRole("dialog", { name: "Booking details" });
+    const openDetails = async (name: string) => {
+      await page
+        .getByRole("row")
+        .filter({ hasText: name })
+        .getByRole("button", { name: "View details", exact: true })
+        .click();
+      await expect(details.getByText(name, { exact: true })).toBeVisible();
+    };
+    const readBooking = async (id: string) => {
+      const { data, error } = await admin
+        .from("bookings")
+        .select("status, operation_version, scheduled_at, location_id, cancel_reason")
+        .eq("id", id)
+        .single();
+      expect(error).toBeNull();
+      return data;
+    };
+
+    await openDetails("Assigned appointment");
+    await details.getByRole("button", { name: "Confirm booking" }).click();
+    await expect(details.getByRole("button", { name: "Mark completed" })).toBeEnabled();
+    expect(await readBooking(ownBooking)).toMatchObject({
+      status: "confirmed",
+      operation_version: 2,
+    });
+
+    await details.getByRole("button", { name: "Reschedule" }).click();
+    const newDay = new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+    await details.getByLabel("New date").fill(newDay);
+    const newTime = details.getByLabel("New time");
+    await expect.poll(() => newTime.locator("option").count()).toBeGreaterThan(1);
+    await newTime.selectOption({ index: 1 });
+    const selectedTime = await newTime.inputValue();
+    await details.getByRole("button", { name: "Save new time" }).click();
+    await expect(details).toBeHidden();
+    const moved = await readBooking(ownBooking);
+    expect(moved).toMatchObject({ status: "pending", operation_version: 3, location_id: assigned });
+    expect(new Date(moved!.scheduled_at).toISOString()).toBe(selectedTime);
+
+    await page.reload();
+    await page.getByLabel("Date", { exact: true }).fill(newDay);
+    await openDetails("Assigned appointment");
+    await details.getByRole("button", { name: "Confirm booking" }).click();
+    await details.getByRole("button", { name: "Mark completed" }).click();
+    await expect(details.getByText("completed", { exact: true })).toBeVisible();
+    expect(await readBooking(ownBooking)).toMatchObject({
+      status: "completed",
+      operation_version: 5,
+    });
+    await page.keyboard.press("Escape");
+
+    await page.getByLabel("Date", { exact: true }).fill(day);
+    await openDetails("No-show appointment");
+    await details.getByRole("button", { name: "Mark no-show" }).click();
+    await expect(details.getByText("no show", { exact: true })).toBeVisible();
+    expect(await readBooking(noShowBooking)).toMatchObject({
+      status: "no_show",
+      operation_version: 2,
+    });
+    await page.keyboard.press("Escape");
+
+    await openDetails("Cancellation appointment");
+    await details.getByRole("button", { name: "Cancel booking", exact: true }).click();
+    const submitCancellation = details.getByRole("button", { name: "Submit cancellation" });
+    await expect(submitCancellation).toBeDisabled();
+    await details.getByLabel("Cancellation reason").fill("Provider closed");
+    await submitCancellation.click();
+    await expect(details.getByText("cancelled", { exact: true })).toBeVisible();
+    expect(await readBooking(cancelledBooking)).toMatchObject({
+      status: "cancelled",
+      operation_version: 2,
+      cancel_reason: "Provider closed",
+    });
+    await page.keyboard.press("Escape");
+
+    // Independent authenticated HTTP requests compete with the same
+    // persisted version and distinct operation IDs.
+    const actor = createClient(dbUrl, publicKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const login = await actor.auth.signInWithPassword({ email, password: PASSWORD });
+    expect(login.error).toBeNull();
+    const version = (await readBooking(racedBooking))!.operation_version;
+    const race = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        actor.rpc("transition_booking_for_operator", {
+          _booking_id: racedBooking,
+          _expected_version: version,
+          _next_status: "confirmed",
+          _operation_id: randomUUID(),
+        }),
+      ),
+    );
+    expect(race.filter((result) => !result.error)).toHaveLength(1);
+    expect(race.filter((result) => result.error).map((result) => result.error?.code)).toEqual([
+      "PT409",
+    ]);
+    expect(await readBooking(racedBooking)).toMatchObject({
+      status: "confirmed",
+      operation_version: version + 1,
+    });
+    const history = await admin
+      .from("booking_lifecycle_events")
+      .select("actor_id, previous_status, next_status, previous_version, next_version")
+      .eq("booking_id", racedBooking);
+    expect(history.error).toBeNull();
+    expect(history.data).toEqual([
+      {
+        actor_id: userId,
+        previous_status: "pending",
+        next_status: "confirmed",
+        previous_version: version,
+        next_version: version + 1,
+      },
+    ]);
+
     await page.getByRole("link", { name: "New booking", exact: true }).click();
     await expect(page).toHaveURL(/\/manager\/bookings\/new/);
     const servicePicker = page.getByLabel("Service", { exact: true });
@@ -245,7 +397,10 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
     // that must not skip the fixture deletes below (it did in gate run
     // 48997534888, leaving the professional behind for the retry).
     await Promise.allSettled([ownerContext.close(), managerContext.close()]);
-    await admin.from("bookings").delete().in("id", [ownBooking, otherBooking]);
+    await admin
+      .from("bookings")
+      .delete()
+      .in("id", [ownBooking, otherBooking, cancelledBooking, noShowBooking, racedBooking]);
     await admin.from("bookings").delete().eq("notes", `manager-e2e-${marker}`);
     await admin.from("services").delete().eq("id", serviceId);
     await admin.from("staff_members").delete().eq("id", professionalId);

@@ -4,6 +4,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import { CompanyLocalDateSchema } from "@/lib/availability-contract";
 import { BOOKING_LIFECYCLE_STATUSES } from "@/lib/booking-lifecycle";
+import { authorizedOperatorBookingCancellationInput } from "@/lib/booking-cancellation";
+import {
+  resolveRescheduleOfferedSlots,
+  rescheduleOfferedSlotsInputSchema,
+} from "@/lib/bookings.functions";
 import { aggregateWorkspaceCustomers } from "@/lib/customers";
 
 const managerScopeSchema = z.object({
@@ -99,7 +104,10 @@ export const acceptManagerInvitation = createServerFn({ method: "POST" })
 const managerScheduleSchema = z.object({
   total: z.number().int().nonnegative(),
   rows: z.array(
-    overviewSchema.shape.bookings.element.extend({ professional: z.string().nullable() }),
+    overviewSchema.shape.bookings.element.extend({
+      professional: z.string().nullable(),
+      operation_version: z.number().int().positive(),
+    }),
   ),
 });
 
@@ -134,6 +142,66 @@ export const listManagerBookingSchedule = createServerFn({ method: "GET" })
     if (error) throw new Error("The Manager schedule could not be loaded.");
     return managerScheduleSchema.parse(schedule);
   });
+
+const managerOperationInput = authorizedOperatorBookingCancellationInput.omit({ reason: true });
+const managerBookingActionInput = z.discriminatedUnion("action", [
+  managerOperationInput.extend({
+    action: z.literal("transition"),
+    status: z.enum(["confirmed", "completed", "no_show"]),
+  }),
+  authorizedOperatorBookingCancellationInput.extend({ action: z.literal("cancel") }),
+  managerOperationInput.extend({
+    action: z.literal("reschedule"),
+    scheduledAt: z.string().datetime({ offset: true }),
+  }),
+]);
+
+export const mutateManagerBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((raw: unknown) => managerBookingActionInput.parse(raw))
+  .handler(async ({ context, data }) => {
+    // Use the caller's JWT. The RPC authorizes against the locked booking and membership.
+    const args = {
+      _booking_id: data.id,
+      _expected_version: data.expectedVersion,
+      _operation_id: data.operationId,
+    };
+    const { data: result, error } = await (data.action === "transition"
+      ? context.supabase.rpc("transition_booking_for_operator", {
+          ...args,
+          _next_status: data.status,
+        })
+      : data.action === "cancel"
+        ? context.supabase.rpc("cancel_booking_for_authorized_operator", {
+            ...args,
+            _reason: data.reason,
+          })
+        : context.supabase.rpc(
+            "reschedule_booking_for_operator" as never,
+            {
+              ...args,
+              _scheduled_at: data.scheduledAt,
+            } as never,
+          ));
+
+    if (error?.code === "PT409" || error?.code === "40001") {
+      return { ok: false, reason: "conflict" } as const;
+    }
+    if (error?.code === "42501" || error?.code === "P0002") {
+      return { ok: false, reason: "forbidden" } as const;
+    }
+    if (error || !Array.isArray(result) || result.length !== 1) {
+      return { ok: false, reason: "rejected" } as const;
+    }
+    return { ok: true } as const;
+  });
+
+export const getManagerRescheduleOfferedSlots = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((raw: unknown) => rescheduleOfferedSlotsInputSchema.parse(raw))
+  .handler(({ context, data }) =>
+    resolveRescheduleOfferedSlots(context.supabase, context.userId, data),
+  );
 
 const managerDirectorySchema = z.object({
   team: z.array(
