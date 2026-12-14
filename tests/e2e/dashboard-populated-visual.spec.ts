@@ -36,9 +36,13 @@ test.describe("local populated dashboard visual fixture", () => {
       await page.goto(`/dashboard?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
       await expect(page).not.toHaveURL(/\/auth(\?|$)/);
       await expect(page.locator("#workspace-main")).toBeVisible({ timeout: 20_000 });
-      const workspaceHeading = page.getByRole("heading", { name: "Today", exact: true });
+      const workspaceHeading = page.getByRole("heading", { name: "Home", exact: true });
       await expect(workspaceHeading).toHaveCount(1);
-      await expect(page.getByRole("heading", { name: "Schedule", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Today’s schedule", exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Team on shift" })).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Atlas Preview Workspace", exact: true }),
       ).toHaveCount(0);

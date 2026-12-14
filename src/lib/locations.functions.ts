@@ -101,3 +101,33 @@ export const deleteLocation = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const listLocationAssignments = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const companyId = await resolveOwnedCompanyId(context.supabase, context.userId);
+    const [professionals, services] = await Promise.all([
+      context.supabase
+        .from("staff_members")
+        .select("id, display_name")
+        .eq("company_id", companyId)
+        .eq("location_id", data.id)
+        .order("sort_order"),
+      context.supabase
+        .from("services")
+        .select("id, name")
+        .eq("company_id", companyId)
+        .eq("location_id", data.id)
+        .order("sort_order"),
+    ]);
+
+    if (professionals.error || services.error) {
+      throw new Error("Location assignments could not be loaded.");
+    }
+
+    return {
+      professionals: professionals.data ?? [],
+      services: services.data ?? [],
+    };
+  });

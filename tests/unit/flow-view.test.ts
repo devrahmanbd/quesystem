@@ -339,8 +339,8 @@ describe("owner-residue and vanity-metric exclusion", () => {
     expect(isStaffMetricForbidden("Appointments")).toBe(false);
   });
 
-  it("the flow-view component source contains no forbidden metric on code lines", () => {
-    const component = codeOnly(read("src/components/staff-flow-view.tsx"));
+  it("My Day source contains no forbidden metric on code lines", () => {
+    const component = codeOnly(read("src/routes/_authenticated/staff.tsx"));
     for (const metric of FORBIDDEN_STAFF_METRICS) {
       expect(component).not.toContain(metric);
     }
@@ -502,8 +502,8 @@ describe("personal queue", () => {
     expect(wireShape).not.toContain("customer_phone");
   });
 
-  it("the flow-view component never renders a forbidden field on code lines", () => {
-    const component = codeOnly(read("src/components/staff-flow-view.tsx"));
+  it("My Day never renders a forbidden field on code lines", () => {
+    const component = codeOnly(read("src/routes/_authenticated/staff.tsx"));
     for (const field of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
       expect(component).not.toContain(field);
     }
@@ -528,12 +528,6 @@ describe("sanctioned routes", () => {
     expect(isValidFlowViewActionPath("/dashboard/calendar")).toBe(true);
     expect(isValidFlowViewActionPath("/admin/ledger")).toBe(false);
     expect(isValidFlowViewActionPath("https://phishing.example")).toBe(false);
-  });
-
-  it("the flow-view component renders its actions through the contract map", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain("FLOW_LEAD_COPY");
-    expect(component).toContain("nextActionPath");
   });
 });
 
@@ -560,12 +554,6 @@ describe("refresh policy", () => {
     expect(validateFlowViewRefreshConfig({ staleTimeMs: 15_000 })).toBe(false);
     expect(validateFlowViewRefreshConfig({ refetchIntervalMs: Infinity })).toBe(false);
     expect(validateFlowViewRefreshConfig(null as never)).toBe(false);
-  });
-
-  it("the component pins the refresh band through the contract constants", () => {
-    const source = read("src/components/staff-flow-view.tsx");
-    expect(source).toContain("FLOW_VIEW_REFRESH_MIN_INTERVAL_MS");
-    expect(source).toContain("validateFlowViewRefreshConfig");
   });
 
   it("the module-load guard refuses to run under a violated policy", () => {
@@ -607,13 +595,6 @@ describe("content-free wire", () => {
     const server = codeOnly(read("src/lib/flow-view.functions.ts"));
     for (const field of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
       expect(server).not.toContain(field);
-    }
-  });
-
-  it("the flow-view component never mentions a forbidden field on code lines", () => {
-    const component = codeOnly(read("src/components/staff-flow-view.tsx"));
-    for (const field of FLOW_VIEW_WIRE_PAYLOAD_FORBIDDEN_FIELDS) {
-      expect(component).not.toContain(field);
     }
   });
 });
@@ -709,50 +690,6 @@ describe("registry wiring", () => {
  * --------------------------------------------------------------------------- */
 
 describe("cross-file wiring", () => {
-  it("the dashboard leads with the Flow View for staff", () => {
-    const route = read("src/routes/_authenticated/dashboard.index.tsx");
-    expect(route).toContain("StaffFlowView");
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain("FLOW_VIEW_QUERY_KEY");
-    // The flow view owns one query, registered under the governed key.
-    expect(component).toContain("queryKey: [FLOW_VIEW_QUERY_KEY]");
-  });
-
-  it("the flow view component observes its own failures through the health contract", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain("observeFailure");
-    expect(component).toContain("getStaffFlowView");
-  });
-
-  it("the flow view renders the Workline as operational context, not a fourth widget", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain("LiveWorkline");
-    // The flow view never demotes itself into the legacy pulse-card grid.
-    expect(component).not.toContain("StaffWorkspaceHome");
-    expect(component).not.toContain("PulseMetric");
-  });
-
-  it("the stylesheet carries the flow-view surface classes", () => {
-    const css = read("src/styles.css");
-    expect(css).toContain(".flow-view-root {");
-    expect(css).toContain(".workspace-flow-appointment {");
-    expect(css).toContain(".workspace-flow-queue {");
-    expect(css).toContain(".workspace-flow-availability {");
-    expect(css).toContain(".workspace-flow-unlinked {");
-  });
-
-  it("the flow-view CSS block contains no hex literals", () => {
-    const css = read("src/styles.css");
-    // Scope the probe to the Phase 5.2 block — from the flow-view-root rule
-    // to the Phase 4.3 persona switcher that follows it.
-    const cssSnippet = css.slice(
-      css.indexOf(".flow-view-root {"),
-      css.indexOf("/* Phase 4.3 persona switcher"),
-    );
-    expect(cssSnippet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-    expect(cssSnippet).toMatch(/var\(--que-/);
-  });
-
   it("the dashboard no longer carries a staff pulse query for the staff home", () => {
     const route = read("src/routes/_authenticated/dashboard.index.tsx");
     expect(route).not.toContain("getStaffWorkspacePulse");
@@ -821,54 +758,6 @@ describe("staff appointment detail drawer (5.4.0)", () => {
     const server = read("src/lib/flow-view.functions.ts");
     expect(server).toContain("operation_version, service:services");
     expect(server).toContain("operationVersion:");
-  });
-
-  it("selecting a schedule block opens the shared detail drawer over the schedule", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain("AppointmentDetailDrawer");
-    expect(component).toContain('from "@/components/decision-deck"');
-    // The team calendar opens each selected booking in the shared drawer.
-    expect(component).toContain("<TodaySchedule");
-    expect(component).toContain("onSelectBlock={openScheduleBlock}");
-    expect(component).toContain("row={selectedRow}");
-    // One drawer, shared with the owner deck — not a second divergent one.
-    expect(component).not.toContain("function StaffAppointmentDrawer");
-    expect(component).not.toContain("function AppointmentDetailDrawer");
-  });
-
-  it("Review / Prepare is a real button opening the same drawer, not decorative text", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).not.toContain('<span className="workspace-run-sheet-row__action">');
-    expect(component).toContain('className="workspace-run-sheet-row__action"');
-    expect(component).toContain("event.stopPropagation();");
-  });
-
-  it("the drawer cancel gate is bookings.cancel, decided once permissions load", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain('hasPermission("bookings.cancel")');
-    expect(component).toContain("canCancel={canCancelDrawerBooking}");
-    expect(component).toContain("permissionsLoaded={!permissionsLoading}");
-    // The drawer calls the shared refresh path. The QueryClient regression in
-    // booking-queue.test.ts checks invalidation of both staff reads.
-    expect(component).toMatch(
-      /onMutated=\{\(\) => \{[\s\S]*?void refreshBookingWorkspaces\(queryClient\);[\s\S]*?\}\}/,
-    );
-  });
-
-  it("the next-appointment card opens the drawer instead of navigating away", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain("onSelect={openNextAppointment}");
-    expect(component).not.toContain('aria-label="Open the calendar for this appointment"');
-  });
-
-  it("D7: the staff row maps onto the shared drawer row with the own customer's name", () => {
-    const component = read("src/components/staff-flow-view.tsx");
-    expect(component).toContain("flowRowToDeckRow");
-    // The drawer receives the queue row's label — the real name for the
-    // viewer's own appointment, null when the label is the neutral
-    // fallback — never a hardcoded null.
-    expect(component).toContain('row.customerLabel === "Customer booking"');
-    expect(component).not.toContain("customerName: null,");
   });
 });
 

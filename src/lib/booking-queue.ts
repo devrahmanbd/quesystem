@@ -63,6 +63,8 @@ export async function refreshBookingWorkspaces(client: QueryClient) {
     "staff-flow-view",
     "staff-today-schedule",
     "my-assigned-bookings",
+    "my-staff-day",
+    "my-staff-calendar",
     "recovery-queue",
     "operator-waitlist",
   ];

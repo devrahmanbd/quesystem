@@ -298,9 +298,11 @@ describe("2.2 source contracts", () => {
     expect(notifications).not.toContain("WorkerMailer");
     expect(notifications).not.toContain('"cloudflare:sockets"');
     expect(notifications).toContain('from "nodemailer"');
-    // The live workflows cron had the identical broken import.
+    // The live workflows cron had the identical broken import; it now
+    // routes through the notification router (2026-12-12), same dynamic
+    // import discipline.
     const workflows = read("src/routes/api/public/cron.workflows.ts");
-    expect(workflows).toContain('await import("@/lib/notifications.server")');
+    expect(workflows).toContain('await import("@/lib/notification-adapters.server")');
     expect(workflows).not.toContain("@vite-ignore");
   });
 
@@ -2176,7 +2178,7 @@ describe("recovery-round helpers", () => {
     expect(isMissingRelationError(new Error("JWT expired"))).toBe(false);
   });
 
-  it("picks the sms provider label from the gateway and resend for email", () => {
+  it("picks the sms provider label from the gateway and smtp for email (Resend removed)", () => {
     expect(
       reminderProviderForChannel("sms", {
         twilio_account_sid: "ACtest",
@@ -2190,7 +2192,7 @@ describe("recovery-round helpers", () => {
         ultramsg_instance_id: null,
         resend_api_key: "re_123",
       }),
-    ).toBe("resend");
+    ).toBe("smtp"); // a stored Resend key sends nothing; SMTP is the only transport
     expect(
       reminderProviderForChannel("email", {
         twilio_account_sid: null,

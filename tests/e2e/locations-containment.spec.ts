@@ -73,7 +73,7 @@ test.describe("locations containment (F-1)", () => {
     // Create the probe location with long unbroken name + address.
     await page.getByRole("button", { name: "Add location" }).first().click();
     await page.getByLabel(/location name/i).fill(LONG_NAME);
-    await page.getByLabel(/^address/i).fill(LONG_ADDRESS);
+    await page.getByLabel(/^street address/i).fill(LONG_ADDRESS);
     const timezone = page.getByLabel("Time zone");
     const save = page.getByRole("button", { name: "Save location" });
     await timezone.fill("Invalid/TimeZone");
@@ -109,7 +109,9 @@ test.describe("locations containment (F-1)", () => {
     await row.focus();
     await expect(row).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Edit location")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Edit location" })).toBeFocused({
+      timeout: 15_000,
+    });
     await page.getByLabel("Active location").uncheck();
     await save.click();
     await expect(row).toContainText("Inactive", { timeout: 15_000 });
@@ -137,12 +139,52 @@ test.describe("locations containment (F-1)", () => {
       );
 
       await save.click();
-      await expect(page.getByRole("dialog").getByRole("alert")).toContainText(
-        "This location was removed",
-      );
+      await expect(
+        page.getByRole("region", { name: "Edit location" }).getByRole("alert"),
+      ).toContainText("This location was removed");
       await expect(row).toHaveCount(0);
     } finally {
       await otherTab.close();
     }
   });
+});
+
+test("owner can reach Business Settings and discard an unsaved profile edit", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/locations");
+  await page.getByRole("link", { name: "Workspace settings" }).click();
+  await expect(page).toHaveURL(/\/dashboard\/settings$/);
+  const businessName = page.getByLabel("Business name", { exact: true });
+  await expect(businessName).not.toHaveValue("");
+  const storedName = await businessName.inputValue();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  await businessName.fill("Unsaved business profile test");
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(businessName).toHaveValue(storedName);
+  await expect(page.getByRole("heading", { name: "Business hours" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("owner-business-settings-1440.png") });
+});
+
+test("owner filters booking reports and downloads the selected range", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/dashboard/reports");
+  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+  await page.getByLabel("Date range").selectOption("7");
+  await expect(
+    page.getByRole("region", { name: "Booking volume over time" }).getByRole("meter"),
+  ).toHaveCount(7);
+  await expect(
+    page.getByRole("region", { name: "Status distribution and attendance" }),
+  ).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  await expect((await download).suggestedFilename()).toMatch(
+    /^que-bookings-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/,
+  );
+  await page.screenshot({ path: testInfo.outputPath("owner-reports-1440.png") });
 });

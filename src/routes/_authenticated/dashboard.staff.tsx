@@ -11,11 +11,31 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { BusinessModuleHeader } from "@/components/business-module-header";
-import { ChevronDown, Search, X } from "../../components/icons";
-import { listMyStaff, upsertMyStaff, deleteMyStaff, linkStaffByEmail } from "@/lib/staff.functions";
+import { ManagerInvite } from "@/components/manager-invite";
+import { listLocations } from "@/lib/locations.functions";
+import { listMyServices } from "@/lib/services.functions";
+import { Search, X } from "../../components/icons";
+import {
+  listMyStaff,
+  upsertMyStaff,
+  deleteMyStaff,
+  linkStaffByEmail,
+  claimOwnerBookingProfile,
+} from "@/lib/staff.functions";
 import { getMyCompany } from "@/lib/companies.functions";
+import {
+  teamMemberAccessLabel,
+  teamMemberRoleLabel,
+  teamMemberStatus,
+} from "@/lib/team-member-display";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_COMPANY,
+  LOCAL_VISUAL_LOCATIONS,
+  LOCAL_VISUAL_SERVICES,
+  LOCAL_VISUAL_STAFF,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard/staff")({
   component: Staff,
@@ -24,6 +44,8 @@ export const Route = createFileRoute("/_authenticated/dashboard/staff")({
 const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 const ALLOWED_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+type TeamLocation = { id: string; name: string };
+
 type Row = {
   id?: string;
   display_name: string;
@@ -31,6 +53,7 @@ type Row = {
   bio: string | null;
   avatar_url: string | null;
   sort_order: number;
+  location_id?: string | null;
 };
 
 function StaffSkeleton() {
@@ -52,27 +75,38 @@ function StaffSkeleton() {
 }
 
 function Staff() {
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const list = useServerFn(listMyStaff);
+  const readLocations = useServerFn(listLocations);
+  const readServices = useServerFn(listMyServices);
   const upsert = useServerFn(upsertMyStaff);
   const del = useServerFn(deleteMyStaff);
   const getMine = useServerFn(getMyCompany);
   const qc = useQueryClient();
   const {
-    data: rows = [],
-    error,
-    isLoading,
+    data: queriedRows = [],
+    error: queryError,
+    isLoading: queryLoading,
   } = useQuery({
     queryKey: ["my-staff"],
     queryFn: () => list(),
+    enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
-  const { data: company, error: companyError } = useQuery({
+  const { data: queriedCompany, error: queriedCompanyError } = useQuery({
     queryKey: ["my-company"],
     queryFn: () => getMine(),
+    enabled: !isLocalVisualFixture,
     staleTime: 60_000,
     retry: 1,
   });
+  // DEV-only fixture: populated team specimen; mutations stay disabled.
+  const rows = isLocalVisualFixture ? LOCAL_VISUAL_STAFF : queriedRows;
+  const company = isLocalVisualFixture ? LOCAL_VISUAL_COMPANY : queriedCompany;
+  const error = isLocalVisualFixture ? null : queryError;
+  const companyError = isLocalVisualFixture ? null : queriedCompanyError;
+  const isLoading = isLocalVisualFixture ? false : queryLoading;
 
   const [draft, setDraft] = useState<Row>({
     display_name: "",
@@ -89,7 +123,13 @@ function Staff() {
 
   const save = useMutation({
     mutationFn: (row: Row) => upsert({ data: row }),
-    onSuccess: (_result, row) => {
+    onSuccess: (result, row) => {
+      if (row.location_id !== undefined && result.location_id !== row.location_id) {
+        toast.error("The location assignment could not be verified.");
+        void qc.invalidateQueries({ queryKey: ["my-staff"] });
+        return;
+      }
+      void qc.invalidateQueries({ queryKey: ["operator-booking-options"] });
       toast.success(row.id ? "Staff profile updated" : "Staff profile created");
       void qc.invalidateQueries({ queryKey: ["my-staff"] });
       if (!row.id) {
@@ -139,6 +179,19 @@ function Staff() {
     }
   }
 
+  const locationsQuery = useQuery({
+    queryKey: ["team-location-summary"],
+    queryFn: () => readLocations({ data: {} }),
+    enabled: !isLocalVisualFixture,
+  });
+  const servicesQuery = useQuery({
+    queryKey: ["my-services"],
+    queryFn: () => readServices(),
+    enabled: !isLocalVisualFixture,
+  });
+  const locations = isLocalVisualFixture ? { data: LOCAL_VISUAL_LOCATIONS } : locationsQuery;
+  const services = isLocalVisualFixture ? { data: LOCAL_VISUAL_SERVICES } : servicesQuery;
+
   const filteredRows = useMemo(
     () =>
       (rows as Array<Row & { user_id?: string | null }>).filter((staff) => {
@@ -158,76 +211,81 @@ function Staff() {
   if (isLoading) return <StaffSkeleton />;
 
   return (
-    <div className="workspace-staff business-module space-y-6">
-      <BusinessModuleHeader
-        title="Team"
-        description="Manage bookable profiles and workspace access."
-        action={isCreating ? "Close editor" : "Add team member"}
-        onAction={() => setIsCreating((current) => !current)}
-        expanded={isCreating}
-        summary={
-          <>
-            <div>
-              <dt>Team members</dt>
-              <dd>{rows.length}</dd>
-            </div>
-            <div>
-              <dt>Account linked</dt>
-              <dd>{rows.filter((member) => member.user_id).length}</dd>
-            </div>
-            <div>
-              <dt>Unlinked</dt>
-              <dd>{rows.filter((member) => !member.user_id).length}</dd>
-            </div>
-          </>
-        }
-      />
-      {company && (
-        <div className="space-y-1">
-          <Link className="workspace-panel__link" to="/dashboard/staff-overrides">
-            Manage staff availability
-          </Link>
-          <p className="text-sm text-muted-foreground">
-            Set weekly hours for new team members before they can take bookings.
+    <div className="workspace-staff business-module ws-team-page">
+      {/* Stitch directory header: title, member-count subtitle, and the
+          end-aligned Invite member action (Invite manager stays beside
+          it — manager invitations are a real, separate workflow). */}
+      <header className="workspace-page-header ws-team-header">
+        <div className="ws-team-header__title">
+          <h1 className="workspace-page-title">Team</h1>
+          <p className="ws-team-subtitle">
+            {rows.length} team {rows.length === 1 ? "member" : "members"} · Roles, location
+            assignments, and bookable services
           </p>
         </div>
-      )}
-      <section className="workspace-staff-controls" aria-label="Find staff">
-        <label className="workspace-booking-search">
-          <Search size={17} strokeWidth={1.9} aria-hidden="true" />
-          <span className="sr-only">Search staff</span>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search name, title, or bio"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear staff search"
-            >
-              <X size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
+        <div className="flex flex-wrap gap-2">
+          {company && !isLocalVisualFixture && <ManagerInvite />}
+          <button
+            type="button"
+            className="workspace-button workspace-button--primary"
+            onClick={() => setIsCreating(true)}
+            disabled={isLocalVisualFixture}
+          >
+            Invite member
+          </button>
+        </div>
+      </header>
+      {/* Filter card: the reference has none, but search + access
+          filtering are real directory functions, so they stay in the
+          same 66px directory filter card as Bookings/Customers/
+          Services. The availability entry point moves into the card
+          so weekly-hours management stays reachable from Team. */}
+      <section className="workspace-staff-controls ws-team-filters" aria-label="Find staff">
+        <div className="ws-team-filters__row">
+          <label className="workspace-booking-search ws-team-search">
+            <Search size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span className="sr-only">Search staff</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search name, title, or bio"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear staff search"
+              >
+                <X size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          <div className="workspace-filter-chips" role="group" aria-label="Staff access filter">
+            {(["all", "linked", "unlinked"] as const).map((filter) => (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setAccessFilter(filter)}
+                aria-pressed={accessFilter === filter}
+                className={`workspace-filter-chip ${accessFilter === filter ? "is-active" : ""}`}
+              >
+                {filter === "all"
+                  ? "All access"
+                  : filter === "linked"
+                    ? "Portal linked"
+                    : "Not linked"}
+              </button>
+            ))}
+          </div>
+          {company && (
+            <Link className="ws-team-availability-link" to="/dashboard/availability">
+              Manage staff availability
+            </Link>
           )}
-        </label>
-        <div className="workspace-filter-chips" role="group" aria-label="Staff access filter">
-          {(["all", "linked", "unlinked"] as const).map((filter) => (
-            <button
-              key={filter}
-              type="button"
-              onClick={() => setAccessFilter(filter)}
-              aria-pressed={accessFilter === filter}
-              className={`workspace-filter-chip ${accessFilter === filter ? "is-active" : ""}`}
-            >
-              {filter === "all"
-                ? "All access"
-                : filter === "linked"
-                  ? "Portal linked"
-                  : "Not linked"}
-            </button>
-          ))}
+          <span className="ws-team-filters__showing">
+            Showing {filteredRows.length} of {rows.length}
+          </span>
         </div>
       </section>
       <Sheet
@@ -244,6 +302,7 @@ function Staff() {
             </SheetDescription>
           </SheetHeader>
           <StaffForm
+            locations={locations.data}
             value={draft}
             onChange={setDraft}
             isUploading={isUploading}
@@ -309,26 +368,75 @@ function Staff() {
           </button>
         </section>
       )}
-      <div className="workspace-staff-directory">
-        {filteredRows.map((staff) => (
-          <EditableRow
-            key={staff.id}
-            row={staff}
-            onSave={save.mutate}
-            onDelete={(id) => remove.mutate(id)}
-            saving={save.isPending && save.variables?.id === staff.id}
-            deleting={remove.isPending && remove.variables === staff.id}
-            isUploading={isUploading}
-            onUpload={(file, setPath) => upload(file, setPath)}
-          />
-        ))}
-      </div>
+      {/* Directory ledger: Member, Role, Location, Assigned services,
+          Status, Manage. staff_members has no email column, so the
+          Member cell's second line restates account access (the old
+          Access column folded in, not deleted); Role is the persisted
+          title with an account-role fallback; Status restates
+          active-service eligibility (see team-member-display.ts). */}
+      {filteredRows.length > 0 && (
+        <section className="ws-team-directory" aria-label="Team directory">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Member</th>
+                <th scope="col">Role</th>
+                <th scope="col">Location</th>
+                <th scope="col">Assigned services</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="ws-team-manage-head">
+                  Manage
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRows.map((staff) => (
+                <EditableRow
+                  key={staff.id}
+                  row={staff}
+                  locations={locations.data}
+                  locationName={
+                    locations.data?.find((location) => location.id === staff.location_id)?.name ??
+                    (staff.location_id ? "Unavailable" : "Unassigned")
+                  }
+                  serviceCount={
+                    services.data?.filter(
+                      (service) =>
+                        service.is_active &&
+                        (service.assigned_staff_ids.length === 0 ||
+                          (staff.id !== undefined &&
+                            service.assigned_staff_ids.includes(staff.id))),
+                    ).length
+                  }
+                  isOwnerProfile={Boolean(company && staff.user_id === company.owner_id)}
+                  canClaimOwnerProfile={Boolean(
+                    company &&
+                    !staff.user_id &&
+                    !rows.some((profile) => profile.user_id === company.owner_id),
+                  )}
+                  onSave={save.mutate}
+                  onDelete={(id) => remove.mutate(id)}
+                  saving={save.isPending && save.variables?.id === staff.id}
+                  deleting={remove.isPending && remove.variables === staff.id}
+                  isUploading={isUploading}
+                  onUpload={(file, setPath) => upload(file, setPath)}
+                />
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }
 
 function EditableRow({
   row,
+  locations,
+  locationName,
+  serviceCount,
+  isOwnerProfile,
+  canClaimOwnerProfile,
   onSave,
   onDelete,
   saving,
@@ -336,7 +444,12 @@ function EditableRow({
   isUploading,
   onUpload,
 }: {
+  locations?: TeamLocation[];
+  locationName: string;
+  serviceCount?: number;
   row: Row & { user_id?: string | null };
+  isOwnerProfile: boolean;
+  canClaimOwnerProfile: boolean;
   onSave: (r: Row) => void;
   onDelete: (id: string) => void;
   saving: boolean;
@@ -348,18 +461,11 @@ function EditableRow({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const link = useServerFn(linkStaffByEmail);
+  const claim = useServerFn(claimOwnerBookingProfile);
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
   const linked = Boolean(row.user_id);
   const editorId = `staff-editor-${row.id}`;
-  const initials =
-    v.display_name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "?";
   const linkMut = useMutation({
     mutationFn: (nextEmail: string | null) => link({ data: { id: row.id!, email: nextEmail } }),
     onSuccess: async (result, nextEmail) => {
@@ -376,7 +482,13 @@ function EditableRow({
         toast.error("Could not verify the account link. Reload Team before trying again.");
         return;
       }
-      toast.success(nextEmail ? "Portal access linked" : "Portal access unlinked");
+      toast.success(
+        isOwnerProfile
+          ? "Owner profile unlinked"
+          : nextEmail
+            ? "Portal access linked"
+            : "Portal access unlinked",
+      );
       setEmail("");
     },
     onError: (error) => {
@@ -390,36 +502,72 @@ function EditableRow({
     },
   });
 
+  const claimMut = useMutation({
+    mutationFn: (id: string) => claim({ data: { id } }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["my-staff"] });
+      toast.success(
+        "Owner profile linked. Set working hours and service assignments to take bookings.",
+      );
+    },
+  });
+
+  const access = { isOwnerProfile, linked };
+  const status = teamMemberStatus(serviceCount);
+  const openEditor = () => {
+    setV(row);
+    setIsConfirmingDelete(false);
+    setIsExpanded(true);
+  };
+
   return (
-    <article className={`workspace-staff-card ${isExpanded ? "is-expanded" : ""}`}>
-      <button
-        type="button"
-        onClick={() => {
-          setV(row);
-          setIsConfirmingDelete(false);
-          setIsExpanded(true);
-        }}
-        aria-expanded={isExpanded}
-        aria-controls={editorId}
-        className="workspace-staff-card__summary"
-      >
-        <span className="workspace-staff-card__avatar" aria-hidden="true">
-          {initials}
-        </span>
-        <span className="min-w-0 flex-1 text-left">
-          <strong>{row.display_name || "Unnamed staff member"}</strong>
-          <span>{row.title || "No role title added"}</span>
-        </span>
-        <span className={`workspace-staff-card__access ${linked ? "is-linked" : ""}`}>
-          {linked ? "Portal linked" : "Not linked"}
-        </span>
-        <ChevronDown
-          size={18}
-          strokeWidth={1.9}
-          aria-hidden="true"
-          className={`workspace-staff-card__chevron ${isExpanded ? "is-open" : ""}`}
-        />
-      </button>
+    <>
+      <tr data-team-row onClick={openEditor}>
+        <td className="ws-team-member">
+          <span className="ws-team-name">{row.display_name || "Unnamed staff member"}</span>
+          <span className="ws-team-access">{teamMemberAccessLabel(access)}</span>
+        </td>
+        <td className="ws-team-role">
+          <span className="ws-team-mobile-label">Role</span>
+          {teamMemberRoleLabel(row.title, access)}
+        </td>
+        <td className="ws-team-location">
+          <span className="ws-team-mobile-label">Location</span>
+          {locationName}
+        </td>
+        <td className={status.bookable ? "ws-team-services" : "ws-team-services is-none"}>
+          <span className="ws-team-mobile-label">Assigned services</span>
+          {status.assignedLabel}
+        </td>
+        <td className="ws-team-status-cell">
+          <span
+            className={`ws-team-status ${
+              status.bookable
+                ? "is-bookable"
+                : status.bookable === false
+                  ? "is-operations"
+                  : "is-unavailable"
+            }`}
+          >
+            {status.statusLabel}
+          </span>
+        </td>
+        <td className="ws-team-manage-cell">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              openEditor();
+            }}
+            aria-label={`Edit ${row.display_name || "team member"}`}
+            aria-expanded={isExpanded}
+            aria-controls={editorId}
+            className="ws-team-edit"
+          >
+            Edit
+          </button>
+        </td>
+      </tr>
       <Sheet
         open={isExpanded}
         onOpenChange={(value) => {
@@ -434,6 +582,7 @@ function EditableRow({
             </SheetDescription>
           </SheetHeader>
           <StaffForm
+            locations={locations}
             value={v}
             onChange={setV}
             isUploading={isUploading}
@@ -445,7 +594,9 @@ function EditableRow({
             <button
               type="button"
               onClick={() => onSave(v)}
-              disabled={saving || isUploading || !v.display_name.trim()}
+              disabled={
+                saving || isUploading || !v.display_name.trim() || isLocalVisualDashboardFixture()
+              }
               className="workspace-button workspace-button--primary"
             >
               <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}
@@ -464,7 +615,7 @@ function EditableRow({
                 <button
                   type="button"
                   onClick={() => v.id && onDelete(v.id)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--danger"
                 >
                   {deleting ? "Removing…" : "Remove profile"}
@@ -472,7 +623,7 @@ function EditableRow({
                 <button
                   type="button"
                   onClick={() => setIsConfirmingDelete(false)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--secondary"
                 >
                   Cancel
@@ -487,7 +638,11 @@ function EditableRow({
             </header>
             {linked ? (
               <div className="workspace-staff-access__linked">
-                <span>Linked to an existing QUE user</span>
+                <span>
+                  {isOwnerProfile
+                    ? "Linked to your owner account"
+                    : "Linked to an existing QUE user"}
+                </span>
                 <button
                   type="button"
                   onClick={() => linkMut.mutate(null)}
@@ -512,32 +667,50 @@ function EditableRow({
                 <button
                   type="button"
                   onClick={() => email && linkMut.mutate(email)}
-                  disabled={!email || linkMut.isPending}
+                  disabled={!email || linkMut.isPending || claimMut.isPending}
                   className="workspace-button workspace-button--secondary"
                 >
                   {linkMut.isPending ? "Linking…" : "Link user"}
                 </button>
               </div>
             )}
+            {canClaimOwnerProfile && row.id && (
+              <>
+                <button
+                  type="button"
+                  className="workspace-button workspace-button--secondary"
+                  disabled={claimMut.isPending || linkMut.isPending}
+                  onClick={() => row.id && claimMut.mutate(row.id)}
+                >
+                  {claimMut.isPending
+                    ? "Linking owner profile…"
+                    : "Use as my owner booking profile"}
+                </button>
+                {claimMut.error && <p role="alert">{claimMut.error.message}</p>}
+              </>
+            )}
             <p>
-              Link an existing QUE user only when this staff member should access the staff
-              workspace.
+              {isOwnerProfile
+                ? "Your existing account keeps its owner access. This profile uses the same hours and service assignments as other professionals."
+                : "Link a staff account to grant access to the staff workspace."}
             </p>
           </section>
         </SheetContent>
       </Sheet>
-    </article>
+    </>
   );
 }
 
 const inp =
   "mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none";
 function StaffForm({
+  locations,
   value,
   onChange,
   onUpload,
   isUploading,
 }: {
+  locations?: TeamLocation[];
   value: Row;
   onChange: (r: Row) => void;
   onUpload: (f: File) => void;
@@ -562,6 +735,25 @@ function StaffForm({
           value={value.title ?? ""}
           onChange={(e) => onChange({ ...value, title: e.target.value })}
         />
+      </label>
+      <label className="sm:col-span-2">
+        <span className="text-sm">Location</span>
+        <select
+          className={inp}
+          aria-label="Location"
+          value={value.location_id ?? ""}
+          disabled={!locations}
+          onChange={(event) =>
+            onChange({ ...value, location_id: event.currentTarget.value || null })
+          }
+        >
+          <option value="">{locations ? "Unassigned" : "Locations unavailable"}</option>
+          {locations?.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name}
+            </option>
+          ))}
+        </select>
       </label>
       <label className="sm:col-span-2">
         <span className="text-xs uppercase tracking-widest text-muted-foreground">Bio</span>

@@ -17,6 +17,17 @@ describe("workspace dashboard access policy", () => {
     ).toEqual(["owner"]);
   });
 
+  it("keeps the owner role when the owner links a professional profile", () => {
+    expect(
+      deriveWorkspaceRoles({
+        persistedRoles: ["owner"],
+        membershipRoles: ["owner"],
+        ownsWorkspace: true,
+        isStaffMember: true,
+      }),
+    ).toEqual(["owner"]);
+  });
+
   it("resolves staff membership without elevating the account", () => {
     expect(
       deriveWorkspaceRoles({
@@ -26,6 +37,14 @@ describe("workspace dashboard access policy", () => {
         isStaffMember: true,
       }),
     ).toEqual(["staff"]);
+  });
+
+  it("requires company membership before presenting the Manager workspace", () => {
+    const identity = { persistedRoles: ["manager"], ownsWorkspace: false, isStaffMember: false };
+    expect(deriveWorkspaceRoles({ ...identity, membershipRoles: [] })).toEqual([]);
+    expect(deriveWorkspaceRoles({ ...identity, membershipRoles: ["manager"] })).toEqual([
+      "manager",
+    ]);
   });
 
   it("keeps unlinked and unrecognized records unprivileged", () => {

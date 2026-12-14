@@ -20,7 +20,7 @@ test("owner service visibility and price changes reach public booking", async ({
   const publicService = visitor.getByRole("heading", { name: marker, exact: true });
 
   async function openEditor() {
-    await card.locator(".workspace-service-card__summary").click();
+    await card.getByRole("button", { name: /^Edit / }).click();
     await expect(edit).toBeVisible();
   }
 
@@ -93,7 +93,7 @@ test("owner can reach a subscription limit and cannot persist the next service",
   test.setTimeout(60_000);
   await signIn(page, email!, password!);
   await page.goto("/dashboard/services");
-  const cards = page.locator(".workspace-service-card");
+  const cards = page.locator("[data-service-row]");
   await expect(cards.first()).toBeVisible();
   const before = await cards.count();
   expect(before).toBeLessThan(limit);

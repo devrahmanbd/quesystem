@@ -1,4 +1,13 @@
-// Server-only notification senders. Imported lazily from handlers.
+// Server-only low-level notification senders (raw fetch / nodemailer, no
+// vendor SDKs). Product code must NOT call these directly for lifecycle
+// sends — go through the router in notification-adapters.server.ts, which
+// enforces the per-channel provider enable switch (default OFF) and
+// resolves the adapter. These functions are the adapters' transports.
+//
+// Email is SMTP-ONLY (owner decision 2026-11-28, enforced 2026-12-12):
+// the Resend transport was removed; a stored Resend key sends nothing.
+// WhatsApp is Meta Cloud API only (2026-11-20): the rejected UltraMsg
+// sender was removed and is never selected.
 import { createTransport } from "nodemailer";
 import { getPlatformSetting } from "./platform-settings.server";
 
@@ -23,21 +32,6 @@ export function renderTemplate(tpl: string, ctx: Record<string, string | undefin
   return tpl.replace(/\{\{\s*([a-z_][a-z0-9_]*)\s*\}\}/gi, (_, k) => ctx[k] ?? "");
 }
 
-export async function sendEmailResend(opts: {
-  apiKey: string;
-  from: string;
-  to: string;
-  subject: string;
-  text: string;
-}): Promise<void> {
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
-    body: JSON.stringify({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text }),
-  });
-  if (!r.ok) throw new Error(`Resend ${r.status}: ${await r.text()}`);
-}
-
 async function smtpConfig() {
   const [host, user, pass, portStr, fromDefault] = await Promise.all([
     getPlatformSetting("SMTP_HOST"),
@@ -47,6 +41,12 @@ async function smtpConfig() {
     getPlatformSetting("SMTP_FROM"),
   ]);
   return { host, user, pass, port: Number(portStr ?? "465"), from: fromDefault };
+}
+
+/** Presence-only SMTP configured check (never returns credential values). */
+export async function isSmtpConfigured(): Promise<boolean> {
+  const cfg = await smtpConfig();
+  return Boolean(cfg.host && cfg.user && cfg.pass);
 }
 
 /**
@@ -96,58 +96,29 @@ export async function sendEmailSmtp(opts: {
 }
 
 /**
- * Send an email using the best available transport.
- *
- * Transports are tried in precedence order — SMTP first (when fully
- * configured), then Resend (when an apiKey is present) — and a transport
- * that fails falls back to the next configured one.
- * If no transport is configured, or every configured transport fails, the
- * dispatcher throws a visible error naming what failed — it never reports
- * success for an email that was not sent.
+ * Send an email. SMTP is the ONLY email transport (see header): there is
+ * no Resend fallback, and a per-company Resend key is never consulted.
+ * Throws visibly when SMTP is unconfigured or the send fails — it never
+ * reports success for an email that was not sent. Callers that need the
+ * provider enable switch / audit report use the router instead.
  */
 export async function sendEmail(opts: {
-  apiKey?: string | null;
   from: string;
   to: string;
   subject: string;
   text: string;
 }): Promise<void> {
   const cfg = await smtpConfig();
-  const attempts: Array<{ name: string; send: () => Promise<void> }> = [];
-  if (cfg.host && cfg.user && cfg.pass) {
-    attempts.push({
-      name: "smtp",
-      send: () =>
-        sendEmailSmtp({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text }),
-    });
+  if (!cfg.host || !cfg.user || !cfg.pass) {
+    throw new Error("No email transport configured (set SMTP_HOST/SMTP_USER/SMTP_PASS).");
   }
-  if (opts.apiKey) {
-    const apiKey = opts.apiKey;
-    attempts.push({
-      name: "resend",
-      send: () =>
-        sendEmailResend({
-          apiKey,
-          from: opts.from,
-          to: opts.to,
-          subject: opts.subject,
-          text: opts.text,
-        }),
-    });
+  try {
+    await sendEmailSmtp({ from: opts.from, to: opts.to, subject: opts.subject, text: opts.text });
+  } catch (e) {
+    throw new Error(
+      `All configured email transports failed (smtp: ${e instanceof Error ? e.message : String(e)}).`,
+    );
   }
-  if (attempts.length === 0) {
-    throw new Error("No email transport configured (set SMTP_* or provide Resend apiKey).");
-  }
-  const failures: string[] = [];
-  for (const attempt of attempts) {
-    try {
-      await attempt.send();
-      return;
-    } catch (e) {
-      failures.push(`${attempt.name}: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }
-  throw new Error(`All configured email transports failed (${failures.join("; ")}).`);
 }
 
 /**
@@ -182,19 +153,111 @@ export async function sendSmsTwilio(opts: {
   }
 }
 
-export async function sendWhatsAppUltraMsg(opts: {
-  instanceId: string;
-  token: string;
+/**
+ * Send a WhatsApp TEMPLATE message via Meta's official WhatsApp Business
+ * Platform Cloud API. Template-only by design: reminders land outside the
+ * 24-hour customer-service window, where free-form text is rejected by
+ * Meta, so this sender has no free-form path at all. Parameters are named
+ * (parameter_name + text) to match templates defined with named variables.
+ * Returns Meta's message id (wamid) when present. Throws on non-2xx.
+ */
+export async function sendWhatsAppMetaTemplate(opts: {
+  accessToken: string;
+  phoneNumberId: string;
   to: string;
-  body: string;
-}): Promise<void> {
-  const params = new URLSearchParams({ token: opts.token, to: opts.to, body: opts.body });
-  const r = await fetch(`https://api.ultramsg.com/${opts.instanceId}/messages/chat`, {
+  templateName: string;
+  language: string;
+  parameters?: Record<string, string>;
+}): Promise<string | null> {
+  const params = Object.entries(opts.parameters ?? {}).map(([name, text]) => ({
+    type: "text",
+    parameter_name: name,
+    text,
+  }));
+  const r = await fetch(`https://graph.facebook.com/v21.0/${opts.phoneNumberId}/messages`, {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: params.toString(),
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${opts.accessToken}`,
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to: opts.to.replace(/^\+/, ""),
+      type: "template",
+      template: {
+        name: opts.templateName,
+        language: { code: opts.language },
+        ...(params.length ? { components: [{ type: "body", parameters: params }] } : {}),
+      },
+    }),
   });
-  if (!r.ok) throw new Error(`UltraMsg ${r.status}: ${await r.text()}`);
+  if (!r.ok) throw new Error(`Meta WhatsApp ${r.status}: ${await r.text()}`);
+  try {
+    const data = (await r.json()) as { messages?: Array<{ id?: unknown }> };
+    const id = data.messages?.[0]?.id;
+    return typeof id === "string" && id.length > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Send a Telegram business/owner alert via the official Bot API to a
+ * configured chat (the business must have started the bot / added it to
+ * the group — customers are never messaged this way). Returns the
+ * Telegram message id when present. Throws on non-2xx / ok:false.
+ */
+export async function sendTelegramMessage(opts: {
+  botToken: string;
+  chatId: string;
+  text: string;
+}): Promise<string | null> {
+  const r = await fetch(`https://api.telegram.org/bot${opts.botToken}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: opts.chatId, text: opts.text }),
+  });
+  if (!r.ok) throw new Error(`Telegram ${r.status}: ${await r.text()}`);
+  try {
+    const data = (await r.json()) as {
+      ok?: unknown;
+      result?: { message_id?: unknown };
+    };
+    if (data.ok !== true) throw new Error("Telegram send was not acknowledged (ok:false)");
+    const id = data.result?.message_id;
+    return typeof id === "number" ? String(id) : null;
+  } catch (e) {
+    if (e instanceof Error && e.message.includes("not acknowledged")) throw e;
+    return null;
+  }
+}
+
+/**
+ * Send a Discord business/owner alert via the official bot API to a
+ * configured channel. Returns the Discord message id when present.
+ * Throws on non-2xx.
+ */
+export async function sendDiscordMessage(opts: {
+  botToken: string;
+  channelId: string;
+  text: string;
+}): Promise<string | null> {
+  const r = await fetch(`https://discord.com/api/v10/channels/${opts.channelId}/messages`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bot ${opts.botToken}`,
+    },
+    body: JSON.stringify({ content: opts.text }),
+  });
+  if (!r.ok) throw new Error(`Discord ${r.status}: ${await r.text()}`);
+  try {
+    const data = (await r.json()) as { id?: unknown };
+    return typeof data.id === "string" && data.id.length > 0 ? data.id : null;
+  } catch {
+    return null;
+  }
 }
 
 export const DEFAULT_TEMPLATES = {

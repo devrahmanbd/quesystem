@@ -4093,3 +4093,96 @@ deploy.yml.
 - **Codex is now ACTIVE:** PR #48 "Replace QUE dashboard and complete Phase 01 Core workflows" — draft, branch `codex/core-dashboard-replacement` @ `efec6fb3`, base `5e237c34`, mergeable false (needs rebase). 38 files. His active footprint (do not touch): `.scope/codex.json`, `docs/handoffs/codex.md`, `docs/evidence/core-dashboard-replacement/*`, `src/components/team-shell.tsx`, `src/components/workspace-navigation.css` (new), `src/components/workspace-sidebar-v2.tsx`, `src/lib/booking-questions.ts` (new), `src/lib/booking.functions.ts`, `src/lib/capability-registry.ts`, `src/lib/company-access.ts`, `src/lib/locations.functions.ts`, `src/lib/reporting.functions.ts`, `src/lib/services.functions.ts`, `src/lib/staff-portal.functions.ts`, `src/lib/staff.functions.ts`, `src/lib/workspace-access.functions.ts`, `src/routeTree.gen.ts`, `src/routes/_authenticated/-dashboard.locations.css` (new), `dashboard.availability.tsx` (new), `dashboard.locations.tsx`, `dashboard.reports.tsx` (new), `dashboard.services.tsx`, `dashboard.settings.tsx` (new), `dashboard.staff-overrides.tsx`, `dashboard.staff.tsx`, `staff.tsx`, `staff_.availability.tsx` (new), `staff_.profile.tsx` (new), `staff_.services.tsx` (new), `src/routes/u.$slug.book.tsx`, `tests/e2e/design-contract-computed.spec.ts`, `locations-containment.spec.ts`, `owner-availability.spec.ts`, `staff-self-service.spec.ts`, `team-access-staging.spec.ts`, `tests/unit/booking-questions.test.ts`, `tests/unit/workspace-access-contract.test.ts`.
 - **Investigation tracks complete:** CI/CD (Track A), repo cleanup (Track B), security/deps (Track C) — all read-only, all reported. Triage + implementation in progress on this branch. Full findings will be in the final report (`~/workspace/que-core-first/repo-maintenance-report.md`).
 - **Recipient / action:** Codex — PR #48 noted; nothing in this programme touches your 38 files. Owner — PR(s) to follow; merging is your call.
+
+
+## 2026-12-12 — PR #48 merge requirements implemented (Muse, owner-authorized)
+
+- **Merge:** `origin/main` (9ba5dc55, PR #47 booking questions + PR #51
+  notification adapters) merged into `codex/core-dashboard-replacement`
+  @ `9a13b3db`, pushed. Booking-questions conflicts resolved as one
+  module: main's stored-`key`-canonical read path
+  (`bookingQuestionKey`/`bookingQuestionVisible`/
+  `missingRequiredQuestionLabels`, `getBookingConfig` selects
+  `services.booking_questions`) plus Codex's operator normalized API
+  (`bookingQuestionSchema`/`readBookingQuestions`/
+  `findUnansweredRequiredQuestion`, `key` canonical, `id` alias).
+  Public page + public validation use main semantics; operator form
+  unchanged in behaviour.
+- **A1 born confirmed** (migration `20261212161000`): operator admission
+  confirms in-transaction, `confirm_deadline` NULL (no auto-release),
+  audit actor + `source: operator`, lifecycle event
+  pending→confirmed by operator. Reminder planning unchanged (only if a
+  channel exists).
+- **A2 blocklist override:** operator admission now calls the internal
+  serialized core directly (the public wrapper silently rejected
+  blocklisted email); match is surfaced as
+  `operator_booking_blocklisted` + DETAIL {scope, entry_type,
+  entry_value}; admission requires override + reason, audited with
+  matched entry id. Form shows override tick + reason only after a
+  match. Operator rate cap 60/hour/actor/company.
+- **A3 location stamping:** explicit > manager assigned > staff >
+  service > sole active location; unresolved multi-location raises
+  `operator_booking_location_required` (form location select shown only
+  when >1 location). Public path derives staff > service > sole via
+  `bookings_stamp_location` trigger, may stay NULL (company-scope
+  managers only). Backfill: companies with exactly one location.
+- **I-1** (migration `20261212160000`): manager excluded from the six
+  legacy AI/support `FOR ALL` policies + restrictive insert guard
+  against the public visitor insert policies. Published knowledge-base
+  rows remain publicly readable by design.
+- **I-5:** location scope requires `manager_location_id` (membership +
+  invites); FKs are `ON DELETE RESTRICT` — deleting a scoped location
+  is blocked until the manager is re-scoped/removed. Pre-existing
+  invalid location-scope rows (granting nothing) are removed/revoked
+  with an audit row.
+- **Staff provisioning:** invitation acceptance now grants the
+  `user_roles` staff row `bookings.create` needs (+ backfill of
+  existing staff memberships); manager acceptance does not.
+- **Evidence:** disposable Postgres (supabase/postgres:17.6.1.136,
+  systemd-run): chain 180 applied / 11 failed, all 11 pre-existing
+  missing-service artifacts (storage.foldername, auth instance_id,
+  pg_cron extension, realtime publication), none from December
+  migrations. Proofs PASS: `operator-booking-admission`,
+  `scoped-manager-membership` (both updated to new semantics),
+  `pr48-operator-decisions` (A1/A2/A3/I-1/I-5/f + audit).
+  `vitest run tests/unit`: 4061 passed / 9 skipped / 0 failed.
+  tsc baseline gate PASS: 166 current vs 167 baseline, 0 added.
+  ESLint 0 errors on changed files.
+- **Commits pushed:** merge `9a13b3db`, migrations+proofs `67c9b7a3`,
+  form/server wiring `f99de988`, plus this record. No deploy, no
+  production migration apply. PR #46 untouched.
+- **Recipient / action:** Codex + owner — delta re-review of policies,
+  admission stamping, override audit; merge/deploy remain owner calls.
+
+## 2026-12-12 — PR #48 gated-E2E failures fixed (Muse, owner-authorized)
+
+- **Gate run 48997534888** (473 passed, 5 failed) root causes + fixes:
+  1. `dashboard-responsive`: H1 renamed "Business overview" -> "Home" in
+     the Stitch polish; locator now accepts the truthful Home heading.
+  2. `design-contract-computed`: Stitch 28/600 page title resolved to the
+     typography.ts v2.3.0 contract (Sora 30/700) in
+     `workspace-navigation.css` + Home H1 in `business-home.css`.
+  3. `manager-workspace`: attempt 0 hung on `getByLabel("Professional",
+     {exact:true})` — a wrapping-label select without `aria-label` never
+     matches exact label text (option text is included); the timeout
+     then made `finally` context-close throw, skipping fixture cleanup,
+     so retries inserted a duplicate same-name professional (strict-mode
+     violation). Select now carries `aria-label`; cleanup closes are
+     `allSettled`; professional name is per-attempt unique.
+  4. `role-dashboards` customers: same exact-label select hang on
+     Sort/Booking status; both selects now carry `aria-label` (the
+     calendar/operator pattern). No locator changes.
+  5. `dashboard-smoke` sign-in: not an auth regression — the responsive
+     serial describe re-ran its owner-a UI sign-in on each retry, so
+     setup + auth.spec + 3 responsive sign-ins exhausted the
+     5-per-15-min budget and smoke was the denied sixth attempt.
+     Fixing (1) removes the retries; budget use returns to 4.
+- **Evidence:** exact-label semantics verified on static markup in
+  headless Chromium (count 0 without `aria-label`, 1 with);
+  `vitest run tests/unit` 4061 passed / 9 skipped; tsc baseline gate
+  PASS (baseline 167, current 166, added 0); ESLint 0 errors on changed
+  files; `bun run build:node` exit 0. Authenticated Playwright specs
+  are CI/disposable-Supabase only and were not run locally — the gate
+  re-run is the proof. No deploy, production untouched, PR #46 untouched.
+- **Recipient / action:** Codex + owner — gate re-run on the pushed head;
+  merge/deploy remain owner calls.

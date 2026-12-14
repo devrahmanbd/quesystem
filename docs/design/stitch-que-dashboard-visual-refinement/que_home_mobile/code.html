@@ -1,0 +1,196 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUE — Home (390px)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        canvas: "#F7F9FC",
+        surface: "#FFFFFF",
+        "surface-muted": "#F1F4F9",
+        ink: "#07111F",
+        muted: "#5C6B82",
+        hairline: "#DCE5F1",
+        action: "#2F6BFF",
+        "action-hover": "#1E53E5",
+        "action-pressed": "#1646C8",
+        "action-soft": "#EAF0FF",
+        risk: "#F5A524",
+        "risk-pressed": "#924D00",
+        "risk-soft": "#FFF7E5",
+        completion: "#16A36A",
+        "completion-pressed": "#0F7C52",
+        "completion-soft": "#EBFAF2",
+        failure: "#E5484D",
+        "failure-pressed": "#B8343A",
+        "failure-soft": "#FFF0F0",
+        "shell-bg": "#07111F",
+        "shell-elevated": "#142133",
+        "shell-text": "#F7F9FC",
+        "shell-muted": "#AEBBD0",
+        "shell-divider": "#1D2B40",
+        "shell-hover": "#142133",
+        "shell-selected": "#1D2B40",
+      },
+      fontFamily: {
+        display: ["Sora", "system-ui", "-apple-system", "sans-serif"],
+        body: ["Manrope", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      fontSize: {
+        "h1": ["1.75rem", { lineHeight: "2.25rem", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "h2": ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.015em", fontWeight: "600" }],
+        "h3": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "h4": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "body": ["0.875rem", { lineHeight: "1.375rem", fontWeight: "400" }],
+        "supporting": ["0.8125rem", { lineHeight: "1.25rem", fontWeight: "400" }],
+        "nav": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "500" }],
+        "nav-active": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "cta": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "form-label": ["0.75rem", { lineHeight: "1rem", fontWeight: "600" }],
+        "meta": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+        "ref-id": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+      },
+      borderRadius: {
+        dialog: "0.75rem",
+        card: "0.625rem",
+        control: "0.5rem",
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;family=Manrope:wght@400;500;600;700&amp;family=Sora:wght@600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+  <div class="min-h-[884px] flex flex-col bg-canvas" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Mobile Topbar -->
+    <header class="h-14 bg-shell-bg text-shell-text border-b border-shell-divider px-4 flex items-center justify-between gap-2 sticky top-0 z-30">
+      <div class="flex items-center gap-2 min-w-0">
+        <button type="button" id="m-open" aria-label="Open navigation" class="w-11 h-11 rounded-control text-shell-text hover:bg-shell-hover inline-flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+        </button>
+        <div class="min-w-0">
+          <p class="text-h4 text-shell-text truncate">Home</p>
+          <p class="text-meta text-shell-muted truncate">Acme Studio · Berlin Mitte</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" aria-label="Search workspace" class="w-11 h-11 rounded-control text-shell-muted hover:bg-shell-hover inline-flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+        </button>
+        <button type="button" class="h-10 px-3.5 rounded-control bg-action-hover text-surface text-cta">Book</button>
+      </div>
+    </header>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="m-drawer" class="hidden fixed inset-0 z-40">
+      <div id="m-backdrop" class="absolute inset-0 bg-ink/50"></div>
+      <nav aria-label="Mobile navigation" class="relative w-72 max-w-[82vw] h-full bg-shell-bg text-shell-text p-4 flex flex-col justify-between overflow-y-auto">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-shell-divider">
+            <span class="text-nav-active text-shell-text">Acme Studio</span>
+            <button type="button" id="m-close" aria-label="Close navigation" class="w-11 h-11 rounded-control text-shell-muted inline-flex items-center justify-center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+            </button>
+          </div>
+          <ul class="space-y-1">
+            <li><a href="#" aria-current="page" class="flex items-center h-10 px-3 rounded-control bg-shell-selected text-shell-text text-nav-active">Home</a></li>
+            <li><a href="#" class="flex items-center h-10 px-3 rounded-control text-shell-muted text-nav">Calendar</a></li>
+            <li><a href="#" class="flex items-center h-10 px-3 rounded-control text-shell-muted text-nav">Bookings</a></li>
+            <li><a href="#" class="flex items-center h-10 px-3 rounded-control text-shell-muted text-nav">Recovery</a></li>
+            <li><a href="#" class="flex items-center h-10 px-3 rounded-control text-shell-muted text-nav">Services</a></li>
+            <li><a href="#" class="flex items-center h-10 px-3 rounded-control text-shell-muted text-nav">Customers</a></li>
+            <li><a href="#" class="flex items-center h-10 px-3 rounded-control text-shell-muted text-nav">Team</a></li>
+            <li><a href="#" class="flex items-center h-10 px-3 rounded-control text-shell-muted text-nav">Availability</a></li>
+          </ul>
+        </div>
+        <a href="#" class="flex items-center h-10 px-3 rounded-control border border-shell-divider text-shell-muted text-nav">Workspace settings</a>
+      </nav>
+    </div>
+
+    <main class="flex-1 px-4 py-5 space-y-5">
+      <div>
+        <h1 class="text-h1 text-ink">Home</h1>
+        <p class="mt-0.5 text-supporting text-muted tabular-nums">Fri, Nov 20, 2026 · 11:20 CET</p>
+      </div>
+
+      <!-- Compact 2x2 Operational Summary -->
+      <section class="bg-surface border border-hairline rounded-card grid grid-cols-2 divide-x divide-y divide-hairline">
+        <div class="p-3.5">
+          <p class="text-meta text-muted">Scheduled</p>
+          <p class="mt-0.5 text-h2 text-ink tabular-nums">14</p>
+        </div>
+        <div class="p-3.5">
+          <p class="text-meta text-muted">Waiting</p>
+          <p class="mt-0.5 text-h2 text-ink tabular-nums">2</p>
+        </div>
+        <div class="p-3.5">
+          <p class="text-meta text-muted">Pending holds</p>
+          <p class="mt-0.5 text-h2 text-risk-pressed tabular-nums">2</p>
+        </div>
+        <div class="p-3.5">
+          <p class="text-meta text-muted">Recovery</p>
+          <p class="mt-0.5 text-h2 text-failure-pressed tabular-nums">3</p>
+        </div>
+      </section>
+
+      <!-- Today's Queue Cards -->
+      <section class="bg-surface border border-hairline rounded-card overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-hairline flex items-center justify-between">
+          <h2 class="text-h2 text-ink">Up next</h2>
+          <a href="#" class="text-meta text-action-hover">Calendar</a>
+        </div>
+        <div class="divide-y divide-hairline">
+          <div class="p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-h4 text-ink tabular-nums">11:00 – 11:45</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-action-soft text-action-pressed text-meta">In session</span>
+            </div>
+            <div>
+              <p class="text-body font-semibold text-ink">Elena Rostova</p>
+              <p class="text-supporting text-muted">Studio Session · Maya Lin · <span class="font-mono text-ref-id">QUE-2047</span></p>
+            </div>
+            <button type="button" class="w-full h-10 rounded-control border border-hairline bg-surface text-ink text-cta">Complete session</button>
+          </div>
+
+          <div class="p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-h4 text-ink tabular-nums">11:30 – 12:15</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-completion-soft text-completion-pressed text-meta">Checked in</span>
+            </div>
+            <div>
+              <p class="text-body font-semibold text-ink">Clara Weber</p>
+              <p class="text-supporting text-muted">Initial Consultation · Lukas Meyer · <span class="font-mono text-ref-id">QUE-2048</span></p>
+            </div>
+            <button type="button" class="w-full h-10 rounded-control bg-action-hover text-surface text-cta">Start session</button>
+          </div>
+
+          <div class="p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-h4 text-ink tabular-nums">12:00 – 12:30</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-risk-soft text-risk-pressed text-meta">Pending deposit</span>
+            </div>
+            <div>
+              <p class="text-body font-semibold text-ink">Jonas Becker</p>
+              <p class="text-supporting text-muted">Follow-up Review · Sofia Rossi · <span class="font-mono text-ref-id">QUE-2049</span></p>
+            </div>
+            <button type="button" class="w-full h-10 rounded-control border border-hairline bg-surface text-ink text-cta">Send payment link</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const d = document.getElementById('m-drawer');
+    document.getElementById('m-open').addEventListener('click', () => d.classList.remove('hidden'));
+    document.getElementById('m-close').addEventListener('click', () => d.classList.add('hidden'));
+    document.getElementById('m-backdrop').addEventListener('click', () => d.classList.add('hidden'));
+  </script>
+
+
+</body></html>

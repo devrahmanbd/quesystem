@@ -616,3 +616,202 @@ The three removed worktree paths are still absent. The authorized Git metadata c
 The deployment checkout and services were untouched. `/etc/que-build.env` was absent on the server at the read-only check. The existing manual `bun run build:node` now reads that path by default when available and supports `QUE_BUILD_ENV_FILE` explicitly. Existing process values take precedence. The loader copies only the three required browser-public build fields. The owner must provision the external file or equivalent build variables before an actual deployment.
 
 The root `.env` exception applies only to Git deletion of that exact path. The CI browser jobs use disposable Supabase and a loopback proxy to preserve production browser CSP. The launch profile records only the Phase 01 webhook delivery gate as inapplicable. Phase 03 still requires real delivery proof. Scope policy, strict test exit handling, and secret scanning still apply. The vendored skills exclusion removed the Svelte dependency error. Root lint subsequently exposed a large existing application and test backlog. No application rules or findings were disabled.
+
+## QUE Core dashboard replacement — 2026-12-07
+
+- **Branch and base:** `codex/core-dashboard-replacement` from GitHub `main` at `5e237c34b331f7c8dc804e2a1c82cc5bf668899a`. The original local main was clean at `5a208a54afe48bf24f3e24b47c4199844d6a0923`. Work is isolated from that checkout and the earlier integration worktree, which has local modifications.
+- **Codex ownership:** One shared dashboard shell, the Owner/Manager/Staff Stitch surfaces, legacy dashboard retirement, booking and availability connections, Manager invitations and delegated scope, owner bookability, operator admission, and booking question compatibility. Preserve the approved Owner Home and established booking invariants.
+- **Muse coordination:** Use established queue pagination, customer masking and session enforcement contracts. No outstanding request to Muse. Ask for contract clarification if a dependency crosses the support lane. Keep dashboard and Core operational implementation with Codex.
+- **Product inputs:** All 24 Stitch exports are present. PR #46 is open and documentation-only. Current task directions govern implementation scope.
+- **Status:** Baseline and inventory underway. No runtime verification or release action for this replacement.
+
+### Stitch route inventory and backend dependencies
+
+The routes below are implementation targets. Each export was inspected for headings, controls, data regions, breakpoints and referenced assets. The exports use desktop layouts without explicit Tailwind breakpoint variants. Small-screen behavior must be verified in the application. Where Owner and Manager share a route, the session-resolved role selects the view and the backend independently checks access.
+
+| Stitch folder | Role / route target | Main controls and data |
+| --- | --- | --- |
+| `que_availability` | Owner · `/dashboard/availability` | Professional picker, weekly hours, date exceptions and business hours. Use existing schedule and exception writes. |
+| `que_bookings` | Owner · `/dashboard/bookings` | Paginated queue, customer search, date, status, service, professional and location filters, export and new booking. |
+| `que_business_settings` | Owner · `/dashboard/settings` | Profile and booking settings form, save and discard. Map fields to settings with existing persistence. |
+| `que_calendar` | Owner · `/dashboard/calendar` | Day/week day picker, professional and location filters, booking details and new booking. Use company-local ranges and offered slots. |
+| `que_customers` | Owner · `/dashboard/customers` | Searchable customer table, history drawer, add and edit. Use tenant-scoped customer contracts. |
+| `que_locations` | Owner · `/dashboard/locations` | Branch list and address editor. Location metadata represents the company location only. |
+| `que_manager_availability` | Manager · `/manager/availability` | Scoped professional hours and exceptions. Branch-specific schedule controls require an explanation of Core limits. |
+| `que_manager_bookings` | Manager · `/manager/bookings` | Paginated scoped queue, search, date/status/professional filters and authorized booking creation. |
+| `que_manager_calendar` | Manager · `/manager/calendar` | Scoped staff calendar, day/week and new booking. |
+| `que_manager_customers` | Manager · `/manager/customers` | Scoped customer table, visit history drawer and delegated add/edit. |
+| `que_manager_dashboard` | Manager · `/manager` | Date and staff filters, branch metrics, upcoming and needs-attention lists, new booking. |
+| `que_manager_services` | Manager · `/manager/services` | Service list and detail, with assigned professional counts and scoped visibility. |
+| `que_manager_team` | Manager · `/manager/team` | Scoped roster, shift and operational status details. |
+| `que_reports` | Owner · `/dashboard/reports` | Date/location filters, CSV export, trends and status/service/professional breakdowns. Location charts require actual attribution. |
+| `que_services` | Owner · `/dashboard/services` | Service table, create/edit drawer, pricing, duration, assignment and booking questions. |
+| `que_shared_light_application_shell_desktop` | All · shared layout | Compact navigation, workspace and account controls, charcoal treatment and light content area. Owner Home uses its separate approved composition. |
+| `que_staff_customers` | Staff · `/staff/customers` | Own customer table and history drawer with existing masking rules. |
+| `que_staff_my_availability` | Staff · `/staff/availability` | Own weekly hours and exceptions, request time off. |
+| `que_staff_my_bookings` | Staff · `/staff/bookings` | Own bookings, search, date/status filters and permitted lifecycle actions. |
+| `que_staff_my_calendar` | Staff · `/staff/calendar` | Own day/week calendar with booking details and date navigation. |
+| `que_staff_my_day` | Staff · `/staff` | Next appointment, client/check-in actions, own schedule and task summary. |
+| `que_staff_my_services` | Staff · `/staff/services` | Assigned service readback. |
+| `que_staff_profile` | Staff · `/staff/profile` | Profile, time format, default calendar view and supported notifications. |
+| `que_team` | Owner · `/dashboard/staff` | Member details, inviting, workspace role, bookability and service/location assignments. |
+
+Owner Home remains at `/dashboard`. Its existing route and component were untouched in this slice. The approved screenshot still needs a direct comparison. The legacy `/staff` and `/dashboard` implementations still serve traffic in this working tree.
+
+### Booking-question compatibility
+
+The Services editor and save endpoint write canonical `id` and `visibleIf.questionId`. Both service read paths normalize legacy `key` fields without changing their identifier values. Public booking configuration now includes normalized service questions. The public page and server submission use the same visibility rule, and server submission rejects missing visible required answers before admission. The existing serialized admission RPC still receives the answer payload. No data migration is needed for legacy JSON, and historical booking rows were not rewritten. This pass does not cover non-web booking callers or an operator-created booking path.
+
+Focused Vitest run passed 122 tests across booking questions, public booking loader, booking operations, lifecycle, cancellation/release/waitlist, masking, and authoritative availability contracts. Changed-file ESLint passed. The TypeScript baseline reported 167 existing sites and zero added sites. Browser and database-backed booking-question verification remain open.
+
+### Locations master-detail workspace
+
+The Owner Locations route now uses a responsive card list and inline editor. Existing save, status filters, stale-editor checks, and removal continue through tenant-bound server functions. The detail panel reads persisted professional and service assignments by location for the owner. The attendance schedule stays company-wide. Updated the browser regression to use the inline editor region and check keyboard focus. Production build and TypeScript baseline passed locally. The authenticated browser fixture still needs a disposable Supabase environment.
+
+### Owner professional profile
+
+Team can link an unclaimed professional profile to the signed-in owner. The server derives the owned company, conditionally claims that company's profile and relies on the existing unique owner/profile relationship for concurrent claims. A professional link writes no authorization role or membership. The generic email flow refuses to grant staff access to the owner, and unlink/delete preserves owner membership. Availability and service assignments continue through the same professional-profile contracts. No new migration. Added a role-derivation regression and a browser journey for claiming, reloading and unlinking the owner profile. The full unit suite passed 4,035 tests with nine skips. The authenticated browser journey and end-to-end booking readback still need a disposable Supabase target.
+
+### Staff My Services
+
+The `que_staff_my_services` export is wired at `/staff/services` in the shared shell. The server derives the staff membership and professional profile from the authenticated user, filters the company catalogue to that professional or workspace-wide assignments, and returns only displayed service fields. The page shows persisted duration, buffers, price, status and listed location. It gives no scheduling authority to location metadata. Added desktop/mobile coverage to the existing staff journey. That browser journey still requires a disposable authenticated fixture.
+
+### Owner Business Settings
+
+The Owner settings utility now opens `/dashboard/settings`. The page reads the owner's persisted profile, time zone, currency and confirmation deadline. Name and contact email use the existing owner-only company mutation. Company hours and closures reuse the current authoritative schedule editor. Service limits and buffers remain on Services, with a direct link. The Stitch mock's workspace-level scheduling and preference fields without a persisted Core contract are still outstanding. Added an owner navigation, readback and discard browser check. The full unit suite passed 4,035 tests with nine skips.
+
+### Owner Availability
+
+The Owner uses `/dashboard/availability` for weekly professional hours, date overrides, time off, company hours, and holidays. The existing owner-scoped availability mutations and authoritative booking evaluator remain the data path. The picker prefers the Owner's linked professional profile when present. The old `/dashboard/staff-overrides` URL redirects to this page and its former UI has been removed. Preserved the owner time-off readback journey and added an assertion for the canonical route.
+
+### Shared charcoal navigation
+
+The shared TeamShell now uses the Stitch charcoal palette for the topbar, desktop sidebar, mobile navigation sheet and dock. Existing search, help, account, collapse and mobile controls remain functional through the same components. The Owner Home component and information architecture were untouched. The checked-out baseline used light navigation and the approved reference URL remained unavailable, so the captures cannot establish a match to that reference.
+
+The browser fixture initially failed on a client-side import of Node crypto through the workspace access helper. Moved that import to the existing server-side denial path and kept the audit callable and denial behavior. Chrome development-fixture checks at 1440×900 and 390×844 confirmed the charcoal topbar, a contained viewport and no page exceptions. These captures show the shell with fixture/loading content. They do not establish authenticated role or populated-data acceptance. [Desktop](../evidence/core-dashboard-replacement/owner-shell-desktop.png) · [Mobile](../evidence/core-dashboard-replacement/owner-shell-mobile.png)
+
+### Staff My Availability
+
+The Staff navigation now opens `/staff/availability`, with the signed-in professional's weekly hours and time off in a responsive two-panel workspace. The legacy Staff landing page links here and no longer mounts a parallel availability editor. The existing staff profile, weekly schedule, and time-off endpoints still enforce the caller's own subject. Updated the Staff browser journey to exercise the separate page and preserve the persisted company-time assertions. The full unit suite passed 4,035 tests with nine skips. The fixture-backed browser journey remains pending.
+
+### Owner booking reports
+
+The Owner Reports page is available at `/dashboard/reports` with company-local seven- and thirty-day date ranges, recorded-location filtering, daily volume, lifecycle status, service, primary professional and location breakdowns, and CSV export. The server derives the owned company, returns aggregate data, and declines incomplete counts. The report preserves bookings that have no recorded location in a separate group. No migration. The full unit suite passed 4,035 tests with nine skips. Added a browser check for date filtering and CSV download.
+
+### Authenticated CI evidence
+
+GitHub Release Validation run [47828621901](https://github.com/devrahmanbd/quesystem/actions/runs/47828621901) succeeded for Locations commit `4c36af60`. The Playwright result metadata records the authenticated Locations containment, editing, and stale-editor journey as expected, with 511 expected tests, two flaky tests, zero unexpected results, and zero skips overall. The later [run 47832591864](https://github.com/devrahmanbd/quesystem/actions/runs/47832591864) was dispatched for Staff Availability commit `e15b729f`; it was still in progress when recorded.
+
+### Staff Profile
+
+The Staff workspace links to `/staff/profile` for the authenticated professional's public name, role title and bio, using the existing self-profile write. Work email comes from the authenticated account and is read-only on this screen. The former Staff landing editor has been removed. Calendar defaults and per-user notification preferences in the Stitch mock still require persisted behavior. Added a browser check for name and account email readback and captured-file output when the fixture runs. The full unit suite passed 4,035 tests with nine skips.
+
+### Settings tenant-target denial
+
+Exact-head browser run [47832591864](https://github.com/devrahmanbd/quesystem/actions/runs/47832591864) had 512 expected tests, one flaky test, and one failure. The failed test expected a 404 for a tenant-targeted Settings URL because that route previously did not exist. Settings now explicitly rejects URLs targeting a company and offers a link to the signed-in owner's settings. The browser proof still requires a denial and now also verifies that returning to the normal URL displays the caller's workspace.
+
+### Staff My Day and My Bookings
+
+`/staff` now displays My Day from the caller's assigned bookings for the current company-local day, including secondary assignments. The day feed returns display fields and verifies the complete in-scope count before showing totals. The old combined Staff screen no longer mounts the booking queue. `/staff/bookings` uses the existing assignment-scoped queue and versioned status actions with search, range, and status filters. The Staff feature browser test now follows the dedicated pages and checks filtering. Local verification passed 4,035 unit tests with nine skips, changed-file lint, the TypeScript baseline and production build. The Staff landing at `/dashboard` now redirects to My Day.
+
+### Staff My Calendar
+
+`/staff/calendar` uses the shared authenticated Staff schedule feed for day and week views with company-local dates, previous/next navigation, and Today. The endpoint fetches only the signed-in professional's primary or secondary assignments and refuses incomplete results. My Day uses the same feed. The browser specification checks the day-to-week switch and date navigation. Local verification passed 4,035 unit tests with nine skips, changed-file lint, TypeScript baseline, scope and production build.
+
+The Settings validation attempt [47900403083](https://github.com/devrahmanbd/quesystem/actions/runs/47900403083) ended in `startup_failure` before GitHub created any jobs. The updated tenant denial browser check still needs a successful authenticated run.
+
+### Staff Customers
+
+Staff now use `/staff/customers` for company-local customer and visit history. The server's `ownOnly` option only narrows access and applies the existing assignment predicate and privacy mask before aggregation. The Staff route requests that scope explicitly and refuses to display a company-wide response. The former Staff entry under `/dashboard/customers` redirects to the scoped page while the Owner entry continues to use the existing Owner surface. The browser journey covers the redirect and search. All 4,035 unit tests passed with nine skips, alongside lint, the TypeScript baseline and the production build.
+
+### Staff dashboard cutover
+
+Staff visiting `/dashboard` now land at the canonical `/staff` My Day route. Owner and Super Admin routing, customer-only routing, and first-workspace setup retain their existing precedence. The superseded Staff Flow View component and its styles have been removed. Staff lifecycle and cancellation actions remain available in My Bookings through the existing permission checks and versioned server actions. The prior Flow View server contracts remain intact. Updated the authenticated desktop and mobile browser journey to check the canonical entry and queue width. Exact-commit authenticated browser evidence for this cutover remains pending.
+
+### Owner Bookings filters and export
+
+The existing booking queue now applies company-local day, lifecycle status, service, professional (primary or secondary), and recorded location before pagination. The same filters apply to its exact count, while the customer and reference text search operates on loaded rows and discloses that limit. Added the recorded location column and CSV export of the complete loaded result. Export is available once every matching page has loaded. The existing read authorization, customer masking, lifecycle and cancellation calls remain in use. No migration.
+
+The gated browser job in [47900823706](https://github.com/devrahmanbd/quesystem/actions/runs/47900823706) passed at exact Staff Calendar commit `3fe9507966f5e5ca81d86f308438d35ff1b2ced3`. Its report contains 512 expected tests, three flaky, zero unexpected, and zero skipped. The authenticated Staff scheduling journey passed. The later Staff Customers, Staff dashboard cutover, and Owner Bookings changes require a follow-up exact-commit run.
+
+### Authenticated operator booking
+
+Owner Bookings and permissioned Staff My Bookings open the shared form at `/dashboard/bookings/new`. The Owner schedule's New booking action now opens the same form without a visual change to the schedule header. The form uses authoritative offered times and the same normalized service question contract as the public flow.
+
+Migration `20261208100000_operator_booking_admission.sql` adds an authenticated, active-session RPC for the Owner and Staff with the existing `bookings.create` grant. Staff may admit only for their own linked professional record. The RPC checks required answers, calls the existing serialized admission function, maps slot loss to PT409, and commits the request receipt to the audit log with the booking. It preserves the existing publication requirement. Dashboard selection is implemented for individually assigned services. Collective and round-robin modes and Manager admission remain open.
+
+The focused operator SQL test passed on isolated native PostgreSQL with a Supabase auth/session fixture schema. The test proved Owner booking on one identity, conditional questions using both legacy and canonical keys, unauthorized actor denial, Staff self-assignment and other-professional denial, replay and changed-request conflict, persistence, and one audit receipt. A separate two-client concurrent run admitted only one booking and returned a slot conflict for the other. Existing availability authority, admission hardening, waitlist recovery, strict offered slot, and lifecycle authority SQL suites also passed in the same scratch environment. Native replay lacks Supabase platform extensions and does not establish full-stack migration or browser acceptance.
+
+### Scoped Manager invitation and Dashboard
+
+The Owner Team screen can issue a 72-hour single-use invitation link for a Manager with full company scope or one recorded location. The invited person signs in using the verified address and accepts at `/join-manager`. Acceptance transactionally records the Manager role and assigned scope using the existing membership and invitation source of truth. The existing Staff acceptance path remains available.
+
+Manager membership does not grant generic tenant-wide permission checks or the existing Owner/Staff company resolvers. Its dedicated overview RPC validates active membership before reading the assigned company and filters recorded-location scope before computing totals or selecting details. Deleting the assigned location disables that assignment. `/manager` is the canonical Manager landing in the shared TeamShell. It shows scoped current-day booking counts, service breakdown, upcoming appointments and pending confirmations. Owner Settings and Manager invitation issuance still require ownership.
+
+The native SQL proof passed invite issuance, different verified email denial, one-time acceptance, unrelated location/company denial, Owner settings denial, exact scoped readback, revoked location behavior and legacy Staff acceptance. The Manager Dashboard is implemented. The six other Manager Stitch pages, scoped Manager booking writes and complete authenticated visual verification are still required.
+
+### Manager Bookings and Calendar
+
+`/manager/bookings` and `/manager/calendar` now use the same authenticated Manager schedule read. The query scopes rows and exact counts before applying a company-local day or week, the lifecycle filter, and pagination. The Manager shell links to each page. Calendar displays the booking schedule and does not imply separate location scheduling rules. The focused PostgreSQL proof covers cross-branch row and count isolation, status filtering, and foreign-company denial. Manager booking mutations, professional filters and full visual acceptance remain open.
+
+### Manager Services and Team
+
+`/manager/services` and `/manager/team` provide searchable, read-only operational directories. The server uses the recorded Manager assignment to filter professionals and location-specific services. The catalogue also includes company-wide services and counts assigned professionals within the same scope. Mutation controls remain with the Owner. Native PostgreSQL proved that another branch's professional and service remain outside the result. An isolated fixture-based Playwright journey now exercises Owner issuance, Manager acceptance, booking isolation and desktop/mobile Manager screenshots. The new browser journey still needs an exact-commit run.
+
+### Manager Customers and Availability
+
+`/manager/customers` groups customers from scoped booking records with the existing customer aggregation rules. Search, pagination, contact summaries, and visit history remain inside the assigned operational scope. `/manager/availability` reads regular professional hours, company hours, and upcoming overrides and time off from the existing scheduling inputs. Manager availability is read-only. A recorded location scope restricts professional visibility and does not configure separate location scheduling.
+
+Native SQL verified the assigned customer history, assigned professional schedule, and denial when requesting an unrelated professional. The disposable Manager browser specification now covers the seven Manager routes. The route inventory reflects the canonical Manager URLs and the current Owner Team path.
+
+### Scoped Manager booking creation
+
+Manager Bookings and Calendar now link to `/manager/bookings/new`, which uses the same form and authenticated admission as Owner and Staff. The server verifies current Manager membership and the selected professional and service within its configured scope. A location-scoped admission attaches the recorded location in the same transaction and protects against duplicates outside that scope. The existing availability evaluator, booking questions, lifecycle, and audit receipt stay authoritative. The explicit professional workflow still supports single assignment mode only.
+
+The native scope proof passed Manager booking options, denied an unrelated professional, admitted and replayed the scoped booking, and read back its recorded location. Owner and Staff admission regressions passed. The disposable Manager browser journey now includes form submission, required questions, and direct fixture readback. Browser execution for this exact revision remains pending.
+
+### Staff route consolidation and Manager browser evidence
+
+The Staff rail and mobile dock now link to the dedicated Staff workspace. Former shared Bookings, Calendar, and Services URLs redirect Staff to their assigned-record views. Workspace home links are active only on their own landing page. The application shell uses each role's canonical home for its brand link.
+
+The exact Manager pages revision `c8126ef0` passed [GitHub verification 47982815283](https://github.com/devrahmanbd/quesystem/actions/runs/47982815283). Playwright reported 518 expected, one flaky, zero unexpected, zero skipped. The authenticated Manager invitation and branch isolation journey passed. Its captures show the earlier desktop and mobile layout. The desktop capture revealed inactive links losing contrast on the charcoal sidebar and two links showing as active. This revision addresses both. [Desktop evidence](../evidence/core-dashboard-replacement/manager-bookings-1440.png) · [Mobile evidence](../evidence/core-dashboard-replacement/manager-bookings-390.png)
+
+### Owner Services catalogue
+
+Owner Services now shows compact rows organized by service, duration, price, professional assignment and active status. The desktop column layout reflows into labelled rows for narrow screens. The New service control opens the existing authenticated creation editor. Each service row opens its existing edit sheet, including booking questions, verification after save and deletion confirmation. The superseded card markup and card-only rules were removed. The Stitch desktop inline detail pane is still represented by the edit sheet.
+
+### Owner Calendar
+
+Owner Calendar now filters the existing tenant-scoped range by primary or secondary professional assignment and recorded location, including unassigned records. The same predicates apply before its exact count and range cap. The calendar links to the authenticated New booking form and retains its booking details and sync controls. The acceptance specs now attach an Owner Calendar capture and redacted Staff Bookings captures to the authenticated report.
+
+### Owner Team
+
+Team now uses a compact professional directory with role, account access, recorded location and active service assignment counts. The existing professional editor shows a location selector. Saves validate location ownership on the server and verify the stored location before reporting success. Locations remain metadata for this workflow. The Owner profile link and Manager invitation use the existing account and scope operations.
+
+The exact role-navigation run [48982937763](https://github.com/devrahmanbd/quesystem/actions/runs/48982937763) passed static quality and failed two browser assertions. The design probe found the wrong inactive rail token. The Manager test reached New booking but could not resolve the exact Service label. The branch restores the muted rail token and sets explicit accessible names for form controls. The same browser test now also verifies Owner Team location assignment and Manager booking save/readback.
+
+### Responsive Manager Bookings and legacy Home components
+
+Manager Bookings now reflows into labelled appointment rows on a narrow viewport. The desktop table retains its columns. Bookings and Calendar open the same scoped appointment details sheet from the data already authorized for that Manager. Removed the unused Owner and Staff pulse dashboards from the old home module. The live Owner Home, Staff My Day, and existing workspace access recovery state remain in use.
+
+### Staff My Bookings
+
+The assignment queue now uses compact columns on desktop and labelled rows on mobile, with the recorded appointment location read through the existing authenticated and assignment-scoped query. Existing range, status, customer and service search, time zone and lifecycle actions remain available. The browser capture masks customer names and appointment notes while leaving the table structure visible.
+
+The authenticated run [48984725707](https://github.com/devrahmanbd/quesystem/actions/runs/48984725707) on `2a5e24db` passed the browser job with 519 expected tests, one flaky test, zero unexpected results and zero skips. That run exercised the Manager invitation, scope, booking save/readback and Owner Team location assignment. Its dependency audit failed separately. The next run [48986570160](https://github.com/devrahmanbd/quesystem/actions/runs/48986570160) verifies `ccd02e87`.
+
+[Owner Calendar browser capture from 2a5e24db](../evidence/core-dashboard-replacement/owner-calendar.png)
+
+The Manager details browser run reached the narrow layout and exposed a missing independent text element for the customer value. The visible mobile field label and value now have separate elements. The browser journey uses the assigned appointment row to open the details and still asserts that the excluded appointment is absent.
+
+### Manager schedule search and professional filters
+
+Manager Bookings searches customer name, appointment ID and service. Bookings and Calendar filter by professionals from the scoped directory, matching primary and secondary assignments. The new schedule RPC applies tenant, location and filter predicates before calculating totals and selecting a page. The earlier RPC delegates to the same implementation. Browser coverage searches for a record outside the assigned branch, finds the scoped record by ID and filters by its assigned professional.
+
+### Owner customer directory
+
+Owner Customers shows compact customer, contact, booking count and last-booking columns, with search, upcoming-booking status and sort. It keeps the existing booking-derived detail panel and customer account privacy. The export's Add customer control is disabled with an explanation because Core customer records come from bookings. The retained detail view supplies contact and booking history.
+
+Authenticated run [48988187497](https://github.com/devrahmanbd/quesystem/actions/runs/48988187497) on `ba6f79f0` recorded 520 expected Playwright results with zero skips, unexpected results or retries. Staff capture [desktop](../evidence/core-dashboard-replacement/staff-bookings-1440.png) and [mobile](../evidence/core-dashboard-replacement/staff-bookings-390.png) mask customer names and notes. Inspection of Manager captures showed workspace search wrapping on direct mobile entry. The shared shell style delivery still needs correction on direct Manager and Staff entry.
+
+Run [48989377858](https://github.com/devrahmanbd/quesystem/actions/runs/48989377858) on `8f2fc4d3` passed static quality. The Manager browser fixture failed during insertion because PostgREST treated the omitted secondary-assignment array in one row of the batch as null. The fixture now supplies an empty assignment array for the excluded appointment.

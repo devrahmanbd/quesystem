@@ -11,32 +11,49 @@ import {
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight, RefreshCw } from "@/components/icons";
 import { getMyCompanyTimezone, listBookingsInRange } from "@/lib/bookings.functions";
-import { RUN_SHEET_STATUS_LABELS } from "@/lib/decision-deck";
+import { useRoles } from "@/hooks/use-roles";
+import { listMyStaff } from "@/lib/staff.functions";
+import { listLocations } from "@/lib/locations.functions";
+import { RUN_SHEET_STATUS_LABELS, shortBookingReference } from "@/lib/decision-deck";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_CALENDAR,
+  LOCAL_VISUAL_LOCATIONS,
+  LOCAL_VISUAL_STAFF,
+} from "@/lib/local-visual-dashboard-fixture";
 import {
   WEEKDAY_HEADERS,
   addDays,
   addMonths,
-  buildMonthGrid,
+  bookingEndTimeLabel,
   bookingStaffNames,
+  bookingStartHour,
+  buildMonthGrid,
   companyDayKey,
+  dayGridHours,
   dayKeyOf,
   dayTitle,
   formatBookingTime,
   groupBookingsByDayInTimezone,
   monthTitle,
+  orderLanesByRoster,
+  shortDayTitle,
   staffLanes,
+  timezoneAbbreviation,
   weekKeysOf,
   weekTitle,
   type CalendarBookingLike,
 } from "@/lib/workspace-calendar";
 
+// Stitch order leads with Day / Week / Agenda; Month, 3 days and Team
+// Timeline remain available views after them.
 const views = [
-  ["month", "Month", "month"],
-  ["week", "Week", "week"],
-  ["three", "3 days", "three days"],
   ["day", "Day", "day"],
-  ["timeline", "Team Timeline", "day"],
+  ["week", "Week", "week"],
   ["agenda", "Agenda", "day"],
+  ["month", "Month", "month"],
+  ["three", "3 days", "three days"],
+  ["timeline", "Team Timeline", "day"],
 ] as const;
 type CalendarView = (typeof views)[number][0];
 
@@ -62,13 +79,15 @@ function statusLabel(status: string): string {
  */
 export function WorkspaceCalendar() {
   const getCompanyTimezone = useServerFn(getMyCompanyTimezone);
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const { data: tzData, isLoading: tzLoading } = useQuery({
     queryKey: ["my-company-timezone"],
     queryFn: () => getCompanyTimezone(),
+    enabled: !isLocalVisualFixture,
     staleTime: 300_000,
     retry: 1,
   });
-  if (tzLoading) {
+  if (tzLoading && !isLocalVisualFixture) {
     return (
       <section className="ws-cal" aria-busy="true" aria-live="polite" aria-label="Loading calendar">
         <div className="workspace-skeleton h-9 w-56" />
@@ -76,11 +95,42 @@ export function WorkspaceCalendar() {
       </section>
     );
   }
-  return <WorkspaceCalendarGrid companyTimezone={tzData?.timezone ?? null} />;
+  return (
+    <WorkspaceCalendarGrid
+      companyTimezone={
+        isLocalVisualFixture ? LOCAL_VISUAL_CALENDAR.timezone : (tzData?.timezone ?? null)
+      }
+    />
+  );
 }
 
 function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | null }) {
   const list = useServerFn(listBookingsInRange);
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
+  const { isOwner } = useRoles();
+  const loadTeam = useServerFn(listMyStaff);
+  const loadLocations = useServerFn(listLocations);
+  const teamQuery = useQuery({
+    queryKey: ["calendar-professional-options"],
+    queryFn: () => loadTeam(),
+    enabled: isOwner && !isLocalVisualFixture,
+  });
+  const locationsQuery = useQuery({
+    queryKey: ["calendar-location-options"],
+    queryFn: () => loadLocations({ data: {} }),
+    enabled: isOwner && !isLocalVisualFixture,
+  });
+  // DEV-only fixture: the preview has no server identity, so every calendar
+  // read is served from the local specimen instead of failing into the
+  // "Couldn't load the calendar" error state.
+  const team = isLocalVisualFixture
+    ? { data: LOCAL_VISUAL_STAFF, isSuccess: true, isError: false, isPending: false }
+    : teamQuery;
+  const locations = isLocalVisualFixture
+    ? { data: LOCAL_VISUAL_LOCATIONS, isSuccess: true, isError: false, isPending: false }
+    : locationsQuery;
+  const [professionalId, setProfessionalId] = useState("");
+  const [locationId, setLocationId] = useState("");
   // The company day, as a noon-local Date: its LOCAL parts are the company
   // calendar day, so every local-date helper below (dayKeyOf,
   // buildMonthGrid, month/day titles) reads the company day, never the
@@ -91,7 +141,24 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   );
   const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
   const [selectedKey, setSelectedKey] = useState<string>(() => dayKeyOf(today));
-  const [view, setView] = useState<CalendarView>("month");
+  const [view, setView] = useState<CalendarView>("day");
+  const viewTouched = useRef(false);
+  // Desktop Day view is the Stitch time grid; below 768px the existing
+  // staff lane cards stay (mobile Agenda remains the mobile default).
+  const [isDesktop, setIsDesktop] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const apply = () => setIsDesktop(query.matches);
+    apply();
+    query.addEventListener("change", apply);
+    return () => query.removeEventListener("change", apply);
+  }, []);
+  // Mobile leads with the chronological Agenda (Stitch mobile composition);
+  // desktop leads with Day staff lanes. Applied after mount so SSR and the
+  // first client paint agree, and never after the operator picks a view.
+  useEffect(() => {
+    if (!viewTouched.current && window.innerWidth < 768) setView("agenda");
+  }, []);
 
   const [threeStart, setThreeStart] = useState(selectedKey);
   const [detail, setDetail] = useState<CalendarBookingLike | null>(null);
@@ -112,12 +179,53 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
   const from = visibleKeys[0]!;
   const to = visibleKeys[visibleKeys.length - 1]!;
 
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: ["my-bookings", "calendar-range", companyTimezone, from, to],
-    queryFn: () => list({ data: { from, to } }),
+  const {
+    data: queriedData,
+    error: queryError,
+    isLoading: queryLoading,
+    refetch,
+  } = useQuery({
+    queryKey: [
+      "my-bookings",
+      "calendar-range",
+      companyTimezone,
+      from,
+      to,
+      professionalId,
+      locationId,
+    ],
+    queryFn: () =>
+      list({
+        data: {
+          from,
+          to,
+          professionalId: professionalId || undefined,
+          locationId: locationId || undefined,
+        },
+      }),
+    enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
+  const data: typeof queriedData = useMemo(
+    () =>
+      isLocalVisualFixture
+        ? {
+            ...LOCAL_VISUAL_CALENDAR,
+            rows: LOCAL_VISUAL_CALENDAR.rows.filter(
+              (row) =>
+                (!professionalId || row.staff_id === professionalId) &&
+                (!locationId ||
+                  (locationId === "unassigned"
+                    ? !row.location_id
+                    : row.location_id === locationId)),
+            ),
+          }
+        : queriedData,
+    [isLocalVisualFixture, professionalId, locationId, queriedData],
+  );
+  const error = isLocalVisualFixture ? null : queryError;
+  const isLoading = isLocalVisualFixture ? false : queryLoading;
 
   const rangeTimezone = data?.timezone ?? companyTimezone;
   const byDay = useMemo(
@@ -136,14 +244,15 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
 
   const isCurrentMonth = cursor.year === today.getFullYear() && cursor.month === today.getMonth();
   const todayKey = dayKeyOf(today);
-  const dayLanes = useMemo(() => staffLanes(selectedRows), [selectedRows]);
+  const dayLanes = useMemo(
+    () =>
+      orderLanesByRoster(
+        staffLanes(selectedRows),
+        (team.data ?? []).map((person) => person.id),
+      ),
+    [selectedRows, team.data],
+  );
   const period = views.find(([key]) => key === view)![2];
-  const isCurrentPeriod =
-    view === "month"
-      ? isCurrentMonth
-      : view === "week"
-        ? weekKeys.includes(todayKey)
-        : visibleKeys.includes(todayKey);
 
   function shiftDay(delta: number) {
     const next = addDays(selectedKey, delta);
@@ -176,15 +285,93 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
 
   return (
     <section className="ws-cal" aria-label="Calendar">
+      {/* Stitch toolbar row: date navigation leads, staff/location
+          filters and the view switcher close the row. Extra views
+          (Agenda, Month, 3 days, Team Timeline) and the location filter
+          are real functionality beyond the reference and stay. */}
       <div className="ws-cal__toolbar">
-        <h2 className="ws-cal__month">
-          {view === "month"
-            ? monthTitle(cursor.year, cursor.month)
-            : view === "week" || view === "three"
-              ? weekTitle(visibleKeys)
-              : dayTitle(selectedKey)}
-        </h2>
+        <div className="ws-cal__toolbar-lead">
+          <div className="ws-cal__nav" role="group" aria-label={`Change ${period}`}>
+            <button
+              type="button"
+              className="ws-cal__nav-button"
+              onClick={() => shiftPeriod(-1)}
+              aria-label={`Previous ${period}`}
+            >
+              <ChevronLeft size={16} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+            <p className="ws-cal__period" aria-live="polite">
+              {view === "month"
+                ? monthTitle(cursor.year, cursor.month)
+                : view === "week" || view === "three"
+                  ? weekTitle(visibleKeys)
+                  : shortDayTitle(selectedKey)}
+            </p>
+            <button
+              type="button"
+              className="ws-cal__nav-button"
+              onClick={() => shiftPeriod(1)}
+              aria-label={`Next ${period}`}
+            >
+              <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+          <button type="button" className="ws-cal__today-button" onClick={goToday}>
+            Today
+          </button>
+        </div>
         <div className="ws-cal__toolbar-actions">
+          {isOwner && (
+            <>
+              <label className="ws-cal__filter">
+                <span className="sr-only">Staff</span>
+                <select
+                  className="ws-cal__filter-select"
+                  aria-label="Professional"
+                  value={professionalId}
+                  disabled={!team.isSuccess}
+                  onChange={(event) => setProfessionalId(event.currentTarget.value)}
+                >
+                  <option value="">
+                    {team.isError
+                      ? "Unavailable"
+                      : team.isPending
+                        ? "Loading…"
+                        : `All staff (${team.data?.length ?? 0})`}
+                  </option>
+                  {team.data?.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.display_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="ws-cal__filter">
+                <span className="sr-only">Location</span>
+                <select
+                  className="ws-cal__filter-select"
+                  aria-label="Location"
+                  value={locationId}
+                  disabled={!locations.isSuccess}
+                  onChange={(event) => setLocationId(event.currentTarget.value)}
+                >
+                  <option value="">
+                    {locations.isError
+                      ? "Unavailable"
+                      : locations.isPending
+                        ? "Loading…"
+                        : "All locations"}
+                  </option>
+                  <option value="unassigned">Unassigned</option>
+                  {locations.data?.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {location.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
           <div className="ws-cal__view-switcher" role="group" aria-label="Calendar view">
             {views.map(([v, label]) => (
               <button
@@ -193,6 +380,7 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                 aria-pressed={view === v}
                 className={`ws-cal__view-button ${view === v ? "ws-cal__view-button--active" : ""}`}
                 onClick={() => {
+                  viewTouched.current = true;
                   if (v === "month") {
                     const date = new Date(`${selectedKey}T12:00:00`);
                     setCursor({ year: date.getFullYear(), month: date.getMonth() });
@@ -204,32 +392,6 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
                 {label}
               </button>
             ))}
-          </div>
-          <div className="ws-cal__nav" role="group" aria-label={`Change ${period}`}>
-            <button
-              type="button"
-              className="ws-cal__nav-button"
-              onClick={() => shiftPeriod(-1)}
-              aria-label={`Previous ${period}`}
-            >
-              <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="ws-cal__nav-button ws-cal__nav-button--today"
-              onClick={goToday}
-              disabled={isCurrentPeriod}
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              className="ws-cal__nav-button"
-              onClick={() => shiftPeriod(1)}
-              aria-label={`Next ${period}`}
-            >
-              <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
-            </button>
           </div>
         </div>
       </div>
@@ -374,60 +536,70 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
             </div>
           )}
 
-          {view === "day" && (
-            <div className="ws-cal__lanes" aria-label={dayTitle(selectedKey)}>
-              {selectedIncomplete && <p className="ws-cal__note">This day is incomplete.</p>}
-              {dayLanes.length === 0 ? (
-                <p className="ws-cal__empty">
-                  {selectedIncomplete
-                    ? "No bookings were loaded for this day."
-                    : "No bookings on this day."}
-                </p>
-              ) : (
-                dayLanes.map((lane) => (
-                  <section
-                    key={lane.staffKey}
-                    className="ws-cal__lane"
-                    aria-label={`${lane.staffName}, ${lane.rows.length} booking${lane.rows.length === 1 ? "" : "s"}`}
-                  >
-                    <header className="ws-cal__lane-head">
-                      <h3>{lane.staffName}</h3>
-                      <span
-                        className="workspace-counter"
-                        aria-label={`${lane.rows.length} bookings`}
-                      >
-                        {lane.rows.length}
-                      </span>
-                    </header>
-                    <ul className="ws-cal__lane-list">
-                      {lane.rows.map((row) => (
-                        <li key={row.id} className="ws-cal__lane-row">
-                          <time dateTime={row.scheduled_at} className="ws-cal__lane-time">
-                            {formatBookingTime(row.scheduled_at, rangeTimezone)}
-                          </time>
-                          <div className="min-w-0 flex-1">
-                            <button
-                              type="button"
-                              className="workspace-panel__link max-w-full text-left break-words"
-                              onClick={() => setDetail(row)}
-                            >
-                              {row.customer_name || "Customer booking"}
-                            </button>
-                            <p className="mt-0.5 text-sm text-[var(--que-ink-muted)]">
-                              {row.service?.name || "Booking"}
-                            </p>
-                          </div>
-                          <span className={`ws-cal-chip ${statusTone(row.status)}`}>
-                            {statusLabel(row.status)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                ))
-              )}
-            </div>
-          )}
+          {view === "day" &&
+            (isDesktop ? (
+              <DayScheduleGrid
+                lanes={dayLanes}
+                timezone={rangeTimezone}
+                dayKey={selectedKey}
+                isToday={selectedKey === todayKey}
+                incomplete={selectedIncomplete}
+                onSelect={setDetail}
+              />
+            ) : (
+              <div className="ws-cal__lanes" aria-label={dayTitle(selectedKey)}>
+                {selectedIncomplete && <p className="ws-cal__note">This day is incomplete.</p>}
+                {dayLanes.length === 0 ? (
+                  <p className="ws-cal__empty">
+                    {selectedIncomplete
+                      ? "No bookings were loaded for this day."
+                      : "No bookings on this day."}
+                  </p>
+                ) : (
+                  dayLanes.map((lane) => (
+                    <section
+                      key={lane.staffKey}
+                      className="ws-cal__lane"
+                      aria-label={`${lane.staffName}, ${lane.rows.length} booking${lane.rows.length === 1 ? "" : "s"}`}
+                    >
+                      <header className="ws-cal__lane-head">
+                        <h3>{lane.staffName}</h3>
+                        <span
+                          className="workspace-counter"
+                          aria-label={`${lane.rows.length} bookings`}
+                        >
+                          {lane.rows.length}
+                        </span>
+                      </header>
+                      <ul className="ws-cal__lane-list">
+                        {lane.rows.map((row) => (
+                          <li key={row.id} className="ws-cal__lane-row">
+                            <time dateTime={row.scheduled_at} className="ws-cal__lane-time">
+                              {formatBookingTime(row.scheduled_at, rangeTimezone)}
+                            </time>
+                            <div className="min-w-0 flex-1">
+                              <button
+                                type="button"
+                                className="workspace-panel__link max-w-full text-left break-words"
+                                onClick={() => setDetail(row)}
+                              >
+                                {row.customer_name || "Customer booking"}
+                              </button>
+                              <p className="mt-0.5 text-sm text-[var(--que-ink-muted)]">
+                                {row.service?.name || "Booking"}
+                              </p>
+                            </div>
+                            <span className={`ws-cal-chip ${statusTone(row.status)}`}>
+                              {statusLabel(row.status)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))
+                )}
+              </div>
+            ))}
 
           {view === "timeline" && (
             <TeamBookingTimeline
@@ -539,6 +711,211 @@ function WorkspaceCalendarGrid({ companyTimezone }: { companyTimezone: string | 
         </SheetContent>
       </Sheet>
     </section>
+  );
+}
+
+/**
+ * Desktop Day view — the Stitch multi-staff schedule grid: an 88px time
+ * column and one column per professional with bookings that day, hour
+ * rows bounded by the day's real bookings. Booking blocks sit in their
+ * start hour (the reference composition); the block label carries the
+ * exact start-end range. Availability, breaks and open slots are not
+ * rendered: the calendar read carries bookings only, so an empty cell
+ * means "no booking loaded", never "available" or "off shift".
+ */
+function DayScheduleGrid({
+  lanes,
+  timezone,
+  dayKey,
+  isToday,
+  incomplete,
+  onSelect,
+}: {
+  lanes: ReturnType<typeof staffLanes<CalendarBookingLike>>;
+  timezone: string | null;
+  dayKey: string;
+  isToday: boolean;
+  incomplete: boolean;
+  onSelect: (booking: CalendarBookingLike) => void;
+}) {
+  const hours = useMemo(
+    () =>
+      dayGridHours(
+        lanes.flatMap((lane) => lane.rows),
+        timezone,
+      ),
+    [lanes, timezone],
+  );
+  const now = Date.now();
+  const currentHour = isToday ? bookingStartHour(new Date(now).toISOString(), timezone) : null;
+  const columns = `88px repeat(${Math.max(lanes.length, 1)}, minmax(240px, 1fr))`;
+
+  if (lanes.length === 0) {
+    return (
+      <div className="ws-cal__day-grid-wrap">
+        {incomplete && <p className="ws-cal__note">This day is incomplete.</p>}
+        <p className="ws-cal__empty ws-cal__empty--card">
+          {incomplete ? "No bookings were loaded for this day." : "No bookings on this day."}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ws-cal__day-grid-wrap">
+      {incomplete && <p className="ws-cal__note">This day is incomplete.</p>}
+      <div
+        className="ws-cal__day-grid-scroll"
+        tabIndex={0}
+        role="region"
+        aria-label={`${dayTitle(dayKey)} schedule by professional`}
+      >
+        <div className="ws-cal__day-grid" style={{ gridTemplateColumns: columns }}>
+          <div className="ws-cal__day-grid-head ws-cal__day-grid-tz">
+            {timezoneAbbreviation(timezone, dayKey)}
+          </div>
+          {lanes.map((lane) => {
+            const inSession = lane.rows.some((row) => isInSession(row, now, isToday));
+            return (
+              <div key={lane.staffKey} className="ws-cal__day-grid-head ws-cal__day-grid-staff">
+                <div className="ws-cal__day-grid-staff-text">
+                  <h3>{lane.staffName}</h3>
+                  <p>
+                    {lane.rows.length} booking{lane.rows.length === 1 ? "" : "s"}
+                  </p>
+                </div>
+                <span
+                  className={`ws-cal__day-grid-dot ${inSession ? "ws-cal__day-grid-dot--live" : ""}`}
+                  aria-hidden="true"
+                />
+              </div>
+            );
+          })}
+          {hours.map((hour, index) => (
+            <DayGridRow
+              key={hour}
+              hour={hour}
+              isLast={index === hours.length - 1}
+              lanes={lanes}
+              timezone={timezone}
+              isCurrentHour={hour === currentHour}
+              now={now}
+              isToday={isToday}
+              onSelect={onSelect}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function isInSession(row: CalendarBookingLike, now: number, isToday: boolean): boolean {
+  if (!isToday || row.status === "cancelled" || row.status === "no_show") return false;
+  const start = Date.parse(row.scheduled_at);
+  const duration = row.service?.duration_minutes;
+  if (Number.isNaN(start) || typeof duration !== "number" || duration <= 0) return false;
+  return start <= now && now < start + duration * 60_000;
+}
+
+function DayGridRow({
+  hour,
+  isLast,
+  lanes,
+  timezone,
+  isCurrentHour,
+  now,
+  isToday,
+  onSelect,
+}: {
+  hour: number;
+  isLast: boolean;
+  lanes: ReturnType<typeof staffLanes<CalendarBookingLike>>;
+  timezone: string | null;
+  isCurrentHour: boolean;
+  now: number;
+  isToday: boolean;
+  onSelect: (booking: CalendarBookingLike) => void;
+}) {
+  const label = `${String(hour).padStart(2, "0")}:00`;
+  return (
+    <>
+      <div
+        className={`ws-cal__day-grid-time ${isCurrentHour ? "ws-cal__day-grid-time--now" : ""} ${isLast ? "ws-cal__day-grid-row--last" : ""}`}
+        aria-label={isCurrentHour ? `${label}, current hour` : undefined}
+      >
+        {label}
+      </div>
+      {lanes.map((lane) => {
+        const rows = lane.rows.filter(
+          (row) => bookingStartHour(row.scheduled_at, timezone) === hour,
+        );
+        return (
+          <div
+            key={lane.staffKey}
+            className={`ws-cal__day-grid-cell ${isLast ? "ws-cal__day-grid-row--last" : ""}`}
+          >
+            {rows.map((row) => (
+              <DayGridBooking
+                key={row.id}
+                row={row}
+                timezone={timezone}
+                inSession={isInSession(row, now, isToday)}
+                onSelect={onSelect}
+              />
+            ))}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function DayGridBooking({
+  row,
+  timezone,
+  inSession,
+  onSelect,
+}: {
+  row: CalendarBookingLike;
+  timezone: string | null;
+  inSession: boolean;
+  onSelect: (booking: CalendarBookingLike) => void;
+}) {
+  const start = formatBookingTime(row.scheduled_at, timezone);
+  const end = bookingEndTimeLabel(row, timezone);
+  const range = end ? `${start} – ${end}` : start;
+  const service = row.service?.name || "Booking";
+  const status = statusLabel(row.status);
+  // Reference pattern: a non-confirmed block reads "range · status"
+  // (Pending deposit / In session); confirmed blocks read range · service.
+  const metaDetail = inSession ? "In session" : row.status === "confirmed" ? service : status;
+  const tone = inSession
+    ? "ws-cal__booking--live"
+    : row.status === "pending"
+      ? "ws-cal__booking--pending"
+      : row.status === "completed"
+        ? "ws-cal__booking--completed"
+        : row.status === "confirmed"
+          ? "ws-cal__booking--confirmed"
+          : "ws-cal__booking--muted";
+  return (
+    <button
+      type="button"
+      className={`ws-cal__booking ${tone}`}
+      onClick={() => onSelect(row)}
+      aria-label={`${row.customer_name || "Customer booking"}, ${range}, ${service}, ${
+        inSession ? "in session" : status
+      }`}
+    >
+      <span className="ws-cal__booking-top">
+        <span className="ws-cal__booking-name">{row.customer_name || "Customer booking"}</span>
+        <span className="ws-cal__booking-ref">{shortBookingReference(row.id)}</span>
+      </span>
+      <span className="ws-cal__booking-meta">
+        {range} · {metaDetail}
+      </span>
+    </button>
   );
 }
 

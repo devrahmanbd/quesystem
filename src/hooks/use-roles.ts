@@ -7,7 +7,7 @@ import {
   LOCAL_VISUAL_WORKSPACE_ACCESS,
 } from "@/lib/local-visual-dashboard-fixture";
 
-export type AppRole = "super_admin" | "owner" | "staff";
+export type AppRole = "super_admin" | "owner" | "manager" | "staff";
 
 /**
  * Presentation-only workspace role helper. The lookup happens server-side,
@@ -50,5 +50,6 @@ export function useRoles() {
     isSuperAdmin: hasRole("super_admin"),
     isOwner: hasRole("owner"),
     isStaff: hasRole("staff"),
+    isManager: hasRole("manager"),
   };
 }

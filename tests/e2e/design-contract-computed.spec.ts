@@ -29,17 +29,10 @@ const STATE_PATH = "tests/.artifacts/owner.json";
 
 /** Canonical contract values as the browser reports them. */
 const ACTION = "rgb(47, 107, 255)"; // #2F6BFF
-// The shipped workspace shell is the light "mineral" layer in
-// dashboard-fixes.css: it overrides --shell-selected / --shell-text /
-// --shell-muted for .que-workspace--mineral, and the sidebar active
-// route renders those shell values (the older flat action-soft +
-// action-text rule at dashboard-fixes.css:2201 is outranked by the
-// later mineral layer at ~4673 + ~4757). Measured on the render:
-// active route background #E3EBFB, active route text #172033,
-// inactive route text #566277.
-const SHELL_SELECTED = "rgb(227, 235, 251)"; // #E3EBFB
-const SHELL_TEXT = "rgb(23, 32, 51)"; // #172033
-const SHELL_MUTED = "rgb(86, 98, 119)"; // #566277
+// The supplied Stitch ink palette applies to workspace navigation.
+const SHELL_SELECTED = "rgb(29, 43, 64)"; // #1D2B40 (Stitch shell selected)
+const SHELL_TEXT = "rgb(247, 249, 252)"; // #F7F9FC (Stitch shell text)
+const SHELL_MUTED = "rgb(174, 187, 208)"; // #AEBBD0 (Stitch shell muted)
 // The Today header primary action (dashboard-fixes.css
 // .today-header__actions .workspace-button--primary) is
 // color-mix(in srgb, var(--que-action) 94%, var(--que-ink)) = rgb(45, 102, 242).
@@ -212,7 +205,7 @@ test.describe.serial("design contract — computed styles", () => {
     expect(navStyle.weight).toBe("600");
     expect(navStyle.size).toBe("14px");
     expect(navStyle.beforeBackground).toBe(ACTION);
-    expect(navStyle.beforeWidth).toBe("3px");
+    expect(navStyle.beforeWidth).toBe("4px");
     expect(navStyle.afterContent).toBe("none");
 
     const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
@@ -304,19 +297,29 @@ test.describe.serial("design contract — computed styles", () => {
         const cs = getComputedStyle(el);
         return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
       });
-    expect(countStyle.family).toContain("JetBrains Mono");
-    expect(countStyle.size).toBe("14px");
-    expect(countStyle.weight).toBe("500");
-    // 24-hour When column: a time like "14:00" with no AM/PM marker.
-    const when = page.locator(".workspace-booking-table tbody tr td").first();
-    if ((await when.count()) > 0) {
-      const whenStyle = await when.evaluate((el) => {
+    // Desktop Stitch fidelity Task 4: the summary line is the page
+    // subtitle — counts are Manrope 13/600 tabular like the other
+    // directory subtitles; mono is reserved for the When times below.
+    expect(countStyle.family).toContain("Manrope");
+    expect(countStyle.size).toBe("13px");
+    expect(countStyle.weight).toBe("600");
+    // Task 4 ledger: the first column is the booking Reference (mono
+    // ref-id 12/500); the When column carries the 24-hour range with
+    // no AM/PM marker.
+    const ref = page.locator(".ws-bookings-directory tbody tr td.ws-bookings-ref").first();
+    if ((await ref.count()) > 0) {
+      const refStyle = await ref.evaluate((el) => {
         const cs = getComputedStyle(el);
-        return { family: cs.fontFamily, size: cs.fontSize, text: (el as HTMLElement).innerText };
+        return { family: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight };
       });
-      expect(whenStyle.family).toContain("JetBrains Mono");
-      expect(whenStyle.size).toBe("14px");
-      expect(whenStyle.text).not.toMatch(/AM|PM/i);
+      expect(refStyle.family).toContain("JetBrains Mono");
+      expect(refStyle.size).toBe("12px");
+      expect(refStyle.weight).toBe("500");
+      const whenText = await page
+        .locator(".ws-bookings-directory tbody tr td.ws-bookings-when")
+        .first()
+        .innerText();
+      expect(whenText).not.toMatch(/AM|PM/i);
     }
     await ctx.close();
   });
@@ -327,9 +330,9 @@ test.describe.serial("design contract — computed styles", () => {
     await page.goto("/dashboard/customers", { waitUntil: "domcontentloaded" });
     await page.locator(".que-workspace").first().waitFor({ timeout: 15_000 });
     expect(await page.locator(".workspace-module-header__eyebrow").count()).toBe(0);
-    await expect(page.locator(".workspace-module-header__title").first()).toContainText(
-      "Customers",
-    );
+    // Task 5 directory header: the page H1 carries the title (the old
+    // module-header title element is gone from this page).
+    await expect(page.getByRole("heading", { level: 1, name: "Customers" })).toBeVisible();
     await ctx.close();
   });
 
@@ -370,11 +373,13 @@ test.describe.serial("design contract — computed styles", () => {
     expect(opsH2.family).toContain("Sora");
 
     await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
-    await page.locator(".ws-cal__month").first().waitFor({ timeout: 15_000 });
-    const monthH2 = await h2Style(page.locator(".ws-cal__month"));
-    expect(monthH2.size).toBe("18px");
-    expect(monthH2.weight).toBe("700");
-    expect(monthH2.family).toContain("Sora");
+    // Desktop Stitch fidelity Task 3: the calendar period label is the
+    // date-nav group label (contract h4 role), not a section H2.
+    await page.locator(".ws-cal__period").first().waitFor({ timeout: 15_000 });
+    const periodLabel = await h2Style(page.locator(".ws-cal__period"));
+    expect(periodLabel.size).toBe("14px");
+    expect(periodLabel.weight).toBe("600");
+    expect(periodLabel.family).toContain("Manrope");
     await ctx.close();
   });
 
@@ -442,6 +447,8 @@ test.describe.serial("design contract — computed styles", () => {
     const ctx = await browser.newContext({ storageState: STATE_PATH });
     const page = await ctx.newPage();
     await page.goto("/dashboard/calendar", { waitUntil: "domcontentloaded" });
+    // Day leads (Stitch); month chips live in Month view.
+    await page.getByRole("button", { name: "Month", exact: true }).click();
     await page.locator(".ws-cal-chip__time").first().waitFor({ timeout: 15_000 });
     const chips = await page.evaluate(() =>
       [...document.querySelectorAll(".ws-cal-chip")].map((chip) => {
@@ -545,15 +552,13 @@ test.describe.serial("design contract — computed styles", () => {
     await page.waitForTimeout(300);
     expect(await iconColor(inactiveNav.locator("[data-que-icon]"))).toBe(ENERGY);
 
-    // The active route's icon: the 2026-11-23 revision kept it action
-    // blue, but the later mineral shell layer restyles route icons to
-    // inherit the route text colour (dashboard-fixes.css ~4680:
-    // color: inherit !important), so the active icon reads shell text.
-    // Deviation flagged in the round report.
+    // The active route's icon: Stitch shell selected state is action
+    // blue (workspace-navigation.css route-icon rule wins the cascade
+    // over the mineral inherit layer by specificity).
     const activeNav = page.locator(".workspace-sidebar-v2__route.is-active").first();
     await activeNav.hover();
     await page.waitForTimeout(300);
-    expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(SHELL_TEXT);
+    expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(ACTION);
 
     // The account menu button: hovering shifts its chevron to Energy,
     // while the avatar icon stays shell text. (The first

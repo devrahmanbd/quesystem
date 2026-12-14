@@ -81,7 +81,7 @@ describe("staff status update reroute (A20)", () => {
   });
 
   it("the staff page passes each row's operation_version to the update", () => {
-    const page = read("src/routes/_authenticated/staff.tsx");
+    const page = read("src/routes/_authenticated/staff_.bookings.tsx");
     expect(page).toContain("expectedVersion: b.operation_version");
     expect(page).toContain("operationId: crypto.randomUUID()");
   });

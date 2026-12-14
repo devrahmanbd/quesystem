@@ -10,21 +10,23 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LocationPin,
+  Clock,
+  Calendar,
+  FileText,
+  RefreshCcw,
   CalendarDays,
   ChevronDown,
   ClipboardList,
   CircleHelp,
   Layers,
-  UserCheck,
   Home,
-  LayoutPanelTop,
   Menu,
   Lock,
   MessageSquareText,
   Network,
   Sparkles,
   User,
-  UsersRound,
+  Users,
 } from "./icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoles } from "@/hooks/use-roles";
@@ -38,6 +40,12 @@ import { QueIconTrigger } from "@/components/icon";
 import { QueLogo } from "@/components/que-logo";
 import { toast } from "sonner";
 import { WorkspaceRouteAnnouncer } from "@/components/workspace-route-announcer";
+// Shell style delivery: dashboard-fixes.css was previously loaded only by
+// the dashboard route head, so direct Manager/Staff entry rendered without
+// it (search trigger wrapped, dock unstyled). Importing it here, before the
+// Stitch navigation layer, gives every TeamShell route the same styles.
+import "../styles/dashboard-fixes.css";
+import "./workspace-navigation.css";
 import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
 import { WorkspaceCommandPalette } from "@/components/workspace-command-palette";
 import { WorkspaceHealthProvider } from "@/components/workspace-health";
@@ -50,20 +58,23 @@ import {
   persistWorkspaceDensityPreference,
   readWorkspaceDensityPreference,
 } from "@/components/workspace-foundation";
-import { DAILY_NAV_ORDER, orderNavLinks, type NavGroupId } from "@/lib/prism-shell";
+import {
+  DAILY_NAV_ORDER,
+  isWorkspaceHomePath,
+  orderNavLinks,
+  type NavGroupId,
+} from "@/lib/prism-shell";
 
-/* The contract governs identity, group taxonomy, and order. Phase 4.1.
- * Contract 5.0.0 (2026-11-22 workspace redesign): the rail is restrained to
- * the Nov 21 dashboard plan's MVP list — Today, Calendar, Bookings,
- * Customers, Services, Team — plus Settings, which lives separated from daily
- * operations as the sidebar footer utility (not a nav item). Recovery,
- * Inbox, Meetings, Leads, Content/Pages/Forms/Newsletter, Booking
- * embed, Billing, and Integrations remain live, guard-registered routes;
- * they are reachable by direct URL and from the surfaces that own them
- * (e.g. the Recovery queue is linked from Bookings), but they are not
- * primary navigation — the rail must not look like a collection of database
- * modules. Customers is new in this contract; its route is governed by
- * `bookings.view`, the same permission the customer list is built on. */
+/* The contract governs identity, group taxonomy, and order. Owner-directed
+ * Stitch composition (2026-12-13): the owner rail is exactly Daily work —
+ * Home, Calendar, Bookings, Recovery — then Catalog & people — Services,
+ * Customers, Team, Availability — with Workspace settings separated as the
+ * sidebar footer utility (not a nav item). Locations and Reports are live,
+ * guard-registered routes but no longer primary navigation: they stay
+ * reachable by direct URL, from the settings hub, and through the command
+ * palette (stagedLinks below). Every destination is permission-filtered
+ * before it renders; the rail never promises a page the session cannot
+ * open. */
 export type TeamLink = {
   to: string;
   label: string;
@@ -72,22 +83,24 @@ export type TeamLink = {
 };
 
 const teamLinks: TeamLink[] = [
-  { to: "/dashboard", label: "Today", icon: LayoutPanelTop, group: "Work" },
-  { to: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, group: "Work" },
+  { to: "/dashboard", label: "Home", icon: Home, group: "Work" },
+  { to: "/dashboard/calendar", label: "Calendar", icon: Calendar, group: "Work" },
   { to: "/dashboard/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
-  { to: "/dashboard/customers", label: "Customers", icon: UserCheck, group: "Work" },
-  { to: "/dashboard/services", label: "Services", icon: Layers, group: "Business" },
-  { to: "/dashboard/staff", label: "Team", icon: UsersRound, group: "Business" },
+  { to: "/dashboard/recovery", label: "Recovery", icon: RefreshCcw, group: "Work" },
+  { to: "/dashboard/services", label: "Services", icon: FileText, group: "Business" },
+  { to: "/dashboard/customers", label: "Customers", icon: User, group: "Business" },
+  { to: "/dashboard/staff", label: "Team", icon: Users, group: "Business" },
+  { to: "/dashboard/availability", label: "Availability", icon: Clock, group: "Business" },
 ];
 
-/* Staged capabilities are NOT daily navigation and never enter teamLinks
+/* Non-rail capabilities are NOT daily navigation and never enter teamLinks
  * or the rail. They stay discoverable through the command palette (listed
- * by name only, with no internal marker — the contract forbids "STAGED"
- * labels) and through the surfaces that own them. Communications is
- * governed by `communications.manage`; QUE Agent
- * and MCP are entry-kind routes whose pages carry their own honest state
- * and role notice. */
+ * by name only, with no internal marker) and through the surfaces that own
+ * them. Locations/Reports joined this list when the Stitch composition
+ * removed them from primary navigation; their routes are unchanged. */
 const stagedLinks: TeamLink[] = [
+  { to: "/dashboard/locations", label: "Locations", icon: LocationPin, group: "Business" },
+  { to: "/dashboard/reports", label: "Reports", icon: ClipboardList, group: "Business" },
   {
     to: "/dashboard/communications",
     label: "Communications",
@@ -101,14 +114,48 @@ const stagedLinks: TeamLink[] = [
 /* Daily-work-first order is validated at runtime by `validateNavOrder` and
  * pinned by the static audit — editing this list without re-running the
  * audit fails the build. */
-const locationLink: TeamLink = {
-  to: "/dashboard/locations",
-  label: "Locations",
-  icon: LocationPin,
+const teamLinksOrdered = orderNavLinks(teamLinks);
+const groups = ["Work", "Business"] as const;
+const staffCalendarLink: TeamLink = {
+  to: "/staff/calendar",
+  label: "My Calendar",
+  icon: CalendarDays,
+  group: "Work",
+};
+const staffBookingsLink: TeamLink = {
+  to: "/staff/bookings",
+  label: "My Bookings",
+  icon: ClipboardList,
+  group: "Work",
+};
+const staffAvailabilityLink: TeamLink = {
+  to: "/staff/availability",
+  label: "My Availability",
+  icon: CalendarDays,
   group: "Business",
 };
-const teamLinksOrdered = [...orderNavLinks(teamLinks), locationLink];
-const groups = ["Work", "Business"] as const;
+const staffProfileLink: TeamLink = {
+  to: "/staff/profile",
+  label: "My Profile",
+  icon: User,
+  group: "Business",
+};
+const staffServicesLink: TeamLink = {
+  to: "/staff/services",
+  label: "My Services",
+  icon: Layers,
+  group: "Business",
+};
+
+const staffLinks: TeamLink[] = [
+  { to: "/staff", label: "My Day", icon: Home, group: "Work" },
+  staffCalendarLink,
+  staffBookingsLink,
+  { to: "/staff/customers", label: "Customers", icon: User, group: "Work" },
+  staffAvailabilityLink,
+  staffServicesLink,
+  staffProfileLink,
+];
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -119,12 +166,15 @@ export function TeamShell({ children }: { children: ReactNode }) {
     isOwner,
     isSuperAdmin,
     isStaff,
+    isManager: hasScopedManagerRole,
     loading,
     error: accessError,
     accessStatus,
     accessUnavailable,
   } = useRoles();
   const isManager = isOwner || isSuperAdmin;
+  const isScopedManager = hasScopedManagerRole && !isManager;
+  const isStaffWorkspace = isStaff && !isManager && !isScopedManager;
   // Phase C design direction: the header carries identity, role, the
   // account control, and one primary action — never status pills. The
   // health chip and the live workline strip left the header; status now
@@ -135,7 +185,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     !accessError &&
     !accessUnavailable &&
     accessStatus === "ready" &&
-    (isManager || isStaff);
+    (isManager || isStaff || isScopedManager);
   const {
     has: hasPermission,
     hasAny: hasAnyPermission,
@@ -209,13 +259,26 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // until the same server-authorized permission envelope used by the route
   // guard resolves, then show only destinations this session can actually open.
   const visibleLinks =
-    hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
-      ? teamLinksOrdered
-          .filter((link) => canNavigateTo(link.to))
-          .map((link) =>
-            isManager && link.to === "/dashboard" ? { ...link, label: "Home", icon: Home } : link,
+    isScopedManager && hasVerifiedWorkspaceAccess
+      ? ([
+          { to: "/manager", label: "Dashboard", icon: Home, group: "Work" },
+          { to: "/manager/calendar", label: "Calendar", icon: Calendar, group: "Work" },
+          { to: "/manager/bookings", label: "Bookings", icon: ClipboardList, group: "Work" },
+          { to: "/manager/services", label: "Services", icon: FileText, group: "Business" },
+          { to: "/manager/customers", label: "Customers", icon: User, group: "Business" },
+          { to: "/manager/team", label: "Team", icon: Users, group: "Business" },
+          {
+            to: "/manager/availability",
+            label: "Availability",
+            icon: Clock,
+            group: "Business",
+          },
+        ] satisfies TeamLink[])
+      : hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
+        ? (isStaffWorkspace ? staffLinks : teamLinksOrdered).filter((link) =>
+            canNavigateTo(link.to),
           )
-      : [];
+        : [];
   // Staged capabilities surface only for a manager (owner / super admin),
   // and only where the same permission check passes — the section is
   // discoverability for honest previews, never a second nav. They live in
@@ -224,16 +287,35 @@ export function TeamShell({ children }: { children: ReactNode }) {
     hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError && isManager
       ? stagedLinks.filter((link) => canNavigateTo(link.to))
       : [];
-  // The fixed mobile dock intentionally stays on the five audited daily work
-  // routes (DAILY_NAV_ORDER). This prevents a sixth destination from
-  // compressing touch targets or undermining the canonical daily sequence.
-  const mobileDockLinks = DAILY_NAV_ORDER.flatMap(({ to }) => {
-    const link = visibleLinks.find((candidate) => candidate.to === to);
-    return link ? [link] : [];
-  });
+  // The fixed mobile dock intentionally stays on the first five audited
+  // destinations of the Stitch sequence (DAILY_NAV_ORDER): Home, Calendar,
+  // Bookings, Recovery, Services. This prevents a sixth destination from
+  // compressing touch targets or undermining the canonical sequence.
+  const mobileDockLinks =
+    isScopedManager || isStaffWorkspace
+      ? visibleLinks.filter((link) => link.group === "Work")
+      : DAILY_NAV_ORDER.flatMap(({ to }, index) => {
+          if (index >= 5) return [];
+          const link = visibleLinks.find((candidate) => candidate.to === to);
+          return link ? [link] : [];
+        });
   // `DAILY_NAV_ORDER` owns the daily sequence; the audit verifies the
   // component's source declares the same constant. Kept import-live so a
   // drift between contract and component is visible in the module graph.
+
+  // Stitch shell context: desktop breadcrumb (company / group / page) and a
+  // mobile title block, both derived from the authorized navigation links.
+  const currentLink =
+    visibleLinks.find((link) => pathname === link.to) ??
+    visibleLinks.find(
+      (link) => !isWorkspaceHomePath(link.to) && pathname.startsWith(`${link.to}/`),
+    );
+  const currentGroupLabel =
+    currentLink?.group === "Business"
+      ? "Catalog & people"
+      : currentLink?.group === "Work"
+        ? "Daily work"
+        : null;
 
   useEffect(() => {
     if (loading || (!isManager && !isStaff)) {
@@ -357,7 +439,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       <div
         ref={workspaceRootRef}
         data-sidebar-collapsed={sidebarCollapsed}
-        className="que-workspace workspace-shell que-workspace--mineral min-h-screen w-full min-w-0 overflow-x-clip"
+        className="que-workspace workspace-shell que-workspace--mineral que-stitch-navigation min-h-screen w-full min-w-0 overflow-x-clip"
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
         suppressHydrationWarning
@@ -381,6 +463,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
               navigationOpen={mobileNavigationOpen}
               onNavigationOpenChange={setMobileNavigationOpen}
               pathname={pathname}
+              homePath={isScopedManager ? "/manager" : isStaffWorkspace ? "/staff" : "/dashboard"}
+              settingsPath={isOwner ? "/dashboard/settings" : "/dashboard/profile"}
             />
           )}
           {/* Command palette: keyboard-only jump (Cmd/Ctrl+K) across the
@@ -411,9 +495,31 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
+              {currentLink && (
+                <nav className="workspace-topbar__breadcrumb" aria-label="Breadcrumb">
+                  {companyIdentityLabel && (
+                    <>
+                      <span className="workspace-topbar__breadcrumb-company">
+                        {companyIdentityLabel}
+                      </span>
+                      <span aria-hidden="true">/</span>
+                    </>
+                  )}
+                  {currentGroupLabel && (
+                    <>
+                      <span>{currentGroupLabel}</span>
+                      <span aria-hidden="true">/</span>
+                    </>
+                  )}
+                  <strong>{currentLink.label}</strong>
+                </nav>
+              )}
               {!mobileNavigationOpen && (
-                <span className="workspace-topbar__mobile-identity truncate">
-                  {companyIdentityLabel}
+                <span className="workspace-topbar__mobile-title">
+                  <strong>{currentLink?.label ?? companyIdentityLabel}</strong>
+                  <span className="workspace-topbar__mobile-identity truncate">
+                    {companyIdentityLabel}
+                  </span>
                 </span>
               )}
             </div>
@@ -424,9 +530,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
               <Link
                 to="/docs"
                 aria-label="Help"
-                className="workspace-menu-button inline-flex min-h-11 min-w-11 items-center justify-center"
+                className="workspace-menu-button workspace-topbar__help inline-flex min-h-11 min-w-11 items-center justify-center"
               >
-                <CircleHelp size={18} strokeWidth={1.8} aria-hidden="true" />
+                <CircleHelp size={16} strokeWidth={1.8} aria-hidden="true" />
               </Link>
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
@@ -569,7 +675,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   const Icon = link.icon;
                   const active =
                     pathname === link.to ||
-                    (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`));
+                    (!isWorkspaceHomePath(link.to) && pathname.startsWith(`${link.to}/`));
                   // Plain anchor, not a router Link: a TanStack Link forces
                   // the router current-page marker on its active route,
                   // which would duplicate the sidebar single current item
