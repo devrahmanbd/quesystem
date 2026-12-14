@@ -33,7 +33,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { ensureDisposableStack } from "../phase01/disposable";
-import { DISPOSABLE_IDENTITY_LABEL, adminClient, type QaEnv } from "../phase01/env";
+import { DISPOSABLE_IDENTITY_LABEL, adminClient, type QaEnv, scrubSecrets } from "../phase01/env";
 import { REPO_ROOT, generateRunId } from "../phase01/provision";
 import { ensureIsolatedTenant } from "../phase01/tenant";
 
@@ -1041,6 +1041,6 @@ async function runQ1(runId: string, publish: boolean, env: QaEnv): Promise<void>
 }
 
 main().catch((err: Error) => {
-  console.error(`[q1] FAILED — ${err.message}`);
+  console.error(`[q1] FAILED — ${scrubSecrets(err.message)}`);
   process.exit(1);
 });

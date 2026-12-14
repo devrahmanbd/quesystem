@@ -10,7 +10,16 @@
  * rebuilt, it needs a carve-out here again.
  */
 export function isPlatformHost(host: string): boolean {
+  const hostname = host
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, "")
+    .replace(/^\[(.*)\]$/, "$1");
   return (
-    host.includes("que.qubickle.com") || host.includes("localhost:") || host.includes("127.0.0.1:")
+    hostname === "que.qubickle.com" ||
+    hostname.endsWith(".que.qubickle.com") ||
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1"
   );
 }

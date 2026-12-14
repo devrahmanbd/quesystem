@@ -4244,3 +4244,11 @@ deploy.yml.
   verified gone after the runs.
 - **Recipient / action:** owner — merge decision on PR #50 once the
   gate on the pushed head is green.
+- **CodeQL follow-up:** the first pushed head (`479e8b44`) passed the
+  release gate (run 49419698474, 14/14 jobs) but the CodeQL check
+  flagged 6 new alerts in touched code. Fixed in the next commit:
+  `isPlatformHost` exact-hostname matching (was substring),
+  loopback-validated healthz fetch, Supabase CLI checksum verified
+  in memory before any downloaded bytes are written (unverifiable
+  downloads refused), and QA error logging scrubbed of secret values
+  (`scrubSecrets`). Gate + CodeQL re-run on the new head.

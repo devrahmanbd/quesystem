@@ -52,6 +52,22 @@ export interface QaEnv {
 
 export class QaIdentityError extends Error {}
 
+/**
+ * Scrub secret values out of a message before it is logged. QA errors
+ * can embed env-derived values; nothing sensitive may reach stdout.
+ */
+export function scrubSecrets(message: string): string {
+  let scrubbed = message;
+  for (const [name, value] of Object.entries(process.env)) {
+    if (!value || value.length < 8) continue;
+    if (!/(SECRET|TOKEN|PASSWORD|_KEY|APIKEY)/i.test(name)) continue;
+    scrubbed = scrubbed.split(value).join("[redacted]");
+  }
+  return scrubbed
+    .replace(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}(\.[A-Za-z0-9_-]{10,})?/g, "[redacted]")
+    .replace(/\b[A-Za-z0-9+/=_-]{40,}\b/g, "[redacted]");
+}
+
 export function loadEnvFile(path: string): Record<string, string> {
   const out: Record<string, string> = {};
   const raw = fs.readFileSync(path, "utf8");

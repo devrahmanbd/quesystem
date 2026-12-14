@@ -33,6 +33,7 @@ import {
   QaIdentityError,
   assertDisposableIdentity,
   hasExternalQaEnv,
+  isLoopbackHost,
   loadEnvFile,
   probeDisposableDatabase,
   qaEnvFromValues,
@@ -133,7 +134,9 @@ function processCmdline(pid: number): string {
 
 export async function healthzOk(baseUrl: string): Promise<boolean> {
   try {
-    const res = await fetch(`${baseUrl}/api/public/healthz`, {
+    const url = new URL("/api/public/healthz", baseUrl);
+    if (!isLoopbackHost(url.hostname)) return false;
+    const res = await fetch(url, {
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) return false;
@@ -210,22 +213,27 @@ async function resolveSupabaseCli(stackDir: string, log: (m: string) => void): P
   const tarball = path.join(binDir, asset);
   const res = await fetch(`${base}/${asset}`, { signal: AbortSignal.timeout(180_000) });
   if (!res.ok) throw new Error(`Supabase CLI download failed: HTTP ${res.status}`);
-  fs.writeFileSync(tarball, Buffer.from(await res.arrayBuffer()));
+  const bytes = Buffer.from(await res.arrayBuffer());
+  // Verify against the release checksums BEFORE anything downloaded is
+  // written to disk or executed; unverifiable downloads are refused.
   const sumsRes = await fetch(`${base}/supabase_checksums.txt`, {
     signal: AbortSignal.timeout(60_000),
-  }).catch(() => null);
-  if (sumsRes?.ok) {
-    const sums = await sumsRes.text();
-    const line = sums.split("\n").find((l) => l.trim().endsWith(asset));
-    if (line) {
-      const expected = line.trim().split(/\s+/)[0];
-      const actual = createHash("sha256").update(fs.readFileSync(tarball)).digest("hex");
-      if (actual !== expected) {
-        throw new Error("Supabase CLI download checksum mismatch. Refusing to run it.");
-      }
-      log("stack: Supabase CLI checksum verified");
-    }
+  });
+  if (!sumsRes.ok) {
+    throw new Error("Supabase CLI checksums unavailable. Refusing unverified download.");
   }
+  const sums = await sumsRes.text();
+  const line = sums.split("\n").find((l) => l.trim().endsWith(asset));
+  if (!line) {
+    throw new Error("Supabase CLI checksum entry missing. Refusing unverified download.");
+  }
+  const expected = line.trim().split(/\s+/)[0];
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  if (actual !== expected) {
+    throw new Error("Supabase CLI download checksum mismatch. Refusing to run it.");
+  }
+  log("stack: Supabase CLI checksum verified");
+  fs.writeFileSync(tarball, bytes);
   execFileSync("tar", ["xzf", tarball, "-C", binDir, "supabase"]);
   fs.chmodSync(cached, 0o755);
   fs.rmSync(tarball, { force: true });

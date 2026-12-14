@@ -36,6 +36,9 @@ describe("isPlatformHost", () => {
     ["acme-studio.com", false],
     ["book.acme-studio.com", false],
     ["tenant.qubickle.com", false],
+    ["que.qubickle.com.evil.example", false],
+    ["evil-que.qubickle.com.evil.example", false],
+    ["notque.qubickle.com.evil.example", false],
     ["qubickle.com", false],
     ["", false],
   ])("%s -> tenant host (%s)", (host, expected) => {

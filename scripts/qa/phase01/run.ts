@@ -34,7 +34,7 @@ import { execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { ensureDisposableStack, stopDisposableStack, type DisposableStack } from "./disposable";
-import { DISPOSABLE_IDENTITY_LABEL } from "./env";
+import { DISPOSABLE_IDENTITY_LABEL, scrubSecrets } from "./env";
 import {
   REPO_ROOT,
   artifactsDir,
@@ -467,6 +467,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err: Error) => {
-  console.error(`[phase01] FAILED — ${err.message}`);
+  console.error(`[phase01] FAILED — ${scrubSecrets(err.message)}`);
   process.exit(1);
 });

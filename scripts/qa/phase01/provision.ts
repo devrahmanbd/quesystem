@@ -35,7 +35,13 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensureDisposableStack } from "./disposable";
-import { adminClient, assertDisposableIdentity, probeDisposableDatabase, type QaEnv } from "./env";
+import {
+  adminClient,
+  assertDisposableIdentity,
+  probeDisposableDatabase,
+  type QaEnv,
+  scrubSecrets,
+} from "./env";
 import { ensureIsolatedTenant } from "./tenant";
 
 export const TENANT_A_SLUG = "acme-studio";
@@ -1026,7 +1032,7 @@ async function runCli(args: string[], runId: string, env: QaEnv): Promise<void> 
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err: Error) => {
-    console.error(`provision: FAILED — ${err.message}`);
+    console.error(`provision: FAILED — ${scrubSecrets(err.message)}`);
     process.exit(1);
   });
 }
