@@ -825,3 +825,47 @@ The migration extends the existing operator RPCs while keeping the existing Owne
 The SQL suite exercises the authenticated RPCs for both Manager scopes, outside-location, NULL-location and cross-company denials, stale versions, replay after membership removal, offered-slot admission, audit history and cancellation work. The local Manager browser journey exercises all actions, reloads the moved booking, checks persisted status and version, and races two authenticated requests with the same expected version. It captures the pending booking details and actions at 1440×900.
 
 The additive SQL must precede the application at release because the schedule parser requires the new projection. If rollback is needed, restore the previous application first, then restore the operator and schedule RPC definitions from the base before dropping the private scope helper. Keep existing booking versions, audit events and cancellation work as durable history. Production application of the migration, merge and deployment are outside this lane.
+
+### Phase 01 Core acceptance for the first 10 businesses
+
+This work continues draft [PR #55](https://github.com/devrahmanbd/quesystem/pull/55) from main `39ecbdd5643bed8fb1d8baea7b333c93c2abef8b`. The prior head `ad0ce3ea08345b7ae1739304533e6fcb8b505135` has separate release evidence. Muse owns approval and any live rollout.
+
+**Current source baseline.** Main already contains scoped Manager enrollment and booking admission, the Staff queue and calendar, primary and secondary assignment logic in Staff UI, customer account actions, and read-only Recovery with sweep-generated Waitlist offers. The historical primary-only Staff queue finding is superseded at the application layer. D7 required a corresponding database read policy for secondary Staff and an assignment check on the shared operator RPCs. The no-show Owner row exposes Recovery after persistence. The historical Owner test still expects a details button at that point.
+
+**Database and application order.**
+
+1. Establish the applied migration set and compare function definitions and effective grants against the approved candidate. Confirm the target already carries the scoped Manager schema (`20261208110000` and `20261212160000`), recorded booking location (`20261212161000`), Manager schedule filters (`20261212153000`), versioned lifecycle and protected slots (`20261128110000`, `20261128130000`), and the active-session functions (`20261204140000`, `20261204160000`). Capture the exact previous definitions, Staff read policy, rate-limit grants and PostgREST role setting.
+2. Take an encrypted database backup with matching role and configuration state. Verify its restore in an isolated environment and agree the recovery point, operator and rollback trigger before applying. Check PostgREST uses `authenticator` with in-database configuration and review any existing pre-request hook for other duties. Confirm the intended legacy MFA rollout and secret configuration with the account owner.
+3. Apply the additive `20261214120000_manager_booking_lifecycle.sql` first. It extends the existing lifecycle and offered-slot RPCs, adds the persisted schedule version and enforces Staff assignment or an explicit company delegate at the shared boundary. Staff cancellation still requires its explicit permission. Apply `20261214121000_core_data_api_security.sql` second. It removes client table grants on rate counters and wires the existing session predicate into PostgREST. Validate effective privileges and the hook after configuration reload, then deploy the application built from the reviewed PR head.
+4. Smoke with dedicated approved accounts. Owner and Manager should reschedule an offered slot and cancel with a reason, with saved version, audit and cancellation work readback. Check company and location Manager scope, other-site and NULL denials, and immediate denial after assignment removal. Staff sees primary and secondary rows, is denied an unassigned or foreign booking, and only cancels with the named grant. Revoke a test delegation while the session remains active and recheck both replay and a new operation. Verify linked customer privacy, booking-local date display across time zones, public available slots, and revoked JWT denial on both a direct table request and RPC. Where a live fixture is authorized, prove cancellation, released capacity, an eligible sweep offer and customer acceptance/refill without asserting delivery. Submit two writes at the same version in a controlled fixture and require one winner, one `PT409` and one event.
+5. Roll back the application first if the schedule projection must be reverted. Restore the saved RPC definitions and Staff policy before dropping the new private helpers. Preserve all booking versions, audit records, cancellation work and communication history. For hook or grant issues capture evidence before reverting to the exact saved settings, reload PostgREST and re-run both public and authenticated smoke tests. A full database restore requires the agreed recovery point and authorization because it discards later writes.
+
+**Production privilege check and external dependency.** A current authorized read-only connection or owner-supplied catalog result is required before implementing the conditional restoration for `companies`, `locations`, `services`, `staff_members` and `staff_time_off`. Use the approved production identity and a read-only transaction. The query returns catalog booleans only and includes inherited and PUBLIC privileges.
+
+```sql
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '5s';
+SELECT c.relname, c.relrowsecurity, role_name, privilege,
+       has_table_privilege(role_name, c.oid, privilege) AS effective_table_grant
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+CROSS JOIN (VALUES ('anon'), ('authenticated'), ('service_role')) roles(role_name)
+CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
+                   ('TRUNCATE'), ('REFERENCES'), ('TRIGGER'), ('MAINTAIN')) rights(privilege)
+WHERE n.nspname = 'public' AND c.relname IN
+  ('companies','locations','services','staff_members','staff_time_off')
+ORDER BY c.relname, role_name, privilege;
+SELECT c.relname, a.attname, role_name, privilege,
+       has_column_privilege(role_name, c.oid, a.attnum, privilege) AS effective_column_grant
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+CROSS JOIN (VALUES ('anon'), ('authenticated'), ('service_role')) roles(role_name)
+CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('REFERENCES')) rights(privilege)
+WHERE n.nspname = 'public' AND c.relname IN
+  ('companies','locations','services','staff_members','staff_time_off')
+ORDER BY c.relname, a.attname, role_name, privilege;
+ROLLBACK;
+```
+
+If the target PostgreSQL version predates 17, omit `MAINTAIN`. Where effective grants include an inherited role, inspect its grant source and dependencies before changing privileges. A confirmed production finding must have a forward migration and fresh public-booking compatibility evidence before release. Provider-native MFA, assurance policy, legacy factor re-encryption, provider-side ingress controls and a live release remain owner decisions.
+
+**Rate-limit follow-up.** The original test checks effective table grants. Supabase default privileges can give API roles access to an internally owned table even when the application grants only service role and row-security policies reject ordinary client writes. Table-wide operations such as TRUNCATE fall outside RLS. The migration revokes the extra table ACLs. The original token-abuse assertions are unchanged and ran successfully against the fresh disposable stack.

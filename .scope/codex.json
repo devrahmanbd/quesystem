@@ -1,5 +1,5 @@
 {
   "base": "39ecbdd5643bed8fb1d8baea7b333c93c2abef8b",
   "type": "mixed",
-  "ownerNote": "Owner-authorized Manager booking lifecycle lane. Scope is the Manager schedule components and server functions, additive SQL for scoped operator RPC authorization and schedule projection, Manager SQL and Playwright coverage, and the Codex handoff and scope declaration. No merge, production migration application, deployment, or CI changes."
+  "ownerNote": "Owner-authorized Phase 01 Core high-complexity completion on PR 55. Scope covers booking lifecycle and Manager UI, Staff assignment and delegated booking authorization, Core Data API ACL and active-session controls, focused SQL and browser evidence for those boundaries and Recovery, and Codex's handoff and declaration. No merge, live writes, production migration application, deployment, CI redesign, or unrelated product work."
 }

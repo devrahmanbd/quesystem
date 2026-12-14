@@ -1,3 +1,66 @@
+-- Permission alone does not confer tenant-wide Staff authority. A separately
+-- delegated booking capability remains an explicit company grant.
+CREATE FUNCTION public.operator_booking_scope(
+  _company_id uuid, _primary uuid, _assigned uuid[], _permission text, _lock boolean
+)
+RETURNS boolean LANGUAGE plpgsql VOLATILE SECURITY INVOKER
+SET search_path = pg_catalog, public AS $$
+DECLARE
+  actor uuid := auth.uid();
+BEGIN
+  IF public.has_role(actor, 'super_admin'::public.app_role) THEN RETURN true; END IF;
+
+  IF _lock THEN
+    -- Acquire the rows that can revoke a membership, link or delegated grant.
+    -- Read authorization after any concurrent edit holding one of these locks.
+    PERFORM 1 FROM public.company_members m
+      WHERE m.company_id = _company_id AND m.user_id = actor FOR SHARE;
+    PERFORM 1 FROM public.staff_members p
+      WHERE p.company_id = _company_id AND p.user_id = actor
+        AND (p.id = _primary OR p.id = ANY(_assigned)) FOR SHARE;
+    PERFORM 1 FROM public.user_custom_roles u
+      JOIN public.custom_roles r ON r.id = u.custom_role_id
+      JOIN public.custom_role_permissions g ON g.custom_role_id = r.id
+      WHERE u.user_id = actor AND r.company_id = _company_id
+        AND g.permission_key = _permission FOR SHARE OF u, r, g;
+  END IF;
+
+  RETURN public.is_company_member(_company_id, actor)
+    AND public.has_permission(actor, _permission, _company_id)
+    AND (
+      EXISTS (SELECT 1 FROM public.companies c WHERE c.id = _company_id AND c.owner_id = actor)
+      OR EXISTS (
+        SELECT 1 FROM public.company_members m
+        WHERE m.company_id = _company_id AND m.user_id = actor AND m.role::text = 'owner'
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.user_custom_roles u
+        JOIN public.custom_roles r ON r.id = u.custom_role_id
+        JOIN public.custom_role_permissions g ON g.custom_role_id = r.id
+        WHERE u.user_id = actor AND r.company_id = _company_id AND g.permission_key = _permission
+      )
+      OR EXISTS (
+        SELECT 1 FROM public.staff_members p
+        WHERE p.company_id = _company_id AND p.user_id = actor
+          AND (p.id = _primary OR p.id = ANY(_assigned))
+      )
+    );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.operator_booking_scope(uuid, uuid, uuid[], text, boolean)
+  FROM PUBLIC, anon, authenticated, service_role;
+
+-- D7 exposes identifiable customer data only to linked assignees.
+ALTER POLICY "bookings staff read" ON public.bookings USING (
+  EXISTS (
+    SELECT 1 FROM public.staff_members p
+    WHERE p.company_id = bookings.company_id AND p.user_id = auth.uid()
+      AND (p.id = bookings.staff_id OR p.id = ANY(bookings.assigned_staff_ids))
+      AND public.is_company_member(bookings.company_id, auth.uid())
+  )
+);
+
 -- Lifecycle RPCs call this after locking the booking and before reading replay history.
 -- Hold the Manager's membership and active scope through commit so revocation
 -- or reassignment cannot race a mutation. Compare the stored booking location.
@@ -75,9 +138,9 @@ BEGIN
     RAISE EXCEPTION 'booking_transition_not_found' USING ERRCODE = 'P0002';
   END IF;
   IF NOT (
-    ((public.has_role(auth.uid(), 'super_admin'::public.app_role)
-      OR public.is_company_member(booking_row.company_id, auth.uid()))
-     AND public.has_permission(auth.uid(), 'bookings.edit', booking_row.company_id))
+    public.operator_booking_scope(
+      booking_row.company_id, booking_row.staff_id, booking_row.assigned_staff_ids, 'bookings.edit', true
+    )
     OR public.lock_manager_booking_scope(booking_row.company_id, booking_row.location_id)
   ) THEN
     RAISE EXCEPTION 'booking_transition_forbidden' USING ERRCODE = '42501';
@@ -165,9 +228,9 @@ BEGIN
     RAISE EXCEPTION 'booking_cancellation_not_found' USING ERRCODE = 'P0002';
   END IF;
   IF NOT (
-    ((public.has_role(auth.uid(), 'super_admin'::public.app_role)
-      OR public.is_company_member(booking_row.company_id, auth.uid()))
-     AND public.has_permission(auth.uid(), 'bookings.cancel', booking_row.company_id))
+    public.operator_booking_scope(
+      booking_row.company_id, booking_row.staff_id, booking_row.assigned_staff_ids, 'bookings.cancel', true
+    )
     OR public.lock_manager_booking_scope(booking_row.company_id, booking_row.location_id)
   ) THEN
     RAISE EXCEPTION 'booking_cancellation_forbidden' USING ERRCODE = '42501';
@@ -288,9 +351,9 @@ BEGIN
     RAISE EXCEPTION 'booking_reschedule_not_found' USING ERRCODE = 'P0002';
   END IF;
   IF NOT (
-    ((public.has_role(auth.uid(), 'super_admin'::public.app_role)
-      OR public.is_company_member(booking_row.company_id, auth.uid()))
-     AND public.has_permission(auth.uid(), 'bookings.edit', booking_row.company_id))
+    public.operator_booking_scope(
+      booking_row.company_id, booking_row.staff_id, booking_row.assigned_staff_ids, 'bookings.edit', true
+    )
     OR public.lock_manager_booking_scope(booking_row.company_id, booking_row.location_id)
   ) THEN
     RAISE EXCEPTION 'booking_reschedule_forbidden' USING ERRCODE = '42501';
@@ -444,9 +507,7 @@ BEGIN
   LEFT JOIN public.services s ON s.id = b.service_id
   WHERE b.id = _booking_id
     AND (
-      ((public.has_role(auth.uid(), 'super_admin'::public.app_role)
-        OR public.is_company_member(b.company_id, auth.uid()))
-       AND public.has_permission(auth.uid(), 'bookings.edit', b.company_id))
+      public.operator_booking_scope(b.company_id, b.staff_id, b.assigned_staff_ids, 'bookings.edit', false)
       OR EXISTS (
         SELECT 1 FROM public.get_my_manager_scope() m
         WHERE m.company_id = b.company_id
