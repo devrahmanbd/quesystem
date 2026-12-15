@@ -18,7 +18,9 @@ import { classifyCompanyInsertError, isValidTimezone } from "@/lib/companies.fun
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
-const bookingAdmission = read("supabase/migrations/20261215170000_booking_assignment_admission.sql");
+const bookingAdmission = read(
+  "supabase/migrations/20261215170000_booking_assignment_admission.sql",
+);
 
 /** Existing Ops functions continue to resolve their original authority. */
 const BACKEND_FILES = [
