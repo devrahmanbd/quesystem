@@ -137,7 +137,7 @@ function CustomerPortal({ slug }: { slug: string }) {
     setAccountError("");
     try {
       if (nextLinked) {
-        const result = await bind({ data: { slug } });
+        const result = await bind({ data: { slug, relink: true } });
         if (!result.bound) throw new Error("This account cannot be linked to this business.");
       } else {
         await unbind({ data: { slug } });
