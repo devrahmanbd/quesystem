@@ -30,6 +30,7 @@
  * no file exists and every persona signs in for real, exactly as before.
  */
 import { statSync } from "node:fs";
+import { createHmac } from "node:crypto";
 import { test as setup } from "@playwright/test";
 import { signIn } from "./fixtures/auth";
 
@@ -58,6 +59,56 @@ function freshStateAgeMs(file: string): number | null {
   }
 }
 
+/** RFC 6238 TOTP for the disposable CI persona factor (not a real secret). */
+function totpCode(secretBase32: string): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const ch of secretBase32.replace(/=+$/, "").toUpperCase()) {
+    bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
+  }
+  const bytes = Buffer.alloc(Math.floor(bits.length / 8));
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac("sha1", bytes).update(msg).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const code =
+    ((digest[offset] & 0x7f) << 24) |
+    (digest[offset + 1] << 16) |
+    (digest[offset + 2] << 8) |
+    digest[offset + 3];
+  return String(code % 1000000).padStart(6, "0");
+}
+
+/**
+ * Super-admin surfaces require native MFA step-up (AAL2) since the
+ * auth/ingress completion round. The platform console persona enrolls
+ * a TOTP factor in dashboard security (or steps up an existing one)
+ * so its storage state carries an AAL2 session, exactly like a real
+ * super admin. The factor secret exists only in the disposable CI DB.
+ */
+async function stepUpPlatformPersona(page: import("@playwright/test").Page): Promise<void> {
+  await page.goto("/dashboard/security", { waitUntil: "domcontentloaded" });
+  const add = page.getByRole("button", { name: /add authenticator/i });
+  const stepUp = page.getByRole("button", { name: /verify for this session/i });
+  await add.or(stepUp).first().waitFor({ timeout: 30_000 });
+  if (await add.isVisible().catch(() => false)) {
+    await add.click();
+    const secret = (await page.locator("code").first().textContent())?.trim() ?? "";
+    if (!secret) throw new Error("MFA enrollment secret not shown for platform persona");
+    await page.locator('input[inputmode="numeric"]').first().fill(totpCode(secret));
+    await page.getByRole("button", { name: /verify & enable/i }).click();
+  } else {
+    // Factor already enrolled in a reused disposable DB: its secret is
+    // not recoverable, so this state cannot step up. Fail loudly rather
+    // than saving an AAL1 state that fails every admin spec.
+    throw new Error(
+      "platform persona already has an MFA factor in this database; use a fresh disposable stack",
+    );
+  }
+  await page.getByText(/mfa enabled/i).waitFor({ timeout: 30_000 });
+}
+
 for (const persona of PERSONAS) {
   setup(`authenticate ${persona.email}`, async ({ page }) => {
     const ageMs = freshStateAgeMs(persona.file);
@@ -68,6 +119,7 @@ for (const persona of PERSONAS) {
       return;
     }
     await signIn(page, persona.email);
+    if (persona.file.endsWith("platform.json")) await stepUpPlatformPersona(page);
     await page.context().storageState({ path: persona.file });
   });
 }
