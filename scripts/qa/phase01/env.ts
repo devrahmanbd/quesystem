@@ -1,39 +1,52 @@
 /**
- * Phase 01 staging acceptance — environment loading + fail-closed identity.
+ * Phase 01 acceptance — disposable local environment identity.
  *
- * The QA tooling may only ever write to the QUE staging stack. Identity is
- * established BEFORE any mutation and fails closed:
- *   - the staging env file must exist and carry the required keys;
- *   - SUPABASE_URL must resolve to the staging target (server-local Kong
- *     127.0.0.1:8011 of the staging stack, or the public staging hostname);
- *   - the service-role key must carry the service_role role (the stack is
- *     self-hosted: its JWTs carry no ref claim, so a ref is enforced only
- *     when present) and SUPABASE_PROJECT_ID must be the staging project
- *     name "que-staging";
- *   - the staging service key must not be the production service key
- *     (env-file mixup guard, when the production file is readable);
- *   - a live probe must find the seeded staging tenants.
- * There is deliberately NO fallback from a staging value to a production
- * value anywhere in this module. Values are never printed.
+ * Staging was removed 2026-12-05; the QA tooling no longer reads
+ * /etc/que-staging.env, the staging Kong, or the que-staging project.
+ * The only target it may ever write to is a disposable, loopback-only
+ * Supabase + app stack (scripts/qa/phase01/disposable.ts starts one, or
+ * an already-running disposable stack is supplied through
+ * QUE_QA_ENV_FILE / QUE_QA_* variables, e.g. the CI disposable stack).
+ *
+ * Identity is established BEFORE any mutation and fails closed:
+ *   - SUPABASE_URL and the app base URL must be loopback
+ *     (127.0.0.1 / localhost / ::1) and must not use the production
+ *     (8013) or retired staging (8011) Kong ports;
+ *   - the service-role key must carry the service_role role and must
+ *     not be the production service key (env-file mixup guard, when
+ *     the production file is readable);
+ *   - the project id must not name the production or staging project;
+ *   - a live probe must find the migration-seeded tenants.
+ * There is deliberately NO fallback to staging or production values
+ * anywhere in this module. Values are never printed.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as fs from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 
-export const STAGING_ENV_FILE_DEFAULT = "/etc/que-staging.env";
 export const PRODUCTION_ENV_FILE = "/etc/que.env";
-export const STAGING_IDENTITY_LABEL =
-  "staging (staging-supabase.qubickle.com / server-local Kong 8011 stack)";
-/** The staging stack's configured project name (self-hosted Supabase). */
-export const STAGING_PROJECT_NAME = "que-staging";
+export const DISPOSABLE_IDENTITY_LABEL = "disposable local Supabase + app stack (loopback only)";
+export const DISPOSABLE_PROJECT_ID = "que-phase01-local";
+/** Kong ports of the production (8013) and retired staging (8011) stacks. */
+export const FORBIDDEN_SUPABASE_PORTS = new Set(["8011", "8013"]);
+const FORBIDDEN_PROJECT_IDS = new Set(["que-staging", "quebase", "que-production"]);
 
 export interface QaEnv {
-  envFile: string;
+  /** Path of the disposable stack env file, when one backs this env. */
+  envFile: string | null;
   supabaseUrl: string;
   serviceRoleKey: string;
   publishableKey: string;
   projectId: string;
+  /** Port of the loopback proxy that fronts app + Supabase (baseUrl). */
   qaPort: number;
+  /** Port of the Node app server behind the proxy. */
+  appPort: number;
+  /** Port of the disposable Supabase API (Kong). */
+  supabasePort: number;
   baseUrl: string;
+  /** Full environment handed to the app server / cron callers. */
   fileEnv: Record<string, string>;
 }
 
@@ -71,28 +84,63 @@ function decodeJwtPayload(jwt: string): Record<string, unknown> | null {
   }
 }
 
-export function resolveQaEnv(): QaEnv {
-  const envFile = process.env.QUE_STAGING_ENV_FILE || STAGING_ENV_FILE_DEFAULT;
-  if (!fs.existsSync(envFile)) {
+export function isLoopbackHost(hostname: string): boolean {
+  return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1";
+}
+
+function parsePort(raw: string | undefined, fallback: number, name: string): number {
+  if (raw === undefined || raw === "") return fallback;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port <= 0 || port > 65535) {
+    throw new QaIdentityError(`${name} is not a valid port. Refusing to continue.`);
+  }
+  return port;
+}
+
+/**
+ * Build a QaEnv from raw values (stack env file or process env).
+ * Throws QaIdentityError when required values are absent — there is
+ * no staging/production fallback to fill the gap.
+ */
+export function qaEnvFromValues(
+  values: Record<string, string | undefined>,
+  envFile: string | null,
+): QaEnv {
+  const supabaseUrl = (values.QUE_QA_SUPABASE_URL || values.SUPABASE_URL || "").trim();
+  const serviceRoleKey = (
+    values.QUE_QA_SUPABASE_SERVICE_ROLE_KEY ||
+    values.SUPABASE_SERVICE_ROLE_KEY ||
+    ""
+  ).trim();
+  const publishableKey = (
+    values.QUE_QA_SUPABASE_PUBLISHABLE_KEY ||
+    values.SUPABASE_PUBLISHABLE_KEY ||
+    ""
+  ).trim();
+  const projectId = (values.SUPABASE_PROJECT_ID || DISPOSABLE_PROJECT_ID).trim();
+  if (!supabaseUrl || !serviceRoleKey || !publishableKey) {
     throw new QaIdentityError(
-      `Staging env file not found at ${envFile}. Set QUE_STAGING_ENV_FILE to the staging EnvironmentFile. Refusing to continue.`,
+      "No disposable QA environment is configured (SUPABASE_URL, " +
+        "SUPABASE_SERVICE_ROLE_KEY and SUPABASE_PUBLISHABLE_KEY are required, " +
+        "via QUE_QA_ENV_FILE or QUE_QA_* variables). Refusing to fall back " +
+        "to staging or production configuration.",
     );
   }
-  const fileEnv = loadEnvFile(envFile);
-  const supabaseUrl = fileEnv.SUPABASE_URL?.trim();
-  const serviceRoleKey = fileEnv.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  const projectId = fileEnv.SUPABASE_PROJECT_ID?.trim();
-  const publishableKey = fileEnv.SUPABASE_PUBLISHABLE_KEY?.trim() ?? "";
-  if (!supabaseUrl || !serviceRoleKey || !projectId) {
-    throw new QaIdentityError(
-      "Staging env file is missing SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY or SUPABASE_PROJECT_ID. Refusing to continue.",
-    );
+  const qaPort = parsePort(values.QUE_QA_PORT, 3222, "QUE_QA_PORT");
+  const appPort = parsePort(values.QUE_QA_APP_PORT, qaPort + 1, "QUE_QA_APP_PORT");
+  let supabasePort = 0;
+  try {
+    supabasePort = Number(new URL(supabaseUrl).port || "80");
+  } catch {
+    throw new QaIdentityError("SUPABASE_URL is not a parseable URL. Refusing to continue.");
   }
-  const qaPort = Number(process.env.QUE_QA_PORT || "3222");
-  if (!Number.isInteger(qaPort) || qaPort <= 0 || qaPort > 65535) {
-    throw new QaIdentityError(`QUE_QA_PORT is not a valid port: ${process.env.QUE_QA_PORT}`);
+  const baseUrl = (values.QUE_QA_BASE_URL || values.BASE_URL || `http://127.0.0.1:${qaPort}`)
+    .trim()
+    .replace(/\/$/, "");
+  const fileEnv: Record<string, string> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (typeof value === "string" && value !== "") fileEnv[key] = value;
   }
-  const baseUrl = (process.env.QUE_QA_BASE_URL || `http://127.0.0.1:${qaPort}`).replace(/\/$/, "");
   return {
     envFile,
     supabaseUrl,
@@ -100,30 +148,89 @@ export function resolveQaEnv(): QaEnv {
     publishableKey,
     projectId,
     qaPort,
+    appPort,
+    supabasePort,
     baseUrl,
     fileEnv,
   };
 }
 
-/** Static identity checks (no network). Throws QaIdentityError on any doubt. */
-export function assertStagingIdentity(env: QaEnv): void {
-  let url: URL;
-  try {
-    url = new URL(env.supabaseUrl);
-  } catch {
-    throw new QaIdentityError("SUPABASE_URL is not a parseable URL. Refusing to continue.");
+/**
+ * Resolve an already-running disposable stack from the environment:
+ * QUE_QA_ENV_FILE (written by disposable.ts for a kept stack) wins,
+ * otherwise QUE_QA_* / SUPABASE_* process variables (the CI shape).
+ */
+export function resolveQaEnv(): QaEnv {
+  const defaultStackEnv = path.resolve(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "..",
+    "..",
+    "..",
+    "tests",
+    ".artifacts",
+    "phase01-stack",
+    "stack.env",
+  );
+  const envFile =
+    process.env.QUE_QA_ENV_FILE?.trim() ||
+    (fs.existsSync(defaultStackEnv) ? defaultStackEnv : undefined);
+  if (envFile) {
+    if (!fs.existsSync(envFile)) {
+      throw new QaIdentityError(
+        `QUE_QA_ENV_FILE does not exist: ${envFile}. Start a disposable stack ` +
+          "first (bun run test:e2e:phase01 --keep-stack) or unset it. Refusing.",
+      );
+    }
+    return qaEnvFromValues({ ...loadEnvFile(envFile), ...pickQaOverrides() }, envFile);
   }
-  const host = url.hostname;
-  const isServerLocalStaging = host === "127.0.0.1" && url.port === "8011";
-  const isPublicStaging = host === "staging-supabase.qubickle.com";
-  if (!isServerLocalStaging && !isPublicStaging) {
+  return qaEnvFromValues({ ...process.env }, null);
+}
+
+function pickQaOverrides(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of ["QUE_QA_PORT", "QUE_QA_APP_PORT", "QUE_QA_BASE_URL"]) {
+    const value = process.env[key];
+    if (value) out[key] = value;
+  }
+  return out;
+}
+
+/** True when the caller supplied an external disposable stack. */
+export function hasExternalQaEnv(): boolean {
+  return Boolean(process.env.QUE_QA_ENV_FILE?.trim() || process.env.QUE_QA_SUPABASE_URL?.trim());
+}
+
+/** Static identity checks (no network). Throws QaIdentityError on any doubt. */
+export function assertDisposableIdentity(env: QaEnv): void {
+  let supabase: URL;
+  let app: URL;
+  try {
+    supabase = new URL(env.supabaseUrl);
+    app = new URL(env.baseUrl);
+  } catch {
+    throw new QaIdentityError("SUPABASE_URL or base URL is not parseable. Refusing.");
+  }
+  if (!isLoopbackHost(supabase.hostname)) {
     throw new QaIdentityError(
-      `SUPABASE_URL host "${host}${url.port ? `:${url.port}` : ""}" is not the staging target ` +
-        `(expected 127.0.0.1:8011 or staging-supabase.qubickle.com). Refusing to continue.`,
+      `SUPABASE_URL host "${supabase.hostname}" is not loopback. The QA tooling ` +
+        "only writes to a disposable local stack. Refusing to continue.",
     );
   }
-  if (/quebase/.test(host) || host === "que.qubickle.com" || host === "supabase.qubickle.com") {
-    throw new QaIdentityError(`SUPABASE_URL host "${host}" names a non-staging stack. Refusing.`);
+  if (FORBIDDEN_SUPABASE_PORTS.has(supabase.port)) {
+    throw new QaIdentityError(
+      `SUPABASE_URL port ${supabase.port} is the production/retired-staging Kong ` +
+        "port, not a disposable stack. Refusing to continue.",
+    );
+  }
+  if (!isLoopbackHost(app.hostname)) {
+    throw new QaIdentityError(
+      `App base URL host "${app.hostname}" is not loopback. Refusing to continue.`,
+    );
+  }
+  if (FORBIDDEN_PROJECT_IDS.has(env.projectId)) {
+    throw new QaIdentityError(
+      `SUPABASE_PROJECT_ID "${env.projectId}" names a non-disposable project. Refusing.`,
+    );
   }
   const payload = decodeJwtPayload(env.serviceRoleKey);
   if (!payload) {
@@ -134,34 +241,20 @@ export function assertStagingIdentity(env: QaEnv): void {
       "SUPABASE_SERVICE_ROLE_KEY does not carry the service_role role. Refusing.",
     );
   }
-  // The staging stack is self-hosted: its keys carry iss=supabase and no
-  // ref claim. When a ref claim IS present it must match the configured
-  // project id; the project identity itself is pinned by name below and
-  // by the live database probe (probeStagingDatabase).
-  if (typeof payload.ref === "string" && payload.ref !== env.projectId) {
-    throw new QaIdentityError(
-      "SUPABASE_SERVICE_ROLE_KEY ref does not match SUPABASE_PROJECT_ID in the staging env file. Refusing.",
-    );
-  }
-  if (env.projectId !== STAGING_PROJECT_NAME) {
-    throw new QaIdentityError(
-      `SUPABASE_PROJECT_ID "${env.projectId}" is not the staging project ("${STAGING_PROJECT_NAME}"). Refusing to continue.`,
-    );
-  }
   // Env-file mixup guard: if the production env file is readable, the
-  // staging service key must not be the production service key.
+  // disposable service key must not be the production service key.
   if (fs.existsSync(PRODUCTION_ENV_FILE)) {
     try {
       const prod = loadEnvFile(PRODUCTION_ENV_FILE);
       if (prod.SUPABASE_SERVICE_ROLE_KEY && prod.SUPABASE_SERVICE_ROLE_KEY === env.serviceRoleKey) {
         throw new QaIdentityError(
-          "The staging env file carries the production service-role key. Refusing to continue.",
+          "The disposable QA environment carries the production service-role key. Refusing.",
         );
       }
     } catch (err) {
       if (err instanceof QaIdentityError) throw err;
-      // An unreadable production file is not fatal: the host pin, the
-      // project-name pin and the live probe already bind the target.
+      // An unreadable production file is not fatal: the loopback pin and
+      // the live probe already bind the target to a local stack.
     }
   }
 }
@@ -173,25 +266,22 @@ export function adminClient(env: QaEnv): SupabaseClient {
 }
 
 /**
- * Live identity probe: the staging database carries the seeded tenants and
- * the disposable-tenant population of the staging programme; production
- * carries a single empty company shell. Fail closed on anything else.
+ * Live identity probe: a disposable stack built from the migration
+ * chain carries the migration-seeded tenants (acme-studio, beam-co).
+ * Fail closed on anything else.
  */
-export async function probeStagingDatabase(env: QaEnv): Promise<{ companyCount: number }> {
+export async function probeDisposableDatabase(env: QaEnv): Promise<{ companyCount: number }> {
   const sb = adminClient(env);
   const { data, error } = await sb.from("companies").select("slug");
   if (error) {
-    throw new QaIdentityError(`Staging identity probe failed: ${error.message}`);
+    throw new QaIdentityError(`Disposable identity probe failed: ${error.message}`);
   }
   const slugs = new Set((data ?? []).map((r) => r.slug as string));
   if (!slugs.has("acme-studio") || !slugs.has("beam-co")) {
     throw new QaIdentityError(
-      "Staging identity probe failed: the seeded staging tenants (acme-studio, beam-co) were not found. Refusing to continue.",
-    );
-  }
-  if ((data ?? []).length < 3) {
-    throw new QaIdentityError(
-      "Staging identity probe failed: company population is too small to be the staging database. Refusing to continue.",
+      "Disposable identity probe failed: the migration-seeded tenants " +
+        "(acme-studio, beam-co) were not found. This is not a disposable " +
+        "stack built from the repository migrations. Refusing to continue.",
     );
   }
   return { companyCount: (data ?? []).length };

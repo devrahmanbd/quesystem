@@ -4074,6 +4074,36 @@ deploy.yml.
 - **Recipient / action:** Codex + owner — for the record; no action requested. Next deploy (when the owner directs it) picks up migration 20261207140000 along with these two fixes.
 
 
+## 2026-12-07 — REPO MAINTENANCE, PR #50 (cleanup batch) (Muse)
+
+- **Branch:** `muse/repo-maintenance-cleanup` @ `8347dec5` (base main `c32c7d58`; PR #49, the CI dedup, is a separate branch — this one does not contain it). Two commits: `6c979546` (deletions, ~150M) + `8347dec5` (config/code/docs). Working tree clean. **Do not merge or deploy from this branch** — merging is the owner's call.
+- **What it does:** deletes the byte-identical `skills/ruflo copy/` tree (99M) + 25 unreferenced `public/` files + 9 dead scripts + `test_fix.ts` + `.hallmark/` + `SEO/Blog/content/` + `docker-compose.template.yml` + the never-runnable `recovery-waitlist-staging` spec; fixes `.gitignore` (`.env`, `.env.production`, `.output.bak-*`), adds `.gitattributes`, corrects SECURITY.md / repo AGENTS.md / README / deployment guide / SUPER_ADMIN_GUIDE / redesign-scope staleness; removes the staging carve-out from `isPlatformHost` and the `que-staging` seed prefix (+ tests); retargets `observe-snapshot.sh` to production (verified live: all 5 channels OBSERVED) and `dev-local-postgres.sh` to Linux (binary resolution proven; full boot not provable on this root-only host — initdb refuses root, and `nobody` cannot write `/var/run/postgresql`).
+- **Verified:** unit suite 4043 passed / 9 skipped (math closes: 4055 pre-cleanup − 3 removed staging tests); tsc 167=167; eslint clean; `git diff --check` clean; `bash -n` on all touched scripts; `observe-snapshot.sh` live run (que-prod up, sentinel 2, GlitchTip 6 issues, platform_errors 2 rows, que-app log stream DEGRADED on 0 lines/1h, 20 QUE alert rules).
+- **Recipient / action — Codex:** (1) `scripts/remediate/` was NOT deleted: `src/routes/_authenticated/admin.retention.tsx:182` still shows `scripts/remediate/security-audit-9.13-9.18.sh` in the admin UI. If that remediation is spent, update the UI text, then the eight scripts can go. (2) `design-system/que-platform/` kept: `docs/mvp-phase-a-steps10-12-verification.md:8` cites its MASTER.md as the token-contract authority. (3) `ops/prometheus/prometheus.yml` kept: it is the canonical template for `ops/selfhost/docker-compose.observability.yml` (the installer's inline copy is a second path, not a dead duplicate). (4) `ops/grafana/que-backend-observability.json` + `ops/prometheus/que-alerts.yml` kept: referenced by `src/lib/que-docs-content.ts` + docs; wire-or-delete is an operator call. (5) F4.1 below needs your lane (migration) + the owner (production apply).
+- **LIVE FINDING — F4.1 grant drift, verified against production just now (read-only):** `anon` holds ALL seven privileges (SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER) on `companies`, `locations`, `services`, `staff_members`, `staff_time_off` in the live production DB, although the migration chain's end-state is anon=SELECT-only. RLS is ON for all five tables and every anon/public policy on them is SELECT-only, so no anonymous write is reachable through PostgREST today — this is a defense-in-depth failure, not an open write hole. Recommended fix: a restore migration in the `20261128170000` pattern revoking anon to SELECT-only on the five tables, then a live re-verification. NOT implemented here (migration + production apply = Codex lane + owner approval).
+- **Owner decisions still open (not in this PR):** stale lockfiles + broken Docker path (F1.2); Dependabot/Renovate pick (F1.3); `deploy.yml` flags (F11); MCP/SDK dormant-or-wire (F12/T3); manager/OP-CREATE/location decisions from the architecture audit; PR #46 merge; PR #48 merge when ready; the failed staging systemd unit on the prod host (`que-confirm-release.service` failed since 2026-12-04 — remove/disable + `reset-failed` needs owner/operator approval); `/etc/que-staging.env` deletion (owner).
+
+## 2026-12-07 — REPOSITORY MAINTENANCE, CI CLEANUP & ENGINEERING POLISH (Muse, owner-directed; Codex builds, Muse cleans)
+
+- **Status:** IN PROGRESS. Branch `muse/repo-maintenance`, base main `5e237c34` (worktree `/tmp/que-maint`, clean). No merge, no deploy. Production stays on beta SHA `3dc3dd64`.
+- **Coordination baseline (verified 2026-12-07 before any change):** read `docs/handoffs/codex.md` (618 lines) + this file. Codex has NO active branch, worktree, or PR right now — his latest branch activity is 2026-12-03 (`codex/phase01-qa-fixture-runner` b2b3c05d); `codex/frontend` last commit 2026-11-24. His dashboard-replacement + Phase 01 Core MVP assignment is new and not yet started in-repo. The reservation below is therefore prospective: the areas Codex WILL own, per the owner's maintenance brief. Only open PR is #46 (docs, `docs/core-mvp-scope`, owner decides — untouched). A separate owner-authorized booking-questions fix round runs concurrently (branch `muse/booking-questions-fix` did not exist yet at programme start; its files are reserved regardless).
+- **CODEX RESERVED — Muse will not touch (prospective ownership, owner-directed):**
+  - Dashboard: complete replacement; removal of current/legacy dashboard implementations; all Owner/Manager/Staff dashboard pages; shared shell, layouts, navigation, components, styles, dashboard routes; dashboard-related frontend tests and visual implementation. In guard terms, the `dashboard-ui` lane: `src/routes/_authenticated/dashboard*`, `src/components/builder|editor|media|nav|posts|seo|themes/**`, `src/components/ui/**`, named workspace components (business-home, dashboard-shell, decision-deck, team-shell, workspace-*, etc.), `src/styles/dashboard-fixes.css`, `src/lib/brand.ts`, `src/lib/typography.ts`, `src/lib/icon-policy.ts`, `src/components/icon.tsx`.
+  - Phase 01 Core backend: booking admission and lifecycle; authoritative availability evaluation and slot generation; booking concurrency, locking, offered-set admission; Manager role, invitations, permissions, assigned-scope authorization; Owner bookability; operator-created bookings; required service booking questions; branch-related authorization/implementation required by the dashboard; database migrations, API contracts, types, and tests directly supporting these features.
+  - Concurrent fix round (reserved): `src/lib/booking.functions.ts`, `src/routes/u.$slug.book.tsx`, `src/routes/_authenticated/dashboard.services.tsx`.
+  - Also reserved by rule: `.github/workflows/deploy.yml` (scope-guard alwaysForbidden), `package.json`/lockfiles/build config while Codex may change them, `docs/handoffs/codex.md` (Codex is sole writer).
+- **Programme shape:** three read-only investigation tracks (CI/CD + workflows; repo-wide engineering cleanup; security + dependency hygiene), findings triaged by the coordinator, safe independent fixes implemented on `muse/repo-maintenance`, PR(s) opened for owner merge decision. CI context: gate is ONE workflow (`release-gate.yml`, 14 jobs + verdict after PR #43 trim); bundle-budget job REMOVED and flaky-E2E no longer fails runs by owner direction — neither will be re-added. Never make CI green by weakening a gate.
+- **Recipient / action:** Codex — for the record; no action requested. If any finding touches your reserved files, it will be reported here with evidence and a recommended fix, not implemented. Owner — PR(s) to follow; merging is your call.
+
+
+## 2026-12-07 — REPO MAINTENANCE state update (Muse)
+
+- **Main moved:** `5e237c34` → `c32c7d58` (PR #47, booking-questions fix, merged). This branch rebased onto `c32c7d58` (commit `9d1e22ed`, clean). The booking-questions files (`src/lib/booking.functions.ts`, `src/routes/u.$slug.book.tsx`, new `src/lib/booking-questions.ts`) are in main and remain reserved.
+- **Codex is now ACTIVE:** PR #48 "Replace QUE dashboard and complete Phase 01 Core workflows" — draft, branch `codex/core-dashboard-replacement` @ `efec6fb3`, base `5e237c34`, mergeable false (needs rebase). 38 files. His active footprint (do not touch): `.scope/codex.json`, `docs/handoffs/codex.md`, `docs/evidence/core-dashboard-replacement/*`, `src/components/team-shell.tsx`, `src/components/workspace-navigation.css` (new), `src/components/workspace-sidebar-v2.tsx`, `src/lib/booking-questions.ts` (new), `src/lib/booking.functions.ts`, `src/lib/capability-registry.ts`, `src/lib/company-access.ts`, `src/lib/locations.functions.ts`, `src/lib/reporting.functions.ts`, `src/lib/services.functions.ts`, `src/lib/staff-portal.functions.ts`, `src/lib/staff.functions.ts`, `src/lib/workspace-access.functions.ts`, `src/routeTree.gen.ts`, `src/routes/_authenticated/-dashboard.locations.css` (new), `dashboard.availability.tsx` (new), `dashboard.locations.tsx`, `dashboard.reports.tsx` (new), `dashboard.services.tsx`, `dashboard.settings.tsx` (new), `dashboard.staff-overrides.tsx`, `dashboard.staff.tsx`, `staff.tsx`, `staff_.availability.tsx` (new), `staff_.profile.tsx` (new), `staff_.services.tsx` (new), `src/routes/u.$slug.book.tsx`, `tests/e2e/design-contract-computed.spec.ts`, `locations-containment.spec.ts`, `owner-availability.spec.ts`, `staff-self-service.spec.ts`, `team-access-staging.spec.ts`, `tests/unit/booking-questions.test.ts`, `tests/unit/workspace-access-contract.test.ts`.
+- **Investigation tracks complete:** CI/CD (Track A), repo cleanup (Track B), security/deps (Track C) — all read-only, all reported. Triage + implementation in progress on this branch. Full findings will be in the final report (`~/workspace/que-core-first/repo-maintenance-report.md`).
+- **Recipient / action:** Codex — PR #48 noted; nothing in this programme touches your 38 files. Owner — PR(s) to follow; merging is your call.
+
+
 ## 2026-12-12 — PR #48 merge requirements implemented (Muse, owner-authorized)
 
 - **Merge:** `origin/main` (9ba5dc55, PR #47 booking questions + PR #51
@@ -4165,3 +4195,221 @@ deploy.yml.
   re-run is the proof. No deploy, production untouched, PR #46 untouched.
 - **Recipient / action:** Codex + owner — gate re-run on the pushed head;
   merge/deploy remain owner calls.
+
+### 2026-12-15 — PR #50 completion + Phase 01 acceptance repair (Muse)
+
+- **Merged main** `39ecbdd5` into `muse/repo-maintenance-cleanup`
+  (merge commit `2a34e494`; only conflict was append-append in this
+  file, resolved as union). No force-push.
+- **Diff review of the 5,884-file cleanup vs current main:** 5,861
+  deletions + 22 modifications + `.gitattributes` before this round's
+  repair commit. `skills/ruflo copy/` (5,814 files) and
+  `SEO/Blog/content/` are byte-identical duplicates of kept trees
+  (identical git tree hashes). Reference scan of the merged tree for
+  every other deleted path/basename found no live reference (fonts,
+  marketing/studio images, 9 dead scripts, `.hallmark/`,
+  `docker-compose.template.yml`, `test_fix.ts` unreferenced; SEO
+  article links point at kept `SEO/content/`). **Nothing restored.**
+  Two stale SEO tree diagrams fixed. Retained files verified intact:
+  `scripts/remediate/`, `design-system/que-platform/`,
+  `ops/prometheus/prometheus.yml`,
+  `ops/grafana/que-backend-observability.json`,
+  `ops/prometheus/que-alerts.yml`. F4.1 production grants untouched —
+  owner/Codex decision, as recorded above.
+- **Phase 01 conversion** (`d47c6c43`): the runner no longer reads
+  `/etc/que-staging.env`, the staging Kong (8011) or project
+  `que-staging`. `scripts/qa/phase01/disposable.ts` stands up the
+  repository disposable environment locally (pinned Supabase CLI
+  2.45.5 applying the migration chain, `tests/scripts/seed-ci.ts`,
+  `bun run build:node`, app + loopback proxy on 3222/3223, Supabase
+  API/DB on 55421/55422), loopback-only and fail-closed (non-loopback
+  targets, ports 8011/8013, staging/production project ids and
+  non-service-role keys refused; no staging/production fallback).
+  Stacks started by a run are stopped on exit; `--keep-stack` /
+  `--stop-stack` manage a kept stack; an external disposable stack
+  (CI shape) can be supplied via `QUE_QA_ENV_FILE`. Q1/Q2 and the
+  security harnesses share the same environment. CI disposable
+  scripts accept local ports/env files; gate defaults unchanged.
+- **Coverage restored, not dropped:** deleted
+  `recovery-waitlist-staging.spec.ts` replaced by
+  `tests/e2e/recovery-waitlist.spec.ts` with the same assertions on
+  the isolated fixture tenant; `team-access-staging.spec.ts` renamed
+  `team-access.spec.ts`; operator/team specs adapted to the current
+  dashboard UI (Recover-booking action, Agenda day stepping, Invite
+  member, team table rows, My Day) without weakening assertions.
+  Dedicated `phase01` Playwright project runs the complete set.
+- **Evidence** (sanitized, under `docs/evidence/qa-phase01/`):
+  - `disp-final1` and `disp-final2` — two consecutive
+    `bun run test:e2e:phase01` runs, each from a fresh disposable
+    stack that the runner started and stopped: six areas executed
+    (operator 1, staff 3, customer 1, recovery+waitlist 1, team 2,
+    owner availability 1), **9 passed / 0 failed / 0 skipped /
+    0 not executed**, auth setup 5/5 per spec, **10/10 DB readbacks
+    PASS** on both.
+  - `q1-disp5` — Q1 **30/30 PASS** (tenant-B control booking seeded
+    via new idempotent Beam Provider fixture in `seed-ci.ts`;
+    post-unlink read now asserts the account-only contract — the
+    F-Q1-1 email-fallback divergence is closed in product code).
+  - `q2-disp5` — Q2 **16 qualified, 0 findings** (location model
+    check updated to the PR #48 `location_id` contract; OD-Q2-1
+    closed).
+- **Checks on `d47c6c43`:** `bunx vitest run tests/unit` 4,083 passed
+  / 9 skipped; `bunx eslint .` 0 errors / 44 warnings;
+  `scripts/check-tsc-baseline.sh` PASS (baseline 167, current 166,
+  added 0, removed 1); `git diff --check` clean. New unit tests:
+  `tests/unit/phase01-disposable-env.test.ts` (11, loopback/identity
+  refusals).
+- **Not done / owner calls:** merge and deploy; F4.1 production
+  grants; release gate runs on the pushed head of this branch (link
+  reported with the round; war-game job remains known cannot-fail).
+  Production untouched throughout; disposable containers/ports
+  verified gone after the runs.
+- **Recipient / action:** owner — merge decision on PR #50 once the
+  gate on the pushed head is green.
+- **CodeQL follow-up:** the first pushed head (`479e8b44`) passed the
+  release gate (run 49419698474, 14/14 jobs) but the CodeQL check
+  flagged 6 new alerts in touched code. Fixed in the next commit:
+  `isPlatformHost` exact-hostname matching (was substring),
+  loopback-validated healthz fetch, Supabase CLI checksum verified
+  in memory before any downloaded bytes are written (unverifiable
+  downloads refused), and QA error logging scrubbed of secret values
+  (`scrubSecrets`). Gate + CodeQL re-run on the new head.
+
+
+## 2026-12-15 — PR #49 brought current with main, gate GO (Muse, owner go-ahead)
+
+- **Status:** MERGE-READY, not merged, not deployed (owner decisions).
+  Branch `muse/repo-maintenance`, PR #49 "ci: dedup release gate —
+  each check runs once". Production untouched; PR #46 untouched;
+  PR #50 is a separate workstream.
+- **Brought current:** verified main `39ecbdd5` and branch head
+  `9a14b388` via `git ls-remote`, read the PR body/commits, then
+  merged `origin/main` in (merge commit `e70a1811`, no force-push,
+  no rebase). The ONLY conflict was this handoff file (both sides
+  had appended entries); resolved by keeping both, Dec 7
+  repo-maintenance entries before the Dec 12 PR #48 entries.
+  `.github/workflows/release-gate.yml` and
+  `tests/scripts/run-launch-gate.ts` were unchanged on main since
+  the branch point `c32c7d58`, so the PR diff vs main is still
+  exactly 3 files (workflow, launch-gate runner, this handoff),
+  +165/-320 before this entry.
+- **Dedup holds against current main:** main added no workflow
+  jobs/suites since Dec 7 (still 15 jobs: 14 checks + verdict;
+  verdict `needs` all 14, strict GO/NO-GO unchanged). The four new
+  unit files from main (`notification-router`,
+  `operator-booking-decisions`, `service-deposit`,
+  `team-member-display`) are in no dedicated job and no launch-gate
+  composition, so each runs exactly once, in static-quality. The
+  five excluded hardening suites still exist and run in their
+  dedicated jobs; the launch gate still re-runs three of them as
+  its documented composition exception (workflow header). Bun
+  `1.4.3` pin in all 12 install jobs (0 `latest`), Bun install
+  cache in all 12, `paths-ignore` `docs/**` + `**/*.md` on
+  pull_request and push, PR-diff whitespace check in
+  static-quality. No check weakened, removed without an identical
+  check elsewhere, or suppressed.
+- **Local evidence (merged tree `e70a1811`, systemd-run job):**
+  `bun install --frozen-lockfile` exit 0 (545 packages);
+  CI unit command `bunx vitest run tests/unit --exclude
+  'tests/unit/{security-ops,compliance-erasure,failure-matrices,rate-limit-tiers,company-access}.test.ts'`
+  → 4005 passed / 9 skipped, 288+4 files; `vitest list` with the
+  same exclude selects none of the five files and does select all
+  four new main unit files; the five dedicated suites together →
+  70 passed (24+20+20+5+1), so excluded + dedicated = the full
+  unit suite with no loss and no double-run outside the documented
+  launch-gate composition. `bash scripts/check-tsc-baseline.sh`
+  PASS: baseline 167, current 166, added 0, removed 1.
+  `bunx eslint .` exit 0: 0 errors, 44 pre-existing warnings.
+  Workflow YAML parses (15 jobs). `git diff --check
+  origin/main...HEAD` clean. Launch-gate runner locally: contract
+  33.0.0, 26 gates, hardening suites 15/15, 0 integrity errors;
+  local overall FAIL is the expected local-only pattern
+  (`secrets-hygiene` sees the 116 pre-rewrite findings in this
+  shared local clone; `smoke-test` blocked with no BASE_URL;
+  `formal-spec` initially failed on `HOME: unbound variable`
+  under systemd-run's clean environment and passes with
+  `HOME=/root`: SPEC-OK + negative control). In CI the same
+  runner passed (launch-gate job success).
+- **Release gate:** run 49414847963 on head `e70a1811`
+  (https://github.com/devrahmanbd/quesystem/actions/runs/49414847963)
+  = completed success, all 15 jobs success including the
+  `QUE Release Gate` verdict (GO). Caveat, unchanged and not
+  fixed in this round: the war-game job is known cannot-fail, so
+  its success is not evidence the abuse scenarios would catch a
+  regression. A final `workflow_dispatch` gate run on the exact
+  head including this handoff entry follows this commit; its
+  link/result are reported to the owner with the PR update (this
+  entry cannot contain its own run result).
+- **Recipient / action:** owner — PR #49 is merge-ready; merging
+  and deploying remain your calls. Codex — for the record.
+
+## 2026-12-15 — Muse handoff completion round (owner-directed)
+
+- **Status:** branch `muse/handoff-completion` from main `39ecbdd5`.
+  No merge, no deploy, production untouched, PR #46 untouched.
+  PR #49 (`dff7b584`) and PR #50 (`a6d14ac1`) remain merge-ready,
+  gate-green, awaiting owner merge calls; this round does not
+  disturb either pushed head.
+- **DONE — blocklist chain defect:** `is_email_blocklisted` is
+  granted to `service_role` only in the chain
+  (`20260818000001`), but `createPublicBooking` passed its
+  anon/authenticated client to `checkBlocklist`, so on a fresh
+  chain the RPC failed and fail-closed blocked every booking
+  with an email. Fix is in code, not a grant: `checkBlocklist`
+  now runs the RPC (and its security-event logging) on the
+  service-role client server-side. Granting anon EXECUTE was
+  rejected — it would expose a blocklist-enumeration oracle for
+  arbitrary email/tenant pairs (WS12 standing rule). Fail-closed
+  behaviour preserved, including service-client failure. Unit
+  proof: `tests/unit/blocklist.test.ts` 12/12, including a test
+  that the caller (anon) client is never used for the RPC.
+  End-to-end proof is the release gate disposable E2E on the
+  pushed head (fresh chain, public booking path).
+- **DONE — account-page relink flag:** the explicit Link action
+  in `u.$slug.account.tsx` now calls
+  `bindCustomerAccount({ slug, relink: true })`, closing the
+  recorded frontend-lane follow-up (a customer who unlinked
+  previously saw "could not be linked"). The login page bind
+  deliberately stays without `relink` (automatic bind must not
+  undo an unlink).
+- **Sequenced, not in this branch:** F9 action major bumps and
+  F3 secret-scan dedup touch `.github/workflows/release-gate.yml`
+  / `tests/scripts/run-launch-gate.ts`, which PR #49 rewrites;
+  they are prepared stacked on PR #49 so they do not conflict
+  with it, and land after the owner merges PR #49.
+- **REMAINING — owner decisions/actions (not Muse to take):**
+  merge calls for PR #49, PR #50, PR #46 (docs; also stale vs
+  PR #48/#51/#54) and Codex PR #55 (draft, manager lifecycle,
+  adds migration `20261214120000`); deploy of main + applying
+  the 11 unapplied migrations (`20261207140000`,
+  `20261208100000`–`20261208150000`, `20261212090000`,
+  `20261212153000`, `20261212160000`, `20261212161000` — diff
+  vs deployed `3dc3dd64` governs); SMTP values placement
+  (gate 7); SMS provider + per-channel enable switches + one
+  live send per channel; 2 PAT + OpenRouter revocations;
+  Stripe unpark; F5 war-game rewrite pick (no A/B pick recorded
+  — the job remains known cannot-fail until picked); F6
+  scope-guard CI-mode design decision; F1.2 stale
+  lockfiles/Docker path; F1.3 Dependabot/Renovate pick; F11
+  `deploy.yml` flags; MCP/SDK dormant-or-wire; manual waitlist
+  offer + recovery mutations (proposal recorded in WS10-D,
+  needs owner + Codex agreement before build); customer-login
+  rate limiting (browser-direct GoTrue auth; app guard cannot
+  apply — GoTrue limits are owner config, lane Codex);
+  training-vault public-read policy ruling; MFA scope/values
+  (OD-AUTH-1/2), Google broker + invitation wiring
+  (OD-AUTH-4/5); `/etc/que-staging.env` deletion; failed
+  staging systemd unit cleanup; Homer retention; WAL/off-host
+  backup shipping.
+- **REMAINING — Codex lane:** F4.1 production anon grant drift
+  restore migration + owner-approved production apply (RLS
+  on, SELECT-only policies — defense-in-depth, no open write);
+  F4.2 CalDAV plaintext password; F4.3 duplicate session RPCs;
+  F4.4 migration header corrections; F4.5 `types.ts`
+  regeneration; `scripts/remediate/` admin-UI text;
+  `design-system/que-platform/` citation; ops
+  Prometheus/Grafana wire-or-delete (operator); `ui-audit/` +
+  `preview/dashboard-shells/` disposition; Manager/Staff
+  real-session visual pass (doubles as deploy smoke).
+- **Recipient / action:** owner — merge/deploy and the picks
+  above remain yours. Codex — F4.x and visual pass as listed.

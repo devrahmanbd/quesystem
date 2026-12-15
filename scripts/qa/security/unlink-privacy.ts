@@ -2,7 +2,7 @@
  * WS1d live proof — durable self-unlink (finding F-Q1-1).
  *
  * Drives the REAL tenant login/account pages on a preview of this
- * branch against QUE staging, with DB readback at every step:
+ * branch against the disposable QUE stack, with DB readback at every step:
  *   1. guest booking exists under the customer's email (unlinked)
  *   2. login → automatic bind links the account + backfills the booking
  *   3. account page shows the booking
@@ -20,7 +20,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { chromium, type Page, type Request } from "playwright";
-import { resolveQaEnv, assertStagingIdentity } from "../phase01/env";
+import { resolveQaEnv, assertDisposableIdentity } from "../phase01/env";
 import { generateRunId, REPO_ROOT } from "../phase01/provision";
 import { ensureIsolatedTenant } from "../phase01/tenant";
 import * as fs from "node:fs";
@@ -36,7 +36,7 @@ const label = flag("label") ?? "run";
 const publish = args.includes("--publish-evidence");
 
 const env = resolveQaEnv();
-assertStagingIdentity(env);
+assertDisposableIdentity(env);
 const admin = createClient(env.supabaseUrl, env.serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });

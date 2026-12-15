@@ -129,10 +129,6 @@ describe("Phase 9.1 — production guard", () => {
     expect(isSeedingAllowed("https://que-demo.supabase.co").allowed).toBe(true);
   });
 
-  it("allows the que-staging prefix", () => {
-    expect(isSeedingAllowed("https://que-staging-1.supabase.co").allowed).toBe(true);
-  });
-
   it("refuses a non-reserved slug on supabase.co (no seed prefix)", () => {
     const result = isSeedingAllowed("https://real-business-prod.supabase.co");
     expect(result.allowed).toBe(false);
@@ -183,8 +179,8 @@ describe("Phase 9.1 — production guard", () => {
     expect(PRODUCTION_GUARD_REASONS).toContain(result.reason);
   });
 
-  it("SEED_TENANT_PREFIXES carries the three reserved prefixes", () => {
-    expect([...SEED_TENANT_PREFIXES]).toEqual(["que-test-", "que-demo", "que-staging"]);
+  it("SEED_TENANT_PREFIXES carries the two reserved prefixes", () => {
+    expect([...SEED_TENANT_PREFIXES]).toEqual(["que-test-", "que-demo"]);
   });
 
   it("an invented slug fails the seeded tenant check by positive probe", () => {

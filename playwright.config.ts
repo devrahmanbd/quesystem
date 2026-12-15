@@ -46,7 +46,18 @@ const MEASURED_GATES_SPEC = /perf\/measured-gates\.spec\.ts$/;
 //   bunx playwright test --project=standalone-env
 //   bunx playwright test --project=editor-fixtures
 const STANDALONE_ENV_SPECS =
-  /e2e\/(booking-queue-pagination|customer-account-actions|customer-booking-lifecycle|onboarding-resume|operator-booking-lifecycle|owner-availability|recovery-waitlist-staging|service-catalogue|team-access-staging)\.spec\.ts$/;
+  /e2e\/(booking-queue-pagination|customer-account-actions|customer-booking-lifecycle|onboarding-resume|operator-booking-lifecycle|owner-availability|recovery-waitlist|service-catalogue|team-access)\.spec\.ts$/;
+
+// The six Phase 01 acceptance specs. Five live in standalone-env and
+// staff-self-service carries opt-in titles, so no existing project
+// runs the complete required set; the Phase 01 runner
+// (scripts/qa/phase01/run.ts) provisions an isolated disposable
+// fixture tenant and invokes this project per spec, rejecting any
+// skip/failure/unexecuted test. Excluded from the gated chromium
+// project by the standalone-env/opt-in scoping above, exactly as
+// before — this project only adds the runner's entry point.
+const PHASE01_SPECS =
+  /e2e\/(operator-booking-lifecycle|staff-self-service|customer-booking-lifecycle|recovery-waitlist|team-access|owner-availability)\.spec\.ts$/;
 
 // Content-editor specs whose every test signs in through FIXTURE_EDITOR_* /
 // FIXTURE_OWNER_* accounts that CI does not configure (Phase 02 surface).
@@ -159,6 +170,20 @@ export default defineConfig({
       name: "standalone-env",
       dependencies: ["setup"],
       testMatch: STANDALONE_ENV_SPECS,
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions:
+          process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || !isCI
+            ? {
+                executablePath: localChromium,
+              }
+            : undefined,
+      },
+    },
+    {
+      name: "phase01",
+      dependencies: ["setup"],
+      testMatch: PHASE01_SPECS,
       use: {
         ...devices["Desktop Chrome"],
         launchOptions:

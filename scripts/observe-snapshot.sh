@@ -7,18 +7,19 @@
 # It REPORTS; it does not gate — a bad channel state is a finding in the
 # snapshot, not a failure of the snapshot.
 #
-# Channels checked (staging):
-#   1. Metrics        — deploy Prometheus (:19090): is the que-staging
+# Channels checked (production — retargeted from staging 2026-12-07;
+# staging was torn down 2026-12-05 and its Prometheus target is down):
+#   1. Metrics        — deploy Prometheus (:19090): is the que-prod
 #                       target up, how many series families land, and one
 #                       sentinel value (que_companies_total).
 #   2. Errors         — GlitchTip project "que" (its Postgres, read-only):
 #                       issue count, unresolved count, latest event time.
-#   3. Errors (local) — staging platform_errors: volume, last-7d flow,
+#   3. Errors (local) — production platform_errors: volume, last-7d flow,
 #                       source="server" rows, and the hydration-noise
 #                       gauge (context.kind split on classified rows).
 #   4. Logs           — deploy Loki (:13100): line counts (1h) and newest
-#                       line (24h) for service_name=que-staging / que-app,
-#                       plus the Alloy loki.write.deploy dropped counter.
+#                       line (24h) for service_name=que-app, plus the Alloy
+#                       loki.write.deploy dropped counter.
 #   5. Alerts         — Prometheus alert rules referencing QUE (expected
 #                       0 today: a known gap, reported plainly).
 #
@@ -30,11 +31,11 @@
 # Usage (from the repo root, on the server):
 #   bash scripts/observe-snapshot.sh > snapshot.md
 #
-# Target overrides (defaults are this host's staging wiring):
+# Target overrides (defaults are this host's production wiring):
 #   OBSERVE_PROM_URL (http://127.0.0.1:19090)
 #   OBSERVE_LOKI_URL (http://127.0.0.1:13100)
 #   OBSERVE_ALLOY_METRICS_URL (http://127.0.0.1:12346/metrics)
-#   OBSERVE_STAGING_DB_CONTAINER (que-staging-supabase-db)
+#   OBSERVE_QUE_DB_CONTAINER (quebase-supabase-db)
 #   OBSERVE_GLITCHTIP_DB_CONTAINER (glitchtip-postgres-1)
 #   OBSERVE_GLITCHTIP_PROJECT_ID (4)
 #
@@ -46,7 +47,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROM_URL="${OBSERVE_PROM_URL:-http://127.0.0.1:19090}"
 LOKI_URL="${OBSERVE_LOKI_URL:-http://127.0.0.1:13100}"
 ALLOY_METRICS_URL="${OBSERVE_ALLOY_METRICS_URL:-http://127.0.0.1:12346/metrics}"
-STAGING_DB_CONTAINER="${OBSERVE_STAGING_DB_CONTAINER:-que-staging-supabase-db}"
+QUE_DB_CONTAINER="${OBSERVE_QUE_DB_CONTAINER:-quebase-supabase-db}"
 GT_DB_CONTAINER="${OBSERVE_GLITCHTIP_DB_CONTAINER:-glitchtip-postgres-1}"
 GT_PROJECT_ID="${OBSERVE_GLITCHTIP_PROJECT_ID:-4}"
 
@@ -79,8 +80,8 @@ ns_to_iso() { # $1 = ns epoch string
   [[ -z "$1" ]] && { echo "none in 24h"; return; }
   date -u -d "@${1:0:10}" +%FT%TZ
 }
-sql_staging() { # $1 = SQL returning one row
-  docker exec "$STAGING_DB_CONTAINER" psql -U postgres -d postgres -Atqc "$1" </dev/null 2>/dev/null
+sql_que() { # $1 = SQL returning one row (production QUE database)
+  docker exec "$QUE_DB_CONTAINER" psql -U postgres -d postgres -Atqc "$1" </dev/null 2>/dev/null
 }
 GT_USER="$(docker exec "$GT_DB_CONTAINER" printenv POSTGRES_USER </dev/null 2>/dev/null)"
 GT_DB="$(docker exec "$GT_DB_CONTAINER" printenv POSTGRES_DB </dev/null 2>/dev/null)"
@@ -89,35 +90,35 @@ sql_gt() { # $1 = SQL returning one row
   docker exec "$GT_DB_CONTAINER" psql -U "$GT_USER" -d "$GT_DB" -Atqc "$1" </dev/null 2>/dev/null
 }
 
-echo "# QUE observability snapshot — staging"
+echo "# QUE observability snapshot — production"
 echo
 echo "- taken: $NOW_ISO"
 echo "- host: $(hostname)"
 echo "- repo: $ROOT @ $COMMIT"
-echo "- environment: staging (deploy Prometheus $PROM_URL, deploy Loki $LOKI_URL, GlitchTip project id $GT_PROJECT_ID)"
+echo "- environment: production (deploy Prometheus $PROM_URL, deploy Loki $LOKI_URL, GlitchTip project id $GT_PROJECT_ID)"
 echo
 
 # ---------------------------------------------------------------- metrics
-echo "## 1. Metrics — Prometheus (job \`que-staging\`)"
-UP_JSON="$(prom_query 'up{job="que-staging"}')"
+echo "## 1. Metrics — Prometheus (job \`que-prod\`)"
+UP_JSON="$(prom_query 'up{job="que-prod"}')"
 UP_VAL="$(printf '%s' "$UP_JSON" | jq -r '.data.result[0].value[1] // empty' 2>/dev/null)"
-NAMES_JSON="$(curl -sG --max-time 15 "$PROM_URL/api/v1/label/__name__/values" --data-urlencode 'match[]={job="que-staging"}' 2>/dev/null)"
+NAMES_JSON="$(curl -sG --max-time 15 "$PROM_URL/api/v1/label/__name__/values" --data-urlencode 'match[]={job="que-prod"}' 2>/dev/null)"
 TOTAL_NAMES="$(printf '%s' "$NAMES_JSON" | jq -r '.data | length' 2>/dev/null)"
 APP_FAMILIES="$(printf '%s' "$NAMES_JSON" | jq -r '[.data[] | select(test("^(que_|app_)"))] | length' 2>/dev/null)"
-SENTINEL="$(prom_query 'que_companies_total{job="que-staging"}' | jq -r '.data.result[0].value[1] // empty' 2>/dev/null)"
+SENTINEL="$(prom_query 'que_companies_total{job="que-prod"}' | jq -r '.data.result[0].value[1] // empty' 2>/dev/null)"
 if [[ -z "$UP_JSON" ]]; then
   M_STATUS="DOWN"; M_PROOF="Prometheus API unreachable at $PROM_URL"
   echo "- status: **DOWN** — Prometheus API unreachable at $PROM_URL"
 elif [[ -z "$UP_VAL" ]]; then
-  M_STATUS="ABSENT"; M_PROOF="no que-staging target in Prometheus"
-  echo "- status: **ABSENT** — no \`que-staging\` target in this Prometheus"
+  M_STATUS="ABSENT"; M_PROOF="no que-prod target in Prometheus"
+  echo "- status: **ABSENT** — no \`que-prod\` target in this Prometheus"
 elif [[ "$UP_VAL" != "1" ]]; then
-  M_STATUS="DOWN"; M_PROOF="up{job=\"que-staging\"}=$UP_VAL"
-  echo "- status: **DOWN** — \`up{job=\"que-staging\"}\` = $UP_VAL (target present, scrape failing)"
+  M_STATUS="DOWN"; M_PROOF="up{job=\"que-prod\"}=$UP_VAL"
+  echo "- status: **DOWN** — \`up{job=\"que-prod\"}\` = $UP_VAL (target present, scrape failing)"
 else
-  echo "- \`up{job=\"que-staging\"}\` = 1 (target 172.22.0.1:3110, staging app)"
+  echo "- \`up{job=\"que-prod\"}\` = 1 (target 172.22.0.1:3100, production app)"
   echo "- series names under the job: ${TOTAL_NAMES:-?} total, ${APP_FAMILIES:-?} app families (\`que_*\` / \`app_*\`)"
-  echo "- sentinel \`que_companies_total{job=\"que-staging\"}\` = ${SENTINEL:-missing}"
+  echo "- sentinel \`que_companies_total{job=\"que-prod\"}\` = ${SENTINEL:-missing}"
   if [[ -z "$SENTINEL" ]]; then
     M_STATUS="DEGRADED"; M_PROOF="up=1 but que_companies_total missing"
     echo "- status: **DEGRADED** — target up but the sentinel series is missing"
@@ -154,11 +155,11 @@ fi
 echo
 
 # ------------------------------------------------- errors: platform_errors
-echo "## 3. Errors — \`platform_errors\` (staging, browser path + server fallback)"
-PE_ROW="$(sql_staging "SELECT (SELECT count(*) FROM platform_errors) || '|' || (SELECT count(*) FROM platform_errors WHERE occurred_at > now() - interval '7 days') || '|' || (SELECT count(*) FROM platform_errors WHERE source='server') || '|' || (SELECT count(*) FROM platform_errors WHERE context->>'kind'='hydration') || '|' || (SELECT count(*) FROM platform_errors WHERE context->>'kind'='other') || '|' || (SELECT count(*) FROM platform_errors WHERE context->>'kind' IS NULL) || '|' || (SELECT COALESCE(max(occurred_at)::text,'NONE') FROM platform_errors);")"
+echo "## 3. Errors — \`platform_errors\` (production, browser path + server fallback)"
+PE_ROW="$(sql_que "SELECT (SELECT count(*) FROM platform_errors) || '|' || (SELECT count(*) FROM platform_errors WHERE occurred_at > now() - interval '7 days') || '|' || (SELECT count(*) FROM platform_errors WHERE source='server') || '|' || (SELECT count(*) FROM platform_errors WHERE context->>'kind'='hydration') || '|' || (SELECT count(*) FROM platform_errors WHERE context->>'kind'='other') || '|' || (SELECT count(*) FROM platform_errors WHERE context->>'kind' IS NULL) || '|' || (SELECT COALESCE(max(occurred_at)::text,'NONE') FROM platform_errors);")"
 if [[ -z "$PE_ROW" ]]; then
-  P_STATUS="DOWN"; P_PROOF="staging database unreachable via container $STAGING_DB_CONTAINER"
-  echo "- status: **DOWN** — staging database unreachable (container $STAGING_DB_CONTAINER)"
+  P_STATUS="DOWN"; P_PROOF="production database unreachable via container $QUE_DB_CONTAINER"
+  echo "- status: **DOWN** — production database unreachable (container $QUE_DB_CONTAINER)"
 else
   IFS='|' read -r PE_TOTAL PE_7D PE_SERVER PE_HYD PE_OTH PE_UNCLASS PE_LATEST <<< "$PE_ROW"
   PE_CLASSIFIED=$(( PE_HYD + PE_OTH ))
@@ -179,7 +180,7 @@ else
     echo "- classified rows (context.kind present): 0 — hydration $PE_HYD, other $PE_OTH → hydration share n/a"
     echo "- unclassified rows (no context.kind): $PE_UNCLASS"
     P_STATUS="DEGRADED"; P_PROOF="$PE_TOTAL rows, 0 classified (hydration gauge not flowing)"
-    echo "- status: **DEGRADED** — rows arrive, but no running build writes \`context.kind\` yet, so the hydration-noise gauge reads nothing (classification code is on main; the staging app still runs an older build)"
+    echo "- status: **DEGRADED** — rows arrive, but no running build writes \`context.kind\` yet, so the hydration-noise gauge reads nothing (classification code is on main; check whether the production build carries it)"
   fi
 fi
 echo
@@ -191,16 +192,16 @@ if [[ "$LOKI_READY" != "ready" ]]; then
   L_STATUS="DOWN"; L_PROOF="Loki API unreachable at $LOKI_URL"
   echo "- status: **DOWN** — Loki API unreachable at $LOKI_URL (per-stream state UNVERIFIED)"
 else
-  L_STATUS="ABSENT"; L_PROOF="no {service_name=\"que-staging\"} stream in 24h"
-  for SVC in que-staging que-app; do
+  L_STATUS="ABSENT"; L_PROOF="no {service_name=\"que-app\"} stream in 24h"
+  for SVC in que-app; do
     CNT="$(loki_instant "sum(count_over_time({service_name=\"$SVC\"}[1h]))" | jq -r '.data.result[0].value[1] // empty' 2>/dev/null)"
     NEWEST_NS="$(loki_newest_ns "$SVC")"
     echo "- \`{service_name=\"$SVC\"}\`: ${CNT:-0} lines in the last 1h; newest line (24h window): $(ns_to_iso "$NEWEST_NS")"
-    if [[ "$SVC" == "que-staging" ]]; then
+    if [[ "$SVC" == "que-app" ]]; then
       if [[ "${CNT:-0}" != "0" ]]; then
-        L_STATUS="OK"; L_PROOF="{service_name=\"que-staging\"} ${CNT} lines/1h, newest $(ns_to_iso "$NEWEST_NS")"
+        L_STATUS="OK"; L_PROOF="{service_name=\"que-app\"} ${CNT} lines/1h, newest $(ns_to_iso "$NEWEST_NS")"
       elif [[ -n "$NEWEST_NS" ]]; then
-        L_STATUS="DEGRADED"; L_PROOF="que-staging stream exists but 0 lines in the last 1h (newest $(ns_to_iso "$NEWEST_NS"))"
+        L_STATUS="DEGRADED"; L_PROOF="que-app stream exists but 0 lines in the last 1h (newest $(ns_to_iso "$NEWEST_NS"))"
       fi
     fi
   done
@@ -221,9 +222,9 @@ if [[ -z "$RULES_JSON" ]]; then
   A_STATUS="DOWN"; A_PROOF="Prometheus rules API unreachable"
   echo "- status: **DOWN** — Prometheus rules API unreachable"
 else
-  QUE_RULES="$(printf '%s' "$RULES_JSON" | jq -r '[.data.groups[].rules[] | select(((.query // "") | test("(^|[^a-z])que_|que-staging|job=.que")) or (.name | test("(^|[^a-zA-Z])QUE([^a-zA-Z]|$)")))] | length' 2>/dev/null)"
+  QUE_RULES="$(printf '%s' "$RULES_JSON" | jq -r '[.data.groups[].rules[] | select(((.query // "") | test("(^|[^a-z])que_|que-prod|job=.que")) or (.name | test("(^|[^a-zA-Z])QUE([^a-zA-Z]|$)")))] | length' 2>/dev/null)"
   TOTAL_RULES="$(printf '%s' "$RULES_JSON" | jq -r '[.data.groups[].rules[]] | length' 2>/dev/null)"
-  echo "- alert rules loaded: ${TOTAL_RULES:-?}; referencing QUE (que_* series, que-staging job, or QUE in the name): ${QUE_RULES:-?}"
+  echo "- alert rules loaded: ${TOTAL_RULES:-?}; referencing QUE (que_* series, que-prod job, or QUE in the name): ${QUE_RULES:-?}"
   if [[ "${QUE_RULES:-0}" == "0" ]]; then
     A_STATUS="ABSENT"; A_PROOF="0 of ${TOTAL_RULES:-?} alert rules reference QUE"
     echo "- status: **ABSENT** — known gap, stated plainly: nothing alerts on QUE. (The in-repo \`ops/prometheus/alerts.yml\` QUE rules are not loaded into this Prometheus.)"

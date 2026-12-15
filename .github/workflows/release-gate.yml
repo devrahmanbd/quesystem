@@ -4,9 +4,17 @@
 # This workflow replaces the former estate (ci.yml, security-pr.yml, e2e.yml,
 # rbac.yml, hardening-gate.yml, perf.yml, smoke.yml — all retired in the CI
 # consolidation; see docs/handoffs/muse.md and the consolidation report).
-# Every check runs exactly once, in its own job, and the final `verdict` job
-# prints the GO / NO-GO summary naming every failing item. deploy.yml is a
-# separate manual tool (workflow_dispatch only) and is not part of this gate.
+# Each check runs once per gate run in its own job, and the final `verdict`
+# job prints the GO / NO-GO summary naming every failing item. deploy.yml
+# is a separate manual tool (workflow_dispatch only) and is not part of
+# this gate. Two deliberate exceptions (dedup 2026-12-07): the five
+# hardening suites below (security-ops, compliance-erasure,
+# failure-matrices, rate-limit-tiers, company-access) run in dedicated
+# jobs and are excluded from the static-quality unit run; the launch
+# gate re-runs three of those suites as part of its own gate
+# composition, and the e2e-gated job runs the browser specs the launch
+# gate no longer re-runs. Bun is pinned to 1.4.3 (matches the
+# production host); bump it deliberately, never to `latest`.
 #
 # Scope notes:
 # - The Playwright job runs the GATED projects only (setup + chromium in
@@ -33,8 +41,14 @@ name: QUE Release Validation
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   workflow_dispatch:
 
 permissions:
@@ -53,16 +67,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
 
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install
         run: bun install --frozen-lockfile
 
@@ -72,8 +93,17 @@ jobs:
       - name: Lint
         run: bunx eslint .
 
+      - name: Whitespace errors in PR diff
+        # On push to main the range is empty (exit 0); on PR runs it
+        # checks the PR diff. fetch-depth: 0 above makes origin/main
+        # available for the range.
+        run: git diff --check origin/main...HEAD
+
       - name: Unit tests
-        run: bun run test
+        # The five hardening suites run in their own dedicated jobs
+        # below, so they are excluded here — every suite runs exactly
+        # once per gate run (dedup 2026-12-07).
+        run: bunx vitest run tests/unit --exclude 'tests/unit/{security-ops,compliance-erasure,failure-matrices,rate-limit-tiers,company-access}.test.ts'
 
       - name: Production build
         # Compile check with placeholder public env (build-env.mjs requires
@@ -93,10 +123,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install
         run: bun install --frozen-lockfile
       - name: Dependency audit
@@ -108,14 +145,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install pinned Gitleaks
         run: bash scripts/ci/install-gitleaks.sh
       - name: Scan Git history with redaction
         run: bash scripts/ci/scan-secrets.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: secret-scan-fingerprints
@@ -128,7 +165,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Semgrep OWASP scan
         uses: returntocorp/semgrep-action@v1
         with:
@@ -146,22 +183,29 @@ jobs:
       security-events: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           queries: security-extended
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Analyze with CodeQL
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:javascript-typescript
 
@@ -171,20 +215,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Run hardening gate suite
         run: bunx vitest run tests/hardening-gate.test.ts
       - name: Upload gate results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hardening-gate-results
           path: tests/.artifacts/
@@ -195,13 +246,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Run security-ops suite
@@ -212,13 +270,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Run compliance-erasure suite
@@ -229,13 +294,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Run failure-matrices suite
@@ -246,13 +318,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Run rate-limit-tiers suite
@@ -263,13 +342,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Run company-access suite
@@ -281,13 +367,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Provision and verify disposable QUE
@@ -304,7 +397,7 @@ jobs:
           bash scripts/abuse-war-game.sh "$PUBLIC_SITE_URL"
       - name: Upload war-game report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: war-game-report
           path: tests/.artifacts/war-game-report.md
@@ -319,27 +412,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Install pinned Gitleaks
         run: bash scripts/ci/install-gitleaks.sh
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
       - name: Install pinned TLA+
         run: bash scripts/ci/install-tla.sh
-      - name: Install Playwright
-        run: bunx playwright install --with-deps chromium
       - name: Provision and verify disposable QUE
         uses: ./.github/actions/disposable-que
       - name: Run production launch gate
@@ -349,7 +447,7 @@ jobs:
         run: bun run tests/scripts/run-launch-gate.ts
       - name: Upload launch gate verdict
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: launch-gate-verdict
           path: tests/.artifacts/launch-gate-verdict.json
@@ -364,13 +462,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Install Playwright
@@ -390,14 +495,14 @@ jobs:
           bun scripts/ci/playwright-report.mjs
       - name: Upload Playwright HTML report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: tests/.artifacts/report
           retention-days: 14
       - name: Upload JUnit + JSON results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-results
           path: |
@@ -406,7 +511,7 @@ jobs:
           retention-days: 14
       - name: Upload traces, screenshots, videos
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-failures
           path: tests/.artifacts/results

@@ -164,7 +164,7 @@ test("assigned staff confirms a booking and reads the persisted status", async (
   const marker = process.env.QUE_E2E_STAFF_PENDING_BOOKING;
   test.skip(
     !marker,
-    "Requires an assigned pending staging fixture and the test staff's booking edit grant.",
+    "Requires an assigned pending disposable fixture and the test staff's booking edit grant.",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, TENANT_A.staffEmail!);
