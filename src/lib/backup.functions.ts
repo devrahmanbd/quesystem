@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { retiredDisasterRecoveryOperation } from "@/lib/disaster-recovery-retirement";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -14,28 +14,28 @@ async function assertAdmin(ctx: { supabase: SupabaseClient<Database>; userId: st
 }
 
 export const listBackupRuns = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     return retiredDisasterRecoveryOperation();
   });
 
 export const getBackupHealth = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     return retiredDisasterRecoveryOperation();
   });
 
 export const runBackupNow = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     return retiredDisasterRecoveryOperation();
   });
 
 export const restoreFromLatestBackup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     return retiredDisasterRecoveryOperation();

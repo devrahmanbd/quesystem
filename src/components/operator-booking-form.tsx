@@ -81,9 +81,28 @@ function BookingForm({ options }: { options: Options }) {
   );
   const hasSelection = options.available && Boolean(service && staffId && date);
   const slots = useQuery({
-    queryKey: ["operator-booking-slots", options.companyId, serviceId, staffId, date, partySize],
+    // Location scope (20261215120000): the offered set must be the
+    // chosen location's, matching what admission will accept.
+    queryKey: [
+      "operator-booking-slots",
+      options.companyId,
+      serviceId,
+      staffId,
+      date,
+      partySize,
+      locationId,
+    ],
     queryFn: () =>
-      readSlots({ data: { companyId: options.companyId, serviceId, staffId, date, partySize } }),
+      readSlots({
+        data: {
+          companyId: options.companyId,
+          serviceId,
+          staffId,
+          date,
+          partySize,
+          locationId: locationId || undefined,
+        },
+      }),
     enabled: hasSelection,
     retry: false,
   });
@@ -264,7 +283,10 @@ function BookingForm({ options }: { options: Options }) {
               className={field}
               aria-label="Location"
               value={locationId}
-              onChange={(event) => setLocationId(event.currentTarget.value)}
+              onChange={(event) => {
+                setLocationId(event.currentTarget.value);
+                setTime("");
+              }}
             >
               <option value="">Automatic (from professional or service)</option>
               {options.locations.map((item) => (

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import type { Json } from "@/integrations/supabase/types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -15,7 +15,7 @@ async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId
 }
 
 export const getObservability = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -43,7 +43,7 @@ const settingsSchema = z.object({
 });
 
 export const saveObservability = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => settingsSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
@@ -56,7 +56,7 @@ export const saveObservability = createServerFn({ method: "POST" })
   });
 
 export const listPlatformErrors = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -69,7 +69,7 @@ export const listPlatformErrors = createServerFn({ method: "GET" })
   });
 
 export const getErrorMetrics = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
