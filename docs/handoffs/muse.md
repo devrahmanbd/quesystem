@@ -4814,3 +4814,85 @@ append-append union resolve at merge, then a fresh gate check.
 - **Recipient / action:** owner — PR #55 merge and production
   apply/deploy remain separate owner decisions; matrix candidate rows
   become main contracts only when #55 merges.
+
+## 2026-12-16 — Phase 01 closeout: contract matrix + handoff refresh (Muse)
+
+- **Status:** branch `muse/contract-matrix-closeout-refresh` off main
+  `70f48382d3479af96191d5283c90080bf3b63095` (worktree
+  `/opt/quesystem-matrix-refresh`). Docs-only. Production checkout
+  `/opt/quesystem2` (beta `3dc3dd64`), Caddy, and PR #46 untouched; no
+  deploy, no production migration application. Codex-owned
+  `docs/handoffs/codex.md` and `.scope/codex.json` not modified.
+  `.scope/muse.json` updated (base `70f48382`, type `backend`,
+  docs-only closeout scope) — its previous declaration was the stale
+  2026-12-04 mixed scope.
+- **Independent acceptance: PASS on main `70f48382`** (worker C,
+  `/opt/quesystem-acceptance` under the owner's go-ahead for that
+  directory; fresh disposable loopback stacks only, production verified
+  unchanged before/after): Phase 01 runner three fresh-stack runs
+  10 passed / 0 failed / 0 skipped each with 10/10 DB readbacks;
+  Q1 30/30; Q2 16 qualified / 0 findings; role/isolation/responsive
+  30/30; manual Recovery (manual mode) PASS; security 16/16, unlink
+  7/7, concurrency 10/10; unit 4110 passed / 9 skipped / 0 failed;
+  lint 0 errors (44 warnings); tsc baseline added=0; hardening 65/65;
+  `build:node` clean; Release Validation run 49634232061 success
+  16/16 on exact head (war-game not counted as evidence). Operator
+  errors during acceptance (stale persona states reused across stacks,
+  missing `--base`, env leakage into unit run) were recorded and
+  re-run clean, not hidden.
+- **SQL cleanup / migration replay (worker B):** fresh disposable
+  replay **199/199** migrations, ledger = repo count; mock-runner
+  185/14 reconciled as mock-environment limitations, zero real
+  failures; focused SQL contracts **17/17 PASS** on the PR #64 branch
+  + booking-assignment-concurrency PASS. **PR #64**
+  (`muse/sql-contract-cleanup` @
+  `4c128cb8517fd0a453b91a3af4445787b9638c7b`, gate run 49650258514
+  success 16/16 exact head) is **open, mergeable, unmerged** — merge
+  is an owner call, not required for closeout proofs. Until it merges,
+  three SQL suites fail on main's stale location-aware signatures.
+- **Findings (named, not smoothed over):** (1) `test:qa:sweep` FAILED
+  at fixture seed — stale harness seeds `external_calendar_feeds`
+  without the F4.2 encrypted envelope
+  (`calendar_feed_connection_requires_envelope`); probes did not
+  execute; needs seed-through-envelope fix, same class as PR #62.
+  (2) `/admin/permissions` CONFIRMED UNREACHABLE on main — parent
+  `admin.tsx` `beforeLoad` redirects every authenticated user to
+  `/root`; function-level AAL2 (`requireAal2` on
+  `listRolePermissions`/`setRolePermission`) is correct; owner/Codex
+  route decision owed (move under `/root`, exempt child, or retire).
+  (3) Invitation replay denial not run — no retained harness;
+  acceptance itself passed; not counted as passed.
+- **DONE — `docs/handoffs/contract-matrix.md` refreshed against main
+  `70f48382`** (776 → 856 lines): two-state framing (main vs production
+  beta; PR #55 candidate state retired, all candidate markers
+  withdrawn); PR #64 recorded open/gate-green/unmerged with no contract
+  dependence; acceptance state + both findings + replay gap recorded;
+  199 migrations on main, 19 ahead of production beta `3dc3dd64` in
+  filename order, live ledger governs at deploy; channels ship OFF and
+  production limitations (SMTP/SMS unproven, Stripe parked, NO-GO
+  checklist) preserved. Contract corrections beyond the candidate
+  flip: assignment admission `20261215170000` (`staffId` nullable /
+  round-robin any-available, `expectedStaffIds` collective guard,
+  `staff_members.is_active`, active-only options, 15-arg operator
+  admission, new `getScopedRoundRobinSlots`, Core 143 → 146 functions,
+  self-availability unscoped-only); public location picker + service
+  assignment fields in `getBookingConfig` (no-picker claim withdrawn);
+  Manager lifecycle/schedule `operation_version` and §4 RPC
+  last-defined migrations updated to `20261214120000`; F4.1/F4.2 and
+  permission-discovery rows flipped to on-main/unapplied;
+  `/admin/permissions` unreachability recorded in §13/§14.
+- **Remaining owner decisions / production-only requirements:**
+  PR #64 merge call; `/admin/permissions` route decision;
+  `test:qa:sweep` harness fix; invitation-replay harness. Production
+  deployment remains **NO-GO** pending: live ledger + F4.1 ACL
+  verification, encrypted backup + restore verification + rollback
+  trigger, `CALENDAR_FEED_ENCRYPTION_KEY` provisioning + legacy feed
+  census/reconnection, SMTP placement + proven sends, SMS/channel
+  credentials + explicit enabling + one live send per channel
+  (channels ship OFF), GoTrue production config, legacy MFA
+  census/drop, DB-layer AAL2 residual, Google broker + refresh-reuse
+  decisions, real-session Owner/Manager/Staff/customer post-deploy
+  smoke. This entry authorizes none of those steps.
+- **Recipient / action:** owner — decisions above; Codex — the
+  `/admin/permissions` route decision is in the frontend lane
+  (recorded here and in the matrix; Codex's files untouched).
