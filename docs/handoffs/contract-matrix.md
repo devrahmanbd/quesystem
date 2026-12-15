@@ -1,176 +1,776 @@
-# Backend → Frontend Contract Matrix — WS26 (landed 2026-11-30)
+# Backend → Frontend Contract Matrix — refreshed 2026-12-15 (final Phase 01 integration)
 
-- **Code truth:** read from `origin/main` @ `189e474cb9181a74402a902d437b8785217946ef`; the `src/` tree is byte-identical through the WS26 landing base `44e0d949` (verified by `git diff 189e474c..44e0d949 -- src/`, 0 lines), so every statement below holds at the landing tip.
-- **Live catalog check timestamp:** 2026-11-30 ~12:45 +06 (queries run inside each stack's Postgres container; no secret values printed). WS26-C live staging evidence was gathered the same day (see the WS26 section of `docs/handoffs/muse.md`).
-- **Live catalog check timestamp:** 2026-11-30 ~12:45 +06 (queries run inside each stack's Postgres container; no secret values printed).
-- **Scope:** Core server functions in `src/lib/*.functions.ts` used by the dashboard/customer Core flows, Core-relevant `src/routes/api/**`, and the Core Postgres RPCs. Non-Core files (builder/CMS, admin, payments, experiments, etc.) exist in the tree (96 `*.functions.ts` files total) and are out of scope except where noted.
-- **Conventions:** "Owner-gated `myCompanyId`" = company resolved from `companies.owner_id = auth user`, throws "No company found for this account." "Member `resolveCallerCompanyId`" = owner OR company member. Masking D7 = `maskBookingRowsForViewer`: scope `company` (owner/super_admin) unmasked; scope `own` (staff) keeps PII only on rows where `staff_id = viewer's staff id`, otherwise `customer_name/customer_email/customer_phone/question_answers` are nulled.
-
-## Live catalog presence (staging Kong 8011 stack vs production quebase Kong 8013)
-
-| Object | Staging | Production |
-|---|---|---|
-| `public.company_business_hours` (table) | PRESENT (`to_regclass` → `company_business_hours`) | PRESENT |
-| `public.reschedule_booking_for_operator` | PRESENT | PRESENT |
-| `public.get_reschedule_offered_slots_for_operator` | PRESENT | PRESENT |
-| `public.reschedule_offered_slots_by_management_token` | PRESENT | PRESENT |
-| `plans.max_services` column | PRESENT | PRESENT |
-| `bookings` SELECT/RLS policies present (all policies on the table) | `bookings company delete`, `bookings owner raw read`, `bookings staff read`, `bookings staff update`, `customer reads own bookings by email` | identical set |
-
-Both catalogs agree on every checked object. (Note: this contradicts any assumption that production is missing the reschedule RPCs or `plans.max_services` — all are live in production at check time.)
+- **Three states, never conflated.** Every contract below is in exactly
+  one of: **(a) on main** @ `cb040bafbb217456fe900fedbd8286725a5d9097`
+  (merges #59 location `b65b2c7a`, #60 auth/ingress `0e623378`, #61 manual
+  recovery `cb040baf`); **(b) PR #55 candidate, NOT merged** —
+  `codex/manager-booking-lifecycle` @
+  `deac3a9618065f83137cc5f13cab66bdf8b4e0ac`, synchronized with main,
+  mergeable clean, draft, release gate 15/15
+  (https://github.com/devrahmanbd/quesystem/actions/runs/49584187122),
+  diff 27 files +2699/−103 — documented here so frontend can prepare, but
+  **not buildable-against as shipped** until the owner merges it; or
+  **(c) production**, which still runs the 2026-12-07 beta `3dc3dd64`.
+  Unmarked rows are (a). Rows marked **[PR #55 candidate]** are (b) only.
+- **Production reality (state plainly):** the December migration tail
+  through `20261204190000` (13 files, 2026-12-03/04) was applied to
+  production for the beta. **14 migrations on main are NOT applied to
+  production** (Dec 7–15 set, §16), and PR #55 carries **4 more candidate
+  migrations** interleaved in the same sequence (18 total vs production
+  if #55 merges; no duplicate timestamps, no ordering hazard found in
+  the synchronized tree). Everything depending on them — scoped Manager,
+  operator admission, location-scoped scheduling, team invitations,
+  manual recovery, notification provider secrets, per-user admin session
+  revoke — exists on main (or in the candidate) and in disposable-stack
+  proofs, but **does not exist in the production database** until the
+  owner-approved apply + deploy. Production limitations that remain true
+  regardless: notification channels ship OFF (dispatch records
+  `suppressed`, §12), SMTP values not placed / production email unproven
+  (gate 7), no SMS provider (link-based confirmation only), Stripe
+  parked with checkout fail-closed (§14). Staging was torn down
+  2026-12-05; there is no staging catalog.
+- **Verification:** rows were re-verified against main `cb040baf` handler
+  + validator + gate helpers + last-defining migration; candidate rows
+  against the PR #55 tree read-only (its code was not merged into this
+  branch). Compatibility evidence for the synchronized candidate:
+  focused unit 11 files / 125 tests; disposable LS-1..11 (location),
+  MR-1..8 (manual recovery) and Manager-lifecycle proofs PASS; 186
+  migrations applied in the harness with 12 pre-existing mock-environment
+  failures, none in the Dec 14/15 set.
+- **Scope:** Core = the 36 `src/lib/*.functions.ts` files that carry the
+  booking-led operation (booking read/lifecycle, public booking, operator
+  admission, scoped Manager, customers, services, team + team
+  invitations, availability, locations, recovery actions, company,
+  calendar sync, notifications, workspace access, permissions, quota,
+  tenant resolution). That is **143 server functions** on main (134 at
+  `f43869c6` + 4 recovery-actions + 2 team-invitations + 3
+  location-business-hours), each with a row below; PR #55 adds 2 more
+  candidate functions (`mutateManagerBooking`,
+  `getManagerRescheduleOfferedSlots`). The tree holds 105
+  `*.functions.ts` files / 438 server functions in total on main; the
+  other 69 files (builder/CMS, admin,
+  payments, experiments, marketing, governed publishing, …) are non-Core
+  and out of scope except where a Core contract touches them. Core RPCs
+  are inventoried in §15; Core-relevant API routes in §17.
+- **Auth conventions (verified in code):**
+  - `requireSupabaseAuth + requireActiveSession` is the standard protected
+    chain. `requireActiveSession` (`src/lib/session-guard.server.ts`,
+    migration `20261204140000`) rejects tokens whose session was revoked
+    (logout, admin sign-out, ban) and fails closed when the check cannot
+    complete; the PostgREST `db_pre_request` hook
+    `enforce_active_session()` enforces the same at the API layer. The
+    former sole Core exception is closed: `changeCustomerBooking` now
+    carries `requireActiveSession` too (PR #60, §18.17).
+  - **Native MFA / AAL2 (PR #60, on main):** `requireAal2` gates the
+    super-admin family (47 server functions: admin tenants/plans/audit/
+    security/erasure/moderation/partner/domain-health, backup,
+    experiments, observability, retention, commission/payout-record,
+    and `listRolePermissions`/`setRolePermission` in §13;
+    `listPayouts` AAL2-gates only its super-admin branch).
+    `checkIsAdmin` stays reachable at AAL1 and reports `mfaRequired`
+    so the admin shell directs to enrollment/step-up. Legacy QUE
+    authenticator enrollment/verify/disable/recovery are retired in
+    code (plaintext-secret acceptance removed); its tables/data are
+    untouched pending the owner-gated census + drop. Residual: direct
+    PostgREST access under RLS super-admin policies is not AAL2-gated
+    at the DB layer (`has_role` semantics deliberately unchanged).
+    Explicit GoTrue provider protections (password min 8
+    letters+digits, rate limits, secure email/password change, refresh
+    rotation 10s reuse interval, phone/anonymous signup off, native
+    TOTP on) are stated in `supabase/config.toml` +
+    `docs/auth-provider-config.md` — **production GoTrue was not
+    changed**; applying the `GOTRUE_*` mapping is an owner operations
+    step. Customer login now calls the same fail-closed
+    `checkAuthRateLimit` as business login (5/email+IP, 50/IP per
+    15 min) before password/magic-link/email-code/reset.
+  - `resolveCallerCompanyId` (`src/lib/company-access.ts`): company the
+    caller **owns**, else a `company_members` row whose role is **not**
+    `manager`. Throws `"No company found for this account."` Scoped
+    Managers are deliberately excluded from every legacy resolver — they
+    act only through the manager RPCs (§5). `isCompanyMember` has the
+    same manager exclusion in its fallback.
+  - `resolveOwnedCompanyId`: owner-only (workspace configuration).
+    `requireCompanyOwner`: owner or super_admin.
+    `resolveBookingOperationsCompanyId`: owner, or a member row with role
+    `owner` — Manager is **not** authorized on the operations/recovery
+    surfaces today (§18.14).
+  - Local `myCompanyId` helpers differ by file and the difference is the
+    contract: in `bookings.functions.ts` it is an alias of
+    `resolveCallerCompanyId` (owner OR non-manager member); in
+    `services` / `staff` / `business-hours` / `company-holidays` it is a
+    local owner-only lookup.
+  - **D7 masking** (`maskBookingRowsForViewer` + `resolveBookingNameScope`,
+    `bookings.functions.ts`): scope `company` (owner/super_admin) unmasked;
+    scope `own` (staff) keeps `customer_name/customer_email/customer_phone/
+    question_answers` only on rows assigned to the viewer — primary
+    `staff_id` **or** any `assigned_staff_ids` entry (WS33 parity);
+    scope `none` (unresolvable staff identity) masks every row, fail
+    closed. `party_size`, `assigned_staff_ids`, `assigned_staff` are
+    operational, never masked.
+  - **Concurrency vocabulary:** optimistic `expectedVersion` +
+    client `operationId` on operator lifecycle mutations; SQLSTATE
+    `PT409` (and `40001`) = version/operation conflict, mapped to
+    `BOOKING_VERSION_CONFLICT` / `request_conflict`; transaction-scoped
+    advisory locks inside admission RPCs; fingerprint idempotency on
+    public booking (§3). A queued message is never a delivered message:
+    reminder states are exactly `pending/sent/failed/suppressed/cancelled`
+    — there is no `delivered` state anywhere (§12).
 
 ---
 
-## 1. Booking read / list (`src/lib/bookings.functions.ts`, `src/lib/today-schedule.functions.ts`)
+## 1. Booking read / list (`bookings.functions.ts`, `today-schedule.functions.ts`)
 
-| Function | Input | Output / projection | Tenant + permission | PII / masking | Concurrency / version | Provenance (migration) | Proof | Unsupported / notes |
-|---|---|---|---|---|---|---|---|---|
-| `listMyBookings` (GET, auth) | `{limit?: int 1–100, default 100}` | Masked booking rows: `id, staff_id, assigned_staff_ids, party_size, customer_name, customer_email, customer_phone, question_answers, scheduled_at, created_at, status, operation_version` + `service{name,duration_minutes}`, `staff{display_name}`, `assigned_staff[{id, display_name}]` (WS33 — see the extension note below); read via service-role client after the gate, ordered `scheduled_at DESC` | Company via `myCompanyId`; RPC `can_view_booking_queue(_company_id)` — error → `BOOKING_OPERATIONS_UNAVAILABLE`, false → `BOOKING_TRANSITION_FORBIDDEN` | Raw select includes email/phone, then D7 mask applied (`maskBookingRowsForViewer` with scope from `resolveBookingNameScope`) — only masked rows leave the function; WS33: the mask's own-test covers the primary OR any `assigned_staff_ids` entry (assignee parity), and `party_size`/`assigned_staff*` are operational, never masked | Read-only; `operation_version` exposed for optimistic concurrency by callers | Masking/privacy: `20261124000000_bookings_staff_customer_privacy.sql`; queue gate RPC `can_view_booking_queue`: `CREATE OR REPLACE` in `20260827093000_booking_lifecycle_authority.sql` (EXECUTE to `authenticated, service_role`; revoked from PUBLIC/anon) | `tests/unit/bookings-masking.test.ts`, `bookings-list-no-email.test.ts`, `bookings-privacy-boundary.test.ts`, `booking-queue.test.ts` | No pagination beyond `limit`; no date filter (use `listBookingsInRange`) |
-| `listBookingsInRange` (GET, auth) | `{from, to}` company-local dates (zod `bookingRangeInput`); span ≤62 days (`BOOKING_RANGE_MAX_DAYS`), `from>to` → `BOOKING_RANGE_INVALID`, wider → `BOOKING_RANGE_TOO_WIDE` | `{from,to,timezone,rows,total,returned,truncated,truncatedDays}`; same projection + D7 mask as above; rows ASC; cap `BOOKING_RANGE_MAX_ROWS=500` with exact count query so truncation is explicit, never silent | Same `myCompanyId` + `can_view_booking_queue` gate; bounds computed in company timezone (invalid/missing tz → UTC) | Same D7 mask | Read-only | Same as above; range contract added 2026-11-25 (code comment P1) — no dedicated migration (TS-only over existing tables) | `tests/unit/calendar-range-contracts.test.ts`, masking tests above | Ranges >62 days rejected, not truncated |
-| `getMyCompanyTimezone` (GET, auth) | none | `{timezone: string \| null}` from `companies.timezone` | `myCompanyId` resolution | No PII | Read-only | n/a (existing column) | calendar-range contracts (indirect) | Missing/invalid tz → `null`, consumers fall back to UTC |
-| `getBookingHistory` (GET, auth; in `today-schedule.functions.ts`) | `{bookingId: uuid}` | `BookingHistory` — lifecycle events for the booking (`booking_lifecycle_events` + booking/reminder context) | Caller must own a company containing the booking OR be a staff member of it (handler loads owned companies + staff memberships and checks containment) | No customer PII projection beyond booking context (not fully line-audited — see gaps) | Read-only | Lifecycle events: `20260827093000_booking_lifecycle_authority.sql`, `20261125052000_booking_lifecycle_transitions.sql` | `tests/unit/booking-lifecycle-contract.test.ts` (indirect) | — |
+| Function | Input | Output / projection | Tenant + permission / PII | Concurrency / errors | Proof / notes |
+|---|---|---|---|---|---|
+| `listMyBookings` (GET) | `bookingQueueInputSchema`: `{limit?: int 1–100 (default 100), day?: CompanyLocalDate, status?: lifecycle enum, serviceId?: uuid, professionalId?: uuid, locationId?: uuid \| "unassigned", cursor?: {scheduled_at, id}}` | `BookingQueuePage {rows, total, returned, nextCursor}` — keyset page in queue order (`scheduled_at ASC, id ASC`), exact company total, one lookahead row decides `nextCursor` (null exactly when the walk is complete). Row projection incl. `party_size`, `assigned_staff_ids`, `assigned_staff[{id,display_name}]` (complete set, deduped, primary first), `operation_version` | Company via `resolveCallerCompanyId`; RPC `can_view_booking_queue(_company_id)` — error → `BOOKING_OPERATIONS_UNAVAILABLE`, false → `BOOKING_TRANSITION_FORBIDDEN`. Read via service-role client after the gate; D7 mask applied before rows leave | Read-only. Day filter bounds computed in company timezone; invalid day → `BOOKING_RANGE_INVALID`, span guard → `BOOKING_RANGE_TOO_WIDE` | `tests/unit/booking-queue-pagination.test.ts`, `bookings-masking.test.ts`, `bookings-privacy-boundary.test.ts`; e2e `booking-queue-pagination.spec.ts`. **Changed since Nov 30** (§18.2): was `{limit}` DESC with no pagination |
+| `listBookingsInRange` (GET) | `bookingRangeInput {from, to: CompanyLocalDate, professionalId?, locationId?: uuid \| "unassigned"}`; span ≤62 days | `{from,to,timezone,rows,total,returned,truncated,truncatedDays}`; same projection + D7 mask; rows ASC; cap 500 rows with exact count so truncation is explicit, never silent | Same resolver + `can_view_booking_queue` gate; bounds in company timezone (invalid/missing tz → UTC) | `from>to` → `BOOKING_RANGE_INVALID`; wider → `BOOKING_RANGE_TOO_WIDE` (rejected, not truncated) | `tests/unit/calendar-range-contracts.test.ts` + masking tests |
+| `getMyCompanyTimezone` (GET) | none | `{timezone: string \| null, currency: string \| null}` from `companies` | `resolveCallerCompanyId` | Read-only | Missing/invalid tz → `null`; consumers fall back to UTC |
+| `getBookingHistory` (GET, `today-schedule.functions.ts`) | `{bookingId: uuid}` | Lifecycle events (`booking_lifecycle_events`) + booking/reminder context for one booking | Caller must own a company containing the booking OR be a staff member of it (owned companies + staff memberships checked for containment) | Read-only | `tests/unit/booking-lifecycle-contract.test.ts` (indirect). Complete field-by-field return shape not line-audited — fields not named here are uncontracted (§19) |
+| `getTodaySchedule` (GET, `today-schedule.functions.ts`) | `{day?: CompanyLocalDate}` (optional, defaults `{}`) | The caller's company day run sheet (schedule rows + day context) | Owner-resolved company (`companies.owner_id = caller`); workspace rate bucket, fail-closed quota error | Read-only | Return shape documented at verified level only (§19) |
 
-**Assigned-staff + party-size extension (WS26-B, landed by WS33 on 2026-11-30):** `listMyBookings` and `listBookingsInRange` (the same shared projection) each return, per row: `party_size` (number, as stored), `assigned_staff_ids` (the raw uuid array as stored, possibly empty), and `assigned_staff` — the complete assigned-staff set: every id in `assigned_staff_ids` plus the primary `staff_id` when not already present, deduplicated, primary first; each entry is `{id, display_name}` with the display name resolved server-side from `staff_members` in one company-scoped lookup per read (`display_name: null` when the staff row no longer resolves; the primary falls back to the embedded `staff{display_name}`). **Masking parity:** the D7 mask's own-test now treats the full assignee set as assigned — a staff viewer sees identifiable customer fields when they are the primary OR appear in `assigned_staff_ids`; every other staff viewer is masked exactly as before. `party_size`, `assigned_staff_ids` and `assigned_staff` are operational data and are never masked. No customer contact field was added for any scope; owner/super_admin (`company` scope) rows are unchanged apart from the new fields. Proof: `tests/unit/bookings-masking.test.ts` (WS33 describes — set completeness/dedup, name resolution + fallback, secondary-assignee unmasking, non-assignee masking, projection source pins).
+## 2. Home / decision deck / operations / reporting
 
-## 2. Home / decision deck
+All GET, `requireSupabaseAuth + requireActiveSession`, workspace rate
+bucket (fail-closed `WorkspaceError` klass `quota` when limited) unless
+noted. These are owner surfaces: a scoped Manager gets no access here
+(§18.14); the Manager's equivalents are the §5 RPCs.
 
-| Function | Input | Output | Tenant + permission | PII | Concurrency | Provenance | Proof | Notes |
-|---|---|---|---|---|---|---|---|---|
-| `getOwnerDecisionDeck` (GET, auth; `decision-deck.functions.ts`) | `{day?: CompanyLocalDate}` optional | Deck object: company name/slug/timezone, `viewedDay`, `isToday`, `priority`, `awaitingCount`, `oldestPendingAt`, `hasConflict`, `conflictRows`, `appointmentsCount`, `dayStatusCounts`, `releasedCount`, `cancelledRows/Total/Truncated`, `waitingCount/Total`, `waitlistTruncated`, `waitingRows`, `reminderFailedCount/Rows`, `hasAnyBookings`, `nextConfirmedAt`, `nextUpcomingAt/Status`, `isEmpty`, `runSheet/Total/Truncated`, `truncated`, … (empty-deck shape returned, not an error, when the caller owns no company) | **Owner only**: company resolved by `companies.owner_id = userId` (staff use Flow View instead). Rate limit `workspace.decision` 10/60s, fail-closed → `WorkspaceError{klass:"quota"}` | Reads `bookings`, `reminders`, `waitlist` for the owned company only | Read-only, resilient wrapper (max 2 attempts) | Tables only; no RPC | `tests/unit/decision-deck.test.ts`, `home-architecture.test.ts`, `owner-dashboard-canonical-path.test.ts` | Day anchored to company timezone |
-| `getTodaySchedule` (GET, auth; `today-schedule.functions.ts`) | `{day?: CompanyLocalDate}` optional | Company-day schedule buckets (endpoint const `TODAY_SCHEDULE_ENDPOINT`) from `bookings`, `staff_members`, `reminders`, `booking_lifecycle_events` | Auth; company-day scoping; rate bucket `TODAY_SCHEDULE_BUCKET` via `checkWorkspaceBucket` | Staff-scoped views inherit the file's membership resolution (see gap note) | Read-only | Tables only | `home-architecture.test.ts` (indirect) | Full output field list not line-audited in this pass — flagged in gaps |
-| `getStaffFlowView` (GET, auth; `flow-view.functions.ts`) | `{day?: CompanyLocalDate}` optional | Staff flow view for the day (bookings + reminders + `staff_availability` context) | Auth; staff caller resolved via `staff_members`; rate limit 10/60s fail-closed (per code comment) | Own-flow scope only | Read-only | Tables only | `home-architecture.test.ts` (indirect) | Output field list not fully line-audited — gaps |
-| `getStaffTodaySchedule` (GET, auth; `flow-view.functions.ts`) | `{day?: CompanyLocalDate}` optional | Caller's own schedule for the company day | Auth; staff identity from session; rate bucket `STAFF_SCHEDULE_BUCKET` | Own bookings only | Read-only | Tables only | indirect | — |
-| `getHomeReporting` (GET, auth; `reporting.functions.ts`) | `homeReportingInput` (zod; day/range — exact fields not line-audited, see §16) | Reporting snapshot with `REPORTING_CONTRACT_VERSION`; revenue explicitly unavailable with `REVENUE_UNAVAILABLE_REASON` when the ledger basis doesn't support it (honest-unavailable, not fabricated); reads capped (`REPORTING_BOOKING_READ_LIMIT`, `REPORTING_LEDGER_READ_LIMIT`); denial uses `REPORTING_DENIAL_MESSAGE` | Auth + company membership (`company_members`); rate bucket `REPORTING_RATE_BUCKET` | Aggregates over `bookings`, `wallet_ledger`, `payment_accounts`, `staff_members`, `staff_availability` | Read-only | Tables only | `tests/unit/home-reporting.test.ts` | Revenue reporting is a deferred surface; do not present figures the reason string marks unavailable |
-| `getBookingOperationsSnapshot` (GET, auth; `booking-operations.functions.ts`) | none observed (no inputValidator in the file's export block) | Snapshot over `booking_lifecycle_events`, `followup_tasks`, `reminders` with caps `BOOKING_OPERATIONS_LIFECYCLE_LIMIT`, `…_FOLLOW_UP_LIMIT`, `…_REMINDER_LIMIT`, reminder window `…_REMINDER_WINDOW_HOURS` | Auth; company via membership (`company_members` read in handler) | Operational metadata, no customer PII projection identified | Read-only | Tables only | `tests/unit/booking-operations-contract.test.ts`; `tests/security/booking-operations-rls.local.sql` | — |
+| Function | Input | Output | Tenant + permission / PII | Proof / notes |
+|---|---|---|---|---|
+| `getOwnerDecisionDeck` (`decision-deck.functions.ts`) | `{day?: CompanyLocalDate}` | Owner decision deck for the company day (bookings, reminders, waitlist aggregates) | Owner-resolved company | Return shape at verified level (§19) |
+| `getStaffFlowView` (`flow-view.functions.ts`) | `{day?: CompanyLocalDate}` | Staff member's flow view: own assigned bookings (primary OR secondary, `staffAssignmentOrFilter`), reminders, availability | Caller resolved to a `staff_members` row by `user_id`; absence is a governed unlinked state, not an error | Secondary-assignee parity is the contract (audit item #1) |
+| `getStaffTodaySchedule` (`flow-view.functions.ts`) | `{day?: CompanyLocalDate}` | Staff member's day schedule in company timezone | Same staff-row resolution | — |
+| `getBookingOperationsSnapshot` (`booking-operations.functions.ts`) | none | Lifecycle + reminder-window snapshot; follow-up summary via RPC `booking_operations_followup_summary(_company_id,_limit)` (redacted aggregate; raw follow-up rows stay under the narrower recovery RLS) | `resolveBookingOperationsCompanyId` (owner / owner-role member only); null → 403 `WorkspaceError` | `tests/unit/booking-operations-contract.test.ts`; RPC migration `20261204180000` (applied to production with the Dec 4 tail) |
+| `getRecoveryQueue` (`recovery-queue.functions.ts`) | none | `RecoveryQueueSnapshot` — active `followup_tasks` projected as `id, kind, title, description, priority, status, due_at, created_at`, priority-ordered | `resolveBookingOperationsCompanyId`; the queue reader stays read-only — mutations are the §7 recovery commands (PR #61) | `tests/unit/recovery-workspace-contract.test.ts`; e2e `recovery-workspace-fixture.spec.ts`. Task titles can contain customer names — owner surface only; API-layer narrowing `20261204110000` |
+| `getHomeReporting` (`reporting.functions.ts`) | `{referenceDate?: YYYY-MM-DD}` | Home reporting aggregates over bookings/staff availability; money figures only from `wallet_ledger` rows / `payment_accounts` presence — never fabricated revenue, unavailable is never presented as zero | Owner-resolved; reporting is owner-only for initial Core (settled 2026-11-25) | `tests/unit/home-reporting.test.ts` |
+| `getOwnerBookingReport` (`reporting.functions.ts`) | `{days: 7 \| 30, locationId?: uuid}` | Booking-count report for the window (status/service/staff/location breakdowns), company-timezone day bounds; exact-count guard rejects ranges too large to count exactly | `resolveOwnedCompanyId`; supplied `locationId` must belong to the workspace (`"Choose a location from your workspace."`) | New since Nov 30. Counts only — no revenue claim |
+| `getOwnerWorkspacePulse` / `getStaffWorkspacePulse` / `getWorkspaceWorkline` (`workspace-pulse.functions.ts`) | none | Workspace pulse / workline aggregates (today's bookings, next-up, capacity context) for owner resp. staff resp. shared workline | Owner-resolved resp. staff-row-resolved; booking rows projected without contact fields (`id, customer_name, scheduled_at, status` + service/staff names) | Dashboard composition reads; not a substitute for §1 projections |
+| `getPersonaContextCheck` (`persona-context.functions.ts`) | none | Which personas (owner/staff/customer) the caller holds, from companies/memberships/staff/customer_accounts | Caller-scoped only | — |
+| `getPersonaWorkline` (`persona-context.functions.ts`) | `{persona: "manage" \| "customer"}` | Workline for the chosen persona | Caller-scoped only | — |
+| `getMyWorkspaceAccess` (`workspace-access.functions.ts`) | none | `{status: "ready" \| "unlinked" \| "first_run", roles}` — roles incl. `manager` when a manager membership exists; reveals no company records | Caller-scoped only; not an authorization check | Manager role surfaces here even though legacy resolvers exclude it |
 
-## 3. Public booking (`src/lib/booking.functions.ts`) — unauthenticated, optional-context
+## 3. Public booking (`booking.functions.ts`) — unauthenticated, optional context
 
-| Function | Input | Output | Tenant + permission | PII | Concurrency / idempotency | Provenance | Proof | Unsupported |
-|---|---|---|---|---|---|---|---|---|
-| `getBookingConfig` (GET, optional auth context) | `{slug: string}` | `null` if no published company for slug; else `{company{id,slug,name,accent_color,is_published,timezone}, services[…16 public fields incl. price_cents, duration, capacity, is_event, max_party_size], staff[{id,display_name,title}], availability[{staff_id,weekday,start_time,end_time}]}` — availability fetched only for this company's staff ids (tenant boundary enforced in query) | Public; company must be `is_published = true`; services `is_active = true` | No customer PII; staff display names are public-by-design | Read-only | RLS public-read policies (booking page) | builder/booking tests (indirect) | Unpublished company → `null` |
-| `getAvailableSlots` (GET, optional auth) | `{companyId: uuid, staffId: uuid, serviceId: uuid, date: CompanyLocalDate, partySize?: int 1–50}` | Bounded safe slot timestamps only, from the single authoritative DB evaluator via `queryAuthoritativeSlots` (composes business hours, overrides, buffers, capacity, time off, calendar busy, booking limits) | Public; ids validated as uuids; evaluator is the tenant boundary | None | Read-only; advisory — admission re-checks at write | `20261125040000_availability_authority_restore.sql`, `20261125050000_admission_hardening.sql`, `20261127120000_strict_offered_slot_admission.sql` | `tests/unit/admission-hardening.test.ts`, `booking-precheck-windows.test.ts`; `tests/security/strict-offered-slot.local.sql`, `availability-authority.local.sql`, `dst-admission.local.sql` | Slots are per single staff member; no multi-staff search shape |
-| `createPublicBooking` (POST, optional auth) | `{companyId: uuid, slug?: string, serviceId: uuid, staffId: uuid, scheduledAt: string, customerName: 1–120, customerEmail?: email, customerPhone?: ≤40, notes?: ≤1000, partySize?: int 1–500, questionAnswers?: record, repeatCount?: 0–52, repeatIntervalDays?: 1–180, idempotencyKey?: uuid}` | Created booking via admission RPC (helper RPCs in flow: `find_booking_by_idempotency_key`, `booking_round_robin_staff`, `booking_team_has_clash`, `booking_overlap_party`, `count_service_bookings`) | Public; company must be published (and slug, when supplied, must resolve to the same company — A15); layered rate limits: per-IP 10/h, per-tenant 300/h fail-closed, per email+tenant 10/h fail-closed; blocklist check on email (silent generic rejection); monthly plan limit enforced **inside** the admission RPC only (no TS quota check — A5) | Customer PII is the write payload; stored on the booking row | **Idempotency:** same `idempotencyKey` replays the original booking; replay fingerprint = service + scheduled time + party size + name + email (case-insensitive) + phone (empty string ≡ NULL, migration `20261128140000`); key reused for a different request = client error. Admission is the strict offered-set check (concurrency-safe; 20-way concurrent admission → exactly 1 booking proven in Phase A) | `20260627033500_public_booking_rls_rpc.sql` (origin), `20261125050000_admission_hardening.sql`, `20261127120000_strict_offered_slot_admission.sql`, `20261128140000_admission_fingerprint_phone_normalization.sql` | `tests/unit/admission-hardening.test.ts`; `tests/security/admission-hardening.local.sql`, `strict-offered-slot.local.sql`, `d1-fingerprint.local.sql` | No deposit/payment step (Stripe parked); recurring = repeat of same slot only |
+Middleware `attachOptionalSupabaseContext` (anonymous allowed; a signed-in
+customer context is attached when present). Admission authority is the
+database: `create_public_booking_serialized` / `create_public_booking_series`
+hold transaction-scoped advisory locks and re-check quota/availability/
+capacity in the same transaction as the insert.
 
-## 4. Lifecycle (operator)
+| Function | Input | Output | Tenant / abuse / PII | Concurrency / idempotency | Proof / notes |
+|---|---|---|---|---|---|
+| `getBookingConfig` (GET) | `{slug}` | Published company's public booking config: company identity fields, active services, staff (`id, display_name, title`), staff availability windows, **active `locations` plus service/staff `location_id`** (PR #59) for a future location picker — the public page has no picker yet (§14) | Public read of published company only; no customer PII | Read-only | — |
+| `getAvailableSlots` (GET) | `{companyId, staffId, serviceId: uuid, date: CompanyLocalDate, partySize?: int 1–50, locationId?: uuid}` | Offered slots from the single authoritative evaluator (`queryAuthoritativeSlots` → RPC `availability_slots_authoritative(…, _location_id)`, location-scoped per §11) — booking page and agent tool share it | Public; timestamps only, no PII | Advisory only — admission re-checks under lock; a shown slot can still lose the race | RPC last defined `20261215120000` (trailing optional `_location_id`; old signature dropped, default keeps existing callers working), EXECUTE to anon/authenticated/service_role |
+| `createPublicBooking` (POST) | `{companyId, slug?, serviceId, staffId: uuid, scheduledAt, locationId?: uuid, customerName (1–120), customerEmail?, customerPhone?, notes?, partySize?: int 1–500, questionAnswers?, repeatCount?: 0–52, repeatIntervalDays?: 1–180, idempotencyKey?: uuid}` — slug, when supplied, must resolve to the same company | Admitted booking `{id, …, status, confirm_deadline}`; series returns per-sibling outcomes (`recurrence.siblings`), parent returned regardless; events never repeat | Layered rate limits (per-IP 10/h, per-tenant 300/h, per-email+tenant 10/h, trusted-proxy IP). **Blocklist checked** via `checkBlocklist` → RPC `is_email_blocklisted` on the **service-role client** (PR #56 fix, §18.9); hit or infra failure → generic `"Booking could not be completed…"` (fail closed, no enumeration oracle). Verified-email signed-in customer auto-links `customer_account_id` unless owner/staff of the tenant | **Fingerprint idempotency:** same `idempotencyKey` + same request identity (service/time/party/contact, phone-normalized) replays the original booking via `find_booking_by_idempotency_key`; same key, different identity → `"This idempotency key was already used for a different booking."` A chosen `locationId` is part of request identity (`find_booking_by_idempotency_key` returns `location_id`); an unscoped retry still replays a derived location Confirm deadline = per-company hours before start (default 24h), never sooner than now+60m grace; booking born `pending` awaiting two-step confirmation. Reminder waves planned best-effort after admission, never fail the booking | `tests/unit/blocklist.test.ts` (12/12 incl. anon-client-never-used), `confirm-release-waitlist.test.ts`; Phase 01 acceptance (§15). No SMS provider in production → confirmation is link-based (§14) |
+| `cancelPublicBooking` (POST) | booking id + customer email (+ reason) | `{ok: true}` | RPC `cancel_booking_by_customer` enforces the service cancellation window server-side | Window/fee rules in SQL | `tests/unit/booking-cancellation-contract.test.ts` |
+| `getBookingByToken` (GET) | `{token: uuid}` | Booking snapshot via RPC `booking_by_management_token` | Management token is the bearer secret; unknown token indistinguishable | Read-only | Token RPCs EXECUTE to anon/authenticated |
+| `cancelByToken` (POST) | `{token: uuid, reason?: ≤500}` | `{ok: true, fee}` | RPC `cancel_booking_by_management_token`; cutoff + fee + `allow_self_cancel` enforced in SQL | — | Fee is computed and returned; with Stripe parked it is **collected nowhere** (§14) |
+| `confirmBookingByToken` (POST) | `{token: uuid}` | Confirmed booking snapshot | RPC `confirm_booking_by_management_token` (expected-version aware) | `PT409`/`40001` → `BOOKING_VERSION_CONFLICT` | Two-step confirmation step 2 (link-based) |
+| `rescheduleByToken` (POST) | `{token: uuid, scheduledAt, …}` | Rescheduled booking snapshot | RPC `reschedule_booking_by_management_token`; admission parity re-checked in SQL | `PT409`/`40001` → `BOOKING_VERSION_CONFLICT`; invalid time rejected | — |
+| `getRescheduleSlotsByToken` (GET) | `{token: uuid, date}` | Offered timestamps via RPC `reschedule_offered_slots_by_management_token` | Rate-limited (token bucket); timestamps only | Advisory; commit re-checks | `BOOKING_SLOTS_UNAVAILABLE` on RPC failure |
 
-| Function | Input | Output | Tenant + permission | PII | Concurrency / version | Provenance | Proof | Notes |
-|---|---|---|---|---|---|---|---|---|
-| `transitionBookingForOperator` (POST, auth; `bookings.functions.ts`) | `{id: uuid, expectedVersion: int ≥1, status: BOOKING_LIFECYCLE_STATUSES enum, operationId: uuid}` | `{id, status, operation_version, cancelled_at, cancel_reason, updated_at}` from RPC `transition_booking_for_operator(_booking_id,_expected_version,_next_status,_operation_id)` | Auth; caller's company resolved first (`myCompanyId`); the RPC itself validates tenant-scoped permission, locks the row, writes the immutable audit event | No PII returned | **Optimistic version + operation_id idempotency in the RPC.** Error mapping: SQLSTATE `40001`/`PT409` → `BOOKING_VERSION_CONFLICT`; `42501` → `BOOKING_TRANSITION_FORBIDDEN`; `22023` → `BOOKING_TRANSITION_INVALID`. No reminders/customer side effects are scheduled by this function (by design) | `20260827093000_booking_lifecycle_authority.sql`, `20261125052000_booking_lifecycle_transitions.sql`, `20261128130000_lifecycle_conflict_sqlstate_pt409.sql` | `tests/unit/booking-lifecycle-contract.test.ts`, `booking-lifecycle-transitions.test.ts`; `tests/security/booking-lifecycle-authority.local.sql` | Direct table updates are blocked by the authority design; this RPC is the only path |
-| `cancelBookingForAuthorizedOperator` (POST, auth; `booking-cancellations.functions.ts`) | zod `authorizedOperatorBookingCancellationInput` (`src/lib/booking-cancellation.ts`): `{id: uuid, expectedVersion: int ≥1, operationId: uuid, reason: string, trimmed, 1..BOOKING_CANCELLATION_REASON_MAX_LENGTH}` | `{id, status:"cancelled", operation_version, cancelled_at, cancel_reason, updated_at, cancellation_work_id, cancellation_work_status: pending\|skipped\|failed\|completed}` from RPC `cancel_booking_for_authorized_operator` | Auth; membership resolved **before** the RPC (`resolveCallerCompanyId`) so an unlinked session fails closed even with a valid booking UUID; RPC re-validates authority | No PII returned | Version + operation_id, same PT409 conflict semantics; failures classified → `BOOKING_CANCELLATION_CONFLICT / _FORBIDDEN / _INVALID / _UNAVAILABLE` | `20260827110000_authorized_operator_booking_cancellation.sql`, `20261125052000`, `20261128130000` | `tests/unit/booking-cancellation-contract.test.ts`; `tests/security/booking-cancellation-authority.local.sql` | Cancellation follow-up work is tracked via `cancellation_work_*`, not performed inline |
-| `confirmBookingByToken` (POST, public token; `booking.functions.ts`) | `{token: uuid}` | Result of RPC `confirm_booking_by_management_token` after a `booking_by_management_token` lookup | Bearer management token is the credential (no auth session); token identifies exactly one booking/tenant | Token path returns booking-scoped data only | Token RPCs are the Phase 2.2 link-based confirmation path (inbound SMS confirmation is NOT implemented) | `20261120010000_phase22_confirm_release_waitlist.sql`, hardened in `20261125050000`, `20261125052000`, `20261128130000` | `tests/security/reschedule-token-abuse.local.sql` (token family), lifecycle tests | See also `getBookingByToken` (GET `{token: uuid}` → `booking_by_management_token`) and `cancelByToken` (POST → `cancel_booking_by_management_token`) |
-| Decline path | — | Decline is a **status transition**, not a separate token function: customer decline arrives via `cancelByToken`/`cancel_booking_by_management_token`; operator decline via `transitionBookingForOperator` to the declined/cancelled status, after which confirm-release/waitlist recovery is driven by the cron endpoint `POST /api/public/cron.confirm-release` (secret-gated) and the `20261120010000_phase22_confirm_release_waitlist.sql` machinery | — | — | — | `20261120010000`, `20261125051000_waitlist_recovery.sql` | `tests/security/waitlist-recovery.local.sql` | No dedicated `declineBookingByToken` export exists on main |
+## 4. Lifecycle (operator) + reschedule
 
-## 5. Reschedule — dedicated subsection (operator slot read + commit)
+Operator mutations share one shape: `{id: uuid, expectedVersion: int ≥1,
+operationId: uuid, …}` → protected RPC → row `{id, status,
+operation_version, …}`. The RPC re-derives actor/company/scope in SQL
+(WS12 standing rule: authorization + derivation + computation inside one
+definer boundary; no arbitrary-parameter helpers are client-callable).
+Error mapping is uniform: `PT409`/`40001` → `*_CONFLICT` (stale version or
+replayed operation), `42501` → `*_FORBIDDEN`, `22023` → `*_INVALID`,
+anything else → `*_UNAVAILABLE`. Lifecycle statuses:
+`pending, confirmed, completed, cancelled, no_show`.
 
-**Operator slot read — `getRescheduleOfferedSlots`** (GET, auth; `bookings.functions.ts`):
-- Input is **strict** zod `{bookingId: uuid, date: CompanyLocalDate}` — exactly two fields; a client passing its own `companyId/serviceId/staffId/partySize` is rejected outright. Everything is derived from the booking inside **one protected RPC**, `get_reschedule_offered_slots_for_operator(_booking_id, _local_date)` (migration `20261128110000_reschedule_offered_slots_protected_rpc.sql`; parity set defined in `20261128100000_reschedule_offered_slots_read_contracts.sql`).
-- The RPC enforces the mutation's own gate inside SQL: `(super_admin OR is_company_member) AND has_permission 'bookings.edit'`, judged against the **booking's** company. It returns NULL for a missing booking, a foreign-tenant booking, and an unauthorized caller alike → all surface as the single error `BOOKING_NOT_FOUND` (no tenant enumeration). Lookup/evaluator failure → `BOOKING_SLOTS_UNAVAILABLE` (fail closed, never a guessed slot). There is deliberately **no fallback** to the public `getAvailableSlots` path.
-- Output: `{supported: true, slots: string[]}` (offered timestamps only) or `{supported: false, reason: "booking_not_reschedulable" | "event_booking" | "no_primary_staff"}`.
-- **Parity / self-exclusion / all-assigned-staff:** the offered set = the booking's primary-staff offered set **with the booking itself excluded** (owner decision 2026-11-28, migration `20261128090000_reschedule_offered_set_self_exclusion.sql`), intersected inside SQL with the arithmetic evaluator over **ALL assigned staff** — an instant a non-primary assignee cannot serve is not offered. The read is advisory; the mutation re-validates under lock.
+**[PR #55 candidate]** Migration `20261214120000` redefines
+`transition_booking_for_operator`, `cancel_booking_for_authorized_operator`,
+`reschedule_booking_for_operator`, `get_reschedule_offered_slots_for_operator`
+and `search_manager_booking_schedule` in place (same signatures/grants):
+scoped Managers gain lifecycle authority bounded by
+`lock_manager_booking_scope` (membership + active location scope held
+FOR SHARE through commit, stored booking `location_id` compared,
+NULL-location bookings are company-scope/owner only, inactive location
+refused, suspended company refused, active session required); Staff
+authority is narrowed by `operator_booking_scope` — permission alone no
+longer confers tenant-wide authority: owner, owner-role member,
+explicit custom-role delegated grant for the permission, or linked
+assignee (primary OR `assigned_staff_ids`) is required, with the
+revocable rows locked when `_lock` is set; helpers
+`operator_booking_scope` / `lock_manager_booking_scope` have NO client
+grants (revoked from PUBLIC/anon/authenticated/service_role). The
+`bookings staff read` RLS policy is likewise narrowed to linked
+assignees who are company members (D7 at the API layer). Protected
+offered slots keep the WS12 shape (booking id + date only, missing vs
+unauthorized indistinguishable) and admit Manager scope as an
+alternative to `bookings.edit`. On main today, Manager lifecycle
+mutation does not exist (§5, §14).
 
-**Operator commit — `rescheduleBookingForOperator`** (POST, auth): input `{id: uuid, expectedVersion: int ≥1, scheduledAt: string, operationId: uuid}` → RPC `reschedule_booking_for_operator(_booking_id,_expected_version,_scheduled_at,_operation_id)` → `{id, status, operation_version, scheduled_at, confirm_deadline, cancelled_at, cancel_reason, updated_at}`. The RPC locks the row, validates tenant-scoped `bookings.edit`, checks the expected version, **re-validates the slot through the authoritative evaluator (occupancy recheck)**, recomputes the confirm deadline from the new time, demotes a confirmed booking to pending, and writes the immutable audit event. Errors: `40001`/`PT409` → `BOOKING_VERSION_CONFLICT`; `42501` → `BOOKING_TRANSITION_FORBIDDEN`; `22023` → `BOOKING_TRANSITION_INVALID`.
+| Function | Input | Output | Tenant + permission | Proof / notes |
+|---|---|---|---|---|
+| `transitionBookingForOperator` (POST, `bookings.functions.ts`) | `{id, expectedVersion, status: lifecycle enum, operationId}` | Updated row via RPC `transition_booking_for_operator` | `resolveCallerCompanyId` pre-check; RPC enforces membership + `bookings.edit`-class authority against the booking's company; audit event written in SQL | `tests/unit/booking-lifecycle-transitions.test.ts`; RPC last defined `20261128130000` (PT409 sqlstate), EXECUTE authenticated/service_role |
+| `cancelBookingForAuthorizedOperator` (POST, `booking-cancellations.functions.ts`) | `authorizedOperatorBookingCancellationInput {id, expectedVersion, operationId, reason}` | `{id, status: "cancelled", operation_version, cancelled_at, cancel_reason, updated_at, cancellation_work_id, cancellation_work_status}` via RPC `cancel_booking_for_authorized_operator` | Membership resolved before the RPC so an unlinked session fails closed even with a valid booking UUID; cancellation work (slot release / waitlist recovery) is durable-work truth from SQL | Errors `BOOKING_CANCELLATION_{CONFLICT,FORBIDDEN,INVALID,UNAVAILABLE}` |
+| `getRescheduleOfferedSlots` (GET, `bookings.functions.ts`) | **Strict** zod `{bookingId: uuid, date: CompanyLocalDate}` — exactly two fields; client-supplied company/service/staff/party-size is rejected | `{supported: true, slots: string[]}` or `{supported: false, reason: "booking_not_reschedulable" \| "event_booking" \| "no_primary_staff"}`; unknown vs unauthorized booking → `BOOKING_NOT_FOUND` (no enumeration) | RPC `get_reschedule_offered_slots_for_operator(_booking_id,_local_date)` resolves booking + company in SQL, enforces (super_admin OR member) AND `bookings.edit`, derives service/all assigned staff/party size server-side, timestamps only, no PII. Offered set = primary-staff set with the booking itself excluded (self-exclusion parity with admission) | `tests/unit/reschedule-offered-slots.test.ts`, `tests/security/reschedule-*.local.sql`; migration `20261128110000` |
+| `rescheduleBookingForOperator` (POST, `bookings.functions.ts`) | `{id, expectedVersion, scheduledAt, operationId}` | Updated row via RPC `reschedule_booking_for_operator`; a taken slot is rejected without a lifecycle write | Same SQL gate as the slot read — read and commit cannot drift | Errors as lifecycle shape above |
 
-**Token (customer) path** (`booking.functions.ts`): `getRescheduleSlotsByToken` (GET) → RPC `reschedule_offered_slots_by_management_token` (migrations `20261128100000`, protected in `20261128110000`, volatility/ordering fixed in `20261128120000_reschedule_token_rpc_volatility_and_ordering.sql`); `rescheduleBookingByManagementToken` via `rescheduleByToken` (POST) → RPC `reschedule_booking_by_management_token`, with the same offered-set admission, self-exclusion (`20261128090000`), PT409 semantics (`20261128130000`), and the FH1 no-change rule (rescheduling to the same time writes no spurious event — `20261127130000_fh1_no_change_token_reschedule_event.sql`).
 
-Proof: `tests/unit/reschedule-offered-slots.test.ts`; `tests/security/reschedule-self-exclusion.local.sql`, `reschedule-offered-context.local.sql`, `reschedule-token-abuse.local.sql`, `strict-offered-slot.local.sql`, `fh1-no-change-reschedule.local.sql`, `postgrest-conflict-codes.local.sql`. **Live staging evidence (WS26-C, 2026-11-30, app's real server functions over HTTP + direct PostgREST):** success (offered set self-excluded; commit persisted the new time, version 1→2, exactly 1 lifecycle event) PASS; stale version → server `BOOKING_VERSION_CONFLICT`, PostgREST HTTP 409 `{"code":"PT409","message":"booking_reschedule_conflict"}`, no write PASS; competing occupancy (slot taken after the offered read) → rejected at commit, PostgREST HTTP 400 code `P0001` "That time is no longer available." (the offered-set family — not a literal `slot_not_offered` string, not PT409), server function maps it to `BOOKING_TRANSITION_UNAVAILABLE`, no lifecycle write PASS.
+## 5. Scoped Manager (`manager-workspace.functions.ts`, `operator-booking.functions.ts`) — new since Nov 30
 
-## 6. Recovery — dedicated subsection
+A Manager is a `company_members` row with `role = 'manager'` and a scope:
+`manager_scope = 'company'`, or `'location'` with `manager_location_id`
+(composite FK to `locations(company_id, id)`, CHECK-enforced shape on both
+`company_members` and `invite_tokens`; migration `20261208110000`).
+Location scope sees only that location's bookings (NULL-location rows are
+company-scope/owner triage only); `20261212160000` additionally excludes
+managers from six legacy member-manage RLS policies so a location-scoped
+JWT cannot read/write company-wide through PostgREST. Managers are
+excluded from `resolveCallerCompanyId` / `isCompanyMember` fallback and
+from owner surfaces (§2) — every manager read below is a SECURITY DEFINER
+RPC that re-derives scope from `auth.uid()` in SQL, EXECUTE to
+`authenticated` only (revoked from PUBLIC/anon/service_role), and the
+server function zod-parses the RPC result before returning it, so the
+projection is pinned on both sides. **None of this is in production yet**
+(§16: `20261208110000`–`20261208150000`, `20261212153000`, `20261212160000`
+unapplied). Manager booking **lifecycle mutation** and manager
+reschedule-slot reads are **[PR #55 candidate]** only (rows below);
+on main the Manager surface is reads + operator booking creation.
 
-`getRecoveryQueue` (GET, auth; `recovery-queue.functions.ts`) is **read-only by design**. Input: none. Gate: auth + `resolveBookingOperationsCompanyId` (no company for the role → `WorkspaceError{klass:"permission", httpStatus:403}`); rate bucket `workspace.recovery`. It reads `followup_tasks` for the caller's company with the explicit projection `id, kind, title, description, priority, status, due_at, created_at`, active statuses only, ordered by priority then due date, capped at `RECOVERY_QUEUE_LIMIT`, and returns `{tasks[{id,kind,title,description,priority,status,dueAt,createdAt}], openCount, urgentCount (priority ≤ 1), overdueCount, fetchedAt}`. Rows failing shape validation are skipped, not guessed. **There are no recovery command/mutation functions on main** — the WS10 deferred command proposals (act/dismiss/escalate writes) are **NOT built**; the frontend must not render recovery actions against this contract. Proof: adjacent pin `tests/unit/booking-operations-contract.test.ts`; no unit test references `getRecoveryQueue` by name (verified by grep 2026-11-30 — `tests/unit/recovery-workspace-contract.test.ts` exists but does not reference it), so the queue's own shape rests on the handler code above, stated plainly.
+| Function | Input | Output / projection | Scope enforcement | Proof / notes |
+|---|---|---|---|---|
+| `getMyManagerScopes` (GET) | none | `[{company_id, company_name, timezone, scope: "company"\|"location", location_id, location_name}]` via RPC `get_my_manager_scope()` | Caller's own memberships only | Empty array = not a manager anywhere |
+| `getManagerOverview` (GET) | `{companyId: uuid, day?: CompanyLocalDate}` | `{day, total, statuses{}, services[{service,count}], bookings[{id, customer_name, scheduled_at, service, status}]}` via `get_manager_overview` | RPC checks manager membership + location scope for the company/day; customer **name only**, no contact fields | — |
+| `issueManagerInvitation` (POST) | `{email, locationId: uuid \| null}` | `{token: string \| null}` — raw invite token returned once to the issuing owner; only its hash is stored (`issue_manager_invitation(_email,_hash,_location_id)`; null location = company scope) | Owner-issued; location must be active in the owned company | Token delivery (email) is not wired — the owner conveys it (§14) |
+| `acceptManagerInvitation` (POST) | `{token: /^[A-Za-z0-9_-]{43}$/}` | `{accepted: boolean}` via invite-token acceptance (`accept_account_invitation(_hash)`, last defined `20261212160000`) | Authenticated caller; hash lookup, expiry + email binding in SQL | — |
+| `listManagerBookingSchedule` (GET) | `{companyId, from, through: CompanyLocalDate, page: int 0–10000, status?, search?: ≤120, professionalId?}` | `{total, rows[{id, customer_name, scheduled_at, service, status, professional}]}` via `search_manager_booking_schedule` (**[PR #55 candidate]** rows additionally carry `operation_version`, and a `professionalId` outside the manager's location scope returns an empty page rather than leaking) | Scope-filtered in SQL (location managers see their location only); name-only PII | `20261212153000` added search/professional filters; candidate redefinition `20261214120000`; older `list_manager_booking_schedule` RPC remains defined but has no TS caller |
+| `mutateManagerBooking` (POST) **[PR #55 candidate]** | Discriminated union `{action:"transition", id, expectedVersion, operationId, status:"confirmed"\|"completed"\|"no_show"}` \| `{action:"cancel", …, reason}` \| `{action:"reschedule", …, scheduledAt: datetime+offset}` | `{ok:true}` \| `{ok:false, reason:"conflict"\|"forbidden"\|"rejected"}` (PT409/40001 → conflict; 42501/P0002 → forbidden) via the caller's JWT into the §4 lifecycle RPCs — authorization against the locked booking + membership in SQL | Manager scope enforced in SQL (§4 candidate note); no client-supplied company/scope | `tests/security/manager-booking-lifecycle.local.sql`, `manager-scope-concurrency.local.py`, e2e `manager-workspace.spec.ts` (candidate tree) |
+| `getManagerRescheduleOfferedSlots` (GET) **[PR #55 candidate]** | Strict `{bookingId: uuid, date: CompanyLocalDate}` (shared `rescheduleOfferedSlotsInputSchema`) | Same `{supported, slots?\|reason?}` shape as `getRescheduleOfferedSlots` (§4), via the same protected RPC | Manager scope OR `bookings.edit` path inside the RPC; timestamps only | Shared resolver `resolveRescheduleOfferedSlots` — manager and operator reads cannot drift |
+| `getManagerDirectory` (GET) | `{companyId}` | `{team[{id,name,title,owner}], services[{id,name,description,duration_minutes,price_cents,currency,is_active,professionals}]}` via `get_manager_directory` | Scope-checked in SQL; no contact PII | — |
+| `listManagerCustomers` (GET) | `{companyId}` | `{customers: WorkspaceCustomer[], truncated}` — RPC `get_manager_customer_bookings` returns booking rows **including customer email/phone** for in-scope bookings, aggregated server-side by `aggregateWorkspaceCustomers` | This is the one manager surface with contact PII, bounded by manager scope in SQL; `truncated` is explicit when rows < total | Manager customer visibility is scope-bound, not D7-masked — a deliberate difference from staff (§1) |
+| `getManagerAvailabilityInputs` (GET) | `{companyId, staffId: uuid}` | `{weekly[], companyHours[], overrides[], timeOff[]}` via `get_manager_availability_inputs` | Scope-checked in SQL; read-only inputs, no manager availability **write** exists (§14) | Location-scoped scheduling is on main (§11) |
+| `getManagerBookingOptions` (GET, `operator-booking.functions.ts`) | `{companyId: uuid}` | `{companyId, timezone, available, returnTo: "/manager/bookings", locations[], professionals[], services[{id,name,assignedStaffIds,questions,maxPartySize}]}` via `get_manager_booking_options` (last defined `20261212161000`) | Options are scope-filtered in SQL (location manager: own location) | Feeds `createOperatorBooking` (§6) |
 
-## 7. Waitlist — dedicated subsection (six-field shape)
+## 6. Operator booking admission (`operator-booking.functions.ts`) — new since Nov 30
 
-`listWaitlist` (POST, auth; **`src/lib/workflows.functions.ts`** — not `customers.functions.ts`) — input `{companyId: string}`, company filter applied in query. Tenant isolation (line-verified 2026-11-30): `requireSupabaseAuth` middleware + the caller's own RLS-bound Supabase client + the explicit `company_id` filter; there is **no additional membership assertion inside the handler** — a caller authenticated against another tenant gets only what RLS + the filter admit for the supplied `companyId`, so the frontend must treat the supplied companyId as untrusted input whose safety rests on RLS.
+Owner decisions A/A/A (2026-12-11, migration `20261212161000`): **A1**
+operator bookings are **born confirmed** (operator attests agreement; no
+confirm deadline, no auto-release; audit actor + source `operator`);
+**A2** the blocklist is checked in the operator path — a match is surfaced
+and admission requires an explicit override **with reason**, audited with
+actor, reason and matched entry, never silent; **A3** `location_id` is
+stamped at admission (explicit operator choice > derived sole/staff/service
+location > NULL; ambiguous multi-location requires the operator to choose).
+Admission runs the same transaction path as public booking (advisory
+locks, quota/availability/capacity re-checks) and, since PR #59, the
+resolved location is an admission input to the location-scoped
+evaluator (§11), not only a post-admission stamp; the operator form's
+location picker scopes its offered-slots query and clears the chosen
+time on location change. **Not in production yet**
+(`20261208100000`, `20261208150000`, `20261212161000`, `20261215120000` unapplied).
 
-**Current projection (verbatim from main):**
-```sql
-select id, customer_name, service_id, status, offer_expires_at, party_size
-from waitlist where company_id = ? order by created_at desc
-```
-**Verdict: exactly six fields — `id, customer_name, service_id, status, offer_expires_at, party_size`. `notify_token` is NOT returned. Customer email is NOT returned. Customer phone is NOT returned.** The code comment records this as the owner-settled WS11 contract (2026-11-28), identical to PR #26's projection: the original wildcard select leaked `notify_token` (the bearer credential for the offer accept/decline flow; removed in the 2026-11-27 hardening round), and the broader operational projection (email/phone for authenticated members) that round kept is now also retired. Underlying table: `public.waitlist` (columns incl. `customer_email`, `customer_phone`, `notify_token` exist in the table but are never selected by this function). Related: `joinWaitlist` (POST, public) — input `{companyId, serviceId, staffId?, name, email, phone?, preferredFrom?, preferredTo?}`, target validation mirrors admission (published/non-suspended company, active service, staff membership, single-mode assignment), layered fail-closed rate limits (per-IP 10/h, per email+tenant 5/h, per tenant 200/h). Offer accept/decline: `getWaitlistOffer` / `acceptWaitlistOffer` / `declineWaitlistOffer` in `confirm-release.functions.ts` (token-based). Provenance: `20261120010000_phase22_confirm_release_waitlist.sql`, `20261125051000_waitlist_recovery.sql`. Proof: `tests/unit/waitlist-projection.test.ts`; `tests/security/waitlist-recovery.local.sql`.
+| Function | Input | Output | Tenant + permission | Proof / notes |
+|---|---|---|---|---|
+| `getOperatorBookingOptions` (GET) | none | `{companyId, timezone, available, returnTo, locations[], professionals[], services[…]}` (single-assignment services only; `maxPartySize` clamped by group/capacity) | `resolveCallerCompanyId`; owner sees all professionals, staff caller needs `bookings.create` permission **and** staff membership and sees only themselves (`returnTo` `/dashboard/bookings` vs `/staff/bookings`) | Managers use `getManagerBookingOptions` instead (§5) |
+| `createOperatorBooking` (POST) | `{companyId, serviceId, staffId: uuid, scheduledAt: datetime+offset, customerName (1–200), customerEmail ("" or email), customerPhone, notes, partySize: int 1–50, answers{}, operationId: uuid, locationId: uuid\|null, blocklistOverride: boolean, blocklistOverrideReason: ≤500}` | Discriminated result, never a raw throw: `{status:"booked", booking:{id, scheduled_at}}` \| `"slot_conflict"` \| `"request_conflict"` (PT409: operation replay/hash mismatch) \| `"forbidden"` (42501) \| `"questions"` (required answers missing) \| `"blocklisted"` + `match{scope,entryType,entryValue}` \| `"location_required"` \| `"invalid"` (22023/P0001) \| `"unavailable"` | RPC `admit_booking_for_operator(…14 args…)` re-derives actor/company/scope in SQL: owner, staff with `bookings.create`, or scoped Manager (location manager's bookings are forced to their location; staff/service must be in scope). Override without reason is invalid in SQL. Reminder waves planned best-effort after admission | `tests/unit/operator-booking-decisions.test.ts`; e2e `operator-booking-lifecycle.spec.ts`. `operationId` + request hash make retries idempotent: same operation + same payload replays the receipt, different payload → `request_conflict` |
+
+## 7. Recovery + waitlist
+
+The automatic loop is real, and since PR #61 the manual commands are
+too (owner-governed, migration `20261215160000`, unapplied to
+production). Sweep
+driver: `POST /api/public/cron/confirm-release` (§17) →
+`runConfirmReleaseSweep` (`confirm-release.server.ts`): releases overdue
+unconfirmed bookings (RPC `release_unconfirmed_booking`, service-role
+only), reconciles lost release notices, expires stale offers, offers freed
+slots to the waitlist per-slot under an advisory lock (RPC
+`offer_waitlist_slot`, service-role only), marks no-shows
+(`mark_booking_no_show_system`), dispatches due reminders through the
+§12 router. Offer hold is advisory — accept re-checks admission.
+
+| Function | Input | Output | Tenant / PII | Proof / notes |
+|---|---|---|---|---|
+| `listWaitlist` (POST, `workflows.functions.ts`) | `{companyId: string}` (identity-cast validator — no zod; RLS on the caller's client is the tenant boundary, named honestly) | **Exactly six fields:** `id, customer_name, service_id, status, offer_expires_at, party_size`, newest first. `notify_token`, email, phone never leave the server through this function | Auth + active session; company filter in query, RLS behind it. API-layer column discipline (`20261204090000`): table SELECT revoked, re-granted minus `notify_token/customer_email/customer_phone`, so a member JWT cannot read them via PostgREST either | `tests/unit/waitlist-projection.test.ts` (exact six, token/wildcard forbidden) |
+| `joinWaitlist` (POST, public) | `{companyId, serviceId, staffId?, name, email, phone?, preferredFrom?, preferredTo?}` (identity-cast; target validated server-side: published company, active service in company, staff assigned to service, sane window) | `{id}` only — the `notify_token` is generated and stored server-side, never returned | Public write, layered fail-closed rate limits (per-IP 10/h, per-email+tenant 5/h, per-tenant 200/h); service-role insert after validation | — |
+| `getWaitlistOffer` (GET, public, `confirm-release.functions.ts`) | `{token}` | Offer by notify token, null when unknown | Token is the bearer secret | — |
+| `acceptWaitlistOffer` (POST, public) | `{token}` | `{ok: true, bookingId}` or `{ok: false, unavailable: true}` (expired/gone; entry re-queues) | Token-gated; admission re-checked at accept | `tests/unit/confirm-release-waitlist.test.ts`; e2e `recovery-waitlist.spec.ts` |
+| `declineWaitlistOffer` (POST, public) | `{token}` | Declined; entry will not be offered again | Token-gated | — |
+| `getRecoveryOfferBoard` (GET, `recovery-actions.functions.ts`) | none | `RecoveryOfferBoard {slots[{bookingId, serviceId, serviceName, staffName, scheduledAt, releasedAt, status:"open"\|"offered", waitingCount, offeredEntryId, offeredCustomerName, offerExpiresAt, notificationStatus, notificationChannel}], waiting[exact six-field waitlist rows], fetchedAt}` via RPC `list_released_slots_for_recovery()` (owner derived in SQL; board caps 50 slots / 50 waiting) | `resolveBookingOperationsCompanyId` + owner re-check in RPC; no token/contact fields; recorded notification state shown as recorded (`pending` = queued, never sent) | `tests/unit/recovery-actions.test.ts`; MR-1..8 disposable proof |
+| `offerReleasedSlotToWaitlist` (POST) | `{bookingId, waitlistEntryId, operationId: uuid}` — opaque ids only; tenant/recipient/channel/provider/expiry/idempotency derived in SQL | `ManualOfferResult`: `{offered:true, entryId, bookingId, offerExpiresAt, channel, notificationStatus:"pending", replayed}` \| `{offered:false, reason, message}` (reasons: `not_available` indistinguishable for staff/manager/other-tenant, `not_waiting`, `no_open_slot`, `slot_not_open`, `entry_does_not_match_slot`, `slot_already_offered`, `slot_unavailable`, `operation_conflict`) via RPC `offer_released_slot_to_waitlist_for_operator` | Owner only (companies.owner_id or owner-marked member), enforced inside the definer boundary; active session re-checked; fail-closed bucket `workspace.recovery-actions` 20/min | Offer semantics = sweep's: entry `waiting → notified`, expiry = `waitlist_hold_minutes` (default 15, validated 5..120), slot not reserved (accept-time admission atomic), one live offer per slot, authoritative-availability re-check, lock order matching the sweep. Notification is a `waitlist_offer` reminders row `pending` — router records suppressed/sent/failed on dispatch (§12); payload carries no accept_url/token/contact (dispatch builds the link server-side at send time) |
+| `offerWaitlistEntryToNextSlot` (POST) | `{waitlistEntryId, operationId: uuid}` | Same `ManualOfferResult`; oldest matching open released slot derived in SQL via `offer_waitlist_entry_to_next_slot_for_operator` | Same owner boundary | Bookings waitlist-disclosure entry point over the same core (`manual_waitlist_offer_core`, no client grants) |
+| `transitionRecoveryTask` (POST) | `{taskId, action:"start"\|"complete"\|"dismiss", operationId: uuid}` | `RecoveryTaskResult {ok:true, taskId, status, replayed}` \| `{ok:false, reason, message}` via `transition_recovery_task_for_operator`; start `open → in_progress`, complete `→ closed` (closed_at set), dismiss `→ cancelled` | Same owner boundary; task-only — no booking lifecycle write, no message | Audit: append-only `recovery_action_events` (UPDATE/DELETE rejected by trigger, owner-read RLS, detail has no contact/token); operation ids replay idempotently, reuse for a different target conflicts |
+| `listWorkflows` / `upsertWorkflow` / `deleteWorkflow` (POST, `workflows.functions.ts`) | `{companyId}` / workflow payload / `{id}` | Workflow rows / `{id}` / `{ok: true}` | Auth + active session; RLS-scoped table access | Legacy workflow definitions; dispatch honesty is §12's contract, not this table's |
+| `listRoutingForms` / `upsertRoutingForm` (POST) | company-scoped payloads | Routing form rows / `{id}` | Auth + active session; RLS-scoped | — |
+| `submitRoutingForm` (POST, public) | form submission payload | Submission receipt | Public; form must exist (`"Form not found"`) | — |
 
 ## 8. Customers
 
-| Function | Input | Output | Tenant + permission | PII | Provenance | Proof | Notes |
-|---|---|---|---|---|---|---|---|
-| `listWorkspaceCustomers` (GET, auth; `customers.functions.ts`) | `listWorkspaceCustomersInput`: `{limit?: int 1–100, offset?: int ≥0, cursor?: string ≤64 (wins over offset), search?: string ≤120, case-insensitive on name/email/phone}` | Envelope `{linked, scope: "company"\|"own"\|"unlinked", customers[…aggregates], totalBookings, totalCustomers, truncated, hasMore, nextCursor, fetchedAt}` | `resolveCallerCompanyId` + `can_view_booking_queue` gate (same errors as booking reads); owner/super_admin → company scope; other callers must resolve to a staff row → own scope; unlinked staff → empty `scope:"unlinked"` envelope (not an error) | Bookings read via service-role client, **masked BEFORE aggregation** (`maskBookingRowsForViewer`), so a non-own customer can never surface even as an aggregate/phantom entry; chunked `.range()` reads with exact count — truncation is reported, never silent | Privacy: `20261124000000` | `tests/unit/customers-privacy-phase01.test.ts`, masking tests | Aggregation is derived from bookings, not from a customers table |
-| `listMyCustomerBookings` (GET, auth; `customer.functions.ts`) | session-derived (customer account binding) | Rows under the exported projection const `MY_CUSTOMER_BOOKINGS_SELECT` = `id, scheduled_at, status, notes, customer_name, customer_email, company:companies(name, slug), service:services(name, duration_minutes), staff:staff_members(display_name)` for bookings bound to the caller's customer account | Auth; binding via `customer_accounts`; tenant = bound company | Customer sees **their own** bookings (RLS policy `customer reads own bookings by email` also exists at the DB layer) | `customer_accounts` binding model | customer tests (indirect) | — |
-| `bindCustomerAccount` (POST, auth; `customer.functions.ts`) | `{slug: string 1–80}` | Binding result linking the caller's account to the company identified by slug | Auth; rate-limited via SECURITY DEFINER RPC `check_rate_limit` through the service-role client (`CUSTOMER_BIND_RATE_LIMIT`) | Email identity comes from the session, not the payload | `20261128150000_check_rate_limit_window_floor.sql` (rate-limit family) | `tests/security/check-rate-limit-window.local.sql` | — |
-| `unbindCustomerAccount` (POST, auth; `customer.functions.ts`) | `{slug?: string 1–80, accountId?: uuid, email?: email ≤254}` — at least one required (zod refine); mode derived from which fields are present (self vs owner path) | Unbind result; the self path is idempotent (an already-unbound caller gets `{unbound: true, alreadyUnbound: true}`), the owner path fails closed (`Customer account not found`) | Auth; `CUSTOMER_UNBIND_RATE_LIMIT` via same `check_rate_limit` RPC | — | as above | as above | Also `hasMyCustomerAppointmentContext` (GET) — boolean context check |
+| Function | Input | Output / projection | Tenant + permission / PII | Proof / notes |
+|---|---|---|---|---|
+| `listWorkspaceCustomers` (GET, `customers.functions.ts`) | `listWorkspaceCustomersInput {ownOnly?, limit?: 1–100, offset?, cursor?, search?…}` | `WorkspaceCustomersEnvelope`: `{linked, scope: "company"\|"own", customers[], totalBookings (exact count), totalCustomers, truncated, nextCursor, fetchedAt}` aggregated from bookings (fetch cap `MAX_LIST_BOOKING_ROWS = 5000`, truncation explicit) | `resolveCallerCompanyId` + `can_view_booking_queue` gate (same error codes as §1); D7 scope: owner/super_admin company-wide, staff own-assigned only; `ownOnly` selects the caller's own history even when they own the company | `tests/unit/customers.test.ts`, `customers-privacy-phase01.test.ts` |
+| `listMyCustomerBookings` (GET, `customer.functions.ts`) | none | Caller's bookings across companies, newest first, limit 200; projection `MY_CUSTOMER_BOOKINGS_SELECT` = `id, scheduled_at, status, notes, customer_name, customer_email` + company/service/staff names | **Account-FK only** (`customer_account_id IN caller's accounts`) with link-suppression filter — the old verified-email read fallback is gone (§18.7); no accounts → `[]` | `tests/unit/customer-link-suppression.test.ts` |
+| `changeCustomerBooking` (POST, `customer.functions.ts`) | Strict discriminated union `{slug, bookingId, expectedVersion, action: "confirm" \| "cancel" (+reason 3–500) \| "reschedule" (+scheduledAt)}` | `{ok: true, booking: snapshot}` or `{ok: false, …bookingAccountError}` via RPC `change_customer_account_booking`; reschedule replans reminder waves best-effort | Signed-in customer; ownership join + version checked in SQL (`20261203090000`, lock ordering hardened `20261204170000`). Middleware `requireSupabaseAuth + requireActiveSession` (gap closed PR #60, §18.17) | `tests/unit/customer-session-booking-actions.test.ts`; e2e `customer-account-actions.spec.ts` |
+| `bindCustomerAccount` (POST) | `{slug, relink?: boolean}` | void; creates/refreshes the `customer_accounts` link and backfills history by verified email on every bind | Verified email from the user record, never JWT claims; refuses privileged members (owner/staff/super_admin) of the tenant; rate-limited 10/h per (user, ip), fail-closed. Automatic login-page bind never sets `relink`; only a deliberate re-link clears a suppression tombstone | Suppression table `customer_link_suppressions` is service-role only (`20261204120000`) |
+| `unbindCustomerAccount` (POST) | `{slug? \| accountId? \| email?}` (at least one) | `{unbound: true, alreadyUnbound?}` — idempotent; self mode unlinks the caller, owner mode unlinks a customer of the caller's company | Rate-limited 10/h fail-closed; writes the suppression tombstone so the next automatic bind cannot resurrect the link (F-Q1-1) | — |
+| `hasMyCustomerAppointmentContext` (GET) | none | `boolean` — caller has ≥1 account-linked booking (suppression-filtered) | Caller-scoped | — |
+
+Customer-session RPC family (migration `20261203210000`, applied):
+`confirm/cancel/reschedule_booking_for_session_customer` +
+`reschedule_offered_slots_for_session_customer` exist in SQL with
+authenticated EXECUTE but have **no TypeScript caller on main** — the
+wired session path is `changeCustomerBooking` above plus
+`list_customer_account_bookings` / `get_customer_account_reschedule_slots`
+via `src/lib/customer-booking-account.ts` (account page). Named in §14.
 
 ## 9. Services
 
-| Function | Input | Output | Tenant + permission | Concurrency / limits | Provenance | Proof | Notes |
-|---|---|---|---|---|---|---|---|
-| `listMyServices` (GET, auth) | none | Full service rows (`select *`) for the caller's company, `sort_order` order | Owner-gated `myCompanyId` | Internal fields included — owner surface only | — | services tests (indirect) | Staff variant `listServicesForStaff` returns the public-safe projection `id, name, description, duration_minutes, price_cents, is_active, sort_order` via member resolution |
-| `upsertMyService` (POST, auth) | `serviceInput` zod: `{id?, name 1–120, description? ≤1000, duration_minutes 5–480, price_cents 0–10_000_000, is_active, sort_order, buffer_before/after_min 0–240, capacity 1–500, is_recurring, recurrence_rule?, cancellation_window_hours 0–720, min_notice_minutes, booking_window_days 1–365, is_event, event_start/end_at?, allow_group, max_party_size, assignment_mode: single\|round_robin\|collective, assigned_staff_ids: uuid[], daily/weekly_booking_cap, booking_questions[]}` | The full upserted row | Owner-gated `myCompanyId`; supplied `id` selects update **only if the row exists in this company** (D3 — client id never reaches an insert); every `assigned_staff_ids` entry must belong to this company (F15) | **Plan limit:** on insert only, `enforceQuota(supabase, companyId, "services")` → quota key `services` → `plans.max_services` via `quota-shared.ts` `LIMIT_COLUMN` (subscription → plan lookup in `quota.functions.ts`); limit `null` = unlimited. **`plans.max_services` IS in both live catalogs** (added by `20261125030000_plans_max_services.sql`; an older 2026-07 migration also references it) | `20261125030000_plans_max_services.sql`; single-mode enforcement `20261125010000` | quota/services tests (indirect) | Event services require end > start (superRefine) |
-| `deleteMyService` (POST, auth) | `{id: uuid}` | `{ok: true}` | Owner-gated; company-scoped delete | **Blocked** while future non-cancelled bookings reference the service (F9 — prevents ON DELETE SET NULL orphaning); error names the count | — | — | — |
+Owner-gated configuration (`myCompanyId` = local owner-only lookup);
+staff read is the one member surface.
+
+| Function | Input | Output | Tenant + permission | Proof / notes |
+|---|---|---|---|---|
+| `listMyServices` (GET) | none | All company services ordered by `sort_order`, `booking_questions` parsed | Owner-only | — |
+| `listServicesForStaff` (GET) | none | `id, name, description, duration_minutes, price_cents, is_active, sort_order` | `resolveCallerCompanyId` (non-manager member) | Narrow projection, no questions/assignment internals |
+| `upsertMyService` (POST) | `serviceInput {id?, name (1–120), description?, duration_minutes (5–480), price_cents, is_active, sort_order, buffer_before/after_min (0–240), capacity (1–500), is_recurring, assignment_mode, assigned_staff_ids, booking_questions, allow_group, max_party_size, location_id, …}` | Upserted service | Owner-only; assigned staff must belong to the workspace (`"Assigned staff includes members who do not belong to this workspace."`) | e2e `service-catalogue.spec.ts` |
+| `deleteMyService` (POST) | `{id: uuid}` | Deleted | Owner-only; refused while upcoming bookings exist (count in message) | — |
 
 ## 10. Team / staff
 
-| Function | Input | Output | Tenant + permission | PII | Provenance | Proof | Notes |
-|---|---|---|---|---|---|---|---|
-| `listMyStaff` (GET, auth) | none | Full `staff_members` rows (`select *`) for own company | Owner-gated `myCompanyId` | Includes `user_id` — owner surface only. Staff variant `listStaffForStaff` projects `id, display_name, title, bio, avatar_url, sort_order` (no auth UUIDs) | — | indirect | — |
-| `upsertMyStaff` (POST, auth) | `staffInput`: `{id?, display_name 1–120, title? ≤120, bio? ≤1000, avatar_url? ≤500, sort_order}` | Full upserted row | Owner-gated; D3 existing-row rule as services; insert-only quota `enforceQuota(…, "staff")` → `plans.max_staff` | — | `20261125020000_staff_members_unique_link.sql` (link uniqueness) | indirect | **Creates no availability rows** (see §12) |
-| `deleteMyStaff` (POST, auth) | `{id: uuid}` | `{ok: true}` (after membership cleanup for the previously linked login, whose `user_id` is captured before delete) | Owner-gated; **blocked** while future non-cancelled bookings reference the staff member (F9) | — | — | — | — |
-| `linkStaffByEmail` (POST, auth) | `{id: uuid, email: email \| null}` (`null` unlinks) | Updated link result | Owner-gated; user looked up via Admin API `listUsers` paging (200/page, ≤100 pages, F11); refuses a login already linked to another staff row in this company (F10; DB backstop = partial unique index in `20261125020000`) | Email is the lookup key; no email list is returned | `20261125020000_staff_members_unique_link.sql`, `20261125010000_single_mode_team_enforcement.sql` | indirect | Target user must already have signed up |
+| Function | Input | Output | Tenant + permission / PII | Proof / notes |
+|---|---|---|---|---|
+| `listMyStaff` (GET, `staff.functions.ts`) | none | All `staff_members` rows, `sort_order` | Owner-only (`myCompanyId` local) | Full rows incl. `user_id`, `location_id` — owner surface |
+| `listStaffForStaff` (GET) | none | `id, display_name, title, bio, avatar_url, sort_order` | `resolveCallerCompanyId` | Narrow projection for staff team view |
+| `upsertMyStaff` (POST) | `staffInput {id?, display_name (1–120), title?, bio?, avatar_url?, location_id?: uuid\|null, sort_order}` | Upserted staff row | Owner-only; `location_id` must be a location of this workspace. **No availability rows are auto-provisioned** — creating staff inserts only the `staff_members` row (§18.13) | — |
+| `deleteMyStaff` (POST) | `{id: uuid}` | Deleted | Owner-only; refused with upcoming bookings; membership cleanup handled server-side | — |
+| `linkStaffByEmail` (POST) | `{staffId, email}` | Linked membership | Owner-only; user must already have signed up; one staff profile per user per workspace; provisions workspace access (retry-safe error if provisioning fails after link) | e2e `team-access.spec.ts` |
+| `claimOwnerBookingProfile` (POST) | `{staffId}` | Owner linked to their own professional profile | Owner-only; one profile per account per workspace | — |
+| `issueTeamInvitation` (POST, `team-invitations.functions.ts`) | `{email: ≤254}` | `{token: string \| null}` — raw 256-bit token returned once to the owner; only SHA-256 hash stored via RPC `issue_team_invitation(_email,_hash)` (migration `20261215130000`, unapplied) | Owner resolved from `auth.uid()` inside the definer boundary (no tenant parameter), active session required, 72h single-use, 20/24h ceiling under the manager-issuance advisory lock, active invites never silently replaced (re-issue only replaces revoked/expired staff invite), current members and self refused, audited `staff.invitation_issued`; EXECUTE authenticated only | Token delivery is owner-conveyed as a `/join` link fragment (never query param); no email delivery wired (§14) |
+| `acceptTeamInvitation` (POST) | `{token: /^[A-Za-z0-9_-]{43}$/}` | `{accepted: boolean}` via atomic `accept_account_invitation` (verified email must match; membership + `user_roles` staff row; replay/expired refused) | Authenticated caller; hash lookup + expiry + email binding in SQL | Acceptance route `/join`; disposable proof 11/11 with auth-ingress suite |
+| `getMyStaffProfile` (GET, `staff-portal.functions.ts`) | none | Caller's staff row + `company{id,name,slug,accent_color}` | Staff-row resolution by `user_id` | — |
+| `updateMyStaffProfile` (POST) | `{display_name (1–120), title?, bio?, avatar_url?}` | Updated profile | Own row only | — |
+| `listMyAssignedBookings` (GET) | none | `STAFF_ASSIGNED_BOOKING_SELECT` = `id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version` + service/location names; newest first, limit 500; unlinked → `[]` | Complete assignment model: primary OR `assigned_staff_ids` (`staffAssignmentOrFilter`). Contact PII present because every row is the caller's own appointment (D7-consistent) | `tests/unit/booking-assignment.test.ts` |
+| `updateMyAssignedBookingStatus` (POST) | `{id: uuid, status: pending\|confirmed\|completed\|cancelled\|no_show, expectedVersion: int ≥1, operationId?: uuid, reason?: 1–500}` | Updated row via `transition_booking_for_operator` / `cancel_booking_for_authorized_operator` | Fail-closed `isBookingAssignedToStaff` (primary OR secondary) before the RPC; default cancel reason states the channel when none typed | Same PT409 error vocabulary as §4 |
+| `listMyAssignedServices` (GET) | none | Services assigned to the caller (+ location names) | Staff-row + membership verified; errors are explicit, never empty-on-failure | — |
+| `getMyStaffSchedule` (GET) | none | Caller's schedule in company timezone (`id, scheduled_at, status, customer_name` + service) | Assignment-filtered; oversize schedule is an explicit error, not silent truncation | e2e `staff-self-service.spec.ts` |
 
-## 11. Business hours, holidays, locations
+## 11. Availability, business hours, holidays, locations
 
-| Function | Input | Output | Tenant + permission | Provenance | Notes |
-|---|---|---|---|---|---|
-| `listBusinessHours` (GET, auth) | none | Full `company_business_hours` rows for own company, ordered weekday/start | Owner-gated `myCompanyId` (local helper, owner-only) | Table restored as authority in `20261125040000_availability_authority_restore.sql` (also touched by `20261125050000`); **table PRESENT in both live catalogs**. **Live staging journey (WS26-C, 2026-11-30):** owner upsert → readback exact → delete → readback empty PASS through these server functions over HTTP. Staff denial: the same upsert with a staff session is denied at the **server-function layer** ("No company found for this account." — the owner-only company lookup), nothing written; the underlying PostgREST policies are member-based, so this boundary is the function, not RLS | — |
-| `upsertBusinessHours` (POST, auth) | `{id?, weekday 0–6, start_time HH:MM(:SS), end_time HH:MM(:SS)}` | Upserted row; `assertTimeRange` validates start < end; D3 existing-row rule | Owner-gated | as above | Named `list/upsert/deleteBusinessHours` in the brief; actual exports are `listBusinessHours / upsertBusinessHours / deleteBusinessHours` |
-| `deleteBusinessHours` (POST, auth) | `{id}` (per file pattern) | `{ok: true}`-style result | Owner-gated | as above | — |
-| `listCompanyHolidays` (GET, auth) | none | Full `company_holidays` rows ordered by `holiday_date` | Owner-gated | `company_holidays` table (pre-Core migrations) | Brief names `list/create/deleteCompanyHolidays` — actual exports match: `listCompanyHolidays / createCompanyHoliday / deleteCompanyHoliday` |
-| `createCompanyHoliday` (POST, auth) | `{holiday_date: CompanyLocalDate, label?: string 1–120}` | Upserted holiday row (upsert on company+date) | Owner-gated | as above | Idempotent by upsert |
-| `deleteCompanyHoliday` (POST, auth) | `{id}` (per file pattern) | delete result | Owner-gated | as above | — |
-| `listLocations` (GET, auth) | `{companyId?: uuid}` (accepted but **ignored** for scoping) | Full `locations` rows for the caller's company | Member resolution `resolveCallerCompanyId` | Policies: `20261125000000_locations_owner_only_policies.sql` | — |
-| `upsertLocation` (POST, auth) | `{id?, companyId? (ignored), name 1–120, address? ≤500, phone? ≤60, timezone? ≤80, isActive?}` | Upserted row | **Owner-only**: company from ownership (`resolveOwnedCompanyId`), never from the client-supplied `companyId` (F4); insert-only quota `enforceQuota(…, "locations")` → `plans.max_locations`; D3 rule | `20261125000000` | — |
-| `deleteLocation` (POST, auth) | `{id: uuid}` | delete result | Owner-only, company-scoped | `20261125000000` | F-1 source-text assertion replacement by browser coverage is a WS26-D item, not this matrix |
+Two availability families, no RPC layer: owner family gated by
+`companyForStaff` (caller owns a company **and** the staff row belongs to
+it — owner-only in effect), self family gated by the caller's own staff
+row. Overlap and time-range validation (`assertNoAvailabilityOverlap`,
+`assertTimeRange`) run server-side on every write.
 
-## 12. Staff availability — dedicated subsection (provisioning status)
-
-Two function families, both operating directly on `staff_availability` rows (`staff_id, weekday, start_time, end_time`); there is no RPC layer.
-
-- **Owner family** (`staff-availability.functions.ts`): `listStaffAvailabilityForOwner` (GET `{staffId: uuid}`), `upsertStaffAvailabilityForOwner` (POST `{id?, staffId, weekday 0–6, start_time, end_time}`), `deleteStaffAvailabilityForOwner` (POST). Tenant check: `companyForStaff(supabase, userId, staffId)` — the staff row must belong to a company the caller owns. Writes validate `assertTimeRange` and reject overlapping windows for the same staff+weekday (`assertNoAvailabilityOverlap`, excluding the row being updated).
-- **Self family** (`staff-portal.functions.ts`): `listMyAvailability` (GET), `upsertMyAvailability` (POST), `deleteMyAvailability` (POST) — the caller acts on their own linked staff row only. Adjacent self/owner families: `staff-overrides.functions.ts` (`list/upsert/deleteStaffOverride`) and `staff-time-off.functions.ts` (owner `list/upsert/deleteStaffTimeOff` + self `list/upsert/deleteMyTimeOff`); staff portal also has `getMyStaffProfile/updateMyStaffProfile`, `listMyAssignedBookings` (projection const `STAFF_ASSIGNED_BOOKING_SELECT`), `updateMyAssignedBookingStatus`.
-- **Provisioning status: NO automatic provisioning exists on main.** Creating a staff member (`upsertMyStaff`) inserts only the `staff_members` row — no default `staff_availability` rows are created, and no code path in `src/lib` inserts availability except the explicit upsert functions above. A new staff member therefore has **zero availability until the owner (or the staff member) explicitly adds windows**; `getOnboardingReadiness` reports this honestly (`hasAvailability` = at least one availability row exists for any staff member of the company). Any frontend "default hours" display would be fabricated — do not build one against this contract.
-
-## 13. Company
+**Location-scoped scheduling (PR #59, migration `20261215120000`,
+unapplied): locations are scheduling capacity, not only attribution.**
+Effective location resolves in ONE internal helper
+(`resolve_scheduling_location`, no client grants): explicit choice >
+rescheduled booking's own `location_id` > staff home > service location
+> sole active location > NULL unscoped (tail = PR #48 stamp order, so
+scheduled and stamped location agree; admission inserts the effective
+location directly, stamp trigger remains fallback). Staff/service with
+an active same-company `location_id` schedule only there; NULL =
+floating/everywhere (legacy rows keep working); conflicting assignments
+offer/admit nothing; foreign/inactive/conflicting explicit location
+refuses with the generic availability message. Per-location business
+hours (`location_business_hours`, location+weekday unique, `is_closed`
+supported, composite FK, RLS/grants mirroring `company_business_hours`):
+a location row REPLACES the company template for that location/weekday,
+deleting it restores fallback, no row anywhere = historical
+unconstrained; events still skip business hours.
+`staff_availability.location_id` nullable (NULL = everywhere): scoped
+rows replace unscoped rows for that weekday at that location; unscoped
+bookings see only unscoped rows. Date overrides, time off, busy blocks,
+holidays, overlap/capacity and caps stay person/service/company-level —
+a person booked at A blocks an overlapping booking at B. Timezone stays
+company-level (`locations.timezone` is a label; local date/weekday/hours
+use `companies.timezone`), making single-location equivalence
+unconditional. Multi-location floating staff + unassigned service with
+no explicit choice stays UNSCOPED for public booking (operator booking
+still requires a choice); waitlist refill admits unscoped the same way
+(entries carry no location — threading the released booking's location
+is a noted follow-up, §14). Reschedule keeps the booking at its
+location (even if later deactivated; reassigning staff/service away can
+therefore block reschedule — no location-change reschedule exists).
+Trailing optional `_location_id` on evaluator, slot generator,
+offered-set helper (7-arg), admission core, public wrapper and series
+RPC; the public slot generator delegates to the exclusion-aware
+generator (excluding variant stays internal, no grants). Proof:
+LS-1..LS-11 disposable suite + `tests/unit/location-scoped-scheduling.test.ts`.
 
 | Function | Input | Output | Tenant + permission | Notes |
 |---|---|---|---|---|
-| `getMyCompany` (GET, auth; `companies.functions.ts`) | none | Full company row (`select *`) where `owner_id = caller`, or `null` | Owner only (a pure member gets `null` here; member-scoped functions resolve via `company_members` instead). **Side effect on read:** if the owner lacks a `company_members` row, it self-heals via `bootstrapOwnerAccess` (F17; failure logged, never fatal). Explicit repair: `repairMyCompanyAccess` (POST) | `select *` means the row shape is the full `companies` table — frontend must not assume a narrower projection |
+| `listStaffAvailabilityForOwner` / `upsertStaffAvailabilityForOwner` / `deleteStaffAvailabilityForOwner` (`staff-availability.functions.ts`) | `{staffId}` / `availInput {id?, staffId, weekday 0–6, start_time, end_time, locationId?: uuid\|null}` / `{id, staffId}` | `staff_availability` rows | `companyForStaff` owner gate; supplied `locationId` must be a location of this workspace, overlap checked same-scope | Scoped-row semantics above |
+| `listMyAvailability` / `upsertMyAvailability` / `deleteMyAvailability` (`staff-portal.functions.ts`) | none / `availInput {id?, weekday, start_time, end_time}` / `{id}` | Own `staff_availability` rows | Own staff row; unlinked → `"Not linked to any staff profile."` | — |
+| `listStaffOverrides` / `upsertStaffOverride` / `deleteStaffOverride` (`staff-overrides.functions.ts`) | `{staffId}` / override payload / `{id}` | `staff_hour_overrides` rows (date-specific closed/open overrides) | `companyForStaff` owner gate; open override requires valid times (`validateOverrideTimes`) — never silently treated as closed | — |
+| `listStaffTimeOff` / `upsertStaffTimeOff` / `deleteStaffTimeOff` (`staff-time-off.functions.ts`) | `{staffId}` / `timeOffInput {id?, staffId, starts_at, ends_at, reason?}` / `{id, staffId}` | `staff_time_off` rows | `companyForStaff` owner gate; API-layer role boundaries `20261204100000` (owner manage + self manage) | — |
+| `listMyTimeOff` / `upsertMyTimeOff` / `deleteMyTimeOff` | none / `myTimeOffInput {id?, starts_at, ends_at, reason?}` / `{id}` | Own time-off rows | Own staff row | — |
+| `listBusinessHours` / `upsertBusinessHours` / `deleteBusinessHours` (`business-hours.functions.ts`) | none / `businessHoursInput {id?, weekday 0–6, start_time, end_time}` / `{id: uuid}` | `company_business_hours` rows (table created `20261125040000`, present in production) | Owner-only local `myCompanyId` | Nov 30 staging-provisioning question is moot — staging is gone, table is in the chain and in production |
+| `listCompanyHolidays` / `createCompanyHoliday` / `deleteCompanyHoliday` (`company-holidays.functions.ts`) | none / holiday payload / `{id: uuid}` | `company_holidays` rows | Owner-only local `myCompanyId` | Holidays close public booking (`"That date is closed."`) |
+| `listLocations` (GET, `locations.functions.ts`) | `{companyId?: uuid}` — accepted for compatibility, **never trusted for scoping** | All location rows, `sort_order` | `resolveCallerCompanyId` server-side | — |
+| `upsertLocation` (POST) | `{id?, companyId? (ignored), name (1–120), address?, phone?, timezone?, isActive?}` | Upserted location; supplied `id` selects update only when the row exists for this company | `resolveOwnedCompanyId` — writes owner-only | — |
+| `deleteLocation` (POST) | `{id}` | Deleted | Owner-only, company-scoped. Deleting a location nulls `manager_location_id` (FK `ON DELETE SET NULL`) — a location manager whose location disappears loses location scope until re-scoped (`20261212160000` hardening) | e2e `locations-containment.spec.ts` |
+| `listLocationAssignments` (GET) | `{id: uuid}` (location) | Staff + services with their location attribution | `resolveOwnedCompanyId` — owner-only | — |
+| `listLocationBusinessHours` / `upsertLocationBusinessHours` / `deleteLocationBusinessHours` (`business-hours.functions.ts`) | `{locationId: uuid}` / `{locationId, weekday 0–6, start_time?, end_time?, is_closed?}` / `{locationId, weekday}` | `location_business_hours` rows for the location | Owner-only; location must belong to the owned workspace (`assertOwnedLocation`) | Closed-day support; delete restores company-template fallback |
 
-## 14. Core RPC inventory (Postgres, `public`)
+## 12. Notifications — router contract + channel status
 
-| RPC | Called by | Contract highlights | Defining / latest migrations |
+**Router** (`src/lib/notification-router.ts`,
+`NOTIFICATION_ROUTER_CONTRACT_VERSION 1.0.0`; adapters in
+`notification-adapters.server.ts`). Every outbound notification goes
+through one adapter interface: `NotificationAdapter {id, channel,
+isConfigured(ctx), send(message, ctx)}`, raw fetch, no vendor SDK.
+Registration: `registerNotificationAdapter(adapter)`; resolution = first
+registered adapter for the channel that `isConfigured(ctx)` — registration
+order is precedence order; duplicate ids throw. Built-ins, in order:
+`email → smtp` (nodemailer, SMTP-only; Resend removed), `sms → twilio`,
+`whatsapp → meta_whatsapp` (Meta Cloud API, **template-only** — no
+template = terminal `unsupported`, never free-form), `telegram →
+telegram` and `discord → discord` (official bot APIs, business/owner
+alerts only, never customer reminder rows, no `reminders` row written —
+the returned `DeliveryReport` is the audit record). UltraMsg is
+deliberately absent and can never be selected.
+
+**Off by default (owner decision 2026-12-12):** credential presence alone
+never enables a send. Each channel needs its explicit platform enable key
+(`platform_settings`, env fallback) set to `true/1/yes/on`:
+`NOTIFY_EMAIL_PROVIDER_ENABLED`, `NOTIFY_SMS_PROVIDER_ENABLED`,
+`NOTIFY_WHATSAPP_PROVIDER_ENABLED`, `NOTIFY_TELEGRAM_PROVIDER_ENABLED`,
+`NOTIFY_DISCORD_PROVIDER_ENABLED` — in addition to the per-company
+`companies.notify_*_enabled` preference; both layers must allow.
+`dispatchNotification` checks, in order: (1) enable switch → terminal
+`suppressed` / `provider_disabled:<channel>`; (2) adapter configured →
+terminal `suppressed` / `provider_not_configured:<channel>`; (3) adapter
+send → `sent`, or throw mapped to retryable `failed`. Disabled/unconfigured
+makes **zero network calls**; only `failed` drives dispatch retry/backoff.
+Suppressed attempts are recorded as `suppressed` reminder rows — visible,
+terminal, never retried, never presented as sent.
+
+**Secrets:** per-company WhatsApp/Telegram/Discord tokens live in
+`company_notification_provider_secrets` — RLS enabled, no
+anon/authenticated policies, privileges revoked, **service-role only**
+(migration `20261212090000`, **not yet applied to production**; the status
+endpoint treats a missing table as not-configured, never an error).
+Twilio credentials remain in `company_secrets` (member-readable under RLS,
+which is why new provider tokens were not put there). Token values exist
+only in server memory (`NotificationContext`); status responses carry
+presence booleans only — never a value, mask, length, or partial key.
+
+| Function | Input | Output | Tenant + permission | Proof / notes |
+|---|---|---|---|---|
+| `getCommunicationChannelStatus` (GET, `communication-channels.functions.ts`, contract 1.1.0) | `{companyId: uuid}` | `{sms{configured, provider: "twilio"\|"none"}, whatsapp{configured, legacyUltraMsgPresent}, email{configured} (platform SMTP presence), telegram{configured}, discord{configured}, voice{configured: false} (literal — no voice channel exists), reminderAttempts{pending,sent,failed,suppressed,cancelled}, fetchedAt}` | `assertCommunicationsManager`: super_admin, company owner, or member with `communications.manage` permission; 42501 → authority error. Presence read server-side after the check, reduced to booleans | `tests/unit/notification-router.test.ts`, `notifications-dispatch.test.ts`, `notifications-smtp-transport.test.ts`. Reminder counts read ≤1000 rows. **No `delivered` state exists** — `sent` means recorded handoff to the provider path, never proven carrier delivery |
+| `listMyTemplates` (GET) / `listMyNotificationLog` (GET) (`notifications.functions.ts`) | none | `[]` — deliberately inert legacy endpoints | Auth + active session | Phase 7 retirement boundary: no caller may infer attempted/sent/delivered from these |
+| `upsertMyTemplate` (POST) | any object | Throws `"Notification templates are unavailable while outbound delivery is disabled."` | Auth + active session | Template configuration is not a live contract |
+| `getMyCompanySecrets` (GET) / `updateMyCompanySecrets` (POST) (`companies.functions.ts`) | none | **410** `"Legacy communication credential retrieval/configuration is disabled."` | Auth + active session | Credential read/write through server functions is retired; placement is operator-side |
+
+Production truth: SMTP values are not placed (gate 7), no SMS provider is
+configured, every channel enable switch is off — in production today,
+dispatch records `suppressed` and sends nothing. One live send per channel
+remains owed after credential placement + enabling (§14).
+
+## 13. Company, calendar sync, permissions, quota, tenant
+
+| Function | Input | Output | Tenant + permission | Notes |
+|---|---|---|---|---|
+| `getCompanyBySlug` (GET, public, `companies.functions.ts`) | `{slug}` | Public company profile + services/staff/gallery projections (signed media URLs, 7-day) | Public client; published surface only | No secrets, no member data |
+| `checkSlugAvailable` (GET, public) | `{slug}` | Availability boolean (exact count) | Public | — |
+| `getMyCompany` (GET) | none | Caller's company (owned or membership-resolved) | Auth + active session | — |
+| `repairMyCompanyAccess` (POST) | none | Repaired access or `"No company found for this account."` | Auth + active session | — |
+| `getOnboardingReadiness` (GET) | none | Setup readiness (published, services, staff, availability presence) | Caller-company scoped | Guided-setup contract for a new business |
+| `createMyCompany` (POST) | `{slug, name (1–120), tagline?, timezone, …}` | Created company + owner role/membership grants | Auth + active session | Friendly error mapping on slug conflict |
+| `updateMyCompany` (POST) | `{name, tagline?, description?, accent_color? (hex), …}` | Updated company | Owner-resolved | — |
+| `startGoogleCalendarConnect` / `disconnectGoogleCalendar` / `listStaffCalendarConnections` / `syncGoogleCalendarNow` / `syncMicrosoftCalendarNow` (`calendar.functions.ts`) | staff-scoped payloads | OAuth connect start / disconnect / connection list (`staff_id, google_email, calendar_id, last_sync_at, sync_status, last_sync_error, last_sync_event_count`) / sync outcome | Owner-company gate (`ownerCompanyId`); `"Staff not found."` / `"Not connected"` are explicit states | Sync writes booking events to the external calendar; it is not an availability authority |
+| `listExternalFeeds` / `addExternalFeed` / `removeExternalFeed` / `syncExternalFeed` | `feedInput {staffId, label, kind: "ical"\|"caldav", url, username?, password?, writable, caldav_home?}` | Feed rows (credentials never projected back) / sync outcome | Owner-company gate | **On main:** connection material is stored in plaintext columns (F4.2). **[PR #55 candidate]** (`20261215141000` + `calendar-feed-connection.server.ts`): new feeds seal url/home/username/password into a `v1:` AES-256-GCM envelope (`connection_ciphertext`, AAD bound to company+feed id, key from `CALENDAR_FEED_ENCRYPTION_KEY` 32-byte base64, https-only URLs without embedded credentials/fragment) written via service-role; trigger `enforce_calendar_feed_envelope` rejects any insert/update leaving plaintext columns non-null or ciphertext absent/not `v1:`; API grants narrowed to a safe column projection for `authenticated` (label/writable/sync_status update only), connection columns revoked from PUBLIC/anon/authenticated; list/status projections drop url/error; `addExternalFeed` returns `{ok:true}`; legacy rows are retained for operator-controlled reconnection and fail sync with a reconnect message, never silently read. Candidate requires the encryption key placed before use — unplaced key fails closed |
+| `getIntegrationStatus` / `triggerIntegrationSync` (`integrations.functions.ts`) | company-scoped payloads | Integration status / queued sync | Owner-company gate | **[PR #55 candidate]** feed projection drops url/last_sync_error; external-feed sync update no longer writes `last_sync_error` from the caller client |
+| `listPermissions` / `getMyPermissions` (`permissions.functions.ts`) | none | Permission catalogue / caller's effective permissions (role + custom-role grants) | Auth + active session; `getMyPermissions` fails explicit (`"Unable to resolve workspace permissions"`) | `has_permission` has no location/team scope dimension — manager scope is enforced in manager RPCs, not here. **[PR #55 candidate]** custom-role discovery fixes the nested embed to `custom_roles(custom_role_permissions(permission_key))` so delegated grants actually surface in `getMyPermissions` (action discovery only; DB RPCs authorize writes — §4 candidate). Merged file retains both this and Muse's `requireAal2` below |
+| `listRolePermissions` / `setRolePermission` | role payloads | Role-permission matrix / updated | Super_admin (`has_role`) **+ `requireAal2`** (PR #60) for platform role permissions; custom-role path owner-gated + plan-gated (`custom_roles_enabled`, Team/Enterprise) | AAL1 super-admin is directed to step-up via `checkIsAdmin.mfaRequired` |
+| `listCustomRoles` / `createCustomRole` / `setCustomRolePermission` / `deleteCustomRole` / `assignCustomRole` | custom-role payloads | Custom roles + grants | `requireCompanyOwner` / `requireCustomRoleOwner` + plan gate | — |
+| `getCompanyQuotaUsage` (GET, `quota.functions.ts`) | `{companyId: uuid}` | `{usage{}, limits{}, plan_name}` (monthly counters where scoped) | `requireCompanyAccess` (manager excluded) | Read model only — admission enforces quota in SQL |
+| `assertQuota` (POST) | `{companyId: uuid, key}` | `{ok}` | `requireCompanyAccess` | Advisory pre-check; unknown key → `{ok: true}` |
+| `resolveTenantByRequestHost` (GET, public, `tenant.functions.ts`) | none (request host) | `{slug, source: "domain"\|"subdomain"}` \| `{slug: null, source: "wildcard-unknown"}` \| `null` (platform host) | Public; slug only | — |
+
+## 14. Unsupported / missing commands — named honestly
+
+Absent on main at `cb040baf` unless marked candidate. The three items
+that were "in-flight" at `f43869c6` — manual recovery, location-scoped
+scheduling, auth remainder — are **merged** (PRs #61/#59/#60) and are
+contracted in §7/§11/auth conventions above; they are absent only from
+production until apply + deploy (§16).
+
+1. **PR #55 candidate not merged.** Manager booking lifecycle mutation,
+   manager reschedule offered slots, Staff assignment/delegated-grant
+   narrowing, F4.1 anon catalog grant restoration, F4.2 encrypted
+   calendar-feed envelopes, and the `rate_limits` grant revocation +
+   PostgREST pre-request hook installation migration exist only in the
+   synchronized candidate tree (§4/§5/§13/§15/§16). Do not build
+   against them as shipped until the owner merges #55; it remains
+   draft by owner direction in this round.
+2. **Production apply + deploy.** 14 main migrations (+4 candidate)
+   unapplied; production beta has none of Manager/operator/location/
+   invitation/recovery/provider-secret contracts (§16). Owner/Manager/
+   Staff real-session smoke is still owed at deploy.
+3. **Location UI gaps.** Public booking page has no location picker
+   (API/config carry the choice end to end, §3); location-hours and
+   scoped-availability settings UI on the new server functions is
+   frontend lane work. Waitlist entries carry no location — refill
+   admits unscoped/derived, released-booking location is not threaded.
+   No location-change reschedule exists.
+4. **Invitation delivery.** Manager and staff invitations return the
+   raw token once to the owner; email delivery is not wired.
+5. **Auth residuals.** Production GoTrue env apply (repo values only,
+   §auth conventions); email confirmation stays off until SMTP gate 7
+   proven; legacy MFA table drop after census; DB-layer AAL2 for
+   direct PostgREST super-admin policies; Google broker auditability
+   (OD-AUTH-4, durable fix = native GoTrue Google OAuth or removal —
+   owner decision); refresh-token reuse detection (OD-AUTH-3, provider
+   limitation, bounded by rotation + revocation).
+6. **Customer-session RPCs unwired.** `confirm/cancel/reschedule_booking_for_session_customer`
+   + `reschedule_offered_slots_for_session_customer` exist in SQL, no TS
+   caller (§8). Duplicate-session-RPC cleanup remains a recorded item.
+7. **Payments.** Stripe parked: checkout fails closed, no
+   PaymentIntent/refund creation, cancellation fee computed but collected
+   nowhere, deposits/card-on-file deferred. No payment-readiness claim is
+   supported by this matrix.
+8. **Outbound delivery in production.** Router + adapters are on main;
+   production has no SMTP values, no SMS provider, all enable switches
+   off (§12). Link-based confirmation only; no inbound SMS; WhatsApp/
+   Telegram/Discord sends unproven live; one live send per channel owed
+   after credential placement + enabling.
+9. **Manager writes beyond booking.** No manager availability/services/
+   team write commands; even with the candidate, manager writes are
+   booking admission + lifecycle only.
+10. **API v1 / developer platform.** Retired — every route returns 410
+    (§17). MCP server + SDK exist in-tree but are not a supported frontend
+    contract (dormant-or-wire is an owner pick).
+11. **Staff availability auto-provisioning.** None (§10–§11): a new staff
+    member has no availability until rows are created explicitly.
+12. **Revenue reporting.** Deferred until a genuine payment settlement
+    source exists (§2); booking-count reporting only.
+
+## 15. Core RPC inventory (Postgres, `public`)
+
+"Last defined" = the migration whose definition is live on a fresh chain
+at main `cb040baf` (candidate rows: at PR #55 `deac3a96`, whose chain
+interleaves the candidate migrations before `20261215120000`/
+`20261215160000`); grants are the chain's final state. Applied = in the
+production database today (beta `3dc3dd64` + Dec 3/4 tail); unapplied =
+main-only until the §16 apply. Proof for the set: unit suite
+(`bun run test` = `tests/unit`), Phase 01 acceptance
+(`bun run test:e2e:phase01`, disposable loopback Supabase+app,
+`scripts/qa/phase01/` — two consecutive fresh-stack runs 9 passed / 0
+failed / 0 skipped with database readbacks, recorded 2026-12-15), Q1
+(`scripts/qa/q1/customer-actions.ts`), Q2
+(`scripts/qa/q2/locations-permissions.ts`), security SQL under
+`tests/security/`, release gate on main.
+
+| RPC | Args → returns | EXECUTE | Last defined | Applied |
+|---|---|---|---|---|
+| `can_view_booking_queue` | `(_company_id)` → boolean | authenticated, service_role | `20260827093000` | yes |
+| `has_role` | `(_user_id, _role)` → boolean | anon, authenticated, service_role (deliberate final state, OD3) | `20260728092023` | yes |
+| `has_permission` | `(_user_id, _permission, _company_id?)` → boolean | anon, authenticated, service_role (deliberate, OD3) | `20261208110000` (manager-aware) | **no** — production has the pre-manager definition |
+| `is_company_member` | `(_company, _user)` → boolean | anon, authenticated (deliberate, OD3) | `20261208110000` (manager-aware) | **no** — pre-manager definition in production |
+| `transition_booking_for_operator` | `(_booking_id, _expected_version, _next_status, _operation_id)` → row | authenticated, service_role | `20261128130000` | yes |
+| `cancel_booking_for_authorized_operator` | `(_booking_id, _expected_version, _operation_id, _reason)` → row | authenticated, service_role | `20261128130000` | yes |
+| `reschedule_booking_for_operator` | `(_booking_id, _expected_version, _scheduled_at, _operation_id)` → row | authenticated, service_role | `20261128130000` | yes |
+| `get_reschedule_offered_slots_for_operator` | `(_booking_id, _local_date)` → jsonb `{supported, slots?\|reason?}` | authenticated, service_role | `20261128110000` | yes |
+| `booking_by_management_token` | `(_token)` → jsonb | anon, authenticated | `20261125050000` | yes |
+| `confirm_booking_by_management_token` | `(_token, _expected_version?)` → jsonb | anon, authenticated | `20261128130000` | yes |
+| `cancel_booking_by_management_token` | `(_token, _reason?)` → jsonb | anon, authenticated | `20261125052000` | yes |
+| `reschedule_booking_by_management_token` | `(_token, _scheduled_at, _expected_version?)` → jsonb | anon, authenticated | `20261128130000` | yes |
+| `reschedule_offered_slots_by_management_token` | `(_token, _local_date)` → `TABLE(start_at)` | anon, authenticated, service_role | `20261128120000` | yes |
+| `cancel_booking_by_customer` | `(_booking_id, _customer_email, _reason?)` → jsonb | anon, authenticated | `20261125052000` | yes |
+| `create_public_booking_serialized` / `create_public_booking_series` | admission args (+ `_repeat_count, _repeat_interval_days`, trailing `_location_id`) → jsonb receipt | anon, authenticated, service_role (revoked from PUBLIC) | `20261215120000` | **no** — pre-location form in production |
+| `find_booking_by_idempotency_key` | `(_company_id, _idempotency_key)` → jsonb fingerprint fields incl. `location_id` | anon, authenticated, service_role | `20261215120000` | **no** — pre-location return in production |
+| `availability_slots_authoritative` | `(_company_id, _service_id, _staff_id, _local_date, _party_size=1, _location_id=NULL)` → `TABLE(start_at, end_at, …)` | anon, authenticated, service_role | `20261215120000` | **no** — pre-location form in production (see location-form row below) |
+| `booking_round_robin_staff` / `booking_team_has_clash` / `booking_overlap_party` / `count_service_bookings` | admission helpers → uuid/boolean/integer | anon, authenticated (count: authenticated) | `20260627033500` / `20261125050000` | yes |
+| `check_rate_limit` | `(_bucket, _key, _limit, _window_seconds)` → boolean | **service_role only** | `20261128150000` | yes |
+| `is_email_blocklisted` | `(_email, _tenant_id)` → boolean | **service_role only** (anon grant rejected — enumeration oracle) | `20260818000001` | yes |
+| `offer_waitlist_slot` | offer args → jsonb | **service_role only** | `20261125051000` | yes |
+| `release_unconfirmed_booking` | `(_booking_id, _reason)` → jsonb | **service_role only** | `20261125052000` | yes |
+| `mark_booking_no_show_system` | `(_booking_id)` → jsonb | **service_role only** | `20261125052000` | yes |
+| `current_session_active` / `enforce_active_session` | `()` → boolean / void (PostgREST pre-request hook) | authenticated+service_role / anon+authenticated+service_role | `20261204160000` | yes (hook wired in production) |
+| `booking_operations_followup_summary` | `(_company_id, _limit)` → `TABLE(kind,total,urgent,overdue,…)` | authenticated only | `20261204180000` | yes |
+| `list_customer_account_bookings` / `get_customer_account_reschedule_slots` / `change_customer_account_booking` | slug-scoped customer-account contract → jsonb/rows | authenticated | `20261203090000` | yes |
+| `confirm/cancel/reschedule_booking_for_session_customer`, `reschedule_offered_slots_for_session_customer` | `(_booking_id, _expected_version, …)` → jsonb/rows | authenticated, service_role | `20261204170000` / `20261203210000` | yes — but no TS caller (§14.4) |
+| `list_my_account_auth_sessions` / `revoke_account_auth_sessions` / `accept_account_invitation` | account-security contract | authenticated / service_role / authenticated | `20261204160000` (accept last defined `20261212160000`) | yes / yes / **no** (manager-aware accept is main-only) |
+| `revoke_user_auth_sessions` | `(_admin, _target)` → integer | **service_role only** | `20261207140000` | **no** |
+| `admit_booking_for_operator` | 14 args (§6) + location-aware admission → jsonb receipt | authenticated only | `20261215120000` | **no** |
+| `get_my_manager_scope` / `get_manager_overview` / `issue_manager_invitation` | §5 | authenticated only | `20261208110000` | **no** |
+| `search_manager_booking_schedule` (+ legacy `list_manager_booking_schedule`, no caller) | §5 | authenticated only | `20261212153000` | **no** |
+| `get_manager_directory` | `(_company_id)` → jsonb | authenticated only | `20261208130000` | **no** |
+| `get_manager_customer_bookings` / `get_manager_availability_inputs` | §5 | authenticated only | `20261208140000` | **no** |
+| `get_manager_booking_options` | `(_company_id)` → jsonb | authenticated only | `20261212161000` | **no** |
+| `availability_slots_authoritative` (location form) | `(_company_id,_service_id,_staff_id,_local_date,_party_size=1,_location_id=NULL)` → `TABLE(start_at,end_at,…)` | anon, authenticated, service_role | `20261215120000` | **no** — production has the pre-location 5-arg form |
+| `is_booking_slot_available_authoritative` / `is_offered_slot_authoritative` | evaluator/offered-set, trailing `_location_id` (6-arg offered form kept as delegating wrapper) | anon, authenticated, service_role (PUBLIC revoked) | `20261215120000` | **no** |
+| `resolve_scheduling_location` / `availability_slots_authoritative_excluding` | internal location resolution / exclusion-aware generator | **no client grants** (WS12) | `20261215120000` | **no** |
+| `create_public_booking_serialized` / `create_public_booking_series` / `admit_booking_for_operator` / `find_booking_by_idempotency_key` (location forms) | trailing `_location_id`; admission inserts effective location; fingerprint returns `location_id` | anon+authenticated+service_role / authenticated only / anon+authenticated+service_role | `20261215120000` | **no** |
+| `issue_team_invitation` | `(_email,_hash)` → boolean | authenticated only | `20261215130000` | **no** |
+| `offer_released_slot_to_waitlist_for_operator` | `(_booking_id,_waitlist_entry_id,_operation_id)` → jsonb outcome | authenticated only (PUBLIC/anon revoked) | `20261215160000` | **no** |
+| `offer_waitlist_entry_to_next_slot_for_operator` | `(_waitlist_entry_id,_operation_id)` → jsonb outcome | authenticated only | `20261215160000` | **no** |
+| `transition_recovery_task_for_operator` | `(_task_id,_action,_operation_id)` → jsonb outcome | authenticated only | `20261215160000` | **no** |
+| `list_released_slots_for_recovery` | `()` → released-slot board rows (owner derived) | authenticated only (PUBLIC/anon revoked) | `20261215160000` | **no** |
+| `manual_waitlist_offer_core` / `recovery_actor_is_owner` / `recovery_operation_replay` | internal recovery helpers | **no client grants** | `20261215160000` | **no** |
+| `transition/cancel/reschedule_booking_for_operator`, `get_reschedule_offered_slots_for_operator`, `search_manager_booking_schedule` **[PR #55 candidate redefinitions]** | same signatures; Manager scope + Staff assignment/delegated-grant authority (§4); schedule rows + `operation_version` | authenticated, service_role (schedule: authenticated) | candidate `20261214120000` | **no — not on main** |
+| `operator_booking_scope` / `lock_manager_booking_scope` **[candidate]** | internal authorization helpers | **no client grants** (revoked incl. service_role) | candidate `20261214120000` | **no — not on main** |
+| `rate_limits` table grants + `pgrst.db_pre_request` **[candidate]** | `REVOKE ALL ON rate_limits FROM PUBLIC, anon, authenticated`; installs `public.enforce_active_session` as the authenticator pre-request hook in-DB + `NOTIFY pgrst` | service-role internal surface | candidate `20261214121000` | **no — not on main** (production hook was wired operationally for the beta; this migration makes it chain-reproducible) |
+| Anon catalog grants (F4.1) **[candidate]** | Revokes anon INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN (table + column grants) on `companies, locations, services, staff_members, staff_time_off`; SELECT grants and RLS untouched | anon = read-only catalog boundary | candidate `20261215140000` | **no — not on main**; production anon write-grant drift remains until merge + apply |
+| Calendar feed envelope (F4.2) **[candidate]** | `connection_ciphertext` column, plaintext url nullable, column-grant narrowing, `enforce_calendar_feed_envelope` trigger | authenticated safe projection only; connection columns service-role only | candidate `20261215141000` | **no — not on main** |
+
+## 16. Migrations — applied vs unapplied (plainly, ordered)
+
+Chain: **194 migration files on main** `cb040baf` (191 at `f43869c6` +
+3 Dec 15); **198 in the PR #55 candidate tree** (+4). Applied to
+production: everything through `20261204190000`, including the December
+tail applied for the beta (`20261203090000`, `20261203210000`,
+`20261204090000` waitlist column discipline, `20261204100000`
+staff-time-off boundaries, `20261204110000` followup-task boundaries,
+`20261204120000` link suppressions, `20261204125000`/`20261204130000`
+sweep boundaries, `20261204140000` session revocation, `20261204150000`
+invite-token fix, `20261204160000` account security, `20261204170000`
+session-booking ownership locks, `20261204180000` followup summary,
+`20261204190000` actor-kind union). This matrix did not re-query the
+production catalog; applied state is from the beta release record +
+handoff disposition, and the deploy-time diff against `3dc3dd64`
+governs (§19).
+
+**Not applied to production — ordered sequence (14 on main + 4
+candidate interleaved; no duplicates, no ordering hazard found):**
+
+| Order | Migration | State | Content |
 |---|---|---|---|
-| `can_view_booking_queue(_company_id)` | booking reads, customers | Boolean queue-visibility gate | `20260827093000_booking_lifecycle_authority.sql` (CREATE OR REPLACE; EXECUTE to authenticated + service_role) |
-| `has_role(_user_id,_role)` | customers, scope resolution | Boolean role check | platform baseline |
-| `transition_booking_for_operator` | §4 | Lock + permission + version + audit event; PT409 on conflict | `20260827093000`, `20261125052000`, `20261128130000` |
-| `cancel_booking_for_authorized_operator` | §4 | As above + cancellation work record | `20260827110000`, `20261125052000`, `20261128130000` |
-| `reschedule_booking_for_operator` | §5 | Version + operation_id + offered-set/occupancy recheck + deadline recompute + confirm demotion | `20261125052000`, `20261127120000`, `20261128090000`, `20261128130000` |
-| `get_reschedule_offered_slots_for_operator(_booking_id,_local_date)` | §5 | Protected; gate inside SQL; NULL = not-found-or-forbidden (indistinguishable) | `20261128110000` (set defined `20261128100000`) |
-| `reschedule_offered_slots_by_management_token` | §5 token read | Token-scoped offered set, same parity/self-exclusion | `20261128100000`, `20261128110000`, `20261128120000` |
-| `reschedule_booking_by_management_token` | §5 token commit | Same admission/version semantics as operator commit | `20260627033500` origin; `20261127130000`, `20261128090000`, `20261128130000` latest |
-| `booking_by_management_token` | token reads | Single-booking lookup by management token | Phase 2.2 family (`20261120010000`+) |
-| `confirm_booking_by_management_token` | §4 | Link-based two-step confirmation commit | `20261120010000`, `20261125050000`, `20261125052000`, `20261128130000` |
-| `cancel_booking_by_management_token` / `cancel_booking_by_customer` | token/customer cancel | Token/customer-scoped cancellation | `20260627033500` family |
-| `find_booking_by_idempotency_key` | `createPublicBooking` | Replay lookup; fingerprint fields returned | `20261128140000` (normalization) |
-| `booking_round_robin_staff`, `booking_team_has_clash`, `booking_overlap_party`, `count_service_bookings` | `createPublicBooking` | Admission helpers (assignment, clash, party occupancy, caps) | `20261125050000` family |
-| `create_public_booking_serialized` (single) / `create_public_booking_series` (recurring) | `createPublicBooking` (`booking.functions.ts:582`, chosen by `repeatCount > 0`) | Strict offered-set admission under lock; plan limit inside | `20261127120000` family (hardened `20261125050000`, fingerprint `20261128140000`) |
-| `check_rate_limit` | customer bind/unbind | SECURITY DEFINER, service-role execution, window-floor semantics | `20261128150000` |
+| 1 | `20261207140000_admin_revoke_user_sessions` | main, unapplied | per-user admin session revoke |
+| 2 | `20261208100000_operator_booking_admission` | main, unapplied | operator admission |
+| 3 | `20261208110000_scoped_manager_membership` | main, unapplied | scoped Manager (+ manager-aware `has_permission`/`is_company_member`) |
+| 4 | `20261208120000_manager_booking_schedule` | main, unapplied | manager schedule |
+| 5 | `20261208130000_manager_directory` | main, unapplied | manager directory |
+| 6 | `20261208140000_manager_customers_availability` | main, unapplied | manager customers/availability |
+| 7 | `20261208150000_manager_operator_admission` | main, unapplied | manager operator admission |
+| 8 | `20261212090000_notification_provider_secrets` | main, unapplied | provider secrets table (service-role only) |
+| 9 | `20261212153000_manager_booking_filters` | main, unapplied | manager booking filters |
+| 10 | `20261212160000_pr48_manager_scope_hardening` | main, unapplied | manager scope hardening |
+| 11 | `20261212161000_pr48_operator_booking_decisions` | main, unapplied | operator decisions A/A/A |
+| 12 | `20261214120000_manager_booking_lifecycle` | **PR #55 candidate** | Manager lifecycle + Staff assignment/delegated grants (§4) |
+| 13 | `20261214121000_core_data_api_security` | **PR #55 candidate** | `rate_limits` revocation + pre-request hook install |
+| 14 | `20261215120000_location_scoped_scheduling` | main, unapplied | location evaluator/admission (§11) |
+| 15 | `20261215130000_team_staff_invitation_issuance` | main, unapplied | `issue_team_invitation` (§10) |
+| 16 | `20261215140000_core_public_catalog_grants` | **PR #55 candidate** | F4.1 anon catalog write-grant revocation |
+| 17 | `20261215141000_calendar_feed_connection_envelopes` | **PR #55 candidate** | F4.2 encrypted calendar credentials |
+| 18 | `20261215160000_manual_recovery_offer` | main, unapplied | manual recovery commands (§7) |
 
-## 15. API endpoints (`src/routes/api/**`) — Core-relevant subset
+Code on main that calls these RPCs/tables fails closed or reports
+unavailable against the production database until the owner-approved
+apply + deploy — frontend must not assume them live. Candidate
+migrations additionally require the owner to merge PR #55 first; the
+deploy-time diff governs the final count.
 
-41 route files exist. Core-relevant: `public/healthz` (GET health), `public/cron.confirm-release` (confirm-deadline release + waitlist offer driver; cron-secret gated), `public/cron.reminders` (reminder dispatch; cron-secret gated), `public/metrics` (token-gated), `public/webhook.stripe` (exists but Stripe is parked/deferred — checkout fails closed), and the **`api/v1/*` family (10 files: `bookings`, `bookings/$id`, `availability`, `customers`, `event-types`, `event-types.$id`, `schedules`, `schedules.$id`, `me.ts`, `webhooks`) — files present in the tree, but Phase A found API v1 fully retired; treat every v1 contract as UNSUPPORTED until re-verified live (do not build frontend against it)**. All other `public/*` routes (embed, CMS sitemap/RSS/robots, newsletter, marketing lead, OAuth callbacks, SCIM, preview, og) are non-Core.
+## 17. API endpoints (`src/routes/api/**`) — Core-relevant subset
 
-## 16. Residual unknowns (named, not smoothed over)
+37 route files. Core-relevant: `public/healthz` (health),
+`public/cron/confirm-release` (POST, `NOTIFICATIONS_CRON_SECRET` bearer,
+timing-safe compare, 503 unconfigured / 401 wrong secret — the §7 sweep
+driver), `public/cron/workflows` (same secret pattern),
+`public/webhook/stripe` (exists; Stripe parked, checkout fails closed),
+`public/metrics` (token-gated). `public/cron/reminders` is retired — the
+confirm-release sweep dispatches due reminders; do not resurrect it.
+**`api/v1/*` (10 files) is retired in code:** every handler returns
+`retiredDeveloperPlatformResponse()` — HTTP 410, code
+`DEVELOPER_PLATFORM_RETIRED`, `x-que-capability-state: retired`
+(`src/lib/developer-platform-retirement.ts`). Do not build frontend
+against v1. All other `public/*` routes (embed, CMS sitemap/RSS/robots,
+newsletter, marketing lead, OAuth callbacks, SCIM, og, domain-verify
+crons) are non-Core.
 
-The WS26-A draft's eight open items were closed by direct line reads on 2026-11-30 (admission RPC names, `can_view_booking_queue` provenance, `MY_CUSTOMER_BOOKINGS_SELECT`, `unbindCustomerAccount` inputs, `listWorkspaceCustomersInput`, the cancellation schema, the `getHomeReporting` test pin, and `listWaitlist`'s isolation depth — all incorporated above). What genuinely remains:
+## 18. Corrections to the Nov 30 matrix (verified, not smoothed over)
 
-1. **Return-shape exhaustiveness for four read functions.** `getTodaySchedule`, `getStaffFlowView`, `getStaffTodaySchedule` and `getBookingHistory` are documented above at the level verified (inputs, gates, tables, honesty constraints, bucket/projection structure); their complete field-by-field return shapes were not line-audited in this round. Treat any field not named in §1–§2 as uncontracted.
-2. **API v1 live status not re-verified.** The ten `api/v1/*` files exist in the tree; "fully retired" is the Phase A finding and stands as the operative statement, but no live v1 endpoint was probed in this round. Do not build frontend against v1.
-3. **`listMyBookings` extension (WS26-B) — RESOLVED by WS33 (2026-11-30).** `party_size` + the complete assigned-staff set landed with D7 assignee parity; the landed field contract is in §1.
+1. **Live-catalog table retired.** Staging (Kong 8011) was torn down
+   2026-12-05; "both catalogs agree" is no longer a checkable or useful
+   claim. Replaced by §16 applied/unapplied state.
+2. **`listMyBookings` contract changed.** Was `{limit}` ordered
+   `scheduled_at DESC`, "no pagination beyond limit". Now keyset-paginated
+   ASC with day/status/service/professional/location filters and
+   `BookingQueuePage` envelope (§1) — the old shape silently dropped
+   soonest bookings past 100 rows.
+3. **`myCompanyId` convention corrected.** Nov 30 called it owner-gated
+   uniformly. In `bookings.functions.ts` it is `resolveCallerCompanyId`
+   (owner OR non-manager member); owner-only only in
+   services/staff/business-hours/company-holidays (§13 conventions).
+4. **D7 scope corrected.** Nov 30 convention text keyed masking to
+   primary `staff_id`; the contract is primary OR `assigned_staff_ids`,
+   with an explicit fail-closed `none` scope.
+5. **Counts corrected.** 96 `*.functions.ts` files → 103 files / 429
+   server functions; Core scope now enumerated (34 files / 134 functions,
+   every one rowed — Nov 30 rowed a subset even of its own files).
+   API routes 41 → 37 files.
+6. **API v1 upgraded from unverified to code-verified retired** (410 in
+   every handler, §17). Nov 30 residual unknown #2 is closed.
+7. **Customer read path changed.** Verified-email fallback reads are
+   gone: `listMyCustomerBookings` is account-FK only with suppression
+   filtering; unbind writes a tombstone; bind needs explicit `relink` to
+   undo an unlink (§8).
+8. **Session enforcement added.** `requireActiveSession` + PostgREST
+   pre-request hook postdate Nov 30; revoked-session JWT replay now 403s
+   (§13 conventions). Nov 30 rows' bare "(GET, auth)" understates the
+   chain.
+9. **Blocklist path fixed (PR #56).** Nov 30 predates the defect/fix:
+   `checkBlocklist` now runs `is_email_blocklisted` on the service-role
+   client; the anon-client path fail-closed every email booking on a
+   fresh chain. Grant unchanged (service-role only) by design.
+10. **Notifications contract replaced.** Legacy templates/log/secrets
+    endpoints are inert or 410; the live contract is the §12 router
+    (channels OFF by default, suppressed recording, presence-only status,
+    no `delivered` state). Any Nov 30-era implication of working
+    template/log surfaces is withdrawn.
+11. **Waitlist hardened at the API layer.** Six-field projection stands;
+    `20261204090000` additionally revokes member-JWT column access to
+    `notify_token`/email/phone. `listWaitlist`'s validator is an identity
+    cast — RLS is the boundary, now stated in the row.
+12. **Reporting extended, honesty bound kept.** `getOwnerBookingReport`
+    is new; revenue remains unreported (no settlement source), never
+    zero-filled.
+13. **Staff availability provisioning: Nov 30 claim re-verified, still
+    true.** No automatic provisioning on staff creation.
+14. **Stale code comment named.** `resolveBookingOperationsCompanyId`'s
+    comment claims no manager role exists; one does — behavior (owner-only
+    operations/recovery) is verified and deliberate, comment is stale.
+15. **One session-guard gap named.** `changeCustomerBooking` is the only
+    Core authenticated function without `requireActiveSession` (§8).
+    Whether deliberate is not recorded in code; flagged for the auth
+    remainder work (§14.3), not silently normalized here.
+16. **Manager/operator/router surfaces are new sections** (§5, §6, §12),
+    not extensions of Nov 30 rows; production does not have them yet
+    (§16) — the Nov 30 matrix's implicit "on main = live" reading no
+    longer holds anywhere in this document.
+
+17. **In-flight items landed (PRs #59/#60/#61).** §14.1–14.3 at
+    `f43869c6` (manual recovery, location scheduling, auth remainder)
+    are merged on main `cb040baf`; the matrix now contracts them in
+    §7/§11/auth conventions. Production still lacks them (§16).
+18. **`changeCustomerBooking` session gap closed** (PR #60) —
+    supersedes §18.15's exception; no Core authenticated function is
+    without `requireActiveSession` now.
+19. **AAL2 is real on super-admin surfaces** (PR #60) — §14.3's "no
+    surface requires it" is withdrawn; legacy authenticator retired in
+    code, tables retained. GoTrue protections are repo-stated, not
+    production-applied.
+20. **Counts updated.** 103→105 files, Core 34→36 files / 134→143
+    functions on main; chain 191→194 migrations (198 candidate).
+21. **PR #55 candidate documented, not merged.** Manager lifecycle,
+    Staff narrowing, F4.1/F4.2, rate-limit revocation are candidate
+    contracts at `deac3a96` (gate 15/15), explicitly not main/production.
+
+## 19. Residual unknowns (named, not smoothed over)
+
+1. **Return-shape exhaustiveness** for `getTodaySchedule`,
+   `getOwnerDecisionDeck`, `getStaffFlowView`, `getStaffTodaySchedule`,
+   `getBookingHistory`, workspace-pulse and persona reads: documented at
+   the level verified (inputs, gates, tables, projections named).
+   Fields not named in §1–§2 are uncontracted; pin them with a zod
+   response schema (the §5 manager pattern) before depending on them.
+2. **Production catalog not re-queried** in this refresh (read-only repo
+   verification). Applied/unapplied state (§16) rests on the beta release
+   record and handoff disposition; the deploy-time migration diff against
+   deployed `3dc3dd64` is the governing check.
+3. **Live provider sends unproven** for every notification channel
+   (§12, §14.6); router behavior is unit/disposable-proven only.
+4. **PR #55 candidate** (§14.1) will change §4/§5/§13/§15/§16 state
+   from candidate to main when the owner merges it; until then those
+   contracts are not shipped and this document marks them as such.
+5. **Calendar-feed encryption key placement** (candidate F4.2) and
+   legacy-feed reconnection are operator steps at candidate deploy;
+   no key value is recorded here.
