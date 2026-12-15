@@ -18,6 +18,13 @@ const mockSupabase = {
   from: vi.fn(),
 };
 
+// checkBlocklist must run on the service-role client: the chain grants
+// is_email_blocklisted to service_role only, and the public-booking
+// caller passes an anon/authenticated client.
+vi.mock("@/integrations/supabase/client.server", () => ({
+  supabaseAdmin: mockSupabase,
+}));
+
 describe("checkBlocklist", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -81,6 +88,24 @@ describe("checkBlocklist", () => {
     );
     expect(result.hit).toBe(true);
     expect(result.entryValue).toBe("infra_fail");
+  });
+
+  it("does not use the caller (anon) client for the RPC", async () => {
+    const { checkBlocklist } = await import("@/lib/blocklist.server");
+    const anonClient = { rpc: vi.fn(), from: vi.fn() };
+    mockSupabase.rpc.mockResolvedValueOnce({ data: false, error: null });
+    const result = await checkBlocklist(
+      anonClient as unknown as SupabaseClient,
+      "tenant-uuid",
+      "legit@example.com",
+      { ip: "1.2.3.4" },
+    );
+    expect(result.hit).toBe(false);
+    expect(anonClient.rpc).not.toHaveBeenCalled();
+    expect(mockSupabase.rpc).toHaveBeenCalledWith("is_email_blocklisted", {
+      _email: "legit@example.com",
+      _tenant_id: "tenant-uuid",
+    });
   });
 
   it("rejects email longer than 320 chars", async () => {
