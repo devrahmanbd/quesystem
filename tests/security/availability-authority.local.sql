@@ -110,10 +110,12 @@ BEGIN
   ) AT TIME ZONE 'America/New_York';
   busy_start := test_start - interval '15 minutes';
   busy_end := test_start + interval '45 minutes';
+  -- Evaluator fixture: only busy_blocks are read here. The opaque v1 sentinel
+  -- satisfies the envelope trigger without pretending to be decryptable credentials.
   INSERT INTO public.external_calendar_feeds (
-    company_id, staff_id, label, kind, url, busy_blocks
+    company_id, staff_id, label, kind, url, connection_ciphertext, busy_blocks
   ) VALUES (
-    company_a, staff_a, 'P3 private feed', 'ical', 'https://calendar.invalid/p3.ics',
+    company_a, staff_a, 'P3 private feed', 'ical', NULL, 'v1:test-fixture',
     jsonb_build_array(jsonb_build_object('start', busy_start::text, 'end', busy_end::text, 'title', 'private meeting'))
   );
   IF public.is_booking_slot_available_authoritative(company_a, service_a, ARRAY[staff_a], test_start, 1) THEN
@@ -566,9 +568,10 @@ BEGIN
 
   -- ── Staleness rule, feeds: an 8-day-old feed sync stops blocking; a feed
   -- with unknown sync age (last_sync_at NULL) keeps blocking (fail closed).
+  -- The evaluator uses the busy-block fixture and sync age, not credentials.
   INSERT INTO public.external_calendar_feeds
-    (company_id, staff_id, label, kind, url, busy_blocks, last_sync_at)
-  VALUES (company_a, staff_a, 'P3 stale feed', 'ical', 'https://calendar.invalid/p3-stale.ics',
+    (company_id, staff_id, label, kind, url, connection_ciphertext, busy_blocks, last_sync_at)
+  VALUES (company_a, staff_a, 'P3 stale feed', 'ical', NULL, 'v1:test-fixture',
     jsonb_build_array(jsonb_build_object(
       'start', ((dst_date::timestamp + time '10:00') AT TIME ZONE 'America/New_York')::text,
       'end', ((dst_date::timestamp + time '11:00') AT TIME ZONE 'America/New_York')::text,

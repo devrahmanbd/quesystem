@@ -58,7 +58,9 @@ describe("P3 authoritative availability contracts", () => {
       "CREATE OR REPLACE FUNCTION public.availability_slots_authoritative",
     );
     expect(migration).toContain("pg_advisory_xact_lock");
-    expect(authorityModule).toContain('"availability_slots_authoritative" as never');
+    expect(authorityModule).toContain('supabase.rpc("availability_slots_authoritative"');
+    expect(authorityModule).toContain("_location_id: query.locationId ?? null");
+    expect(authorityModule).not.toContain('"availability_slots_authoritative" as never');
     expect(bookingFunctions).toContain("queryAuthoritativeSlots");
     expect(bookingFunctions).not.toContain('rpc("availability_slots_authoritative"');
     expect(actionTools).toContain("queryAuthoritativeSlots");

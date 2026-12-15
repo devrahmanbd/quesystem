@@ -164,7 +164,9 @@ describe("C5: booking_round_robin_staff / booking_team_has_clash are SECURITY DE
       if (!name.endsWith(".sql")) return false;
       if (name === "20260627033500_public_booking_rls_rpc.sql") return false;
       const text = readFileSync(resolve(dir, name), "utf8");
-      return text.includes("booking_round_robin_staff") || text.includes("booking_team_has_clash");
+      return /\\bCREATE(?:\\s+OR\\s+REPLACE)?\\s+FUNCTION\\s+public\\.(?:booking_round_robin_staff|booking_team_has_clash)\\s*\\(/i.test(
+        text,
+      );
     });
     expect(definers).toEqual([]);
   });

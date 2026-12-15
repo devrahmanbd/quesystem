@@ -66,6 +66,15 @@ test.describe("public hydration (muse-frontend #418 regressions)", () => {
     // staff member Mon–Fri availability); the "Rachel Kim" this spec
     // previously expected matches no seeded staff member.
     await page.getByRole("heading", { name: "Staff A" }).click();
+    // A provider with multiple eligible locations must select one before
+    // the day picker is offered; with one or zero selectable locations the
+    // server-resolved location keeps the flow automatic.
+    const locationPicker = page.getByRole("combobox", { name: "Location" });
+    if (await locationPicker.count()) {
+      const locationId = await locationPicker.locator("option").nth(1).getAttribute("value");
+      expect(locationId).toBeTruthy();
+      await locationPicker.selectOption(locationId!);
+    }
     await expect(page.getByRole("group", { name: "Choose a day" })).toBeVisible({
       timeout: 10_000,
     });
