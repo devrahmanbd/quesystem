@@ -105,8 +105,11 @@ if [[ -n "$FAILED" ]]; then echo "CHAIN_FAILED" | tee -a "$LOG"; fi
 # atomic offer RPC, released_slots capture trigger, and D5 SET NULL FKs exist.
 docker exec "$CONTAINER" psql -U postgres -d coremergetest -Atqc "
   select 'evaluator_defs=' || count(*) from pg_proc where proname = 'is_booking_slot_available_authoritative';
-  select 'slots_fn=' || (to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer)') is not null);
-  select 'slots_fn_excl=' || (to_regprocedure('public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)') is not null);
+  select 'evaluator_location_fn=' || (to_regprocedure('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid,uuid)') is not null);
+  select 'admission_internal_location_fn=' || (to_regprocedure('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer,uuid)') is not null);
+  select 'admission_public_location_fn=' || (to_regprocedure('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid)') is not null);
+  select 'slots_fn=' || (to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer,uuid)') is not null);
+  select 'slots_fn_excl=' || (to_regprocedure('public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)') is not null);
   select 'resched_context_dropped=' || (to_regprocedure('public.get_reschedule_booking_context(uuid)') is null);
   select 'resched_operator_slots_fn=' || (to_regprocedure('public.get_reschedule_offered_slots_for_operator(uuid,date)') is not null);
   select 'resched_parity_fn=' || (to_regprocedure('public.reschedule_offered_slots_authoritative(uuid,uuid,uuid,uuid[],date,integer,uuid)') is not null);

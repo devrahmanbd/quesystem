@@ -117,6 +117,37 @@ jobs:
           EOF
           QUE_BUILD_ENV_FILE="$RUNNER_TEMP/que-build.env" bun run build:node
 
+  availability_authority_sql:
+    name: Availability-authority SQL proof (disposable Core DB)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Core disposable SQL proofs
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/run-core-merge-disposable.sh
+          log=/tmp/core-merge-disposable.log
+          if grep -Fq "FAILED: 20261215141000_calendar_feed_connection_envelopes.sql" "$log"; then
+            echo "::error::The calendar-feed encryption migration failed in the disposable migration chain."
+            exit 1
+          fi
+          if ! grep -Fqx "LOCAL_SQL_OK: availability-authority" "$log"; then
+            echo "::error::availability-authority.local.sql did not pass on the disposable Core database."
+            tail -n 160 "$log"
+            exit 1
+          fi
+          echo "Verified: encrypted calendar-feed migration applied and availability-authority.local.sql passed."
+      - name: Upload Core disposable SQL log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: availability-authority-sql-log
+          path: /tmp/core-merge-disposable.log
+          if-no-files-found: warn
+          retention-days: 14
+
   # ── Dependency audit ───────────────────────────────────────────────────────
   dependency-audit:
     name: Dependency audit (bun audit)
@@ -534,6 +565,7 @@ jobs:
       - sast
       - codeql
       - hardening-suite
+      - availability_authority_sql
       - security-ops
       - compliance
       - failure-matrices
@@ -571,6 +603,7 @@ jobs:
           report "SAST (Semgrep OWASP)" "${{ needs.sast.result }}"
           report "CodeQL" "${{ needs.codeql.result }}"
           report "Hardening gate suite" "${{ needs.hardening-suite.result }}"
+          report "Availability-authority SQL proof" "${{ needs.availability_authority_sql.result }}"
           report "Security operations suite" "${{ needs.security-ops.result }}"
           report "Compliance suite" "${{ needs.compliance.result }}"
           report "Failure matrices suite" "${{ needs.failure-matrices.result }}"
