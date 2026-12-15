@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -67,7 +67,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
   });
 
 export const listRolePermissions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -82,7 +82,7 @@ export const listRolePermissions = createServerFn({ method: "GET" })
   });
 
 export const setRolePermission = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z
       .object({

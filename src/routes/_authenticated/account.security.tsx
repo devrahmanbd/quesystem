@@ -4,8 +4,7 @@
  * Allows users to:
  * - View all active sessions across devices
  * - Revoke individual sessions or all other sessions
- * - Enroll and remove the QUE authenticator factor
- * - Receive recovery codes during enrollment
+ * - Legacy QUE authenticator retired; native provider MFA lives in dashboard security
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn, useServerFn } from "@tanstack/react-start";
@@ -17,7 +16,6 @@ import {
   requireLiveAccountSession,
   revokeVerifiedAccountSessions,
 } from "@/lib/account-credential.server";
-import { applyMfaCode, readMfaStatus, startMfaEnrollment } from "@/lib/mfa-enrollment.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
@@ -25,7 +23,6 @@ import { z } from "zod";
 // ── Server Functions ──
 
 const passwordSchema = z.string().min(1).max(1024);
-const codeSchema = z.object({ code: z.string().regex(/^\d{6}$/) });
 
 const listSessionsServerFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -55,41 +52,6 @@ const revokeSessionsServerFn = createServerFn({ method: "POST" })
     }
     await requireFreshAccountPassword(context.supabase, context.userId, data.password);
     return revokeVerifiedAccountSessions(context.userId, session.data, data.sessionId);
-  });
-
-const startEnrollmentServerFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ password: passwordSchema }).parse(input))
-  .handler(async ({ context, data }) => {
-    const email = await requireFreshAccountPassword(
-      context.supabase,
-      context.userId,
-      data.password,
-    );
-    return startMfaEnrollment({ userId: context.userId, email });
-  });
-
-const completeEnrollmentServerFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => codeSchema.parse(input))
-  .handler(async ({ context, data }) => {
-    await requireLiveAccountSession(context.supabase);
-    return applyMfaCode(context.userId, data.code, "activate");
-  });
-
-const disableMfaServerFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => codeSchema.parse(input))
-  .handler(async ({ context, data }) => {
-    await requireLiveAccountSession(context.supabase);
-    return applyMfaCode(context.userId, data.code, "disable");
-  });
-
-const checkMfaEnabledServerFn = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await requireLiveAccountSession(context.supabase);
-    return readMfaStatus(context.userId);
   });
 
 export const Route = createFileRoute("/_authenticated/account/security")({
@@ -146,24 +108,9 @@ function AccountSecurityContent() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [password, setPassword] = useState("");
-  const [mfaStatusUnavailable, setMfaStatusUnavailable] = useState(false);
-  const [mfaStatusLoaded, setMfaStatusLoaded] = useState(false);
-
-  // Phase 27: TOTP state
-  const [mfaEnabled, setMfaEnabled] = useState(false);
-  const [mfaRemainingCodes, setMfaRemainingCodes] = useState(0);
-  const [enrollmentSecret, setEnrollmentSecret] = useState<string | null>(null);
-  const [enrollmentUri, setEnrollmentUri] = useState<string | null>(null);
-  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
-  const [verifyCode, setVerifyCode] = useState("");
-  const [enrollmentLoading, setEnrollmentLoading] = useState(false);
 
   const listSessionsFn = useServerFn(listSessionsServerFn);
   const revokeSessionsFn = useServerFn(revokeSessionsServerFn);
-  const startEnrollmentFn = useServerFn(startEnrollmentServerFn);
-  const completeEnrollmentFn = useServerFn(completeEnrollmentServerFn);
-  const disableMfaFn = useServerFn(disableMfaServerFn);
-  const checkMfaEnabledFn = useServerFn(checkMfaEnabledServerFn);
 
   const loadSessions = async () => {
     setLoading(true);
@@ -178,29 +125,13 @@ function AccountSecurityContent() {
     }
   };
 
-  const loadMfaStatus = async () => {
-    try {
-      const { enabled, remaining } = await checkMfaEnabledFn();
-      setMfaStatusUnavailable(false);
-      setMfaEnabled(enabled);
-      setMfaRemainingCodes(remaining);
-    } catch {
-      setMfaStatusUnavailable(true);
-    } finally {
-      setMfaStatusLoaded(true);
-    }
-  };
-
   // Mount-once loads; the loaders are read through refs so their
   // per-render identity can't re-trigger them.
   const loadSessionsRef = useRef(loadSessions);
   loadSessionsRef.current = loadSessions;
-  const loadMfaStatusRef = useRef(loadMfaStatus);
-  loadMfaStatusRef.current = loadMfaStatus;
 
   useEffect(() => {
     void loadSessionsRef.current();
-    void loadMfaStatusRef.current();
   }, []);
 
   const handleRevokeSession = async (sessionId: string | null) => {
@@ -223,75 +154,6 @@ function AccountSecurityContent() {
       void loadSessions();
     } catch (error) {
       setError(error instanceof Error ? error.message : "Failed to revoke sessions.");
-    }
-  };
-
-  const handleStartEnrollment = async () => {
-    setEnrollmentLoading(true);
-    setError(null);
-    try {
-      if (!password) {
-        setError("Enter your current password to start enrollment.");
-        return;
-      }
-      const credential = password;
-      setPassword("");
-      const result = await startEnrollmentFn({ data: { password: credential } });
-      if (result.success && result.totpSecret && result.totpUri && result.recoveryCodes) {
-        setEnrollmentSecret(result.totpSecret);
-        setEnrollmentUri(result.totpUri);
-        setRecoveryCodes(result.recoveryCodes);
-        setSuccess(
-          "Scan the QR code with your authenticator app, then enter the 6-digit code below.",
-        );
-      } else {
-        setError(result.reason ?? "Failed to start enrollment.");
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to start enrollment.");
-    } finally {
-      setEnrollmentLoading(false);
-    }
-  };
-
-  const handleCompleteEnrollment = async () => {
-    setError(null);
-    try {
-      const result = await completeEnrollmentFn({ data: { code: verifyCode } });
-      if (result.success) {
-        setMfaEnabled(true);
-        setEnrollmentSecret(null);
-        setEnrollmentUri(null);
-        setVerifyCode("");
-        setSuccess("Two-factor authentication is now active. Save your recovery codes!");
-        loadMfaStatus();
-      } else {
-        setError(result.reason ?? "Failed to verify code.");
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to verify code.");
-    }
-  };
-
-  const handleDisableMfa = async () => {
-    setError(null);
-    try {
-      const code = verifyCode;
-      setVerifyCode("");
-      if (!/^\d{6}$/.test(code)) {
-        setError("Enter a fresh 6-digit authenticator code to disable the factor.");
-        return;
-      }
-      const result = await disableMfaFn({ data: { code } });
-      if (result.success) {
-        setMfaEnabled(false);
-        setMfaRemainingCodes(0);
-        setSuccess("Two-factor authentication has been disabled.");
-      } else {
-        setError(result.reason ?? "Failed to disable MFA.");
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to disable MFA.");
     }
   };
 
@@ -400,139 +262,21 @@ function AccountSecurityContent() {
           )}
         </div>
 
-        {/* Phase 27: Two-Factor Authentication (2FA) Enrollment */}
+        {/* Legacy QUE authenticator retired (auth/ingress completion):
+            it never gated sign-in. Native provider MFA is the factor. */}
         <div className="border-t border-[var(--qf-ink)]/10 pt-6 mt-6">
           <h2 className="text-lg font-semibold text-[var(--qf-ink)] mb-4">
             Two-Factor Authentication (2FA)
           </h2>
           <div className="p-4 rounded-lg border border-[var(--qf-ink)]/15 bg-card">
-            <p className="text-sm text-[var(--qf-ink)]/70 mb-4">
-              Manage the QUE authenticator factor and its backup codes. Sign-in verification is
-              managed by the authentication provider.
+            <p className="text-sm text-[var(--qf-ink)]/70">
+              The legacy QUE authenticator has been retired and no longer accepts enrollment or
+              codes. Use the authentication provider factor in{" "}
+              <a className="underline" href="/dashboard/security">
+                Dashboard security settings
+              </a>
+              .
             </p>
-
-            {!mfaStatusLoaded ? (
-              <p role="status">Loading authenticator status…</p>
-            ) : mfaStatusUnavailable ? (
-              <div role="alert">
-                <p>Authenticator status could not be verified.</p>
-                <button type="button" className="underline" onClick={() => void loadMfaStatus()}>
-                  Try again
-                </button>
-              </div>
-            ) : mfaEnabled ? (
-              /* MFA is active */
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-500/15 text-green-300">
-                    Active
-                  </span>
-                  <span className="text-sm text-[var(--qf-ink)]/60">
-                    {mfaRemainingCodes} recovery code(s) remaining
-                  </span>
-                </div>
-                <label className="mb-3 block max-w-xs text-sm">
-                  Fresh authenticator code
-                  <input
-                    value={verifyCode}
-                    onChange={(event) => setVerifyCode(event.target.value)}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    className="mt-1 w-full rounded-md border bg-background px-3 py-2"
-                  />
-                </label>
-                <button
-                  onClick={handleDisableMfa}
-                  className="text-sm px-4 py-2 rounded-md border border-red-500/30 text-red-300 hover:bg-red-500/10 transition-colors"
-                >
-                  Disable 2FA
-                </button>
-                <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-                  Removing this factor also removes its recovery codes.
-                </p>
-              </div>
-            ) : enrollmentSecret ? (
-              /* Enrollment in progress — show QR + verify */
-              <div>
-                <div className="mb-4">
-                  <p className="text-sm font-medium text-[var(--qf-ink)] mb-2">
-                    Step 1: Scan this QR code with your authenticator app
-                  </p>
-                  <div className="p-4 bg-card border border-[var(--qf-ink)]/15 rounded-lg inline-block">
-                    <p className="text-xs font-mono text-[var(--qf-ink)]/60 break-all max-w-[300px]">
-                      {enrollmentUri}
-                    </p>
-                    <p className="text-xs text-[var(--qf-ink)]/40 mt-2">
-                      Or manually enter:{" "}
-                      <code className="font-mono bg-muted px-1 rounded">{enrollmentSecret}</code>
-                    </p>
-                  </div>
-                </div>
-
-                {recoveryCodes && (
-                  <div className="mb-4 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
-                    <p className="text-sm font-medium text-amber-300 mb-2">
-                      ⚠️ Save these recovery codes — they're shown once only:
-                    </p>
-                    <div className="grid grid-cols-2 gap-1">
-                      {recoveryCodes.map((code) => (
-                        <code
-                          key={code}
-                          className="text-xs font-mono bg-card px-2 py-1 rounded border border-amber-500/25"
-                        >
-                          {code}
-                        </code>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="mb-3">
-                  <p className="text-sm font-medium text-[var(--qf-ink)] mb-2">
-                    Step 2: Enter the 6-digit code from your app
-                  </p>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={verifyCode}
-                      onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                      placeholder="000000"
-                      maxLength={6}
-                      className="flex-1 px-3 py-2 rounded-md border border-[var(--qf-ink)]/20 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--qf-acid)]/50"
-                    />
-                    <button
-                      onClick={handleCompleteEnrollment}
-                      disabled={verifyCode.length !== 6}
-                      className="px-4 py-2 rounded-md bg-[var(--qf-acid)] text-[var(--qf-ink)] font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--qf-acid)]/90 transition-colors"
-                    >
-                      Verify & Enable
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setEnrollmentSecret(null);
-                    setEnrollmentUri(null);
-                    setRecoveryCodes(null);
-                    setVerifyCode("");
-                  }}
-                  className="text-xs text-[var(--qf-ink)]/50 hover:text-[var(--qf-ink)]/70"
-                >
-                  Cancel enrollment
-                </button>
-              </div>
-            ) : (
-              /* MFA not active, not enrolling */
-              <button
-                onClick={handleStartEnrollment}
-                disabled={enrollmentLoading}
-                className="text-sm px-4 py-2 rounded-md bg-[var(--qf-ink)] text-white hover:bg-[var(--qf-ink)]/90 transition-colors disabled:opacity-50"
-              >
-                {enrollmentLoading ? "Generating..." : "Set up 2FA"}
-              </button>
-            )}
           </div>
         </div>
       </div>

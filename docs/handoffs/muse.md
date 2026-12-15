@@ -4413,3 +4413,95 @@ deploy.yml.
   real-session visual pass (doubles as deploy smoke).
 - **Recipient / action:** owner — merge/deploy and the picks
   above remain yours. Codex — F4.x and visual pass as listed.
+## 2026-12-15 — Auth/ingress completion (Item 4, branch muse/auth-ingress-completion)
+
+Owner go-ahead naming `/opt/quesystem-authwire` received; base main
+`f43869c6`. Session revocation was already done; this round completes
+the completable remainder. Nothing merged or deployed; no production
+config or migration applied; Caddy, PR #46 and Codex draft PR #55
+untouched. PR #58/#59 also append to this file — expect an
+append-append union resolve at merge, then a fresh gate check.
+
+- **(a) Team invitations wired end-to-end.** Manager invitations were
+  already wired (PR #48); staff invitations had the acceptance RPC but
+  no issuance path or acceptance route. Added migration
+  `20261215130000` (`issue_team_invitation(_email,_hash)` — owner
+  resolved from `auth.uid()` inside the definer boundary, no tenant
+  parameter, active-session required, SHA-256 hash only, 72h
+  single-use, 20/24h ceiling under the manager-issuance advisory lock,
+  active invites never silently replaced, current members refused,
+  audited; authenticated-only EXECUTE), server functions
+  `issueTeamInvitation`/`acceptTeamInvitation`
+  (`src/lib/team-invitations.functions.ts`), acceptance route `/join`
+  (token in URL fragment, mirroring `/join-manager`), and an
+  "Invite staff" sheet on the Team page beside "Invite manager".
+  Acceptance reuses the atomic `accept_account_invitation` (verified
+  email must match; membership + `user_roles` staff row).
+- **(b) Native MFA enforced for the super-admin family first
+  (OD-AUTH-1 standing recommendation).** `requireAal2` now gates 47
+  super-admin-only server functions (admin tenants/plans/audit/
+  security/erasure/moderation/partner/domain-health, backup,
+  experiments, observability, retention, commission/payout-record,
+  role-permissions); `listPayouts` AAL2-gates only its super-admin
+  branch (owner path unchanged). `checkIsAdmin` stays reachable at
+  AAL1 and reports `mfaRequired` so the admin shell directs to
+  enrollment/step-up instead of a dead end; dashboard security gained
+  a step-up challenge for an already-enrolled factor (previously a
+  fresh AAL1 sign-in had no way to reach AAL2 except re-enrollment).
+  Legacy QUE authenticator retired in code: enrollment/verify/disable/
+  recovery consumption disabled (`mfa-enrollment.server.ts` stubs,
+  plaintext-secret acceptance removed with the module), account
+  security UI replaced with a retired notice pointing at native MFA,
+  dead step-up helpers (`checkStepUpValid`/`requireStepUp`, which
+  recorded confirmations without verifying a credential) deleted.
+  Tables/data untouched — dropping them remains the owner-gated point
+  of no return in `docs/auth-mfa-key-rotation-plan.md` §2 (census
+  first); client grants were already revoked by `20261204160000`.
+  Residual, stated plainly: direct PostgREST access under RLS
+  super-admin policies is not AAL2-gated at the DB layer (`has_role`
+  semantics deliberately unchanged — it is shared by RLS, internal
+  service-role callers and routing); the gate covers the app
+  super-admin surfaces. DB-layer AAL2 would be a separate,
+  carefully-scoped change.
+- **(c) Explicit GoTrue provider protections in repo config
+  (OD-AUTH-2).** `supabase/config.toml` now states password policy
+  (min 8, letters+digits), rate limits (sign-in/sign-up 30, token
+  verification 30, refresh 150 per 5 min/IP; email 10/h, SMS 30/h,
+  anonymous 30/h), secure email change + secure password change,
+  refresh rotation (10s reuse interval), phone signup off, anonymous
+  sign-ins off, native TOTP enroll/verify on. Email confirmation
+  stays off until SMTP (gate 7) is proven. `docs/auth-provider-config.md`
+  carries the rationale, the production `GOTRUE_*` env mapping and the
+  owner apply steps — **production was not changed**. Disposable
+  stack config carries the same keys at fixture-safe values.
+- **(d) Google broker residual documented (OD-AUTH-4)** in
+  `docs/auth-provider-config.md`: exchange inside the external Lovable
+  broker is not auditable from this repo, no QUE-side fallback if the
+  broker is withdrawn, sessions are ordinary AAL1 GoTrue sessions once
+  installed (revocation/active-session/tenant-binding apply; no
+  super-admin access without whitelist + AAL2). Durable fix is native
+  GoTrue Google OAuth or removing Google sign-in — owner decision.
+- **(e) Customer-login rate-limit guard.** `u.$slug.login.tsx` now
+  calls the same fail-closed `checkAuthRateLimit` as business login
+  before password sign-in/sign-up, magic link, email-code send and
+  password reset (5/email+IP, 50/IP per 15 min).
+- **(f) `changeCustomerBooking`** (the only Core authenticated
+  function without it, found by the contract-matrix refresh) now
+  carries `requireActiveSession`.
+- **Proof.** Disposable loopback stack
+  (`scripts/qa/auth-ingress/proof.ts`, needApp=false, cleaned up):
+  11/11 — owner issuance, active-invite non-replacement, non-owner
+  refusal, wrong-email refusal, acceptance with membership +
+  `user_roles` readback, replay refusal, expired refusal, AAL1
+  sign-in rejected by `assertAal2`, native TOTP verify → AAL2
+  accepted, auth bucket admits 5/refuses 6th. Unit:
+  `tests/unit/auth-ingress-completion.test.ts` (10 pins: AAL2 surface
+  list, legacy retirement, invitation wiring, config values, customer
+  guard, (f)); full `vitest run tests/unit` green (counts in PR).
+  Migration `20261215130000` joins the unapplied set (numbered after
+  PR #59's `20261215120000`; deploy-time diff governs).
+- **Still owner-gated, not silently dropped:** production GoTrue env
+  apply (c); legacy MFA table drop after census; Google broker
+  decision (d); email-confirmation enablement with gate 7 SMTP;
+  refresh-token reuse detection (OD-AUTH-3, provider limitation);
+  DB-layer AAL2 for direct PostgREST super-admin policies.

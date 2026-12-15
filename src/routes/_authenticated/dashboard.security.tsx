@@ -68,6 +68,30 @@ function SecurityPage() {
     }
   }
 
+  // Step-up for an already-enrolled factor: a fresh sign-in is AAL1;
+  // super-admin surfaces require AAL2, reached by challenging here.
+  async function stepUp(factorId: string) {
+    if (code.length !== 6) return toast.error("Enter the 6-digit code from your authenticator.");
+    setBusy(true);
+    try {
+      const { data: ch, error: chErr } = await supabase.auth.mfa.challenge({ factorId });
+      if (chErr) throw chErr;
+      const { error } = await supabase.auth.mfa.verify({
+        factorId,
+        challengeId: ch.id,
+        code,
+      });
+      if (error) throw error;
+      toast.success("Step-up complete. This session now has AAL2 assurance.");
+      setCode("");
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Invalid code");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function unenroll(id: string) {
     if (!confirm("Remove this authenticator?")) return;
     const { error } = await supabase.auth.mfa.unenroll({ factorId: id });
@@ -141,6 +165,27 @@ function SecurityPage() {
                 Cancel
               </button>
             </div>
+          </div>
+        )}
+
+        {factors.some((f) => f.status === "verified") && !enrolling && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <input
+              inputMode="numeric"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              placeholder="123456"
+              aria-label="Authenticator code for step-up"
+              className="w-40 rounded-md border border-input bg-background px-3 py-2 text-center font-mono tracking-widest"
+            />
+            <button
+              onClick={() => stepUp(factors.find((f) => f.status === "verified")?.id ?? "")}
+              disabled={busy || code.length !== 6}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+            >
+              Verify for this session (step-up)
+            </button>
           </div>
         )}
 

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { bindCustomerAccount } from "@/lib/customer.functions";
+import { checkAuthRateLimit } from "@/lib/auth-protection.functions";
 
 export const Route = createFileRoute("/u/$slug/login")({
   // SSR like every sibling tenant route (account, book, token). This
@@ -38,6 +39,15 @@ function TenantLogin() {
   const [busy, setBusy] = useState(false);
 
   const bind = useServerFn(bindCustomerAccount);
+  const checkLimit = useServerFn(checkAuthRateLimit);
+
+  // Same app-level brute-force guard as business login (auth.tsx):
+  // 5/email+IP and 50/IP per 15 min, fail-closed, before any credential
+  // or email-code attempt reaches the provider.
+  async function guardLimit(action: "signin" | "signup" | "magic_link" | "otp" | "forgot") {
+    const limit = await checkLimit({ data: { email, action } });
+    if (!limit.allowed) throw new Error(limit.message ?? "Too many attempts");
+  }
 
   useEffect(() => {
     // Already signed in (e.g. as a QUE user on a different tenant): bind to
@@ -91,6 +101,7 @@ function TenantLogin() {
   async function pwd(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
+      await guardLimit(mode === "signup" ? "signup" : "signin");
       if (mode === "signup") {
         const { error } = await supabase.auth.signUp({
           email,
@@ -110,6 +121,7 @@ function TenantLogin() {
   async function magic(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
+      await guardLimit("magic_link");
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: { emailRedirectTo: window.location.origin + portal },
@@ -122,6 +134,7 @@ function TenantLogin() {
   async function sendOtp(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
+      await guardLimit("otp");
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: { shouldCreateUser: true },
@@ -144,6 +157,7 @@ function TenantLogin() {
   async function forgot(e: React.FormEvent) {
     e.preventDefault();
     await run(async () => {
+      await guardLimit("forgot");
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: window.location.origin + "/reset-password",
       });
