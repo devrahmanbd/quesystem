@@ -195,11 +195,11 @@ BEGIN
   -- wrapper (abuse checks, then delegates) and an internal function
   -- (the body): the evaluator call now lives in the internal function,
   -- and the wrapper must delegate to it.
-  admission_def := pg_get_functiondef('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer)'::regprocedure);
+  admission_def := pg_get_functiondef('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer,uuid)'::regprocedure);
   IF position('is_booking_slot_available_authoritative' IN admission_def) = 0 THEN
     RAISE EXCEPTION 'live admission function does not call the evaluator';
   END IF;
-  admission_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone)'::regprocedure);
+  admission_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid)'::regprocedure);
   IF position('create_public_booking_serialized_internal' IN admission_def) = 0 THEN
     RAISE EXCEPTION 'live admission wrapper does not delegate to the internal function';
   END IF;
@@ -207,7 +207,7 @@ BEGIN
   IF position('is_booking_slot_available_authoritative' IN reschedule_def) = 0 THEN
     RAISE EXCEPTION 'live reschedule function does not call the evaluator';
   END IF;
-  evaluator_def := pg_get_functiondef('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid)'::regprocedure);
+  evaluator_def := pg_get_functiondef('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid,uuid)'::regprocedure);
   IF position('assigned_staff_ids' IN evaluator_def) = 0 THEN
     RAISE EXCEPTION 'live evaluator does not enforce single-mode';
   END IF;
