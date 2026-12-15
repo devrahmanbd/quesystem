@@ -4896,3 +4896,39 @@ append-append union resolve at merge, then a fresh gate check.
 - **Recipient / action:** owner — decisions above; Codex — the
   `/admin/permissions` route decision is in the frontend lane
   (recorded here and in the matrix; Codex's files untouched).
+
+## 2026-12-16 — Invitation replay harness (Phase 01 closeout leftover)
+
+- **Status:** branch `muse/invitation-replay-harness` from main
+  `d8b0d7ed`, worktree `/opt/quesystem-invtest`. Closes closeout
+  finding (3) above ("invitation replay denial not run — no retained
+  harness"). No product code, migration, or gate change; production
+  beta `3dc3dd64` untouched, no deploy.
+- **Harness:** `scripts/qa/invitation-replay/replay.ts`, wired as
+  `bun run test:qa:invitation-replay` (documented in
+  `scripts/qa/README.md`). Loopback-only disposable stack via the
+  phase01 harness (`needApp=false`, started and stopped by the run),
+  real GoTrue/Postgres, sanitized verdicts only — raw tokens and the
+  disposable password never leave the process. The earlier
+  `scripts/qa/auth-ingress/proof.ts` replay check (A3) remains as was;
+  this harness is the retained, runnable, side-effect-asserting proof
+  acceptance lacked.
+- **Coverage (13 checks, R1–R11):** owner issues staff invitation
+  (hash-only stored row, single-use, ~72h expiry readback);
+  wrong-token and wrong-email acceptance denied without consuming
+  the invitation; invited staff accepts once; independent readbacks
+  singular (exactly one `company_members` row, one `user_roles`
+  staff row, invite `consumed` with `consumed_at`, one
+  `staff.invitation_accepted` and one `staff.invitation_issued`
+  audit row); replay of the same token by the same user and by a
+  different user both denied; replays add no duplicate
+  membership/role/audit side effects and leave `consumed_at`
+  unchanged; expired and revoked invitations denied with no side
+  effects; two concurrent accepts of one fresh invitation yield
+  exactly one success with singular side effects (atomic
+  single-use under the RPC's row lock).
+- **Run evidence:** fresh disposable stack, **13/13 passed**, exit 0,
+  stack stopped (`supabase stop` exit 0), QA ports free afterward.
+  Unit/lint/tsc counts and the PR gate URL are recorded in the PR.
+- **Recipient / action:** coordinator sequences the merge (not merged
+  by this change); no owner decision required beyond merge order.
