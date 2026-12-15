@@ -208,7 +208,7 @@ describe("admission hardening TS wiring", () => {
     expect(assigned).toBeGreaterThan(offered);
     expect(slotLock).toBeGreaterThan(assigned);
     expect(finalCheck).toBeGreaterThan(slotLock);
-    expect(admission).toContain("automatic_staff := _staff_id IS NULL");
+    expect(admission).toContain("automatic_staff boolean := _staff_id IS NULL");
   });
 
   it("A3: confirm + reschedule pass the server-side version and map the conflict codes (PT409 domain, 40001 legacy)", () => {
