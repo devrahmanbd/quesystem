@@ -1,5 +1,5 @@
 {
-  "base": "cb040bafbb217456fe900fedbd8286725a5d9097",
+  "base": "ec64a18dd39826fa6026afda76d7c29a1f268a88",
   "type": "mixed",
   "ownerNote": "Codex Phase 01 booking admission and scheduling. Includes preserved PR 55 lifecycle/security work, public and operator round-robin and collective admission through the existing RPCs, Owner location scheduling controls, focused disposable tests, and the Codex handoff. No production access, deployment, PR merge, or changes to Muse-owned handoffs."
 }
