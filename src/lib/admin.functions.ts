@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { revokeUserSessionsAsAdmin } from "@/lib/admin-user-sessions.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -51,19 +51,24 @@ export const checkIsAdmin = createServerFn({ method: "GET" })
       _role: "super_admin",
     });
 
-    if (!roleData) return { isAdmin: false };
+    if (!roleData) return { isAdmin: false, mfaRequired: false };
 
     // Defense-in-depth: also verify email is in the admin whitelist
     const { data: userData } = await context.supabase.auth.getUser();
     const userEmail = userData?.user?.email?.toLowerCase();
     const emailWhitelisted = userEmail ? ADMIN_EMAIL_WHITELIST.has(userEmail) : false;
 
-    // Admin access requires BOTH: has_role=true AND email in whitelist
-    return { isAdmin: !!roleData && emailWhitelisted };
+    // Admin surfaces require has_role + whitelist + native MFA step-up
+    // (AAL2, enforced by requireAal2 on every super-admin server
+    // function). This probe stays ungated so the UI can direct an
+    // AAL1 super admin to enrollment/step-up instead of a dead end.
+    const aal = (context.claims as { aal?: string } | null)?.aal;
+    const eligible = !!roleData && emailWhitelisted;
+    return { isAdmin: eligible && aal === "aal2", mfaRequired: eligible && aal !== "aal2" };
   });
 
 export const listTenants = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -77,7 +82,7 @@ export const listTenants = createServerFn({ method: "GET" })
   });
 
 export const setTenantSuspension = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) =>
     z
       .object({
@@ -121,7 +126,7 @@ export const listPlans = createServerFn({ method: "GET" }).handler(async () => {
 });
 
 export const setTenantPlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) =>
     z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(d),
   )
@@ -145,7 +150,7 @@ export const setTenantPlan = createServerFn({ method: "POST" })
   });
 
 export const listAuditLog = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -221,7 +226,7 @@ export const openBillingPortal = createServerFn({ method: "POST" })
   });
 
 export const listAllPlans = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { data, error } = await context.supabase.from("plans").select("*").order("sort_order");
@@ -269,7 +274,7 @@ const planSchema = z.object({
 });
 
 export const upsertPlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => planSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
@@ -289,7 +294,7 @@ export const upsertPlan = createServerFn({ method: "POST" })
   });
 
 export const deletePlan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
@@ -315,7 +320,7 @@ export const deletePlan = createServerFn({ method: "POST" })
  * follow-up for the admin users surface.
  */
 export const adminRevokeUserSessions = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ targetUserId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);

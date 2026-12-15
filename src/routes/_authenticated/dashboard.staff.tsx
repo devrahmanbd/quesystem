@@ -12,6 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ManagerInvite } from "@/components/manager-invite";
+import { TeamInvite } from "@/components/team-invite";
 import { listLocations } from "@/lib/locations.functions";
 import { listMyServices } from "@/lib/services.functions";
 import { Search, X } from "../../components/icons";
@@ -224,6 +225,7 @@ function Staff() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {company && !isLocalVisualFixture && <TeamInvite />}
           {company && !isLocalVisualFixture && <ManagerInvite />}
           <button
             type="button"
