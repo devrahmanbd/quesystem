@@ -4414,6 +4414,60 @@ deploy.yml.
 - **Recipient / action:** owner — merge/deploy and the picks
   above remain yours. Codex — F4.x and visual pass as listed.
 
+## 2026-12-15 — Contract matrix refresh (worker 2 of 4, owner-directed)
+
+- **Status:** branch `muse/contract-matrix-refresh` from main `f43869c6`,
+  worktree `/opt/quesystem-matrix`. Docs only. No merge, no deploy,
+  production / Caddy / PR #46 / Codex draft PR #55 untouched.
+- **DONE — `docs/handoffs/contract-matrix.md` regenerated against main
+  `f43869c6d8dc078be0347267637ec46941c021c0`** (was pinned to `189e474c`,
+  2026-11-30; audit item #24). Every row re-verified against handler +
+  validator + gate helpers + last-defining migration; nothing copied
+  forward unverified. Coverage: **134 Core server functions** across 34
+  enumerated `src/lib/*.functions.ts` files (tree total 103 files / 429
+  functions), **~45 Core RPCs** with final grants and applied state,
+  Core API routes, notification-router contract (channels OFF by
+  default, suppressed recording, adapter registration, service-role-only
+  provider secrets).
+- **New surfaces documented:** scoped Manager (company/location scope,
+  manager RPC projections, contact-PII boundary on
+  `listManagerCustomers`), operator booking admission (born-confirmed,
+  blocklist check + audited override with reason, location stamping,
+  discriminated result statuses), blocklist service-role fix (PR #56),
+  session-revocation chain, customer link suppressions + `relink`,
+  waitlist column discipline, owner booking report, communication
+  channel status 1.1.0 (presence-only, no `delivered` state).
+- **Corrections to stale Nov 30 claims** are enumerated in matrix §18
+  (16 items), incl.: staging catalog table retired (staging gone
+  2026-12-05); `listMyBookings` is now keyset-paginated ASC with
+  filters, not `{limit}` DESC; `myCompanyId` is not uniformly
+  owner-gated; D7 masking covers secondary assignees with fail-closed
+  `none` scope; API v1 retirement is code-verified 410 (was
+  unverified); customer reads are account-FK only; legacy notification
+  template/log/secrets endpoints are inert/410.
+- **Production state stated plainly in the matrix:** production runs
+  beta `3dc3dd64`; Dec 3/4 migration tail applied; **11 Dec 7–12
+  migrations unapplied** (`20261207140000`, `20261208100000`–
+  `20261208150000`, `20261212090000`, `20261212153000`, `20261212160000`,
+  `20261212161000`) — Manager/operator-admission/provider-secrets
+  contracts are main-only until owner-approved apply + deploy.
+  Production catalog was not re-queried in this docs round; deploy-time
+  diff governs.
+- **Unsupported/missing named honestly** (matrix §14): manual recovery
+  transitions / manual waitlist offer, location-scoped scheduling, and
+  the auth remainder are absent on main and in-flight on sibling PRs;
+  customer-session RPC family unwired; Stripe parked (fee collected
+  nowhere); no live provider send proven on any channel;
+  `changeCustomerBooking` lacks `requireActiveSession` (only Core
+  exception, flagged §18.15).
+- **Gate:** docs-only PR — `release-gate.yml` `paths-ignore: docs/**,
+  **/*.md`, so the gate is skipped on this head by design (PR #49
+  dedup). No code changed; main `f43869c6` gate state is the evidence
+  base.
+- **Recipient / action:** owner — merge call is yours; matrix becomes
+  the standing backend contract on merge. Codex — §5/§6/§12 are the new
+  frontend-facing contracts; §14 lists what not to build against yet.
+
 ## Manual recovery / waitlist-offer mutations — Item 1 (2026-12-15)
 
 Branch `muse/manual-recovery-offer` from main `f43869c6`, worktree
@@ -4729,3 +4783,34 @@ append-append union resolve at merge, then a fresh gate check.
   picker UI on the config/API above; location-hours and
   scoped-availability settings UI on the new server fns;
   `types.ts` regeneration (F4.5) will absorb the `as never` casts.
+
+## 2026-12-15 — Contract matrix final refresh + merge last (worker D, owner-directed)
+
+- **Status:** branch `muse/contract-matrix-refresh` refreshed from
+  `a816c0e4` (pinned `f43869c6`) onto main
+  `cb040bafbb217456fe900fedbd8286725a5d9097` (PRs #59/#60/#61 merged);
+  `docs/handoffs/muse.md` append conflict union-resolved, entries once.
+  Docs-only; production / Caddy / PR #46 untouched; PR #55 not merged.
+- **DONE — `docs/handoffs/contract-matrix.md` (591 → 776 lines)**
+  distinguishing (a) main `cb040baf`, (b) PR #55 candidate
+  `deac3a9618065f83137cc5f13cab66bdf8b4e0ac` (synchronized, draft,
+  gate 15/15 run 49584187122, read-only inspection — no candidate code
+  merged into this branch), (c) production beta `3dc3dd64`.
+  Corrections: manual recovery / location scheduling / auth remainder
+  moved from in-flight/absent to contracted (§7/§11/auth: owner-only
+  recovery commands + append-only audit, location evaluator/admission,
+  team invitations, super-admin AAL2, `changeCustomerBooking` session
+  guard closed, GoTrue repo values not production-applied); candidate
+  contracts recorded (Manager lifecycle + protected offered slots,
+  Staff assignment/delegated grants, F4.1 anon catalog grants, F4.2
+  encrypted calendar envelopes, `rate_limits` revocation, permission
+  discovery + AAL2 retained together); migration sequence ordered
+  14 main-unapplied + 4 candidate interleaved = 18 vs production;
+  notification router OFF/suppressed and production limitations
+  (SMTP/SMS unproven, Stripe parked) preserved.
+- **Gate:** docs-only — `release-gate.yml` paths-ignore `docs/**`,
+  `**/*.md` skips Release Validation on this head by design; merge
+  pinned to the exact refreshed head via API.
+- **Recipient / action:** owner — PR #55 merge and production
+  apply/deploy remain separate owner decisions; matrix candidate rows
+  become main contracts only when #55 merges.
