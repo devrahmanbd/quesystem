@@ -94,21 +94,30 @@ async function main() {
 
     // A1/A7/A6 issuance
     const t1 = token();
-    const issued = await ownerClient.rpc("issue_team_invitation" as never, {
-      _email: staff.email,
-      _hash: hash(t1),
-    } as never);
+    const issued = await ownerClient.rpc(
+      "issue_team_invitation" as never,
+      {
+        _email: staff.email,
+        _hash: hash(t1),
+      } as never,
+    );
     check("A1 owner issues staff invitation", !issued.error && issued.data === true);
     const t1b = token();
-    const reissue = await ownerClient.rpc("issue_team_invitation" as never, {
-      _email: staff.email,
-      _hash: hash(t1b),
-    } as never);
+    const reissue = await ownerClient.rpc(
+      "issue_team_invitation" as never,
+      {
+        _email: staff.email,
+        _hash: hash(t1b),
+      } as never,
+    );
     check("A7 active invitation is not silently replaced", reissue.data === false);
-    const nonOwner = await staffClient.rpc("issue_team_invitation" as never, {
-      _email: wrong.email,
-      _hash: hash(token()),
-    } as never);
+    const nonOwner = await staffClient.rpc(
+      "issue_team_invitation" as never,
+      {
+        _email: wrong.email,
+        _hash: hash(token()),
+      } as never,
+    );
     check("A6 non-owner issuance refused", nonOwner.data === false);
 
     // A4 wrong email first (token still valid afterwards for staff)
@@ -139,10 +148,13 @@ async function main() {
 
     // A5 expired
     const t2 = token();
-    await ownerClient.rpc("issue_team_invitation" as never, {
-      _email: wrong.email,
-      _hash: hash(t2),
-    } as never);
+    await ownerClient.rpc(
+      "issue_team_invitation" as never,
+      {
+        _email: wrong.email,
+        _hash: hash(t2),
+      } as never,
+    );
     await admin
       .from("invite_tokens")
       .update({ expires_at: new Date(Date.now() - 60000).toISOString() })
@@ -183,7 +195,10 @@ async function main() {
     } catch {
       aal2Accepted = false;
     }
-    check("B2 native TOTP verify yields AAL2 and assertAal2 accepts it", aal2 === "aal2" && aal2Accepted);
+    check(
+      "B2 native TOTP verify yields AAL2 and assertAal2 accepts it",
+      aal2 === "aal2" && aal2Accepted,
+    );
 
     // E rate-limit bucket
     const key = `authwire-${stamp}@example.invalid|127.0.0.1`;
