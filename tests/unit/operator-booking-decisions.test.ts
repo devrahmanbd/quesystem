@@ -81,7 +81,7 @@ describe("A3 location stamping at admission", () => {
       "locationChoices.find((location) => location.id === selectedLocationId)?.id",
     );
     expect(form).toContain('aria-label="Location"');
-    expect(form).toContain("setTime("");");
+    expect(form).toContain('setTime("");');
   });
 
   it("WS12: operator RPC is authenticated-only, no anon/PUBLIC grant", () => {
