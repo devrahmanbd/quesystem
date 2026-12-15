@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { getAvailableSlots } from "@/lib/booking.functions";
 import {
   createOperatorBooking,
+  getScopedRoundRobinSlots,
   getOperatorBookingOptions,
   getManagerBookingOptions,
 } from "@/lib/operator-booking.functions";
@@ -58,7 +59,7 @@ function BookingForm({ options }: { options: Options }) {
   const [partySize, setPartySize] = useState(1);
   const [time, setTime] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
-  const [locationId, setLocationId] = useState("");
+  const [selectedLocationId, setLocationId] = useState("");
   const [blocklistMatch, setBlocklistMatch] = useState<{
     scope: string;
     entryType: string;
@@ -73,13 +74,46 @@ function BookingForm({ options }: { options: Options }) {
   const operation = useRef<{ fingerprint: string; id: string } | null>(null);
   const busy = useRef(false);
   const readSlots = useServerFn(getAvailableSlots);
+  const readScopedSlots = useServerFn(getScopedRoundRobinSlots);
   const submit = useServerFn(createOperatorBooking);
   const cache = useQueryClient();
   const service = options.services.find((item) => item.id === serviceId);
   const professionals = options.professionals.filter(
     (person) => !service?.assignedStaffIds.length || service.assignedStaffIds.includes(person.id),
   );
-  const hasSelection = options.available && Boolean(service && staffId && date);
+  const collective = service?.assignmentMode === "collective";
+  const any = staffId === "any" && service?.assignmentMode === "round_robin";
+  const scopeLocation = options.restrictedLocationId;
+  const activeLocations = new Set(options.locations.map((location) => location.id));
+  const serviceLocation =
+    service?.locationId && activeLocations.has(service.locationId) ? service.locationId : null;
+  const requestedStaffId = collective ? service.assignedStaffIds[0] : any ? null : staffId;
+  const candidates =
+    any || collective
+      ? professionals
+      : professionals.filter((professional) => professional.id === requestedStaffId);
+  const locationChoices = options.locations.filter((location) => {
+    if (serviceLocation && location.id !== serviceLocation) return false;
+    const atLocation = (professional: (typeof professionals)[number]) =>
+      !professional.location_id ||
+      !activeLocations.has(professional.location_id) ||
+      professional.location_id === location.id;
+    return collective
+      ? candidates.length > 0 && candidates.every(atLocation)
+      : candidates.some(atLocation);
+  });
+  const locationId =
+    scopeLocation ||
+    (locationChoices.length === 1
+      ? locationChoices[0].id
+      : locationChoices.find((location) => location.id === selectedLocationId)?.id);
+  const needsLocation = locationChoices.length > 1;
+  const hasSelection =
+    options.available &&
+    Boolean(service && date && (collective || staffId)) &&
+    (!needsLocation || !!locationId) &&
+    (!options.locations.length || !!locationId);
+  const limitedAny = any && (options.returnTo === "/staff/bookings" || !!scopeLocation);
   const slots = useQuery({
     // Location scope (20261215120000): the offered set must be the
     // chosen location's, matching what admission will accept.
@@ -91,18 +125,22 @@ function BookingForm({ options }: { options: Options }) {
       date,
       partySize,
       locationId,
+      service?.assignedStaffIds,
     ],
-    queryFn: () =>
-      readSlots({
-        data: {
-          companyId: options.companyId,
-          serviceId,
-          staffId,
-          date,
-          partySize,
-          locationId: locationId || undefined,
-        },
-      }),
+    queryFn: () => {
+      const query = {
+        companyId: options.companyId,
+        serviceId,
+        date,
+        partySize,
+        locationId: locationId || undefined,
+      };
+      return limitedAny
+        ? readScopedSlots({
+            data: { ...query, managerWorkspace: options.returnTo === "/manager/bookings" },
+          })
+        : readSlots({ data: { ...query, staffId: requestedStaffId } });
+    },
     enabled: hasSelection,
     retry: false,
   });
@@ -153,7 +191,8 @@ function BookingForm({ options }: { options: Options }) {
         const command = {
           companyId: options.companyId,
           serviceId,
-          staffId,
+          staffId: requestedStaffId,
+          expectedStaffIds: collective ? service.assignedStaffIds : undefined,
           partySize,
           scheduledAt: time,
           answers: Object.fromEntries(
@@ -245,6 +284,7 @@ function BookingForm({ options }: { options: Options }) {
               setTime("");
               setPartySize(1);
               setAnswers({});
+              setLocationId("");
             }}
           >
             <option value="">Choose a service</option>
@@ -255,41 +295,62 @@ function BookingForm({ options }: { options: Options }) {
             ))}
           </select>
         </label>
-        <label className={label}>
-          Professional
-          <select
-            className={field}
-            required
-            aria-label="Professional"
-            value={staffId}
-            disabled={!service}
-            onChange={(event) => {
-              setStaffId(event.currentTarget.value);
-              setTime("");
-            }}
-          >
-            <option value="">Choose a professional</option>
-            {professionals.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.display_name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {options.locations.length > 1 && (
+        {collective ? (
+          <section aria-label="Required team">
+            <p className={label}>Required team</p>
+            <ul>
+              {professionals.map((person) => (
+                <li key={person.id}>{person.display_name}</li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <label className={label}>
+            Professional
+            <select
+              className={field}
+              required
+              aria-label="Professional"
+              value={staffId}
+              disabled={!service}
+              onChange={(event) => {
+                setStaffId(event.currentTarget.value);
+                setTime("");
+              }}
+            >
+              <option value="">Choose a professional</option>
+              {service?.assignmentMode === "round_robin" && (
+                <option value="any">Any available</option>
+              )}
+              {professionals.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.display_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!scopeLocation &&
+          !!options.locations.length &&
+          !locationChoices.length &&
+          !!service &&
+          (collective || !!staffId) && (
+            <p role="status">No active location matches this professional assignment.</p>
+          )}
+        {needsLocation && (
           <label className={label}>
             Location
             <select
               className={field}
               aria-label="Location"
-              value={locationId}
+              value={selectedLocationId}
               onChange={(event) => {
                 setLocationId(event.currentTarget.value);
                 setTime("");
               }}
             >
-              <option value="">Automatic (from professional or service)</option>
-              {options.locations.map((item) => (
+              <option value="">Choose a location</option>
+              {locationChoices.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>

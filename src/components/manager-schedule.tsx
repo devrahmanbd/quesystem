@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useRef, useState } from "react";
 import {
   getManagerDirectory,
+  getManagerRescheduleOfferedSlots,
+  mutateManagerBooking,
   getMyManagerScopes,
   listManagerBookingSchedule,
 } from "@/lib/manager-workspace.functions";
@@ -33,7 +35,9 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
   const readScopes = useServerFn(getMyManagerScopes);
   const scopes = useQuery({ queryKey: ["manager-scopes"], queryFn: () => readScopes() });
   const [company, setCompany] = useState("");
-  const scope = scopes.data?.find((item) => item.company_id === company) ?? scopes.data?.[0];
+  const scope = scopes.isError
+    ? undefined
+    : (scopes.data?.find((item) => item.company_id === company) ?? scopes.data?.[0]);
 
   return (
     <TeamShell>
@@ -43,7 +47,12 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
             <h1 className="workspace-page-title">{calendar ? "Calendar" : "Bookings"}</h1>
             {scope && (
               <p className="text-sm text-muted-foreground">
-                {scope.location_name ?? scope.company_name}
+                {scope.scope === "location" ? scope.location_name : scope.company_name}
+              </p>
+            )}
+            {scope && (
+              <p className="text-xs text-muted-foreground">
+                {scope.scope === "location" ? "Location scope" : "Company-wide scope"}
               </p>
             )}
           </div>
@@ -87,8 +96,9 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
         )}
         {scope && (
           <Schedule
-            key={scope.company_id}
+            key={`${scope.company_id}:${scope.location_id ?? scope.scope}`}
             companyId={scope.company_id}
+            scopeKey={scope.location_id ?? scope.scope}
             timezone={scope.timezone ?? "UTC"}
             calendar={calendar}
           />
@@ -100,13 +110,17 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
 
 function Schedule({
   companyId,
+  scopeKey,
   timezone,
   calendar,
 }: {
   companyId: string;
+  scopeKey: string;
   timezone: string;
   calendar: boolean;
 }) {
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState("");
   const today = companyLocalDateString(timezone, new Date());
   const [date, setDate] = useState(today);
   const [week, setWeek] = useState(calendar);
@@ -119,7 +133,7 @@ function Schedule({
   const read = useServerFn(listManagerBookingSchedule);
   const readDirectory = useServerFn(getManagerDirectory);
   const directory = useQuery({
-    queryKey: ["manager-directory", companyId],
+    queryKey: ["manager-directory", companyId, scopeKey],
     queryFn: () => readDirectory({ data: { companyId } }),
   });
   const through = week ? addCompanyDays(date, 6) : date;
@@ -127,6 +141,7 @@ function Schedule({
     queryKey: [
       "manager-schedule",
       companyId,
+      scopeKey,
       date,
       through,
       page,
@@ -418,6 +433,7 @@ function Schedule({
           </footer>
         </section>
       )}
+      {notice && <p role="status">{notice}</p>}
       <Sheet
         open={Boolean(detail)}
         onOpenChange={(open) => {
@@ -429,29 +445,265 @@ function Schedule({
             <SheetTitle>Booking details</SheetTitle>
             <SheetDescription>Appointment information in your assigned scope.</SheetDescription>
           </SheetHeader>
-          {detail && <BookingDetails booking={detail} timezone={timezone} />}
+          {detail && (
+            <BookingDetails
+              key={detail.id}
+              booking={detail}
+              timezone={timezone}
+              onRefresh={async (message) => {
+                if (message) setNotice(message);
+                await Promise.all([
+                  queryClient.invalidateQueries({ queryKey: ["manager-schedule", companyId] }),
+                  queryClient.invalidateQueries({ queryKey: ["manager-overview", companyId] }),
+                  queryClient.invalidateQueries({ queryKey: ["manager-scopes"] }),
+                ]);
+              }}
+            />
+          )}
         </SheetContent>
       </Sheet>
     </>
   );
 }
 
-function BookingDetails({ booking, timezone }: { booking: ScheduledBooking; timezone: string }) {
+type ManagerAction =
+  | { action: "transition"; status: "confirmed" | "completed" | "no_show" }
+  | { action: "cancel"; reason: string }
+  | { action: "reschedule"; scheduledAt: string };
+
+function BookingDetails({
+  booking,
+  timezone,
+  onRefresh,
+}: {
+  booking: ScheduledBooking;
+  timezone: string;
+  onRefresh: (message?: string) => Promise<void>;
+}) {
+  const mutate = useServerFn(mutateManagerBooking);
+  const readSlots = useServerFn(getManagerRescheduleOfferedSlots);
+  const [editor, setEditor] = useState<"cancel" | "reschedule" | null>(null);
+  const [reason, setReason] = useState("");
+  const [date, setDate] = useState(dayKeyOfIsoInTimezone(booking.scheduled_at, timezone));
+  const [slot, setSlot] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const inFlight = useRef(false);
+  const lastRequest = useRef<{ key: string; operationId: string } | null>(null);
+  const editable = booking.status === "pending" || booking.status === "confirmed";
+  const offered = useQuery({
+    queryKey: ["manager-booking-offers", booking.id, booking.operation_version, date],
+    queryFn: () => readSlots({ data: { bookingId: booking.id, date } }),
+    enabled: editable && editor === "reschedule" && !!date,
+    retry: false,
+  });
+  const slots = offered.data?.supported ? offered.data.slots : [];
   const when = formatCompanyWhen(booking.scheduled_at, timezone);
+
+  async function submit(action: ManagerAction) {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError("");
+    const base = { id: booking.id, expectedVersion: booking.operation_version, ...action };
+    const key = JSON.stringify(base);
+    const operationId =
+      lastRequest.current?.key === key ? lastRequest.current.operationId : crypto.randomUUID();
+    lastRequest.current = { key, operationId };
+    try {
+      const result = await mutate({ data: { ...base, operationId } });
+      if (result.ok) {
+        setEditor(null);
+        setReason("");
+        setSlot("");
+        await onRefresh("Booking updated.");
+      } else if (result.reason === "conflict") {
+        setError("This booking changed. Review the refreshed details before trying again.");
+        setSlot("");
+        await onRefresh();
+      } else if (result.reason === "forbidden") {
+        setError("This booking is no longer available in your assigned scope.");
+        await onRefresh();
+      } else {
+        setError(
+          action.action === "reschedule"
+            ? "The booking could not be moved. Check the available times and try again."
+            : "The booking could not be updated. Try again.",
+        );
+        if (action.action === "reschedule") {
+          setSlot("");
+          await offered.refetch();
+        }
+      }
+    } catch {
+      setError("The update could not be verified. Try again to check the result.");
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
+  }
+
   return (
-    <dl className="mt-5 grid grid-cols-2 gap-3 text-sm [overflow-wrap:anywhere]">
-      <dt>Customer</dt>
-      <dd>{booking.customer_name ?? "Customer booking"}</dd>
-      <dt>Date and time</dt>
-      <dd>
-        {when.day} · {when.time}
-      </dd>
-      <dt>Service</dt>
-      <dd>{booking.service}</dd>
-      <dt>Professional</dt>
-      <dd>{booking.professional ?? "Unassigned"}</dd>
-      <dt>Status</dt>
-      <dd className="capitalize">{booking.status.replaceAll("_", " ")}</dd>
-    </dl>
+    <div className="mt-5 space-y-5">
+      <dl className="grid grid-cols-2 gap-3 text-sm [overflow-wrap:anywhere]">
+        <dt>Customer</dt>
+        <dd>{booking.customer_name ?? "Customer booking"}</dd>
+        <dt>Date and time</dt>
+        <dd>
+          {when.day} · {when.time}
+        </dd>
+        <dt>Service</dt>
+        <dd>{booking.service}</dd>
+        <dt>Professional</dt>
+        <dd>{booking.professional ?? "Unassigned"}</dd>
+        <dt>Status</dt>
+        <dd className="capitalize">{booking.status.replaceAll("_", " ")}</dd>
+      </dl>
+      {editable && (
+        <fieldset disabled={busy} className="space-y-3 border-t border-border pt-4">
+          <legend className="text-sm font-semibold">Booking actions</legend>
+          <div className="flex flex-wrap gap-2">
+            {booking.status === "pending" ? (
+              <button
+                type="button"
+                className={actionClass}
+                onClick={() => void submit({ action: "transition", status: "confirmed" })}
+              >
+                Confirm booking
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={actionClass}
+                  onClick={() => void submit({ action: "transition", status: "completed" })}
+                >
+                  Mark completed
+                </button>
+                <button
+                  type="button"
+                  className={actionClass}
+                  onClick={() => void submit({ action: "transition", status: "no_show" })}
+                >
+                  Mark no-show
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className={actionClass}
+              aria-expanded={editor === "cancel"}
+              onClick={() => setEditor(editor === "cancel" ? null : "cancel")}
+            >
+              Cancel booking
+            </button>
+            <button
+              type="button"
+              className={actionClass}
+              aria-expanded={editor === "reschedule"}
+              onClick={() => setEditor(editor === "reschedule" ? null : "reschedule")}
+            >
+              Reschedule
+            </button>
+          </div>
+          {editor === "cancel" && (
+            <form
+              className="grid gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (reason.trim()) void submit({ action: "cancel", reason: reason.trim() });
+              }}
+            >
+              <label className="grid gap-1 text-sm">
+                Cancellation reason
+                <textarea
+                  className={inputClass}
+                  value={reason}
+                  maxLength={500}
+                  required
+                  onChange={(event) => setReason(event.currentTarget.value)}
+                />
+              </label>
+              <button type="submit" className={actionClass} disabled={!reason.trim()}>
+                Submit cancellation
+              </button>
+            </form>
+          )}
+          {editor === "reschedule" && (
+            <form
+              className="grid gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (slots.includes(slot)) void submit({ action: "reschedule", scheduledAt: slot });
+              }}
+            >
+              <label className="grid gap-1 text-sm">
+                New date
+                <input
+                  className={inputClass}
+                  type="date"
+                  value={date}
+                  min={companyLocalDateString(timezone, new Date())}
+                  required
+                  onChange={(event) => {
+                    setDate(event.currentTarget.value);
+                    setSlot("");
+                  }}
+                />
+              </label>
+              {date && offered.isFetching && <p role="status">Checking available times…</p>}
+              {offered.isError && (
+                <div role="alert">
+                  Available times could not be loaded.
+                  <button
+                    type="button"
+                    className={actionClass}
+                    onClick={() => void offered.refetch()}
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
+              {offered.data?.supported === false && <p>This booking cannot be rescheduled.</p>}
+              {offered.data?.supported && slots.length === 0 && (
+                <p>No times are available on this date.</p>
+              )}
+              {slots.length > 0 && (
+                <label className="grid gap-1 text-sm">
+                  New time
+                  <select
+                    className={inputClass}
+                    value={slot}
+                    required
+                    onChange={(event) => setSlot(event.currentTarget.value)}
+                  >
+                    <option value="">Select a time</option>
+                    {slots.map((start) => (
+                      <option key={start} value={start}>
+                        {new Intl.DateTimeFormat(undefined, {
+                          timeZone: timezone,
+                          hour: "numeric",
+                          minute: "2-digit",
+                          timeZoneName: "short",
+                        }).format(new Date(start))}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <button
+                type="submit"
+                className={actionClass}
+                disabled={offered.isFetching || !slots.includes(slot)}
+              >
+                Save new time
+              </button>
+            </form>
+          )}
+        </fieldset>
+      )}
+      {busy && <p role="status">Saving booking…</p>}
+      {error && <p role="alert">{error}</p>}
+    </div>
   );
 }

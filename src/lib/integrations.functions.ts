@@ -108,7 +108,7 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase
         .from("external_calendar_feeds")
-        .select("id,label,kind,url,sync_status,last_sync_at,last_sync_error,last_event_count")
+        .select("id,label,kind,sync_status,last_sync_at,last_event_count")
         .eq("company_id", companyId)
         .order("last_sync_at", { ascending: false, nullsFirst: false }),
       supabase
@@ -305,7 +305,11 @@ export const triggerIntegrationSync = createServerFn({ method: "POST" })
           data.kind === "calendar" ? "staff_calendar_connections" : "external_calendar_feeds";
         const { error } = await supabase
           .from(table)
-          .update({ sync_status: "queued", last_sync_error: null })
+          .update(
+            data.kind === "calendar"
+              ? { sync_status: "queued", last_sync_error: null }
+              : { sync_status: "queued" },
+          )
           .eq("id", data.id)
           .eq("company_id", companyId);
         if (error) throw new Response(error.message, { status: 400 });

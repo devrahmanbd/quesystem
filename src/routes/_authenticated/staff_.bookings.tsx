@@ -158,7 +158,7 @@ function BookingsPanel() {
           : classifyBookingLifecycleFailure(message);
       if (kind === "conflict" || kind === "forbidden" || kind === "invalid") {
         request.current = null;
-        await refetch();
+        await Promise.all([refetch(), kind === "forbidden" ? access.retry() : undefined]);
       }
       const text =
         kind === "conflict"

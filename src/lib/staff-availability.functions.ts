@@ -51,8 +51,8 @@ export async function assertNoAvailabilityOverlap(
     .eq("staff_id", staffId)
     .eq("weekday", weekday);
   const { data: rows, error } = await (locationId
-    ? scoped.eq("location_id" as never, locationId)
-    : scoped.is("location_id" as never, null));
+    ? scoped.eq("location_id", locationId)
+    : scoped.is("location_id", null));
   if (error) throw error;
   for (const row of rows ?? []) {
     if (excludeId && row.id === excludeId) continue;
@@ -120,10 +120,8 @@ export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" }
       weekday: data.weekday,
       start_time: data.start_time,
       end_time: data.end_time,
-      // location_id is absent from the generated Insert type (stale
-      // types); the column lands in 20261215120000.
       location_id: data.locationId ?? null,
-    } as never;
+    };
     const { data: result, error } = existingId
       ? await context.supabase
           .from("staff_availability")

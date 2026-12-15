@@ -1,5 +1,5 @@
 {
-  "base": "5e237c34b331f7c8dc804e2a1c82cc5bf668899a",
+  "base": "ec64a18dd39826fa6026afda76d7c29a1f268a88",
   "type": "mixed",
-  "ownerNote": "Owner-assigned QUE dashboard replacement and directly required Phase 01 Core backend, contracts, migrations, verification, and Codex coordination. Preserve Owner Home, authoritative booking and availability, tenant boundaries and staff privacy. Excludes unrelated work, CI changes, merge and deployment."
+  "ownerNote": "Codex Phase 01 booking admission and scheduling. Includes preserved PR 55 lifecycle/security work, public and operator round-robin and collective admission through the existing RPCs, Owner location scheduling controls, focused disposable tests, and the Codex handoff. No production access, deployment, PR merge, or changes to Muse-owned handoffs."
 }
