@@ -53,7 +53,8 @@
     "test:qa:security": "bun scripts/qa/security/api-probes.ts",
     "test:qa:unlink": "bun scripts/qa/security/unlink-privacy.ts",
     "test:qa:sweep": "bun scripts/qa/security/sweep-probes.ts",
-    "test:qa:concurrency": "bun scripts/qa/security/concurrency.ts"
+    "test:qa:concurrency": "bun scripts/qa/security/concurrency.ts",
+    "test:qa:invitation-replay": "bun scripts/qa/invitation-replay/replay.ts"
   },
   "dependencies": {
     "@animate-ui/react": "^2.4.6",
