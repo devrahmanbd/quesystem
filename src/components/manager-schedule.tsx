@@ -35,7 +35,9 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
   const readScopes = useServerFn(getMyManagerScopes);
   const scopes = useQuery({ queryKey: ["manager-scopes"], queryFn: () => readScopes() });
   const [company, setCompany] = useState("");
-  const scope = scopes.data?.find((item) => item.company_id === company) ?? scopes.data?.[0];
+  const scope = scopes.isError
+    ? undefined
+    : (scopes.data?.find((item) => item.company_id === company) ?? scopes.data?.[0]);
 
   return (
     <TeamShell>
@@ -45,7 +47,12 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
             <h1 className="workspace-page-title">{calendar ? "Calendar" : "Bookings"}</h1>
             {scope && (
               <p className="text-sm text-muted-foreground">
-                {scope.location_name ?? scope.company_name}
+                {scope.scope === "location" ? scope.location_name : scope.company_name}
+              </p>
+            )}
+            {scope && (
+              <p className="text-xs text-muted-foreground">
+                {scope.scope === "location" ? "Location scope" : "Company-wide scope"}
               </p>
             )}
           </div>
@@ -89,8 +96,9 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
         )}
         {scope && (
           <Schedule
-            key={scope.company_id}
+            key={`${scope.company_id}:${scope.location_id ?? scope.scope}`}
             companyId={scope.company_id}
+            scopeKey={scope.location_id ?? scope.scope}
             timezone={scope.timezone ?? "UTC"}
             calendar={calendar}
           />
@@ -102,10 +110,12 @@ export function ManagerSchedule({ calendar }: { calendar: boolean }) {
 
 function Schedule({
   companyId,
+  scopeKey,
   timezone,
   calendar,
 }: {
   companyId: string;
+  scopeKey: string;
   timezone: string;
   calendar: boolean;
 }) {
@@ -123,7 +133,7 @@ function Schedule({
   const read = useServerFn(listManagerBookingSchedule);
   const readDirectory = useServerFn(getManagerDirectory);
   const directory = useQuery({
-    queryKey: ["manager-directory", companyId],
+    queryKey: ["manager-directory", companyId, scopeKey],
     queryFn: () => readDirectory({ data: { companyId } }),
   });
   const through = week ? addCompanyDays(date, 6) : date;
@@ -131,6 +141,7 @@ function Schedule({
     queryKey: [
       "manager-schedule",
       companyId,
+      scopeKey,
       date,
       through,
       page,
@@ -444,6 +455,7 @@ function Schedule({
                 await Promise.all([
                   queryClient.invalidateQueries({ queryKey: ["manager-schedule", companyId] }),
                   queryClient.invalidateQueries({ queryKey: ["manager-overview", companyId] }),
+                  queryClient.invalidateQueries({ queryKey: ["manager-scopes"] }),
                 ]);
               }}
             />

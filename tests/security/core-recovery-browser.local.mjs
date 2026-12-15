@@ -4,16 +4,20 @@ import { createClient } from "@supabase/supabase-js";
 
 const { BASE_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, NOTIFICATIONS_CRON_SECRET } =
   process.env;
+const offerMode = process.env.QUE_RECOVERY_PROOF_MODE ?? "sweep";
+if (!["sweep", "manual"].includes(offerMode)) throw new Error("Use sweep or manual offer mode.");
 if (
   !BASE_URL ||
   !SUPABASE_URL ||
   !SUPABASE_SERVICE_ROLE_KEY ||
-  !NOTIFICATIONS_CRON_SECRET ||
+  (offerMode === "sweep" && !NOTIFICATIONS_CRON_SECRET) ||
   ![BASE_URL, SUPABASE_URL].every((url) =>
     ["localhost", "127.0.0.1"].includes(new URL(url).hostname),
   )
 )
-  throw new Error("Requires the seeded disposable app, Supabase and its local cron key.");
+  throw new Error(
+    "Requires the seeded disposable app and Supabase. Sweep mode also requires the local cron key.",
+  );
 
 const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -182,10 +186,20 @@ try {
   expect(released).toEqual({ status: "open", scheduled_at: start });
   expect(await offeredStarts()).toContain(start);
 
-  const swept = await owner.request.post("/api/public/cron/confirm-release", {
-    headers: { Authorization: `Bearer ${NOTIFICATIONS_CRON_SECRET}` },
-  });
-  expect(swept.status()).toBe(200);
+  if (offerMode === "manual") {
+    await owner.goto("/dashboard/recovery");
+    const slot = owner.getByRole("listitem").filter({
+      has: owner.getByRole("heading", { name: new RegExp(`Recovery contract ${marker}`) }),
+    });
+    await slot.getByLabel("Waitlist customer for this slot").selectOption(entry);
+    await slot.getByRole("button", { name: "Send waitlist offer" }).click();
+    await expect(slot.getByText("Offer recorded", { exact: true })).toBeVisible();
+  } else {
+    const swept = await owner.request.post("/api/public/cron/confirm-release", {
+      headers: { Authorization: `Bearer ${NOTIFICATIONS_CRON_SECRET}` },
+    });
+    expect(swept.status()).toBe(200);
+  }
   const offer = await read(
     admin
       .from("waitlist")
@@ -247,7 +261,7 @@ try {
     customerPage.getByText("You've already claimed this spot.", { exact: true }),
   ).toBeVisible();
   console.log(
-    "PASS: Owner protected reschedule, cancellation, released availability, sweep offer, browser acceptance and exact refill.",
+    "PASS: Owner protected reschedule, cancellation, released availability, protected offer, browser acceptance and exact refill.",
   );
 } finally {
   await browser.close();

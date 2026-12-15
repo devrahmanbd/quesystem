@@ -2847,10 +2847,11 @@ export type Database = {
         Row: {
           id: string;
           company_id: string;
+          connection_ciphertext: string | null;
           staff_id: string;
           label: string;
           kind: string;
-          url: string;
+          url: string | null;
           username: string | null;
           password: string | null;
           etag: string | null;
@@ -2866,11 +2867,12 @@ export type Database = {
         };
         Insert: {
           id?: string;
+          connection_ciphertext?: string | null;
           company_id: string;
           staff_id: string;
           label: string;
           kind?: string;
-          url: string;
+          url?: string | null;
           username?: string | null;
           password?: string | null;
           etag?: string | null;
@@ -2886,11 +2888,12 @@ export type Database = {
         };
         Update: {
           id?: string;
+          connection_ciphertext?: string | null;
           company_id?: string;
           staff_id?: string;
           label?: string;
           kind?: string;
-          url?: string;
+          url?: string | null;
           username?: string | null;
           password?: string | null;
           etag?: string | null;

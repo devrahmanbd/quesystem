@@ -46,6 +46,20 @@ INSERT INTO public.bookings (id, company_id, customer_name, scheduled_at, status
   ('be600000-0000-4000-8000-000000000004', 'be200000-0000-4000-8000-000000000002',
     'Different company fixture', now() + interval '4 days', 'pending');
 
+-- Exercise location-aware offer/admission parity when PR #59 is installed.
+DO $$
+BEGIN
+  IF to_regclass('public.location_business_hours') IS NOT NULL THEN
+    INSERT INTO public.location_business_hours (company_id, location_id, weekday, start_time, end_time)
+    SELECT 'be200000-0000-4000-8000-000000000001','be300000-0000-4000-8000-000000000001',
+      n, '13:00', '17:00' FROM generate_series(0,6) n;
+    INSERT INTO public.location_business_hours (company_id, location_id, weekday, start_time, end_time)
+    SELECT 'be200000-0000-4000-8000-000000000001','be300000-0000-4000-8000-000000000002',
+      n, '09:00', '12:00' FROM generate_series(0,6) n;
+  END IF;
+END;
+$$;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'be100000-0000-4000-8000-000000000003', true);
 SELECT set_config('request.jwt.claims', '{"role":"authenticated","session_id":"be110000-0000-4000-8000-000000000003"}', true);
@@ -106,6 +120,18 @@ BEGIN
   offered := public.get_reschedule_offered_slots_for_operator(booking, current_date + 5);
   target := (offered #>> '{slots,0}')::timestamptz;
   IF target IS NULL THEN RAISE EXCEPTION 'No authorized offered slot'; END IF;
+  IF to_regclass('public.location_business_hours') IS NOT NULL THEN
+    IF target::time <> time '13:00' OR EXISTS (
+      SELECT 1 FROM jsonb_array_elements_text(offered->'slots') AS slots(start_at)
+      WHERE start_at::timestamptz::time < time '13:00'
+    ) THEN RAISE EXCEPTION 'Manager offer did not use the recorded booking location'; END IF;
+    BEGIN
+      PERFORM public.reschedule_booking_for_operator(booking, 2, current_date + 5 + time '10:00', move_op);
+      RAISE EXCEPTION 'Manager moved the booking into hours only offered at another branch';
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+      IF SQLERRM NOT IN ('slot_not_offered', 'That time is no longer available.') THEN RAISE; END IF;
+    END;
+  END IF;
   BEGIN
     PERFORM public.reschedule_booking_for_operator(booking, 1, target, move_op);
     RAISE EXCEPTION 'Stale reschedule succeeded';

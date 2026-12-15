@@ -1,5 +1,5 @@
 {
-  "base": "39ecbdd5643bed8fb1d8baea7b333c93c2abef8b",
+  "base": "f43869c6d8dc078be0347267637ec46941c021c0",
   "type": "mixed",
-  "ownerNote": "Owner-authorized Phase 01 Core high-complexity completion on PR 55. Scope covers booking lifecycle and Manager UI, Staff assignment and delegated booking authorization, Core Data API ACL and active-session controls, focused SQL and browser evidence for those boundaries and Recovery, and Codex's handoff and declaration. No merge, live writes, production migration application, deployment, CI redesign, or unrelated product work."
+  "ownerNote": "Owner-authorized Phase 01 PR 55 delivery. Manager and Staff booking lifecycle, protected admission and delegation, direct Data API and public catalog grants, calendar connection storage, focused operational UI fixes and regression proofs, and Codex coordination only. Muse lanes are consumed after they land. No production access, deploy, PR merge, force-push or CI redesign."
 }

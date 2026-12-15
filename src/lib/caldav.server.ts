@@ -132,14 +132,15 @@ export async function pushBookingToCalDAVFeeds(bookingId: string) {
     const { data: b } = await supabaseAdmin
       .from("bookings")
       .select(
-        "id, staff_id, scheduled_at, customer_name, customer_email, notes, service:services(name, duration_minutes), company:companies(name)",
+        "id, company_id, staff_id, scheduled_at, customer_name, customer_email, notes, service:services(name, duration_minutes), company:companies(name)",
       )
       .eq("id", bookingId)
       .maybeSingle();
     if (!b?.staff_id) return;
     const { data: feeds } = await supabaseAdmin
       .from("external_calendar_feeds")
-      .select("*")
+      .select("id,connection_ciphertext")
+      .eq("company_id", b.company_id)
       .eq("staff_id", b.staff_id)
       .eq("kind", "caldav")
       .eq("writable", true);
@@ -155,23 +156,27 @@ export async function pushBookingToCalDAVFeeds(bookingId: string) {
       description: b.notes ?? "",
       attendeeEmail: b.customer_email ?? undefined,
     });
+    const { openCalendarConnection } = await import("./calendar-feed-connection.server");
     for (const f of feeds) {
-      const collection = f.caldav_home || f.url;
-      if (!f.username || !f.password) continue;
       try {
+        const connection = openCalendarConnection(f.connection_ciphertext, {
+          companyId: b.company_id,
+          feedId: f.id,
+        });
+        if (!connection.username || !connection.password) continue;
         await caldavPutEvent({
-          collectionUrl: collection,
-          username: f.username,
-          password: f.password,
+          collectionUrl: connection.home || connection.url,
+          username: connection.username,
+          password: connection.password,
           uid: `booking-${b.id}`,
           ics,
         });
-      } catch (err) {
-        console.error("CalDAV push failed", f.id, err);
+      } catch {
+        console.error("CalDAV push failed", f.id);
       }
     }
-  } catch (err) {
-    console.error("pushBookingToCalDAVFeeds failed", err);
+  } catch {
+    console.error("pushBookingToCalDAVFeeds failed");
   }
 }
 

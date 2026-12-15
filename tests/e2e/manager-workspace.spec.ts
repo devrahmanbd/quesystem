@@ -204,7 +204,7 @@ test("Manager accepts a scoped invitation and sees only the assigned branch", as
       await page.goto(`/manager/${slug}`);
       await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
     }
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 1280, 390, 375]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/manager/bookings");
       await page.getByLabel("Date", { exact: true }).fill(day);

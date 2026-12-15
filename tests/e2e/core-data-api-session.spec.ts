@@ -187,6 +187,16 @@ test("Staff can operate their primary and secondary appointments only", async ({
     await expect(row(primary.name)).toBeVisible();
     await expect(row(secondary.name)).toBeVisible();
     await expect(row(unassigned.name)).toHaveCount(0);
+    for (const width of [1440, 1280, 390, 375]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect(row(primary.name)).toBeVisible();
+      await expect(row(secondary.name)).toBeVisible();
+      await expect(row(unassigned.name)).toHaveCount(0);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+        .toBeLessThanOrEqual(0);
+    }
+
     await row(primary.name).getByRole("button", { name: "Confirm appointment" }).click();
     await expect(row(primary.name).getByText("confirmed", { exact: true })).toBeVisible();
     const second = row(secondary.name);

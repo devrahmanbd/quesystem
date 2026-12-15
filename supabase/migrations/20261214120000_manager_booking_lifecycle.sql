@@ -328,6 +328,9 @@ DECLARE
   existing_event public.booking_lifecycle_events%ROWTYPE;
   previous_status public.booking_status;
   target_staff uuid[];
+  staff_id_item uuid;
+  lock_date date;
+  lock_dates date[];
   plan_limit integer;
   used_count integer;
   deadline_hours integer;
@@ -395,13 +398,29 @@ BEGIN
     RAISE EXCEPTION 'Outside the booking window.' USING ERRCODE = '22023';
   END IF;
 
-  target_staff := COALESCE(booking_row.assigned_staff_ids, ARRAY[booking_row.staff_id]);
-  IF cardinality(target_staff) = 0 THEN
-    target_staff := ARRAY[booking_row.staff_id];
+  IF booking_row.staff_id IS NULL THEN
+    RAISE EXCEPTION 'booking_reschedule_requires_primary_staff' USING ERRCODE = '22023';
   END IF;
-  IF NOT (booking_row.staff_id = ANY(target_staff)) THEN
-    target_staff := array_append(target_staff, booking_row.staff_id);
-  END IF;
+  SELECT array_agg(DISTINCT staff_id ORDER BY staff_id) INTO target_staff
+  FROM unnest(COALESCE(booking_row.assigned_staff_ids, '{}'::uuid[]) || booking_row.staff_id) AS staff_id
+  WHERE staff_id IS NOT NULL;
+
+  -- Share the existing admission and token-reschedule staff/date locks.
+  -- The booking lock above serializes one booking, while these locks
+  -- serialize different bookings competing for the same occupied window.
+  SELECT array_agg(DISTINCT day ORDER BY day) INTO lock_dates
+  FROM unnest(ARRAY[
+    (new_start - make_interval(mins => COALESCE(service_row.buffer_before_min, 0)))::date,
+    (new_start + make_interval(mins =>
+      COALESCE(service_row.duration_minutes, 30) + COALESCE(service_row.buffer_after_min, 0)))::date
+  ]) AS day;
+  FOREACH staff_id_item IN ARRAY target_staff LOOP
+    FOREACH lock_date IN ARRAY lock_dates LOOP
+      PERFORM pg_advisory_xact_lock(hashtextextended(
+        'que:slot:' || booking_row.company_id::text || ':' || staff_id_item::text || ':' || lock_date::text, 0
+      ));
+    END LOOP;
+  END LOOP;
   IF NOT public.is_booking_slot_available_authoritative(
     booking_row.company_id, booking_row.service_id, target_staff,
     new_start, COALESCE(booking_row.party_size, 1), booking_row.id

@@ -199,7 +199,7 @@ function StatusPage() {
                       <td className="p-3">{feed.label}</td>
                       <td className="p-3 text-muted-foreground uppercase">{feed.kind}</td>
                       <td className="p-3">
-                        <StatusBadge status={feed.sync_status} error={feed.last_sync_error} />
+                        <StatusBadge status={feed.sync_status} error={null} />
                       </td>
                       <td className="p-3 text-muted-foreground">{timeAgo(feed.last_sync_at)}</td>
                       <td className="p-3">{feed.last_event_count}</td>

@@ -122,11 +122,24 @@ BEGIN
   IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.reschedule_offered_slots_authoritative(uuid, uuid, uuid, uuid[], date, integer, uuid)'::regprocedure) <> 's' THEN
     RAISE EXCEPTION 'VOL-1: parity offered-set helper (pure read) is not stable';
   END IF;
-  IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.availability_slots_authoritative_excluding(uuid, uuid, uuid, date, integer, uuid)'::regprocedure) <> 's' THEN
-    RAISE EXCEPTION 'VOL-1: exclusion-aware evaluator (pure read) is not stable';
-  END IF;
-  IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.is_offered_slot_authoritative(uuid, uuid, uuid, timestamp with time zone, integer)'::regprocedure) <> 's' THEN
-    RAISE EXCEPTION 'VOL-1: offered-set membership helper (pure read) is not stable';
+  IF to_regprocedure('public.resolve_scheduling_location(uuid,uuid,uuid[],uuid,uuid)') IS NOT NULL THEN
+    IF (SELECT provolatile FROM pg_proc WHERE oid = to_regprocedure(
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)'
+    )) IS DISTINCT FROM 's' THEN
+      RAISE EXCEPTION 'VOL-1: location-aware exclusion evaluator is not stable';
+    END IF;
+    IF (SELECT provolatile FROM pg_proc WHERE oid = to_regprocedure(
+      'public.is_offered_slot_authoritative(uuid,uuid,uuid,timestamptz,integer,uuid,uuid)'
+    )) IS DISTINCT FROM 's' THEN
+      RAISE EXCEPTION 'VOL-1: location-aware offered-set membership is not stable';
+    END IF;
+  ELSE
+    IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.availability_slots_authoritative_excluding(uuid, uuid, uuid, date, integer, uuid)'::regprocedure) <> 's' THEN
+      RAISE EXCEPTION 'VOL-1: exclusion-aware evaluator (pure read) is not stable';
+    END IF;
+    IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.is_offered_slot_authoritative(uuid, uuid, uuid, timestamp with time zone, integer)'::regprocedure) <> 's' THEN
+      RAISE EXCEPTION 'VOL-1: offered-set membership helper (pure read) is not stable';
+    END IF;
   END IF;
   IF (SELECT provolatile FROM pg_proc WHERE oid = 'public.is_offered_slot_authoritative(uuid, uuid, uuid, timestamp with time zone, integer, uuid)'::regprocedure) <> 's' THEN
     RAISE EXCEPTION 'VOL-1: offered-set membership helper, exclusion overload (pure read) is not stable';
