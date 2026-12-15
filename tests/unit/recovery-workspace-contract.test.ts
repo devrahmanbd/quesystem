@@ -57,14 +57,15 @@ describe("E1 governed Recovery workspace contract", () => {
     expect(shell).not.toContain("ownerOnly");
   });
 
-  it("makes unimplemented side effects explicit in the rendered workspace", () => {
+  it("enables audited manual actions without claiming delivery", () => {
     const route = read("src/routes/_authenticated/dashboard.recovery.tsx");
 
-    expect(route).toContain("Manual review only");
-    expect(route).toContain(
-      "Messaging, booking changes, retries, replay, and task closure remain unavailable.",
-    );
+    expect(route).toContain("Manual actions, honestly recorded");
+    expect(route).toContain("Released slots");
+    expect(route).toContain("Send waitlist offer");
+    expect(route).toContain("queued, not sent");
     expect(route).toContain("No queue data is shown until the operational source is available.");
+    expect(route).not.toContain("Manual review only");
     expect(route).not.toContain("Start call");
     expect(route).not.toContain("Reschedule booking");
     expect(route).not.toContain("Replay queue");

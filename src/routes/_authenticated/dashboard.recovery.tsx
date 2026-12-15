@@ -1,10 +1,13 @@
 /**
  * Quiet Momentum dashboard reminder: Recovery is a calm, owner-governed
- * reconciliation surface. The queue informs a verified human decision; it
- * never pretends to dispatch messages, call customers, or alter bookings.
+ * reconciliation surface. Manual actions (task start/complete/dismiss,
+ * waitlist offers for released slots) run through protected, audited
+ * commands; the page shows only recorded states — an offer notification
+ * is queued until the router records suppressed or sent.
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { AlertTriangle, Clock3, ListTodo, RefreshCw, ShieldCheck } from "@/components/icons";
 import { DashboardShell } from "@/components/dashboard-shell";
@@ -20,6 +23,15 @@ import {
   LOCAL_VISUAL_RECOVERY_QUEUE,
 } from "@/lib/local-visual-dashboard-fixture";
 import { withQueryTimeout } from "@/lib/query-timeout";
+import {
+  getRecoveryOfferBoard,
+  notificationStateLabel,
+  offerReleasedSlotToWaitlist,
+  transitionRecoveryTask,
+  type RecoveryOfferBoard,
+  type RecoveryTaskAction,
+  type ReleasedSlotBoardRow,
+} from "@/lib/recovery-actions.functions";
 
 export const Route = createFileRoute("/_authenticated/dashboard/recovery")({
   component: RecoveryWorkspace,
@@ -88,7 +100,7 @@ function RecoveryWorkspace() {
           </h1>
           <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
             <ShieldCheck className="h-4 w-4 text-primary" />
-            Owner-only · Read only
+            Owner-only · Actions audited
           </div>
         </header>
 
@@ -123,7 +135,7 @@ function RecoveryWorkspace() {
           </section>
         ) : null}
 
-        {snapshot ? <RecoveryQueue snapshot={snapshot} /> : null}
+        {snapshot ? <RecoveryQueue snapshot={snapshot} canAct={!fixture} /> : null}
       </main>
     </DashboardShell>
   );
@@ -142,7 +154,7 @@ function RecoveryLoading() {
   );
 }
 
-function RecoveryQueue({ snapshot }: { snapshot: RecoveryQueueSnapshot }) {
+function RecoveryQueue({ snapshot, canAct }: { snapshot: RecoveryQueueSnapshot; canAct: boolean }) {
   return (
     <>
       <section className="grid gap-4 sm:grid-cols-3" aria-label="Recovery queue summary">
@@ -194,18 +206,22 @@ function RecoveryQueue({ snapshot }: { snapshot: RecoveryQueueSnapshot }) {
         ) : (
           <ol className="grid gap-3" aria-label="Active recovery tasks">
             {snapshot.tasks.map((task) => (
-              <RecoveryTaskCard key={task.id} task={task} />
+              <RecoveryTaskCard key={task.id} task={task} canAct={canAct} />
             ))}
           </ol>
         )}
       </section>
 
+      {canAct ? <ReleasedSlotsBoard /> : null}
+
       <section className="workspace-panel grid gap-3 p-5 sm:grid-cols-[auto_1fr] sm:items-start sm:p-7">
         <Clock3 className="h-5 w-5 text-primary" />
         <div>
-          <h2 className="font-semibold text-foreground">Manual review only</h2>
+          <h2 className="font-semibold text-foreground">Manual actions, honestly recorded</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
-            Messaging, booking changes, retries, replay, and task closure remain unavailable.
+            Task changes and waitlist offers are owner-only and written to an audit ledger. An offer
+            notification is queued, not sent, until the notification router records it as suppressed
+            (channel off) or sent. Booking changes, message retries, and replay remain unavailable.
           </p>
         </div>
       </section>
@@ -239,7 +255,31 @@ function QueueMetric({
   );
 }
 
-function RecoveryTaskCard({ task }: { task: RecoveryQueueTask }) {
+function RecoveryTaskCard({ task, canAct }: { task: RecoveryQueueTask; canAct: boolean }) {
+  const queryClient = useQueryClient();
+  const transitionFn = useServerFn(transitionRecoveryTask);
+  const [confirmDismiss, setConfirmDismiss] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const mutation = useMutation({
+    mutationFn: (action: RecoveryTaskAction) =>
+      transitionFn({ data: { taskId: task.id, action, operationId: crypto.randomUUID() } }),
+    onSuccess: async (result) => {
+      if (result.ok) {
+        setMessage(
+          result.status === "in_progress"
+            ? "Task started."
+            : result.status === "closed"
+              ? "Task completed."
+              : "Task dismissed.",
+        );
+        await queryClient.invalidateQueries({ queryKey: ["recovery-queue"] });
+      } else {
+        setMessage(result.message);
+      }
+    },
+    onError: () => setMessage("The task could not be updated. Refresh and try again."),
+  });
+
   return (
     <li className="rounded-xl border border-border/70 bg-background/60 p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -265,11 +305,244 @@ function RecoveryTaskCard({ task }: { task: RecoveryQueueTask }) {
           {task.description ? (
             <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{task.description}</p>
           ) : null}
+          {canAct ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {task.status === "open" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-11"
+                  disabled={mutation.isPending}
+                  onClick={() => mutation.mutate("start")}
+                >
+                  Start
+                </Button>
+              ) : null}
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                disabled={mutation.isPending}
+                onClick={() => mutation.mutate("complete")}
+              >
+                Complete
+              </Button>
+              {confirmDismiss ? (
+                <>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="min-h-11"
+                    disabled={mutation.isPending}
+                    onClick={() => mutation.mutate("dismiss")}
+                  >
+                    Confirm dismiss
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="min-h-11"
+                    disabled={mutation.isPending}
+                    onClick={() => setConfirmDismiss(false)}
+                  >
+                    Keep task
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11"
+                  disabled={mutation.isPending}
+                  onClick={() => setConfirmDismiss(true)}
+                >
+                  Dismiss
+                </Button>
+              )}
+              {mutation.isPending ? (
+                <span className="text-xs text-muted-foreground" role="status">
+                  Recording…
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          {message ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              {message}
+            </p>
+          ) : null}
         </div>
         <p className="shrink-0 text-xs text-muted-foreground">
           {task.dueAt ? `Due ${formatUtc(task.dueAt)}` : "No recorded due time"}
         </p>
       </div>
+    </li>
+  );
+}
+
+function ReleasedSlotsBoard() {
+  const boardFn = useServerFn(getRecoveryOfferBoard);
+  const query = useQuery({
+    queryKey: ["recovery-offer-board"],
+    queryFn: () => withQueryTimeout(boardFn(), "Released slots", 12_000),
+    retry: false,
+    staleTime: 30_000,
+  });
+
+  return (
+    <section
+      className="workspace-panel grid gap-5 p-5 sm:p-7"
+      aria-labelledby="released-slots-title"
+    >
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h2 id="released-slots-title" className="text-base font-semibold text-foreground">
+            Released slots
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            Offer an open slot to a waiting customer. The offer expires on the business hold setting
+            and does not reserve the slot.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-h-11"
+          onClick={() => void query.refetch()}
+        >
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Refresh slots
+        </Button>
+      </div>
+
+      {query.isPending ? (
+        <p className="text-sm text-muted-foreground" role="status">
+          Loading released slots…
+        </p>
+      ) : query.isError ? (
+        <p className="text-sm text-muted-foreground" role="alert">
+          Released slots are unavailable right now. No offer can be recorded until the board loads.
+        </p>
+      ) : query.data.slots.length === 0 ? (
+        <div className="rounded-xl bg-muted/60 p-5" role="status">
+          <h3 className="font-semibold text-foreground">No released slots</h3>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+            Cancelled or released future appointments will appear here while they can still be
+            offered.
+          </p>
+        </div>
+      ) : (
+        <ol className="grid gap-3" aria-label="Released slots">
+          {query.data.slots.map((slot) => (
+            <ReleasedSlotCard key={slot.bookingId} slot={slot} board={query.data} />
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function ReleasedSlotCard({
+  slot,
+  board,
+}: {
+  slot: ReleasedSlotBoardRow;
+  board: RecoveryOfferBoard;
+}) {
+  const queryClient = useQueryClient();
+  const offerFn = useServerFn(offerReleasedSlotToWaitlist);
+  const candidates = board.waiting.filter((entry) => entry.service_id === slot.serviceId);
+  const [entryId, setEntryId] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const mutation = useMutation({
+    mutationFn: () =>
+      offerFn({
+        data: {
+          bookingId: slot.bookingId,
+          waitlistEntryId: entryId,
+          operationId: crypto.randomUUID(),
+        },
+      }),
+    onSuccess: async (result) => {
+      if (result.offered) {
+        setMessage(
+          `Offer recorded until ${formatUtc(result.offerExpiresAt)}. ${notificationStateLabel(result.notificationStatus, result.channel)}.`,
+        );
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["recovery-offer-board"] }),
+          queryClient.invalidateQueries({ queryKey: ["operator-waitlist"] }),
+        ]);
+      } else {
+        setMessage(result.message);
+      }
+    },
+    onError: () => setMessage("The offer could not be recorded. Refresh and try again."),
+  });
+
+  return (
+    <li className="rounded-xl border border-border/70 bg-background/60 p-4 sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h3 className="text-base font-semibold text-foreground">
+            {slot.serviceName ?? "Service unavailable"}
+            {slot.staffName ? ` · ${slot.staffName}` : ""}
+          </h3>
+          <p className="text-sm text-muted-foreground">{formatUtc(slot.scheduledAt)}</p>
+          {slot.status === "offered" ? (
+            <p className="text-sm text-muted-foreground">
+              Offered to {slot.offeredCustomerName ?? "a waitlist customer"}
+              {slot.offerExpiresAt ? ` until ${formatUtc(slot.offerExpiresAt)}` : ""}.{" "}
+              {notificationStateLabel(slot.notificationStatus, slot.notificationChannel)}.
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Open · {slot.waitingCount} matching {slot.waitingCount === 1 ? "waiter" : "waiters"}
+            </p>
+          )}
+        </div>
+        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+          {slot.status === "offered" ? "Offer recorded" : "Open"}
+        </span>
+      </div>
+      {slot.status === "open" ? (
+        candidates.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            No waiting customer for this service yet.
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor={`offer-entry-${slot.bookingId}`}>
+              Waitlist customer for this slot
+            </label>
+            <select
+              id={`offer-entry-${slot.bookingId}`}
+              className="min-h-11 rounded-md border border-border bg-background px-3 text-sm text-foreground"
+              value={entryId}
+              onChange={(event) => setEntryId(event.target.value)}
+            >
+              <option value="">Choose waitlist customer</option>
+              {candidates.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.customer_name} · Party of {entry.party_size}
+                </option>
+              ))}
+            </select>
+            <Button
+              size="sm"
+              className="min-h-11"
+              disabled={!entryId || mutation.isPending}
+              onClick={() => mutation.mutate()}
+            >
+              {mutation.isPending ? "Recording offer…" : "Send waitlist offer"}
+            </Button>
+          </div>
+        )
+      ) : null}
+      {message ? (
+        <p className="mt-3 text-sm text-muted-foreground" role="status">
+          {message}
+        </p>
+      ) : null}
     </li>
   );
 }
