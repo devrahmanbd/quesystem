@@ -4165,3 +4165,75 @@ deploy.yml.
   re-run is the proof. No deploy, production untouched, PR #46 untouched.
 - **Recipient / action:** Codex + owner — gate re-run on the pushed head;
   merge/deploy remain owner calls.
+
+
+## 2026-12-15 — Muse handoff completion round (owner-directed)
+
+- **Status:** branch `muse/handoff-completion` from main `39ecbdd5`.
+  No merge, no deploy, production untouched, PR #46 untouched.
+  PR #49 (`dff7b584`) and PR #50 (`a6d14ac1`) remain merge-ready,
+  gate-green, awaiting owner merge calls; this round does not
+  disturb either pushed head.
+- **DONE — blocklist chain defect:** `is_email_blocklisted` is
+  granted to `service_role` only in the chain
+  (`20260818000001`), but `createPublicBooking` passed its
+  anon/authenticated client to `checkBlocklist`, so on a fresh
+  chain the RPC failed and fail-closed blocked every booking
+  with an email. Fix is in code, not a grant: `checkBlocklist`
+  now runs the RPC (and its security-event logging) on the
+  service-role client server-side. Granting anon EXECUTE was
+  rejected — it would expose a blocklist-enumeration oracle for
+  arbitrary email/tenant pairs (WS12 standing rule). Fail-closed
+  behaviour preserved, including service-client failure. Unit
+  proof: `tests/unit/blocklist.test.ts` 12/12, including a test
+  that the caller (anon) client is never used for the RPC.
+  End-to-end proof is the release gate disposable E2E on the
+  pushed head (fresh chain, public booking path).
+- **DONE — account-page relink flag:** the explicit Link action
+  in `u.$slug.account.tsx` now calls
+  `bindCustomerAccount({ slug, relink: true })`, closing the
+  recorded frontend-lane follow-up (a customer who unlinked
+  previously saw "could not be linked"). The login page bind
+  deliberately stays without `relink` (automatic bind must not
+  undo an unlink).
+- **Sequenced, not in this branch:** F9 action major bumps and
+  F3 secret-scan dedup touch `.github/workflows/release-gate.yml`
+  / `tests/scripts/run-launch-gate.ts`, which PR #49 rewrites;
+  they are prepared stacked on PR #49 so they do not conflict
+  with it, and land after the owner merges PR #49.
+- **REMAINING — owner decisions/actions (not Muse to take):**
+  merge calls for PR #49, PR #50, PR #46 (docs; also stale vs
+  PR #48/#51/#54) and Codex PR #55 (draft, manager lifecycle,
+  adds migration `20261214120000`); deploy of main + applying
+  the 11 unapplied migrations (`20261207140000`,
+  `20261208100000`–`20261208150000`, `20261212090000`,
+  `20261212153000`, `20261212160000`, `20261212161000` — diff
+  vs deployed `3dc3dd64` governs); SMTP values placement
+  (gate 7); SMS provider + per-channel enable switches + one
+  live send per channel; 2 PAT + OpenRouter revocations;
+  Stripe unpark; F5 war-game rewrite pick (no A/B pick recorded
+  — the job remains known cannot-fail until picked); F6
+  scope-guard CI-mode design decision; F1.2 stale
+  lockfiles/Docker path; F1.3 Dependabot/Renovate pick; F11
+  `deploy.yml` flags; MCP/SDK dormant-or-wire; manual waitlist
+  offer + recovery mutations (proposal recorded in WS10-D,
+  needs owner + Codex agreement before build); customer-login
+  rate limiting (browser-direct GoTrue auth; app guard cannot
+  apply — GoTrue limits are owner config, lane Codex);
+  training-vault public-read policy ruling; MFA scope/values
+  (OD-AUTH-1/2), Google broker + invitation wiring
+  (OD-AUTH-4/5); `/etc/que-staging.env` deletion; failed
+  staging systemd unit cleanup; Homer retention; WAL/off-host
+  backup shipping.
+- **REMAINING — Codex lane:** F4.1 production anon grant drift
+  restore migration + owner-approved production apply (RLS
+  on, SELECT-only policies — defense-in-depth, no open write);
+  F4.2 CalDAV plaintext password; F4.3 duplicate session RPCs;
+  F4.4 migration header corrections; F4.5 `types.ts`
+  regeneration; `scripts/remediate/` admin-UI text;
+  `design-system/que-platform/` citation; ops
+  Prometheus/Grafana wire-or-delete (operator); `ui-audit/` +
+  `preview/dashboard-shells/` disposition; Manager/Staff
+  real-session visual pass (doubles as deploy smoke).
+- **Recipient / action:** owner — merge/deploy and the picks
+  above remain yours. Codex — F4.x and visual pass as listed.
