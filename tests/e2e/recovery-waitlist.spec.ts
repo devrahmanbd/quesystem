@@ -10,10 +10,11 @@ import { TENANT_A } from "./fixtures/tenants";
  * staging stack. The Phase 01 runner now provisions the same
  * recovery task + waitlist offer rows on the run's isolated
  * disposable fixture tenant and passes the marker through
- * QUE_E2E_RECOVERY_WAITLIST_MARKER; assertions are unchanged:
- * the owner sees the recorded recovery task and the waitlist offer
- * projection (six safe fields, expiry shown, no delivery claims,
- * no token/contact fields) and staff are denied those surfaces.
+ * QUE_E2E_RECOVERY_WAITLIST_MARKER: the owner sees the recorded
+ * recovery task with its manual actions, the released-slot board,
+ * and the waitlist offer projection (six safe fields, expiry shown,
+ * no delivery claims, no token/contact fields); staff are denied
+ * those surfaces.
  */
 const marker = process.env.QUE_E2E_RECOVERY_WAITLIST_MARKER;
 
@@ -26,7 +27,11 @@ test("owner sees recorded recovery and waitlist items while staff lacks those wo
   await owner.goto("/dashboard/recovery");
   await expect(owner.getByRole("heading", { name: "Recovery", exact: true })).toBeVisible();
   await expect(owner.getByText(marker!, { exact: true })).toBeVisible();
-  await expect(owner.getByRole("heading", { name: "Manual review only" })).toBeVisible();
+  await expect(
+    owner.getByRole("heading", { name: "Manual actions, honestly recorded" }),
+  ).toBeVisible();
+  await expect(owner.getByRole("heading", { name: "Released slots" })).toBeVisible();
+  await expect(owner.getByRole("button", { name: "Complete" }).first()).toBeVisible();
   await owner.goto("/dashboard/bookings");
 
   const waitlist = owner
@@ -62,7 +67,8 @@ test("owner sees recorded recovery and waitlist items while staff lacks those wo
   await signIn(staff, TENANT_A.staffEmail!);
   await staff.goto("/dashboard/recovery");
   await expect(staff.getByText(marker!, { exact: true })).toHaveCount(0);
-  await expect(staff.getByText("Owner-only · Read only")).toBeVisible();
+  await expect(staff.getByText("Owner-only · Actions audited")).toBeVisible();
+  await expect(staff.getByRole("heading", { name: "Released slots" })).toHaveCount(0);
   await expect(staff.getByRole("heading", { name: "Recovery access unavailable" })).toBeVisible();
   await staff.goto("/dashboard/bookings");
   await expect(staff.getByRole("searchbox", { name: "Search bookings" })).toBeVisible();

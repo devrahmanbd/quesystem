@@ -4413,3 +4413,103 @@ deploy.yml.
   real-session visual pass (doubles as deploy smoke).
 - **Recipient / action:** owner — merge/deploy and the picks
   above remain yours. Codex — F4.x and visual pass as listed.
+
+## Manual recovery / waitlist-offer mutations — Item 1 (2026-12-15)
+
+Branch `muse/manual-recovery-offer` from main `f43869c6`, worktree
+`/opt/quesystem-recovery` (owner go-ahead naming the directory).
+Not merged, not deployed; migration unapplied to production.
+Closes the WS10-D §8 missing contracts (recovery mutations + manual
+waitlist offer) and codex.md audit item 23. PR #58/#59 also append
+dated sections to this file — expect an append-append union resolve
+when merging sequentially, then re-check mergeable + gate.
+
+**Decisions taken (authority followed, not re-litigated):**
+- Owner-governed exactly as `getRecoveryQueue`: companies.owner_id or
+  a company member explicitly marked owner. Staff, scoped managers,
+  and other tenants are denied inside the RPC (indistinguishable
+  `not_available`), not merely by hidden UI. This supersedes the
+  WS10-D proposal's `bookings.edit` actor for these commands.
+- One protected definer boundary per command (WS12): callers supply
+  only opaque ids + an operation id. Tenant, recipient, channel,
+  provider, expiry, idempotency key, and payload are derived in SQL.
+  Internal helpers (`manual_waitlist_offer_core`,
+  `recovery_actor_is_owner`, `recovery_operation_replay`) have NO
+  client grants; commands are authenticated-only and re-check
+  `current_session_active()`.
+- Offer semantics are the sweep's, unchanged: entry `waiting ->
+  notified`, expiry = `waitlist_hold_minutes` (default 15, validated
+  5..120 as in confirm-release-config), slot not reserved
+  (accept-time admission stays atomic), one live offer per slot,
+  authoritative-availability re-check inside the boundary, lock
+  order matching the sweep. Notification is a `waitlist_offer`
+  reminders row in `pending` — queued, never claimed sent; the
+  router records suppressed (channels ship OFF) / sent / failed on
+  dispatch, and the board shows that recorded state on refresh.
+- The reminder payload carries no `accept_url`/notify_token/contact:
+  dispatch (`reminder-orchestration.ts`) now builds the accept link
+  server-side from the entry at send time for manual offers.
+  Sweep-queued rows already carrying `accept_url` are untouched.
+- Audit is a new append-only `recovery_action_events` ledger
+  (UPDATE/DELETE rejected by trigger; owner-read RLS; detail has no
+  contact/token). Booking lifecycle events were NOT reused: they are
+  status-transition/version records and an offer is not a booking
+  transition. Operation ids replay idempotently; reuse for a
+  different target conflicts.
+- Task commands: start (`open -> in_progress`), complete
+  (`-> closed`, closed_at set), dismiss (`-> cancelled`, two-step
+  confirm in UI). Task-only; no booking lifecycle, no message.
+- Two offer entry points over the one core: Recovery board picks an
+  exact released slot + waiting entry; Bookings waitlist disclosure
+  offers the oldest matching open slot to a waiting entry (slot
+  derived in SQL). `listWaitlist` six-field projection unchanged;
+  the board's waiting list uses the same six fields.
+- Migration `20261215160000_manual_recovery_offer.sql`, additive
+  only (new table + functions; no existing object altered). Numbered
+  after PR #59's `20261215120000`; re-verify apply order at merge.
+  Joins the unapplied set at deploy; deploy-time diff governs.
+- New fail-closed rate bucket `workspace.recovery-actions`
+  (20/min, sensitive); queue read bucket unchanged.
+
+**Evidence (this branch, exact counts):**
+- Disposable-DB proof `tests/security/manual-recovery-offer.local.sql`
+  via `scripts/run-manual-recovery-disposable.sh`: full chain
+  180 files applied (12 pre-existing mock-environment failures,
+  none ours), MR-1..MR-8 PASS — staff/manager/other-tenant denied
+  with no state change; owner offer (derived email channel, pending
+  reminder, minted token, 15-min expiry, audit without PII);
+  replay/conflict/second-offer refusal; entry-only derivation;
+  expiry requeue + custom 30-min hold re-offer with its own
+  reminder row; task transitions + invalid/staff denial; owner-only
+  board with recorded pending state; helper grants + append-only.
+  Container removed after.
+- Unit: `vitest run tests/unit` 4096 passed / 9 skipped, exit 0
+  (9 new in `tests/unit/recovery-actions.test.ts`).
+- tsc: 166 errors = main baseline 166, error-site diff 0 added /
+  0 removed (sites identical).
+- ESLint 0 on changed files; `bun run build:node` exit 0; new
+  server functions present in the built registry chunks.
+- Phase 01 acceptance `bun run test:e2e:phase01` PASS twice
+  (9 passed / 0 failed / 0 skipped, DB readbacks PASS; recovery
+  spec asserts owner actions + board heading, staff denial, and
+  the six-field projection with no token/contact). Disposable
+  stack stopped and ports verified free after screenshot capture.
+- Screenshots `docs/evidence/manual-recovery/recovery-{desktop,
+  mobile}.png` (1440x900 / 390x844, real browser on the disposable
+  stack, seed owner empty states): PASS — board, honest-state copy,
+  no overflow. Populated actions are asserted by the Phase 01
+  spec, not the screenshot (isolated-tenant owner sign-in for the
+  screenshot could not be completed; stated plainly).
+
+**Not done / follow-ups, none dropped:**
+- No live provider send proven (channels OFF; suppressed recording
+  is the router's existing proven path, manual offers queue into
+  it). One live send per channel remains the owner's post-deploy
+  step, as before.
+- Contract matrix still marks manual recovery unsupported — refresh
+  after this and PR #58/#59 land (matrix is PR #58's file; not
+  edited here to avoid a three-way conflict).
+- `types.ts` regeneration for the new RPCs (F4.5 family); call
+  sites use the established `as never` pattern meanwhile.
+- Merge/deploy remain owner calls. Suggested order unchanged from
+  the open-items report, with this PR after #59/#58.
