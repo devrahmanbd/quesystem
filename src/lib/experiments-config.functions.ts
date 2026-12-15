@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -44,7 +44,7 @@ async function assertAdmin(ctx: { supabase: SupabaseClient<Database>; userId: st
 }
 
 export const listExperiments = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }): Promise<ExperimentRecord[]> => {
     await assertAdmin(context);
     const { data, error } = await context.supabase
@@ -56,7 +56,7 @@ export const listExperiments = createServerFn({ method: "POST" })
   });
 
 export const upsertExperiment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => UpsertSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
@@ -75,7 +75,7 @@ export const upsertExperiment = createServerFn({ method: "POST" })
   });
 
 export const deleteExperiment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);

@@ -20,6 +20,7 @@ import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as JoinManagerRouteImport } from './routes/join-manager'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
@@ -240,6 +241,11 @@ const FeaturesRoute = FeaturesRouteImport.update({
 const HelpRoute = HelpRouteImport.update({
   id: '/help',
   path: '/help',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinManagerRoute = JoinManagerRouteImport.update({
@@ -1185,6 +1191,7 @@ export interface FileRoutesByFullPath {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
   '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
@@ -1364,6 +1371,7 @@ export interface FileRoutesByTo {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
   '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
@@ -1543,6 +1551,7 @@ export interface FileRoutesById {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
   '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
@@ -1724,6 +1733,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join'
     | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
@@ -1903,6 +1913,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join'
     | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
@@ -2081,6 +2092,7 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join'
     | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
@@ -2262,6 +2274,7 @@ export interface RootRouteChildren {
   DocumentationRoute: typeof DocumentationRoute
   FeaturesRoute: typeof FeaturesRoute
   HelpRoute: typeof HelpRoute
+  JoinRoute: typeof JoinRoute
   JoinManagerRoute: typeof JoinManagerRoute
   LandingRoute: typeof LandingRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
@@ -2404,6 +2417,13 @@ declare module '@tanstack/react-router' {
       path: '/help'
       fullPath: '/help'
       preLoaderRoute: typeof HelpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join-manager': {
@@ -3928,6 +3948,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocumentationRoute: DocumentationRoute,
   FeaturesRoute: FeaturesRoute,
   HelpRoute: HelpRoute,
+  JoinRoute: JoinRoute,
   JoinManagerRoute: JoinManagerRoute,
   LandingRoute: LandingRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,

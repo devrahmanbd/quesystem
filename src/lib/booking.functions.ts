@@ -32,19 +32,29 @@ export const getBookingConfig = createServerFn({ method: "GET" })
       .maybeSingle();
     if (!company) return null;
 
-    const [{ data: services }, { data: staff }] = await Promise.all([
+    const [{ data: services }, { data: staff }, { data: locations }] = await Promise.all([
       sb
         .from("services")
         .select(
-          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size, booking_questions",
+          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size, booking_questions, location_id",
         )
         .eq("company_id", company.id)
         .eq("is_active", true)
         .order("sort_order"),
       sb
         .from("staff_members")
-        .select("id, display_name, title")
+        .select("id, display_name, title, location_id")
         .eq("company_id", company.id)
+        .order("sort_order"),
+      // Location scope (20261215120000): active locations the public
+      // flow may offer as a choice. The booking page does not render
+      // a picker yet (Codex UI lane); the API below already carries
+      // locationId through slots + admission.
+      sb
+        .from("locations")
+        .select("id, name, address")
+        .eq("company_id", company.id)
+        .eq("is_active", true)
         .order("sort_order"),
     ]);
 
@@ -67,6 +77,7 @@ export const getBookingConfig = createServerFn({ method: "GET" })
         booking_questions: readBookingQuestions(service.booking_questions),
       })),
       staff: staff ?? [],
+      locations: locations ?? [],
       availability: availability ?? [],
     };
   });
@@ -86,6 +97,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
         serviceId: z.string().uuid(),
         date: CompanyLocalDateSchema, // YYYY-MM-DD (company-local day)
         partySize: z.number().int().min(1).max(50).optional(),
+        locationId: z.string().uuid().optional(),
       })
       .parse(data),
   )
@@ -98,6 +110,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
       staffId: data.staffId,
       date: data.date,
       partySize: data.partySize ?? 1,
+      locationId: data.locationId ?? null,
     });
   });
 
@@ -120,6 +133,7 @@ export type IdempotencyReplayRow = {
   customer_name?: string | null;
   customer_email?: string | null;
   customer_phone?: string | null;
+  location_id?: string | null;
 };
 
 /** find_booking_by_idempotency_key result: fingerprint fields + identity. */
@@ -168,6 +182,7 @@ export type IdempotencyRequestIdentity = {
   customerName?: string | null;
   customerEmail?: string | null;
   customerPhone?: string | null;
+  locationId?: string | null;
 };
 
 /**
@@ -191,6 +206,10 @@ export function isSameBookingFingerprint(
     normalizeFingerprintPhone(request.customerPhone)
   )
     return false;
+  // Location is part of the request identity when the caller chose
+  // one (20261215120000); an unscoped retry still replays a booking
+  // whose location was derived server-side.
+  if (request.locationId && (replay.location_id ?? null) !== request.locationId) return false;
   return true;
 }
 
@@ -226,6 +245,10 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         // twice replays the original booking instead of erroring; a key
         // reused for a different service/time is a client error.
         idempotencyKey: z.string().uuid().optional(),
+        // Location scope (20261215120000): optional explicit location
+        // choice. Absent = derive from staff/service/sole location in
+        // the admission core, exactly as the stamp trigger did.
+        locationId: z.string().uuid().optional(),
       })
       .parse(data),
   )
@@ -384,6 +407,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
               customerName: data.customerName,
               customerEmail: data.customerEmail,
               customerPhone: data.customerPhone,
+              locationId: data.locationId ?? null,
             })
           ) {
             throw new Error("This idempotency key was already used for a different booking.");
@@ -634,6 +658,7 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       _customer_account_id: customerAccountId,
       _idempotency_key: data.idempotencyKey ?? null,
       _confirm_deadline: confirmDeadline.toISOString(),
+      _location_id: data.locationId ?? null,
     };
     // create_public_booking_serialized / _series are absent from the
     // generated Functions union (stale generated types); both RETURN

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -42,7 +42,7 @@ function applyFilters(rows: ExperimentRow[], f: Filter): ExperimentRow[] {
 }
 
 export const getExperimentMetrics = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => FilterSchema.parse(d))
   .handler(async ({ context, data }): Promise<ExperimentRow[]> => {
     await assertAdmin(context);
@@ -54,7 +54,7 @@ export const getExperimentMetrics = createServerFn({ method: "POST" })
   });
 
 export const exportExperimentCsv = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => FilterSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertAdmin(context);

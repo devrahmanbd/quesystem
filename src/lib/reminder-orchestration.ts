@@ -53,7 +53,12 @@ import {
 import type { Json } from "@/integrations/supabase/types";
 
 import { selectSmsAdapter, checkSmsConsent } from "./sms-gateway";
-import { computeNudgeAt, manageBookingUrl, resolvePublicBaseUrl } from "./confirm-release-config";
+import {
+  computeNudgeAt,
+  manageBookingUrl,
+  resolvePublicBaseUrl,
+  waitlistOfferUrl,
+} from "./confirm-release-config";
 
 export const REMINDER_ORCHESTRATION_CONTRACT_VERSION = "1.1.0" as const;
 
@@ -1014,6 +1019,26 @@ async function dispatchSingleReminder(
   for (const k of ["customer_name", "confirm_url", "accept_url", "scheduled_at_local"]) {
     const v = payloadStr(k);
     if (v !== undefined) ctx[k] = v;
+  }
+
+  // Manual waitlist offers (20261215160000) deliberately store no
+  // accept_url in the payload: the notify_token is a bearer credential
+  // and reminders rows are member-readable. Build the link here, at
+  // dispatch time, from the entry the payload names. Sweep-queued rows
+  // already carry accept_url and are untouched.
+  if (row.wave_key === "waitlist_offer" && !ctx.accept_url) {
+    const entryId = payloadStr("waitlist_entry_id");
+    if (entryId) {
+      const { data: entry } = await s
+        .from("waitlist")
+        .select("customer_name, notify_token")
+        .eq("id", entryId)
+        .maybeSingle();
+      const token = (entry as { notify_token?: string | null } | null)?.notify_token;
+      if (token) ctx.accept_url = waitlistOfferUrl(resolvePublicBaseUrl(), token);
+      const waiterName = (entry as { customer_name?: string | null } | null)?.customer_name;
+      if (waiterName) ctx.customer_name = waiterName;
+    }
   }
 
   const templateKey =

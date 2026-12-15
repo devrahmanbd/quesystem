@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 import { reportAbuse, addBlocklistEntry } from "@/lib/blocklist.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
@@ -79,7 +79,7 @@ export const submitAbuseReport = createServerFn({ method: "POST" })
 // ── Admin: list open abuse reports ──
 
 export const listOpenAbuseReports = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
@@ -100,7 +100,7 @@ export const listOpenAbuseReports = createServerFn({ method: "GET" })
 // ── Admin: review an abuse report (ignore or block) ──
 
 export const reviewAbuseReport = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -175,7 +175,7 @@ export const reviewAbuseReport = createServerFn({ method: "POST" })
 // ── Admin: list blocklist entries ──
 
 export const listBlocklistEntries = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(500).default(100) }).parse(d ?? {}),
   )
@@ -195,7 +195,7 @@ export const listBlocklistEntries = createServerFn({ method: "GET" })
 // ── Admin: add blocklist entry directly ──
 
 export const adminAddBlocklistEntry = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z
       .object({

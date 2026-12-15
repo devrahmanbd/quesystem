@@ -8,10 +8,13 @@
  * 2. **Global email validation before org-scoped invite acceptance** —
  *    if an email already exists on the platform, the invite is rejected
  *    with a logged security event.
- * 3. **Step-up reauthentication** — sensitive writes require a fresh
- *    confirmation (password re-entry or MFA within last 15 min).
- * 4. **Session management** — concurrent session listing/revocation,
+ * 3. **Session management** — concurrent session listing/revocation,
  *    absolute TTL enforcement, MFA enforcement toggle.
+ *
+ * The former step-up helpers were removed in the auth/ingress completion
+ * round: they recorded confirmations without verifying any credential and
+ * must never be reintroduced as an authentication control. Step-up is
+ * native GoTrue MFA / AAL2 (session-guard.server.ts).
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash, randomBytes } from "node:crypto";
@@ -43,24 +46,6 @@ export interface ActiveSession {
   is_current: boolean;
 }
 
-export interface StepUpResult {
-  ok: boolean;
-  stepUpRequired: boolean;
-  expiresAt: string | null;
-  reason: string | null;
-}
-
-export interface SensitiveAction {
-  action:
-    | "password_change"
-    | "org_member_add"
-    | "calendar_disconnect"
-    | "billing_modify"
-    | "api_key_create"
-    | "email_change";
-  companyId?: string;
-}
-
 // ── Constants ──
 
 const DEFAULT_INVITE_TTL_SEC = 72 * 3600; // 72 hours
@@ -78,50 +63,6 @@ export function generateInviteToken(): string {
 
 export function hashInviteToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
-}
-
-// ── Step-up reauthentication ──
-
-/**
- * Check if a user has a valid step-up confirmation (within TTL).
- */
-export async function checkStepUpValid(
-  supabase: SupabaseClient,
-  opts: { userId: string },
-): Promise<boolean> {
-  const { data } = await supabase
-    .from("step_up_confirmations")
-    .select("expires_at")
-    .eq("user_id", opts.userId)
-    .gte("expires_at", new Date().toISOString())
-    .order("confirmed_at", { ascending: false })
-    .limit(1);
-
-  if (!data || data.length === 0) return false;
-  return true;
-}
-
-/**
- * Require step-up for a sensitive action. Throws if not confirmed.
- */
-export async function requireStepUp(
-  supabase: SupabaseClient,
-  opts: { userId: string; action: SensitiveAction },
-): Promise<void> {
-  const valid = await checkStepUpValid(supabase, { userId: opts.userId });
-  if (!valid) {
-    // Log the attempted sensitive write without step-up
-    void logSecurityEvent(supabase, {
-      tenantId: opts.action.companyId ?? "platform",
-      event: SECURITY_EVENTS.STEP_UP_REQUIRED,
-      severity: SECURITY_SEVERITY.WARNING,
-      actor: { user_id: opts.userId },
-      payload: { action: opts.action.action },
-    });
-    throw new Error(
-      "Re-authentication required. Please confirm your identity before performing this sensitive action.",
-    );
-  }
 }
 
 // ── Invite token lifecycle ──
