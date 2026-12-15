@@ -19,6 +19,10 @@ import type { Database } from "@/integrations/supabase/types";
 const availInput = z.object({
   id: z.string().uuid().optional(),
   staffId: z.string().uuid(),
+  // Location scope (20261215120000): null/absent = applies at every
+  // location; set = these weekly hours govern only at that location
+  // (replacing the unscoped rows for that weekday there).
+  locationId: z.string().uuid().nullable().optional(),
   weekday: z.number().int().min(0).max(6),
   start_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "Start time must be HH:MM."),
   end_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, "End time must be HH:MM."),
@@ -36,12 +40,19 @@ export async function assertNoAvailabilityOverlap(
   startTime: string,
   endTime: string,
   excludeId?: string | null,
+  locationId?: string | null,
 ): Promise<void> {
-  const { data: rows, error } = await supabase
+  // Overlap is judged within one scope (20261215120000): a window at
+  // location A may overlap a window at location B or an unscoped
+  // window — the evaluator's precedence + booking overlap decide.
+  const scoped = supabase
     .from("staff_availability")
     .select("id, start_time, end_time")
     .eq("staff_id", staffId)
     .eq("weekday", weekday);
+  const { data: rows, error } = await (locationId
+    ? scoped.eq("location_id" as never, locationId)
+    : scoped.is("location_id" as never, null));
   if (error) throw error;
   for (const row of rows ?? []) {
     if (excludeId && row.id === excludeId) continue;
@@ -70,7 +81,16 @@ export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" }
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => availInput.parse(data))
   .handler(async ({ data, context }) => {
-    await companyForStaff(context.supabase, context.userId, data.staffId);
+    const companyId = await companyForStaff(context.supabase, context.userId, data.staffId);
+    if (data.locationId) {
+      const { data: location } = await context.supabase
+        .from("locations")
+        .select("id")
+        .eq("id", data.locationId)
+        .eq("company_id", companyId)
+        .maybeSingle();
+      if (!location) throw new Error("Choose a location from this workspace.");
+    }
     // D3: update only when the row exists for this staff member; a
     // supplied id for a nonexistent row inserts (server-generated id)
     // instead of dying on .single() with an opaque PostgREST error.
@@ -93,13 +113,17 @@ export const upsertStaffAvailabilityForOwner = createServerFn({ method: "POST" }
       data.start_time,
       data.end_time,
       data.id ?? null,
+      data.locationId ?? null,
     );
     const row = {
       staff_id: data.staffId,
       weekday: data.weekday,
       start_time: data.start_time,
       end_time: data.end_time,
-    };
+      // location_id is absent from the generated Insert type (stale
+      // types); the column lands in 20261215120000.
+      location_id: data.locationId ?? null,
+    } as never;
     const { data: result, error } = existingId
       ? await context.supabase
           .from("staff_availability")
