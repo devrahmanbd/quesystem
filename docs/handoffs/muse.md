@@ -4513,3 +4513,219 @@ when merging sequentially, then re-check mergeable + gate.
   sites use the established `as never` pattern meanwhile.
 - Merge/deploy remain owner calls. Suggested order unchanged from
   the open-items report, with this PR after #59/#58.
+
+## 2026-12-15 — Auth/ingress completion (Item 4, branch muse/auth-ingress-completion)
+
+Owner go-ahead naming `/opt/quesystem-authwire` received; base main
+`f43869c6`. Session revocation was already done; this round completes
+the completable remainder. Nothing merged or deployed; no production
+config or migration applied; Caddy, PR #46 and Codex draft PR #55
+untouched. PR #58/#59 also append to this file — expect an
+append-append union resolve at merge, then a fresh gate check.
+
+- **(a) Team invitations wired end-to-end.** Manager invitations were
+  already wired (PR #48); staff invitations had the acceptance RPC but
+  no issuance path or acceptance route. Added migration
+  `20261215130000` (`issue_team_invitation(_email,_hash)` — owner
+  resolved from `auth.uid()` inside the definer boundary, no tenant
+  parameter, active-session required, SHA-256 hash only, 72h
+  single-use, 20/24h ceiling under the manager-issuance advisory lock,
+  active invites never silently replaced, current members refused,
+  audited; authenticated-only EXECUTE), server functions
+  `issueTeamInvitation`/`acceptTeamInvitation`
+  (`src/lib/team-invitations.functions.ts`), acceptance route `/join`
+  (token in URL fragment, mirroring `/join-manager`), and an
+  "Invite staff" sheet on the Team page beside "Invite manager".
+  Acceptance reuses the atomic `accept_account_invitation` (verified
+  email must match; membership + `user_roles` staff row).
+- **(b) Native MFA enforced for the super-admin family first
+  (OD-AUTH-1 standing recommendation).** `requireAal2` now gates 47
+  super-admin-only server functions (admin tenants/plans/audit/
+  security/erasure/moderation/partner/domain-health, backup,
+  experiments, observability, retention, commission/payout-record,
+  role-permissions); `listPayouts` AAL2-gates only its super-admin
+  branch (owner path unchanged). `checkIsAdmin` stays reachable at
+  AAL1 and reports `mfaRequired` so the admin shell directs to
+  enrollment/step-up instead of a dead end; dashboard security gained
+  a step-up challenge for an already-enrolled factor (previously a
+  fresh AAL1 sign-in had no way to reach AAL2 except re-enrollment).
+  Legacy QUE authenticator retired in code: enrollment/verify/disable/
+  recovery consumption disabled (`mfa-enrollment.server.ts` stubs,
+  plaintext-secret acceptance removed with the module), account
+  security UI replaced with a retired notice pointing at native MFA,
+  dead step-up helpers (`checkStepUpValid`/`requireStepUp`, which
+  recorded confirmations without verifying a credential) deleted.
+  Tables/data untouched — dropping them remains the owner-gated point
+  of no return in `docs/auth-mfa-key-rotation-plan.md` §2 (census
+  first); client grants were already revoked by `20261204160000`.
+  Residual, stated plainly: direct PostgREST access under RLS
+  super-admin policies is not AAL2-gated at the DB layer (`has_role`
+  semantics deliberately unchanged — it is shared by RLS, internal
+  service-role callers and routing); the gate covers the app
+  super-admin surfaces. DB-layer AAL2 would be a separate,
+  carefully-scoped change.
+- **(c) Explicit GoTrue provider protections in repo config
+  (OD-AUTH-2).** `supabase/config.toml` now states password policy
+  (min 8, letters+digits), rate limits (sign-in/sign-up 30, token
+  verification 30, refresh 150 per 5 min/IP; email 10/h, SMS 30/h,
+  anonymous 30/h), secure email change + secure password change,
+  refresh rotation (10s reuse interval), phone signup off, anonymous
+  sign-ins off, native TOTP enroll/verify on. Email confirmation
+  stays off until SMTP (gate 7) is proven. `docs/auth-provider-config.md`
+  carries the rationale, the production `GOTRUE_*` env mapping and the
+  owner apply steps — **production was not changed**. Disposable
+  stack config carries the same keys at fixture-safe values.
+- **(d) Google broker residual documented (OD-AUTH-4)** in
+  `docs/auth-provider-config.md`: exchange inside the external Lovable
+  broker is not auditable from this repo, no QUE-side fallback if the
+  broker is withdrawn, sessions are ordinary AAL1 GoTrue sessions once
+  installed (revocation/active-session/tenant-binding apply; no
+  super-admin access without whitelist + AAL2). Durable fix is native
+  GoTrue Google OAuth or removing Google sign-in — owner decision.
+- **(e) Customer-login rate-limit guard.** `u.$slug.login.tsx` now
+  calls the same fail-closed `checkAuthRateLimit` as business login
+  before password sign-in/sign-up, magic link, email-code send and
+  password reset (5/email+IP, 50/IP per 15 min).
+- **(f) `changeCustomerBooking`** (the only Core authenticated
+  function without it, found by the contract-matrix refresh) now
+  carries `requireActiveSession`.
+- **Proof.** Disposable loopback stack
+  (`scripts/qa/auth-ingress/proof.ts`, needApp=false, cleaned up):
+  11/11 — owner issuance, active-invite non-replacement, non-owner
+  refusal, wrong-email refusal, acceptance with membership +
+  `user_roles` readback, replay refusal, expired refusal, AAL1
+  sign-in rejected by `assertAal2`, native TOTP verify → AAL2
+  accepted, auth bucket admits 5/refuses 6th. Unit:
+  `tests/unit/auth-ingress-completion.test.ts` (10 pins: AAL2 surface
+  list, legacy retirement, invitation wiring, config values, customer
+  guard, (f)); full `vitest run tests/unit` green (counts in PR).
+  Migration `20261215130000` joins the unapplied set (numbered after
+  PR #59's `20261215120000`; deploy-time diff governs).
+- **Still owner-gated, not silently dropped:** production GoTrue env
+  apply (c); legacy MFA table drop after census; Google broker
+  decision (d); email-confirmation enablement with gate 7 SMTP;
+  refresh-token reuse detection (OD-AUTH-3, provider limitation);
+  DB-layer AAL2 for direct PostgREST super-admin policies.
+
+## 2026-12-15 — Location-scoped scheduling model (audit #25 / OD-Q2-1, owner-directed)
+
+- **Status:** branch `muse/location-scoped-scheduling` from main
+  `f43869c6`, worktree `/opt/quesystem-locsched`. Additive migration
+  `20261215120000_location_scoped_scheduling.sql`, **unapplied to
+  production**; no merge, no deploy by this change. Locations are
+  now scheduling capacity, not only attribution/scope.
+- **Model (design choices, owner direction stood in for the audit's
+  owner-decision gate):**
+  1. Effective location resolves in ONE internal helper
+     (`resolve_scheduling_location`, no client grants — WS12):
+     explicit choice > rescheduled booking's own `location_id` >
+     staff home > service location > sole active location > NULL
+     unscoped. The tail is the PR #48 stamp order, so scheduled
+     location and stamped location agree; admission now inserts the
+     effective location directly (stamp trigger remains fallback).
+  2. Assignment constrains: staff/service with an active
+     same-company `location_id` schedule only there; NULL =
+     floating/everywhere (legacy rows keep working). Conflicting
+     assignments (staff A + service B, team spanning homes) offer
+     and admit nothing. Foreign/inactive/conflicting explicit
+     location refuses with the generic availability message. Only
+     active same-company assignments constrain (stale assignments
+     ignored, matching the stamp trigger). A rescheduled booking
+     keeps its location even if later deactivated; reassigning
+     staff/service away from a booking's location can therefore
+     block its reschedule (no location-change reschedule exists —
+     noted limitation).
+  3. Per-location business hours: new `location_business_hours`
+     (location + weekday unique, `is_closed` supported, composite
+     FK to `locations(company_id, id)`, RLS/grants mirroring
+     `company_business_hours`). A location row REPLACES the company
+     template for that location/weekday; deleting it restores the
+     company fallback; no row anywhere = historical unconstrained.
+     Events still skip business hours (fixed-occurrence rule).
+  4. Per-location staff weekly hours: `staff_availability.location_id`
+     nullable (NULL = everywhere, all legacy rows). Scoped rows
+     replace unscoped rows for that weekday at that location;
+     unscoped bookings see only unscoped rows. Date overrides, time
+     off, busy blocks, holidays, overlap/capacity and caps stay
+     person/service/company-level — a person booked at A blocks an
+     overlapping booking at B.
+  5. Timezone stays company-level (`locations.timezone` remains a
+     label); local date/weekday/hours use `companies.timezone`
+     exactly as before. This makes single-location equivalence
+     unconditional.
+  6. Multi-location, floating staff + unassigned service, no
+     explicit choice: stays UNSCOPED (company hours, NULL stamp,
+     company-scope visible) as PR #48 left public booking. Operator
+     booking still requires a choice there; its resolved location
+     is now an admission input, not only a post-admission stamp.
+     Waitlist refill admits unscoped the same way (waitlist entries
+     carry no location; derivation from staff/service applies) —
+     threading the released booking's location through waitlist is
+     a noted follow-up, not built here.
+  7. Reschedule (token/operator/session) keeps the booking at its
+     location via the excluded booking's `location_id`;
+     self-exclusion and the WS12 protected operator RPC shape are
+     unchanged (reschedule bodies untouched; the 6-arg
+     `is_offered_slot_authoritative` form is kept as a delegating
+     wrapper). Manager location scope and D7 masking untouched.
+- **Signatures:** trailing optional `_location_id` on evaluator,
+  slot generator, offered-set helper (7-arg), admission core,
+  public wrapper and series RPC; old signatures dropped, defaults
+  keep existing callers (incl. PostgREST named-arg) working. Public
+  slot generator delegates to the exclusion-aware generator (one
+  implementation; excluding variant stays internal, no grants).
+  Admission result, replay and dedup now carry/check `location_id`;
+  `find_booking_by_idempotency_key` returns it for the TS
+  fingerprint (a chosen location is part of request identity; an
+  unscoped retry still replays a derived location).
+- **TS/UI wiring (backend first, no redesign):** `getAvailableSlots`
+  and `createPublicBooking` accept optional `locationId`;
+  `getBookingConfig` now returns active `locations` plus
+  service/staff `location_id` for a future picker. The public
+  booking page has NO location picker yet — that UI is Codex's
+  lane; the API already carries the choice end to end. The existing
+  operator-form location picker now scopes its offered-slots query
+  (and clears the chosen time on location change), matching what
+  admission accepts. Owner server fns:
+  `list/upsert/deleteLocationBusinessHours`
+  (`business-hours.functions.ts`, owner-only, closed-day support)
+  and optional `locationId` on `upsertStaffAvailabilityForOwner`
+  (same-scope overlap check). Generated `types.ts` was not
+  regenerated (F4.5); new table/column/RPC args use the established
+  `as never` stale-types casts.
+- **Proof:** disposable-DB suite
+  `tests/security/location-scoped-scheduling.local.sql` via
+  `scripts/run-location-scoped-scheduling-disposable.sh` (full
+  chain, loopback container, removed after): **LS-1..LS-11 PASS** —
+  single-location equivalence (explicit = derived offered set,
+  evaluator grid, stamp, taken-slot rejection), per-location
+  offered sets (A mornings 11 slots, B afternoons 15, unscoped 31),
+  cross-location admission refused both ways, same-staff
+  cross-location overlap blocked + non-overlap admitted,
+  staff-home and service-location constraints + conflict,
+  scoped staff hours, closed day + fallback restore,
+  foreign/inactive location refused, reschedule picker/mutation
+  location parity + self-exclusion, operator admission + audit
+  location, internal helpers not client-executable. Chain: 180
+  files applied, 12 pre-existing mock-baseline failures (storage/
+  realtime/pg_cron/auth mock gaps; this migration applied clean).
+  Unit: `tests/unit/location-scoped-scheduling.test.ts` 5/5 plus
+  p3/operator/fingerprint contracts green.
+  Full unit suite 4092 passed / 9 skipped (299 files, 4 skipped);
+  tsc baseline PASS (added 0, current 166 vs baseline 167);
+  eslint 0 errors on changed files. Phase 01 acceptance
+  (disposable loopback stack, run
+  rmxomvwcle0d15c): PASS 9 passed / 0 failed / 0 skipped with
+  database readbacks PASS, stack stopped after. The release gate
+  on the exact pushed head is reported with the PR (this entry
+  cannot contain its own gate result; war-game pass is not
+  evidence).
+- **Recipient / action:** owner — merge/deploy and migration apply
+  remain your calls (apply order vs sibling branches: this
+  migration is `20261215120000`; if a sibling migration lands with
+  an earlier timestamp, chain order still applies cleanly as the
+  functions it redefines are not touched by the sibling items as
+  briefed — re-verify at merge). Codex — public booking location
+  picker UI on the config/API above; location-hours and
+  scoped-availability settings UI on the new server fns;
+  `types.ts` regeneration (F4.5) will absorb the `as never` casts.

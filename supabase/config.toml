@@ -1,1 +1,52 @@
 project_id = "pvjhiehaprkfundakfia"
+
+# Explicit GoTrue provider protections (auth/ingress completion, Item 4c;
+# OD-AUTH-2). Previously no RATE_LIMIT_*/PASSWORD_*/SECURITY_* values were
+# set anywhere in the repo, so provider defaults were the posture (lab
+# evidence: no 429 in 45 rapid password grants, password minimum 6 with
+# no composition, secure email change off). These values are the repo
+# source of truth for local/disposable stacks. Production is a
+# self-hosted GoTrue whose env lives outside this repo: applying the
+# matching GOTRUE_* values there is an owner-gated operations step,
+# documented in docs/auth-provider-config.md — NOT done by this change.
+
+[auth]
+# Matches the business-login UI minimum (auth.tsx / reset-password.tsx).
+minimum_password_length = 8
+password_requirements = "letters_digits"
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_anonymous_sign_ins = false
+
+[auth.rate_limit]
+# Per 5 minutes per IP unless noted (email_sent is per hour).
+email_sent = 10
+sms_sent = 30
+anonymous_users = 30
+token_refresh = 150
+sign_in_sign_ups = 30
+token_verifications = 30
+web3 = 30
+
+[auth.email]
+enable_signup = true
+# Secure email change: both old and new addresses must confirm.
+double_confirm_changes = true
+secure_password_change = true
+# Email confirmation stays off until SMTP placement (gate 7) is proven;
+# turning it on before then would strand signups. Owner decision.
+enable_confirmations = false
+
+[auth.sms]
+# No phone-auth code path and no SMS provider: keep the surface closed
+# (staging correction 2026-12-04, now stated in repo config).
+enable_signup = false
+enable_confirmations = false
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
