@@ -180,6 +180,19 @@ export const WORKSPACE_BUCKETS: Record<string, WorkspaceBucket> = {
     windowSec: 60,
     sensitive: true,
   },
+  /**
+   * Manual recovery commands (waitlist offer, task transitions) and the
+   * released-slot board behind them. Mutation-shaped and owner-governed,
+   * so it fails closed; the limit is generous for a human working a queue
+   * and tight enough to make scripted offer spam loud. Separate from the
+   * queue read bucket so actions never starve the read (or vice versa).
+   */
+  "workspace.recovery-actions": {
+    bucket: "workspace.recovery-actions",
+    limit: 20,
+    windowSec: 60,
+    sensitive: true,
+  },
 } as const;
 
 /**

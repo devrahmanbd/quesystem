@@ -56,10 +56,11 @@ function isPriority(value: unknown): value is 0 | 1 | 2 | 3 {
 }
 
 /**
- * Owner-authorized recovery worklist. It intentionally exposes no mutation:
- * task completion, rescheduling, delivery dispatch, voice calling, and replay
- * remain unavailable until their state transitions have independent audit and
- * concurrency evidence. Direct route navigation cannot bypass this function.
+ * Owner-authorized recovery worklist reader. Mutations live in
+ * recovery-actions.functions.ts behind protected, audited RPCs
+ * (20261215160000); this reader itself stays side-effect free. Rescheduling,
+ * delivery dispatch, voice calling, and replay remain unavailable. Direct
+ * route navigation cannot bypass this function.
  */
 export const getRecoveryQueue = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])

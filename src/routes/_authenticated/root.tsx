@@ -106,7 +106,16 @@ function AdminPage() {
       <RootShell>
         <div className="rounded-xl border border-border bg-card p-10 text-center">
           <h1 className="font-display text-2xl">Restricted area</h1>
-          <p className="mt-2 text-sm text-muted-foreground">You don't have super admin access.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {access?.mfaRequired
+              ? "Super admin access requires two-factor step-up. Enroll or verify your authenticator in dashboard security settings, then return here."
+              : "You don't have super admin access."}
+          </p>
+          {access?.mfaRequired && (
+            <a className="mt-4 inline-block underline" href="/dashboard/security">
+              Open security settings
+            </a>
+          )}
         </div>
       </RootShell>
     );
