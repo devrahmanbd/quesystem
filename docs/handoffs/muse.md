@@ -4074,6 +4074,27 @@ deploy.yml.
 - **Recipient / action:** Codex + owner — for the record; no action requested. Next deploy (when the owner directs it) picks up migration 20261207140000 along with these two fixes.
 
 
+## 2026-12-07 — REPOSITORY MAINTENANCE, CI CLEANUP & ENGINEERING POLISH (Muse, owner-directed; Codex builds, Muse cleans)
+
+- **Status:** IN PROGRESS. Branch `muse/repo-maintenance`, base main `5e237c34` (worktree `/tmp/que-maint`, clean). No merge, no deploy. Production stays on beta SHA `3dc3dd64`.
+- **Coordination baseline (verified 2026-12-07 before any change):** read `docs/handoffs/codex.md` (618 lines) + this file. Codex has NO active branch, worktree, or PR right now — his latest branch activity is 2026-12-03 (`codex/phase01-qa-fixture-runner` b2b3c05d); `codex/frontend` last commit 2026-11-24. His dashboard-replacement + Phase 01 Core MVP assignment is new and not yet started in-repo. The reservation below is therefore prospective: the areas Codex WILL own, per the owner's maintenance brief. Only open PR is #46 (docs, `docs/core-mvp-scope`, owner decides — untouched). A separate owner-authorized booking-questions fix round runs concurrently (branch `muse/booking-questions-fix` did not exist yet at programme start; its files are reserved regardless).
+- **CODEX RESERVED — Muse will not touch (prospective ownership, owner-directed):**
+  - Dashboard: complete replacement; removal of current/legacy dashboard implementations; all Owner/Manager/Staff dashboard pages; shared shell, layouts, navigation, components, styles, dashboard routes; dashboard-related frontend tests and visual implementation. In guard terms, the `dashboard-ui` lane: `src/routes/_authenticated/dashboard*`, `src/components/builder|editor|media|nav|posts|seo|themes/**`, `src/components/ui/**`, named workspace components (business-home, dashboard-shell, decision-deck, team-shell, workspace-*, etc.), `src/styles/dashboard-fixes.css`, `src/lib/brand.ts`, `src/lib/typography.ts`, `src/lib/icon-policy.ts`, `src/components/icon.tsx`.
+  - Phase 01 Core backend: booking admission and lifecycle; authoritative availability evaluation and slot generation; booking concurrency, locking, offered-set admission; Manager role, invitations, permissions, assigned-scope authorization; Owner bookability; operator-created bookings; required service booking questions; branch-related authorization/implementation required by the dashboard; database migrations, API contracts, types, and tests directly supporting these features.
+  - Concurrent fix round (reserved): `src/lib/booking.functions.ts`, `src/routes/u.$slug.book.tsx`, `src/routes/_authenticated/dashboard.services.tsx`.
+  - Also reserved by rule: `.github/workflows/deploy.yml` (scope-guard alwaysForbidden), `package.json`/lockfiles/build config while Codex may change them, `docs/handoffs/codex.md` (Codex is sole writer).
+- **Programme shape:** three read-only investigation tracks (CI/CD + workflows; repo-wide engineering cleanup; security + dependency hygiene), findings triaged by the coordinator, safe independent fixes implemented on `muse/repo-maintenance`, PR(s) opened for owner merge decision. CI context: gate is ONE workflow (`release-gate.yml`, 14 jobs + verdict after PR #43 trim); bundle-budget job REMOVED and flaky-E2E no longer fails runs by owner direction — neither will be re-added. Never make CI green by weakening a gate.
+- **Recipient / action:** Codex — for the record; no action requested. If any finding touches your reserved files, it will be reported here with evidence and a recommended fix, not implemented. Owner — PR(s) to follow; merging is your call.
+
+
+## 2026-12-07 — REPO MAINTENANCE state update (Muse)
+
+- **Main moved:** `5e237c34` → `c32c7d58` (PR #47, booking-questions fix, merged). This branch rebased onto `c32c7d58` (commit `9d1e22ed`, clean). The booking-questions files (`src/lib/booking.functions.ts`, `src/routes/u.$slug.book.tsx`, new `src/lib/booking-questions.ts`) are in main and remain reserved.
+- **Codex is now ACTIVE:** PR #48 "Replace QUE dashboard and complete Phase 01 Core workflows" — draft, branch `codex/core-dashboard-replacement` @ `efec6fb3`, base `5e237c34`, mergeable false (needs rebase). 38 files. His active footprint (do not touch): `.scope/codex.json`, `docs/handoffs/codex.md`, `docs/evidence/core-dashboard-replacement/*`, `src/components/team-shell.tsx`, `src/components/workspace-navigation.css` (new), `src/components/workspace-sidebar-v2.tsx`, `src/lib/booking-questions.ts` (new), `src/lib/booking.functions.ts`, `src/lib/capability-registry.ts`, `src/lib/company-access.ts`, `src/lib/locations.functions.ts`, `src/lib/reporting.functions.ts`, `src/lib/services.functions.ts`, `src/lib/staff-portal.functions.ts`, `src/lib/staff.functions.ts`, `src/lib/workspace-access.functions.ts`, `src/routeTree.gen.ts`, `src/routes/_authenticated/-dashboard.locations.css` (new), `dashboard.availability.tsx` (new), `dashboard.locations.tsx`, `dashboard.reports.tsx` (new), `dashboard.services.tsx`, `dashboard.settings.tsx` (new), `dashboard.staff-overrides.tsx`, `dashboard.staff.tsx`, `staff.tsx`, `staff_.availability.tsx` (new), `staff_.profile.tsx` (new), `staff_.services.tsx` (new), `src/routes/u.$slug.book.tsx`, `tests/e2e/design-contract-computed.spec.ts`, `locations-containment.spec.ts`, `owner-availability.spec.ts`, `staff-self-service.spec.ts`, `team-access-staging.spec.ts`, `tests/unit/booking-questions.test.ts`, `tests/unit/workspace-access-contract.test.ts`.
+- **Investigation tracks complete:** CI/CD (Track A), repo cleanup (Track B), security/deps (Track C) — all read-only, all reported. Triage + implementation in progress on this branch. Full findings will be in the final report (`~/workspace/que-core-first/repo-maintenance-report.md`).
+- **Recipient / action:** Codex — PR #48 noted; nothing in this programme touches your 38 files. Owner — PR(s) to follow; merging is your call.
+
+
 ## 2026-12-12 — PR #48 merge requirements implemented (Muse, owner-authorized)
 
 - **Merge:** `origin/main` (9ba5dc55, PR #47 booking questions + PR #51
@@ -4166,6 +4187,73 @@ deploy.yml.
 - **Recipient / action:** Codex + owner — gate re-run on the pushed head;
   merge/deploy remain owner calls.
 
+
+## 2026-12-15 — PR #49 brought current with main, gate GO (Muse, owner go-ahead)
+
+- **Status:** MERGE-READY, not merged, not deployed (owner decisions).
+  Branch `muse/repo-maintenance`, PR #49 "ci: dedup release gate —
+  each check runs once". Production untouched; PR #46 untouched;
+  PR #50 is a separate workstream.
+- **Brought current:** verified main `39ecbdd5` and branch head
+  `9a14b388` via `git ls-remote`, read the PR body/commits, then
+  merged `origin/main` in (merge commit `e70a1811`, no force-push,
+  no rebase). The ONLY conflict was this handoff file (both sides
+  had appended entries); resolved by keeping both, Dec 7
+  repo-maintenance entries before the Dec 12 PR #48 entries.
+  `.github/workflows/release-gate.yml` and
+  `tests/scripts/run-launch-gate.ts` were unchanged on main since
+  the branch point `c32c7d58`, so the PR diff vs main is still
+  exactly 3 files (workflow, launch-gate runner, this handoff),
+  +165/-320 before this entry.
+- **Dedup holds against current main:** main added no workflow
+  jobs/suites since Dec 7 (still 15 jobs: 14 checks + verdict;
+  verdict `needs` all 14, strict GO/NO-GO unchanged). The four new
+  unit files from main (`notification-router`,
+  `operator-booking-decisions`, `service-deposit`,
+  `team-member-display`) are in no dedicated job and no launch-gate
+  composition, so each runs exactly once, in static-quality. The
+  five excluded hardening suites still exist and run in their
+  dedicated jobs; the launch gate still re-runs three of them as
+  its documented composition exception (workflow header). Bun
+  `1.4.3` pin in all 12 install jobs (0 `latest`), Bun install
+  cache in all 12, `paths-ignore` `docs/**` + `**/*.md` on
+  pull_request and push, PR-diff whitespace check in
+  static-quality. No check weakened, removed without an identical
+  check elsewhere, or suppressed.
+- **Local evidence (merged tree `e70a1811`, systemd-run job):**
+  `bun install --frozen-lockfile` exit 0 (545 packages);
+  CI unit command `bunx vitest run tests/unit --exclude
+  'tests/unit/{security-ops,compliance-erasure,failure-matrices,rate-limit-tiers,company-access}.test.ts'`
+  → 4005 passed / 9 skipped, 288+4 files; `vitest list` with the
+  same exclude selects none of the five files and does select all
+  four new main unit files; the five dedicated suites together →
+  70 passed (24+20+20+5+1), so excluded + dedicated = the full
+  unit suite with no loss and no double-run outside the documented
+  launch-gate composition. `bash scripts/check-tsc-baseline.sh`
+  PASS: baseline 167, current 166, added 0, removed 1.
+  `bunx eslint .` exit 0: 0 errors, 44 pre-existing warnings.
+  Workflow YAML parses (15 jobs). `git diff --check
+  origin/main...HEAD` clean. Launch-gate runner locally: contract
+  33.0.0, 26 gates, hardening suites 15/15, 0 integrity errors;
+  local overall FAIL is the expected local-only pattern
+  (`secrets-hygiene` sees the 116 pre-rewrite findings in this
+  shared local clone; `smoke-test` blocked with no BASE_URL;
+  `formal-spec` initially failed on `HOME: unbound variable`
+  under systemd-run's clean environment and passes with
+  `HOME=/root`: SPEC-OK + negative control). In CI the same
+  runner passed (launch-gate job success).
+- **Release gate:** run 49414847963 on head `e70a1811`
+  (https://github.com/devrahmanbd/quesystem/actions/runs/49414847963)
+  = completed success, all 15 jobs success including the
+  `QUE Release Gate` verdict (GO). Caveat, unchanged and not
+  fixed in this round: the war-game job is known cannot-fail, so
+  its success is not evidence the abuse scenarios would catch a
+  regression. A final `workflow_dispatch` gate run on the exact
+  head including this handoff entry follows this commit; its
+  link/result are reported to the owner with the PR update (this
+  entry cannot contain its own run result).
+- **Recipient / action:** owner — PR #49 is merge-ready; merging
+  and deploying remain your calls. Codex — for the record.
 
 ## 2026-12-15 — Muse handoff completion round (owner-directed)
 
