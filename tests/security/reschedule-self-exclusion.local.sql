@@ -472,11 +472,12 @@ BEGIN
   END IF;
 
   -- (b) B takes time off covering 17:00. The full evaluator (both
-  -- assignees) now refuses 17:00. The primary-staff offered layer
-  -- still contains it, but the parity picker set (WS11) intersects
-  -- that layer with the all-assignee evaluator, so the picker no
-  -- longer offers it either -- no false offer. The mutation's
-  -- verdict (SE-7b) is the same refusal.
+  -- assignees) now refuses 17:00. Since 20261215170000 the
+  -- exclusion-aware offered layer itself resolves its target staff
+  -- from the excluded booking's assigned_staff_ids, so it no longer
+  -- contains 17:00 either, and neither does the parity picker set
+  -- (WS11) -- no false offer at any layer. The mutation's verdict
+  -- (SE-7b) is the same refusal.
   INSERT INTO public.staff_time_off (staff_id, starts_at, ends_at, reason)
   VALUES ('97200000-0000-0000-0000-000000000002', t1700, t1730, 'SE-7');
   IF public.is_booking_slot_available_authoritative(
@@ -485,10 +486,10 @@ BEGIN
       t1700, 1, bk) THEN
     RAISE EXCEPTION 'SE-7b premise: evaluator unexpectedly admits 17:00 with B on time off';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.availability_slots_authoritative_excluding(
+  IF EXISTS (SELECT 1 FROM public.availability_slots_authoritative_excluding(
       '97100000-0000-0000-0000-000000000001', '97300000-0000-0000-0000-000000000001',
       '97200000-0000-0000-0000-000000000001', d, 1, bk) WHERE start_at = t1700) THEN
-    RAISE EXCEPTION 'SE-7b premise: 17:00 not offered at the primary-staff layer';
+    RAISE EXCEPTION 'SE-7b: 17:00 offered at the exclusion layer despite non-primary time off (false offer)';
   END IF;
   IF EXISTS (SELECT 1 FROM public.reschedule_offered_slots_authoritative(
       '97100000-0000-0000-0000-000000000001', '97300000-0000-0000-0000-000000000001',
@@ -656,15 +657,15 @@ BEGIN
   -- that derive their parameters from an authorized booking or
   -- token.)
   IF has_function_privilege('anon',
-      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'SE-9: anon can execute the exclusion-aware slots function';
   END IF;
   IF has_function_privilege('authenticated',
-      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'SE-9: authenticated can execute the exclusion-aware slots function (WS12 revokes it)';
   END IF;
   IF has_function_privilege('service_role',
-      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'SE-9: service_role can execute the exclusion-aware slots function (WS12 revokes it)';
   END IF;
   -- The offered-set helper itself is internal: no direct execution
@@ -675,7 +676,7 @@ BEGIN
   END IF;
   -- Public discovery is untouched: anon keeps the five-argument set.
   IF NOT has_function_privilege('anon',
-      'public.availability_slots_authoritative(uuid,uuid,uuid,date,integer)', 'EXECUTE') THEN
+      'public.availability_slots_authoritative(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'SE-9: anon lost the public five-argument discovery function';
   END IF;
 END $$;
