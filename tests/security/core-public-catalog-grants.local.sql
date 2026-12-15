@@ -7,6 +7,9 @@ DECLARE
   target regclass;
   privilege text;
 BEGIN
+  IF has_schema_privilege('anon', 'public', 'CREATE') THEN
+    RAISE EXCEPTION 'Anonymous users can create objects in the catalog schema';
+  END IF;
   FOREACH target IN ARRAY ARRAY[
     'public.companies'::regclass, 'public.locations'::regclass, 'public.services'::regclass,
     'public.staff_members'::regclass, 'public.staff_time_off'::regclass
@@ -14,6 +17,9 @@ BEGIN
     IF NOT has_column_privilege('anon', target, 'id', 'SELECT')
        OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid = target) THEN
       RAISE EXCEPTION 'Public read contract or RLS missing for %', target;
+    END IF;
+    IF pg_has_role('anon', (SELECT relowner FROM pg_class WHERE oid = target), 'USAGE') THEN
+      RAISE EXCEPTION 'Anonymous users inherit ownership (DDL) for %', target;
     END IF;
     FOREACH privilege IN ARRAY ARRAY['INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN'] LOOP
       IF has_table_privilege('anon', target, privilege) THEN
