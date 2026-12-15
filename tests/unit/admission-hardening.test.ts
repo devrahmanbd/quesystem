@@ -24,7 +24,9 @@ const root = resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 const migration = read("supabase/migrations/20261125050000_admission_hardening.sql");
 const bookingFns = read("src/lib/booking.functions.ts");
-const assignmentAdmission = read("supabase/migrations/20261215170000_booking_assignment_admission.sql");
+const assignmentAdmission = read(
+  "supabase/migrations/20261215170000_booking_assignment_admission.sql",
+);
 const sweep = read("src/lib/confirm-release.server.ts");
 const quotas = read("src/lib/tenant-quotas.server.ts");
 const orchestrator = read("src/lib/reminder-orchestration.ts");
