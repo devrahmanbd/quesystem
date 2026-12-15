@@ -88,6 +88,8 @@ describe("check_availability_slots", () => {
         _staff_id: STAFF_A,
         _local_date: "2026-11-24",
         _party_size: 1,
+        // Location scope (20261215120000): unscoped agent query.
+        _location_id: null,
       },
     });
     expect(fake.fromCalls).toHaveLength(0);
