@@ -111,8 +111,6 @@ export const deleteBusinessHours = createServerFn({ method: "POST" })
  * row restores the company fallback. Owner-only like company hours;
  * the location must belong to the owner's company. The UI that calls
  * these fns is Codex's work; these are the server fns.
- * location_business_hours is absent from the generated types (stale),
- * hence the `as never` table casts.
  */
 const locationBusinessHoursInput = z.object({
   locationId: z.string().uuid(),
@@ -151,11 +149,11 @@ export const listLocationBusinessHours = createServerFn({ method: "GET" })
     const companyId = await myCompanyId(context.supabase, context.userId);
     await assertOwnedLocation(context.supabase, companyId, data.locationId);
     const { data: rows, error } = await context.supabase
-      .from("location_business_hours" as never)
+      .from("location_business_hours")
       .select("*")
-      .eq("company_id" as never, companyId)
-      .eq("location_id" as never, data.locationId)
-      .order("weekday" as never);
+      .eq("company_id", companyId)
+      .eq("location_id", data.locationId)
+      .order("weekday");
     if (error) throw error;
     return rows ?? [];
   });
@@ -181,8 +179,8 @@ export const upsertLocationBusinessHours = createServerFn({ method: "POST" })
       end_time: data.is_closed ? null : data.end_time,
     };
     const { data: result, error } = await context.supabase
-      .from("location_business_hours" as never)
-      .upsert(row as never, { onConflict: "location_id,weekday" })
+      .from("location_business_hours")
+      .upsert(row, { onConflict: "location_id,weekday" })
       .select()
       .single();
     if (error) throw error;
@@ -200,11 +198,11 @@ export const deleteLocationBusinessHours = createServerFn({ method: "POST" })
     const companyId = await myCompanyId(context.supabase, context.userId);
     await assertOwnedLocation(context.supabase, companyId, data.locationId);
     const { error } = await context.supabase
-      .from("location_business_hours" as never)
+      .from("location_business_hours")
       .delete()
-      .eq("company_id" as never, companyId)
-      .eq("location_id" as never, data.locationId)
-      .eq("weekday" as never, data.weekday);
+      .eq("company_id", companyId)
+      .eq("location_id", data.locationId)
+      .eq("weekday", data.weekday);
     if (error) throw error;
     return { ok: true };
   });

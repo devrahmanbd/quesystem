@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import "./-dashboard.locations.css";
 import { toast } from "sonner";
 import { BusinessModuleHeader } from "@/components/business-module-header";
+import { LocationBusinessHoursSettings } from "@/components/availability-settings";
 import { Input } from "@/components/ui/input";
 import { ChevronRight } from "@/components/icons";
 import { useRoles } from "@/hooks/use-roles";
@@ -423,6 +424,9 @@ function LocationsPage() {
                   </div>
                 )}
               </form>
+            )}
+            {locationId && (
+              <LocationBusinessHoursSettings key={locationId} locationId={locationId} />
             )}
           </section>
         )}

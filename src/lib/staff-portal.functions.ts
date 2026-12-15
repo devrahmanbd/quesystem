@@ -239,6 +239,7 @@ export const listMyAvailability = createServerFn({ method: "GET" })
       .from("staff_availability")
       .select("*")
       .eq("staff_id", staff.id)
+      .is("location_id", null)
       .order("weekday")
       .order("start_time");
     if (error) throw error;
@@ -272,6 +273,7 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
         .select("id")
         .eq("id", data.id)
         .eq("staff_id", staff.id)
+        .is("location_id", null)
         .maybeSingle();
       if (lookupError) throw lookupError;
       existingId = existing?.id ?? null;
@@ -298,6 +300,7 @@ export const upsertMyAvailability = createServerFn({ method: "POST" })
           .update(row)
           .eq("id", existingId)
           .eq("staff_id", staff.id)
+          .is("location_id", null)
           .select()
           .single()
       : await context.supabase.from("staff_availability").insert(row).select().single();
@@ -319,7 +322,8 @@ export const deleteMyAvailability = createServerFn({ method: "POST" })
       .from("staff_availability")
       .delete()
       .eq("id", data.id)
-      .eq("staff_id", staff.id);
+      .eq("staff_id", staff.id)
+      .is("location_id", null);
     if (error) throw error;
     return { ok: true };
   });

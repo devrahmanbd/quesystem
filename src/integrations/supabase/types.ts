@@ -3531,6 +3531,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      location_business_hours: {
+        Row: {
+          id: string;
+          company_id: string;
+          location_id: string;
+          weekday: number;
+          is_closed: boolean;
+          start_time: string | null;
+          end_time: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          location_id: string;
+          weekday: number;
+          is_closed?: boolean;
+          start_time?: string | null;
+          end_time?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          location_id?: string;
+          weekday?: number;
+          is_closed?: boolean;
+          start_time?: string | null;
+          end_time?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "location_business_hours_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "location_business_hours_company_id_location_id_fkey";
+            columns: ["company_id", "location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["company_id", "id"];
+          },
+        ];
+      };
       locations: {
         Row: {
           id: string;
@@ -6603,6 +6654,7 @@ export type Database = {
         Row: {
           id: string;
           staff_id: string;
+          location_id: string | null;
           weekday: number;
           start_time: string;
           end_time: string;
@@ -6612,6 +6664,7 @@ export type Database = {
         Insert: {
           id?: string;
           staff_id: string;
+          location_id?: string | null;
           weekday: number;
           start_time: string;
           end_time: string;
@@ -6621,6 +6674,7 @@ export type Database = {
         Update: {
           id?: string;
           staff_id?: string;
+          location_id?: string | null;
           weekday?: number;
           start_time?: string;
           end_time?: string;
@@ -6628,6 +6682,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "staff_availability_location_id_fkey";
+            columns: ["location_id"];
+            isOneToOne: false;
+            referencedRelation: "locations";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "staff_availability_staff_id_fkey";
             columns: ["staff_id"];
@@ -6827,6 +6888,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           location_id: string | null;
+          is_active: boolean;
         };
         Insert: {
           id?: string;
@@ -6840,6 +6902,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           location_id?: string | null;
+          is_active?: boolean;
         };
         Update: {
           id?: string;
@@ -6853,6 +6916,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           location_id?: string | null;
+          is_active?: boolean;
         };
         Relationships: [
           {
@@ -8078,15 +8142,36 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admit_booking_for_operator: {
+        Args: {
+          _company_id: string;
+          _service_id: string;
+          _staff_id: string | null;
+          _scheduled_at: string;
+          _customer_name: string;
+          _customer_email: string | null;
+          _customer_phone: string | null;
+          _notes: string | null;
+          _party_size: number;
+          _question_answers: Json;
+          _operation_id: string;
+          _location_id?: string | null;
+          _blocklist_override?: boolean;
+          _blocklist_override_reason?: string | null;
+          _expected_staff_ids?: string[] | null;
+        };
+        Returns: Json;
+      };
       availability_slots_authoritative: {
         Args: {
           _company_id: string;
           _service_id: string;
-          _staff_id: string;
+          _staff_id: string | null;
           _local_date: string;
-          _party_size: number;
+          _party_size?: number;
+          _location_id?: string | null;
         };
-        Returns: Record<string, unknown>[];
+        Returns: { start_at: string; end_at: string; schedule_version: number }[];
       };
       binary_quantize: {
         Args: {
@@ -8441,22 +8526,49 @@ export type Database = {
         };
         Returns: Record<string, unknown>[];
       };
+      get_manager_booking_options: {
+        Args: { _company_id: string };
+        Returns: Json;
+      };
       create_public_booking_serialized: {
         Args: {
           _company_id: string;
           _service_id: string;
-          _staff_id: string;
-          _assigned_staff_ids: string[];
+          _staff_id: string | null;
+          _assigned_staff_ids: string[] | null;
           _scheduled_at: string;
           _customer_name: string;
-          _customer_email: string;
-          _customer_phone: string;
-          _notes: string;
+          _customer_email: string | null;
+          _customer_phone: string | null;
+          _notes: string | null;
           _party_size: number;
           _question_answers: Json;
-          _customer_account_id: string;
-          _idempotency_key?: string;
-          _confirm_deadline?: string;
+          _customer_account_id: string | null;
+          _idempotency_key?: string | null;
+          _confirm_deadline?: string | null;
+          _location_id?: string | null;
+        };
+        Returns: Json;
+      };
+      create_public_booking_series: {
+        Args: {
+          _company_id: string;
+          _service_id: string;
+          _staff_id: string | null;
+          _assigned_staff_ids: string[] | null;
+          _scheduled_at: string;
+          _customer_name: string;
+          _customer_email: string | null;
+          _customer_phone: string | null;
+          _notes: string | null;
+          _party_size: number;
+          _question_answers: Json;
+          _customer_account_id: string | null;
+          _idempotency_key?: string | null;
+          _confirm_deadline?: string | null;
+          _repeat_count?: number;
+          _repeat_interval_days?: number;
+          _location_id?: string | null;
         };
         Returns: Json;
       };

@@ -36,7 +36,7 @@ export const getBookingConfig = createServerFn({ method: "GET" })
       sb
         .from("services")
         .select(
-          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size, booking_questions, location_id",
+          "id, name, description, duration_minutes, price_cents, buffer_before_min, buffer_after_min, capacity, is_recurring, recurrence_rule, cancellation_window_hours, is_event, event_start_at, event_end_at, allow_group, max_party_size, booking_questions, location_id, assignment_mode, assigned_staff_ids",
         )
         .eq("company_id", company.id)
         .eq("is_active", true)
@@ -45,11 +45,8 @@ export const getBookingConfig = createServerFn({ method: "GET" })
         .from("staff_members")
         .select("id, display_name, title, location_id")
         .eq("company_id", company.id)
+        .eq("is_active", true)
         .order("sort_order"),
-      // Location scope (20261215120000): active locations the public
-      // flow may offer as a choice. The booking page does not render
-      // a picker yet (Codex UI lane); the API below already carries
-      // locationId through slots + admission.
       sb
         .from("locations")
         .select("id, name, address")
@@ -93,7 +90,7 @@ export const getAvailableSlots = createServerFn({ method: "GET" })
     z
       .object({
         companyId: z.string().uuid(),
-        staffId: z.string().uuid(),
+        staffId: z.string().uuid().nullable(),
         serviceId: z.string().uuid(),
         date: CompanyLocalDateSchema, // YYYY-MM-DD (company-local day)
         partySize: z.number().int().min(1).max(50).optional(),
@@ -226,7 +223,8 @@ export const createPublicBooking = createServerFn({ method: "POST" })
         // boundary and an absent slug keeps the old behaviour.)
         slug: z.string().min(1).optional(),
         serviceId: z.string().uuid(),
-        staffId: z.string().uuid(),
+        staffId: z.string().uuid().nullable(),
+        expectedStaffIds: z.array(z.string().uuid()).max(100).optional(),
         scheduledAt: z.string().min(10),
         customerName: z.string().min(1).max(120),
         customerEmail: z
@@ -344,29 +342,18 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       .eq("company_id", data.companyId)
       .maybeSingle();
     if (!svc) throw new Error("Service not available.");
-    const { data: st } = await sb
-      .from("staff_members")
-      .select("id")
-      .eq("id", data.staffId)
-      .eq("company_id", data.companyId)
-      .maybeSingle();
-    if (!st) throw new Error("Staff member not available.");
-
-    // Audit F8: in `single` mode the assigned-staff list means "only
-    // these staff". When the service names staff, any other staff member
-    // of the company cannot be booked for it. An empty list means "any
-    // staff of the company". Round-robin / collective handle the team
-    // list further below; the evaluator enforces the same rule in
-    // 20261125040000 so slot discovery and admission cannot drift.
-    const assignedTeam: string[] = Array.isArray(svc.assigned_staff_ids)
-      ? svc.assigned_staff_ids
-      : [];
+    const assignedTeam = svc.assigned_staff_ids ?? [];
+    if (data.expectedStaffIds && svc.assignment_mode !== "collective") {
+      throw new Error("The required team changed. Choose a time again.");
+    }
     if (
-      svc.assignment_mode === "single" &&
-      assignedTeam.length > 0 &&
-      !assignedTeam.includes(data.staffId)
+      svc.assignment_mode === "single" ||
+      (!assignedTeam.length && svc.assignment_mode === "collective")
     ) {
-      throw new Error("This staff member is not assigned to the selected service.");
+      const staffId = data.staffId;
+      if (!staffId || (assignedTeam.length && !assignedTeam.includes(staffId))) {
+        throw new Error("Choose a professional assigned to this service.");
+      }
     }
 
     // Phase 2.2 idempotency: a retry carrying the same key replays the
@@ -461,13 +448,6 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       svc.is_event && svc.event_end_at
         ? Math.max(5, Math.round((new Date(svc.event_end_at).getTime() - slotStart) / 60_000))
         : svc.duration_minutes;
-    const slotEnd = slotStart + duration * 60_000;
-
-    // Pre-check windows in the COMPANY timezone (G7/G9): the holiday date,
-    // the daily-cap day, and the weekly-cap week are the evaluator's
-    // company-local date and Monday week — never UTC. The time-off check
-    // uses the buffered (occupied) window, exactly as the evaluator does.
-    // These checks only give a specific message; admission re-decides.
     const precheck = bookingPrecheckWindows(
       company?.timezone ?? "UTC",
       slotStart,
@@ -475,82 +455,17 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       svc.buffer_before_min ?? 0,
       svc.buffer_after_min ?? 0,
     );
-
-    // A12: team assignment runs BEFORE the overlap pre-check. The old
-    // order checked overlap against the requested staff and only then
-    // picked the round-robin member, so a round-robin booking was
-    // rejected as "slot already full" when the requested member was busy
-    // even though a teammate was free (the RPC would have admitted it).
-    // The holiday / time-off / overlap pre-checks below use the resolved
-    // primary staff member; the RPC re-decides everything.
-    const newStart = Date.parse(precheck.bufferedStartIso);
-    const newEnd = Date.parse(precheck.bufferedEndIso);
-    let assignedStaffIds: string[] = [data.staffId];
-    let primaryStaffId = data.staffId;
-    const team: string[] = Array.isArray(svc.assigned_staff_ids) ? svc.assigned_staff_ids : [];
-    if (svc.assignment_mode === "round_robin" && team.length > 0) {
-      const { data: rrStaffId } = await sb.rpc("booking_round_robin_staff", {
-        _company_id: data.companyId,
-        _team: team,
-      });
-      primaryStaffId = rrStaffId ?? data.staffId;
-      assignedStaffIds = [primaryStaffId];
-    } else if (svc.assignment_mode === "collective" && team.length > 0) {
-      const { data: hasClash } = await sb.rpc("booking_team_has_clash", {
-        _company_id: data.companyId,
-        _team: team,
-        _slot_start: new Date(newStart).toISOString(),
-        _slot_end: new Date(newEnd).toISOString(),
-        // SQL takes `_exclude_booking_id uuid DEFAULT NULL`; the
-        // generated Args wrongly require a string.
-        _exclude_booking_id: null,
-      } as never);
-      if (hasClash) {
-        throw new Error("One or more team members are not available at that time.");
-      }
-      assignedStaffIds = team;
-      primaryStaffId = team[0];
-    }
-
-    // Holiday + time-off checks only apply to non-event services (events are fixed).
-    if (!svc.is_event) {
-      const { data: hol } = await sb
-        .from("company_holidays")
-        .select("id")
-        .eq("company_id", data.companyId)
-        .eq("holiday_date", precheck.localDate)
-        .maybeSingle();
-      if (hol) throw new Error("That date is closed.");
-      const { data: off } = await sb
-        .from("staff_time_off")
-        .select("id")
-        .eq("staff_id", primaryStaffId)
-        .lt("starts_at", precheck.bufferedEndIso)
-        .gt("ends_at", precheck.bufferedStartIso)
-        .maybeSingle();
-      if (off) throw new Error("Staff unavailable at that time.");
-    }
-
-    // Capacity overlap on the same staff / event. Uses an RLS-safe RPC that
-    // returns only aggregate party size, never another tenant/customer row.
-    const { data: overlapPartyRaw, error: overlapErr } = await sb.rpc("booking_overlap_party", {
-      _company_id: data.companyId,
-      _service_id: data.serviceId,
-      _staff_id: primaryStaffId,
-      _slot_start: new Date(slotStart).toISOString(),
-      _slot_end: new Date(slotEnd).toISOString(),
-      _buffer_before_minutes: svc.buffer_before_min ?? 0,
-      _buffer_after_minutes: svc.buffer_after_min ?? 0,
-      _is_event: Boolean(svc.is_event),
-      // SQL takes `_exclude_booking_id uuid DEFAULT NULL`; the
-      // generated Args wrongly require a string.
-      _exclude_booking_id: null,
-    } as never);
-    if (overlapErr) throw overlapErr;
-    const overlapParty = Number(overlapPartyRaw ?? 0);
-    if (overlapParty + partySize > capacity) {
-      throw new Error(svc.is_event ? "This event is sold out." : "That slot is already full.");
-    }
+    // For round-robin, professional selection belongs to the serialized
+    // admission transaction. Existing callers that send a professional
+    // for this public mode still request automatic assignment.
+    const primaryStaffId =
+      svc.assignment_mode === "round_robin" || data.expectedStaffIds ? null : data.staffId;
+    const assignedStaffIds =
+      svc.assignment_mode === "collective" && assignedTeam.length
+        ? (data.expectedStaffIds ?? assignedTeam)
+        : primaryStaffId
+          ? [primaryStaffId]
+          : null;
 
     // Daily / weekly caps per service, counted on the company-local day and
     // Monday week (the evaluator's windows — see bookingPrecheckWindows).
@@ -660,23 +575,16 @@ export const createPublicBooking = createServerFn({ method: "POST" })
       _confirm_deadline: confirmDeadline.toISOString(),
       _location_id: data.locationId ?? null,
     };
-    // create_public_booking_serialized / _series are absent from the
-    // generated Functions union (stale generated types); both RETURN
-    // jsonb (see 20260825190000_p3_authoritative_availability.sql).
-    const { data: createdRaw, error: admissionError } = await sb.rpc(
-      (repeatCount > 0
-        ? "create_public_booking_series"
-        : "create_public_booking_serialized") as never,
-      (repeatCount > 0
-        ? {
+    const { data: createdRaw, error: admissionError } =
+      repeatCount > 0
+        ? await sb.rpc("create_public_booking_series", {
             ...admissionArgs,
             _repeat_count: repeatCount,
             _repeat_interval_days: repeatInterval,
-          }
-        : admissionArgs) as never,
-    );
-    const created = createdRaw as unknown as AdmittedBookingResult | null;
-    if (admissionError) throw admissionError;
+          })
+        : await sb.rpc("create_public_booking_serialized", admissionArgs);
+    if (admissionError) throw new Error(admissionError.message);
+    const created = createdRaw as AdmittedBookingResult | null;
     if (!created?.id) throw new Error("Booking admission did not return a booking id.");
 
     // Phase 7: the booking transaction emits a durable, redacted

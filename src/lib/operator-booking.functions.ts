@@ -5,6 +5,9 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import { resolveCallerCompanyId } from "@/lib/company-access";
 import { readBookingQuestions } from "@/lib/booking-questions";
 
+import { CompanyLocalDateSchema } from "@/lib/availability-contract";
+import { queryAuthoritativeSlots } from "@/lib/availability-authority.server";
+
 export const getOperatorBookingOptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
@@ -37,15 +40,16 @@ export const getOperatorBookingOptions = createServerFn({ method: "GET" })
     }
     const professionals = supabase
       .from("staff_members")
-      .select("id, display_name")
+      .select("id, display_name, location_id")
       .eq("company_id", companyId)
+      .eq("is_active", true)
       .order("display_name");
     const [staff, services, locations] = await Promise.all([
       isOwner ? professionals : professionals.eq("user_id", userId),
       supabase
         .from("services")
         .select(
-          "id, name, assignment_mode, assigned_staff_ids, booking_questions, allow_group, max_party_size, capacity",
+          "id, name, assignment_mode, assigned_staff_ids, location_id, booking_questions, allow_group, max_party_size, capacity",
         )
         .eq("company_id", companyId)
         .eq("is_active", true)
@@ -60,17 +64,27 @@ export const getOperatorBookingOptions = createServerFn({ method: "GET" })
     if (staff.error || services.error) throw new Error("Booking setup is unavailable.");
     return {
       companyId,
+      restrictedLocationId: null,
       timezone: company.timezone ?? "UTC",
       available: company.is_published && !company.is_suspended,
       returnTo: isOwner ? ("/dashboard/bookings" as const) : ("/staff/bookings" as const),
       locations: locations.error ? [] : (locations.data ?? []),
       professionals: staff.data ?? [],
       services: (services.data ?? [])
-        .filter((service) => (service.assignment_mode ?? "single") === "single")
+        .filter(
+          (service) =>
+            service.assignment_mode !== "collective" ||
+            (!!service.assigned_staff_ids?.length &&
+              service.assigned_staff_ids.every((id) =>
+                staff.data?.some((professional) => professional.id === id),
+              )),
+        )
         .map((service) => ({
           id: service.id,
           name: service.name,
           assignedStaffIds: service.assigned_staff_ids ?? [],
+          assignmentMode: service.assignment_mode ?? "single",
+          locationId: service.location_id,
           questions: readBookingQuestions(service.booking_questions),
           maxPartySize: service.allow_group
             ? Math.max(1, Math.min(50, service.max_party_size ?? 1, service.capacity ?? 1))
@@ -91,7 +105,8 @@ function safeJson(value: unknown): unknown {
 const operatorBookingInput = z.object({
   companyId: z.string().uuid(),
   serviceId: z.string().uuid(),
-  staffId: z.string().uuid(),
+  staffId: z.string().uuid().nullable(),
+  expectedStaffIds: z.array(z.string().uuid()).max(100).optional(),
   scheduledAt: z.string().datetime({ offset: true }),
   customerName: z.string().trim().min(1).max(200),
   customerEmail: z.union([z.literal(""), z.string().trim().email().max(254)]),
@@ -109,25 +124,23 @@ export const createOperatorBooking = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => operatorBookingInput.parse(input))
   .handler(async ({ context, data }) => {
-    const { data: result, error } = await context.supabase.rpc(
-      "admit_booking_for_operator" as never,
-      {
-        _company_id: data.companyId,
-        _service_id: data.serviceId,
-        _staff_id: data.staffId,
-        _scheduled_at: data.scheduledAt,
-        _customer_name: data.customerName,
-        _customer_email: data.customerEmail || null,
-        _customer_phone: data.customerPhone || null,
-        _notes: data.notes || null,
-        _party_size: data.partySize,
-        _question_answers: data.answers,
-        _operation_id: data.operationId,
-        _location_id: data.locationId,
-        _blocklist_override: data.blocklistOverride,
-        _blocklist_override_reason: data.blocklistOverrideReason || null,
-      } as never,
-    );
+    const { data: result, error } = await context.supabase.rpc("admit_booking_for_operator", {
+      _company_id: data.companyId,
+      _service_id: data.serviceId,
+      _staff_id: data.staffId,
+      _expected_staff_ids: data.expectedStaffIds ?? null,
+      _scheduled_at: data.scheduledAt,
+      _customer_name: data.customerName,
+      _customer_email: data.customerEmail || null,
+      _customer_phone: data.customerPhone || null,
+      _notes: data.notes || null,
+      _party_size: data.partySize,
+      _question_answers: data.answers,
+      _operation_id: data.operationId,
+      _location_id: data.locationId,
+      _blocklist_override: data.blocklistOverride,
+      _blocklist_override_reason: data.blocklistOverrideReason || null,
+    });
     if (error) {
       if (error.message === "operator_booking_slot_conflict")
         return { status: "slot_conflict" } as const;
@@ -177,14 +190,23 @@ export const createOperatorBooking = createServerFn({ method: "POST" })
 
 const managerOptions = z.object({
   timezone: z.string(),
+  restrictedLocationId: z.string().uuid().nullable().default(null),
   available: z.boolean(),
   locations: z.array(z.object({ id: z.string().uuid(), name: z.string() })).default([]),
-  professionals: z.array(z.object({ id: z.string().uuid(), display_name: z.string() })),
+  professionals: z.array(
+    z.object({
+      id: z.string().uuid(),
+      display_name: z.string(),
+      location_id: z.string().uuid().nullable(),
+    }),
+  ),
   services: z.array(
     z.object({
       id: z.string().uuid(),
       name: z.string(),
       assignedStaffIds: z.array(z.string().uuid()),
+      assignmentMode: z.enum(["single", "round_robin", "collective"]),
+      locationId: z.string().uuid().nullable(),
       questions: z.unknown(),
       maxPartySize: z.number().int().min(1).max(50),
     }),
@@ -195,21 +217,71 @@ export const getManagerBookingOptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: raw, error } = await context.supabase.rpc(
-      "get_manager_booking_options" as never,
-      {
-        _company_id: data.companyId,
-      } as never,
-    );
+    const { data: raw, error } = await context.supabase.rpc("get_manager_booking_options", {
+      _company_id: data.companyId,
+    });
     if (error) throw new Error("Booking setup is unavailable.");
     const options = managerOptions.parse(raw);
     return {
       ...options,
       companyId: data.companyId,
       returnTo: "/manager/bookings" as const,
+      restrictedLocationId: options.restrictedLocationId,
       services: options.services.map((service) => ({
         ...service,
         questions: readBookingQuestions(service.questions),
       })),
+    };
+  });
+
+export const getScopedRoundRobinSlots = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        companyId: z.string().uuid(),
+        serviceId: z.string().uuid(),
+        date: CompanyLocalDateSchema,
+        partySize: z.number().int().min(1).max(50),
+        locationId: z.string().uuid().optional(),
+        managerWorkspace: z.boolean(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const options = data.managerWorkspace
+      ? await getManagerBookingOptions({ data: { companyId: data.companyId } })
+      : await getOperatorBookingOptions();
+    const service = options.services.find((entry) => entry.id === data.serviceId);
+    if (
+      options.companyId !== data.companyId ||
+      !options.available ||
+      service?.assignmentMode !== "round_robin"
+    ) {
+      throw new Error("Booking setup is unavailable.");
+    }
+    if (options.restrictedLocationId && data.locationId !== options.restrictedLocationId) {
+      throw new Error("Booking setup is unavailable.");
+    }
+    const professionals = options.professionals.filter(
+      (professional) =>
+        !service.assignedStaffIds.length || service.assignedStaffIds.includes(professional.id),
+    );
+    const offers = await Promise.all(
+      professionals.map(({ id }) =>
+        queryAuthoritativeSlots(context.supabase, {
+          companyId: data.companyId,
+          serviceId: data.serviceId,
+          staffId: id,
+          date: data.date,
+          partySize: data.partySize,
+          locationId: data.locationId,
+        }),
+      ),
+    );
+    return {
+      slots: [...new Set(offers.flatMap((offer) => offer.slots))].sort(),
+      scheduleVersion:
+        offers.find((offer) => offer.scheduleVersion !== null)?.scheduleVersion ?? null,
     };
   });

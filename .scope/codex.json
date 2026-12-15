@@ -1,5 +1,5 @@
 {
-  "base": "f43869c6d8dc078be0347267637ec46941c021c0",
+  "base": "cb040bafbb217456fe900fedbd8286725a5d9097",
   "type": "mixed",
-  "ownerNote": "Owner-authorized Phase 01 PR 55 delivery. Manager and Staff booking lifecycle, protected admission and delegation, direct Data API and public catalog grants, calendar connection storage, focused operational UI fixes and regression proofs, and Codex coordination only. Muse lanes are consumed after they land. No production access, deploy, PR merge, force-push or CI redesign."
+  "ownerNote": "Codex Phase 01 booking admission and scheduling. Includes preserved PR 55 lifecycle/security work, public and operator round-robin and collective admission through the existing RPCs, Owner location scheduling controls, focused disposable tests, and the Codex handoff. No production access, deployment, PR merge, or changes to Muse-owned handoffs."
 }
