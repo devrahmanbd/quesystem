@@ -19,7 +19,7 @@ set -euo pipefail
 
 DOMAIN="${1:?usage: deploy-ubuntu.sh <domain> <admin-email>}"
 EMAIL="${2:?usage: deploy-ubuntu.sh <domain> <admin-email>}"
-REPO_URL="${REPO_URL:-https://github.com/your-org/que.git}"
+REPO_URL="${REPO_URL:-https://github.com/devrahmanbd/quesystem.git}"
 BRANCH="${BRANCH:-main}"
 APP_USER="que"
 APP_ROOT="/opt/que"

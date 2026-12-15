@@ -14,7 +14,7 @@
  *   bun scripts/qa/security/sweep-probes.ts --label before --publish-evidence
  */
 import { createClient } from "@supabase/supabase-js";
-import { resolveQaEnv, assertStagingIdentity } from "../phase01/env";
+import { resolveQaEnv, assertDisposableIdentity } from "../phase01/env";
 import { generateRunId, REPO_ROOT } from "../phase01/provision";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -28,7 +28,7 @@ const label = flag("label") ?? "run";
 const publish = args.includes("--publish-evidence");
 
 const env = resolveQaEnv();
-assertStagingIdentity(env);
+assertDisposableIdentity(env);
 const admin = createClient(env.supabaseUrl, env.serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -149,7 +149,7 @@ async function main() {
     fx[table] = data[key] as string;
   }
   // company_secrets / company_ai_settings are 1:1 with the company and
-  // may already exist on staging: probe the existing row read-only in
+  // may already exist on the disposable stack: probe the existing row read-only in
   // that case (never overwrite, never delete another fixture's row).
   const seededSingleton: Record<string, boolean> = {};
   async function seedSingleton(table: string, row: Record<string, unknown>) {

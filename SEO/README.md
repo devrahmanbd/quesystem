@@ -5,6 +5,7 @@ Welcome to the centralized SEO intelligence, content marketing, and topical auth
 QUE is positioned as a **SaaS Cloud CMS and Autonomous Personal Assistant for Appointment Management**, serving medical clinics, doctors, salons, aesthetic spas, personal brand owners, enterprise business operators, and busy professionals who need their schedules managed with zero friction.
 
 This repository unifies:
+
 1. **Claude SEO Framework** ([AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo)) — 25 sub-skills, SaaS architecture, 10-principle synthesis, and AI search citability.
 2. **Semrush Keyword & Market Intelligence** (`semrtkn-pat-HS2Xf0KFSqmTFHX54b57ZQ-XN9oQNgl5SPraldanWrPdNz1P-qKFlYd`) — Multi-persona search volumes, KD%, intent classification, and competitor SERP gap analysis.
 3. **Koray Tuğberk Gübür's Holistic Semantic SEO** ([holisticseo.digital](https://www.holisticseo.digital/on-page-seo/)) — Central Entity modeling (`QUE`), Source Context (`Qubickle`), Macro/Micro Context, Information Trees, EAV Triples, and Cost of Retrieval minimization.
@@ -42,8 +43,7 @@ This repository unifies:
 │   └── 05-booking-sdk-mcp-server-developer-guide.md
 └── Blog/                                             # Editorial Calendar & Execution Engine
     ├── README.md                                     # Blog Strategy Index & Editorial Operations
-    ├── 08-CONTENT-CALENDAR-AND-BLOG-PLAN.md          # Complete 12-Week / 24-Post Editorial Calendar & FLOW Stages
-    └── content/                                      # Synced Pillar Articles & Markdown Drafts
+    └── 08-CONTENT-CALENDAR-AND-BLOG-PLAN.md          # Complete 12-Week / 24-Post Editorial Calendar & FLOW Stages
 ```
 
 ---

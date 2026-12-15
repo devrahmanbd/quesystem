@@ -3,7 +3,7 @@
  *
  * Why this exists (fixture-reliability fix, 2026-12-04): the Phase 01
  * acceptance provisioner and the Q1/Q2/security harnesses used to seed
- * their fixtures into the SHARED seeded staging tenant (acme-studio,
+ * their fixtures into the SHARED seeded tenant (acme-studio,
  * Free plan, 50 bookings/month). Every run added records to the same
  * tenant until app-driven creations began failing with P0001
  * plan-limit errors that had nothing to do with the behavior under

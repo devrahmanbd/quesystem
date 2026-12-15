@@ -2,7 +2,7 @@
 
 **Product:** QUE (SaaS Platform by QUBICKLE)  
 **Security Contact:** security@qubickle.com  
-**Last Updated:** 2026-09-08  
+**Last Updated:** 2026-12-07
 
 ---
 
@@ -21,8 +21,8 @@ We take security seriously and appreciate the security research community's effo
 ## 2. Scope
 
 ### In-Scope Assets
-- **Web Applications:** `app.flamelearner.com`, `que.qubickle.com`, `/u/:slug/*` public booking journeys, and `/dashboard/*` management workspace.
-- **API & Webhooks:** `/api/v1/*`, `/api/public/*`, and `/api/public/webhook/*`.
+- **Web Applications:** `que.qubickle.com`, `/u/:slug/*` public booking journeys, and `/dashboard/*` management workspace.
+- **API & Webhooks:** `/api/public/*` and `/api/public/webhook/*`. (API v1 is retired — its routes return 410; see `docs/api-v1.md`.)
 - **Infrastructure Services:** OpenResty Edge ingress, Kong API Gateway, and self-hosted Supabase containers.
 
 ### Out-of-Scope

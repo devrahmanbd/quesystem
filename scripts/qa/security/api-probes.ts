@@ -2,7 +2,7 @@
  * Backend security hardening — WS1 API-layer probes for the Q2 findings
  * (OD-Q2-2 followup_tasks, OD-Q2-3 waitlist, OD-Q2-4 staff_time_off).
  *
- * Every probe runs against real staging Auth + PostgREST with real JWTs
+ * Every probe runs against real disposable-stack Auth + PostgREST with real JWTs
  * (owner / staff / customer / anon) and asserts the SECURE end state:
  *   1a. A staff JWT can never read waitlist.notify_token, customer_email
  *       or customer_phone, while the six-field member projection and the
@@ -17,7 +17,7 @@
  * Run BEFORE the fix migrations, the same assertions report FINDING —
  * that output is the exposure evidence. Run after, they must all PASS.
  *
- * Staging-only, fail-closed identity via ../phase01/env. Fixture rows
+ * Disposable loopback stack only (QUE_QA_ENV_FILE from a kept Phase 01 stack), fail-closed identity via ../phase01/env. Fixture rows
  * are tagged with the run ID and removed by the harness itself (these
  * tables are not append-only). Usage:
  *   bun scripts/qa/security/api-probes.ts [--run-id <id>] [--publish-evidence]
@@ -25,10 +25,10 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
-  STAGING_IDENTITY_LABEL,
+  DISPOSABLE_IDENTITY_LABEL,
   adminClient,
-  assertStagingIdentity,
-  probeStagingDatabase,
+  assertDisposableIdentity,
+  probeDisposableDatabase,
   resolveQaEnv,
   type QaEnv,
 } from "../phase01/env";
@@ -134,11 +134,11 @@ async function main(): Promise<void> {
   const publish = args.includes("--publish-evidence");
   const label = args.includes("--label") ? args[args.indexOf("--label") + 1] : "run";
   const env = resolveQaEnv();
-  assertStagingIdentity(env);
-  await probeStagingDatabase(env);
+  assertDisposableIdentity(env);
+  await probeDisposableDatabase(env);
   const admin = adminClient(env);
   const tag = `SEC ${runId}`;
-  console.log(`[sec] run ${runId} (${label}): identity ok (${STAGING_IDENTITY_LABEL})`);
+  console.log(`[sec] run ${runId} (${label}): identity ok (${DISPOSABLE_IDENTITY_LABEL})`);
 
   // Probes run against an ISOLATED per-run fixture tenant (own
   // personas, Premium plan) from the shared scaffolding — the probes
@@ -467,7 +467,7 @@ async function main(): Promise<void> {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, "results.json"),
-      JSON.stringify({ runId, label, identity: STAGING_IDENTITY_LABEL, checks }, null, 2),
+      JSON.stringify({ runId, label, identity: DISPOSABLE_IDENTITY_LABEL, checks }, null, 2),
     );
     console.log(`[sec] evidence written to ${dir}`);
   }

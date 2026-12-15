@@ -4074,6 +4074,15 @@ deploy.yml.
 - **Recipient / action:** Codex + owner — for the record; no action requested. Next deploy (when the owner directs it) picks up migration 20261207140000 along with these two fixes.
 
 
+## 2026-12-07 — REPO MAINTENANCE, PR #50 (cleanup batch) (Muse)
+
+- **Branch:** `muse/repo-maintenance-cleanup` @ `8347dec5` (base main `c32c7d58`; PR #49, the CI dedup, is a separate branch — this one does not contain it). Two commits: `6c979546` (deletions, ~150M) + `8347dec5` (config/code/docs). Working tree clean. **Do not merge or deploy from this branch** — merging is the owner's call.
+- **What it does:** deletes the byte-identical `skills/ruflo copy/` tree (99M) + 25 unreferenced `public/` files + 9 dead scripts + `test_fix.ts` + `.hallmark/` + `SEO/Blog/content/` + `docker-compose.template.yml` + the never-runnable `recovery-waitlist-staging` spec; fixes `.gitignore` (`.env`, `.env.production`, `.output.bak-*`), adds `.gitattributes`, corrects SECURITY.md / repo AGENTS.md / README / deployment guide / SUPER_ADMIN_GUIDE / redesign-scope staleness; removes the staging carve-out from `isPlatformHost` and the `que-staging` seed prefix (+ tests); retargets `observe-snapshot.sh` to production (verified live: all 5 channels OBSERVED) and `dev-local-postgres.sh` to Linux (binary resolution proven; full boot not provable on this root-only host — initdb refuses root, and `nobody` cannot write `/var/run/postgresql`).
+- **Verified:** unit suite 4043 passed / 9 skipped (math closes: 4055 pre-cleanup − 3 removed staging tests); tsc 167=167; eslint clean; `git diff --check` clean; `bash -n` on all touched scripts; `observe-snapshot.sh` live run (que-prod up, sentinel 2, GlitchTip 6 issues, platform_errors 2 rows, que-app log stream DEGRADED on 0 lines/1h, 20 QUE alert rules).
+- **Recipient / action — Codex:** (1) `scripts/remediate/` was NOT deleted: `src/routes/_authenticated/admin.retention.tsx:182` still shows `scripts/remediate/security-audit-9.13-9.18.sh` in the admin UI. If that remediation is spent, update the UI text, then the eight scripts can go. (2) `design-system/que-platform/` kept: `docs/mvp-phase-a-steps10-12-verification.md:8` cites its MASTER.md as the token-contract authority. (3) `ops/prometheus/prometheus.yml` kept: it is the canonical template for `ops/selfhost/docker-compose.observability.yml` (the installer's inline copy is a second path, not a dead duplicate). (4) `ops/grafana/que-backend-observability.json` + `ops/prometheus/que-alerts.yml` kept: referenced by `src/lib/que-docs-content.ts` + docs; wire-or-delete is an operator call. (5) F4.1 below needs your lane (migration) + the owner (production apply).
+- **LIVE FINDING — F4.1 grant drift, verified against production just now (read-only):** `anon` holds ALL seven privileges (SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER) on `companies`, `locations`, `services`, `staff_members`, `staff_time_off` in the live production DB, although the migration chain's end-state is anon=SELECT-only. RLS is ON for all five tables and every anon/public policy on them is SELECT-only, so no anonymous write is reachable through PostgREST today — this is a defense-in-depth failure, not an open write hole. Recommended fix: a restore migration in the `20261128170000` pattern revoking anon to SELECT-only on the five tables, then a live re-verification. NOT implemented here (migration + production apply = Codex lane + owner approval).
+- **Owner decisions still open (not in this PR):** stale lockfiles + broken Docker path (F1.2); Dependabot/Renovate pick (F1.3); `deploy.yml` flags (F11); MCP/SDK dormant-or-wire (F12/T3); manager/OP-CREATE/location decisions from the architecture audit; PR #46 merge; PR #48 merge when ready; the failed staging systemd unit on the prod host (`que-confirm-release.service` failed since 2026-12-04 — remove/disable + `reset-failed` needs owner/operator approval); `/etc/que-staging.env` deletion (owner).
+
 ## 2026-12-07 — REPOSITORY MAINTENANCE, CI CLEANUP & ENGINEERING POLISH (Muse, owner-directed; Codex builds, Muse cleans)
 
 - **Status:** IN PROGRESS. Branch `muse/repo-maintenance`, base main `5e237c34` (worktree `/tmp/que-maint`, clean). No merge, no deploy. Production stays on beta SHA `3dc3dd64`.
@@ -4186,6 +4195,85 @@ deploy.yml.
   re-run is the proof. No deploy, production untouched, PR #46 untouched.
 - **Recipient / action:** Codex + owner — gate re-run on the pushed head;
   merge/deploy remain owner calls.
+
+### 2026-12-15 — PR #50 completion + Phase 01 acceptance repair (Muse)
+
+- **Merged main** `39ecbdd5` into `muse/repo-maintenance-cleanup`
+  (merge commit `2a34e494`; only conflict was append-append in this
+  file, resolved as union). No force-push.
+- **Diff review of the 5,884-file cleanup vs current main:** 5,861
+  deletions + 22 modifications + `.gitattributes` before this round's
+  repair commit. `skills/ruflo copy/` (5,814 files) and
+  `SEO/Blog/content/` are byte-identical duplicates of kept trees
+  (identical git tree hashes). Reference scan of the merged tree for
+  every other deleted path/basename found no live reference (fonts,
+  marketing/studio images, 9 dead scripts, `.hallmark/`,
+  `docker-compose.template.yml`, `test_fix.ts` unreferenced; SEO
+  article links point at kept `SEO/content/`). **Nothing restored.**
+  Two stale SEO tree diagrams fixed. Retained files verified intact:
+  `scripts/remediate/`, `design-system/que-platform/`,
+  `ops/prometheus/prometheus.yml`,
+  `ops/grafana/que-backend-observability.json`,
+  `ops/prometheus/que-alerts.yml`. F4.1 production grants untouched —
+  owner/Codex decision, as recorded above.
+- **Phase 01 conversion** (`d47c6c43`): the runner no longer reads
+  `/etc/que-staging.env`, the staging Kong (8011) or project
+  `que-staging`. `scripts/qa/phase01/disposable.ts` stands up the
+  repository disposable environment locally (pinned Supabase CLI
+  2.45.5 applying the migration chain, `tests/scripts/seed-ci.ts`,
+  `bun run build:node`, app + loopback proxy on 3222/3223, Supabase
+  API/DB on 55421/55422), loopback-only and fail-closed (non-loopback
+  targets, ports 8011/8013, staging/production project ids and
+  non-service-role keys refused; no staging/production fallback).
+  Stacks started by a run are stopped on exit; `--keep-stack` /
+  `--stop-stack` manage a kept stack; an external disposable stack
+  (CI shape) can be supplied via `QUE_QA_ENV_FILE`. Q1/Q2 and the
+  security harnesses share the same environment. CI disposable
+  scripts accept local ports/env files; gate defaults unchanged.
+- **Coverage restored, not dropped:** deleted
+  `recovery-waitlist-staging.spec.ts` replaced by
+  `tests/e2e/recovery-waitlist.spec.ts` with the same assertions on
+  the isolated fixture tenant; `team-access-staging.spec.ts` renamed
+  `team-access.spec.ts`; operator/team specs adapted to the current
+  dashboard UI (Recover-booking action, Agenda day stepping, Invite
+  member, team table rows, My Day) without weakening assertions.
+  Dedicated `phase01` Playwright project runs the complete set.
+- **Evidence** (sanitized, under `docs/evidence/qa-phase01/`):
+  - `disp-final1` and `disp-final2` — two consecutive
+    `bun run test:e2e:phase01` runs, each from a fresh disposable
+    stack that the runner started and stopped: six areas executed
+    (operator 1, staff 3, customer 1, recovery+waitlist 1, team 2,
+    owner availability 1), **9 passed / 0 failed / 0 skipped /
+    0 not executed**, auth setup 5/5 per spec, **10/10 DB readbacks
+    PASS** on both.
+  - `q1-disp5` — Q1 **30/30 PASS** (tenant-B control booking seeded
+    via new idempotent Beam Provider fixture in `seed-ci.ts`;
+    post-unlink read now asserts the account-only contract — the
+    F-Q1-1 email-fallback divergence is closed in product code).
+  - `q2-disp5` — Q2 **16 qualified, 0 findings** (location model
+    check updated to the PR #48 `location_id` contract; OD-Q2-1
+    closed).
+- **Checks on `d47c6c43`:** `bunx vitest run tests/unit` 4,083 passed
+  / 9 skipped; `bunx eslint .` 0 errors / 44 warnings;
+  `scripts/check-tsc-baseline.sh` PASS (baseline 167, current 166,
+  added 0, removed 1); `git diff --check` clean. New unit tests:
+  `tests/unit/phase01-disposable-env.test.ts` (11, loopback/identity
+  refusals).
+- **Not done / owner calls:** merge and deploy; F4.1 production
+  grants; release gate runs on the pushed head of this branch (link
+  reported with the round; war-game job remains known cannot-fail).
+  Production untouched throughout; disposable containers/ports
+  verified gone after the runs.
+- **Recipient / action:** owner — merge decision on PR #50 once the
+  gate on the pushed head is green.
+- **CodeQL follow-up:** the first pushed head (`479e8b44`) passed the
+  release gate (run 49419698474, 14/14 jobs) but the CodeQL check
+  flagged 6 new alerts in touched code. Fixed in the next commit:
+  `isPlatformHost` exact-hostname matching (was substring),
+  loopback-validated healthz fetch, Supabase CLI checksum verified
+  in memory before any downloaded bytes are written (unverifiable
+  downloads refused), and QA error logging scrubbed of secret values
+  (`scrubSecrets`). Gate + CodeQL re-run on the new head.
 
 
 ## 2026-12-15 — PR #49 brought current with main, gate GO (Muse, owner go-ahead)

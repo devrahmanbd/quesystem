@@ -8,10 +8,7 @@ test.use({ timezoneId: "Pacific/Honolulu", viewport: { width: 390, height: 844 }
 test("owner can add, change and remove staff time off in the company time zone", async ({
   page,
 }) => {
-  test.skip(
-    !staffId,
-    "Requires a disposable staging team member or the designated staging staff fixture.",
-  );
+  test.skip(!staffId, "Requires a disposable team member from the Phase 01 runner.");
   await signIn(page, TENANT_A.ownerEmail);
   await page.goto("/dashboard/staff-overrides");
   await expect(page).toHaveURL(/\/dashboard\/availability$/);

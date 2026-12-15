@@ -1,0 +1,107 @@
+{
+  "runId": "disp5",
+  "identity": "disposable local Supabase + app stack (loopback only)",
+  "checks": [
+    {
+      "area": "locations",
+      "name": "owner can create a location in their own tenant (RLS owner-insert)",
+      "ok": true,
+      "detail": "HTTP 201"
+    },
+    {
+      "area": "locations",
+      "name": "owner can update their location",
+      "ok": true,
+      "detail": "HTTP 200; rows=1"
+    },
+    {
+      "area": "locations",
+      "name": "staff cannot update locations (owner-only write model)",
+      "ok": true,
+      "detail": "staff PATCH affected 0 rows"
+    },
+    {
+      "area": "locations",
+      "name": "staff cannot create locations",
+      "ok": true,
+      "detail": "HTTP 403 new row violates row-level security policy for table \"locations\""
+    },
+    {
+      "area": "locations",
+      "name": "staff (member) can read their own tenant's locations",
+      "ok": true,
+      "detail": "rows=1"
+    },
+    {
+      "area": "locations",
+      "name": "owner of tenant A cannot create a location in tenant B",
+      "ok": true,
+      "detail": "HTTP 403 new row violates row-level security policy for table \"locations\""
+    },
+    {
+      "area": "locations",
+      "name": "a customer (non-member) cannot create locations",
+      "ok": true,
+      "detail": "HTTP 403 new row violates row-level security policy for table \"locations\""
+    },
+    {
+      "area": "locations",
+      "name": "owner can delete their location (end state verified in DB)",
+      "ok": true,
+      "detail": "HTTP 200; remaining=0"
+    },
+    {
+      "area": "locations",
+      "name": "cross-tenant location reads follow the public/member policy exactly (no inactive or member-only leakage)",
+      "ok": true,
+      "detail": "tenant B published=true; A reads 0 of 0 B locations (0 active)"
+    },
+    {
+      "area": "locations",
+      "name": "location-scoped scheduling model exists (location_id on bookings and services, stamped at admission)",
+      "ok": true,
+      "detail": "bookings.location_id=true services.location_id=true (PR #48 scoped-manager/operator model; OD-Q2-1 closed)"
+    },
+    {
+      "area": "sweep",
+      "name": "GAP-OWNER-DECISION OD-Q2-2: staff JWT can read followup_tasks via the API although Recovery is owner-only in the product",
+      "ok": true,
+      "detail": "staff read returned nothing — policy is narrower than its name suggests"
+    },
+    {
+      "area": "sweep",
+      "name": "GAP-OWNER-DECISION OD-Q2-3: staff JWT can read waitlist notify_token/contact fields the dashboard projection withholds",
+      "ok": true,
+      "detail": "staff read returned nothing"
+    },
+    {
+      "area": "sweep",
+      "name": "GAP-OWNER-DECISION OD-Q2-4: staff JWT can modify another staff member's time off via the API (product model is own-only + owner)",
+      "ok": true,
+      "detail": "staff PATCH affected 0 rows; reason now \"Q2 disp5 probe\""
+    },
+    {
+      "area": "sweep",
+      "name": "contrast: staff cannot create services via the API (owner-manage model holds)",
+      "ok": true,
+      "detail": "HTTP 403 new row violates row-level security policy for table \"services\""
+    },
+    {
+      "area": "sweep",
+      "name": "contrast: staff CAN manage their own availability via the API (self-manage model holds)",
+      "ok": true,
+      "detail": "staff PATCH on own row affected 1 rows"
+    },
+    {
+      "area": "sweep",
+      "name": "contrast: staff cannot modify another staff member's availability via the API",
+      "ok": true,
+      "detail": "staff PATCH on other's row affected 0 rows"
+    }
+  ],
+  "totals": {
+    "qualified": 16,
+    "findings": 0
+  },
+  "verdict": "QUALIFIED WITH FINDINGS"
+}

@@ -12,7 +12,7 @@
 # READ ONLY transaction that is rolled back.
 #
 # Usage (pick exactly one target):
-#   FINGERPRINT_CONTAINER=que-staging-supabase-db bash scripts/probe-schema-fingerprint.sh
+#   FINGERPRINT_CONTAINER=quebase-supabase-db bash scripts/probe-schema-fingerprint.sh
 #   FINGERPRINT_PSQL="psql -h host -U user -d db"  bash scripts/probe-schema-fingerprint.sh
 #
 # Exit codes: 0 = every migration APPLIED; 1 = drift (any NOT-APPLIED or

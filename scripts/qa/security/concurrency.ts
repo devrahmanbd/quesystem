@@ -22,7 +22,7 @@
  * standing http://127.0.0.1:3229 preview of this worktree).
  */
 import { createClient } from "@supabase/supabase-js";
-import { resolveQaEnv, assertStagingIdentity } from "../phase01/env";
+import { resolveQaEnv, assertDisposableIdentity } from "../phase01/env";
 import { generateRunId, REPO_ROOT } from "../phase01/provision";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -37,7 +37,7 @@ const publish = args.includes("--publish-evidence");
 const base = flag("base") ?? "http://127.0.0.1:3229";
 
 const env = resolveQaEnv();
-assertStagingIdentity(env);
+assertDisposableIdentity(env);
 const admin = createClient(env.supabaseUrl, env.serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
@@ -509,7 +509,7 @@ async function main() {
       });
       sweepStatus = res.status;
     }
-    // The staging service's own timer may also run the sweep; poll briefly.
+    // A kept stack has no sweep timer; poll briefly for the sweep result.
     let wlAfter: {
       status?: string;
       notify_token?: string | null;
@@ -609,7 +609,7 @@ async function main() {
     );
   } finally {
     // Disposable tenant: leave rows (audit history accumulates by
-    // design on staging); remove only the auth users created here to
+    // design on the disposable stack); remove only the auth users created here to
     // keep the persona directory clean.
     for (const u of [ownerUser, ownerB, custA, custB]) {
       await admin.auth.admin.deleteUser(u.userId).catch(() => {});
