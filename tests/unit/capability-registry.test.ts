@@ -40,6 +40,11 @@ describe("Capability registry", () => {
     );
     expect(routePolicyForPath("/dashboard/onboarding")?.kind).toBe("entry");
     expect(routePolicyForPath("/dashboard")?.kind).toBe("entry");
+    // Authenticator enrollment/step-up is personal account self-service:
+    // an AAL1 super admin must reach it to reach AAL2, so it cannot sit
+    // behind a Data-API-backed capability envelope.
+    expect(routePolicyForPath("/dashboard/security")?.kind).toBe("entry");
+    expect(capabilityRequirementForPath("/dashboard/security")).toBeNull();
   });
 
   it("maps governed content, split page authority, embed, domain, and administrator routes explicitly", () => {

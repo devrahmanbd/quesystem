@@ -91,11 +91,35 @@ async function stepUpPlatformPersona(page: import("@playwright/test").Page): Pro
   await page.goto("/dashboard/security", { waitUntil: "domcontentloaded" });
   const add = page.getByRole("button", { name: /add authenticator/i });
   const stepUp = page.getByRole("button", { name: /verify for this session/i });
-  await add.or(stepUp).first().waitFor({ timeout: 30_000 });
+  const remove = page.getByRole("button", { name: /^remove$/i });
+  await add.or(stepUp).or(remove).first().waitFor({ timeout: 30_000 });
+  if (
+    !(await add.isVisible().catch(() => false)) &&
+    !(await stepUp.isVisible().catch(() => false)) &&
+    (await page
+      .getByText(/unverified/i)
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
+    // A prior attempt (e.g. a Playwright retry after a failed verify) left
+    // an unverified factor: the page then shows neither Add (a factor
+    // exists) nor step-up (none is verified). Remove the unverified factor
+    // through the same UI a real user would use, then enroll afresh.
+    page.once("dialog", (dialog) => void dialog.accept());
+    await remove.first().click();
+    await add.waitFor({ timeout: 30_000 });
+  }
   if (await add.isVisible().catch(() => false)) {
     await add.click();
-    const secret = (await page.locator("code").first().textContent())?.trim() ?? "";
+    const secretCode = page.locator("code").first();
+    await secretCode.waitFor({ timeout: 30_000 });
+    const secret = (await secretCode.textContent())?.trim() ?? "";
     if (!secret) throw new Error("MFA enrollment secret not shown for platform persona");
+    // Do not submit a code in the last seconds of its 30s window: the
+    // challenge round-trip can cross the boundary and fail verification.
+    const msIntoWindow = Date.now() % 30_000;
+    if (msIntoWindow > 25_000) await page.waitForTimeout(30_500 - msIntoWindow);
     await page.locator('input[inputmode="numeric"]').first().fill(totpCode(secret));
     await page.getByRole("button", { name: /verify & enable/i }).click();
   } else {
