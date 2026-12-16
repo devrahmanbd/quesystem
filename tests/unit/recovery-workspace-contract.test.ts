@@ -48,24 +48,24 @@ describe("E1 governed Recovery workspace contract", () => {
 
     expect(registry).toContain('prefix: "/dashboard/recovery"');
     expect(registry).toContain('requirement: "bookings.view"');
-    // Contract 5.0.0 (2026-11-22 workspace redesign): Recovery left the
-    // daily rail — the rail is the MVP six — but the queue stays reachable
-    // from the surface that owns it (Bookings), and the shell still gates it
-    // through the capability registry.
+    // Stitch follow-up (2026-12-13, owner-directed): Recovery is back in
+    // the primary rail and stays reachable from Bookings; the shell
+    // still gates it through the capability registry.
     expect(bookings).toContain('to="/dashboard/recovery"');
-    expect(shell).not.toContain('to: "/dashboard/recovery"');
+    expect(shell).toContain('to: "/dashboard/recovery"');
     expect(shell).toContain("canDiscoverCapabilityRequirement");
     expect(shell).not.toContain("ownerOnly");
   });
 
-  it("makes unimplemented side effects explicit in the rendered workspace", () => {
+  it("enables audited manual actions without claiming delivery", () => {
     const route = read("src/routes/_authenticated/dashboard.recovery.tsx");
 
-    expect(route).toContain("Manual review only");
-    expect(route).toContain(
-      "Messaging, booking changes, retries, replay, and task closure remain unavailable.",
-    );
+    expect(route).toContain("Manual actions, honestly recorded");
+    expect(route).toContain("Released slots");
+    expect(route).toContain("Send waitlist offer");
+    expect(route).toContain("queued, not sent");
     expect(route).toContain("No queue data is shown until the operational source is available.");
+    expect(route).not.toContain("Manual review only");
     expect(route).not.toContain("Start call");
     expect(route).not.toContain("Reschedule booking");
     expect(route).not.toContain("Replay queue");

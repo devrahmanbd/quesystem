@@ -392,19 +392,14 @@ export function CalendarIntegrations() {
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{f.label}</span>
                     <Badge variant="outline">{f.kind}</Badge>
-                    <StatusBadge status={f.sync_status} error={f.last_sync_error} />
+                    <StatusBadge status={f.sync_status} error={null} />
                   </div>
                   <div className="text-xs text-muted-foreground truncate max-w-lg">
-                    {s?.display_name ?? "—"} · {f.url}
+                    {s?.display_name ?? "—"}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     last sync {relTime(f.last_sync_at)} · {f.last_event_count} events
                   </div>
-                  {f.last_sync_error && (
-                    <div className="mt-1 text-xs text-red-600 truncate max-w-lg">
-                      {f.last_sync_error}
-                    </div>
-                  )}
                 </div>
                 <div className="flex gap-2">
                   <Button

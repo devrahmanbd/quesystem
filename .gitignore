@@ -11,6 +11,7 @@ node_modules
 dist
 dist-ssr
 .output
+.output.bak-*
 .vinxi
 .tanstack/**
 .nitro
@@ -37,6 +38,10 @@ ops/pebble/trusted.pem
 # Env backups (contain historic credentials)
 .env.backup-*
 .env.local
+# Plain env files must never be committed: production values live in
+# /etc/que.env on the server, never in the repo.
+.env
+.env.production
 graphify-out/
 
 # Local repository deploy keys

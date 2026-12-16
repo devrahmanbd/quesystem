@@ -182,3 +182,314 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
 
 .home-performance { margin-block-start: 32px; }
 .home-agenda-context { margin-block-start: 16px; }
+
+/* Stitch Home composition (PR #48): title, stat strip, schedule card,
+   needs-attention rail. Real deck counts only; no fabricated metrics. */
+.business-home {
+  --home-display-size: 30px;
+  inline-size: auto;
+  margin-inline: 0;
+  padding: 32px;
+}
+.que-workspace .business-home h1 { font-weight: 700; line-height: 2.25rem; letter-spacing: -.02em; }
+.home-heading { margin-block-end: 24px; align-items: flex-start; }
+.home-date { color: var(--home-muted); font-size: 14px; }
+.home-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 24px;
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+.home-stat-strip > div { padding: 16px 20px; min-inline-size: 0; }
+.home-stat-strip > div + div { border-inline-start: 1px solid var(--home-line); }
+.home-stat-strip dt { color: var(--home-muted); font-size: 13px; }
+.home-stat-strip dd { margin: 4px 0 0; display: grid; gap: 2px; }
+.home-stat-strip strong { font: 600 18px/1.625rem var(--que-font-display); letter-spacing: -.015em; color: var(--home-ink); }
+.home-stat-strip dd span { color: var(--home-muted); font-size: 13px; }
+.home-overview { grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem); gap: 24px; }
+.home-context-rail { border-inline-start: 0; padding-inline-start: 0; }
+.home-context-title { display: none; }
+.home-panel--decisions {
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 20px;
+}
+.home-panel--decisions[data-attention="needed"] { background: #fff; }
+.home-panel--activity {
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 20px 12px;
+  margin-block-start: 16px;
+}
+.home-disclosure { border-block-start: 0; }
+.home-agenda-heading { font: 600 18px/1.625rem var(--que-font-display); letter-spacing: -.015em; }
+.home-agenda-row { min-block-size: 4.5rem; }
+.home-appointment-state { border-radius: 999px; padding: 3px 10px; background: #f1f4f9; font-weight: 600; font-size: 13px; }
+.home-appointment-state[data-state="confirmed"] { background: var(--que-completion-soft); color: var(--que-completion-pressed, #0f7c52); }
+.home-appointment-state[data-state="pending"] { background: #fff7e5; color: #924d00; }
+.home-day-strip { border-block: 0; padding-block: 0; margin-block-end: 4px; }
+@media (max-width: 1023px) {
+  .business-home { padding: 16px 16px 96px; }
+  .home-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-stat-strip > div:nth-child(3) { border-inline-start: 0; }
+  .home-stat-strip > div:nth-child(n+3) { border-block-start: 1px solid var(--home-line); }
+  .home-overview { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Stitch Home follow-up (2026-12-13): schedule table + Needs attention +
+   Team on shift rail; mobile recomposes the table into stacked cards. */
+.home-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.home-panel--schedule {
+  border: 1px solid var(--home-line);
+  border-radius: 10px;
+  background: #fff;
+  padding: 20px;
+}
+.home-schedule-head {
+  display: flex; flex-wrap: wrap; align-items: flex-start;
+  justify-content: space-between; gap: 12px; margin-block-end: 8px;
+}
+.home-schedule-sub { color: var(--home-muted); font-size: 13px; margin-block-start: 2px; }
+.home-schedule-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.home-staff-filter select {
+  min-block-size: 2.5rem; padding: 4px 8px; border: 1px solid var(--home-line);
+  border-radius: 8px; background: #fff; color: var(--home-ink);
+  font: 500 14px/1.4 var(--home-interface);
+}
+.home-schedule-table-wrap { overflow-x: auto; }
+.home-schedule-table { inline-size: 100%; border-collapse: collapse; }
+.home-schedule-table th {
+  text-align: start; color: var(--home-muted); font-size: 13px; font-weight: 500;
+  padding: 10px 12px; border-block-end: 1px solid var(--home-line);
+  background: var(--que-surface-muted, #f1f4f9);
+}
+.home-schedule-table td {
+  padding: 14px 12px; border-block-end: 1px solid var(--home-line);
+  vertical-align: middle; font-size: 14px;
+}
+.home-schedule-table tbody tr:last-child td { border-block-end: 0; }
+.home-schedule-time time { font: 500 14px var(--que-font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-schedule-ref { display: block; font: 500 12px var(--que-font-mono); color: var(--home-muted); }
+.home-schedule-action { text-align: end; }
+.home-row-action {
+  min-block-size: 2.5rem; padding: 6px 14px; border: 1px solid var(--home-line);
+  border-radius: 8px; background: #fff; color: var(--home-ink);
+  font: 600 14px/1.4 var(--home-interface); cursor: pointer;
+}
+.home-row-action:hover { border-color: var(--home-accent); color: var(--home-accent); }
+.home-row-action:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 2px; }
+.home-section-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-block-end: 8px;
+}
+.home-section-heading h3 { font: 700 18px/1.625rem var(--que-font-display); letter-spacing: -.015em; }
+.home-attention-count { color: var(--home-muted); font-size: 13px; font-weight: 500; }
+.home-panel--team {
+  border: 1px solid var(--home-line); border-radius: 10px; background: #fff;
+  padding: 20px; margin-block-start: 24px;
+}
+.home-team-list { list-style: none; margin: 0; padding: 0; }
+.home-team-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 0;
+}
+.home-team-row + .home-team-row { border-block-start: 1px solid var(--home-line); }
+.home-team-avatar {
+  display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem;
+  flex-shrink: 0; border-radius: 999px; background: var(--que-action-soft, #eef3ff);
+  color: var(--home-accent); font: 600 13px var(--home-interface);
+}
+.home-team-identity { flex: 1; min-inline-size: 0; display: grid; }
+.home-team-identity strong { font-weight: 600; overflow-wrap: anywhere; }
+.home-team-identity small { font-size: 13px; }
+.home-team-state {
+  flex-shrink: 0; border-radius: 999px; padding: 3px 10px;
+  background: #f1f4f9; color: var(--home-muted); font-size: 13px; font-weight: 600;
+}
+.home-team-state[data-state="in-session"] { background: var(--que-completion-soft); color: var(--que-completion-pressed, #0f7c52); }
+.home-team-state[data-state="available"] { background: var(--que-action-soft, #eef3ff); color: var(--home-accent); }
+.home-team-empty { color: var(--home-muted); }
+@media (max-width: 767px) {
+  /* Mobile Home is its own composition: stat strip 2x2, schedule rows as
+     stacked cards with a full-width action, then attention and team. */
+  .home-heading-actions { inline-size: 100%; }
+  .home-heading-actions .workspace-button--primary { flex: 1; justify-content: center; }
+  .home-panel--schedule { padding: 16px; }
+  .home-schedule-table thead { display: none; }
+  .home-schedule-table, .home-schedule-table tbody, .home-schedule-table tr, .home-schedule-table td { display: block; }
+  .home-schedule-table tr {
+    border: 1px solid var(--home-line); border-radius: 10px;
+    padding: 12px 14px; margin-block-end: 12px;
+  }
+  .home-schedule-table td { border-block-end: 0; padding: 2px 0; }
+  .home-schedule-action { text-align: start; margin-block-start: 8px; }
+  .home-row-action { inline-size: 100%; min-block-size: 2.75rem; }
+  .home-panel--team { margin-block-start: 16px; }
+}
+.home-schedule-table th:nth-child(1), .home-schedule-table td:nth-child(1) { inline-size: 6.75rem; }
+.home-appointment-state { white-space: nowrap; padding-inline: 8px; }
+@media (max-width: 767px) {
+  .home-stat-strip > div { padding: 12px 14px; }
+  .home-stat-strip strong { font-size: 16px; }
+  .home-heading { margin-block-end: 16px; }
+  .home-schedule-table th, .home-schedule-table td { inline-size: auto; min-inline-size: 0; }
+}
+.home-schedule-table th, .home-schedule-table td { padding-inline: 10px; }
+.home-schedule-time { font-size: 12.5px; }
+.home-schedule-table .home-appointment-state { font-size: 12px; }
+.home-schedule-table td:last-child .home-action { padding-inline: 10px; }
+.home-schedule-table { table-layout: fixed; }
+.home-schedule-table th:nth-child(1) { inline-size: 17%; }
+.home-schedule-table th:nth-child(2) { inline-size: 19%; }
+.home-schedule-table th:nth-child(3) { inline-size: 19%; }
+.home-schedule-table th:nth-child(4) { inline-size: 14%; }
+.home-schedule-table th:nth-child(5) { inline-size: 19%; }
+.home-schedule-table th:nth-child(6) { inline-size: 12%; }
+.home-row-action { padding-inline: 10px; white-space: nowrap; }
+@media (max-width: 767px) { .home-schedule-table { table-layout: auto; } }
+
+/* Desktop Stitch fidelity Task 2 (Home, >=1024px): exact Stitch geometry —
+   header end-aligned, stat meta labels, schedule card full-bleed table with
+   32px header controls, needs-attention/team rail rows. Mobile untouched.
+   The shared shell table rule out-specifies plain Home selectors, so table
+   geometry carries the shell prefix to win for Home only. */
+@media (min-width: 1024px) {
+  .home-heading { align-items: flex-end; }
+  /* Specificity: the generic `.que-workspace .business-home p/h2/h3`
+     rules at the top of this sheet out-specify plain role classes, so
+     the Stitch supporting/heading values below never painted (subtitle
+     rendered 14/21.7 instead of 13/20, decision titles 16 instead of
+     14). Role rules in this block therefore carry the shell prefix. */
+  .que-workspace .business-home .home-date { font-size: 13px; line-height: 20px; }
+  .que-workspace .business-home .home-agenda-heading {
+    font: 700 18px/26px var(--que-font-display); letter-spacing: -.015em;
+  }
+  .home-heading-actions .workspace-button { padding-inline: 16px; }
+  .home-heading-actions .workspace-button--secondary svg { display: none; }
+  .home-stat-strip dt { font-size: 12px; line-height: 16px; font-weight: 500; }
+  .home-stat-strip dd span { line-height: 20px; }
+  .home-panel--schedule { padding: 0; overflow: hidden; }
+  .home-schedule-head {
+    flex-wrap: nowrap; align-items: center; gap: 16px;
+    padding: 16px 20px; margin-block-end: 0;
+    border-block-end: 1px solid var(--home-line);
+  }
+  .home-schedule-head > div:first-child { min-inline-size: 0; }
+  .que-workspace .business-home .home-schedule-sub {
+    margin-block-start: 0; font-size: 13px; line-height: 20px;
+  }
+  .home-schedule-tools { flex-wrap: nowrap; flex-shrink: 0; }
+  .home-schedule-tools .today-date-nav { gap: 6px; }
+  .home-schedule-tools .today-date-nav__button {
+    min-inline-size: 2rem; min-block-size: 2rem; inline-size: 2rem; block-size: 2rem;
+    border-radius: 8px;
+  }
+  .home-schedule-tools .today-date-nav__today { min-block-size: 2rem; border-radius: 8px; font-size: 13px; }
+  .home-schedule-tools .today-date-nav__picker {
+    block-size: 2rem; max-inline-size: 7rem; font-size: 13px; font-weight: 500;
+  }
+  .home-staff-filter select {
+    min-block-size: 2rem; block-size: 2rem; padding: 0 8px;
+    font-size: 13px; line-height: 20px; font-weight: 400;
+  }
+  .home-view-all {
+    min-block-size: 2rem; block-size: 2rem; padding-inline: 12px;
+    border: 1px solid var(--home-line); border-radius: 8px; background: #fff;
+    font-size: 13px; line-height: 20px; font-weight: 600;
+  }
+  .home-view-all:hover { background: var(--que-surface-muted, #f1f4f9); text-decoration: none; }
+  .home-view-all svg, .home-attention-action svg { display: none; }
+  .home-panel--schedule .home-panel-body { padding-block-end: 0; }
+  .home-panel--schedule .home-empty,
+  .home-panel--schedule .home-panel-body > [role="status"] { padding: 20px; }
+  .que-workspace.que-stitch-navigation main .business-home .home-schedule-table thead th {
+    font: 600 12px/16px var(--home-interface); padding: 12px 8px;
+  }
+  .que-workspace.que-stitch-navigation main .business-home .home-schedule-table tbody td {
+    padding: 14px 8px;
+  }
+  .que-workspace.que-stitch-navigation main .business-home .home-schedule-table th:first-child,
+  .que-workspace.que-stitch-navigation main .business-home .home-schedule-table td:first-child { padding-inline-start: 12px; }
+  .que-workspace.que-stitch-navigation main .business-home .home-schedule-table th:last-child,
+  .que-workspace.que-stitch-navigation main .business-home .home-schedule-table td:last-child { padding-inline-end: 12px; }
+  .home-schedule-table th:last-child { text-align: end; }
+  .home-schedule-table tbody tr:hover { background: var(--que-canvas, #f7f9fc); }
+  .home-schedule-time time {
+    font: 600 13px/20px var(--home-interface); font-variant-numeric: tabular-nums;
+  }
+  .home-schedule-table td:nth-child(2) strong {
+    display: block; font-size: 14px; line-height: 22px; font-weight: 500;
+  }
+  .home-schedule-ref { line-height: 16px; }
+  .home-schedule-table td:nth-child(3) { color: var(--home-muted); font-size: 13px; line-height: 20px; }
+  .home-schedule-table td:nth-child(4) { font-size: 13px; line-height: 20px; white-space: nowrap; }
+  .home-schedule-table th:nth-child(1) { inline-size: 13.5%; }
+  .home-schedule-table th:nth-child(2) { inline-size: 21%; }
+  .home-schedule-table th:nth-child(3) { inline-size: 22%; }
+  .home-schedule-table th:nth-child(4) { inline-size: 12.5%; }
+  .home-schedule-table th:nth-child(5) { inline-size: 18%; }
+  .home-schedule-table th:nth-child(6) { inline-size: 13%; }
+  .home-schedule-table .home-appointment-state {
+    display: inline-flex; align-items: center; padding: 2px 10px;
+    font-size: 12px; line-height: 16px; font-weight: 500;
+  }
+  .home-row-action {
+    min-block-size: 2rem; block-size: 2rem; padding: 0 12px;
+    font-size: 13px; line-height: 20px;
+  }
+  .home-row-action:hover {
+    background: var(--que-surface-muted, #f1f4f9);
+    border-color: var(--home-line); color: var(--home-ink);
+  }
+  .home-panel--decisions, .home-panel--team { padding: 0; overflow: hidden; }
+  .home-panel--team { margin-block-start: 20px; }
+  .home-section-heading {
+    padding: 14px 20px; margin-block-end: 0;
+    border-block-end: 1px solid var(--home-line);
+  }
+  .que-workspace .business-home .home-section-heading h3 {
+    font: 600 16px/24px var(--home-interface); letter-spacing: -.01em;
+  }
+  .home-attention-count { font-size: 12px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .home-rail-link, .home-attention-action {
+    min-block-size: 0; font-size: 12px; line-height: 16px; font-weight: 500;
+    color: var(--que-action-hover, #1e53e5);
+  }
+  .home-decision-list { margin: 0; }
+  .home-decision-list li {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; padding: 14px 20px;
+  }
+  .que-workspace .business-home .home-decision-list h3 {
+    font-size: 14px; line-height: 20px; font-weight: 600;
+  }
+  .que-workspace .business-home .home-decision-list p {
+    font-size: 13px; line-height: 20px;
+  }
+  .home-attention-action { flex-shrink: 0; padding-block-start: 2px; }
+  .home-clear { margin-block-start: 0; padding: 14px 20px; }
+  .home-panel--decisions .home-panel-body { padding: 14px 20px; }
+  .home-team-row { padding: 12px 20px; }
+  .home-team-avatar { display: none; }
+  .home-team-identity strong { font-size: 14px; line-height: 20px; }
+  .home-team-identity small { line-height: 20px; font-variant-numeric: tabular-nums; }
+  .home-team-state {
+    background: transparent; padding: 0; border-radius: 0;
+    font-size: 12px; line-height: 16px; font-weight: 500; color: var(--home-muted);
+  }
+  .home-team-state[data-state="in-session"] {
+    background: transparent; color: var(--que-action-pressed, #1646c8);
+  }
+  .home-team-state[data-state="available"] {
+    background: transparent; color: var(--que-completion-pressed, #0f7c52);
+  }
+  .home-team-empty { padding: 14px 20px; }
+}
+@media (min-width: 1280px) {
+  /* Stitch 8/4 grid with 24px gap. */
+  .home-overview { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+}

@@ -320,7 +320,7 @@ const customerBookingChange = z.discriminatedUnion("action", [
 ]);
 
 export const changeCustomerBooking = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) => customerBookingChange.parse(input))
   .handler(async ({ data, context }) => {
     const { data: result, error } = await (context.supabase as SupabaseClient).rpc(

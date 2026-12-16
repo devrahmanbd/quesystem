@@ -1,3 +1,4 @@
+import type { BookingQuestion } from "@/lib/booking-questions";
 import { getMyCompany } from "@/lib/companies.functions";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -12,24 +13,20 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { BusinessModuleHeader } from "@/components/business-module-header";
 import { ArrowDown, ArrowUp, ChevronDown, Search, X } from "../../components/icons";
 import { listMyServices, upsertMyService, deleteMyService } from "@/lib/services.functions";
+import { formatServiceMoney, serviceDepositLabel } from "@/lib/service-deposit";
 import { listMyStaff } from "@/lib/staff.functions";
 import { SeoPanel } from "@/components/seo/SeoPanel";
+import {
+  isLocalVisualDashboardFixture,
+  LOCAL_VISUAL_COMPANY,
+  LOCAL_VISUAL_SERVICES,
+} from "@/lib/local-visual-dashboard-fixture";
 
 export const Route = createFileRoute("/_authenticated/dashboard/services")({
   component: Services,
 });
-
-type BookingQuestion = {
-  key: string;
-  label: string;
-  type: "text" | "textarea" | "select" | "checkbox" | "number";
-  required: boolean;
-  options?: string[];
-  visibleIf?: { key: string; equals: string };
-};
 
 type Row = {
   id?: string;
@@ -57,6 +54,11 @@ type Row = {
   daily_booking_cap: number;
   weekly_booking_cap: number;
   booking_questions: BookingQuestion[];
+  // Persisted deposit rule (services.deposit_amount_cents /
+  // deposit_percent). Display-only: no editor writes these yet —
+  // deposits are deferred — so they read 0/"None" for real services.
+  deposit_amount_cents: number;
+  deposit_percent: number;
 };
 
 function getServiceValidationErrors(service: Row) {
@@ -81,12 +83,12 @@ function getServiceValidationErrors(service: Row) {
     new Date(service.event_end_at) <= new Date(service.event_start_at)
   )
     errors.push("Event end time must be after the start time.");
-  const questionKeys = service.booking_questions
-    .map((question) => question.key.trim())
+  const questionIds = service.booking_questions
+    .map((question) => question.id.trim())
     .filter(Boolean);
-  if (service.booking_questions.some((question) => !question.key.trim() || !question.label.trim()))
+  if (service.booking_questions.some((question) => !question.id.trim() || !question.label.trim()))
     errors.push("Each booking question needs both a key and customer-facing label.");
-  if (new Set(questionKeys).size !== questionKeys.length)
+  if (new Set(questionIds).size !== questionIds.length)
     errors.push("Booking question keys must be unique.");
   if (
     service.booking_questions.some(
@@ -96,7 +98,8 @@ function getServiceValidationErrors(service: Row) {
     errors.push("Select booking questions need at least one option.");
   if (
     service.booking_questions.some(
-      (question) => question.visibleIf?.key && !questionKeys.includes(question.visibleIf.key),
+      (question) =>
+        question.visibleIf?.questionId && !questionIds.includes(question.visibleIf.questionId),
     )
   )
     errors.push("Conditional questions must reference an existing question key.");
@@ -128,6 +131,8 @@ const emptyRow: Row = {
   daily_booking_cap: 0,
   weekly_booking_cap: 0,
   booking_questions: [],
+  deposit_amount_cents: 0,
+  deposit_percent: 0,
 };
 
 function ServicesSkeleton() {
@@ -149,29 +154,37 @@ function ServicesSkeleton() {
 }
 
 function Services() {
+  const isLocalVisualFixture = isLocalVisualDashboardFixture();
   const router = useRouter();
   const list = useServerFn(listMyServices);
   const getCompany = useServerFn(getMyCompany);
-  const { data: company } = useQuery({
+  const { data: queriedCompany } = useQuery({
     queryKey: ["my-company"],
     queryFn: () => getCompany(),
+    enabled: !isLocalVisualFixture,
     staleTime: 60_000,
   });
+  const company = isLocalVisualFixture ? LOCAL_VISUAL_COMPANY : queriedCompany;
   const currency = company?.default_currency?.toUpperCase();
   const upsert = useServerFn(upsertMyService);
   const del = useServerFn(deleteMyService);
   const qc = useQueryClient();
   const {
-    data: rows = [],
-    error,
-    isLoading,
+    data: queriedRows = [],
+    error: queryError,
+    isLoading: queryLoading,
     refetch: refetchServices,
   } = useQuery({
     queryKey: ["my-services"],
     queryFn: () => list(),
+    enabled: !isLocalVisualFixture,
     staleTime: 30_000,
     retry: 1,
   });
+  // DEV-only fixture: populated catalogue specimen; mutations stay disabled.
+  const rows = isLocalVisualFixture ? LOCAL_VISUAL_SERVICES : queriedRows;
+  const error = isLocalVisualFixture ? null : queryError;
+  const isLoading = isLocalVisualFixture ? false : queryLoading;
 
   const [draft, setDraft] = useState<Row>(emptyRow);
   const [isCreating, setIsCreating] = useState(false);
@@ -255,63 +268,71 @@ function Services() {
   if (isLoading) return <ServicesSkeleton />;
 
   return (
-    <div className="workspace-services business-module space-y-6">
-      <BusinessModuleHeader
-        title="Services"
-        description="Manage the appointments customers can book."
-        action={isCreating ? "Close editor" : "New service"}
-        onAction={() => setIsCreating((current) => !current)}
-        expanded={isCreating}
-        summary={
-          <>
-            <div>
-              <dt>Services</dt>
-              <dd>{rows.length}</dd>
-            </div>
-            <div>
-              <dt>Active</dt>
-              <dd>{rows.filter((service) => service.is_active).length}</dd>
-            </div>
-            <div>
-              <dt>Inactive</dt>
-              <dd>{rows.filter((service) => !service.is_active).length}</dd>
-            </div>
-          </>
-        }
-      />
+    <div className="workspace-services business-module ws-services-page">
+      {/* Stitch directory header: title, active-count subtitle, and the
+          end-aligned Add service action. */}
+      <header className="workspace-page-header ws-services-header">
+        <div className="ws-services-header__title">
+          <h1 className="workspace-page-title">Services</h1>
+          <p className="ws-services-subtitle">
+            {rows.filter((row) => row.is_active).length} active bookable{" "}
+            {rows.filter((row) => row.is_active).length === 1 ? "service" : "services"} · Duration,
+            buffer, and deposit rules
+          </p>
+        </div>
+        <button
+          type="button"
+          className="workspace-button workspace-button--primary"
+          onClick={() => setIsCreating(true)}
+          disabled={isLocalVisualFixture}
+        >
+          Add service
+        </button>
+      </header>
 
-      <section className="workspace-service-controls" aria-label="Find services">
-        <label className="workspace-booking-search">
-          <Search size={17} strokeWidth={1.9} aria-hidden="true" />
-          <span className="sr-only">Search services</span>
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search service name or description"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear service search"
-            >
-              <X size={16} strokeWidth={2} aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        <div className="workspace-filter-chips" role="group" aria-label="Service status filter">
-          {(["all", "active", "inactive"] as const).map((status) => (
-            <button
-              key={status}
-              type="button"
-              onClick={() => setStatusFilter(status)}
-              aria-pressed={statusFilter === status}
-              className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}
-            >
-              {status}
-            </button>
-          ))}
+      {/* Filter card: the reference has none, but search + status
+          filtering are real catalogue functions, so they stay in the
+          same 66px directory filter card as Bookings/Customers. */}
+      <section
+        className="workspace-service-controls ws-services-filters"
+        aria-label="Find services"
+      >
+        <div className="ws-services-filters__row">
+          <label className="ws-services-search">
+            <Search size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span className="sr-only">Search services</span>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search service name or description"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear service search"
+              >
+                <X size={16} strokeWidth={2} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+          <div className="workspace-filter-chips" role="group" aria-label="Service status filter">
+            {(["all", "active", "inactive"] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                onClick={() => setStatusFilter(status)}
+                aria-pressed={statusFilter === status}
+                className={`workspace-filter-chip ${statusFilter === status ? "is-active" : ""}`}
+              >
+                {status === "all" ? "All" : status === "active" ? "Active" : "Paused"}
+              </button>
+            ))}
+          </div>
+          <span className="ws-services-filters__showing">
+            Showing {filteredRows.length} of {rows.length}
+          </span>
         </div>
       </section>
 
@@ -388,19 +409,44 @@ function Services() {
           </button>
         </section>
       )}
-      <div className="workspace-service-catalogue">
-        {filteredRows.map((service) => (
-          <ServiceRow
-            key={service.id}
-            row={service}
-            currency={currency}
-            onSave={save.mutate}
-            onDelete={(id) => remove.mutate(id)}
-            saving={save.isPending && save.variables?.id === service.id}
-            deleting={remove.isPending && remove.variables === service.id}
-          />
-        ))}
-      </div>
+      {/* Directory ledger: Service, Duration, Buffer, Price, Deposit,
+          Assigned staff, Status, Edit. The reference Code column is
+          omitted — services has no persisted code/SKU field, and a
+          derived code would be invented data. Deposit restates the
+          persisted deposit_amount_cents / deposit_percent. */}
+      {filteredRows.length > 0 && (
+        <section className="ws-services-directory" aria-label="Service catalogue">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col">Duration</th>
+                <th scope="col">Buffer</th>
+                <th scope="col">Price</th>
+                <th scope="col">Deposit</th>
+                <th scope="col">Assigned staff</th>
+                <th scope="col">Status</th>
+                <th scope="col" className="ws-services-edit-head">
+                  Edit
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredRows.map((service) => (
+                <ServiceRow
+                  key={service.id}
+                  row={service}
+                  currency={currency}
+                  onSave={save.mutate}
+                  onDelete={(id) => remove.mutate(id)}
+                  saving={save.isPending && save.variables?.id === service.id}
+                  deleting={remove.isPending && remove.variables === service.id}
+                />
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
     </div>
   );
 }
@@ -426,52 +472,64 @@ function ServiceRow({
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const validationErrors = getServiceValidationErrors(v);
   const editorId = `service-editor-${row.id}`;
-  const price =
-    currency && /^[A-Z]{3}$/.test(currency)
-      ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(
-          row.price_cents / 100,
-        )
-      : `${row.price_cents.toLocaleString()} cents`;
+  const price = formatServiceMoney(row.price_cents, currency);
+  const deposit = serviceDepositLabel(row, currency);
+  const openEditor = () => {
+    setV(row);
+    setIsConfirmingDelete(false);
+    setIsExpanded(true);
+  };
 
   return (
-    <article className={`workspace-service-card ${isExpanded ? "is-expanded" : ""}`}>
-      <button
-        type="button"
-        onClick={() => {
-          setV(row);
-          setIsConfirmingDelete(false);
-          setIsExpanded(true);
-        }}
-        aria-expanded={isExpanded}
-        aria-controls={editorId}
-        className="workspace-service-card__summary"
-      >
-        <span
-          className={`workspace-service-card__state ${row.is_active ? "is-active" : ""}`}
-          aria-hidden="true"
-        />
-        <span className="workspace-service-card__state-label">
-          {row.is_active ? "Active" : "Inactive"}
-        </span>
-        <span className="min-w-0 flex-1 text-left">
-          <strong>{row.name || "Untitled service"}</strong>
-          <span>{row.description || `${row.capacity} per slot`}</span>
-        </span>
-        <span className="workspace-service-card__metric">
-          <small>Duration</small>
+    <>
+      <tr data-service-row onClick={openEditor}>
+        <td className="ws-services-service">
+          <span className="ws-services-name">{row.name || "Untitled service"}</span>
+          {row.description && <span className="ws-services-description">{row.description}</span>}
+        </td>
+        <td className="ws-services-duration">
+          <span className="ws-services-mobile-label">Duration</span>
           {row.duration_minutes} min
-        </span>
-        <span className="workspace-service-card__metric">
-          <small>Price</small>
+        </td>
+        <td className="ws-services-buffer">
+          <span className="ws-services-mobile-label">Buffer</span>
+          {row.buffer_before_min + row.buffer_after_min} min
+        </td>
+        <td className="ws-services-price">
+          <span className="ws-services-mobile-label">Price</span>
           {price}
-        </span>
-        <ChevronDown
-          size={18}
-          strokeWidth={1.9}
-          aria-hidden="true"
-          className={`workspace-service-card__chevron ${isExpanded ? "is-open" : ""}`}
-        />
-      </button>
+        </td>
+        <td className={deposit === "None" ? "ws-services-deposit is-none" : "ws-services-deposit"}>
+          <span className="ws-services-mobile-label">Deposit</span>
+          {deposit}
+        </td>
+        <td className="ws-services-staff">
+          <span className="ws-services-mobile-label">Assigned staff</span>
+          {row.assigned_staff_ids.length
+            ? `${row.assigned_staff_ids.length} staff`
+            : "All eligible"}
+        </td>
+        <td className="ws-services-status-cell">
+          <span className={`ws-services-status ${row.is_active ? "is-active" : "is-paused"}`}>
+            {row.is_active ? "Active" : "Paused"}
+          </span>
+        </td>
+        <td className="ws-services-edit-cell">
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              openEditor();
+            }}
+            aria-label={`Edit ${row.name || "untitled service"}`}
+            aria-expanded={isExpanded}
+            aria-controls={editorId}
+            className="ws-services-edit"
+          >
+            Edit
+          </button>
+        </td>
+      </tr>
 
       <Sheet
         open={isExpanded}
@@ -491,7 +549,7 @@ function ServiceRow({
             <button
               type="button"
               onClick={() => onSave(v)}
-              disabled={saving || validationErrors.length > 0}
+              disabled={saving || validationErrors.length > 0 || isLocalVisualDashboardFixture()}
               className="workspace-button workspace-button--primary"
             >
               <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Saving…" : "Save changes"}
@@ -510,7 +568,7 @@ function ServiceRow({
                 <button
                   type="button"
                   onClick={() => v.id && onDelete(v.id)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--danger"
                 >
                   {deleting ? "Deleting…" : "Delete service"}
@@ -518,7 +576,7 @@ function ServiceRow({
                 <button
                   type="button"
                   onClick={() => setIsConfirmingDelete(false)}
-                  disabled={deleting}
+                  disabled={deleting || isLocalVisualDashboardFixture()}
                   className="workspace-button workspace-button--secondary"
                 >
                   Cancel
@@ -551,7 +609,7 @@ function ServiceRow({
           )}
         </SheetContent>
       </Sheet>
-    </article>
+    </>
   );
 }
 
@@ -656,7 +714,7 @@ function ServiceForm({
             <strong>Advanced scheduling</strong>
             <small>Buffers, capacity, recurrence, group bookings, and events</small>
           </span>
-          <ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" />
+          <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
         </summary>
         <div className="service-form-section__body grid gap-4 sm:grid-cols-2">
           <label>
@@ -971,10 +1029,10 @@ function QuestionsBuilder({
   onChange: (q: BookingQuestion[]) => void;
 }) {
   const questionErrors = useMemo(() => {
-    const keys = value.map((question) => question.key.trim()).filter(Boolean);
+    const keys = value.map((question) => question.id.trim()).filter(Boolean);
     return {
       duplicates: new Set(keys).size !== keys.length,
-      incomplete: value.some((question) => !question.key.trim() || !question.label.trim()),
+      incomplete: value.some((question) => !question.id.trim() || !question.label.trim()),
       invalidSelect: value.some(
         (question) => question.type === "select" && !(question.options ?? []).length,
       ),
@@ -984,7 +1042,7 @@ function QuestionsBuilder({
     const suffix = value.length + 1;
     onChange([
       ...value,
-      { key: `question_${suffix}`, label: "New question", type: "text", required: false },
+      { id: `question_${suffix}`, label: "New question", type: "text", required: false },
     ]);
   };
   const update = (index: number, patch: Partial<BookingQuestion>) =>
@@ -1044,7 +1102,7 @@ function QuestionsBuilder({
           {value.map((question, index) => {
             const questionId = `booking-question-${index}`;
             return (
-              <li key={`${question.key}-${index}`} className="question-builder__item">
+              <li key={`${question.id}-${index}`} className="question-builder__item">
                 <details open={index === 0} className="question-builder__details">
                   <summary>
                     <span className="question-builder__number">{index + 1}</span>
@@ -1055,7 +1113,7 @@ function QuestionsBuilder({
                         {question.required ? " · required" : " · optional"}
                       </small>
                     </span>
-                    <ChevronDown size={17} strokeWidth={1.9} aria-hidden="true" />
+                    <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
                   </summary>
                   <div id={questionId} className="question-builder__body">
                     <div className="grid gap-3 sm:grid-cols-4">
@@ -1064,12 +1122,12 @@ function QuestionsBuilder({
                         <input
                           className={inp}
                           aria-invalid={
-                            !question.key.trim() || questionErrors.duplicates || undefined
+                            !question.id.trim() || questionErrors.duplicates || undefined
                           }
-                          value={question.key}
+                          value={question.id}
                           onChange={(event) =>
                             update(index, {
-                              key: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_"),
+                              id: event.target.value.replace(/[^a-zA-Z0-9_]/g, "_"),
                             })
                           }
                         />
@@ -1141,12 +1199,12 @@ function QuestionsBuilder({
                             <input
                               className={inp}
                               placeholder="question_key"
-                              value={question.visibleIf?.key ?? ""}
+                              value={question.visibleIf?.questionId ?? ""}
                               onChange={(event) =>
                                 update(index, {
                                   visibleIf: event.target.value
                                     ? {
-                                        key: event.target.value,
+                                        questionId: event.target.value,
                                         equals: question.visibleIf?.equals ?? "",
                                       }
                                     : undefined,
@@ -1159,11 +1217,14 @@ function QuestionsBuilder({
                             <input
                               className={inp}
                               placeholder="Value"
-                              value={question.visibleIf?.equals ?? ""}
+                              value={String(question.visibleIf?.equals ?? "")}
                               onChange={(event) =>
                                 update(index, {
-                                  visibleIf: question.visibleIf?.key
-                                    ? { key: question.visibleIf.key, equals: event.target.value }
+                                  visibleIf: question.visibleIf?.questionId
+                                    ? {
+                                        questionId: question.visibleIf.questionId,
+                                        equals: event.target.value,
+                                      }
                                     : undefined,
                                 })
                               }

@@ -264,10 +264,10 @@ describe("P0 homes evidence", () => {
     }
   });
 
-  it("the dashboard index renders both homes by role", () => {
+  it("the dashboard index keeps Owner Home and sends Staff to My Day", () => {
     const route = read("src/routes/_authenticated/dashboard.index.tsx");
     expect(route).toContain("DecisionDeck");
-    expect(route).toContain("StaffFlowView");
+    expect(route).toContain('if (isStaff) return <Navigate to="/staff" replace />;');
   });
 
   it("owner dashboard rendering depends only on the resilient Decision Deck contract", () => {
@@ -505,7 +505,7 @@ describe("P2 console isolation evidence", () => {
 
   it("the workspace components exist but remain outside the console", () => {
     expect(() => read("src/components/decision-deck.tsx")).not.toThrow();
-    expect(() => read("src/components/staff-flow-view.tsx")).not.toThrow();
+    expect(() => read("src/routes/_authenticated/staff.tsx")).not.toThrow();
     expect(() => read("src/components/customer-shell.tsx")).not.toThrow();
     expect(() => read("src/components/team-shell.tsx")).not.toThrow();
   });

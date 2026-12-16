@@ -1,10 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
-: "${RUNNER_TEMP:?GitHub runner temporary directory required}"
-: "${GITHUB_ENV:?GitHub job environment file required}"
-
-# "start" applies migrations from the repository to this runner's local Docker
-# project. No linking, remote endpoint, or repository credentials are used.
+# Start the disposable local Supabase stack and verify fixtures.
+# In the release gate, RUNNER_TEMP/GITHUB_ENV come from GitHub Actions.
+# Locally (no GitHub variables) they default to a temp directory and a
+# 0600 env file whose path is printed, so the same script is runnable
+# outside CI:
+#   bash scripts/ci/start-disposable-supabase.sh
+#   QUE_QA_ENV_FILE=<printed path> bun run test:e2e:phase01
+# "start" applies migrations from the repository to this machine's
+# local Docker project. No linking, remote endpoint, or repository
+# credentials are used; the stack is loopback-only.
+RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d)}"
+export RUNNER_TEMP
+if [[ -z "${GITHUB_ENV:-}" ]]; then
+  GITHUB_ENV="${QUE_DISPOSABLE_ENV_FILE:-$RUNNER_TEMP/que-disposable.env}"
+  export GITHUB_ENV
+  : >"$GITHUB_ENV"
+  chmod 600 "$GITHUB_ENV"
+  echo "Disposable env file: $GITHUB_ENV"
+fi
 umask 077
 docker info >/dev/null
 supabase start >"$RUNNER_TEMP/que-supabase-start.log" 2>&1 || {

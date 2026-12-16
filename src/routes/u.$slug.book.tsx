@@ -3,6 +3,11 @@ import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getBookingConfig, getAvailableSlots, createPublicBooking } from "@/lib/booking.functions";
+import {
+  bookingQuestionKey,
+  bookingQuestionVisible,
+  type StoredBookingQuestion,
+} from "@/lib/booking-questions";
 import { bookingSuccessCopy } from "@/lib/booking-success-copy";
 import { resolveGovernedBookingEmbedFramePolicy } from "@/lib/governed-booking-embeds.functions";
 import { track } from "@/lib/analytics";
@@ -25,22 +30,16 @@ import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.serv
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
 
-// Booking-question shape, mirroring the local interface validated
-// server-side in booking.functions.ts (createPublicBooking); the services
-// row carries booking_questions as Json.
-type BookingQuestion = {
-  id: string;
-  label: string;
-  required?: boolean;
-  type?: string;
-  options?: string[];
-  visibleIf?: { questionId: string; equals: unknown };
-};
+// Booking questions live on the services row as Json and are selected by
+// getBookingConfig; the shape is StoredBookingQuestion (see
+// lib/booking-questions.ts): the Services form writes each question with a
+// `key`, and the page reads it through bookingQuestionKey (`key`, falling
+// back to legacy `id`).
+type BookingQuestion = StoredBookingQuestion;
 
-// getBookingConfig does not select services.booking_questions today, so
-// the questions block below never renders; the field is typed optional to
-// preserve exactly that runtime behavior.
-type ServiceWithQuestions = Config["services"][number] & {
+// The config select returns booking_questions as Json; Omit it and re-add
+// the typed shape so the page works with BookingQuestion objects.
+type ServiceWithQuestions = Omit<Config["services"][number], "booking_questions"> & {
   booking_questions?: BookingQuestion[];
 };
 
@@ -316,6 +315,7 @@ function BookingPage() {
 
   const [step, setStepState] = useState<Step>("service");
   const [serviceId, setServiceId] = useState<string>(() => urlParams.get("service") ?? "");
+  const [chosenLocationId, setChosenLocationId] = useState("");
   const [staffId, setStaffId] = useState<string>(() => urlParams.get("staff") ?? "");
   const [date, setDate] = useState<string>(() => {
     const param = urlParams.get("date");
@@ -338,6 +338,7 @@ function BookingPage() {
   // service change; the carried one survives until the slot step, where
   // the authority effect below is the single gate.
   const carriedSlotRef = useRef(slot);
+  const bookingRequest = useRef<{ fingerprint: string; id: string } | null>(null);
   const [customerName, setName] = useState(() => urlParams.get("name") ?? "");
   const [customerEmail, setEmail] = useState(() => urlParams.get("email") ?? "");
   const [customerPhone, setPhone] = useState(() => urlParams.get("phone") ?? "");
@@ -420,25 +421,99 @@ function BookingPage() {
     });
   }, [config.company.id, slug, isEmbed]);
 
-  const service = useMemo<ServiceWithQuestions | undefined>(
-    () => config.services.find((s) => s.id === serviceId),
-    [config.services, serviceId],
+  const service = useMemo<ServiceWithQuestions | undefined>(() => {
+    const found = config.services.find((s) => s.id === serviceId);
+    if (!found) return undefined;
+    // booking_questions arrives as Json; narrow it to typed questions only
+    // when it is actually an array (the render block checks Array.isArray
+    // too). A non-array payload yields no questions rather than a crash.
+    const { booking_questions, ...rest } = found;
+    return {
+      ...rest,
+      booking_questions: Array.isArray(booking_questions)
+        ? (booking_questions as unknown as BookingQuestion[])
+        : undefined,
+    };
+  }, [config.services, serviceId]);
+  const activeLocationIds = new Set(config.locations.map((location) => location.id));
+  const serviceLocationId =
+    service?.location_id && activeLocationIds.has(service.location_id) ? service.location_id : null;
+  const staffWithAvail = config.staff.filter((staff) => {
+    const home =
+      staff.location_id && activeLocationIds.has(staff.location_id) ? staff.location_id : null;
+    return (
+      (!serviceLocationId || !home || home === serviceLocationId) &&
+      (!service?.assigned_staff_ids?.length || service.assigned_staff_ids.includes(staff.id))
+    );
+  });
+  const roundRobin = service?.assignment_mode === "round_robin";
+  const requiredTeam =
+    service?.assignment_mode === "collective" ? (service.assigned_staff_ids ?? []) : [];
+  const collective = requiredTeam.length > 0;
+  const teamStaff = staffWithAvail.filter((professional) => requiredTeam.includes(professional.id));
+  const any = roundRobin && staffId === "any";
+  const selectedStaff = staffWithAvail.find((staff) => staff.id === staffId);
+  const validSelection = any
+    ? staffWithAvail.length > 0
+    : collective
+      ? teamStaff.length === new Set(requiredTeam).size && !!selectedStaff
+      : !!selectedStaff;
+  const staffLocationId =
+    selectedStaff?.location_id && activeLocationIds.has(selectedStaff.location_id)
+      ? selectedStaff.location_id
+      : null;
+  const eligibleAtLocation = (professional: Config["staff"][number], id: string) =>
+    !professional.location_id ||
+    !activeLocationIds.has(professional.location_id) ||
+    professional.location_id === id;
+  const choices = config.locations.filter(
+    (location) =>
+      (!serviceLocationId || location.id === serviceLocationId) &&
+      (any
+        ? staffWithAvail.some((professional) => eligibleAtLocation(professional, location.id))
+        : collective
+          ? teamStaff.every((professional) => eligibleAtLocation(professional, location.id))
+          : !staffLocationId || location.id === staffLocationId),
   );
-  const staffWithAvail = useMemo(() => {
-    const ids = new Set(config.availability.map((a) => a.staff_id));
-    return config.staff.filter((s) => ids.has(s.id));
-  }, [config.staff, config.availability]);
-
-  const staffName = useMemo(
-    () => config.staff.find((s) => s.id === staffId)?.display_name ?? null,
-    [config.staff, staffId],
-  );
+  const locationRequired = choices.length > 1 && validSelection;
+  const locationConflict =
+    collective &&
+    choices.length === 0 &&
+    teamStaff.some(
+      (professional) => professional.location_id && activeLocationIds.has(professional.location_id),
+    );
+  const locationId =
+    choices.length === 1
+      ? choices[0].id
+      : choices.find((location) => location.id === chosenLocationId)?.id;
+  const staffName = any
+    ? "Any available"
+    : collective
+      ? teamStaff.map((professional) => professional.display_name).join(", ")
+      : (selectedStaff?.display_name ?? null);
+  const requestedStaffId = any ? null : staffId;
 
   const slotsQuery = useQuery({
-    queryKey: ["slots", config.company.id, staffId, serviceId, date, partySize],
+    queryKey: ["slots", config.company.id, staffId, serviceId, date, partySize, locationId],
     queryFn: () =>
-      slotsFn({ data: { companyId: config.company.id, staffId, serviceId, date, partySize } }),
-    enabled: step === "slot" && !!serviceId && !!staffId && !!date && !service?.is_event,
+      slotsFn({
+        data: {
+          companyId: config.company.id,
+          staffId: requestedStaffId,
+          serviceId,
+          date,
+          partySize,
+          locationId,
+        },
+      }),
+    enabled:
+      step === "slot" &&
+      !!serviceId &&
+      validSelection &&
+      !locationConflict &&
+      !!date &&
+      (!locationRequired || !!locationId) &&
+      !service?.is_event,
   });
   const availableSlots = useMemo(() => slotsQuery.data?.slots ?? [], [slotsQuery.data?.slots]);
   const scheduleVersion = slotsQuery.data?.scheduleVersion ?? null;
@@ -478,6 +553,11 @@ function BookingPage() {
   }, [availableSlots, slot]);
 
   function pickService(s: Config["services"][number]) {
+    if (s.id !== serviceId) {
+      setAnswers({});
+      setChosenLocationId("");
+      setStaffId("");
+    }
     setServiceId(s.id);
     setPartySize(1);
     // For events, lock the slot to the event time and jump straight to staff → details.
@@ -495,29 +575,44 @@ function BookingPage() {
 
   async function submit() {
     const effectiveSlot = service?.is_event ? service.event_start_at : slot;
-    if (!serviceId || !staffId || !effectiveSlot || !customerName) return;
+    if (
+      !serviceId ||
+      !validSelection ||
+      locationConflict ||
+      !effectiveSlot ||
+      !customerName ||
+      (locationRequired && !locationId)
+    )
+      return;
     setSubmitting(true);
     try {
+      const command = {
+        companyId: config.company.id,
+        slug,
+        serviceId,
+        staffId: requestedStaffId,
+        expectedStaffIds: collective ? requiredTeam : undefined,
+        locationId,
+        scheduledAt: effectiveSlot,
+        customerName,
+        customerEmail: customerEmail || undefined,
+        customerPhone: customerPhone || undefined,
+        notes: notes || undefined,
+        partySize,
+        repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
+        repeatIntervalDays: !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
+        questionAnswers: (() => {
+          const merged: Record<string, unknown> = { ...answers };
+          if (utmRef.current) merged.__utm = utmRef.current;
+          return Object.keys(merged).length ? merged : undefined;
+        })(),
+      };
+      const fingerprint = JSON.stringify(command);
+      if (bookingRequest.current?.fingerprint !== fingerprint) {
+        bookingRequest.current = { fingerprint, id: crypto.randomUUID() };
+      }
       const res = await createFn({
-        data: {
-          companyId: config.company.id,
-          serviceId,
-          staffId,
-          scheduledAt: effectiveSlot,
-          customerName,
-          customerEmail: customerEmail || undefined,
-          customerPhone: customerPhone || undefined,
-          notes: notes || undefined,
-          partySize,
-          repeatCount: !service?.is_event && repeatCount > 0 ? repeatCount : undefined,
-          repeatIntervalDays:
-            !service?.is_event && repeatCount > 0 ? repeatIntervalDays : undefined,
-          questionAnswers: (() => {
-            const merged: Record<string, unknown> = { ...answers };
-            if (utmRef.current) merged.__utm = utmRef.current;
-            return Object.keys(merged).length ? merged : undefined;
-          })(),
-        },
+        data: { ...command, idempotencyKey: bookingRequest.current.id },
       });
 
       setConfirmation(res);
@@ -528,14 +623,22 @@ function BookingPage() {
           tenant_slug: slug,
           booking_id: res.id,
           service_id: serviceId,
-          staff_id: staffId,
+          staff_id: requestedStaffId ?? undefined,
           scheduled_at: res.scheduled_at,
           amount_cents: service?.price_cents,
         });
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Could not create booking.";
-      if (!service?.is_event && /available|slot|capacity|full/i.test(message)) {
+      if (/location_required|choose a location/i.test(message)) {
+        setChosenLocationId("");
+        setSlot("");
+        setStepState("slot");
+        toast.error("Choose a location to continue.");
+      } else if (
+        !service?.is_event &&
+        /available|slot|capacity|full|required team changed/i.test(message)
+      ) {
         setSlot("");
         setStepState("slot");
         void slotsQuery.refetch();
@@ -668,30 +771,81 @@ function BookingPage() {
         {step === "staff" && (
           <section>
             <h2 className="font-display text-2xl">Choose your provider</h2>
-            {staffWithAvail.length === 0 ? (
+            {collective ? (
+              <section className="mt-4" aria-label="Required team">
+                <h3>Required team</h3>
+                <ul>
+                  {teamStaff.map((professional) => (
+                    <li key={professional.id}>{professional.display_name}</li>
+                  ))}
+                </ul>
+                {teamStaff.length === new Set(requiredTeam).size && (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setStaffId(requiredTeam[0]);
+                      setChosenLocationId("");
+                      setSlot("");
+                      setStep(
+                        service?.is_event && config.locations.length <= 1 ? "details" : "slot",
+                      );
+                    }}
+                  >
+                    Continue with team
+                  </Button>
+                )}
+              </section>
+            ) : staffWithAvail.length === 0 ? (
               <p className="mt-4 text-sm text-muted-foreground">
                 No providers are accepting bookings yet.
               </p>
             ) : (
               <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-                {staffWithAvail.map((m) => (
-                  <li key={m.id}>
+                {roundRobin && (
+                  <li>
                     <button
+                      type="button"
+                      className="w-full rounded-xl border p-5 text-left"
                       onClick={() => {
-                        setStaffId(m.id);
-                        setStep(service?.is_event ? "details" : "slot");
+                        setStaffId("any");
+                        setChosenLocationId("");
+                        setSlot("");
+                        setStep(
+                          service?.is_event && config.locations.length <= 1 ? "details" : "slot",
+                        );
                       }}
-                      className={`w-full rounded-xl border p-5 text-left transition hover:border-foreground active:scale-[0.99] ${staffId === m.id ? "border-foreground" : "border-border"}`}
                     >
-                      <h3 className="font-display text-xl">{m.display_name}</h3>
-                      {m.title && (
-                        <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">
-                          {m.title}
-                        </p>
-                      )}
+                      <h3 className="font-display text-xl">Any available</h3>
                     </button>
                   </li>
-                ))}
+                )}
+                {!roundRobin &&
+                  staffWithAvail.map((m) => (
+                    <li key={m.id}>
+                      <button
+                        onClick={() => {
+                          if (staffId !== m.id) {
+                            setChosenLocationId("");
+                            if (slot !== carriedSlotRef.current) setSlot("");
+                          }
+                          setStaffId(m.id);
+                          const requiresChoice =
+                            !serviceLocationId &&
+                            !(m.location_id && activeLocationIds.has(m.location_id)) &&
+                            config.locations.length > 1;
+                          setStep(service?.is_event && !requiresChoice ? "details" : "slot");
+                        }}
+                        className={`w-full rounded-xl border p-5 text-left transition hover:border-foreground active:scale-[0.99] ${staffId === m.id ? "border-foreground" : "border-border"}`}
+                      >
+                        <h3 className="font-display text-xl">{m.display_name}</h3>
+                        {m.title && (
+                          <p className="mt-1 text-xs uppercase tracking-widest text-muted-foreground">
+                            {m.title}
+                          </p>
+                        )}
+                      </button>
+                    </li>
+                  ))}
               </ul>
             )}
             <div className="mt-6">
@@ -710,109 +864,143 @@ function BookingPage() {
               {staffName ? ` · ${staffName}` : ""}
               {service?.duration_minutes ? ` · ${service.duration_minutes} min` : ""}
             </p>
-            <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
-              <div>
-                <BookDayPicker
-                  selectedDate={date}
-                  onSelect={(key) => {
-                    // Re-picking the already-selected day must not drop
-                    // a carried slot (D14); a different day invalidates it.
-                    if (key !== date) {
-                      setDate(key);
-                      setSlot("");
-                    }
+            {locationConflict && (
+              <p role="alert">The required team cannot be booked at the same location.</p>
+            )}
+            {locationRequired && (
+              <div className="mt-4">
+                <Label htmlFor="booking-location">Location</Label>
+                <select
+                  id="booking-location"
+                  value={locationId ?? ""}
+                  className="mt-1 w-full min-h-[44px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  onChange={(event) => {
+                    setChosenLocationId(event.target.value);
+                    setSlot("");
+                    if (service?.is_event && event.target.value) setStep("details");
                   }}
-                />
-                <div className="mt-4">
-                  <Label htmlFor="tz">Your timezone</Label>
-                  <select
-                    id="tz"
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="mt-1 w-full min-h-[44px] rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  >
-                    {[
-                      timezone,
-                      "UTC",
-                      "America/New_York",
-                      "America/Los_Angeles",
-                      "Europe/London",
-                      "Europe/Berlin",
-                      "Asia/Kolkata",
-                      "Asia/Tokyo",
-                      "Australia/Sydney",
-                    ]
-                      .filter((tz, i, a) => a.indexOf(tz) === i)
-                      .map((tz) => (
-                        <option key={tz} value={tz}>
-                          {tz}
-                        </option>
-                      ))}
-                  </select>
+                >
+                  <option value="">Choose a location</option>
+                  {choices.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {location.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {(!locationRequired || locationId) && !service?.is_event && (
+              <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+                <div>
+                  <BookDayPicker
+                    selectedDate={date}
+                    onSelect={(key) => {
+                      // Re-picking the already-selected day must not drop
+                      // a carried slot (D14); a different day invalidates it.
+                      if (key !== date) {
+                        setDate(key);
+                        setSlot("");
+                      }
+                    }}
+                  />
+                  <div className="mt-4">
+                    <Label htmlFor="tz">Your timezone</Label>
+                    <select
+                      id="tz"
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      className="mt-1 w-full min-h-[44px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    >
+                      {[
+                        timezone,
+                        "UTC",
+                        "America/New_York",
+                        "America/Los_Angeles",
+                        "Europe/London",
+                        "Europe/Berlin",
+                        "Asia/Kolkata",
+                        "Asia/Tokyo",
+                        "Australia/Sydney",
+                      ]
+                        .filter((tz, i, a) => a.indexOf(tz) === i)
+                        .map((tz) => (
+                          <option key={tz} value={tz}>
+                            {tz}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  {slotsQuery.isLoading && (
+                    <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                      {t("book.loading_slots")}
+                    </p>
+                  )}
+                  {slotsQuery.isError && (
+                    <div className="flex items-center gap-3" role="status" aria-live="polite">
+                      <p className="text-sm text-muted-foreground">
+                        Availability is temporarily unavailable.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void slotsQuery.refetch()}
+                      >
+                        Try again
+                      </Button>
+                    </div>
+                  )}
+                  {slotsQuery.data && availableSlots.length === 0 && (
+                    <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                      {t("book.no_avail")}
+                    </p>
+                  )}
+                  {slotsQuery.data && availableSlots.length > 0 && (
+                    <div
+                      role="radiogroup"
+                      aria-label={t("book.choose_time")}
+                      className="grid grid-cols-3 gap-3"
+                    >
+                      {availableSlots.map((iso) => {
+                        const label = fmtTime(iso);
+                        // Instant comparison, not string equality (D14):
+                        // the carried slot and the offered slot spell the
+                        // same instant in different ISO forms.
+                        const selected = slot !== "" && Date.parse(slot) === Date.parse(iso);
+                        return (
+                          <button
+                            key={iso}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            aria-label={fmtDateTime(iso)}
+                            onClick={() => setSlot(iso)}
+                            className={`min-h-[44px] flex items-center justify-center rounded-lg border p-3 text-sm tabular-nums transition active:scale-[0.97] hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "border-primary bg-primary font-semibold text-primary-foreground" : "border-border"}`}
+                          >
+                            {label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
-
-              <div>
-                {slotsQuery.isLoading && (
-                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-                    {t("book.loading_slots")}
-                  </p>
-                )}
-                {slotsQuery.isError && (
-                  <div className="flex items-center gap-3" role="status" aria-live="polite">
-                    <p className="text-sm text-muted-foreground">
-                      Availability is temporarily unavailable.
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => void slotsQuery.refetch()}
-                    >
-                      Try again
-                    </Button>
-                  </div>
-                )}
-                {slotsQuery.data && availableSlots.length === 0 && (
-                  <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-                    {t("book.no_avail")}
-                  </p>
-                )}
-                {slotsQuery.data && availableSlots.length > 0 && (
-                  <div
-                    role="radiogroup"
-                    aria-label={t("book.choose_time")}
-                    className="grid grid-cols-3 gap-3"
-                  >
-                    {availableSlots.map((iso) => {
-                      const label = fmtTime(iso);
-                      // Instant comparison, not string equality (D14):
-                      // the carried slot and the offered slot spell the
-                      // same instant in different ISO forms.
-                      const selected = slot !== "" && Date.parse(slot) === Date.parse(iso);
-                      return (
-                        <button
-                          key={iso}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          aria-label={fmtDateTime(iso)}
-                          onClick={() => setSlot(iso)}
-                          className={`min-h-[44px] flex items-center justify-center rounded-lg border p-3 text-sm tabular-nums transition active:scale-[0.97] hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? "border-primary bg-primary font-semibold text-primary-foreground" : "border-border"}`}
-                        >
-                          {label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
+            )}
             <div className="mt-6 flex items-center justify-between">
               <Button variant="ghost" onClick={() => setStep("staff")}>
                 {t("book.back")}
               </Button>
-              <Button disabled={!slot} onClick={() => setStep("details")}>
+              <Button
+                disabled={
+                  locationConflict ||
+                  (locationRequired && !locationId) ||
+                  (!service?.is_event && !slot)
+                }
+                onClick={() => setStep("details")}
+              >
                 {t("book.continue")}
               </Button>
             </div>
@@ -926,28 +1114,28 @@ function BookingPage() {
                   <div className="grid gap-4 border-t border-border pt-4">
                     <p className="text-sm font-medium">A few questions</p>
                     {service.booking_questions.map((q: BookingQuestion) => {
-                      const visible =
-                        !q.visibleIf || answers[q.visibleIf.questionId] === q.visibleIf.equals;
-                      if (!visible) return null;
-                      const val = answers[q.id] ?? "";
+                      const qKey = bookingQuestionKey(q);
+                      if (!qKey) return null;
+                      if (!bookingQuestionVisible(q, answers)) return null;
+                      const val = answers[qKey] ?? "";
                       const textVal = typeof val === "string" || typeof val === "number" ? val : "";
-                      const set = (v: unknown) => setAnswers((a) => ({ ...a, [q.id]: v }));
+                      const set = (v: unknown) => setAnswers((a) => ({ ...a, [qKey]: v }));
                       return (
-                        <div key={q.id}>
-                          <Label htmlFor={`q-${q.id}`}>
+                        <div key={qKey}>
+                          <Label htmlFor={`q-${qKey}`}>
                             {q.label}
                             {q.required ? " *" : ""}
                           </Label>
                           {q.type === "textarea" ? (
                             <Textarea
-                              id={`q-${q.id}`}
+                              id={`q-${qKey}`}
                               rows={3}
                               value={textVal}
                               onChange={(e) => set(e.target.value)}
                             />
                           ) : q.type === "select" ? (
                             <select
-                              id={`q-${q.id}`}
+                              id={`q-${qKey}`}
                               value={textVal}
                               onChange={(e) => set(e.target.value)}
                               className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -962,6 +1150,7 @@ function BookingPage() {
                           ) : q.type === "checkbox" ? (
                             <label className="mt-1 flex items-center gap-2 text-sm">
                               <input
+                                id={`q-${qKey}`}
                                 type="checkbox"
                                 checked={!!val}
                                 onChange={(e) => set(e.target.checked)}
@@ -970,7 +1159,7 @@ function BookingPage() {
                             </label>
                           ) : (
                             <Input
-                              id={`q-${q.id}`}
+                              id={`q-${qKey}`}
                               type={q.type === "number" ? "number" : "text"}
                               value={textVal}
                               onChange={(e) => set(e.target.value)}

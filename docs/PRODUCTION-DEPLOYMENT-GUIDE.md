@@ -1,5 +1,12 @@
 # QUE Production Deployment Guide
 
+> **Status note (2026-12-07):** production operations now run through
+> [`PERMANENT-HOSTING-RUNBOOK.md`](./PERMANENT-HOSTING-RUNBOOK.md) and the
+> manual `deploy.yml` workflow. This guide is retained for reference;
+> its manual-restart section (Option C) is legacy — prefer `systemctl`
+> or the deploy workflow, never `kill -9` on the production process.
+> The Supabase host below is QUE's own `quebase.qubickle.com`, not
+> ShieldGate's `supabase.qubickle.com` (whose REST endpoint is retired).
 **Target server:** 88.99.250.99 (que.qubickle.com)  
 **Stack:** Self-hosted Ubuntu, Node.js 22, pnpm, Supabase (separate host)  
 **Date:** August 21, 2026
@@ -124,8 +131,8 @@ For a reboot-safe, automatically supervised installation, use the full procedure
 kill -9 $(pgrep -f "index.mjs") 2>/dev/null
 
 # Start the new one with all required env vars
-export SUPABASE_URL="https://supabase.qubickle.com"
-export SUPABASE_PROJECT_ID="qubickle"
+export SUPABASE_URL="https://quebase.qubickle.com"
+export SUPABASE_PROJECT_ID="quebase"
 export SUPABASE_PUBLISHABLE_KEY="REDACTED"
 export VITE_SUPABASE_URL="$SUPABASE_URL"
 export VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"

@@ -18,10 +18,12 @@ import { classifyCompanyInsertError, isValidTimezone } from "@/lib/companies.fun
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+const bookingAdmission = read(
+  "supabase/migrations/20261215170000_booking_assignment_admission.sql",
+);
 
-/** No manager role, permission, or manager-gated code anywhere in this round. */
+/** Existing Ops functions continue to resolve their original authority. */
 const BACKEND_FILES = [
-  "src/lib/company-access.ts",
   "src/lib/locations.functions.ts",
   "src/lib/staff-overrides.functions.ts",
   "src/lib/staff-availability.functions.ts",
@@ -40,12 +42,17 @@ const BACKEND_FILES = [
   "supabase/migrations/20261125030000_plans_max_services.sql",
 ];
 
-describe("backend workflows — no manager concept introduced", () => {
-  it("none of the changed backend files gates on a manager role", () => {
+describe("backend workflows — scoped Manager isolation", () => {
+  it("existing generic backend workflows do not treat Manager as an existing capability role", () => {
     for (const file of BACKEND_FILES) {
       const source = read(file);
       expect(source).not.toMatch(/manager_role|ManagerRole|role:\s*"manager"|"manager"/);
     }
+  });
+
+  it("generic company resolution excludes location-scoped Manager memberships", () => {
+    const source = read("src/lib/company-access.ts");
+    expect(source.match(/String\(member.role\) !== "manager"/g)).toHaveLength(2);
   });
 });
 
@@ -243,12 +250,19 @@ describe("F15 — time-window rules (shared by availability + overrides)", () =>
 });
 
 describe("F8 — single mode means only the assigned staff", () => {
-  it("createPublicBooking rejects a staffId outside a non-empty team in single mode", () => {
-    const source = read("src/lib/booking.functions.ts");
-    expect(source).toContain('svc.assignment_mode === "single"');
-    expect(source).toContain("assignedTeam.length > 0");
-    expect(source).toContain("!assignedTeam.includes(data.staffId)");
-    expect(source).toContain("This staff member is not assigned to the selected service.");
+  it("the live slot evaluator rejects a professional outside a non-empty single-mode team", () => {
+    const evaluatorEnd = bookingAdmission.indexOf(
+      "CREATE OR REPLACE FUNCTION public.create_public_booking_serialized_internal",
+    );
+    const evaluator = bookingAdmission.slice(0, evaluatorEnd);
+
+    expect(evaluator).toContain(
+      "CREATE OR REPLACE FUNCTION public.availability_slots_authoritative_excluding",
+    );
+    expect(evaluator).toContain("COALESCE(assignment_mode, 'single') AS assignment_mode");
+    expect(evaluator).toContain("NOT (_staff_id = ANY(s.assigned_staff_ids))");
+    expect(bookingAdmission).toContain("public.is_offered_slot_authoritative(");
+    expect(read("src/lib/booking.functions.ts")).toContain("queryAuthoritativeSlots");
   });
 
   it("the evaluator migration enforces the same rule in SQL", () => {

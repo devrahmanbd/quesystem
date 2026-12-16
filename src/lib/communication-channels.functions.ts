@@ -1,7 +1,11 @@
 /**
  * Communications channel status — presence-only, never credentials.
  *
- * Contract 1.0.0 (2026-11-22 workspace redesign). The staged Communications
+ * Contract 1.1.0 (2026-12-12 notification router). Email configured-ness
+ * reflects platform SMTP (the only email transport; Resend removed), and
+ * WhatsApp/Telegram/Discord presence comes from the service-role-only
+ * provider-secrets table, read server-side after the manager check and
+ * reduced to booleans. Contract 1.0.0 (2026-11-22 workspace redesign).
  * shell must show connection state truthfully. This endpoint returns
  * booleans only: whether a sender credential is present for the channel —
  * never a value, a mask, a length, or a partial key. Presence reads
@@ -22,7 +26,7 @@ import { requireActiveSession } from "@/lib/session-guard.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
-export const COMMUNICATION_CHANNELS_CONTRACT_VERSION = "1.0.0";
+export const COMMUNICATION_CHANNELS_CONTRACT_VERSION = "1.1.0";
 
 const CompanyInputSchema = z.object({ companyId: z.string().uuid() });
 
@@ -37,8 +41,8 @@ export const CommunicationChannelStatusSchema = z.object({
     legacyUltraMsgPresent: z.boolean(),
   }),
   email: z.object({ configured: z.boolean() }),
-  telegram: z.object({ configured: z.literal(false) }),
-  discord: z.object({ configured: z.literal(false) }),
+  telegram: z.object({ configured: z.boolean() }),
+  discord: z.object({ configured: z.boolean() }),
   voice: z.object({ configured: z.literal(false) }),
   reminderAttempts: z.object({
     pending: z.number().int().nonnegative(),
@@ -113,7 +117,7 @@ export const getCommunicationChannelStatus = createServerFn({ method: "GET" })
         context.supabase
           .from("company_secrets")
           .select(
-            "twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token, resend_api_key, encrypted_twilio_auth_token, encrypted_ultramsg_token, encrypted_resend_api_key",
+            "twilio_account_sid, twilio_auth_token, twilio_from_number, ultramsg_instance_id, ultramsg_token, encrypted_twilio_auth_token, encrypted_ultramsg_token",
           )
           .eq("company_id", data.companyId)
           .maybeSingle(),
@@ -145,14 +149,43 @@ export const getCommunicationChannelStatus = createServerFn({ method: "GET" })
       else if (status === "cancelled") counts.cancelled += 1;
     }
 
+    // Email = platform SMTP presence (SMTP-only since 2026-12-12; a stored
+    // Resend key no longer makes email "configured" and sends nothing).
+    const { isSmtpConfigured } = await import("./notifications.server");
+    const emailConfigured = await isSmtpConfigured().catch(() => false);
+
+    // WhatsApp/Telegram/Discord presence: service-role-only table, read
+    // after the manager authorisation above, reduced to booleans here.
+    // Missing table (migration 20261212090000 not yet applied) = not
+    // configured, never an error and never a value.
+    let whatsappConfigured = false;
+    let telegramConfigured = false;
+    let discordConfigured = false;
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: providerSecrets } = await supabaseAdmin
+        .from("company_notification_provider_secrets" as never)
+        .select(
+          "encrypted_meta_whatsapp_access_token, meta_whatsapp_phone_number_id, encrypted_telegram_bot_token, telegram_chat_id, encrypted_discord_bot_token, discord_channel_id" as never,
+        )
+        .eq("company_id" as never, data.companyId)
+        .maybeSingle();
+      const ps = (providerSecrets ?? {}) as Record<string, unknown>;
+      whatsappConfigured =
+        present(ps.encrypted_meta_whatsapp_access_token) &&
+        present(ps.meta_whatsapp_phone_number_id);
+      telegramConfigured = present(ps.encrypted_telegram_bot_token) && present(ps.telegram_chat_id);
+      discordConfigured = present(ps.encrypted_discord_bot_token) && present(ps.discord_channel_id);
+    } catch {
+      /* presence unknown -> report not configured, assume no delivery */
+    }
+
     return CommunicationChannelStatusSchema.parse({
       sms: { configured: twilioConfigured, provider: twilioConfigured ? "twilio" : "none" },
-      whatsapp: { configured: false, legacyUltraMsgPresent },
-      email: {
-        configured: present(s.resend_api_key) || present(s.encrypted_resend_api_key),
-      },
-      telegram: { configured: false },
-      discord: { configured: false },
+      whatsapp: { configured: whatsappConfigured, legacyUltraMsgPresent },
+      email: { configured: emailConfigured },
+      telegram: { configured: telegramConfigured },
+      discord: { configured: discordConfigured },
       voice: { configured: false },
       reminderAttempts: counts,
       fetchedAt: new Date().toISOString(),

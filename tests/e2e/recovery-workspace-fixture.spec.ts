@@ -29,13 +29,13 @@ test.describe("recovery workspace populated fixture", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await openRecoveryWorkspace(page);
 
-    await expect(page.getByText("Owner-only · Read only")).toBeVisible();
+    await expect(page.getByText("Owner-only · Actions audited")).toBeVisible();
     await expect(page.getByText("Active queue")).toBeVisible();
     await expect(page.getByText("Follow up on a missed strategy session")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Manual review only" })).toBeVisible();
     await expect(
-      page.getByText(/Messaging, booking changes, retries, replay, and task closure/i),
+      page.getByRole("heading", { name: "Manual actions, honestly recorded" }),
     ).toBeVisible();
+    await expect(page.getByText(/queued, not sent/i)).toBeVisible();
     await expect(page.getByText("Keep booked time from quietly slipping away.")).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath("recovery-workspace-desktop.png"),

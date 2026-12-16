@@ -18,15 +18,16 @@
  *   hairline-ruled, ink on stone — never glass containers.
  * - The header cluster carries exactly four things: company identity, the
  *   active role, account/profile control, and a contextual live signal.
- * - Daily-work links (Today, Calendar, Bookings, Customers, Services) lead;
- *   business groups follow. Contract 5.0.0 (2026-11-22 workspace redesign):
- *   the rail is restrained to the Nov 21 dashboard plan's MVP list (Today,
- *   Calendar, Bookings, Customers, Services, Team, Settings) — Inbox,
- *   Meetings, Recovery, Locations, Leads, Content/Pages/Forms/Newsletter,
- *   Booking embed, Billing, and Integrations are live routes but no longer
- *   primary navigation. Staged capabilities (Communications, QUE Agent, MCP)
- *   are never daily nav: they live in a separate, owner-only "Staged"
- *   section of the sidebar, labelled as not yet live.
+ * - Owner-directed Stitch composition (2026-12-13): the rail is exactly
+ *   Daily work — Home, Calendar, Bookings, Recovery — then Catalog &
+ *   people — Services, Customers, Team, Availability — with Workspace
+ *   settings as the sidebar footer utility. Locations and Reports left
+ *   primary navigation in this round (live routes, reachable by direct
+ *   URL, the settings hub, and the command palette); Inbox, Meetings,
+ *   Leads, Content/Pages/Forms/Newsletter, Booking embed, Billing, and
+ *   Integrations likewise remain live routes, not primary navigation.
+ *   Staged capabilities (Communications, QUE Agent, MCP) are never daily
+ *   nav: they are discoverable through the command palette only.
  */
 
 export const PRISM_SHELL_CONTRACT_VERSION = "5.0.0";
@@ -109,11 +110,10 @@ export const GLASS_TOKEN_PATTERNS = ["backdrop-blur-xl", "backdrop-blur-2xl", "b
 /* ---------------------------------------------------------------------------
  * 5. Navigation order.
  *
- * Daily work leads: Today, Calendar, Bookings, Customers, Services — exactly
- * in that sequence — followed by the business groups. Contract 5.0.0: Inbox
- * and Meetings left the daily sequence with the workspace redesign (they
- * remain live routes, reachable by direct URL, but are not daily-work
- * destinations for a booking-led business). Role filtering (ownerOnly) and
+ * The owner rail sequence is the Stitch composition, exactly: Home,
+ * Calendar, Bookings, Recovery (Daily work), then Services, Customers,
+ * Team, Availability (Catalog & people). The mobile dock carries the
+ * first five destinations of this sequence. Role filtering and
  * `preload="intent"` remain in force.
  * --------------------------------------------------------------------------- */
 
@@ -121,7 +121,15 @@ export type NavGroupId = "Work" | "Business" | "Growth" | "System";
 
 export const NAV_GROUP_ORDER: readonly NavGroupId[] = ["Work", "Business", "Growth", "System"];
 
-export type DailyNavKey = "today" | "calendar" | "bookings" | "customers" | "services";
+export type DailyNavKey =
+  | "home"
+  | "calendar"
+  | "bookings"
+  | "recovery"
+  | "services"
+  | "customers"
+  | "team"
+  | "availability";
 
 /**
  * The daily-work sequence the audit pins against `teamLinks`. Paths are the
@@ -129,11 +137,14 @@ export type DailyNavKey = "today" | "calendar" | "bookings" | "customers" | "ser
  * both identity and order in one pass.
  */
 export const DAILY_NAV_ORDER: readonly { key: DailyNavKey; to: string; label: string }[] = [
-  { key: "today", to: "/dashboard", label: "Today" },
+  { key: "home", to: "/dashboard", label: "Home" },
   { key: "calendar", to: "/dashboard/calendar", label: "Calendar" },
   { key: "bookings", to: "/dashboard/bookings", label: "Bookings" },
-  { key: "customers", to: "/dashboard/customers", label: "Customers" },
+  { key: "recovery", to: "/dashboard/recovery", label: "Recovery" },
   { key: "services", to: "/dashboard/services", label: "Services" },
+  { key: "customers", to: "/dashboard/customers", label: "Customers" },
+  { key: "team", to: "/dashboard/staff", label: "Team" },
+  { key: "availability", to: "/dashboard/availability", label: "Availability" },
 ];
 
 export const DAILY_NAV_PATHS: readonly string[] = DAILY_NAV_ORDER.map((entry) => entry.to);
@@ -229,4 +240,8 @@ export function validateNavOrder<T extends { to: string; group: NavGroupId }>(
     }
   }
   return { ok: true };
+}
+
+export function isWorkspaceHomePath(path: string): boolean {
+  return path === "/dashboard" || path === "/manager" || path === "/staff";
 }

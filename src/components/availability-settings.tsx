@@ -6,6 +6,9 @@ import {
   listBusinessHours,
   upsertBusinessHours,
   deleteBusinessHours,
+  listLocationBusinessHours,
+  upsertLocationBusinessHours,
+  deleteLocationBusinessHours,
 } from "@/lib/business-hours.functions";
 import {
   listCompanyHolidays,
@@ -26,6 +29,7 @@ import {
   deleteMyTimeOff,
 } from "@/lib/staff-time-off.functions";
 
+import { listLocations } from "@/lib/locations.functions";
 import { getMyCompanyTimezone } from "@/lib/bookings.functions";
 import { companyLocalDateString, companyWallTimeInstant } from "@/lib/decision-deck";
 import { formatBookingTime } from "@/lib/workspace-calendar";
@@ -221,12 +225,18 @@ function ScheduleRecords<Row extends { id: string }, Draft>({
 
 type Hours = { weekday: number; start_time: string; end_time: string };
 
-function hoursFields(row?: Hours) {
+function hoursFields(row?: Hours, options?: { closed: boolean; fixedWeekday: boolean }) {
   return (
     <>
       <label>
         Day
-        <select name="weekday" className={input} defaultValue={row?.weekday ?? 1}>
+        {options?.fixedWeekday && <input type="hidden" name="weekday" value={row?.weekday} />}
+        <select
+          name="weekday"
+          className={input}
+          defaultValue={row?.weekday ?? 1}
+          disabled={options?.fixedWeekday}
+        >
           {weekdays.map((day, index) => (
             <option key={day} value={index}>
               {day}
@@ -240,7 +250,8 @@ function hoursFields(row?: Hours) {
           className={input}
           name="start"
           type="time"
-          required
+          disabled={options?.closed}
+          required={!options?.closed}
           defaultValue={row?.start_time.slice(0, 5)}
         />
       </label>
@@ -250,7 +261,8 @@ function hoursFields(row?: Hours) {
           className={input}
           name="end"
           type="time"
-          required
+          disabled={options?.closed}
+          required={!options?.closed}
           defaultValue={row?.end_time.slice(0, 5)}
         />
       </label>
@@ -267,6 +279,75 @@ function parseHours(form: FormData): Hours {
 
 function describeHours(row: Hours) {
   return `${weekdays[row.weekday]} · ${row.start_time.slice(0, 5)}–${row.end_time.slice(0, 5)}`;
+}
+
+export function LocationBusinessHoursSettings({ locationId }: { locationId: string }) {
+  const list = useServerFn(listLocationBusinessHours);
+  const save = useServerFn(upsertLocationBusinessHours);
+  const remove = useServerFn(deleteLocationBusinessHours);
+
+  return (
+    <ScheduleRecords
+      title="Location business hours"
+      description="Hours use the company time zone. Set a weekday to open or closed here. Removing its override restores the company hours for that weekday."
+      scope={locationId}
+      list={async () =>
+        (await list({ data: { locationId } })).map((row) => ({ ...row, id: String(row.weekday) }))
+      }
+      save={(draft: LocationHoursDraft) => save({ data: { ...draft, locationId } })}
+      remove={(weekday) => remove({ data: { locationId, weekday: Number(weekday) } })}
+      describe={(row) =>
+        row.is_closed
+          ? `${weekdays[row.weekday]} · Closed`
+          : describeHours({
+              ...row,
+              start_time: row.start_time ?? "",
+              end_time: row.end_time ?? "",
+            })
+      }
+      fields={(row) => <LocationHoursFields row={row} />}
+      parse={(form) => {
+        const weekday = Number(value(form, "weekday"));
+        return form.has("closed")
+          ? { weekday, is_closed: true, start_time: null, end_time: null }
+          : { ...parseHours(form), is_closed: false };
+      }}
+    />
+  );
+}
+
+type LocationHoursDraft = {
+  weekday: number;
+  is_closed: boolean;
+  start_time: string | null;
+  end_time: string | null;
+};
+
+function LocationHoursFields({
+  row,
+}: {
+  row?: { weekday: number; is_closed: boolean; start_time: string | null; end_time: string | null };
+}) {
+  const [closed, setClosed] = useState(row?.is_closed ?? false);
+  return (
+    <>
+      <label>
+        <input
+          name="closed"
+          type="checkbox"
+          checked={closed}
+          onChange={(event) => setClosed(event.target.checked)}
+        />{" "}
+        Closed all day
+      </label>
+      {hoursFields(
+        row
+          ? { ...row, start_time: row.start_time ?? "", end_time: row.end_time ?? "" }
+          : undefined,
+        { closed, fixedWeekday: !!row },
+      )}
+    </>
+  );
 }
 
 export function BusinessAvailabilitySettings() {
@@ -335,6 +416,12 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
   const getTimezone = useServerFn(getMyCompanyTimezone);
   const zone = useQuery({ queryKey: ["my-company-timezone"], queryFn: () => getTimezone() });
   const timezone = zone.data?.timezone ?? "UTC";
+  const [locationId, setLocationId] = useState("");
+  const list = useServerFn(listLocations);
+  const locations = useQuery({
+    queryKey: ["staff-availability-locations"],
+    queryFn: () => list({ data: {} }),
+  });
   const hours = useServerFn(listStaffAvailabilityForOwner);
   const saveHours = useServerFn(upsertStaffAvailabilityForOwner);
   const removeHours = useServerFn(deleteStaffAvailabilityForOwner);
@@ -343,12 +430,46 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
   const removeTimeOff = useServerFn(deleteStaffTimeOff);
   return (
     <>
+      <label className="block">
+        Weekly availability scope
+        <select
+          className={input}
+          value={locationId}
+          onChange={(event) => setLocationId(event.target.value)}
+        >
+          <option value="">Company-wide defaults</option>
+          {locations.data?.map((location) => (
+            <option key={location.id} value={location.id}>
+              {location.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {locations.isError && (
+        <p role="alert">
+          Locations could not be loaded.{" "}
+          <button type="button" onClick={() => void locations.refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
       <ScheduleRecords
+        key={locationId}
         title="Weekly availability"
-        description="Recurring windows in the company time zone."
-        scope={staffId}
-        list={() => hours({ data: { staffId } })}
-        save={(draft, id) => saveHours({ data: { ...draft, id, staffId } })}
+        description={
+          locationId
+            ? "Location-specific windows replace company-wide availability on the same weekday. Removing the final window for a weekday restores the default."
+            : "Default recurring windows apply where there is no location-specific window on the same weekday."
+        }
+        scope={`${staffId}:${locationId}`}
+        list={async () =>
+          (await hours({ data: { staffId } })).filter(
+            (row) => (row.location_id ?? "") === locationId,
+          )
+        }
+        save={(draft, id) =>
+          saveHours({ data: { ...draft, id, staffId, locationId: locationId || null } })
+        }
         remove={(id) => removeHours({ data: { id, staffId } })}
         describe={describeHours}
         fields={hoursFields}

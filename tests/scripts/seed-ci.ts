@@ -4,7 +4,18 @@ import { ensureIsolatedTenant, QA_FIXTURE_PASSWORD } from "../../scripts/qa/phas
 const api = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-if (api !== "http://127.0.0.1:54321" || !serviceKey || !publishableKey) {
+let apiUrl: URL | null = null;
+try {
+  apiUrl = api ? new URL(api) : null;
+} catch {
+  apiUrl = null;
+}
+const loopback =
+  apiUrl !== null &&
+  (apiUrl.hostname === "127.0.0.1" || apiUrl.hostname === "localhost") &&
+  apiUrl.port !== "8011" &&
+  apiUrl.port !== "8013";
+if (!loopback || !serviceKey || !publishableKey) {
   throw new Error(
     "CI fixtures require the disposable loopback Supabase stack and both local keys.",
   );
@@ -252,6 +263,59 @@ if (!existingAvailability.length) {
       .select("id"),
   );
 }
+// Beam Co provider fixture: the migration seed gives beam-co a service
+// but no staff row (staging carried a manually added Beam Provider).
+// Cross-tenant and Q1 control-booking checks need a bookable provider
+// in the foreign tenant, so seed one idempotently here.
+const beam = tenants.find((tenant) => tenant.slug === "beam-co")!;
+const ownerB = users.users.find(({ email }) => email === "owner-b@test.lovable.dev");
+if (!ownerB) throw new Error("Seeded tenant B owner missing after provision.");
+const existingBeamStaff = await read(
+  "beam staff lookup",
+  admin
+    .from("staff_members")
+    .select("id")
+    .eq("company_id", beam.id)
+    .eq("user_id", ownerB.id)
+    .limit(1),
+);
+const beamStaff = existingBeamStaff.length
+  ? existingBeamStaff[0]
+  : await read(
+      "beam staff fixture",
+      admin
+        .from("staff_members")
+        .insert({
+          company_id: beam.id,
+          user_id: ownerB.id,
+          display_name: "Beam Provider",
+          title: "Provider",
+          sort_order: 0,
+        })
+        .select("id")
+        .single(),
+    );
+const beamAvailability = await read(
+  "beam availability lookup",
+  admin.from("staff_availability").select("id").eq("staff_id", beamStaff.id).limit(1),
+);
+if (!beamAvailability.length) {
+  await read(
+    "beam availability fixtures",
+    admin
+      .from("staff_availability")
+      .insert(
+        [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+          staff_id: beamStaff.id,
+          weekday,
+          start_time: "09:00:00",
+          end_time: "17:00:00",
+        })),
+      )
+      .select("id"),
+  );
+}
+
 for (const email of [
   "owner-a@test.lovable.dev",
   "owner-b@test.lovable.dev",

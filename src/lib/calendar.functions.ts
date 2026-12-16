@@ -132,9 +132,7 @@ export const listExternalFeeds = createServerFn({ method: "GET" })
     const companyId = await ownerCompanyId(context.supabase, context.userId);
     const { data, error } = await context.supabase
       .from("external_calendar_feeds")
-      .select(
-        "id, staff_id, label, kind, url, sync_status, last_sync_at, last_sync_error, last_event_count, writable, caldav_home",
-      )
+      .select("id, staff_id, label, kind, sync_status, last_sync_at, last_event_count, writable")
       .eq("company_id", companyId)
       .order("created_at");
     if (error) throw error;
@@ -157,23 +155,36 @@ export const addExternalFeed = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => feedInput.parse(d))
   .handler(async ({ data, context }) => {
     const companyId = await ownerCompanyId(context.supabase, context.userId);
-    const { data: row, error } = await context.supabase
-      .from("external_calendar_feeds")
-      .insert({
-        company_id: companyId,
-        staff_id: data.staffId,
-        label: data.label,
-        kind: data.kind,
+    const { data: staff, error: staffError } = await context.supabase
+      .from("staff_members")
+      .select("id")
+      .eq("company_id", companyId)
+      .eq("id", data.staffId)
+      .maybeSingle();
+    if (staffError || !staff) throw new Error("Staff not found.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { sealCalendarConnection } = await import("./calendar-feed-connection.server");
+    const feedId = crypto.randomUUID();
+    const connection = sealCalendarConnection(
+      {
         url: data.url,
-        username: data.username ?? null,
-        password: data.password ?? null,
-        writable: data.kind === "caldav" ? data.writable : false,
-        caldav_home: data.caldav_home ?? null,
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    return row;
+        home: data.caldav_home || null,
+        username: data.username || null,
+        password: data.password || null,
+      },
+      { companyId, feedId },
+    );
+    const { error } = await supabaseAdmin.from("external_calendar_feeds").insert({
+      id: feedId,
+      company_id: companyId,
+      staff_id: staff.id,
+      label: data.label,
+      kind: data.kind,
+      connection_ciphertext: connection,
+      writable: data.kind === "caldav" && data.writable,
+    });
+    if (error) throw new Error("Calendar feed could not be connected.");
+    return { ok: true };
   });
 
 export const removeExternalFeed = createServerFn({ method: "POST" })
@@ -198,15 +209,22 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: feed } = await supabaseAdmin
       .from("external_calendar_feeds")
-      .select("*")
+      .select("id,kind,connection_ciphertext")
       .eq("id", data.id)
       .eq("company_id", companyId)
       .maybeSingle();
     if (!feed) throw new Error("Feed not found");
-    await supabaseAdmin
+    const { openCalendarConnection } = await import("./calendar-feed-connection.server");
+    const connection = openCalendarConnection(feed.connection_ciphertext, {
+      companyId,
+      feedId: feed.id,
+    });
+    const { error: markError } = await supabaseAdmin
       .from("external_calendar_feeds")
       .update({ sync_status: "syncing", last_sync_error: null })
-      .eq("id", feed.id);
+      .eq("id", feed.id)
+      .eq("company_id", companyId);
+    if (markError) throw new Error("Calendar feed could not be synced.");
     try {
       // CalDAV feeds are read through a calendar-query REPORT (G20): a plain
       // GET on a CalDAV collection does not serve events, so the iCal path
@@ -217,22 +235,22 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
         summary?: string;
       }>;
       if (feed.kind === "caldav") {
-        if (!feed.username || !feed.password) {
+        if (!connection.username || !connection.password) {
           throw new Error("CalDAV feed needs a username and password.");
         }
         const { caldavFetchEvents } = await import("./caldav.server");
         events = await caldavFetchEvents({
-          collectionUrl: feed.caldav_home || feed.url,
-          username: feed.username,
-          password: feed.password,
+          collectionUrl: connection.home || connection.url,
+          username: connection.username,
+          password: connection.password,
           timeMin: new Date(Date.now() - 86_400_000),
           timeMax: new Date(Date.now() + 180 * 86_400_000),
         });
       } else {
         const { fetchIcalFeed, parseIcal } = await import("./ical-parser.server");
-        const { body } = await fetchIcalFeed(feed.url, {
-          username: feed.username ?? undefined,
-          password: feed.password ?? undefined,
+        const { body } = await fetchIcalFeed(connection.url, {
+          username: connection.username ?? undefined,
+          password: connection.password ?? undefined,
         });
         events = parseIcal(body);
       }
@@ -241,7 +259,7 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
         end: e.endUtc,
         title: e.summary ?? null,
       }));
-      await supabaseAdmin
+      const { error: saveError } = await supabaseAdmin
         .from("external_calendar_feeds")
         .update({
           busy_blocks: busy,
@@ -250,18 +268,20 @@ export const syncExternalFeed = createServerFn({ method: "POST" })
           last_event_count: events.length,
           last_sync_error: null,
         })
-        .eq("id", feed.id);
+        .eq("id", feed.id)
+        .eq("company_id", companyId);
+      if (saveError) throw new Error("Calendar feed result could not be saved.");
       return { ok: true, count: events.length };
-    } catch (err) {
+    } catch {
       await supabaseAdmin
         .from("external_calendar_feeds")
         .update({
           sync_status: "error",
           last_sync_at: new Date().toISOString(),
-          last_sync_error: String(err instanceof Error ? err.message : err).slice(0, 500),
+          last_sync_error: "Calendar feed could not be synced.",
         })
         .eq("id", feed.id);
-      throw err;
+      throw new Error("Calendar feed could not be synced.");
     }
   });
 

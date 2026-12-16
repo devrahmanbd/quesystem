@@ -1,7 +1,7 @@
 /**
- * Phase Q1 — staging qualification of customer account actions.
+ * Phase Q1 — disposable-stack qualification of customer account actions.
  *
- * Exercises the customer action surfaces against real staging Auth +
+ * Exercises the customer action surfaces against real disposable Auth +
  * PostgREST with database readback for every property:
  *   (a) ownership — a customer session acts only on bookings linked to
  *       its own customer_accounts identity;
@@ -25,20 +25,15 @@
  * The session mutation RPCs come from migration
  * 20261203210000_customer_session_booking_actions.sql.
  *
- * Staging-only, fail-closed identity via ../phase01/env. Secrets
+ * Disposable loopback stack only (../phase01/disposable), fail-closed
+ * identity via ../phase01/env. Secrets
  * (passwords, tokens) live in process memory only; the manifest and
  * reports carry IDs and markers only.
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import {
-  STAGING_IDENTITY_LABEL,
-  adminClient,
-  assertStagingIdentity,
-  probeStagingDatabase,
-  resolveQaEnv,
-  type QaEnv,
-} from "../phase01/env";
+import { ensureDisposableStack } from "../phase01/disposable";
+import { DISPOSABLE_IDENTITY_LABEL, adminClient, type QaEnv, scrubSecrets } from "../phase01/env";
 import { REPO_ROOT, generateRunId } from "../phase01/provision";
 import { ensureIsolatedTenant } from "../phase01/tenant";
 
@@ -130,7 +125,10 @@ async function restGet(
   return (await res.json()) as Array<Record<string, unknown>>;
 }
 
-/** The listMyCustomerBookings handler's two lookups, via the caller's JWT. */
+/** The listMyCustomerBookings handler's account lookup, via the caller's JWT.
+ * The handler is account-only (no verified-email branch) and returns []
+ * when the caller has no customer_accounts row; link suppressions
+ * additionally hide suppressed companies server-side. */
 async function sessionVisibleBookingIds(env: QaEnv, s: Session): Promise<Set<string>> {
   const accounts = await restGet(
     env,
@@ -138,21 +136,14 @@ async function sessionVisibleBookingIds(env: QaEnv, s: Session): Promise<Set<str
     `customer_accounts?select=id&user_id=eq.${s.userId}`,
   );
   const ids = new Set<string>();
-  if (accounts.length) {
-    const inList = accounts.map((a) => a.id).join(",");
-    const byAccount = await restGet(
-      env,
-      s.accessToken,
-      `bookings?select=id&customer_account_id=in.(${inList})`,
-    );
-    for (const r of byAccount) ids.add(r.id as string);
-  }
-  const byEmail = await restGet(
+  if (!accounts.length) return ids;
+  const inList = accounts.map((a) => a.id).join(",");
+  const byAccount = await restGet(
     env,
     s.accessToken,
-    `bookings?select=id&customer_email=ilike.${encodeURIComponent(s.email)}`,
+    `bookings?select=id&customer_account_id=in.(${inList})`,
   );
-  for (const r of byEmail) ids.add(r.id as string);
+  for (const r of byAccount) ids.add(r.id as string);
   return ids;
 }
 
@@ -204,13 +195,26 @@ async function main(): Promise<void> {
   const runIdIdx = args.indexOf("--run-id");
   const runId = runIdIdx >= 0 ? args[runIdIdx + 1] : generateRunId();
   const publish = args.includes("--publish-evidence");
-  const env = resolveQaEnv();
-  assertStagingIdentity(env);
-  await probeStagingDatabase(env);
+  // Same disposable environment as Phase 01: reuse a kept/external
+  // stack when present, otherwise start one (app included — the
+  // sweep step calls the app's confirm-release cron endpoint) and
+  // stop it afterwards unless --keep-stack.
+  const stack = await ensureDisposableStack({
+    log: (m) => console.log(`[q1] ${m}`),
+    keepStack: args.includes("--keep-stack"),
+  });
+  try {
+    await runQ1(runId, publish, stack.env);
+  } finally {
+    await stack.cleanup();
+  }
+}
+
+async function runQ1(runId: string, publish: boolean, env: QaEnv): Promise<void> {
   const admin = adminClient(env);
   const tag = `Q1 ${runId}`;
   const notes = `q1:${runId}`;
-  console.log(`[q1] run ${runId}: identity ok (${STAGING_IDENTITY_LABEL})`);
+  console.log(`[q1] run ${runId}: identity ok (${DISPOSABLE_IDENTITY_LABEL})`);
 
   // ── Resolve tenants, service, staff, customer ──────────────────────
   // Tenant A is an ISOLATED per-run fixture tenant (own personas,
@@ -987,11 +991,11 @@ async function main(): Promise<void> {
   );
   check(
     "c",
-    "documented divergence: verified-email fallback still surfaces the customer's OWN unlinked bookings",
-    visibleBAfter.has(bkB),
+    "after unlink, the customer's OWN unlinked booking no longer surfaces (account-only read, no email fallback)",
+    !visibleBAfter.has(bkB),
     visibleBAfter.has(bkB)
-      ? "email branch resolves own booking after unlink — recorded as owner-decision finding F-Q1-1"
-      : "email branch no longer resolves it (behavior differs from the code read — investigate)",
+      ? "own unlinked booking still resolves after unlink — email fallback has returned"
+      : "account-only read resolves nothing after unlink (F-Q1-1 divergence closed)",
   );
 
   // ── Report ───────────────────────────────────────────────────────────
@@ -1000,8 +1004,9 @@ async function main(): Promise<void> {
   fs.mkdirSync(outDir, { recursive: true });
   const result = {
     runId,
-    identity: STAGING_IDENTITY_LABEL,
-    migration: "20261203210000_customer_session_booking_actions.sql (applied to STAGING only)",
+    identity: DISPOSABLE_IDENTITY_LABEL,
+    migration:
+      "20261203210000_customer_session_booking_actions.sql (in the disposable migration chain)",
     checks,
     totals: { passed: checks.length - failed.length, failed: failed.length },
     verdict: failed.length === 0 ? "PASS" : "FAIL",
@@ -1013,8 +1018,8 @@ async function main(): Promise<void> {
     `# Phase Q1 customer account actions — run ${runId}`,
     "",
     `- Verdict: **${result.verdict}** (${result.totals.passed} passed, ${result.totals.failed} failed)`,
-    `- Environment: ${STAGING_IDENTITY_LABEL}`,
-    `- Backend under test: migration 20261203210000 session RPCs (staging only) + existing session read contracts`,
+    `- Environment: ${DISPOSABLE_IDENTITY_LABEL}`,
+    `- Backend under test: migration 20261203210000 session RPCs (disposable chain) + existing session read contracts`,
     "",
     "| Property | Check | Result | Detail |",
     "|---|---|---|---|",
@@ -1032,10 +1037,10 @@ async function main(): Promise<void> {
   console.log(
     `[q1] run ${runId}: ${result.verdict} — ${result.totals.passed}/${checks.length} checks passed`,
   );
-  if (failed.length > 0) process.exit(1);
+  if (failed.length > 0) process.exitCode = 1;
 }
 
 main().catch((err: Error) => {
-  console.error(`[q1] FAILED — ${err.message}`);
+  console.error("[q1] FAILED — see tests/.artifacts/qa-q1 for details");
   process.exit(1);
 });

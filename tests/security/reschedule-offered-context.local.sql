@@ -105,13 +105,21 @@ VALUES (current_setting('rc.super_admin_id')::uuid, 'super_admin')
 ON CONFLICT DO NOTHING;
 
 -- The delegate and the plain member belong to tenant D through
--- company_members. The delegate's 'staff' user role carries
--- bookings.edit in role_permissions; the plain member has no role
--- rows at all, hence no bookings.edit.
+-- company_members. Since 20261214120000 (operator_booking_scope),
+-- a non-assigned staff member is served only with an EXPLICIT
+-- delegated grant: the delegate holds a company custom role carrying
+-- bookings.edit; the plain member has no grant and no assignment,
+-- hence no bookings.edit scope.
 INSERT INTO public.company_members (company_id, user_id, role)
 VALUES
   ('98100000-0000-0000-0000-000000000001', '98000000-0000-0000-0000-000000000002', 'staff'),
   ('98100000-0000-0000-0000-000000000001', '98000000-0000-0000-0000-000000000003', 'staff');
+INSERT INTO public.custom_roles (id, company_id, name)
+VALUES ('98400000-0000-0000-0000-000000000001', '98100000-0000-0000-0000-000000000001', 'RC delegate');
+INSERT INTO public.custom_role_permissions (custom_role_id, permission_key)
+VALUES ('98400000-0000-0000-0000-000000000001', 'bookings.edit');
+INSERT INTO public.user_custom_roles (custom_role_id, user_id)
+VALUES ('98400000-0000-0000-0000-000000000001', '98000000-0000-0000-0000-000000000002');
 
 -- The assigned staff member is a DIFFERENT person (user ...0006) from
 -- the delegate (...0002): the delegate is not assigned to the booking.
@@ -459,15 +467,15 @@ BEGIN
     RAISE EXCEPTION 'RC-8: service_role can execute the parity offered-slots helper (WS12 revokes it)';
   END IF;
   IF has_function_privilege('anon',
-      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'RC-8: anon can execute the exclusion-aware evaluator';
   END IF;
   IF has_function_privilege('authenticated',
-      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'RC-8: authenticated can execute the exclusion-aware evaluator (WS12 revokes it)';
   END IF;
   IF has_function_privilege('service_role',
-      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid)', 'EXECUTE') THEN
+      'public.availability_slots_authoritative_excluding(uuid,uuid,uuid,date,integer,uuid,uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'RC-8: service_role can execute the exclusion-aware evaluator (WS12 revokes it)';
   END IF;
 

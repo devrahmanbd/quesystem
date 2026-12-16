@@ -159,7 +159,7 @@ export const HEAVY_ADMIN_PANELS = [
 ] as const;
 
 /**
- * The icon map loads every HugeIcons glyph through a STATIC import
+ * The icon map loads every glyph through a STATIC import
  * (`src/components/icon.tsx`). Phase C follow-up (perf): the old dynamic
  * `import()` map fired one HTTP request per glyph (~104 chunks, ~17 s of
  * icon traffic on a 150 ms-RTT link — the dominant cost of every first
@@ -168,7 +168,7 @@ export const HEAVY_ADMIN_PANELS = [
  * into the shared chunk and render synchronously on first paint. This
  * marker is what the audit asserts inside `src/components/icon.tsx`.
  */
-export const PERCEIVED_ICON_STATIC_MARKER = "@hugeicons/core-free-icons";
+export const PERCEIVED_ICON_STATIC_MARKER = "lucide-react";
 
 /* ---------------------------------------------------------------------------
  * 4. Intent preloading — likely next routes only.

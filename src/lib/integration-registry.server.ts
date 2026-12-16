@@ -110,7 +110,22 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   ultramsg: {
     id: "ultramsg",
     name: "UltraMsg (WhatsApp)",
-    description: "Send WhatsApp reminders via UltraMsg.",
+    description:
+      "REJECTED (owner decision 2026-11-20): WhatsApp is Meta Cloud API only. UltraMsg was removed from adapter selection 2026-12-12 and is never selected, even with legacy credentials present.",
+    version: "1.0.0",
+    category: "telephony",
+    capabilities: ["push"],
+    authMethod: "api_key",
+    readiness: "future",
+    rateLimitPerMinute: 20,
+    requiredScopes: [],
+    docsUrl: "/docs/integrations/ultramsg",
+  },
+  "meta-whatsapp": {
+    id: "meta-whatsapp",
+    name: "Meta WhatsApp Cloud API",
+    description:
+      "Template-based WhatsApp reminders via Meta's official Cloud API. Off by default (NOTIFY_WHATSAPP_PROVIDER_ENABLED); per-company token in the service-role-only provider-secrets table.",
     version: "1.0.0",
     category: "telephony",
     capabilities: ["push"],
@@ -118,7 +133,35 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
     readiness: "beta",
     rateLimitPerMinute: 20,
     requiredScopes: [],
-    docsUrl: "/docs/integrations/ultramsg",
+    docsUrl: "/docs/integrations/meta-whatsapp",
+  },
+  telegram: {
+    id: "telegram",
+    name: "Telegram Bot API (business alerts)",
+    description:
+      "Owner/staff alerts to a configured Telegram chat via the official Bot API. Not a customer channel. Off by default (NOTIFY_TELEGRAM_PROVIDER_ENABLED).",
+    version: "1.0.0",
+    category: "notifications",
+    capabilities: ["push"],
+    authMethod: "api_key",
+    readiness: "beta",
+    rateLimitPerMinute: 20,
+    requiredScopes: [],
+    docsUrl: "/docs/integrations/telegram",
+  },
+  discord: {
+    id: "discord",
+    name: "Discord bot API (business alerts)",
+    description:
+      "Owner/staff alerts to a configured Discord channel via the official bot API. Not a customer channel. Off by default (NOTIFY_DISCORD_PROVIDER_ENABLED).",
+    version: "1.0.0",
+    category: "notifications",
+    capabilities: ["push"],
+    authMethod: "api_key",
+    readiness: "beta",
+    rateLimitPerMinute: 20,
+    requiredScopes: [],
+    docsUrl: "/docs/integrations/discord",
   },
   "qbx-voice": {
     id: "qbx-voice",
@@ -166,15 +209,30 @@ export const INTEGRATION_REGISTRY: Record<string, IntegrationDefinition> = {
   resend: {
     id: "resend",
     name: "Resend (Email)",
-    description: "Transactional email for booking confirmations and reminders.",
+    description:
+      "REMOVED (email decision 2026-11-28, enforced 2026-12-12): all mail goes through SMTP. The Resend transport was deleted; a stored Resend key sends nothing.",
     version: "1.2.0",
+    category: "notifications",
+    capabilities: ["push"],
+    authMethod: "api_key",
+    readiness: "future",
+    rateLimitPerMinute: 60,
+    requiredScopes: [],
+    docsUrl: "/docs/integrations/resend",
+  },
+  smtp: {
+    id: "smtp",
+    name: "SMTP email",
+    description:
+      "Transactional email via platform SMTP (nodemailer) — the only email transport. Off by default (NOTIFY_EMAIL_PROVIDER_ENABLED).",
+    version: "1.0.0",
     category: "notifications",
     capabilities: ["push"],
     authMethod: "api_key",
     readiness: "production",
     rateLimitPerMinute: 60,
     requiredScopes: [],
-    docsUrl: "/docs/integrations/resend",
+    docsUrl: "/docs/integrations/smtp",
   },
 };
 

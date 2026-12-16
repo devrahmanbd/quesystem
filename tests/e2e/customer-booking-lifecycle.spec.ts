@@ -12,7 +12,7 @@ test("customer changes a disposable booking and sees authoritative status after 
 }) => {
   test.skip(
     !token || !rescheduleDay,
-    "Requires a disposable pending booking and an offered reschedule day in staging.",
+    "Requires a disposable pending booking and an offered reschedule day.",
   );
   const invalid = "00000000-0000-4000-8000-000000000000";
 

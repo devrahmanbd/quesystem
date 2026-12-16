@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export interface BlocklistHit {
   hit: boolean;
@@ -17,7 +18,14 @@ export interface BlocklistHit {
  * during outages. The degradation is logged to security_events.
  */
 export async function checkBlocklist(
-  supabase: SupabaseClient,
+  // Kept for call-site compatibility. The check itself must NOT run on
+  // this client: public booking passes an anon/authenticated client, and
+  // the migration chain grants is_email_blocklisted to service_role only
+  // (20260818000001), so the RPC failed and fail-closed blocked every
+  // email booking on a fresh chain. Granting anon EXECUTE instead would
+  // expose a blocklist-enumeration oracle for arbitrary email/tenant
+  // pairs, so the check runs server-side on the service-role client.
+  _callerClient: SupabaseClient,
   tenantId: string,
   email: string,
   context: { ip?: string; userAgent?: string },
@@ -27,15 +35,23 @@ export async function checkBlocklist(
     return { hit: true, scope: "global", entryType: "email", entryValue: email };
   }
 
-  const { data, error } = await supabase.rpc("is_email_blocklisted" as never, {
-    _email: email,
-    _tenant_id: tenantId,
-  });
+  let data: unknown;
+  let error: { message: string } | null = null;
+  try {
+    const result = await supabaseAdmin.rpc(
+      "is_email_blocklisted" as never,
+      { _email: email, _tenant_id: tenantId } as never,
+    );
+    data = result.data;
+    error = result.error;
+  } catch (err) {
+    error = { message: err instanceof Error ? err.message : "service client unavailable" };
+  }
 
   if (error) {
     // Fail closed: infra unavailable → treat as blocked.
     console.error("[blocklist] RPC failed — failing closed:", error.message);
-    await logSecurityEvent(supabase, {
+    await logSecurityEvent(supabaseAdmin as unknown as SupabaseClient, {
       tenantId,
       event: SECURITY_EVENTS.BLOCKLIST_INFRA_FAILURE,
       severity: SECURITY_SEVERITY.HIGH,
@@ -48,7 +64,7 @@ export async function checkBlocklist(
 
   if (data) {
     // Log the hit for audit visibility (admin dashboard)
-    await logSecurityEvent(supabase, {
+    await logSecurityEvent(supabaseAdmin as unknown as SupabaseClient, {
       tenantId,
       event: SECURITY_EVENTS.BLOCKLIST_HIT,
       severity: SECURITY_SEVERITY.WARNING,

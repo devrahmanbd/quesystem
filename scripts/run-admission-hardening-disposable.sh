@@ -87,11 +87,11 @@ echo "applied: $APPLIED files" | tee -a "$LOG"
 echo "failed files:$FAILED" | tee -a "$LOG"
 
 docker exec "$CONTAINER" psql -U postgres -d admtest -Atqc "
-  select 'evaluator=' || (to_regprocedure('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid)') is not null)
-  || ' slots=' || (to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer)') is not null)
-  || ' admission=' || (to_regprocedure('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone)') is not null)
-  || ' admission_internal=' || (to_regprocedure('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer)') is not null)
-  || ' series=' || (to_regprocedure('public.create_public_booking_series(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,integer,integer)') is not null)
+  select 'evaluator=' || (to_regprocedure('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid,uuid)') is not null)
+  || ' slots=' || (to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer,uuid)') is not null)
+  || ' admission=' || (to_regprocedure('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid)') is not null)
+  || ' admission_internal=' || (to_regprocedure('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer,uuid)') is not null)
+  || ' series=' || (to_regprocedure('public.create_public_booking_series(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,integer,integer,uuid)') is not null)
   || ' reschedule=' || (to_regprocedure('public.reschedule_booking_by_management_token(uuid,timestamp with time zone,integer)') is not null)
   || ' confirm=' || (to_regprocedure('public.confirm_booking_by_management_token(uuid,integer)') is not null)
   || ' bizhours=' || (to_regclass('public.company_business_hours') is not null)

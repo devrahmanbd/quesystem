@@ -173,16 +173,18 @@ describe("navigation order", () => {
   const sidebar = read("src/components/workspace-sidebar-v2.tsx");
 
   it("pins the daily-work sequence exactly", () => {
-    // Contract 5.0.0 (2026-11-22 workspace redesign): the daily sequence is
-    // the Nov 21 dashboard plan's MVP list — Today, Calendar, Bookings,
-    // Customers, Services. Inbox and Meetings left the rail (live routes,
-    // not daily destinations).
+    // Owner-directed Stitch composition (2026-12-13): Daily work — Home,
+    // Calendar, Bookings, Recovery — then Catalog & people — Services,
+    // Customers, Team, Availability. Locations/Reports left primary nav.
     expect(DAILY_NAV_PATHS).toEqual([
       "/dashboard",
       "/dashboard/calendar",
       "/dashboard/bookings",
-      "/dashboard/customers",
+      "/dashboard/recovery",
       "/dashboard/services",
+      "/dashboard/customers",
+      "/dashboard/staff",
+      "/dashboard/availability",
     ]);
   });
 
@@ -210,9 +212,11 @@ describe("navigation order", () => {
       { to: "/dashboard", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
       { to: "/dashboard/bookings", group: "Work" as const },
-      { to: "/dashboard/customers", group: "Work" as const },
+      { to: "/dashboard/recovery", group: "Work" as const },
       { to: "/dashboard/services", group: "Business" as const },
+      { to: "/dashboard/customers", group: "Business" as const },
       { to: "/dashboard/staff", group: "Business" as const },
+      { to: "/dashboard/availability", group: "Business" as const },
     ];
     expect(validateNavOrder(ordered)).toEqual({ ok: true });
   });
@@ -223,8 +227,10 @@ describe("navigation order", () => {
       { to: "/dashboard", group: "Work" as const },
       { to: "/dashboard/calendar", group: "Work" as const },
       { to: "/dashboard/bookings", group: "Work" as const },
-      { to: "/dashboard/customers", group: "Work" as const },
+      { to: "/dashboard/recovery", group: "Work" as const },
       { to: "/dashboard/services", group: "Business" as const },
+      { to: "/dashboard/customers", group: "Business" as const },
+      { to: "/dashboard/availability", group: "Business" as const },
     ];
     const result = validateNavOrder(inverted);
     expect(result.ok).toBe(false);
@@ -304,10 +310,11 @@ describe("header cluster", () => {
     // a competing Book control or resolve a primary company.
     expect(teamShell).not.toContain('data-cluster-member="primary-action"');
     expect(teamShell).not.toContain('to="/u/$slug/book"');
+    expect(teamShell).not.toContain('to="/dashboard/bookings/new"');
     expect(teamShell).not.toContain("getMyPrimaryCompany");
     const deck = read("src/components/decision-deck.tsx");
     expect(deck).toContain('data-cluster-member="primary-action"');
-    expect(deck).toContain('to="/u/$slug/book"');
+    expect(deck).toContain('to="/dashboard/bookings/new"');
   });
 
   it("keeps the shell free of duplicate management labels", () => {
@@ -325,11 +332,13 @@ describe("header cluster", () => {
     expect(teamShell).toContain("companyIdentityLabel={companyIdentityLabel}");
   });
 
-  it("declares the daily source list in the same order as the Workline contract", () => {
-    const customers = teamShell.indexOf('to: "/dashboard/customers"');
+  it("declares the Stitch source list in rail order", () => {
+    const recovery = teamShell.indexOf('to: "/dashboard/recovery"');
     const services = teamShell.indexOf('to: "/dashboard/services"');
-    expect(customers).toBeGreaterThan(-1);
-    expect(services).toBeGreaterThan(customers);
+    const customers = teamShell.indexOf('to: "/dashboard/customers"');
+    expect(recovery).toBeGreaterThan(-1);
+    expect(services).toBeGreaterThan(recovery);
+    expect(customers).toBeGreaterThan(services);
   });
 
   it("keeps account/profile control with a separate sign-out (never inside a persona switcher)", () => {
@@ -520,7 +529,7 @@ describe("Phase 4.1 source-of-truth evidence", () => {
   it("ships the Prism Control shell source-of-truth document", () => {
     const document = read("docs/prism-shell-source-of-truth.md");
     expect(document).toContain("PRISM_SHELL_CONTRACT_VERSION 5.0.0");
-    expect(document).toContain("Today, Calendar, Bookings, Customers, Services");
+    expect(document).toContain("Home, Calendar, Bookings, Recovery");
     expect(document).toContain("TeamShell");
     expect(document).toContain("mobile navigation");
   });

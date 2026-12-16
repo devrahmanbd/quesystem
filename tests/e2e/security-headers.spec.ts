@@ -9,7 +9,7 @@
  * X-Frame-Options header or a frame-ancestors directive in the CSP.
  *
  * Run with:
- *   BASE_URL=https://staging.qubickle.com npx playwright test tests/e2e/security-headers.spec.ts
+ *   BASE_URL=http://localhost:8080 npx playwright test tests/e2e/security-headers.spec.ts
  */
 
 import { test, expect } from "@playwright/test";

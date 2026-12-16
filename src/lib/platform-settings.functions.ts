@@ -197,11 +197,38 @@ export const PLATFORM_SETTINGS_CATALOG: Array<{
   { key: "SMTP_USER", category: "email", description: "SMTP username", is_secret: false },
   { key: "SMTP_PASS", category: "email", description: "SMTP password", is_secret: true },
   { key: "SMTP_FROM", category: "email", description: "Default From address", is_secret: false },
+  // Notification provider enable switches (2026-12-12): every channel is
+  // OFF by default; credential presence alone never enables a send. Set to
+  // "true" to enable. Independent of per-company notify_* preferences.
   {
-    key: "RESEND_API_KEY",
+    key: "NOTIFY_EMAIL_PROVIDER_ENABLED",
     category: "email",
-    description: "Resend API key (re_…)",
-    is_secret: true,
+    description: "Enable SMTP email provider (true/false, default off)",
+    is_secret: false,
+  },
+  {
+    key: "NOTIFY_SMS_PROVIDER_ENABLED",
+    category: "messaging",
+    description: "Enable Twilio SMS provider (true/false, default off)",
+    is_secret: false,
+  },
+  {
+    key: "NOTIFY_WHATSAPP_PROVIDER_ENABLED",
+    category: "messaging",
+    description: "Enable Meta WhatsApp provider (true/false, default off)",
+    is_secret: false,
+  },
+  {
+    key: "NOTIFY_TELEGRAM_PROVIDER_ENABLED",
+    category: "messaging",
+    description: "Enable Telegram business alerts (true/false, default off)",
+    is_secret: false,
+  },
+  {
+    key: "NOTIFY_DISCORD_PROVIDER_ENABLED",
+    category: "messaging",
+    description: "Enable Discord business alerts (true/false, default off)",
+    is_secret: false,
   },
   {
     key: "POSTMARK_SERVER_TOKEN",

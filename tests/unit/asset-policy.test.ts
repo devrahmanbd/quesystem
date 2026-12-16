@@ -329,7 +329,8 @@ describe("identity usage audit across surfaces", () => {
     // The brand is a plain anchor, never a router Link: a TanStack Link
     // forces aria-current="page" on /dashboard, duplicating the sidebar
     // single current item (harness check (i) counts document-wide).
-    expect(workspace).toContain('href="/dashboard"');
+    expect(workspace).toContain("href={homePath}");
+    expect(workspace).toContain("navigate({ to: homePath })");
     expect(root).toContain('aria-label="QUE platform control room home"');
     expect(root).toContain('to="/root"');
   });

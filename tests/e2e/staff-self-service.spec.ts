@@ -15,9 +15,11 @@ test("staff can reach their scheduling controls and read their queue in company 
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/dashboard");
-    await page.getByRole("link", { name: "My profile and availability" }).click();
     await expect(page).toHaveURL(/\/staff$/);
-    await expect(page.getByRole("heading", { name: "My queue", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My Day", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My appointments today" })).toBeVisible();
+    await page.getByRole("link", { name: "My Availability", exact: true }).last().click();
+    await expect(page).toHaveURL(/\/staff\/availability$/);
     await expect(page.getByRole("heading", { name: "Weekly availability" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "My time off" })).toBeVisible();
     const timeOffTimezone = await page
@@ -26,6 +28,20 @@ test("staff can reach their scheduling controls and read their queue in company 
     const timezone = timeOffTimezone.match(/\(([^)]+)\)/)?.[1];
     expect(timezone).toBeTruthy();
     expect(timezone).not.toBe("Pacific/Honolulu");
+    await page.screenshot({
+      path: testInfo.outputPath(`staff-availability-${width}.png`),
+      mask: [page.getByRole("listitem"), page.locator("input")],
+    });
+    await page.goto("/dashboard/bookings");
+    await expect(page).toHaveURL(/\/staff\/bookings$/);
+    await expect(page.getByRole("heading", { name: "My Bookings", exact: true })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth))
+      .toBeLessThanOrEqual(0);
+    const search = page.getByRole("searchbox", { name: "Search bookings" });
+    await search.fill("no matching appointment 091453");
+    await expect(page.getByText("No bookings match these filters.")).toBeVisible();
+    await search.clear();
     await expect(page.getByText(`Times shown in ${timezone}`, { exact: true })).toBeVisible();
     const queue = page.locator("section").filter({
       has: page.getByRole("heading", { name: "My queue", exact: true }),
@@ -49,10 +65,58 @@ test("staff can reach their scheduling controls and read their queue in company 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page.screenshot({
+    const evidence = await page.screenshot({
       path: testInfo.outputPath(`staff-self-service-${width}.png`),
-      mask: [page.getByRole("heading", { level: 1 }), page.locator("li"), page.locator("input")],
+      mask: [queue.locator("[data-booking-private]")],
+      maskColor: "#e5e7eb",
     });
+    await testInfo.attach(`staff-bookings-${width}`, { body: evidence, contentType: "image/png" });
+    await page.goto("/staff/services");
+    await expect(page.getByRole("heading", { name: "My Services" })).toBeVisible();
+    await expect(page.getByText(/\d+ services? for /)).toBeVisible();
+    await expect(page.getByText("Your assigned services could not be loaded.")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.screenshot({
+      path: testInfo.outputPath(`staff-services-${width}.png`),
+      mask: [page.getByText(/\d+ services? for /), page.getByRole("listitem")],
+    });
+    if (width === 1440) {
+      await page.goto("/staff/calendar");
+      await expect(page.getByRole("heading", { name: "My Calendar", exact: true })).toBeVisible();
+      const dayHeadings = page.locator('h2[id^="staff-calendar-"]');
+      await expect(dayHeadings).toHaveCount(1);
+      await page.getByRole("button", { name: "Week", exact: true }).click();
+      await expect(dayHeadings).toHaveCount(7);
+      const startDate = await page.getByLabel("Start date").inputValue();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
+      await expect(page.getByLabel("Start date")).not.toHaveValue(startDate);
+      await page.getByRole("button", { name: "Today", exact: true }).click();
+      await expect(page.getByLabel("Start date")).toHaveValue(startDate);
+      await page.goto("/dashboard/customers");
+      await expect(page).toHaveURL(/\/staff\/customers$/);
+      await expect(page.getByRole("heading", { name: "Customers", exact: true })).toBeVisible();
+      await page
+        .getByRole("searchbox", { name: "Search customers" })
+        .fill("no matching customer 091453");
+      await expect(page.getByText("No customers match this search.")).toBeVisible();
+      await page.goto("/staff/profile");
+      await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+      await expect(page.getByLabel("Full name", { exact: true })).not.toHaveValue("");
+      await expect(page.getByLabel("Work email", { exact: true })).toHaveValue(
+        TENANT_A.staffEmail!,
+      );
+      await expect(page.getByRole("button", { name: "Save profile" })).toBeDisabled();
+      await page.screenshot({
+        path: testInfo.outputPath("staff-profile-1440.png"),
+        mask: [
+          page.locator("input"),
+          page.locator("textarea"),
+          page.getByRole("heading", { level: 2 }),
+        ],
+      });
+    }
   }
 });
 
@@ -63,7 +127,7 @@ test("assigned staff sees saved terminal statuses and can manage their own time 
   test.skip(!tag, "Requires the disposable owner lifecycle fixtures after their transitions.");
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, TENANT_A.staffEmail!);
-  await page.goto("/staff");
+  await page.goto("/staff/bookings");
   const queue = page.locator("section").filter({
     has: page.getByRole("heading", { name: "My queue", exact: true }),
   });
@@ -74,6 +138,7 @@ test("assigned staff sees saved terminal statuses and can manage their own time 
   await expect(completed.getByRole("button")).toHaveCount(0);
   await expect(noShow.getByRole("button")).toHaveCount(0);
 
+  await page.goto("/staff/availability");
   const panel = page.locator("section").filter({
     has: page.getByRole("heading", { name: "My time off", exact: true }),
   });
@@ -99,11 +164,11 @@ test("assigned staff confirms a booking and reads the persisted status", async (
   const marker = process.env.QUE_E2E_STAFF_PENDING_BOOKING;
   test.skip(
     !marker,
-    "Requires an assigned pending staging fixture and the test staff's booking edit grant.",
+    "Requires an assigned pending disposable fixture and the test staff's booking edit grant.",
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, TENANT_A.staffEmail!);
-  await page.goto("/staff");
+  await page.goto("/staff/bookings");
   const row = page.getByRole("listitem").filter({ hasText: marker });
   await row.getByRole("button", { name: "Confirm appointment", exact: true }).click();
   await expect(row.getByRole("status")).toHaveText("Appointment updated.");

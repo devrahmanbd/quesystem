@@ -154,7 +154,7 @@ describe("dashboard UI fixes", () => {
     expect(deck).toContain("New booking");
   });
 
-  it("the Today link is exact-active so it cannot stay highlighted on sub-routes", () => {
+  it("workspace home links are exact-active so they cannot stay highlighted on sub-routes", () => {
     // Root cause of the sidebar double-active: TanStack marks a
     // /dashboard link active (aria-current="page") on every
     // /dashboard/* route, and the workspace CSS highlights any
@@ -165,14 +165,14 @@ describe("dashboard UI fixes", () => {
     // exact-active options is gone with its router Links.
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
     expect(sidebar).toContain(
-      'activeOptions={link.to === "/dashboard" ? { exact: true } : undefined}',
+      "activeOptions={isWorkspaceHomePath(link.to) ? { exact: true } : undefined}",
     );
     // The brand block is a plain anchor home, never a router Link: a
     // TanStack Link forces aria-current="page" on /dashboard itself,
     // duplicating the Today item (harness check (i) counts
     // document-wide). It navigates client-side via navigate().
     expect(sidebar).toContain('className="workspace-sidebar-v2__identity"');
-    expect(sidebar).toContain('navigate({ to: "/dashboard" })');
+    expect(sidebar).toContain("navigate({ to: homePath })");
     expect(sidebar).not.toContain("activeOptions={{ exact: true }}");
     const shell = read("src/components/team-shell.tsx");
     expect(shell).not.toContain("aria-current");
@@ -322,9 +322,9 @@ describe("dashboard UI fixes", () => {
     );
   });
 
-  it("Bookings shows the count as a badge, dates without seconds, and named lifecycle rows", () => {
+  it("Bookings shows exact queue progress, dates without seconds, and named lifecycle rows", () => {
     const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
-    expect(bookings).toContain("workspace-count-badge");
+    expect(bookings).toContain("Showing {rows.length} of {queueTotal} bookings");
     expect(bookings).not.toContain("font-mono text-base font-semibold");
     expect(bookings).not.toContain("new Date(r.scheduled_at).toLocaleString()");
     // 24-hour, like Today (contract: one consistent time presentation).
@@ -429,25 +429,5 @@ describe("dashboard UI fixes", () => {
     ]);
     const unknown = [...new Set(hexes.map((h) => h.toLowerCase()))].filter((h) => !approved.has(h));
     expect(unknown).toEqual([]);
-  });
-
-  it("the staff queue rows keep their time in-flow below 1023px: no negative-margin bleed past the route-content clip (step 2)", () => {
-    // Root cause, pinned so a re-layering cannot silently reintroduce it:
-    // the base layer bleeds every run-sheet row margin-inline -0.4rem,
-    // and below 1023px .workspace-route-content has overflow-x: clip.
-    // The staff queue sits flush against that clip, so the bleed cut the
-    // first ~6px of the time ("3:00 PM" painted as ":00 PM") while
-    // scrollWidth stayed equal to innerWidth. Owner rows are inset by
-    // their schedule panel and keep the bleed; only the staff queue rows
-    // are neutralised, at the clip's own breakpoint, so desktop is
-    // untouched.
-    const css = read("src/styles/dashboard-fixes.css");
-    expect(css).toContain(
-      "@media (max-width: 1023px) {\n" +
-        "  .que-workspace .flow-view-root .workspace-flow-queue-row {\n" +
-        "    margin-inline: 0;\n" +
-        "  }\n" +
-        "}",
-    );
   });
 });

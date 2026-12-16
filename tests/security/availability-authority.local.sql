@@ -110,10 +110,12 @@ BEGIN
   ) AT TIME ZONE 'America/New_York';
   busy_start := test_start - interval '15 minutes';
   busy_end := test_start + interval '45 minutes';
+  -- Evaluator fixture: only busy_blocks are read here. The opaque v1 sentinel
+  -- satisfies the envelope trigger without pretending to be decryptable credentials.
   INSERT INTO public.external_calendar_feeds (
-    company_id, staff_id, label, kind, url, busy_blocks
+    company_id, staff_id, label, kind, url, connection_ciphertext, busy_blocks
   ) VALUES (
-    company_a, staff_a, 'P3 private feed', 'ical', 'https://calendar.invalid/p3.ics',
+    company_a, staff_a, 'P3 private feed', 'ical', NULL, 'v1:test-fixture',
     jsonb_build_array(jsonb_build_object('start', busy_start::text, 'end', busy_end::text, 'title', 'private meeting'))
   );
   IF public.is_booking_slot_available_authoritative(company_a, service_a, ARRAY[staff_a], test_start, 1) THEN
@@ -193,11 +195,11 @@ BEGIN
   -- wrapper (abuse checks, then delegates) and an internal function
   -- (the body): the evaluator call now lives in the internal function,
   -- and the wrapper must delegate to it.
-  admission_def := pg_get_functiondef('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer)'::regprocedure);
+  admission_def := pg_get_functiondef('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer,uuid)'::regprocedure);
   IF position('is_booking_slot_available_authoritative' IN admission_def) = 0 THEN
     RAISE EXCEPTION 'live admission function does not call the evaluator';
   END IF;
-  admission_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone)'::regprocedure);
+  admission_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid)'::regprocedure);
   IF position('create_public_booking_serialized_internal' IN admission_def) = 0 THEN
     RAISE EXCEPTION 'live admission wrapper does not delegate to the internal function';
   END IF;
@@ -205,7 +207,7 @@ BEGIN
   IF position('is_booking_slot_available_authoritative' IN reschedule_def) = 0 THEN
     RAISE EXCEPTION 'live reschedule function does not call the evaluator';
   END IF;
-  evaluator_def := pg_get_functiondef('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid)'::regprocedure);
+  evaluator_def := pg_get_functiondef('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid,uuid)'::regprocedure);
   IF position('assigned_staff_ids' IN evaluator_def) = 0 THEN
     RAISE EXCEPTION 'live evaluator does not enforce single-mode';
   END IF;
@@ -566,9 +568,10 @@ BEGIN
 
   -- ── Staleness rule, feeds: an 8-day-old feed sync stops blocking; a feed
   -- with unknown sync age (last_sync_at NULL) keeps blocking (fail closed).
+  -- The evaluator uses the busy-block fixture and sync age, not credentials.
   INSERT INTO public.external_calendar_feeds
-    (company_id, staff_id, label, kind, url, busy_blocks, last_sync_at)
-  VALUES (company_a, staff_a, 'P3 stale feed', 'ical', 'https://calendar.invalid/p3-stale.ics',
+    (company_id, staff_id, label, kind, url, connection_ciphertext, busy_blocks, last_sync_at)
+  VALUES (company_a, staff_a, 'P3 stale feed', 'ical', NULL, 'v1:test-fixture',
     jsonb_build_array(jsonb_build_object(
       'start', ((dst_date::timestamp + time '10:00') AT TIME ZONE 'America/New_York')::text,
       'end', ((dst_date::timestamp + time '11:00') AT TIME ZONE 'America/New_York')::text,

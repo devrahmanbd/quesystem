@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { z } from "zod";
 
 export interface SecurityEventRow {
@@ -17,7 +17,7 @@ export interface SecurityEventRow {
 }
 
 export const listSecurityEvents = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )

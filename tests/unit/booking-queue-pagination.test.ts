@@ -213,6 +213,23 @@ describe("booking queue pagination — input contract", () => {
     expect(withCursor.cursor?.id).toBe(uuid(7));
   });
 
+  it("accepts typed queue filters and rejects malformed scope values", () => {
+    const filters = {
+      day: "2026-12-04",
+      status: "confirmed",
+      serviceId: uuid(1),
+      professionalId: uuid(2),
+      locationId: "unassigned",
+    };
+    expect(bookingQueueInputSchema.parse(filters)).toMatchObject(filters);
+    expect(bookingQueueInputSchema.safeParse({ day: "2026-02-30" }).success).toBe(false);
+    expect(bookingQueueInputSchema.safeParse({ status: "unknown" }).success).toBe(false);
+    expect(bookingQueueInputSchema.safeParse({ professionalId: "arbitrary-scope" }).success).toBe(
+      false,
+    );
+    expect(bookingQueueInputSchema.safeParse({ locationId: uuid(3) }).success).toBe(true);
+  });
+
   it("rejects unbounded or malformed pages", () => {
     expect(() => bookingQueueInputSchema.parse({ limit: 101 })).toThrow();
     expect(() => bookingQueueInputSchema.parse({ limit: 0 })).toThrow();

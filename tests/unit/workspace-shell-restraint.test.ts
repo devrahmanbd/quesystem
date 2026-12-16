@@ -7,16 +7,18 @@ import { filterPaletteEntries } from "../../src/lib/workspace-command-palette";
  * Workspace shell restraint — contract 5.0.0 (2026-11-22 redesign).
  *
  * Pins the two shell defects closed:
- * - F4: the owner rail exposed Recovery, Locations, Leads, Content, Pages,
- *   Billing (and more) beyond the Nov 21 dashboard plan's MVP list. The rail
- *   is now exactly Today, Calendar, Bookings, Customers, Services, Team,
- *   with Settings separated as the sidebar footer utility.
+ * - F4: the owner rail exposed Locations, Leads, Content, Pages, Billing
+ *   (and more) beyond the agreed composition. Owner-directed Stitch
+ *   composition (2026-12-13): the rail is exactly Home, Calendar,
+ *   Bookings, Recovery, Services, Customers, Team, Availability, with
+ *   Workspace settings separated as the sidebar footer utility. Locations
+ *   and Reports left primary navigation in that round.
  * - F2: the persona menu rendered internal invariant identifiers
  *   ("namedLabels, deferredVisibility, …") as user-facing text.
  *
  * The removed destinations remain live, guard-registered routes — this file
- * pins the rail only, never the routes. Recovery stays linked from Bookings;
- * the rest stay reachable by direct URL.
+ * pins the rail only, never the routes. Locations/Reports stay reachable by
+ * direct URL, the settings hub, and the command palette.
  */
 
 function read(rel: string): string {
@@ -27,14 +29,16 @@ const MVP_NAV = [
   'to: "/dashboard"',
   'to: "/dashboard/calendar"',
   'to: "/dashboard/bookings"',
-  'to: "/dashboard/customers"',
+  'to: "/dashboard/recovery"',
   'to: "/dashboard/services"',
+  'to: "/dashboard/customers"',
   'to: "/dashboard/staff"',
+  'to: "/dashboard/availability"',
 ] as const;
 
 /** Destinations that must never appear as rail links again. */
 const BEYOND_MVP_NAV = [
-  "/dashboard/recovery",
+  "/dashboard/reports",
   "/dashboard/inbox",
   "/dashboard/meetings",
   "/dashboard/locations",
@@ -55,13 +59,13 @@ describe("shell restraint (F4)", () => {
 
   it("declares exactly the MVP destinations in the rail link table", () => {
     for (const link of MVP_NAV) expect(teamShell).toContain(link);
-    // The link table holds six entries and nothing else: count the `to: "`
+    // The link table holds eight entries and nothing else: count the `to: "`
     // occurrences inside the teamLinks literal.
     const table = teamShell.slice(
       teamShell.indexOf("const teamLinks: TeamLink[]"),
       teamShell.indexOf("];", teamShell.indexOf("const teamLinks: TeamLink[]")),
     );
-    expect(table.match(/to: "\/dashboard[^"]*"/g)).toHaveLength(6);
+    expect(table.match(/to: "\/dashboard[^"]*"/g)).toHaveLength(8);
   });
 
   it("carries no beyond-MVP destination in the rail link table", () => {
@@ -146,7 +150,7 @@ describe("command palette", () => {
 
   it("filters entries by label or path, case-insensitively", () => {
     const entries = [
-      { to: "/dashboard", label: "Today", staged: false },
+      { to: "/dashboard", label: "Home", staged: false },
       { to: "/dashboard/customers", label: "Customers", staged: false },
       { to: "/dashboard/agent", label: "QUE Agent", staged: true },
     ];

@@ -8,10 +8,6 @@
  * agent tool (`check_availability_slots` in action-tools.server.ts) call
  * this module, so slot discovery can never drift between surfaces.
  *
- * The client is intentionally untyped (`any`): callers pass either the
- * request-scoped Supabase client or the agent loop's client, and the
- * generated RPC types model the return as `Record<string, unknown>[]`.
- * The envelope mapping below is the contract both callers rely on.
  */
 import type { AvailabilityEnvelope } from "./availability-contract";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -20,10 +16,17 @@ import type { Database } from "@/integrations/supabase/types";
 export interface AuthoritativeSlotsQuery {
   companyId: string;
   serviceId: string;
-  staffId: string;
+  staffId: string | null;
   /** Company-local calendar day, YYYY-MM-DD. */
   date: string;
   partySize?: number;
+  /**
+   * Location scope (20261215120000): when set, only slots offered at
+   * this location are returned; when omitted the evaluator derives
+   * the effective location from staff/service assignment or the sole
+   * company location, exactly as admission does.
+   */
+  locationId?: string | null;
 }
 
 export async function queryAuthoritativeSlots(
@@ -36,9 +39,10 @@ export async function queryAuthoritativeSlots(
     _staff_id: query.staffId,
     _local_date: query.date,
     _party_size: query.partySize ?? 1,
+    _location_id: query.locationId ?? null,
   });
   if (error) throw error;
-  const rows = (slots ?? []) as { start_at: string; schedule_version: number | null }[];
+  const rows = slots ?? [];
   const scheduleVersion = rows[0]?.schedule_version ?? null;
   return {
     slots: rows.map((slot) => slot.start_at),

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import { bookingQuestionSchema, readBookingQuestions } from "./booking-questions";
 import { resolveCallerCompanyId } from "./company-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -27,7 +28,10 @@ export const listMyServices = createServerFn({ method: "GET" })
       .eq("company_id", companyId)
       .order("sort_order");
     if (error) throw error;
-    return data ?? [];
+    return (data ?? []).map((service) => ({
+      ...service,
+      booking_questions: readBookingQuestions(service.booking_questions),
+    }));
   });
 
 /**
@@ -50,14 +54,7 @@ export const listServicesForStaff = createServerFn({ method: "GET" })
     return data ?? [];
   });
 
-const questionSchema = z.object({
-  key: z.string().min(1).max(60),
-  label: z.string().min(1).max(200),
-  type: z.enum(["text", "textarea", "select", "checkbox", "number"]).default("text"),
-  required: z.boolean().default(false),
-  options: z.array(z.string()).optional(),
-  visibleIf: z.object({ key: z.string(), equals: z.string() }).optional(),
-});
+const questionSchema = z.array(bookingQuestionSchema).default([]);
 
 const isoDateTime = z
   .string()
@@ -93,7 +90,7 @@ export const serviceInput = z
     assigned_staff_ids: z.array(z.string().uuid()).default([]),
     daily_booking_cap: z.number().int().min(0).max(10000).default(0),
     weekly_booking_cap: z.number().int().min(0).max(70000).default(0),
-    booking_questions: z.array(questionSchema).default([]),
+    booking_questions: questionSchema,
   })
   .superRefine((v, ctx) => {
     if (

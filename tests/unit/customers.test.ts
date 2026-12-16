@@ -122,6 +122,39 @@ describe("aggregateWorkspaceCustomers", () => {
     expect(customer.recentBookings[0].scheduledAt).toBe("2026-11-16T10:00:00.000Z");
   });
 
+  it("counts visits as past held appointments only (D9)", () => {
+    const [customer] = aggregateWorkspaceCustomers(
+      [
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-10T10:00:00.000Z",
+          status: "completed",
+        }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-12T10:00:00.000Z",
+          status: "confirmed",
+        }),
+        row({ customer_name: "Pat", scheduled_at: "2026-11-14T10:00:00.000Z", status: "no_show" }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-11-15T10:00:00.000Z",
+          status: "cancelled",
+        }),
+        row({ customer_name: "Pat", scheduled_at: "2026-11-16T10:00:00.000Z", status: "pending" }),
+        row({
+          customer_name: "Pat",
+          scheduled_at: "2026-12-01T10:00:00.000Z",
+          status: "confirmed",
+        }),
+      ],
+      NOW,
+    );
+    expect(customer.bookingCount).toBe(6);
+    expect(customer.visitCount).toBe(2);
+    expect(customer.statusCounts.no_show).toBe(1);
+  });
+
   it("skips rows with no identity and rows with unparseable dates", () => {
     const customers = aggregateWorkspaceCustomers(
       [

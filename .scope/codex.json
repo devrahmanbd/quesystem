@@ -1,5 +1,5 @@
 {
-  "base": "933a9cee09a342232c94de1c1b43c5614c08fc63",
+  "base": "ec64a18dd39826fa6026afda76d7c29a1f268a88",
   "type": "mixed",
-  "ownerNote": "Owner-authorized QUE Core consolidation of seven pinned snapshots, backend audit fixes, and verification evidence. The inherited frontend is included only as source-branch history. No deployment."
+  "ownerNote": "Codex Phase 01 booking admission and scheduling. Includes preserved PR 55 lifecycle/security work, public and operator round-robin and collective admission through the existing RPCs, Owner location scheduling controls, focused disposable tests, and the Codex handoff. No production access, deployment, PR merge, or changes to Muse-owned handoffs."
 }

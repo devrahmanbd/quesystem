@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -49,25 +49,25 @@ export const getMyPermissions = createServerFn({ method: "GET" })
       .in("role", Array.from(roleSet));
     const { data: ucr } = await context.supabase
       .from("user_custom_roles")
-      .select("custom_role_id, custom_role_permissions(permission_key)")
+      .select("custom_roles(custom_role_permissions(permission_key))")
       .eq("user_id", context.userId);
     const perms = new Set<string>();
     (rp ?? []).forEach((r) => perms.add(r.permission_key));
-    // The custom_role_permissions join is not declared in the generated
-    // Relationships, so the result rows carry SelectQueryError; the
-    // join returns the embedded permission rows at runtime.
+    // Both the assignment and the permission reference custom_roles.
+    // The generated relationships do not describe this nested embed.
+    // This projection controls action discovery; database RPCs authorize the writes.
     (
       (ucr ?? []) as unknown as Array<{
-        custom_role_permissions: Array<{ permission_key: string }> | null;
+        custom_roles: { custom_role_permissions: Array<{ permission_key: string }> } | null;
       }>
     ).forEach((row) =>
-      (row.custom_role_permissions ?? []).forEach((p) => perms.add(p.permission_key)),
+      (row.custom_roles?.custom_role_permissions ?? []).forEach((p) => perms.add(p.permission_key)),
     );
     return { permissions: Array.from(perms), isSuperAdmin: false };
   });
 
 export const listRolePermissions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -82,7 +82,7 @@ export const listRolePermissions = createServerFn({ method: "GET" })
   });
 
 export const setRolePermission = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z
       .object({

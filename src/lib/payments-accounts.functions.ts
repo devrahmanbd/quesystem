@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { assertAal2, requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { requireCompanyOwner } from "./company-access";
 import { mergeCredentialUpdate, redactPaymentCredentials } from "./payment-credentials.server";
 import { getRequestHost } from "@tanstack/react-start/server";
@@ -199,7 +199,7 @@ export const startOnboarding = createServerFn({ method: "POST" })
 /* ---------- Super admin: commission settings ---------- */
 
 export const listCommissionSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,
@@ -215,7 +215,7 @@ export const listCommissionSettings = createServerFn({ method: "GET" })
   });
 
 export const updateCommissionSetting = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z
       .object({
@@ -255,6 +255,8 @@ export const listPayouts = createServerFn({ method: "POST" })
     if (data.companyId) {
       await requireCompanyOwner(context.supabase, context.userId, data.companyId);
     } else {
+      // Super-admin (all-payouts) path requires AAL2; the owner path above does not.
+      assertAal2(context as { claims?: { aal?: string } | null });
       const { data: isAdmin } = await context.supabase.rpc("has_role", {
         _user_id: context.userId,
         _role: "super_admin",
@@ -273,7 +275,7 @@ export const listPayouts = createServerFn({ method: "POST" })
   });
 
 export const recordPayout = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
     z
       .object({

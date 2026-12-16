@@ -20,6 +20,8 @@ import { Route as DevelopersRouteImport } from './routes/developers'
 import { Route as DocumentationRouteImport } from './routes/documentation'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as HelpRouteImport } from './routes/help'
+import { Route as JoinRouteImport } from './routes/join'
+import { Route as JoinManagerRouteImport } from './routes/join-manager'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as NewsSitemapDotxmlRouteImport } from './routes/news-sitemap[.]xml'
 import { Route as PricingRouteImport } from './routes/pricing'
@@ -34,6 +36,7 @@ import { Route as SupportRouteImport } from './routes/support'
 import { Route as WhyQueRouteImport } from './routes/why-que'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedManagerRouteImport } from './routes/_authenticated/manager'
 import { Route as AuthenticatedRootRouteImport } from './routes/_authenticated/root'
 import { Route as AuthenticatedStaffRouteImport } from './routes/_authenticated/staff'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
@@ -63,16 +66,17 @@ import { Route as AuthenticatedAdminHardeningGateRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin.integrations'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
 import { Route as AuthenticatedAdminPartnerEcosystemRouteImport } from './routes/_authenticated/admin.partner-ecosystem'
-import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAdminRetentionRouteImport } from './routes/_authenticated/admin.retention'
 import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
 import { Route as AuthenticatedAdminSecurityOverviewRouteImport } from './routes/_authenticated/admin.security-overview'
 import { Route as AuthenticatedAdminSsoRouteImport } from './routes/_authenticated/admin.sso'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authenticated/admin.webhooks'
+import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin_.permissions'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAgentRouteImport } from './routes/_authenticated/dashboard.agent'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
+import { Route as AuthenticatedDashboardAvailabilityRouteImport } from './routes/_authenticated/dashboard.availability'
 import { Route as AuthenticatedDashboardBillingRouteImport } from './routes/_authenticated/dashboard.billing'
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
 import { Route as AuthenticatedDashboardBrandingRouteImport } from './routes/_authenticated/dashboard.branding'
@@ -103,15 +107,29 @@ import { Route as AuthenticatedDashboardPaymentsRouteImport } from './routes/_au
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
 import { Route as AuthenticatedDashboardRecoveryRouteImport } from './routes/_authenticated/dashboard.recovery'
 import { Route as AuthenticatedDashboardReliabilityRouteImport } from './routes/_authenticated/dashboard.reliability'
+import { Route as AuthenticatedDashboardReportsRouteImport } from './routes/_authenticated/dashboard.reports'
 import { Route as AuthenticatedDashboardReviewsRouteImport } from './routes/_authenticated/dashboard.reviews'
 import { Route as AuthenticatedDashboardSecurityRouteImport } from './routes/_authenticated/dashboard.security'
 import { Route as AuthenticatedDashboardSeoRouteImport } from './routes/_authenticated/dashboard.seo'
 import { Route as AuthenticatedDashboardServicesRouteImport } from './routes/_authenticated/dashboard.services'
+import { Route as AuthenticatedDashboardSettingsRouteImport } from './routes/_authenticated/dashboard.settings'
 import { Route as AuthenticatedDashboardStaffRouteImport } from './routes/_authenticated/dashboard.staff'
 import { Route as AuthenticatedDashboardStaffOverridesRouteImport } from './routes/_authenticated/dashboard.staff-overrides'
 import { Route as AuthenticatedDashboardSupportRouteImport } from './routes/_authenticated/dashboard.support'
 import { Route as AuthenticatedDashboardTicketsRouteImport } from './routes/_authenticated/dashboard.tickets'
 import { Route as AuthenticatedDashboardWalletRouteImport } from './routes/_authenticated/dashboard.wallet'
+import { Route as AuthenticatedManagerAvailabilityRouteImport } from './routes/_authenticated/manager_.availability'
+import { Route as AuthenticatedManagerBookingsRouteImport } from './routes/_authenticated/manager_.bookings'
+import { Route as AuthenticatedManagerCalendarRouteImport } from './routes/_authenticated/manager_.calendar'
+import { Route as AuthenticatedManagerCustomersRouteImport } from './routes/_authenticated/manager_.customers'
+import { Route as AuthenticatedManagerServicesRouteImport } from './routes/_authenticated/manager_.services'
+import { Route as AuthenticatedManagerTeamRouteImport } from './routes/_authenticated/manager_.team'
+import { Route as AuthenticatedStaffAvailabilityRouteImport } from './routes/_authenticated/staff_.availability'
+import { Route as AuthenticatedStaffBookingsRouteImport } from './routes/_authenticated/staff_.bookings'
+import { Route as AuthenticatedStaffCalendarRouteImport } from './routes/_authenticated/staff_.calendar'
+import { Route as AuthenticatedStaffCustomersRouteImport } from './routes/_authenticated/staff_.customers'
+import { Route as AuthenticatedStaffProfileRouteImport } from './routes/_authenticated/staff_.profile'
+import { Route as AuthenticatedStaffServicesRouteImport } from './routes/_authenticated/staff_.services'
 import { Route as ApiPublicHealthzRouteImport } from './routes/api/public/healthz'
 import { Route as ApiPublicMetricsRouteImport } from './routes/api/public/metrics'
 import { Route as ApiPublicOpsBriefingRouteImport } from './routes/api/public/ops-briefing'
@@ -131,10 +149,12 @@ import { Route as USlugPageSlugRouteImport } from './routes/u.$slug.$pageSlug'
 import { Route as USlugAccountRouteImport } from './routes/u.$slug.account'
 import { Route as USlugBookRouteImport } from './routes/u.$slug.book'
 import { Route as USlugLoginRouteImport } from './routes/u.$slug.login'
+import { Route as AuthenticatedDashboardBookingsNewRouteImport } from './routes/_authenticated/dashboard.bookings_.new'
 import { Route as AuthenticatedDashboardBuilderIndexRouteImport } from './routes/_authenticated/dashboard/builder/index'
 import { Route as AuthenticatedDashboardBuilderIdRouteImport } from './routes/_authenticated/dashboard/builder/$id'
 import { Route as AuthenticatedDashboardCmsIdRouteImport } from './routes/_authenticated/dashboard.cms.$id'
 import { Route as AuthenticatedDashboardIntegrationsStatusRouteImport } from './routes/_authenticated/dashboard.integrations.status'
+import { Route as AuthenticatedManagerBookingsNewRouteImport } from './routes/_authenticated/manager_.bookings_.new'
 import { Route as ApiPublicCronConfirmReleaseRouteImport } from './routes/api/public/cron.confirm-release'
 import { Route as ApiPublicCronDomainRecheckRouteImport } from './routes/api/public/cron.domain-recheck'
 import { Route as ApiPublicCronDomainVerifyRouteImport } from './routes/api/public/cron.domain-verify'
@@ -223,6 +243,16 @@ const HelpRoute = HelpRouteImport.update({
   path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinManagerRoute = JoinManagerRouteImport.update({
+  id: '/join-manager',
+  path: '/join-manager',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LandingRoute = LandingRouteImport.update({
   id: '/landing',
   path: '/landing',
@@ -291,6 +321,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedManagerRoute = AuthenticatedManagerRouteImport.update({
+  id: '/manager',
+  path: '/manager',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRootRoute = AuthenticatedRootRouteImport.update({
@@ -450,12 +485,6 @@ const AuthenticatedAdminPartnerEcosystemRoute =
     path: '/partner-ecosystem',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminPermissionsRoute =
-  AuthenticatedAdminPermissionsRouteImport.update({
-    id: '/permissions',
-    path: '/permissions',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminRetentionRoute =
   AuthenticatedAdminRetentionRouteImport.update({
     id: '/retention',
@@ -491,6 +520,12 @@ const AuthenticatedAdminWebhooksRoute =
     path: '/webhooks',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminPermissionsRoute =
+  AuthenticatedAdminPermissionsRouteImport.update({
+    id: '/admin_/permissions',
+    path: '/admin/permissions',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
     id: '/',
@@ -507,6 +542,12 @@ const AuthenticatedDashboardAnalyticsRoute =
   AuthenticatedDashboardAnalyticsRouteImport.update({
     id: '/analytics',
     path: '/analytics',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAvailabilityRoute =
+  AuthenticatedDashboardAvailabilityRouteImport.update({
+    id: '/availability',
+    path: '/availability',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardBillingRoute =
@@ -689,6 +730,12 @@ const AuthenticatedDashboardReliabilityRoute =
     path: '/reliability',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
+const AuthenticatedDashboardReportsRoute =
+  AuthenticatedDashboardReportsRouteImport.update({
+    id: '/reports',
+    path: '/reports',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardReviewsRoute =
   AuthenticatedDashboardReviewsRouteImport.update({
     id: '/reviews',
@@ -711,6 +758,12 @@ const AuthenticatedDashboardServicesRoute =
   AuthenticatedDashboardServicesRouteImport.update({
     id: '/services',
     path: '/services',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardSettingsRoute =
+  AuthenticatedDashboardSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
     getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDashboardStaffRoute =
@@ -742,6 +795,78 @@ const AuthenticatedDashboardWalletRoute =
     id: '/wallet',
     path: '/wallet',
     getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedManagerAvailabilityRoute =
+  AuthenticatedManagerAvailabilityRouteImport.update({
+    id: '/manager_/availability',
+    path: '/manager/availability',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedManagerBookingsRoute =
+  AuthenticatedManagerBookingsRouteImport.update({
+    id: '/manager_/bookings',
+    path: '/manager/bookings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedManagerCalendarRoute =
+  AuthenticatedManagerCalendarRouteImport.update({
+    id: '/manager_/calendar',
+    path: '/manager/calendar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedManagerCustomersRoute =
+  AuthenticatedManagerCustomersRouteImport.update({
+    id: '/manager_/customers',
+    path: '/manager/customers',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedManagerServicesRoute =
+  AuthenticatedManagerServicesRouteImport.update({
+    id: '/manager_/services',
+    path: '/manager/services',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedManagerTeamRoute =
+  AuthenticatedManagerTeamRouteImport.update({
+    id: '/manager_/team',
+    path: '/manager/team',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffAvailabilityRoute =
+  AuthenticatedStaffAvailabilityRouteImport.update({
+    id: '/staff_/availability',
+    path: '/staff/availability',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffBookingsRoute =
+  AuthenticatedStaffBookingsRouteImport.update({
+    id: '/staff_/bookings',
+    path: '/staff/bookings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffCalendarRoute =
+  AuthenticatedStaffCalendarRouteImport.update({
+    id: '/staff_/calendar',
+    path: '/staff/calendar',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffCustomersRoute =
+  AuthenticatedStaffCustomersRouteImport.update({
+    id: '/staff_/customers',
+    path: '/staff/customers',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffProfileRoute =
+  AuthenticatedStaffProfileRouteImport.update({
+    id: '/staff_/profile',
+    path: '/staff/profile',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedStaffServicesRoute =
+  AuthenticatedStaffServicesRouteImport.update({
+    id: '/staff_/services',
+    path: '/staff/services',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicHealthzRoute = ApiPublicHealthzRouteImport.update({
   id: '/api/public/healthz',
@@ -838,6 +963,12 @@ const USlugLoginRoute = USlugLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => USlugRoute,
 } as any)
+const AuthenticatedDashboardBookingsNewRoute =
+  AuthenticatedDashboardBookingsNewRouteImport.update({
+    id: '/bookings_/new',
+    path: '/bookings/new',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
 const AuthenticatedDashboardBuilderIndexRoute =
   AuthenticatedDashboardBuilderIndexRouteImport.update({
     id: '/builder/',
@@ -861,6 +992,12 @@ const AuthenticatedDashboardIntegrationsStatusRoute =
     id: '/status',
     path: '/status',
     getParentRoute: () => AuthenticatedDashboardIntegrationsRoute,
+  } as any)
+const AuthenticatedManagerBookingsNewRoute =
+  AuthenticatedManagerBookingsNewRouteImport.update({
+    id: '/manager_/bookings_/new',
+    path: '/manager/bookings/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicCronConfirmReleaseRoute =
   ApiPublicCronConfirmReleaseRouteImport.update({
@@ -1054,6 +1191,8 @@ export interface FileRoutesByFullPath {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
+  '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
@@ -1068,6 +1207,7 @@ export interface FileRoutesByFullPath {
   '/why-que': typeof WhyQueRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/manager': typeof AuthenticatedManagerRoute
   '/root': typeof AuthenticatedRootRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -1097,15 +1237,16 @@ export interface FileRoutesByFullPath {
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
-  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
+  '/dashboard/availability': typeof AuthenticatedDashboardAvailabilityRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
@@ -1136,15 +1277,29 @@ export interface FileRoutesByFullPath {
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
   '/dashboard/reliability': typeof AuthenticatedDashboardReliabilityRoute
+  '/dashboard/reports': typeof AuthenticatedDashboardReportsRoute
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
+  '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/manager/availability': typeof AuthenticatedManagerAvailabilityRoute
+  '/manager/bookings': typeof AuthenticatedManagerBookingsRoute
+  '/manager/calendar': typeof AuthenticatedManagerCalendarRoute
+  '/manager/customers': typeof AuthenticatedManagerCustomersRoute
+  '/manager/services': typeof AuthenticatedManagerServicesRoute
+  '/manager/team': typeof AuthenticatedManagerTeamRoute
+  '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
+  '/staff/bookings': typeof AuthenticatedStaffBookingsRoute
+  '/staff/calendar': typeof AuthenticatedStaffCalendarRoute
+  '/staff/customers': typeof AuthenticatedStaffCustomersRoute
+  '/staff/profile': typeof AuthenticatedStaffProfileRoute
+  '/staff/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
@@ -1165,9 +1320,11 @@ export interface FileRoutesByFullPath {
   '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/dashboard/bookings/new': typeof AuthenticatedDashboardBookingsNewRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/manager/bookings/new': typeof AuthenticatedManagerBookingsNewRoute
   '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1214,6 +1371,8 @@ export interface FileRoutesByTo {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
+  '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
@@ -1227,6 +1386,7 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/why-que': typeof WhyQueRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
+  '/manager': typeof AuthenticatedManagerRoute
   '/root': typeof AuthenticatedRootRoute
   '/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -1255,15 +1415,16 @@ export interface FileRoutesByTo {
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
-  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
+  '/dashboard/availability': typeof AuthenticatedDashboardAvailabilityRoute
   '/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
@@ -1294,15 +1455,29 @@ export interface FileRoutesByTo {
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
   '/dashboard/reliability': typeof AuthenticatedDashboardReliabilityRoute
+  '/dashboard/reports': typeof AuthenticatedDashboardReportsRoute
   '/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/dashboard/services': typeof AuthenticatedDashboardServicesRoute
+  '/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/manager/availability': typeof AuthenticatedManagerAvailabilityRoute
+  '/manager/bookings': typeof AuthenticatedManagerBookingsRoute
+  '/manager/calendar': typeof AuthenticatedManagerCalendarRoute
+  '/manager/customers': typeof AuthenticatedManagerCustomersRoute
+  '/manager/services': typeof AuthenticatedManagerServicesRoute
+  '/manager/team': typeof AuthenticatedManagerTeamRoute
+  '/staff/availability': typeof AuthenticatedStaffAvailabilityRoute
+  '/staff/bookings': typeof AuthenticatedStaffBookingsRoute
+  '/staff/calendar': typeof AuthenticatedStaffCalendarRoute
+  '/staff/customers': typeof AuthenticatedStaffCustomersRoute
+  '/staff/profile': typeof AuthenticatedStaffProfileRoute
+  '/staff/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
@@ -1323,9 +1498,11 @@ export interface FileRoutesByTo {
   '/u/$slug/login': typeof USlugLoginRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug': typeof USlugIndexRoute
+  '/dashboard/bookings/new': typeof AuthenticatedDashboardBookingsNewRoute
   '/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/manager/bookings/new': typeof AuthenticatedManagerBookingsNewRoute
   '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1374,6 +1551,8 @@ export interface FileRoutesById {
   '/documentation': typeof DocumentationRoute
   '/features': typeof FeaturesRoute
   '/help': typeof HelpRoute
+  '/join': typeof JoinRoute
+  '/join-manager': typeof JoinManagerRoute
   '/landing': typeof LandingRoute
   '/news-sitemap.xml': typeof NewsSitemapDotxmlRoute
   '/pricing': typeof PricingRoute
@@ -1388,6 +1567,7 @@ export interface FileRoutesById {
   '/why-que': typeof WhyQueRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRouteWithChildren
+  '/_authenticated/manager': typeof AuthenticatedManagerRoute
   '/_authenticated/root': typeof AuthenticatedRootRoute
   '/_authenticated/staff': typeof AuthenticatedStaffRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -1417,15 +1597,16 @@ export interface FileRoutesById {
   '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/_authenticated/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
-  '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/_authenticated/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/_authenticated/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/_authenticated/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/_authenticated/admin_/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
+  '/_authenticated/dashboard/availability': typeof AuthenticatedDashboardAvailabilityRoute
   '/_authenticated/dashboard/billing': typeof AuthenticatedDashboardBillingRoute
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/_authenticated/dashboard/branding': typeof AuthenticatedDashboardBrandingRoute
@@ -1456,15 +1637,29 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/dashboard/recovery': typeof AuthenticatedDashboardRecoveryRoute
   '/_authenticated/dashboard/reliability': typeof AuthenticatedDashboardReliabilityRoute
+  '/_authenticated/dashboard/reports': typeof AuthenticatedDashboardReportsRoute
   '/_authenticated/dashboard/reviews': typeof AuthenticatedDashboardReviewsRoute
   '/_authenticated/dashboard/security': typeof AuthenticatedDashboardSecurityRoute
   '/_authenticated/dashboard/seo': typeof AuthenticatedDashboardSeoRoute
   '/_authenticated/dashboard/services': typeof AuthenticatedDashboardServicesRoute
+  '/_authenticated/dashboard/settings': typeof AuthenticatedDashboardSettingsRoute
   '/_authenticated/dashboard/staff': typeof AuthenticatedDashboardStaffRoute
   '/_authenticated/dashboard/staff-overrides': typeof AuthenticatedDashboardStaffOverridesRoute
   '/_authenticated/dashboard/support': typeof AuthenticatedDashboardSupportRoute
   '/_authenticated/dashboard/tickets': typeof AuthenticatedDashboardTicketsRoute
   '/_authenticated/dashboard/wallet': typeof AuthenticatedDashboardWalletRoute
+  '/_authenticated/manager_/availability': typeof AuthenticatedManagerAvailabilityRoute
+  '/_authenticated/manager_/bookings': typeof AuthenticatedManagerBookingsRoute
+  '/_authenticated/manager_/calendar': typeof AuthenticatedManagerCalendarRoute
+  '/_authenticated/manager_/customers': typeof AuthenticatedManagerCustomersRoute
+  '/_authenticated/manager_/services': typeof AuthenticatedManagerServicesRoute
+  '/_authenticated/manager_/team': typeof AuthenticatedManagerTeamRoute
+  '/_authenticated/staff_/availability': typeof AuthenticatedStaffAvailabilityRoute
+  '/_authenticated/staff_/bookings': typeof AuthenticatedStaffBookingsRoute
+  '/_authenticated/staff_/calendar': typeof AuthenticatedStaffCalendarRoute
+  '/_authenticated/staff_/customers': typeof AuthenticatedStaffCustomersRoute
+  '/_authenticated/staff_/profile': typeof AuthenticatedStaffProfileRoute
+  '/_authenticated/staff_/services': typeof AuthenticatedStaffServicesRoute
   '/api/public/healthz': typeof ApiPublicHealthzRoute
   '/api/public/metrics': typeof ApiPublicMetricsRoute
   '/api/public/ops-briefing': typeof ApiPublicOpsBriefingRoute
@@ -1485,9 +1680,11 @@ export interface FileRoutesById {
   '/u/$slug/login': typeof USlugLoginRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
   '/u/$slug/': typeof USlugIndexRoute
+  '/_authenticated/dashboard/bookings_/new': typeof AuthenticatedDashboardBookingsNewRoute
   '/_authenticated/dashboard/builder/$id': typeof AuthenticatedDashboardBuilderIdRoute
   '/_authenticated/dashboard/cms/$id': typeof AuthenticatedDashboardCmsIdRoute
   '/_authenticated/dashboard/integrations/status': typeof AuthenticatedDashboardIntegrationsStatusRoute
+  '/_authenticated/manager_/bookings_/new': typeof AuthenticatedManagerBookingsNewRoute
   '/api/public/cron/confirm-release': typeof ApiPublicCronConfirmReleaseRoute
   '/api/public/cron/domain-recheck': typeof ApiPublicCronDomainRecheckRoute
   '/api/public/cron/domain-verify': typeof ApiPublicCronDomainVerifyRoute
@@ -1536,6 +1733,8 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join'
+    | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
@@ -1550,6 +1749,7 @@ export interface FileRouteTypes {
     | '/why-que'
     | '/admin'
     | '/dashboard'
+    | '/manager'
     | '/root'
     | '/staff'
     | '/blog/$slug'
@@ -1579,15 +1779,16 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/partner-ecosystem'
-    | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
     | '/admin/security-overview'
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
+    | '/admin/permissions'
     | '/dashboard/agent'
     | '/dashboard/analytics'
+    | '/dashboard/availability'
     | '/dashboard/billing'
     | '/dashboard/bookings'
     | '/dashboard/branding'
@@ -1618,15 +1819,29 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/recovery'
     | '/dashboard/reliability'
+    | '/dashboard/reports'
     | '/dashboard/reviews'
     | '/dashboard/security'
     | '/dashboard/seo'
     | '/dashboard/services'
+    | '/dashboard/settings'
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/manager/availability'
+    | '/manager/bookings'
+    | '/manager/calendar'
+    | '/manager/customers'
+    | '/manager/services'
+    | '/manager/team'
+    | '/staff/availability'
+    | '/staff/bookings'
+    | '/staff/calendar'
+    | '/staff/customers'
+    | '/staff/profile'
+    | '/staff/services'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/ops-briefing'
@@ -1647,9 +1862,11 @@ export interface FileRouteTypes {
     | '/u/$slug/login'
     | '/dashboard/'
     | '/u/$slug/'
+    | '/dashboard/bookings/new'
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
+    | '/manager/bookings/new'
     | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -1696,6 +1913,8 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join'
+    | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
@@ -1709,6 +1928,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/why-que'
     | '/admin'
+    | '/manager'
     | '/root'
     | '/staff'
     | '/blog/$slug'
@@ -1737,15 +1957,16 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/partner-ecosystem'
-    | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
     | '/admin/security-overview'
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
+    | '/admin/permissions'
     | '/dashboard/agent'
     | '/dashboard/analytics'
+    | '/dashboard/availability'
     | '/dashboard/billing'
     | '/dashboard/bookings'
     | '/dashboard/branding'
@@ -1776,15 +1997,29 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/recovery'
     | '/dashboard/reliability'
+    | '/dashboard/reports'
     | '/dashboard/reviews'
     | '/dashboard/security'
     | '/dashboard/seo'
     | '/dashboard/services'
+    | '/dashboard/settings'
     | '/dashboard/staff'
     | '/dashboard/staff-overrides'
     | '/dashboard/support'
     | '/dashboard/tickets'
     | '/dashboard/wallet'
+    | '/manager/availability'
+    | '/manager/bookings'
+    | '/manager/calendar'
+    | '/manager/customers'
+    | '/manager/services'
+    | '/manager/team'
+    | '/staff/availability'
+    | '/staff/bookings'
+    | '/staff/calendar'
+    | '/staff/customers'
+    | '/staff/profile'
+    | '/staff/services'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/ops-briefing'
@@ -1805,9 +2040,11 @@ export interface FileRouteTypes {
     | '/u/$slug/login'
     | '/dashboard'
     | '/u/$slug'
+    | '/dashboard/bookings/new'
     | '/dashboard/builder/$id'
     | '/dashboard/cms/$id'
     | '/dashboard/integrations/status'
+    | '/manager/bookings/new'
     | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -1855,6 +2092,8 @@ export interface FileRouteTypes {
     | '/documentation'
     | '/features'
     | '/help'
+    | '/join'
+    | '/join-manager'
     | '/landing'
     | '/news-sitemap.xml'
     | '/pricing'
@@ -1869,6 +2108,7 @@ export interface FileRouteTypes {
     | '/why-que'
     | '/_authenticated/admin'
     | '/_authenticated/dashboard'
+    | '/_authenticated/manager'
     | '/_authenticated/root'
     | '/_authenticated/staff'
     | '/blog/$slug'
@@ -1898,15 +2138,16 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/integrations'
     | '/_authenticated/admin/moderation'
     | '/_authenticated/admin/partner-ecosystem'
-    | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/retention'
     | '/_authenticated/admin/security'
     | '/_authenticated/admin/security-overview'
     | '/_authenticated/admin/sso'
     | '/_authenticated/admin/system'
     | '/_authenticated/admin/webhooks'
+    | '/_authenticated/admin_/permissions'
     | '/_authenticated/dashboard/agent'
     | '/_authenticated/dashboard/analytics'
+    | '/_authenticated/dashboard/availability'
     | '/_authenticated/dashboard/billing'
     | '/_authenticated/dashboard/bookings'
     | '/_authenticated/dashboard/branding'
@@ -1937,15 +2178,29 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/profile'
     | '/_authenticated/dashboard/recovery'
     | '/_authenticated/dashboard/reliability'
+    | '/_authenticated/dashboard/reports'
     | '/_authenticated/dashboard/reviews'
     | '/_authenticated/dashboard/security'
     | '/_authenticated/dashboard/seo'
     | '/_authenticated/dashboard/services'
+    | '/_authenticated/dashboard/settings'
     | '/_authenticated/dashboard/staff'
     | '/_authenticated/dashboard/staff-overrides'
     | '/_authenticated/dashboard/support'
     | '/_authenticated/dashboard/tickets'
     | '/_authenticated/dashboard/wallet'
+    | '/_authenticated/manager_/availability'
+    | '/_authenticated/manager_/bookings'
+    | '/_authenticated/manager_/calendar'
+    | '/_authenticated/manager_/customers'
+    | '/_authenticated/manager_/services'
+    | '/_authenticated/manager_/team'
+    | '/_authenticated/staff_/availability'
+    | '/_authenticated/staff_/bookings'
+    | '/_authenticated/staff_/calendar'
+    | '/_authenticated/staff_/customers'
+    | '/_authenticated/staff_/profile'
+    | '/_authenticated/staff_/services'
     | '/api/public/healthz'
     | '/api/public/metrics'
     | '/api/public/ops-briefing'
@@ -1966,9 +2221,11 @@ export interface FileRouteTypes {
     | '/u/$slug/login'
     | '/_authenticated/dashboard/'
     | '/u/$slug/'
+    | '/_authenticated/dashboard/bookings_/new'
     | '/_authenticated/dashboard/builder/$id'
     | '/_authenticated/dashboard/cms/$id'
     | '/_authenticated/dashboard/integrations/status'
+    | '/_authenticated/manager_/bookings_/new'
     | '/api/public/cron/confirm-release'
     | '/api/public/cron/domain-recheck'
     | '/api/public/cron/domain-verify'
@@ -2017,6 +2274,8 @@ export interface RootRouteChildren {
   DocumentationRoute: typeof DocumentationRoute
   FeaturesRoute: typeof FeaturesRoute
   HelpRoute: typeof HelpRoute
+  JoinRoute: typeof JoinRoute
+  JoinManagerRoute: typeof JoinManagerRoute
   LandingRoute: typeof LandingRoute
   NewsSitemapDotxmlRoute: typeof NewsSitemapDotxmlRoute
   PricingRoute: typeof PricingRoute
@@ -2160,6 +2419,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join-manager': {
+      id: '/join-manager'
+      path: '/join-manager'
+      fullPath: '/join-manager'
+      preLoaderRoute: typeof JoinManagerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/landing': {
       id: '/landing'
       path: '/landing'
@@ -2256,6 +2529,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager': {
+      id: '/_authenticated/manager'
+      path: '/manager'
+      fullPath: '/manager'
+      preLoaderRoute: typeof AuthenticatedManagerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/root': {
@@ -2461,13 +2741,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPartnerEcosystemRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/permissions': {
-      id: '/_authenticated/admin/permissions'
-      path: '/permissions'
-      fullPath: '/admin/permissions'
-      preLoaderRoute: typeof AuthenticatedAdminPermissionsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/retention': {
       id: '/_authenticated/admin/retention'
       path: '/retention'
@@ -2510,6 +2783,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminWebhooksRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin_/permissions': {
+      id: '/_authenticated/admin_/permissions'
+      path: '/admin/permissions'
+      fullPath: '/admin/permissions'
+      preLoaderRoute: typeof AuthenticatedAdminPermissionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
       path: '/'
@@ -2529,6 +2809,13 @@ declare module '@tanstack/react-router' {
       path: '/analytics'
       fullPath: '/dashboard/analytics'
       preLoaderRoute: typeof AuthenticatedDashboardAnalyticsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/availability': {
+      id: '/_authenticated/dashboard/availability'
+      path: '/availability'
+      fullPath: '/dashboard/availability'
+      preLoaderRoute: typeof AuthenticatedDashboardAvailabilityRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/billing': {
@@ -2741,6 +3028,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardReliabilityRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
+    '/_authenticated/dashboard/reports': {
+      id: '/_authenticated/dashboard/reports'
+      path: '/reports'
+      fullPath: '/dashboard/reports'
+      preLoaderRoute: typeof AuthenticatedDashboardReportsRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/reviews': {
       id: '/_authenticated/dashboard/reviews'
       path: '/reviews'
@@ -2767,6 +3061,13 @@ declare module '@tanstack/react-router' {
       path: '/services'
       fullPath: '/dashboard/services'
       preLoaderRoute: typeof AuthenticatedDashboardServicesRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/settings': {
+      id: '/_authenticated/dashboard/settings'
+      path: '/settings'
+      fullPath: '/dashboard/settings'
+      preLoaderRoute: typeof AuthenticatedDashboardSettingsRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
     }
     '/_authenticated/dashboard/staff': {
@@ -2803,6 +3104,90 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/wallet'
       preLoaderRoute: typeof AuthenticatedDashboardWalletRouteImport
       parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/manager_/availability': {
+      id: '/_authenticated/manager_/availability'
+      path: '/manager/availability'
+      fullPath: '/manager/availability'
+      preLoaderRoute: typeof AuthenticatedManagerAvailabilityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager_/bookings': {
+      id: '/_authenticated/manager_/bookings'
+      path: '/manager/bookings'
+      fullPath: '/manager/bookings'
+      preLoaderRoute: typeof AuthenticatedManagerBookingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager_/calendar': {
+      id: '/_authenticated/manager_/calendar'
+      path: '/manager/calendar'
+      fullPath: '/manager/calendar'
+      preLoaderRoute: typeof AuthenticatedManagerCalendarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager_/customers': {
+      id: '/_authenticated/manager_/customers'
+      path: '/manager/customers'
+      fullPath: '/manager/customers'
+      preLoaderRoute: typeof AuthenticatedManagerCustomersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager_/services': {
+      id: '/_authenticated/manager_/services'
+      path: '/manager/services'
+      fullPath: '/manager/services'
+      preLoaderRoute: typeof AuthenticatedManagerServicesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/manager_/team': {
+      id: '/_authenticated/manager_/team'
+      path: '/manager/team'
+      fullPath: '/manager/team'
+      preLoaderRoute: typeof AuthenticatedManagerTeamRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff_/availability': {
+      id: '/_authenticated/staff_/availability'
+      path: '/staff/availability'
+      fullPath: '/staff/availability'
+      preLoaderRoute: typeof AuthenticatedStaffAvailabilityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff_/bookings': {
+      id: '/_authenticated/staff_/bookings'
+      path: '/staff/bookings'
+      fullPath: '/staff/bookings'
+      preLoaderRoute: typeof AuthenticatedStaffBookingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff_/calendar': {
+      id: '/_authenticated/staff_/calendar'
+      path: '/staff/calendar'
+      fullPath: '/staff/calendar'
+      preLoaderRoute: typeof AuthenticatedStaffCalendarRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff_/customers': {
+      id: '/_authenticated/staff_/customers'
+      path: '/staff/customers'
+      fullPath: '/staff/customers'
+      preLoaderRoute: typeof AuthenticatedStaffCustomersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff_/profile': {
+      id: '/_authenticated/staff_/profile'
+      path: '/staff/profile'
+      fullPath: '/staff/profile'
+      preLoaderRoute: typeof AuthenticatedStaffProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/staff_/services': {
+      id: '/_authenticated/staff_/services'
+      path: '/staff/services'
+      fullPath: '/staff/services'
+      preLoaderRoute: typeof AuthenticatedStaffServicesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/healthz': {
       id: '/api/public/healthz'
@@ -2937,6 +3322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof USlugLoginRouteImport
       parentRoute: typeof USlugRoute
     }
+    '/_authenticated/dashboard/bookings_/new': {
+      id: '/_authenticated/dashboard/bookings_/new'
+      path: '/bookings/new'
+      fullPath: '/dashboard/bookings/new'
+      preLoaderRoute: typeof AuthenticatedDashboardBookingsNewRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
     '/_authenticated/dashboard/builder/': {
       id: '/_authenticated/dashboard/builder/'
       path: '/builder'
@@ -2964,6 +3356,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/integrations/status'
       preLoaderRoute: typeof AuthenticatedDashboardIntegrationsStatusRouteImport
       parentRoute: typeof AuthenticatedDashboardIntegrationsRoute
+    }
+    '/_authenticated/manager_/bookings_/new': {
+      id: '/_authenticated/manager_/bookings_/new'
+      path: '/manager/bookings/new'
+      fullPath: '/manager/bookings/new'
+      preLoaderRoute: typeof AuthenticatedManagerBookingsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/cron/confirm-release': {
       id: '/api/public/cron/confirm-release'
@@ -3210,7 +3609,6 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
   AuthenticatedAdminPartnerEcosystemRoute: typeof AuthenticatedAdminPartnerEcosystemRoute
-  AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminRetentionRoute: typeof AuthenticatedAdminRetentionRoute
   AuthenticatedAdminSecurityRoute: typeof AuthenticatedAdminSecurityRoute
   AuthenticatedAdminSecurityOverviewRoute: typeof AuthenticatedAdminSecurityOverviewRoute
@@ -3232,7 +3630,6 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
   AuthenticatedAdminPartnerEcosystemRoute:
     AuthenticatedAdminPartnerEcosystemRoute,
-  AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminRetentionRoute: AuthenticatedAdminRetentionRoute,
   AuthenticatedAdminSecurityRoute: AuthenticatedAdminSecurityRoute,
   AuthenticatedAdminSecurityOverviewRoute:
@@ -3295,6 +3692,7 @@ const AuthenticatedDashboardPagesRouteWithChildren =
 interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardAgentRoute: typeof AuthenticatedDashboardAgentRoute
   AuthenticatedDashboardAnalyticsRoute: typeof AuthenticatedDashboardAnalyticsRoute
+  AuthenticatedDashboardAvailabilityRoute: typeof AuthenticatedDashboardAvailabilityRoute
   AuthenticatedDashboardBillingRoute: typeof AuthenticatedDashboardBillingRoute
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
   AuthenticatedDashboardBrandingRoute: typeof AuthenticatedDashboardBrandingRoute
@@ -3325,16 +3723,19 @@ interface AuthenticatedDashboardRouteChildren {
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedDashboardRecoveryRoute: typeof AuthenticatedDashboardRecoveryRoute
   AuthenticatedDashboardReliabilityRoute: typeof AuthenticatedDashboardReliabilityRoute
+  AuthenticatedDashboardReportsRoute: typeof AuthenticatedDashboardReportsRoute
   AuthenticatedDashboardReviewsRoute: typeof AuthenticatedDashboardReviewsRoute
   AuthenticatedDashboardSecurityRoute: typeof AuthenticatedDashboardSecurityRoute
   AuthenticatedDashboardSeoRoute: typeof AuthenticatedDashboardSeoRoute
   AuthenticatedDashboardServicesRoute: typeof AuthenticatedDashboardServicesRoute
+  AuthenticatedDashboardSettingsRoute: typeof AuthenticatedDashboardSettingsRoute
   AuthenticatedDashboardStaffRoute: typeof AuthenticatedDashboardStaffRoute
   AuthenticatedDashboardStaffOverridesRoute: typeof AuthenticatedDashboardStaffOverridesRoute
   AuthenticatedDashboardSupportRoute: typeof AuthenticatedDashboardSupportRoute
   AuthenticatedDashboardTicketsRoute: typeof AuthenticatedDashboardTicketsRoute
   AuthenticatedDashboardWalletRoute: typeof AuthenticatedDashboardWalletRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
+  AuthenticatedDashboardBookingsNewRoute: typeof AuthenticatedDashboardBookingsNewRoute
   AuthenticatedDashboardBuilderIdRoute: typeof AuthenticatedDashboardBuilderIdRoute
   AuthenticatedDashboardBuilderIndexRoute: typeof AuthenticatedDashboardBuilderIndexRoute
 }
@@ -3343,6 +3744,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
   {
     AuthenticatedDashboardAgentRoute: AuthenticatedDashboardAgentRoute,
     AuthenticatedDashboardAnalyticsRoute: AuthenticatedDashboardAnalyticsRoute,
+    AuthenticatedDashboardAvailabilityRoute:
+      AuthenticatedDashboardAvailabilityRoute,
     AuthenticatedDashboardBillingRoute: AuthenticatedDashboardBillingRoute,
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
     AuthenticatedDashboardBrandingRoute: AuthenticatedDashboardBrandingRoute,
@@ -3381,10 +3784,12 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardRecoveryRoute: AuthenticatedDashboardRecoveryRoute,
     AuthenticatedDashboardReliabilityRoute:
       AuthenticatedDashboardReliabilityRoute,
+    AuthenticatedDashboardReportsRoute: AuthenticatedDashboardReportsRoute,
     AuthenticatedDashboardReviewsRoute: AuthenticatedDashboardReviewsRoute,
     AuthenticatedDashboardSecurityRoute: AuthenticatedDashboardSecurityRoute,
     AuthenticatedDashboardSeoRoute: AuthenticatedDashboardSeoRoute,
     AuthenticatedDashboardServicesRoute: AuthenticatedDashboardServicesRoute,
+    AuthenticatedDashboardSettingsRoute: AuthenticatedDashboardSettingsRoute,
     AuthenticatedDashboardStaffRoute: AuthenticatedDashboardStaffRoute,
     AuthenticatedDashboardStaffOverridesRoute:
       AuthenticatedDashboardStaffOverridesRoute,
@@ -3392,6 +3797,8 @@ const AuthenticatedDashboardRouteChildren: AuthenticatedDashboardRouteChildren =
     AuthenticatedDashboardTicketsRoute: AuthenticatedDashboardTicketsRoute,
     AuthenticatedDashboardWalletRoute: AuthenticatedDashboardWalletRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
+    AuthenticatedDashboardBookingsNewRoute:
+      AuthenticatedDashboardBookingsNewRoute,
     AuthenticatedDashboardBuilderIdRoute: AuthenticatedDashboardBuilderIdRoute,
     AuthenticatedDashboardBuilderIndexRoute:
       AuthenticatedDashboardBuilderIndexRoute,
@@ -3405,23 +3812,53 @@ const AuthenticatedDashboardRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRouteWithChildren
+  AuthenticatedManagerRoute: typeof AuthenticatedManagerRoute
   AuthenticatedRootRoute: typeof AuthenticatedRootRoute
   AuthenticatedStaffRoute: typeof AuthenticatedStaffRoute
   AuthenticatedAccountBookingsRoute: typeof AuthenticatedAccountBookingsRoute
   AuthenticatedAccountDevelopersRoute: typeof AuthenticatedAccountDevelopersRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
   AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
+  AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
+  AuthenticatedManagerAvailabilityRoute: typeof AuthenticatedManagerAvailabilityRoute
+  AuthenticatedManagerBookingsRoute: typeof AuthenticatedManagerBookingsRoute
+  AuthenticatedManagerCalendarRoute: typeof AuthenticatedManagerCalendarRoute
+  AuthenticatedManagerCustomersRoute: typeof AuthenticatedManagerCustomersRoute
+  AuthenticatedManagerServicesRoute: typeof AuthenticatedManagerServicesRoute
+  AuthenticatedManagerTeamRoute: typeof AuthenticatedManagerTeamRoute
+  AuthenticatedStaffAvailabilityRoute: typeof AuthenticatedStaffAvailabilityRoute
+  AuthenticatedStaffBookingsRoute: typeof AuthenticatedStaffBookingsRoute
+  AuthenticatedStaffCalendarRoute: typeof AuthenticatedStaffCalendarRoute
+  AuthenticatedStaffCustomersRoute: typeof AuthenticatedStaffCustomersRoute
+  AuthenticatedStaffProfileRoute: typeof AuthenticatedStaffProfileRoute
+  AuthenticatedStaffServicesRoute: typeof AuthenticatedStaffServicesRoute
+  AuthenticatedManagerBookingsNewRoute: typeof AuthenticatedManagerBookingsNewRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRouteWithChildren,
+  AuthenticatedManagerRoute: AuthenticatedManagerRoute,
   AuthenticatedRootRoute: AuthenticatedRootRoute,
   AuthenticatedStaffRoute: AuthenticatedStaffRoute,
   AuthenticatedAccountBookingsRoute: AuthenticatedAccountBookingsRoute,
   AuthenticatedAccountDevelopersRoute: AuthenticatedAccountDevelopersRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
   AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
+  AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
+  AuthenticatedManagerAvailabilityRoute: AuthenticatedManagerAvailabilityRoute,
+  AuthenticatedManagerBookingsRoute: AuthenticatedManagerBookingsRoute,
+  AuthenticatedManagerCalendarRoute: AuthenticatedManagerCalendarRoute,
+  AuthenticatedManagerCustomersRoute: AuthenticatedManagerCustomersRoute,
+  AuthenticatedManagerServicesRoute: AuthenticatedManagerServicesRoute,
+  AuthenticatedManagerTeamRoute: AuthenticatedManagerTeamRoute,
+  AuthenticatedStaffAvailabilityRoute: AuthenticatedStaffAvailabilityRoute,
+  AuthenticatedStaffBookingsRoute: AuthenticatedStaffBookingsRoute,
+  AuthenticatedStaffCalendarRoute: AuthenticatedStaffCalendarRoute,
+  AuthenticatedStaffCustomersRoute: AuthenticatedStaffCustomersRoute,
+  AuthenticatedStaffProfileRoute: AuthenticatedStaffProfileRoute,
+  AuthenticatedStaffServicesRoute: AuthenticatedStaffServicesRoute,
+  AuthenticatedManagerBookingsNewRoute: AuthenticatedManagerBookingsNewRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -3511,6 +3948,8 @@ const rootRouteChildren: RootRouteChildren = {
   DocumentationRoute: DocumentationRoute,
   FeaturesRoute: FeaturesRoute,
   HelpRoute: HelpRoute,
+  JoinRoute: JoinRoute,
+  JoinManagerRoute: JoinManagerRoute,
   LandingRoute: LandingRoute,
   NewsSitemapDotxmlRoute: NewsSitemapDotxmlRoute,
   PricingRoute: PricingRoute,
