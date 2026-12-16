@@ -4815,6 +4815,70 @@ append-append union resolve at merge, then a fresh gate check.
   apply/deploy remain separate owner decisions; matrix candidate rows
   become main contracts only when #55 merges.
 
+## SQL contract cleanup — closeout Worker B (2026-12-15)
+
+- Base: main `70f48382` (PR #62 merged; 199 migrations). Branch
+  `muse/sql-contract-cleanup`. Production, Caddy, PR #46 untouched;
+  no deploy, no production migration application.
+- **Stale pre-location signatures fixed** (20261215120000 added
+  trailing `_location_id uuid DEFAULT NULL`): admission-hardening
+  A1–A16 preserved, regprocedure strings 16/14/6/16-arg →
+  17/15/7/17; `run-admission-hardening-disposable.sh` and
+  `run-availability-authority-disposable.sh` probes updated
+  (incl. reschedule token probe 2-arg → 3-arg);
+  `run-p3-availability-authority-local.sh` readiness probe
+  5/5-arg → 6/7-arg. Privilege-check strings for
+  `availability_slots_authoritative_excluding` (6→7) and
+  `availability_slots_authoritative` (5→6) fixed in
+  reschedule-offered-context and reschedule-self-exclusion.
+- **Careful dispositions, no change:** reschedule-token-abuse
+  conditional (location-aware branch + pre-location ELSE fallback
+  is correct); booking-assignment-admission (already current);
+  `scripts/schema-fingerprints/core-chain.txt` (historical
+  per-migration fingerprints); run-core-merge-disposable.sh
+  (already location-aware, used as reference).
+- **Fixture staleness found by running the contracts:**
+  reschedule-offered-context RC-2 delegate relied on global staff
+  role_permissions; since 20261214120000 `operator_booking_scope`
+  a non-assigned member needs an explicit delegated custom-role
+  grant — fixture now seeds it, assertions unchanged.
+  reschedule-self-exclusion SE-7b premise inverted: since
+  20261215170000 the exclusion layer resolves target staff from
+  the excluded booking's assigned_staff_ids, so 17:00 is offered
+  at NO layer under non-primary time off (stronger; assertion
+  flipped to assert the false offer is absent).
+- **Migration replay verdict: 199/199** on a fresh disposable
+  Supabase stack (pinned CLI 2.45.5, checksum-verified, loopback
+  only, config mirroring scripts/qa/phase01/disposable.ts);
+  ledger `supabase_migrations.schema_migrations` count = 199 =
+  repo file count. The mock runner's 185 applied / 14 failed
+  (run-core-merge-disposable.sh, reproduced exactly) is entirely
+  mock-environment limitation: missing storage.objects,
+  auth.users.instance_id, auth.sessions, supabase_realtime
+  publication, pg_cron extension database restriction — all
+  platform objects the real stack provides; zero real failures.
+  Mock-run contract failures (booking-lifecycle-authority,
+  rollback-state, reschedule-offered-context) cascade from the
+  same missing migrations (current_session_active /
+  get_my_manager_scope absent) and pass on the real stack.
+- **Focused contracts, fresh disposable full-chain DB, each own
+  transaction: 17/17 PASS** — availability-authority,
+  admission-hardening, location-scoped-scheduling,
+  booking-assignment-admission, manager-booking-lifecycle,
+  scoped-manager-membership, pr48-operator-decisions,
+  staff-booking-authorization, core-public-catalog-grants,
+  calendar-feed-connection, manual-recovery-offer,
+  waitlist-recovery, reschedule-token-abuse,
+  reschedule-offered-context, reschedule-self-exclusion,
+  booking-lifecycle-authority, rollback-state.
+  booking-assignment-concurrency PASS against the same stack.
+  manager-scope-concurrency and account-security-concurrency
+  refuse without their dedicated guarded fixtures (container
+  allowlist / dedicated DB) — not run here, not failures.
+- Unit: 4110 passed / 9 skipped. Lint: 0 errors (44 warnings).
+- **Recipient / action:** owner — merge is a separate decision;
+  production apply/deploy remains NO-GO pending the release
+  checklist. Report: closeout-worker-b-sql.md (workspace).
 ## 2026-12-16 — Phase 01 closeout: contract matrix + handoff refresh (Muse)
 
 - **Status:** branch `muse/contract-matrix-closeout-refresh` off main
@@ -4973,3 +5037,31 @@ append-append union resolve at merge, then a fresh gate check.
   `test:qa:sweep` stale-harness disposition in
   `docs/handoffs/contract-matrix.md` §14.4 is superseded by this
   entry once merged.
+
+## 2026-12-16 — PR #64 SQL contract cleanup merge (Phase 01 closeout leftover)
+
+- **Status:** owner go-ahead given to merge PR #64
+  (`muse/sql-contract-cleanup`, previously `4c128cb8` on base
+  `70f48382`). Branch synced by merging origin/main `e21b25fd`
+  (PR #66 merged; includes PR #65 contract-matrix refresh) normally,
+  no force-push. Only conflict was this file (append/append);
+  union-resolved so the SQL-cleanup entry and both 2026-12-16
+  main entries each appear exactly once. This entry supersedes
+  the earlier "PR #64 open, mergeable, unmerged / merge is an
+  owner call" disposition lines above.
+- **Gate / merge rule:** Release Validation re-run on the exact
+  synced head; merge only on green pinned to that SHA. If main
+  moves before merge, sync + gate repeat.
+- **Production:** beta `3dc3dd64` checkout, Caddy, and PR #46
+  untouched; no deploy, no production migration application;
+  production deployment remains NO-GO pending the release
+  checklist. Codex-owned files untouched.
+- **Dependency audit (new advisory, pre-existing on main):**
+  Release Validation run 49748519918 on synced head `254db127`
+  failed only Dependency audit — semver ReDoS
+  GHSA-rfgr-cjwv-66j6 (moderate x2); main `e21b25fd` run
+  49673347782 failed the same job, so not introduced by PR #64.
+  Fixed without weakening the gate: `bun audit fix` within
+  existing ranges, bun.lock only (semver 6.3.1 -> 6.3.2,
+  7.8.5 -> 7.8.6); local `bun audit` clean. Gate re-run on the
+  new exact head governs the merge.

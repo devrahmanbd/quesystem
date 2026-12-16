@@ -24,8 +24,8 @@ fi
 DOCKER_HOST="$docker_host" docker exec "$container" \
   psql -U postgres -d postgres -Atqc "
     select case
-      when to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer)') is not null
-       and to_regprocedure('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer)') is not null
+      when to_regprocedure('public.availability_slots_authoritative(uuid,uuid,uuid,date,integer,uuid)') is not null
+       and to_regprocedure('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid,uuid)') is not null
        and to_regclass('public.company_schedule_versions') is not null
       then 'ready'
       else 'missing'
