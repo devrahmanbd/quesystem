@@ -13,6 +13,7 @@
  * binding) is removed in afterAll to keep replays idempotent.
  */
 import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { PASSWORD, SUPER_EMAIL, TENANT_A } from "./fixtures/tenants";
 import { hasServiceRole } from "./fixtures/cleanup";
@@ -79,9 +80,41 @@ test.afterAll(async () => {
 });
 
 test.describe("has_permission RPC", () => {
-  test("super_admin short-circuits to true for any key", async () => {
-    const { client, userId } = await signIn(SUPER_EMAIL);
-    expect(await hasPerm(client, userId, "any.made.up.permission")).toBe(true);
+  test("super_admin short-circuits to true for any key at AAL2, denied at AAL1", async () => {
+    // Fresh password sign-in is AAL1: the database request hook rejects
+    // super-admin Data API access below AAL2 (only the boolean
+    // current_session_active / has_role discovery RPCs are exempt), so
+    // has_permission must fail closed, never short-circuit.
+    const aal1 = await signIn(SUPER_EMAIL);
+    const denied = await aal1.client.rpc("has_permission", {
+      _user_id: aal1.userId,
+      _permission: "any.made.up.permission",
+      _company_id: null,
+    });
+    expect(denied.error?.code).toBe("42501");
+    expect(denied.error?.message).toMatch(/requires AAL2/i);
+
+    // The stepped-up platform persona state (auth.setup.ts enrolls and
+    // verifies TOTP) carries an AAL2 session: the short-circuit applies.
+    const state = JSON.parse(readFileSync("tests/.artifacts/platform.json", "utf8")) as {
+      origins: Array<{ localStorage: Array<{ name: string; value: string }> }>;
+    };
+    const entry = state.origins
+      .flatMap((o) => o.localStorage)
+      .find((kv) => kv.name.startsWith("sb-") && kv.name.endsWith("-auth-token"));
+    expect(entry, "platform storage state carries a session").toBeTruthy();
+    const session = JSON.parse(entry!.value) as {
+      access_token: string;
+      refresh_token: string;
+      user: { id: string };
+    };
+    const client = anonClient();
+    const { error } = await client.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    expect(error).toBeNull();
+    expect(await hasPerm(client, session.user.id, "any.made.up.permission")).toBe(true);
   });
 
   test("owner inherits role_permissions baseline", async () => {

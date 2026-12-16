@@ -644,11 +644,15 @@ export const AUTHENTICATED_ROUTE_POLICIES: readonly AuthenticatedRoutePolicy[] =
     mode: "any",
   },
   {
+    // Personal authenticator enrollment/step-up (account self-service, like
+    // /account/security): an AAL1 super admin must reach this page to reach
+    // AAL2, so it cannot sit behind a capability whose permission envelope
+    // is itself Data-API-backed and AAL2-gated at the database hook. The
+    // page only manages the signed-in user's own factors via the Auth API.
     prefix: "/dashboard/security",
-    kind: "capability",
-    description: "Workspace security",
-    requirement: "security.view",
-    mode: "any",
+    kind: "entry",
+    description: "Personal authenticator enrollment and step-up",
+    match: "exact",
   },
   {
     prefix: "/dashboard/seo",
