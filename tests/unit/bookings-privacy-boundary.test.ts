@@ -164,7 +164,12 @@ describe("C5: booking_round_robin_staff / booking_team_has_clash are SECURITY DE
       if (!name.endsWith(".sql")) return false;
       if (name === "20260627033500_public_booking_rls_rpc.sql") return false;
       const text = readFileSync(resolve(dir, name), "utf8");
-      return text.includes("booking_round_robin_staff") || text.includes("booking_team_has_clash");
+      return [
+        "CREATE FUNCTION public.booking_round_robin_staff(",
+        "CREATE OR REPLACE FUNCTION public.booking_round_robin_staff(",
+        "CREATE FUNCTION public.booking_team_has_clash(",
+        "CREATE OR REPLACE FUNCTION public.booking_team_has_clash(",
+      ].some((definition) => text.includes(definition));
     });
     expect(definers).toEqual([]);
   });

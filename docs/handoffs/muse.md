@@ -4814,3 +4814,254 @@ append-append union resolve at merge, then a fresh gate check.
 - **Recipient / action:** owner — PR #55 merge and production
   apply/deploy remain separate owner decisions; matrix candidate rows
   become main contracts only when #55 merges.
+
+## SQL contract cleanup — closeout Worker B (2026-12-15)
+
+- Base: main `70f48382` (PR #62 merged; 199 migrations). Branch
+  `muse/sql-contract-cleanup`. Production, Caddy, PR #46 untouched;
+  no deploy, no production migration application.
+- **Stale pre-location signatures fixed** (20261215120000 added
+  trailing `_location_id uuid DEFAULT NULL`): admission-hardening
+  A1–A16 preserved, regprocedure strings 16/14/6/16-arg →
+  17/15/7/17; `run-admission-hardening-disposable.sh` and
+  `run-availability-authority-disposable.sh` probes updated
+  (incl. reschedule token probe 2-arg → 3-arg);
+  `run-p3-availability-authority-local.sh` readiness probe
+  5/5-arg → 6/7-arg. Privilege-check strings for
+  `availability_slots_authoritative_excluding` (6→7) and
+  `availability_slots_authoritative` (5→6) fixed in
+  reschedule-offered-context and reschedule-self-exclusion.
+- **Careful dispositions, no change:** reschedule-token-abuse
+  conditional (location-aware branch + pre-location ELSE fallback
+  is correct); booking-assignment-admission (already current);
+  `scripts/schema-fingerprints/core-chain.txt` (historical
+  per-migration fingerprints); run-core-merge-disposable.sh
+  (already location-aware, used as reference).
+- **Fixture staleness found by running the contracts:**
+  reschedule-offered-context RC-2 delegate relied on global staff
+  role_permissions; since 20261214120000 `operator_booking_scope`
+  a non-assigned member needs an explicit delegated custom-role
+  grant — fixture now seeds it, assertions unchanged.
+  reschedule-self-exclusion SE-7b premise inverted: since
+  20261215170000 the exclusion layer resolves target staff from
+  the excluded booking's assigned_staff_ids, so 17:00 is offered
+  at NO layer under non-primary time off (stronger; assertion
+  flipped to assert the false offer is absent).
+- **Migration replay verdict: 199/199** on a fresh disposable
+  Supabase stack (pinned CLI 2.45.5, checksum-verified, loopback
+  only, config mirroring scripts/qa/phase01/disposable.ts);
+  ledger `supabase_migrations.schema_migrations` count = 199 =
+  repo file count. The mock runner's 185 applied / 14 failed
+  (run-core-merge-disposable.sh, reproduced exactly) is entirely
+  mock-environment limitation: missing storage.objects,
+  auth.users.instance_id, auth.sessions, supabase_realtime
+  publication, pg_cron extension database restriction — all
+  platform objects the real stack provides; zero real failures.
+  Mock-run contract failures (booking-lifecycle-authority,
+  rollback-state, reschedule-offered-context) cascade from the
+  same missing migrations (current_session_active /
+  get_my_manager_scope absent) and pass on the real stack.
+- **Focused contracts, fresh disposable full-chain DB, each own
+  transaction: 17/17 PASS** — availability-authority,
+  admission-hardening, location-scoped-scheduling,
+  booking-assignment-admission, manager-booking-lifecycle,
+  scoped-manager-membership, pr48-operator-decisions,
+  staff-booking-authorization, core-public-catalog-grants,
+  calendar-feed-connection, manual-recovery-offer,
+  waitlist-recovery, reschedule-token-abuse,
+  reschedule-offered-context, reschedule-self-exclusion,
+  booking-lifecycle-authority, rollback-state.
+  booking-assignment-concurrency PASS against the same stack.
+  manager-scope-concurrency and account-security-concurrency
+  refuse without their dedicated guarded fixtures (container
+  allowlist / dedicated DB) — not run here, not failures.
+- Unit: 4110 passed / 9 skipped. Lint: 0 errors (44 warnings).
+- **Recipient / action:** owner — merge is a separate decision;
+  production apply/deploy remains NO-GO pending the release
+  checklist. Report: closeout-worker-b-sql.md (workspace).
+## 2026-12-16 — Phase 01 closeout: contract matrix + handoff refresh (Muse)
+
+- **Status:** branch `muse/contract-matrix-closeout-refresh` off main
+  `70f48382d3479af96191d5283c90080bf3b63095` (worktree
+  `/opt/quesystem-matrix-refresh`). Docs-only. Production checkout
+  `/opt/quesystem2` (beta `3dc3dd64`), Caddy, and PR #46 untouched; no
+  deploy, no production migration application. Codex-owned
+  `docs/handoffs/codex.md` and `.scope/codex.json` not modified.
+  `.scope/muse.json` updated (base `70f48382`, type `backend`,
+  docs-only closeout scope) — its previous declaration was the stale
+  2026-12-04 mixed scope.
+- **Independent acceptance: PASS on main `70f48382`** (worker C,
+  `/opt/quesystem-acceptance` under the owner's go-ahead for that
+  directory; fresh disposable loopback stacks only, production verified
+  unchanged before/after): Phase 01 runner three fresh-stack runs
+  10 passed / 0 failed / 0 skipped each with 10/10 DB readbacks;
+  Q1 30/30; Q2 16 qualified / 0 findings; role/isolation/responsive
+  30/30; manual Recovery (manual mode) PASS; security 16/16, unlink
+  7/7, concurrency 10/10; unit 4110 passed / 9 skipped / 0 failed;
+  lint 0 errors (44 warnings); tsc baseline added=0; hardening 65/65;
+  `build:node` clean; Release Validation run 49634232061 success
+  16/16 on exact head (war-game not counted as evidence). Operator
+  errors during acceptance (stale persona states reused across stacks,
+  missing `--base`, env leakage into unit run) were recorded and
+  re-run clean, not hidden.
+- **SQL cleanup / migration replay (worker B):** fresh disposable
+  replay **199/199** migrations, ledger = repo count; mock-runner
+  185/14 reconciled as mock-environment limitations, zero real
+  failures; focused SQL contracts **17/17 PASS** on the PR #64 branch
+  + booking-assignment-concurrency PASS. **PR #64**
+  (`muse/sql-contract-cleanup` @
+  `4c128cb8517fd0a453b91a3af4445787b9638c7b`, gate run 49650258514
+  success 16/16 exact head) is **open, mergeable, unmerged** — merge
+  is an owner call, not required for closeout proofs. Until it merges,
+  three SQL suites fail on main's stale location-aware signatures.
+- **Findings (named, not smoothed over):** (1) `test:qa:sweep` FAILED
+  at fixture seed — stale harness seeds `external_calendar_feeds`
+  without the F4.2 encrypted envelope
+  (`calendar_feed_connection_requires_envelope`); probes did not
+  execute; needs seed-through-envelope fix, same class as PR #62.
+  (2) `/admin/permissions` CONFIRMED UNREACHABLE on main — parent
+  `admin.tsx` `beforeLoad` redirects every authenticated user to
+  `/root`; function-level AAL2 (`requireAal2` on
+  `listRolePermissions`/`setRolePermission`) is correct; owner/Codex
+  route decision owed (move under `/root`, exempt child, or retire).
+  (3) Invitation replay denial not run — no retained harness;
+  acceptance itself passed; not counted as passed.
+- **DONE — `docs/handoffs/contract-matrix.md` refreshed against main
+  `70f48382`** (776 → 856 lines): two-state framing (main vs production
+  beta; PR #55 candidate state retired, all candidate markers
+  withdrawn); PR #64 recorded open/gate-green/unmerged with no contract
+  dependence; acceptance state + both findings + replay gap recorded;
+  199 migrations on main, 19 ahead of production beta `3dc3dd64` in
+  filename order, live ledger governs at deploy; channels ship OFF and
+  production limitations (SMTP/SMS unproven, Stripe parked, NO-GO
+  checklist) preserved. Contract corrections beyond the candidate
+  flip: assignment admission `20261215170000` (`staffId` nullable /
+  round-robin any-available, `expectedStaffIds` collective guard,
+  `staff_members.is_active`, active-only options, 15-arg operator
+  admission, new `getScopedRoundRobinSlots`, Core 143 → 146 functions,
+  self-availability unscoped-only); public location picker + service
+  assignment fields in `getBookingConfig` (no-picker claim withdrawn);
+  Manager lifecycle/schedule `operation_version` and §4 RPC
+  last-defined migrations updated to `20261214120000`; F4.1/F4.2 and
+  permission-discovery rows flipped to on-main/unapplied;
+  `/admin/permissions` unreachability recorded in §13/§14.
+- **Remaining owner decisions / production-only requirements:**
+  PR #64 merge call; `/admin/permissions` route decision;
+  `test:qa:sweep` harness fix; invitation-replay harness. Production
+  deployment remains **NO-GO** pending: live ledger + F4.1 ACL
+  verification, encrypted backup + restore verification + rollback
+  trigger, `CALENDAR_FEED_ENCRYPTION_KEY` provisioning + legacy feed
+  census/reconnection, SMTP placement + proven sends, SMS/channel
+  credentials + explicit enabling + one live send per channel
+  (channels ship OFF), GoTrue production config, legacy MFA
+  census/drop, DB-layer AAL2 residual, Google broker + refresh-reuse
+  decisions, real-session Owner/Manager/Staff/customer post-deploy
+  smoke. This entry authorizes none of those steps.
+- **Recipient / action:** owner — decisions above; Codex — the
+  `/admin/permissions` route decision is in the frontend lane
+  (recorded here and in the matrix; Codex's files untouched).
+
+## 2026-12-16 — Invitation replay harness (Phase 01 closeout leftover)
+
+- **Status:** branch `muse/invitation-replay-harness` from main
+  `d8b0d7ed`, worktree `/opt/quesystem-invtest`. Closes closeout
+  finding (3) above ("invitation replay denial not run — no retained
+  harness"). No product code, migration, or gate change; production
+  beta `3dc3dd64` untouched, no deploy.
+- **Harness:** `scripts/qa/invitation-replay/replay.ts`, wired as
+  `bun run test:qa:invitation-replay` (documented in
+  `scripts/qa/README.md`). Loopback-only disposable stack via the
+  phase01 harness (`needApp=false`, started and stopped by the run),
+  real GoTrue/Postgres, sanitized verdicts only — raw tokens and the
+  disposable password never leave the process. The earlier
+  `scripts/qa/auth-ingress/proof.ts` replay check (A3) remains as was;
+  this harness is the retained, runnable, side-effect-asserting proof
+  acceptance lacked.
+- **Coverage (13 checks, R1–R11):** owner issues staff invitation
+  (hash-only stored row, single-use, ~72h expiry readback);
+  wrong-token and wrong-email acceptance denied without consuming
+  the invitation; invited staff accepts once; independent readbacks
+  singular (exactly one `company_members` row, one `user_roles`
+  staff row, invite `consumed` with `consumed_at`, one
+  `staff.invitation_accepted` and one `staff.invitation_issued`
+  audit row); replay of the same token by the same user and by a
+  different user both denied; replays add no duplicate
+  membership/role/audit side effects and leave `consumed_at`
+  unchanged; expired and revoked invitations denied with no side
+  effects; two concurrent accepts of one fresh invitation yield
+  exactly one success with singular side effects (atomic
+  single-use under the RPC's row lock).
+- **Run evidence:** fresh disposable stack, **13/13 passed**, exit 0,
+  stack stopped (`supabase stop` exit 0), QA ports free afterward.
+  Unit/lint/tsc counts and the PR gate URL are recorded in the PR.
+- **Recipient / action:** coordinator sequences the merge (not merged
+  by this change); no owner decision required beyond merge order.
+
+## 2026-12-16 — test:qa:sweep seed fix (Phase 01 closeout leftover)
+
+- **Status:** branch `muse/qa-sweep-seed-fix` from main `e21b25fd`,
+  worktree `/opt/quesystem-qasweep`. Closes closeout finding (1)
+  above ("`test:qa:sweep` FAILED at fixture seed — stale harness").
+  No product code, migration, or gate change; production beta
+  `3dc3dd64` untouched, no deploy.
+- **Fix (`scripts/qa/security/sweep-probes.ts` only):** feed fixtures
+  seed through the F4.2 envelope contract (`20261215141000`):
+  plaintext `url`/`password` removed (columns stay NULL),
+  `connection_ciphertext` carries the opaque `v1:<marker>` sentinel
+  mirroring the PR #62 fixture (`v1:test-fixture`) — not decryptable
+  credentials, and embedding the marker means a staff read leaking
+  the ciphertext column still trips the existing marker check. No
+  probe assertion weakened or deleted. Second stale assumption found
+  on the fresh-stack run: acme-studio seeds only staff-a, so the
+  "another staff member" fixtures died on a null profile; the
+  harness now seeds a disposable other-staff profile (no auth user,
+  so staff-a is not its self under RLS) when none exists, reuses an
+  existing profile read-only, pre-cleans leaked `SWEEP-%` profiles,
+  and deletes its seeded profile in cleanup.
+- **Run evidence:** fresh disposable loopback stack (phase01 harness,
+  `needApp=false`, custom ports 3322/56421, started and stopped by
+  the run, `supabase stop` exit 0): probes executed,
+  **21/21 secure, 0 findings**, exit 0 — including feeds: staff
+  cannot read another staff member's feed credentials
+  (status=403, markerLeaked=false), own feed row readable, owner
+  reads company feeds. First fresh-stack attempt after the envelope
+  fix exposed the null other-staff profile (exit 2 at seed, probes
+  not run); recorded here, fixed above, re-run clean. eslint +
+  prettier clean on the changed file; unit/tsc/gate counts recorded
+  in the PR. Gate dependency audit was red on main itself (new
+  semver advisory GHSA-rfgr-cjwv-66j6, transitive via
+  @babel/core/typescript-eslint); fixed in this branch by
+  `bun audit fix` — lockfile-only semver 6.3.1→6.3.2 and
+  7.8.5→7.8.6, audit clean after, gate not weakened.
+- **Recipient / action:** none beyond the PR merge; the
+  `test:qa:sweep` stale-harness disposition in
+  `docs/handoffs/contract-matrix.md` §14.4 is superseded by this
+  entry once merged.
+
+## 2026-12-16 — PR #64 SQL contract cleanup merge (Phase 01 closeout leftover)
+
+- **Status:** owner go-ahead given to merge PR #64
+  (`muse/sql-contract-cleanup`, previously `4c128cb8` on base
+  `70f48382`). Branch synced by merging origin/main `e21b25fd`
+  (PR #66 merged; includes PR #65 contract-matrix refresh) normally,
+  no force-push. Only conflict was this file (append/append);
+  union-resolved so the SQL-cleanup entry and both 2026-12-16
+  main entries each appear exactly once. This entry supersedes
+  the earlier "PR #64 open, mergeable, unmerged / merge is an
+  owner call" disposition lines above.
+- **Gate / merge rule:** Release Validation re-run on the exact
+  synced head; merge only on green pinned to that SHA. If main
+  moves before merge, sync + gate repeat.
+- **Production:** beta `3dc3dd64` checkout, Caddy, and PR #46
+  untouched; no deploy, no production migration application;
+  production deployment remains NO-GO pending the release
+  checklist. Codex-owned files untouched.
+- **Dependency audit (new advisory, pre-existing on main):**
+  Release Validation run 49748519918 on synced head `254db127`
+  failed only Dependency audit — semver ReDoS
+  GHSA-rfgr-cjwv-66j6 (moderate x2); main `e21b25fd` run
+  49673347782 failed the same job, so not introduced by PR #64.
+  Fixed without weakening the gate: `bun audit fix` within
+  existing ranges, bun.lock only (semver 6.3.1 -> 6.3.2,
+  7.8.5 -> 7.8.6); local `bun audit` clean. Gate re-run on the
+  new exact head governs the merge.

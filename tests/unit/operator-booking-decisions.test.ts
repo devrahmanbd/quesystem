@@ -75,7 +75,13 @@ describe("A3 location stamping at admission", () => {
     expect(decisions).toContain("bookings_stamp_location");
     expect(decisions).toContain("HAVING count(*) = 1");
     expect(operatorFns).toContain('status: "location_required"');
-    expect(form).toContain("Automatic (from professional or service)");
+    expect(form).toContain("const needsLocation = locationChoices.length > 1;");
+    expect(form).toContain("locationChoices.length === 1");
+    expect(form).toContain(
+      "locationChoices.find((location) => location.id === selectedLocationId)?.id",
+    );
+    expect(form).toContain('aria-label="Location"');
+    expect(form).toContain('setTime("");');
   });
 
   it("WS12: operator RPC is authenticated-only, no anon/PUBLIC grant", () => {

@@ -247,6 +247,24 @@ changes no policy. Results under `tests/.artifacts/qa-q2/<runId>/`;
 evidence under `docs/evidence/qa-phase01/q2-<runId>/`. Q2 is API-only
 and ensures the disposable Supabase stack without building the app.
 
+## Invitation replay harness
+
+```bash
+bun run test:qa:invitation-replay
+```
+
+Retained proof that invitation acceptance is atomic single-use,
+end to end against real GoTrue/Postgres on the disposable stack
+(`needApp=false`, started and stopped by the harness): owner issues a
+staff invitation (hash-only, ~72h), wrong-token and wrong-email
+acceptance are denied without consuming it, the invited staff member
+accepts once with singular `company_members` / `user_roles` /
+`staff.invitation_accepted` audit readbacks, replay of the same token
+by the same and by a different user is denied with no duplicate side
+effects, expired and revoked invitations are denied, and two
+concurrent accepts of one invitation yield exactly one success.
+Sanitized verdicts only; raw tokens never leave the process.
+
 ## Security harnesses
 
 `test:qa:security`, `test:qa:unlink`, `test:qa:sweep`, and

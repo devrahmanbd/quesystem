@@ -24,6 +24,9 @@ const root = resolve(import.meta.dirname, "../..");
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 const migration = read("supabase/migrations/20261125050000_admission_hardening.sql");
 const bookingFns = read("src/lib/booking.functions.ts");
+const assignmentAdmission = read(
+  "supabase/migrations/20261215170000_booking_assignment_admission.sql",
+);
 const sweep = read("src/lib/confirm-release.server.ts");
 const quotas = read("src/lib/tenant-quotas.server.ts");
 const orchestrator = read("src/lib/reminder-orchestration.ts");
@@ -181,13 +184,31 @@ describe("admission hardening TS wiring", () => {
     expect(migration).toContain("interval '24 hours'");
   });
 
-  it("A12: round-robin resolves before the overlap pre-check, against the picked staff", () => {
-    const rr = bookingFns.indexOf("booking_round_robin_staff");
-    const overlap = bookingFns.indexOf("booking_overlap_party");
+  it("A12: round-robin resolves an offered professional before serialized slot recheck", () => {
+    const start = assignmentAdmission.indexOf(
+      "CREATE OR REPLACE FUNCTION public.create_public_booking_serialized_internal",
+    );
+    const end = assignmentAdmission.indexOf(
+      "CREATE OR REPLACE FUNCTION public.create_public_booking_serialized(",
+      start + 1,
+    );
+    const admission = assignmentAdmission.slice(start, end < 0 ? undefined : end);
+    const rr = admission.indexOf("SELECT public.booking_round_robin_staff");
+    const offered = admission.indexOf("public.is_offered_slot_authoritative(", rr);
+    const assigned = admission.indexOf("_assigned_staff_ids := ARRAY[_staff_id]", offered);
+    const slotLock = admission.indexOf("pg_advisory_xact_lock", assigned);
+    const finalCheck = admission.indexOf(
+      "IF NOT public.is_booking_slot_available_authoritative(",
+      slotLock,
+    );
+
+    expect(start).toBeGreaterThan(-1);
     expect(rr).toBeGreaterThan(-1);
-    expect(overlap).toBeGreaterThan(-1);
-    expect(rr).toBeLessThan(overlap);
-    expect(bookingFns).toContain("_staff_id: primaryStaffId");
+    expect(offered).toBeGreaterThan(rr);
+    expect(assigned).toBeGreaterThan(offered);
+    expect(slotLock).toBeGreaterThan(assigned);
+    expect(finalCheck).toBeGreaterThan(slotLock);
+    expect(admission).toContain("automatic_staff boolean := _staff_id IS NULL");
   });
 
   it("A3: confirm + reschedule pass the server-side version and map the conflict codes (PT409 domain, 40001 legacy)", () => {

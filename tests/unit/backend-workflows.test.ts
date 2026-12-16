@@ -18,6 +18,9 @@ import { classifyCompanyInsertError, isValidTimezone } from "@/lib/companies.fun
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
+const bookingAdmission = read(
+  "supabase/migrations/20261215170000_booking_assignment_admission.sql",
+);
 
 /** Existing Ops functions continue to resolve their original authority. */
 const BACKEND_FILES = [
@@ -247,12 +250,19 @@ describe("F15 — time-window rules (shared by availability + overrides)", () =>
 });
 
 describe("F8 — single mode means only the assigned staff", () => {
-  it("createPublicBooking rejects a staffId outside a non-empty team in single mode", () => {
-    const source = read("src/lib/booking.functions.ts");
-    expect(source).toContain('svc.assignment_mode === "single"');
-    expect(source).toContain("assignedTeam.length > 0");
-    expect(source).toContain("!assignedTeam.includes(data.staffId)");
-    expect(source).toContain("This staff member is not assigned to the selected service.");
+  it("the live slot evaluator rejects a professional outside a non-empty single-mode team", () => {
+    const evaluatorEnd = bookingAdmission.indexOf(
+      "CREATE OR REPLACE FUNCTION public.create_public_booking_serialized_internal",
+    );
+    const evaluator = bookingAdmission.slice(0, evaluatorEnd);
+
+    expect(evaluator).toContain(
+      "CREATE OR REPLACE FUNCTION public.availability_slots_authoritative_excluding",
+    );
+    expect(evaluator).toContain("COALESCE(assignment_mode, 'single') AS assignment_mode");
+    expect(evaluator).toContain("NOT (_staff_id = ANY(s.assigned_staff_ids))");
+    expect(bookingAdmission).toContain("public.is_offered_slot_authoritative(");
+    expect(read("src/lib/booking.functions.ts")).toContain("queryAuthoritativeSlots");
   });
 
   it("the evaluator migration enforces the same rule in SQL", () => {
