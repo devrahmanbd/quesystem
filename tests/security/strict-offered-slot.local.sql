@@ -343,13 +343,28 @@ BEGIN
     RAISE EXCEPTION 'SO-3b: operator reschedule onto an offered instant misbehaved: %', row_out;
   END IF;
 
-  -- Operation replay: same operation id, stale version, and the
-  -- UNOFFERED target — the replay short-circuit must return the moved
-  -- row without re-validating anything.
+  -- Operation replay: same operation id, stale version, IDENTICAL
+  -- payload — the replay short-circuit returns the moved row without
+  -- re-validating anything (20261216120000 operation identity).
   SELECT * INTO row_out FROM public.reschedule_booking_for_operator(
-    bk, 1, t1407, '96700000-0000-0000-0000-000000000002');
+    bk, 1, t1430, '96700000-0000-0000-0000-000000000002');
   IF row_out.scheduled_at <> t1430 OR row_out.operation_version <> 2 THEN
     RAISE EXCEPTION 'SO-3b: operator operation replay did not return the moved row: %', row_out;
+  END IF;
+  -- Conflicting reuse: same operation id, UNOFFERED different target —
+  -- deliberate booking_reschedule_operation_conflict (23505), and the
+  -- conflict check precedes slot validation, so it is never
+  -- slot_not_offered and never a silent replay.
+  succeeded := false; err := NULL; state := NULL;
+  BEGIN
+    SELECT * INTO row_out FROM public.reschedule_booking_for_operator(
+      bk, 1, t1407, '96700000-0000-0000-0000-000000000002');
+    succeeded := true;
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
+  END;
+  IF succeeded OR state <> '23505' OR err <> 'booking_reschedule_operation_conflict' THEN
+    RAISE EXCEPTION 'SO-3b: conflicting operation reuse was not refused (ok %, % / %)', succeeded, state, err;
   END IF;
 END $$;
 
