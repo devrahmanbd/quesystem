@@ -66,13 +66,13 @@ import { Route as AuthenticatedAdminHardeningGateRouteImport } from './routes/_a
 import { Route as AuthenticatedAdminIntegrationsRouteImport } from './routes/_authenticated/admin.integrations'
 import { Route as AuthenticatedAdminModerationRouteImport } from './routes/_authenticated/admin.moderation'
 import { Route as AuthenticatedAdminPartnerEcosystemRouteImport } from './routes/_authenticated/admin.partner-ecosystem'
-import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin.permissions'
 import { Route as AuthenticatedAdminRetentionRouteImport } from './routes/_authenticated/admin.retention'
 import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
 import { Route as AuthenticatedAdminSecurityOverviewRouteImport } from './routes/_authenticated/admin.security-overview'
 import { Route as AuthenticatedAdminSsoRouteImport } from './routes/_authenticated/admin.sso'
 import { Route as AuthenticatedAdminSystemRouteImport } from './routes/_authenticated/admin.system'
 import { Route as AuthenticatedAdminWebhooksRouteImport } from './routes/_authenticated/admin.webhooks'
+import { Route as AuthenticatedAdminPermissionsRouteImport } from './routes/_authenticated/admin_.permissions'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardAgentRouteImport } from './routes/_authenticated/dashboard.agent'
 import { Route as AuthenticatedDashboardAnalyticsRouteImport } from './routes/_authenticated/dashboard.analytics'
@@ -485,12 +485,6 @@ const AuthenticatedAdminPartnerEcosystemRoute =
     path: '/partner-ecosystem',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const AuthenticatedAdminPermissionsRoute =
-  AuthenticatedAdminPermissionsRouteImport.update({
-    id: '/permissions',
-    path: '/permissions',
-    getParentRoute: () => AuthenticatedAdminRoute,
-  } as any)
 const AuthenticatedAdminRetentionRoute =
   AuthenticatedAdminRetentionRouteImport.update({
     id: '/retention',
@@ -525,6 +519,12 @@ const AuthenticatedAdminWebhooksRoute =
     id: '/webhooks',
     path: '/webhooks',
     getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminPermissionsRoute =
+  AuthenticatedAdminPermissionsRouteImport.update({
+    id: '/admin_/permissions',
+    path: '/admin/permissions',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedDashboardIndexRoute =
   AuthenticatedDashboardIndexRouteImport.update({
@@ -1237,13 +1237,13 @@ export interface FileRoutesByFullPath {
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
-  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/availability': typeof AuthenticatedDashboardAvailabilityRoute
@@ -1415,13 +1415,13 @@ export interface FileRoutesByTo {
   '/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
-  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/admin/system': typeof AuthenticatedAdminSystemRoute
   '/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/dashboard/availability': typeof AuthenticatedDashboardAvailabilityRoute
@@ -1597,13 +1597,13 @@ export interface FileRoutesById {
   '/_authenticated/admin/integrations': typeof AuthenticatedAdminIntegrationsRoute
   '/_authenticated/admin/moderation': typeof AuthenticatedAdminModerationRoute
   '/_authenticated/admin/partner-ecosystem': typeof AuthenticatedAdminPartnerEcosystemRoute
-  '/_authenticated/admin/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/admin/retention': typeof AuthenticatedAdminRetentionRoute
   '/_authenticated/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/_authenticated/admin/security-overview': typeof AuthenticatedAdminSecurityOverviewRoute
   '/_authenticated/admin/sso': typeof AuthenticatedAdminSsoRoute
   '/_authenticated/admin/system': typeof AuthenticatedAdminSystemRoute
   '/_authenticated/admin/webhooks': typeof AuthenticatedAdminWebhooksRoute
+  '/_authenticated/admin_/permissions': typeof AuthenticatedAdminPermissionsRoute
   '/_authenticated/dashboard/agent': typeof AuthenticatedDashboardAgentRoute
   '/_authenticated/dashboard/analytics': typeof AuthenticatedDashboardAnalyticsRoute
   '/_authenticated/dashboard/availability': typeof AuthenticatedDashboardAvailabilityRoute
@@ -1779,13 +1779,13 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/partner-ecosystem'
-    | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
     | '/admin/security-overview'
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
+    | '/admin/permissions'
     | '/dashboard/agent'
     | '/dashboard/analytics'
     | '/dashboard/availability'
@@ -1957,13 +1957,13 @@ export interface FileRouteTypes {
     | '/admin/integrations'
     | '/admin/moderation'
     | '/admin/partner-ecosystem'
-    | '/admin/permissions'
     | '/admin/retention'
     | '/admin/security'
     | '/admin/security-overview'
     | '/admin/sso'
     | '/admin/system'
     | '/admin/webhooks'
+    | '/admin/permissions'
     | '/dashboard/agent'
     | '/dashboard/analytics'
     | '/dashboard/availability'
@@ -2138,13 +2138,13 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/integrations'
     | '/_authenticated/admin/moderation'
     | '/_authenticated/admin/partner-ecosystem'
-    | '/_authenticated/admin/permissions'
     | '/_authenticated/admin/retention'
     | '/_authenticated/admin/security'
     | '/_authenticated/admin/security-overview'
     | '/_authenticated/admin/sso'
     | '/_authenticated/admin/system'
     | '/_authenticated/admin/webhooks'
+    | '/_authenticated/admin_/permissions'
     | '/_authenticated/dashboard/agent'
     | '/_authenticated/dashboard/analytics'
     | '/_authenticated/dashboard/availability'
@@ -2741,13 +2741,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPartnerEcosystemRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/_authenticated/admin/permissions': {
-      id: '/_authenticated/admin/permissions'
-      path: '/permissions'
-      fullPath: '/admin/permissions'
-      preLoaderRoute: typeof AuthenticatedAdminPermissionsRouteImport
-      parentRoute: typeof AuthenticatedAdminRoute
-    }
     '/_authenticated/admin/retention': {
       id: '/_authenticated/admin/retention'
       path: '/retention'
@@ -2789,6 +2782,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/webhooks'
       preLoaderRoute: typeof AuthenticatedAdminWebhooksRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin_/permissions': {
+      id: '/_authenticated/admin_/permissions'
+      path: '/admin/permissions'
+      fullPath: '/admin/permissions'
+      preLoaderRoute: typeof AuthenticatedAdminPermissionsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dashboard/': {
       id: '/_authenticated/dashboard/'
@@ -3609,7 +3609,6 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminIntegrationsRoute: typeof AuthenticatedAdminIntegrationsRoute
   AuthenticatedAdminModerationRoute: typeof AuthenticatedAdminModerationRoute
   AuthenticatedAdminPartnerEcosystemRoute: typeof AuthenticatedAdminPartnerEcosystemRoute
-  AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedAdminRetentionRoute: typeof AuthenticatedAdminRetentionRoute
   AuthenticatedAdminSecurityRoute: typeof AuthenticatedAdminSecurityRoute
   AuthenticatedAdminSecurityOverviewRoute: typeof AuthenticatedAdminSecurityOverviewRoute
@@ -3631,7 +3630,6 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminModerationRoute: AuthenticatedAdminModerationRoute,
   AuthenticatedAdminPartnerEcosystemRoute:
     AuthenticatedAdminPartnerEcosystemRoute,
-  AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedAdminRetentionRoute: AuthenticatedAdminRetentionRoute,
   AuthenticatedAdminSecurityRoute: AuthenticatedAdminSecurityRoute,
   AuthenticatedAdminSecurityOverviewRoute:
@@ -3821,6 +3819,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountDevelopersRoute: typeof AuthenticatedAccountDevelopersRoute
   AuthenticatedAccountReviewsRoute: typeof AuthenticatedAccountReviewsRoute
   AuthenticatedAccountSecurityRoute: typeof AuthenticatedAccountSecurityRoute
+  AuthenticatedAdminPermissionsRoute: typeof AuthenticatedAdminPermissionsRoute
   AuthenticatedManagerAvailabilityRoute: typeof AuthenticatedManagerAvailabilityRoute
   AuthenticatedManagerBookingsRoute: typeof AuthenticatedManagerBookingsRoute
   AuthenticatedManagerCalendarRoute: typeof AuthenticatedManagerCalendarRoute
@@ -3846,6 +3845,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountDevelopersRoute: AuthenticatedAccountDevelopersRoute,
   AuthenticatedAccountReviewsRoute: AuthenticatedAccountReviewsRoute,
   AuthenticatedAccountSecurityRoute: AuthenticatedAccountSecurityRoute,
+  AuthenticatedAdminPermissionsRoute: AuthenticatedAdminPermissionsRoute,
   AuthenticatedManagerAvailabilityRoute: AuthenticatedManagerAvailabilityRoute,
   AuthenticatedManagerBookingsRoute: AuthenticatedManagerBookingsRoute,
   AuthenticatedManagerCalendarRoute: AuthenticatedManagerCalendarRoute,

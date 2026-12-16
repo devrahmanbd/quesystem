@@ -10,17 +10,33 @@ import {
   listRolePermissions,
   setRolePermission,
 } from "@/lib/permissions.functions";
-import { useRoles } from "@/hooks/use-roles";
+import { checkIsAdmin } from "@/lib/admin.functions";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/admin/permissions")({
+/*
+ * Platform role-permission matrix. The trailing underscore in
+ * `admin_.permissions` is load-bearing: it escapes the legacy
+ * `admin.tsx` parent, whose beforeLoad redirects every authenticated
+ * user to /root (the platform console). Nested as `admin.permissions`
+ * this page was unreachable for everyone, including AAL2 super admins,
+ * even though listRolePermissions/setRolePermission are live
+ * super-admin + requireAal2 functions with no /root equivalent.
+ * The URL is unchanged: /admin/permissions.
+ */
+export const Route = createFileRoute("/_authenticated/admin_/permissions")({
   component: PermissionsAdmin,
 });
 
 const EDITABLE_ROLES = ["owner", "staff"] as const;
 
 function PermissionsAdmin() {
-  const { isSuperAdmin, loading } = useRoles();
+  const checkAdminFn = useServerFn(checkIsAdmin);
+  const access = useQuery({ queryKey: ["is-admin"], queryFn: () => checkAdminFn() });
+  // Same gate as the /root console: super_admin role + admin email
+  // whitelist + AAL2 (checkIsAdmin). The data functions additionally
+  // enforce has_role + requireAal2 server-side.
+  const isSuperAdmin = access.data?.isAdmin === true;
+  const loading = access.isLoading;
   const qc = useQueryClient();
   const listPermsFn = useServerFn(listPermissions);
   const listRpFn = useServerFn(listRolePermissions);
@@ -62,7 +78,16 @@ function PermissionsAdmin() {
   if (!isSuperAdmin) {
     return (
       <DashboardShell>
-        <p className="text-destructive">Super admin only.</p>
+        <p className="text-destructive">
+          {access.data?.mfaRequired
+            ? "Super admin access requires two-factor step-up. Enroll or verify your authenticator in dashboard security settings, then return here."
+            : "Super admin only."}
+        </p>
+        {access.data?.mfaRequired && (
+          <a className="mt-4 inline-block underline" href="/dashboard/security">
+            Open security settings
+          </a>
+        )}
       </DashboardShell>
     );
   }
