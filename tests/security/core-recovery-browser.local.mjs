@@ -31,10 +31,18 @@ const company = await read(
   admin.from("companies").select("id,timezone").eq("slug", "acme-studio").single(),
 );
 const marker = randomUUID().slice(0, 8);
-const staff = randomUUID(),
+const branch = randomUUID(),
+  otherBranch = randomUUID(),
+  staff = randomUUID(),
   service = randomUUID(),
   oldBooking = randomUUID(),
   entry = randomUUID();
+await read(
+  admin.from("locations").insert([
+    { id: branch, company_id: company.id, name: `Release branch ${marker}` },
+    { id: otherBranch, company_id: company.id, name: `Other branch ${marker}` },
+  ]),
+);
 await read(
   admin.from("staff_members").insert({
     id: staff,
@@ -81,6 +89,7 @@ async function offeredStarts() {
         _staff_id: staff,
         _local_date: day,
         _party_size: 1,
+        _location_id: branch,
       }),
     )
   ).map((row) => row.start_at);
@@ -95,6 +104,7 @@ await read(
     service_id: service,
     staff_id: staff,
     assigned_staff_ids: [staff],
+    location_id: branch,
     customer_name: customer,
     scheduled_at: start,
     status: "confirmed",
@@ -117,11 +127,13 @@ expect(
   await read(admin.from("released_slots").select("status").eq("booking_id", oldBooking)),
 ).toEqual([]);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+});
 try {
   const owner = await browser.newPage({
     baseURL: BASE_URL,
-    storageState: "tests/.artifacts/owner.json",
+    storageState: process.env.QUE_RECOVERY_OWNER_STATE ?? "tests/.artifacts/owner.json",
     timezoneId: "Pacific/Honolulu",
   });
   await owner.goto("/dashboard/bookings");
@@ -211,8 +223,8 @@ try {
   expect(offer.offered_booking_id).toBe(oldBooking);
   expect(offer.notify_token).toBeTruthy();
 
-  const customerPage = await browser.newPage({ baseURL: BASE_URL });
-  await customerPage.addInitScript(() => {
+  const customerContext = await browser.newContext({ baseURL: BASE_URL });
+  await customerContext.addInitScript(() => {
     localStorage.setItem(
       "que_cookie_consent_v1",
       JSON.stringify({
@@ -223,17 +235,29 @@ try {
       }),
     );
   });
+  const customerPage = await customerContext.newPage();
   await customerPage.goto(`/waitlist/${offer.notify_token}`);
+  await expect(customerPage.getByText(`Release branch ${marker}`, { exact: true })).toBeVisible();
+  const duplicate = await customerContext.newPage();
+  await duplicate.goto(`/waitlist/${offer.notify_token}`);
+  await expect(
+    duplicate.getByRole("button", { name: "Accept this spot", exact: true }),
+  ).toBeVisible();
+
   const accepted = customerPage.waitForResponse(
     (response) => response.url().includes("/_serverFn/") && response.request().method() === "POST",
   );
-  await customerPage.getByRole("button", { name: "Accept this spot", exact: true }).click();
+  await Promise.all(
+    [customerPage, duplicate].map((page) =>
+      page.getByRole("button", { name: "Accept this spot", exact: true }).click(),
+    ),
+  );
   expect((await accepted).status()).toBe(200);
   await expect(customerPage.getByText("You're booked.", { exact: true })).toBeVisible();
   const refill = await read(
     admin
       .from("bookings")
-      .select("company_id,service_id,staff_id,scheduled_at,status,operation_version")
+      .select("company_id,service_id,staff_id,location_id,scheduled_at,status,operation_version")
       .eq("idempotency_key", `waitlist:${entry}`)
       .single(),
   );
@@ -242,9 +266,14 @@ try {
     service_id: service,
     staff_id: staff,
     scheduled_at: start,
+    location_id: branch,
     status: "confirmed",
   });
   expect(refill.operation_version).toBeGreaterThan(1);
+  await duplicate.reload();
+  await expect(
+    duplicate.getByText("You've already claimed this spot.", { exact: true }),
+  ).toBeVisible();
   expect(
     (await read(admin.from("waitlist").select("status").eq("id", entry).single())).status,
   ).toBe("booked");

@@ -1,5 +1,5 @@
 {
-  "base": "21b9d1ed5c6d6dfc2f4e505ef2248a4d295985e4",
+  "base": "c3ca7f92a2a28c9539f4aeec2ff44e12ca0a7f07",
   "type": "mixed",
-  "ownerNote": "Phase 01 Security Boundary Closeout. Extend the existing PostgREST assurance hook, verify public catalog and external calendar credential boundaries, repair the two explicitly approved legacy booking assertions, and document Codex evidence. No production or provider configuration changes."
+  "ownerNote": "Phase 01 Core security and Recovery closure. Qualify the existing PostgREST AAL2 gate, verify the anonymous catalog and calendar credential boundaries, preserve the released booking branch through Recovery, and record focused Codex evidence. No provider or production changes."
 }

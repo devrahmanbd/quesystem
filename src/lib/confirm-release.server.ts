@@ -122,6 +122,8 @@ export interface SweepBookingRow {
   company_id: string;
   service_id: string | null;
   staff_id: string | null;
+  location_id?: string | null;
+  assigned_staff_ids?: string[] | null;
   scheduled_at: string;
   customer_name: string | null;
   customer_email: string | null;
@@ -132,6 +134,7 @@ export interface SweepBookingRow {
   cancel_reason?: string | null;
   service_name?: string | null;
   staff_name?: string | null;
+  location_name?: string | null;
 }
 
 export interface SweepCompanyRow {
@@ -178,6 +181,7 @@ export interface ReleasedSlotRow {
   company_id: string;
   service_id: string;
   staff_id: string;
+  location_id?: string | null;
   scheduled_at: string;
   released_at: string;
   status: string;
@@ -202,6 +206,8 @@ export interface AdmissionArgs {
   companyId: string;
   serviceId: string;
   staffId: string;
+  locationId?: string | null;
+  assignedStaffIds?: string[] | null;
   scheduledAt: string;
   customerName: string;
   customerEmail: string;
@@ -286,6 +292,7 @@ export interface ConfirmReleaseStore {
     serviceId: string;
     staffId: string;
     date: string;
+    locationId?: string | null;
     scheduledAt: string;
     partySize: number;
   }): Promise<boolean>;
@@ -349,7 +356,7 @@ export interface SweepOutcome {
 }
 
 const BOOKING_SELECT =
-  "id, company_id, service_id, staff_id, scheduled_at, customer_name, customer_email, customer_phone, management_token, confirm_deadline, status, cancel_reason";
+  "id, company_id, service_id, staff_id, location_id, assigned_staff_ids, scheduled_at, customer_name, customer_email, customer_phone, management_token, confirm_deadline, status, cancel_reason";
 
 function serviceDb(): SupabaseDatabaseClient {
   const config = resolveServiceRoleConfig();
@@ -573,7 +580,9 @@ export function serviceStore(): ConfirmReleaseStore {
     async loadBooking(bookingId) {
       const { data, error } = await s
         .from("bookings")
-        .select(`${BOOKING_SELECT}, service:services(name), staff:staff_members(display_name)`)
+        .select(
+          `${BOOKING_SELECT}, service:services(name), staff:staff_members(display_name), location:locations!bookings_location_id_fkey(name,company_id)`,
+        )
         .eq("id", bookingId)
         .maybeSingle();
       if (error) throw error;
@@ -581,11 +590,13 @@ export function serviceStore(): ConfirmReleaseStore {
       const row = data as unknown as SweepBookingRow & {
         service?: { name?: string | null } | null;
         staff?: { display_name?: string | null } | null;
+        location?: { name: string; company_id: string } | null;
       };
       return {
         ...row,
         service_name: row.service?.name ?? null,
         staff_name: row.staff?.display_name ?? null,
+        location_name: row.location?.company_id === row.company_id ? row.location.name : null,
       };
     },
     async loadWaitlistEntryByToken(token) {
@@ -607,7 +618,8 @@ export function serviceStore(): ConfirmReleaseStore {
         _company_id: args.companyId,
         _service_id: args.serviceId,
         _staff_id: args.staffId,
-        _assigned_staff_ids: [args.staffId],
+        _assigned_staff_ids: args.assignedStaffIds ?? [args.staffId],
+        _location_id: args.locationId ?? null,
         _scheduled_at: args.scheduledAt,
         _customer_name: args.customerName,
         _customer_email: args.customerEmail,
@@ -618,10 +630,7 @@ export function serviceStore(): ConfirmReleaseStore {
         _customer_account_id: null,
         _idempotency_key: args.idempotencyKey,
         _confirm_deadline: args.confirmDeadline,
-        // The generated Args type demands non-null strings for
-        // _customer_phone/_notes/_customer_account_id, but the SQL function
-        // accepts NULL for all three; the args object is opaque here.
-      } as never);
+      });
       if (error) throw error;
       const booking = data as unknown as { id: string; scheduled_at: string } | null;
       if (!booking?.id) throw new Error("Booking admission did not return a booking id.");
@@ -715,6 +724,7 @@ export function serviceStore(): ConfirmReleaseStore {
         serviceId: args.serviceId,
         staffId: args.staffId,
         date: args.date,
+        locationId: args.locationId,
         partySize: args.partySize,
       });
       const target = new Date(args.scheduledAt).getTime();
@@ -746,13 +756,16 @@ export function serviceStore(): ConfirmReleaseStore {
     async listOpenReleasedSlots(nowIso, limit) {
       const { data, error } = await s
         .from("released_slots")
-        .select("*")
+        .select("*, booking:bookings!released_slots_booking_id_fkey!inner(location_id)")
         .eq("status", "open")
         .gt("scheduled_at", nowIso)
         .order("scheduled_at", { ascending: true })
         .limit(limit);
       if (error) throw error;
-      return (data ?? []) as unknown as ReleasedSlotRow[];
+      return (data ?? []).map(({ booking, ...slot }) => ({
+        ...slot,
+        location_id: booking.location_id,
+      }));
     },
     async listOfferedReleasedSlots(limit) {
       const { data, error } = await s
@@ -1328,6 +1341,7 @@ export async function runConfirmReleaseSweep(
           service_id: b.service_id as string,
           staff_id: b.staff_id as string,
           scheduled_at: b.scheduled_at,
+          location_id: b.location_id,
           released_at: nowIso,
           status: "open",
           offered_waitlist_entry_id: null,
@@ -1345,6 +1359,7 @@ export async function runConfirmReleaseSweep(
         service_id: b.service_id as string,
         staff_id: b.staff_id as string,
         scheduled_at: b.scheduled_at,
+        location_id: b.location_id,
         released_at: nowIso,
         status: "open",
         offered_waitlist_entry_id: null,
@@ -1403,6 +1418,7 @@ export async function runConfirmReleaseSweep(
         serviceId: slot.service_id,
         staffId: slot.staff_id,
         date: companyLocalDate(freed.scheduled_at, company.timezone),
+        locationId: slot.location_id,
         scheduledAt: freed.scheduled_at,
         partySize: match.party_size ?? 1,
       });
@@ -1589,7 +1605,15 @@ export async function acceptWaitlistOffer(
     return { ok: false, unavailable: true };
   }
   const offered = await store.loadBooking(entry.offered_booking_id);
-  if (!offered || offered.status !== "cancelled") return { ok: false, unavailable: true };
+  if (
+    !offered ||
+    offered.status !== "cancelled" ||
+    offered.company_id !== entry.company_id ||
+    offered.service_id !== entry.service_id ||
+    (entry.staff_id && offered.staff_id !== entry.staff_id)
+  ) {
+    return { ok: false, unavailable: true };
+  }
   const staffId = offered.staff_id ?? entry.staff_id;
   if (!staffId) return { ok: false, unavailable: true };
   const company = await store.loadCompany(entry.company_id);
@@ -1606,6 +1630,8 @@ export async function acceptWaitlistOffer(
       serviceId: entry.service_id,
       staffId,
       scheduledAt: offered.scheduled_at,
+      locationId: offered.location_id,
+      assignedStaffIds: offered.assigned_staff_ids,
       customerName: entry.customer_name,
       customerEmail: entry.customer_email,
       customerPhone: entry.customer_phone,
@@ -1708,6 +1734,7 @@ export interface WaitlistOfferDetail {
   companySlug: string | null;
   serviceName: string | null;
   staffName: string | null;
+  locationName: string | null;
   scheduledAt: string | null;
   live: boolean;
 }
@@ -1720,9 +1747,15 @@ export async function getWaitlistOfferByToken(
 ): Promise<WaitlistOfferDetail | null> {
   const entry = await store.loadWaitlistEntryByToken(token);
   if (!entry) return null;
-  const offered = entry.offered_booking_id
+  const source = entry.offered_booking_id
     ? await store.loadBooking(entry.offered_booking_id)
     : null;
+  const offered =
+    source?.company_id === entry.company_id &&
+    source.service_id === entry.service_id &&
+    source.status === "cancelled"
+      ? source
+      : null;
   const company = await store.loadCompany(entry.company_id);
   return {
     entry,
@@ -1730,10 +1763,9 @@ export async function getWaitlistOfferByToken(
     companySlug: company?.slug ?? null,
     serviceName: offered?.service_name ?? null,
     staffName: offered?.staff_name ?? null,
+    locationName: offered?.location_name ?? null,
     scheduledAt: offered?.scheduled_at ?? null,
     live:
-      entry.status === "notified" &&
-      isOfferLive(entry.offer_expires_at, now) &&
-      Boolean(entry.offered_booking_id),
+      entry.status === "notified" && isOfferLive(entry.offer_expires_at, now) && Boolean(offered),
   };
 }

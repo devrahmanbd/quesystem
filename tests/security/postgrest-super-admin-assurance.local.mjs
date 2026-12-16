@@ -18,6 +18,7 @@ const users = [];
 const companyId = randomUUID();
 let platformClient;
 let enrolledFactor;
+let platformId;
 const checked = ({ data, error }) => {
   if (error) throw new Error(error.message);
   return data;
@@ -64,6 +65,7 @@ try {
       password: process.env.QUE_TEST_ADMIN_PASSWORD,
     }),
   );
+  platformId = platformSession.user.id;
   const platform = {
     client: platformClient,
     id: platformSession.user.id,
@@ -94,6 +96,20 @@ try {
     assert.equal(result.status, 403);
     assert.equal(result.data.code, "42501");
   }
+  const readOnlyRpc = await rest("rpc/get_db_hotspots?_limit=1", platform.token);
+  assert.equal(readOnlyRpc.status, 403);
+  assert.equal(readOnlyRpc.data.message, "super-admin Data API access requires AAL2");
+  const graphql = await fetch(`${url}/graphql/v1`, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${platform.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query: "{ __typename }" }),
+  });
+  assert.equal(graphql.status, 403);
+  assert.equal((await graphql.json()).message, "super-admin Data API access requires AAL2");
   assert.deepEqual(await rest("rpc/current_session_active", platform.token, {}), {
     status: 200,
     data: true,
@@ -144,6 +160,14 @@ try {
   });
   assert.equal((await rest("rpc/reset_db_hotspots", platform.token, {})).status, 403);
   assert.equal((await rest(tenant, service)).status, 200);
+  const diagnostics = await rest("rpc/get_db_hotspots", session.access_token, { _limit: 1 });
+  assert.equal(diagnostics.status, 200, JSON.stringify(diagnostics.data));
+  assert.ok(Array.isArray(diagnostics.data));
+  const revoked = await admin.auth.admin.signOut(session.access_token, "global");
+  assert.equal(revoked.error, null);
+  const afterRevocation = await rest(tenant, session.access_token);
+  assert.equal(afterRevocation.status, 403);
+  assert.equal(afterRevocation.data.message, "session is no longer active");
   const safeFeed = "external_calendar_feeds?select=id&limit=1";
   assert.equal((await rest(safeFeed, owner.token)).status, 200);
   for (const column of [
@@ -202,7 +226,7 @@ try {
     checked(
       await admin.auth.admin.mfa.deleteFactor({
         id: enrolledFactor,
-        userId: (await platformClient.auth.getUser()).data.user.id,
+        userId: platformId,
       }),
     );
   checked(await admin.from("services").delete().eq("company_id", companyId));
