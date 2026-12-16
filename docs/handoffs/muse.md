@@ -4964,7 +4964,11 @@ append-append union resolve at merge, then a fresh gate check.
   fix exposed the null other-staff profile (exit 2 at seed, probes
   not run); recorded here, fixed above, re-run clean. eslint +
   prettier clean on the changed file; unit/tsc/gate counts recorded
-  in the PR.
+  in the PR. Gate dependency audit was red on main itself (new
+  semver advisory GHSA-rfgr-cjwv-66j6, transitive via
+  @babel/core/typescript-eslint); fixed in this branch by
+  `bun audit fix` — lockfile-only semver 6.3.1→6.3.2 and
+  7.8.5→7.8.6, audit clean after, gate not weakened.
 - **Recipient / action:** none beyond the PR merge; the
   `test:qa:sweep` stale-harness disposition in
   `docs/handoffs/contract-matrix.md` §14.4 is superseded by this
