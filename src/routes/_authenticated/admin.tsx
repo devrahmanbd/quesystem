@@ -12,6 +12,12 @@ import { useEffect } from "react";
  * at /admin, and on a hard load the server answers with a document redirect
  * to /root, so no route switch happens mid-hydration.
  *
+ * One deliberate exception: /admin/permissions is NOT a child of this
+ * route. It lives in admin_.permissions.tsx (trailing underscore =
+ * TanStack layout escape) because the role-permission matrix has no
+ * /root equivalent and its functions are live super-admin + AAL2
+ * surfaces; nested here it was unreachable for everyone.
+ *
  * The anonymous case never reaches this redirect: the _authenticated
  * parent's beforeLoad throws to /auth on the server, and on the client the
  * parent context carries user: null, so this hook returns and the layout's
