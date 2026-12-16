@@ -69,9 +69,9 @@ DECLARE
   err text;
 BEGIN
   -- ── Def inspections (the locks / keys themselves) ─────────────────────
-  admission_def := pg_get_functiondef('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer)'::regprocedure);
-  wrapper_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone)'::regprocedure);
-  evaluator_def := pg_get_functiondef('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid)'::regprocedure);
+  admission_def := pg_get_functiondef('public.create_public_booking_serialized_internal(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid,integer,uuid)'::regprocedure);
+  wrapper_def := pg_get_functiondef('public.create_public_booking_serialized(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,uuid)'::regprocedure);
+  evaluator_def := pg_get_functiondef('public.is_booking_slot_available_authoritative(uuid,uuid,uuid[],timestamp with time zone,integer,uuid,uuid)'::regprocedure);
   reschedule_def := pg_get_functiondef('public.reschedule_booking_by_management_token(uuid,timestamp with time zone,integer)'::regprocedure);
   confirm_def := pg_get_functiondef('public.confirm_booking_by_management_token(uuid,integer)'::regprocedure);
   IF position('is_booking_slot_available_authoritative' IN admission_def) = 0 THEN
@@ -106,7 +106,7 @@ BEGIN
   IF position('FOR UPDATE' IN confirm_def) = 0 THEN
     RAISE EXCEPTION 'A3: confirm does not lock the booking row';
   END IF;
-  IF to_regprocedure('public.create_public_booking_series(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,integer,integer)') IS NULL THEN
+  IF to_regprocedure('public.create_public_booking_series(uuid,uuid,uuid,uuid[],timestamp with time zone,text,text,text,text,integer,jsonb,uuid,text,timestamp with time zone,integer,integer,uuid)') IS NULL THEN
     RAISE EXCEPTION 'A9: series RPC does not exist';
   END IF;
   -- A1 catalog: no INSERT privilege for anon/authenticated, no insert
