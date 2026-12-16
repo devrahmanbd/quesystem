@@ -1,44 +1,56 @@
 # Backend → Frontend Contract Matrix — refreshed 2026-12-16 (Phase 01 closeout)
 
 - **Two states, never conflated.** Every contract below is in exactly
-  one of: **(a) on main** @ `70f48382d3479af96191d5283c90080bf3b63095`
-  (PR #55 merged into main's lineage, then PR #62 stale-suite fix merged
-  as `70f48382`); or **(b) production**, which still runs the 2026-12-07
-  beta `3dc3dd6478d60c41bdbd2758b38c6bb438aa933c`. There is no longer a
-  PR #55 candidate state: the former candidate contracts (scoped Manager
-  lifecycle, Staff assignment/delegated-grant narrowing, F4.1 anon catalog
-  grants, F4.2 encrypted calendar-feed envelopes, `rate_limits`
-  revocation + pre-request hook) are on main and are contracted below
-  without candidate markers. One open PR touches this area and is **not**
-  on main: **PR #64** (`muse/sql-contract-cleanup` @
-  `4c128cb8517fd0a453b91a3af4445787b9638c7b`, gate run 49650258514
-  success 16/16 on exact head, mergeable, **open and unmerged**) — it
-  updates SQL contract-test signatures/fixtures only; it changes no
-  server-function or RPC contract in this matrix, and nothing below
-  depends on it.
+  one of: **(a) on main** @ `3bd668202f80c02892c76438800f0d688234028d`
+  (final Phase 01 closeout state: PR #55 scoped Manager/F4.1/F4.2, PR #62,
+  PR #65 matrix refresh, PR #66 invitation-replay harness, PR #64 SQL
+  contract signatures + semver audit fix, PR #67 `test:qa:sweep` seed fix,
+  and PR #68 `/admin/permissions` route fix are all merged); or
+  **(b) production**, which still runs the 2026-12-07 beta
+  `3dc3dd6478d60c41bdbd2758b38c6bb438aa933c`. There is no PR #55 candidate
+  state. One named remaining dependency is **not** on main: **PR #63**
+  (Codex, `codex/phase01-security-boundary`, DB-layer AAL2 for direct
+  PostgREST super-admin access) — not merged, no gate evidence recorded
+  here, and its migration
+  `20261216100000_postgrest_super_admin_assurance.sql` is **not** in the
+  main chain (§14.16, §16). Nothing below depends on it; the DB-layer
+  AAL2 residual it addresses remains open until it lands.
 - **Production reality (state plainly):** the December migration tail
   through `20261204190000` (13 files, 2026-12-03/04) was applied to
-  production for the beta. **199 migration files are on main; 19 of them
-  are NOT applied to production** (the Dec 7–15 set, §16, in filename
-  order, no duplicates; the live production ledger was not queried in
-  this refresh and governs at deploy). Everything depending on them —
-  scoped Manager (incl. lifecycle mutation), operator admission,
-  location-scoped scheduling, booking-assignment admission, team
-  invitations, manual recovery, notification provider secrets, F4.1/F4.2,
-  per-user admin session revoke — exists on main and in disposable-stack
-  proofs, but **does not exist in the production database** until the
-  owner-approved apply + deploy. Production limitations that remain true
-  regardless: notification channels ship OFF (dispatch records
-  `suppressed`, §12), SMTP values not placed / production email unproven
-  (gate 7), no SMS provider (link-based confirmation only), Stripe
-  parked with checkout fail-closed (§14). Staging was torn down
-  2026-12-05; there is no staging catalog. **Production deployment
-  remains NO-GO** pending the standing production checklist (§14).
+  production for the beta. **199 migrations are on main; 19 of them are
+  NOT applied to production** (the Dec 7-15 set, §16, filename order,
+  recomputed by filename diff against the beta tree's 180 migrations at
+  final main `3bd66820`). Read-only production verification 2026-12-16
+  established: **production has no QUE migration ledger**
+  (`supabase_migrations.schema_migrations` does not exist — a
+  ledger-baseline decision is owed before apply, §14.1); F4.1 drift is
+  live (`anon` holds all 7 privileges on `companies`, `locations`,
+  `services`, `staff_members`, `staff_time_off`, RLS enabled;
+  `20261215140000` is the restoration and the post-apply ACL re-query is
+  the acceptance check); calendar feeds **0 rows** (no legacy
+  reconnection or password rotation owed); MFA **0 legacy rows, 0 native
+  factors** (legacy drop has zero user impact). Everything depending on
+  the 19 — scoped Manager (incl. lifecycle mutation), operator
+  admission, location-scoped scheduling, booking-assignment admission,
+  team invitations, manual recovery, notification provider secrets,
+  F4.1/F4.2, per-user admin session revoke — exists on main and in
+  disposable-stack proofs, but **does not exist in the production
+  database** until the owner-approved apply + deploy. Production
+  limitations that remain true regardless: notification channels ship
+  OFF (dispatch records `suppressed`, §12), SMTP values not placed /
+  production email unproven (gate 7), no SMS provider (link-based
+  confirmation only), Stripe parked with checkout fail-closed (§14).
+  Staging was torn down 2026-12-05; there is no staging catalog.
+  **Production deployment remains NO-GO** pending owner inputs + explicit
+  release approval (checklist: `docs/phase01-production-deploy-checklist.md`).
 - **Verification / acceptance:** rows were re-verified against main
   `70f48382` handler + validator + gate helpers + last-defining
   migration for every contract that changed since `cb040baf` (PR #55
   merge + `20261215170000` assignment admission + PR #62 test fixes);
-  unchanged rows carry their `cb040baf` verification forward.
+  unchanged rows carry their `cb040baf` verification forward. This final
+  refresh re-pins the state to main `3bd66820`; PRs #64/#66/#67/#68
+  changed no server-function or RPC contract below (test signatures,
+  QA harness, route reachability only).
   Independent Phase 01 acceptance **PASS** on main `70f48382`
   (2026-12-16, fresh disposable loopback stacks only): Phase 01 runner
   three fresh-stack runs **10 passed / 0 failed / 0 skipped** each with
@@ -50,15 +62,18 @@
   49634232061 success 16/16 on exact head (war-game job not counted as
   evidence). Migration replay on a fresh disposable stack: **199/199**
   applied, ledger count = repo count; focused SQL contracts **17/17
-  PASS** (the PR #64 branch state; the stale-signature suites fail on main's
-  stale signatures until #64 merges — §14). Two findings stand and are
-  recorded in §14, not smoothed over: `test:qa:sweep` is a stale harness
-  (seeds `external_calendar_feeds` without the F4.2 encrypted envelope,
-  dies at seed, probes did not execute — counted failed), and
-  `/admin/permissions` is **confirmed unreachable** (parent
-  `admin.tsx` `beforeLoad` redirects every authenticated user to
-  `/root`; function-level AAL2 is correct). Invitation **replay** denial
-  was not run (no retained harness; acceptance itself passed).
+  PASS**. The three closeout findings recorded at acceptance are all
+  **closed on main** since: invitation replay denial is proven by the
+  retained harness merged in PR #66 (**13/13**, incl. concurrent
+  double-accept proving atomic single-use); PR #64 merged the SQL
+  contract signature/fixture repairs (plus the semver
+  GHSA-rfgr-cjwv-66j6 audit fix, lockfile-only 6.3.2/7.8.6, gate not
+  weakened), so the stale-signature suites pass on main; PR #67 fixed
+  the `test:qa:sweep` seed to go through the F4.2 envelope (**21/21
+  secure, 0 findings** on a fresh disposable stack); PR #68 made
+  `/admin/permissions` reachable for AAL2 super admins (layout-escape
+  route, e2e 4/4). §14.2-14.5 record the closures; none of them changes
+  production, which still runs the beta.
 - **Scope:** Core = the 36 `src/lib/*.functions.ts` files that carry the
   booking-led operation (booking read/lifecycle, public booking, operator
   admission, scoped Manager, customers, services, team + team
@@ -88,16 +103,24 @@
     experiments, observability, retention, commission/payout-record,
     and `listRolePermissions`/`setRolePermission` in §13;
     `listPayouts` AAL2-gates only its super-admin branch).
-    `listRolePermissions`/`setRolePermission` carry `requireAal2`, but
-    their UI route `/admin/permissions` is unreachable on main (§13,
-    §14) — function-level AAL2 is correct, the route is not.
+    `listRolePermissions`/`setRolePermission` carry `requireAal2`, and
+    their UI route `/admin/permissions` is reachable on main since
+    PR #68 (TanStack layout-escape `admin_.permissions.tsx`, URL
+    unchanged; page gate = super_admin + admin email whitelist + AAL2,
+    AAL1 directed to step-up; §13, §14.3). Production beta still has
+    the unreachable route until deploy.
     `checkIsAdmin` stays reachable at AAL1 and reports `mfaRequired`
     so the admin shell directs to enrollment/step-up. Legacy QUE
     authenticator enrollment/verify/disable/recovery are retired in
     code (plaintext-secret acceptance removed); its tables/data are
-    untouched pending the owner-gated census + drop. Residual: direct
-    PostgREST access under RLS super-admin policies is not AAL2-gated
-    at the DB layer (`has_role` semantics deliberately unchanged).
+    untouched pending the owner-gated census + drop (census done
+    read-only 2026-12-16: 0 legacy rows, 0 native factors). Residual:
+    direct PostgREST access under RLS super-admin policies is not
+    AAL2-gated at the DB layer on main (`has_role` semantics
+    deliberately unchanged) — PR #63 (Codex, unmerged) is the named
+    fix; its `20261216100000` extends `enforce_active_session()` to
+    deny AAL1 super-admin Data API access except the exact
+    `/rpc/current_session_active` and `/rpc/has_role` boolean paths.
     Explicit GoTrue provider protections (password min 8
     letters+digits, rate limits, secure email/password change, refresh
     rotation 10s reuse interval, phone/anonymous signup off, native
@@ -232,7 +255,7 @@ alternative to `bookings.edit`. Manager lifecycle mutation is
 |---|---|---|---|---|
 | `transitionBookingForOperator` (POST, `bookings.functions.ts`) | `{id, expectedVersion, status: lifecycle enum, operationId}` | Updated row via RPC `transition_booking_for_operator` | `resolveCallerCompanyId` pre-check; RPC enforces membership + `bookings.edit`-class authority against the booking's company; audit event written in SQL | `tests/unit/booking-lifecycle-transitions.test.ts`; RPC last defined `20261214120000` (Manager scope + Staff narrowing above; PT409 sqlstate), EXECUTE authenticated/service_role; production still has the `20261128130000` definition |
 | `cancelBookingForAuthorizedOperator` (POST, `booking-cancellations.functions.ts`) | `authorizedOperatorBookingCancellationInput {id, expectedVersion, operationId, reason}` | `{id, status: "cancelled", operation_version, cancelled_at, cancel_reason, updated_at, cancellation_work_id, cancellation_work_status}` via RPC `cancel_booking_for_authorized_operator` | Membership resolved before the RPC so an unlinked session fails closed even with a valid booking UUID; cancellation work (slot release / waitlist recovery) is durable-work truth from SQL | Errors `BOOKING_CANCELLATION_{CONFLICT,FORBIDDEN,INVALID,UNAVAILABLE}` |
-| `getRescheduleOfferedSlots` (GET, `bookings.functions.ts`) | **Strict** zod `{bookingId: uuid, date: CompanyLocalDate}` — exactly two fields; client-supplied company/service/staff/party-size is rejected | `{supported: true, slots: string[]}` or `{supported: false, reason: "booking_not_reschedulable" \| "event_booking" \| "no_primary_staff"}`; unknown vs unauthorized booking → `BOOKING_NOT_FOUND` (no enumeration) | RPC `get_reschedule_offered_slots_for_operator(_booking_id,_local_date)` resolves booking + company in SQL, enforces Manager scope OR the `bookings.edit` delegated/assignee path (`operator_booking_scope`, `20261214120000`), derives service/all assigned staff/party size server-side, timestamps only, no PII. Offered set excludes the booking itself; under `20261215170000` the exclusion layer resolves target staff from the excluded booking's `assigned_staff_ids` (non-primary time off blocks the slot at every layer) | `tests/unit/reschedule-offered-slots.test.ts`, `tests/security/reschedule-*.local.sql` (two suites' signatures/fixtures are repaired in open PR #64, §14); RPC last defined `20261214120000` |
+| `getRescheduleOfferedSlots` (GET, `bookings.functions.ts`) | **Strict** zod `{bookingId: uuid, date: CompanyLocalDate}` — exactly two fields; client-supplied company/service/staff/party-size is rejected | `{supported: true, slots: string[]}` or `{supported: false, reason: "booking_not_reschedulable" \| "event_booking" \| "no_primary_staff"}`; unknown vs unauthorized booking → `BOOKING_NOT_FOUND` (no enumeration) | RPC `get_reschedule_offered_slots_for_operator(_booking_id,_local_date)` resolves booking + company in SQL, enforces Manager scope OR the `bookings.edit` delegated/assignee path (`operator_booking_scope`, `20261214120000`), derives service/all assigned staff/party size server-side, timestamps only, no PII. Offered set excludes the booking itself; under `20261215170000` the exclusion layer resolves target staff from the excluded booking's `assigned_staff_ids` (non-primary time off blocks the slot at every layer) | `tests/unit/reschedule-offered-slots.test.ts`, `tests/security/reschedule-*.local.sql` (signatures/fixtures repaired on main by merged PR #64, §14.2); RPC last defined `20261214120000` |
 | `rescheduleBookingForOperator` (POST, `bookings.functions.ts`) | `{id, expectedVersion, scheduledAt, operationId}` | Updated row via RPC `reschedule_booking_for_operator`; a taken slot is rejected without a lifecycle write | Same SQL gate as the slot read — read and commit cannot drift | Errors as lifecycle shape above |
 
 
@@ -369,7 +392,7 @@ staff read is the one member surface.
 | `linkStaffByEmail` (POST) | `{staffId, email}` | Linked membership | Owner-only; user must already have signed up; one staff profile per user per workspace; provisions workspace access (retry-safe error if provisioning fails after link) | e2e `team-access.spec.ts` |
 | `claimOwnerBookingProfile` (POST) | `{staffId}` | Owner linked to their own professional profile | Owner-only; one profile per account per workspace | — |
 | `issueTeamInvitation` (POST, `team-invitations.functions.ts`) | `{email: ≤254}` | `{token: string \| null}` — raw 256-bit token returned once to the owner; only SHA-256 hash stored via RPC `issue_team_invitation(_email,_hash)` (migration `20261215130000`, unapplied) | Owner resolved from `auth.uid()` inside the definer boundary (no tenant parameter), active session required, 72h single-use, 20/24h ceiling under the manager-issuance advisory lock, active invites never silently replaced (re-issue only replaces revoked/expired staff invite), current members and self refused, audited `staff.invitation_issued`; EXECUTE authenticated only | Token delivery is owner-conveyed as a `/join` link fragment (never query param); no email delivery wired (§14) |
-| `acceptTeamInvitation` (POST) | `{token: /^[A-Za-z0-9_-]{43}$/}` | `{accepted: boolean}` via atomic `accept_account_invitation` (verified email must match; membership + `user_roles` staff row; replay/expired refused) | Authenticated caller; hash lookup + expiry + email binding in SQL | Acceptance route `/join`; disposable proof 11/11 with auth-ingress suite. Invitation **replay** denial was not re-run in closeout acceptance (no retained browser-replay harness; §14) — not counted as passed |
+| `acceptTeamInvitation` (POST) | `{token: /^[A-Za-z0-9_-]{43}$/}` | `{accepted: boolean}` via atomic `accept_account_invitation` (verified email must match; membership + `user_roles` staff row; replay/expired refused) | Authenticated caller; hash lookup + expiry + email binding in SQL | Acceptance route `/join`; disposable proof 11/11 with auth-ingress suite; retained replay harness merged in PR #66 proves replay denial **13/13** incl. same-user and different-user replay, expired/revoked denial, and concurrent double-accept atomic single-use (§14.5) |
 | `getMyStaffProfile` (GET, `staff-portal.functions.ts`) | none | Caller's staff row + `company{id,name,slug,accent_color}` | Staff-row resolution by `user_id` | — |
 | `updateMyStaffProfile` (POST) | `{display_name (1–120), title?, bio?, avatar_url?}` | Updated profile | Own row only | — |
 | `listMyAssignedBookings` (GET) | none | `STAFF_ASSIGNED_BOOKING_SELECT` = `id, staff_id, customer_name, customer_email, customer_phone, notes, scheduled_at, status, operation_version` + service/location names; newest first, limit 500; unlinked → `[]` | Complete assignment model: primary OR `assigned_staff_ids` (`staffAssignmentOrFilter`). Contact PII present because every row is the caller's own appointment (D7-consistent) | `tests/unit/booking-assignment.test.ts` |
@@ -507,7 +530,7 @@ remains owed after credential placement + enabling (§14).
 | `listExternalFeeds` / `addExternalFeed` / `removeExternalFeed` / `syncExternalFeed` | `feedInput {staffId, label, kind: "ical"\|"caldav", url, username?, password?, writable, caldav_home?}` | Feed rows (credentials never projected back) / sync outcome | Owner-company gate | On main (`20261215141000` + `calendar-feed-connection.server.ts`, unapplied to production): new feeds seal url/home/username/password into a `v1:` AES-256-GCM envelope (`connection_ciphertext`, AAD bound to company+feed id, key from `CALENDAR_FEED_ENCRYPTION_KEY` 32-byte base64, https-only URLs without embedded credentials/fragment) written via service-role; trigger `enforce_calendar_feed_envelope` rejects any insert/update leaving plaintext columns non-null or ciphertext absent/not `v1:`; API grants narrowed to a safe column projection for `authenticated` (label/writable/sync_status update only), connection columns revoked from PUBLIC/anon/authenticated; list/status projections drop url/error; `addExternalFeed` returns `{ok:true}`; legacy rows are retained for operator-controlled reconnection and fail sync with a reconnect message, never silently read. Requires `CALENDAR_FEED_ENCRYPTION_KEY` placed before use — unplaced key fails closed; production still has the pre-F4.2 plaintext-column schema until apply, and legacy production rows need operator-controlled reconnection after apply (§14) |
 | `getIntegrationStatus` / `triggerIntegrationSync` (`integrations.functions.ts`) | company-scoped payloads | Integration status / queued sync | Owner-company gate | Feed projection drops url/last_sync_error; external-feed sync update no longer writes `last_sync_error` from the caller client (F4.2, on main) |
 | `listPermissions` / `getMyPermissions` (`permissions.functions.ts`) | none | Permission catalogue / caller's effective permissions (role + custom-role grants) | Auth + active session; `getMyPermissions` fails explicit (`"Unable to resolve workspace permissions"`) | `has_permission` has no location/team scope dimension — manager scope is enforced in manager RPCs, not here. Custom-role discovery uses the nested embed `custom_roles(custom_role_permissions(permission_key))` so delegated grants actually surface in `getMyPermissions` (action discovery only; DB RPCs authorize writes — §4). The file retains both this and the `requireAal2` gate below |
-| `listRolePermissions` / `setRolePermission` | role payloads | Role-permission matrix / updated | Super_admin (`has_role`) **+ `requireAal2`** (PR #60) for platform role permissions; custom-role path owner-gated + plan-gated (`custom_roles_enabled`, Team/Enterprise) | Function-level AAL2 verified correct in closeout acceptance, **but the UI route `/admin/permissions` is unreachable**: parent `src/routes/_authenticated/admin.tsx` `beforeLoad` redirects every authenticated user to `/root`, swallowing the child route (confirmed with a genuine AAL2 session). Owner/Codex route decision owed — move under `/root`, exempt the child, or retire the route (§14). AAL1 super-admin is directed to step-up via `checkIsAdmin.mfaRequired` |
+| `listRolePermissions` / `setRolePermission` | role payloads | Role-permission matrix / updated | Super_admin (`has_role`) **+ `requireAal2`** (PR #60) for platform role permissions; custom-role path owner-gated + plan-gated (`custom_roles_enabled`, Team/Enterprise) | Function-level AAL2 verified correct in closeout acceptance; UI route `/admin/permissions` reachable on main since PR #68 (layout-escape route escaping the legacy `admin.tsx` `/root` redirect for this child only; page gate super_admin + admin email whitelist + AAL2; e2e 4/4 desktop+mobile; §14.3). AAL1 super-admin is directed to step-up via `checkIsAdmin.mfaRequired`. Production beta still redirects until deploy |
 | `listCustomRoles` / `createCustomRole` / `setCustomRolePermission` / `deleteCustomRole` / `assignCustomRole` | custom-role payloads | Custom roles + grants | `requireCompanyOwner` / `requireCustomRoleOwner` + plan gate | — |
 | `getCompanyQuotaUsage` (GET, `quota.functions.ts`) | `{companyId: uuid}` | `{usage{}, limits{}, plan_name}` (monthly counters where scoped) | `requireCompanyAccess` (manager excluded) | Read model only — admission enforces quota in SQL |
 | `assertQuota` (POST) | `{companyId: uuid, key}` | `{ok}` | `requireCompanyAccess` | Advisory pre-check; unknown key → `{ok: true}` |
@@ -515,51 +538,70 @@ remains owed after credential placement + enabling (§14).
 
 ## 14. Unsupported / missing commands — named honestly
 
-Absent on main at `70f48382` unless marked production-only. The former
+Absent on main at `3bd66820` unless marked production-only. The former
 PR #55 candidate items (Manager lifecycle, Staff narrowing, F4.1/F4.2,
 rate-limit revocation) are **merged** and contracted in
 §4/§5/§13/§15/§16; they are absent only from production until apply +
 deploy. Phase 01 acceptance PASS on main (intro) does not close any
-item below.
+item below; items 2-5 are the closeout findings since closed on main,
+kept numbered so earlier references stay valid.
 
 1. **Production apply + deploy (NO-GO).** 19 migrations on main
    unapplied (§16); production beta has none of the
    Manager/operator/location/assignment/invitation/recovery/
-   provider-secret/F4.1/F4.2 contracts. Remaining production-only
-   requirements: live migration-ledger + F4.1 ACL verification
-   (read-only, governs at deploy), encrypted backup + isolated restore
-   verification + rollback trigger, `CALENDAR_FEED_ENCRYPTION_KEY`
-   provisioning + legacy feed census/reconnection, SMTP placement
-   (Auth + app) + proven sends, SMS/channel credentials + explicit
-   enabling + one live send per channel (channels ship OFF, §12),
-   GoTrue production config, legacy MFA census/drop, DB-layer AAL2
-   residual, Google broker + refresh-reuse decisions, and
-   Owner/Manager/Staff/customer real-session post-deploy smoke.
+   provider-secret/F4.1/F4.2 contracts. Verified read-only 2026-12-16
+   (no longer owed as discovery): no production migration ledger
+   exists, F4.1 anon write-grant drift is live on the five catalog
+   tables, calendar feeds 0 rows, MFA 0 legacy rows / 0 native
+   factors. Remaining owner inputs before any window: ledger-baseline
+   decision (baseline the 180 beta migrations, then apply the 19
+   through it — recommended — or filename-diff + object verification
+   only), SMTP sender/credentials (Auth + app) + proven sends,
+   SMS/channel credentials + explicit per-channel enabling + one live
+   send per enabled channel (channels ship OFF, §12),
+   `CALENDAR_FEED_ENCRYPTION_KEY` provisioning (before first feed use;
+   zero existing feeds), Google broker + refresh-reuse disposition,
+   rollback trigger. Release-window steps (checklist
+   `docs/phase01-production-deploy-checklist.md`): pin target SHA +
+   gate green on that exact tree, encrypted backup + checksum +
+   isolated restore verification, ledger baseline if chosen, GoTrue
+   production config + legacy MFA drop (zero rows), apply the 19 in
+   filename order (plus PR #63's `20261216100000` as a 20th only if
+   #63 has merged before the window, §14.16), post-apply grant checks
+   (F4.1 five tables SELECT-only for anon; provider-secrets
+   service-role only; `revoke_user_auth_sessions` service-role only;
+   PostgREST pre-request hook verification), deploy behind healthz,
+   Owner/Manager/Staff/customer real-session smoke, channel proof.
    No deploy or production migration application is authorized by
    this matrix.
-2. **PR #64 open, unmerged.** SQL contract-test signature/fixture
-   repair (`4c128cb8`, gate 16/16 run 49650258514). Until it merges,
-   the admission-hardening / reschedule-offered-context /
-   reschedule-self-exclusion suites fail against main's current
-   location-aware signatures (stale tests, not product regressions;
-   17/17 on the PR #64 branch). Merge is an owner call; no contract
-   above depends on it.
-3. **`/admin/permissions` unreachable.** Confirmed on main: the parent
-   `admin.tsx` layout `beforeLoad` redirects every authenticated user
-   to `/root`, so the permissions UI cannot be reached by any role.
-   `listRolePermissions`/`setRolePermission` AAL2 gating is correct
-   (§13). Owner/Codex decision owed: move the UI under `/root`, exempt
-   the child from the layout redirect, or retire the route. Do not
-   build against `/admin/permissions` as a reachable surface.
-4. **`test:qa:sweep` stale harness.** Seeds `external_calendar_feeds`
-   without the F4.2 encrypted envelope and dies at fixture seed
-   (`calendar_feed_connection_requires_envelope`); its probes did not
-   execute in closeout acceptance and it is counted **failed**, not
-   passed or skipped. Needs the seed-through-envelope fix (same class
-   as PR #62). The envelope block itself is designed F4.2 behavior.
-5. **Invitation replay coverage gap.** Invitation acceptance passes
-   (Manager + staff); browser replay denial was not run in closeout
-   acceptance — no retained harness covers it. Not counted as passed.
+2. **PR #64 — RESOLVED on main (merged `8b0e6b3f`).** SQL
+   contract-test signature/fixture repair for the location-aware
+   signatures, plus the semver GHSA-rfgr-cjwv-66j6 audit fix
+   (lockfile-only 6.3.2/7.8.6; the advisory was red on main itself,
+   gate not weakened). The admission-hardening /
+   reschedule-offered-context / reschedule-self-exclusion suites pass
+   against main's signatures; no contract above changed.
+3. **`/admin/permissions` — RESOLVED on main (PR #68 merged
+   `3bd66820`).** The page moved to the TanStack layout-escape route
+   `admin_.permissions.tsx` (URL unchanged), escaping the legacy
+   `admin.tsx` `/root` redirect for this child only; page gate aligned
+   with the `/root` console (super_admin + admin email whitelist +
+   AAL2, AAL1 directed to step-up, non-admin denied in place);
+   `listRolePermissions`/`setRolePermission` unchanged; e2e 4/4 on a
+   disposable stack. Production beta still has the unreachable route
+   until deploy.
+4. **`test:qa:sweep` — RESOLVED on main (PR #67 merged `c3ca7f92`).**
+   Feed fixtures now seed through the F4.2 envelope (plaintext columns
+   NULL, `v1:` sentinel ciphertext); fresh disposable-stack run
+   **21/21 secure, 0 findings**, probes executed. No probe assertion
+   was weakened.
+5. **Invitation replay — RESOLVED on main (PR #66 merged
+   `e21b25fd`).** Retained harness
+   (`bun run test:qa:invitation-replay`) proves **13/13**: single
+   accept with singular side effects, same-user and different-user
+   replay denied with no duplicate membership/role/audit rows,
+   expired/revoked denied, concurrent double-accept yields exactly
+   one success (atomic single-use).
 6. **Location residuals.** The public booking page now has a location
    picker (§3) and location-hours settings UI exists on the §11 server
    functions. Still absent: waitlist entries carry no location — refill
@@ -570,8 +612,9 @@ item below.
    raw token once to the owner; email delivery is not wired.
 8. **Auth residuals.** Production GoTrue env apply (repo values only,
    §auth conventions); email confirmation stays off until SMTP gate 7
-   proven; legacy MFA table drop after census; DB-layer AAL2 for
-   direct PostgREST super-admin policies; Google broker auditability
+   proven; legacy MFA table drop (census done: 0 rows); DB-layer AAL2
+   for direct PostgREST super-admin policies (PR #63, §14.16); Google
+   broker auditability
    (OD-AUTH-4, durable fix = native GoTrue Google OAuth or removal —
    owner decision); refresh-token reuse detection (OD-AUTH-3, provider
    limitation, bounded by rotation + revocation).
@@ -597,21 +640,35 @@ item below.
     member has no availability until rows are created explicitly.
 15. **Revenue reporting.** Deferred until a genuine payment settlement
     source exists (§2); booking-count reporting only.
+16. **PR #63 (Codex) — named remaining dependency, not on main.**
+    DB-layer AAL2 for direct PostgREST super-admin access:
+    `20261216100000_postgrest_super_admin_assurance.sql` extends
+    `enforce_active_session()` (the `pgrst.db_pre_request` hook) to
+    deny AAL1 super-admin Data API requests (42501) except the exact
+    `/rpc/current_session_active` and `/rpc/has_role` boolean paths.
+    Until it merges and applies, the residual in §14.8 stands:
+    function-level `requireAal2` is enforced, direct PostgREST under
+    RLS super-admin policies is not AAL2-gated. If #63 merges before
+    the production window its migration joins the apply set as the
+    20th, after `20261215170000`; post-apply verification is in the
+    deploy checklist. This refresh does not implement, sync, or merge
+    PR #63.
 
 ## 15. Core RPC inventory (Postgres, `public`)
 
 "Last defined" = the migration whose definition is live on a fresh chain
-at main `70f48382`; grants are the chain's final state. Applied = in the
+at main `3bd66820`; grants are the chain's final state. Applied = in the
 production database today (beta `3dc3dd64` + Dec 3/4 tail); unapplied =
-main-only until the §16 apply (live ledger governs at deploy). Proof for
-the set: independent Phase 01 acceptance PASS on `70f48382` (three
+main-only until the §16 apply (no production ledger exists; §14.1). Proof for
+the set: independent Phase 01 acceptance PASS on `70f48382`, final main `3bd66820` (three
 fresh-stack Phase 01 runs 10/0/0 with 10/10 DB readbacks, Q1 30/30,
 Q2 16/0, role/isolation/responsive 30/30, manual Recovery PASS —
 intro), unit suite (`bun run test` = `tests/unit`, 4110 passed /
 9 skipped), security SQL under `tests/security/` (17/17 focused
-contracts on the PR #64 branch; stale-signature suites on main until
-#64 merges, §14), Release Validation run 49634232061 success on exact
-head. `test:qa:sweep` did not execute its probes (§14).
+contracts on main since PR #64 merged, §14.2), Release Validation run
+49634232061 success on the acceptance head. `test:qa:sweep` probes
+execute and pass 21/21 since PR #67 (§14.4); invitation replay 13/13
+since PR #66 (§14.5).
 | RPC | Args → returns | EXECUTE | Last defined | Applied |
 |---|---|---|---|---|
 | `can_view_booking_queue` | `(_company_id)` → boolean | authenticated, service_role | `20260827093000` | yes |
@@ -661,15 +718,17 @@ head. `test:qa:sweep` did not execute its probes (§14).
 | `manual_waitlist_offer_core` / `recovery_actor_is_owner` / `recovery_operation_replay` | internal recovery helpers | **no client grants** | `20261215160000` | **no** |
 | `operator_booking_scope` / `lock_manager_booking_scope` | internal authorization helpers (Manager scope + Staff assignment/delegated-grant authority, §4) | **no client grants** (revoked incl. service_role) | `20261214120000` | **no** — main-only until apply |
 | `rate_limits` table grants + `pgrst.db_pre_request` | `REVOKE ALL ON rate_limits FROM PUBLIC, anon, authenticated`; installs `public.enforce_active_session` as the authenticator pre-request hook in-DB + `NOTIFY pgrst` | service-role internal surface | `20261214121000` | **no** (production hook was wired operationally for the beta; this migration makes it chain-reproducible) |
-| Anon catalog grants (F4.1) | Revokes anon INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN (table + column grants) on `companies, locations, services, staff_members, staff_time_off`; SELECT grants and RLS untouched | anon = read-only catalog boundary | `20261215140000` | **no**; production anon write-grant drift remains until apply (live ACL verification owed, §14) |
-| Calendar feed envelope (F4.2) | `connection_ciphertext` column, plaintext url nullable, column-grant narrowing, `enforce_calendar_feed_envelope` trigger (`calendar_feed_connection_requires_envelope`) | authenticated safe projection only; connection columns service-role only | `20261215141000` | **no** — key provisioning + legacy reconnection owed at apply (§14) |
+| Anon catalog grants (F4.1) | Revokes anon INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER/MAINTAIN (table + column grants) on `companies, locations, services, staff_members, staff_time_off`; SELECT grants and RLS untouched | anon = read-only catalog boundary | `20261215140000` | **no**; production anon write-grant drift confirmed live 2026-12-16, remains until apply; post-apply ACL re-query is the acceptance check (§14.1) |
+| Calendar feed envelope (F4.2) | `connection_ciphertext` column, plaintext url nullable, column-grant narrowing, `enforce_calendar_feed_envelope` trigger (`calendar_feed_connection_requires_envelope`) | authenticated safe projection only; connection columns service-role only | `20261215141000` | **no** — key provisioning owed before first use; production feeds verified 0 rows 2026-12-16, no legacy reconnection owed (§14.1) |
 | Booking-assignment admission | `staff_members.is_active` (default true); assignment-aware offered set + serialized admission core + operator admission + manager options; location-hours owner-only write policies; self-availability unscoped-only policy; `check_location_staff_availability` trigger | per-RPC grants above; trigger internal | `20261215170000` | **no** |
 
 ## 16. Migrations — applied vs unapplied (plainly, ordered)
 
-Chain: **199 migration files on main** `70f48382` (194 at `cb040baf` +
-the 4 former PR #55 migrations + `20261215170000`); fresh disposable
-replay applied **199/199**, ledger count = repo count. Applied to
+Chain: **199 migrations on main** `3bd66820` (194 at `cb040baf` +
+the 4 former PR #55 migrations + `20261215170000`; PRs #64/#66/#67/#68
+added none); fresh disposable replay applied **199/199**, ledger
+count = repo count. The beta tree holds 180 migrations; the 19 below
+are the exact filename diff, recomputed at final main. Applied to
 production: everything through `20261204190000`, including the December
 tail applied for the beta (`20261203090000`, `20261203210000`,
 `20261204090000` waitlist column discipline, `20261204100000`
@@ -678,10 +737,11 @@ staff-time-off boundaries, `20261204110000` followup-task boundaries,
 sweep boundaries, `20261204140000` session revocation, `20261204150000`
 invite-token fix, `20261204160000` account security, `20261204170000`
 session-booking ownership locks, `20261204180000` followup summary,
-`20261204190000` actor-kind union). This matrix did not re-query the
-production catalog or live ledger; applied state is from the beta
-release record + handoff disposition, and the deploy-time diff against
-the live ledger (deployed `3dc3dd64`) governs (§19).
+`20261204190000` actor-kind union). Read-only production verification
+2026-12-16 confirmed there is **no QUE migration ledger in
+production** to diff against — the filename diff against the beta
+tree is the apply set, and the ledger-baseline decision (§14.1)
+governs how it is recorded at apply.
 
 **Not applied to production — 19 migrations on main, filename order
 (no duplicates, no ordering hazard found):**
@@ -710,8 +770,13 @@ the live ledger (deployed `3dc3dd64`) governs (§19).
 
 Code on main that calls these RPCs/tables fails closed or reports
 unavailable against the production database until the owner-approved
-apply + deploy — frontend must not assume them live. PR #64 carries no
-migration. The live ledger governs the final apply set.
+apply + deploy — frontend must not assume them live. PRs
+#64/#66/#67/#68 carry no migration. PR #63's
+`20261216100000_postgrest_super_admin_assurance` is **not** in this
+chain (unmerged, Codex-owned, §14.16); if it merges before the
+production window it applies 20th, after `20261215170000`, and the
+checklist's PostgREST hook verification (hook setting + gateway AAL1
+denial / AAL2 pass) becomes part of post-apply acceptance.
 
 ## 17. API endpoints (`src/routes/api/**`) — Core-relevant subset
 
@@ -822,12 +887,22 @@ crons) are non-Core.
     is unscoped-only. The §3/§14 "no public location picker" claim is
     withdrawn — the picker exists; location-hours settings UI exists.
 24. **Counts updated.** Chain 194 → 199 migrations (19 ahead of
-    production beta, live ledger governs); Core 143 → 146 functions.
+    production beta; no production ledger, §14.1); Core 143 → 146 functions.
     §18.20's candidate count (198) is historical.
-25. **Acceptance + findings recorded, not smoothed.** Independent
-    acceptance PASS on `70f48382` (intro); `test:qa:sweep` stale
-    harness counted failed, `/admin/permissions` confirmed unreachable,
-    invitation replay not run, PR #64 open/unmerged (§14).
+25. **Acceptance + findings recorded, not smoothed** *(findings since
+    closed, see 26)*. Independent acceptance PASS on `70f48382`
+    (intro); at that point `test:qa:sweep` stale harness counted
+    failed, `/admin/permissions` confirmed unreachable, invitation
+    replay not run, PR #64 open/unmerged (§14).
+26. **Final closeout state (2026-12-16, main `3bd66820`).** PR #66
+    invitation replay 13/13, PR #64 SQL signatures + semver audit fix,
+    PR #67 qa:sweep 21/21, PR #68 `/admin/permissions` reachable —
+    §14.2-14.5 closures. Production unchanged (beta `3dc3dd64`,
+    NO-GO); read-only verification: no production ledger, 19
+    unapplied by filename diff, F4.1 drift live, 0 calendar feeds,
+    0 MFA rows. PR #63 (Codex, DB-layer AAL2,
+    `20261216100000`) is the one named remaining dependency, not on
+    main (§14.16).
 
 ## 19. Residual unknowns (named, not smoothed over)
 
@@ -837,20 +912,22 @@ crons) are non-Core.
    the level verified (inputs, gates, tables, projections named).
    Fields not named in §1–§2 are uncontracted; pin them with a zod
    response schema (the §5 manager pattern) before depending on them.
-2. **Production catalog / live ledger not re-queried** in this refresh
-   (read-only repo verification). Applied/unapplied state (§16) rests on
-   the beta release record and handoff disposition; the deploy-time
-   migration diff against the live ledger (deployed `3dc3dd64`) is the
-   governing check, including F4.1 ACL state in production.
+2. **Production state verified read-only 2026-12-16; deploy-time
+   state still governs.** No QUE migration ledger exists in
+   production; F4.1 drift, 0 calendar feeds, and 0 MFA rows were
+   confirmed live (intro, §14.1, §16). Re-pin the target SHA and
+   re-diff migrations at deploy time; if main or production has moved,
+   this snapshot does not govern.
 3. **Live provider sends unproven** for every notification channel
    (§12, §14.11); router behavior is unit/disposable-proven only, and
    channels ship OFF until credentials + explicit enabling + one live
    send per channel.
-4. **Calendar-feed encryption key placement** (F4.2, on main) and
-   legacy-feed census/reconnection are operator steps at production
-   apply; no key value is recorded here. Until then production feeds
-   remain on the pre-F4.2 schema.
-5. **Open dispositions:** PR #64 merge (owner call, §14.2);
-   `/admin/permissions` route decision (owner/Codex, §14.3);
-   `test:qa:sweep` seed-through-envelope fix (§14.4); invitation-replay
-   harness (§14.5). None is closed by acceptance PASS.
+4. **Calendar-feed encryption key placement** (F4.2, on main) is an
+   operator step before first feed use; no key value is recorded
+   here. Production feeds verified 0 rows, so no legacy reconnection
+   is owed; until apply, production remains on the pre-F4.2 schema.
+5. **Open dispositions:** PR #63 merge + gate (Codex, §14.16);
+   production owner inputs + release approval (§14.1); PR #46
+   Core-MVP-scope docs merge (owner review — refreshed against this
+   main, deliberately not merged by the closeout). The §14.2-14.5
+   closeout findings are closed on main.

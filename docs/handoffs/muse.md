@@ -5093,3 +5093,48 @@ append-append union resolve at merge, then a fresh gate check.
   existing ranges, bun.lock only (semver 6.3.1 -> 6.3.2,
   7.8.5 -> 7.8.6); local `bun audit` clean. Gate re-run on the
   new exact head governs the merge.
+
+## 2026-12-16 — Phase 01 final closeout documentation (Muse)
+
+- **Status:** branch `muse/phase01-final-docs` off main
+  `3bd668202f80c02892c76438800f0d688234028d` (worktree
+  `/opt/quesystem-qasweep`). Docs-only. Production beta `3dc3dd64`,
+  Caddy untouched; no deploy, no production migration application, no
+  secrets handled. Codex-owned `docs/handoffs/codex.md` and
+  `.scope/codex.json` not modified. PR #63 not implemented, synced, or
+  merged by this work; PR #46 refreshed separately and deliberately not
+  merged (owner review).
+- **Final main state recorded:** PR #64 merged `8b0e6b3f` (SQL contract
+  signatures + semver GHSA-rfgr-cjwv-66j6 audit fix, lockfile-only),
+  PR #66 merged `e21b25fd` (invitation replay harness 13/13), PR #67
+  merged `c3ca7f92` (`test:qa:sweep` seed fix, 21/21 secure), PR #68
+  merged `3bd66820` (`/admin/permissions` reachable for AAL2 super
+  admins, e2e 4/4). All three closeout findings plus the replay gap are
+  closed on main; production still runs the beta, deployment NO-GO.
+- **DONE — `docs/handoffs/contract-matrix.md` refreshed to final main:**
+  two-state framing re-pinned to `3bd66820`; §14.2-14.5 rewritten as
+  RESOLVED closures (numbering preserved); new §14.16 names PR #63
+  (Codex, DB-layer AAL2, migration `20261216100000` not on main) as the
+  one remaining dependency; §16 recomputed (199 migrations on main, 180
+  in beta tree, 19 unapplied by filename diff); read-only production
+  verification folded in (no production ledger, F4.1 drift live,
+  0 calendar feeds, 0 MFA rows); production limitations and owner
+  decisions preserved (channels OFF, SMTP/SMS unproven, Stripe parked).
+- **DONE — production deploy checklist now in repo:**
+  `docs/phase01-production-deploy-checklist.md` (previously only a
+  coordinator-local file; the local copy was refreshed to match). It
+  carries the final 19-migration apply sequence, PR #63
+  `20261216100000` as conditional 20th, ledger-baseline decision,
+  backup + isolated restore verification, F4.1 ACL recheck query,
+  PostgREST `pgrst.db_pre_request` hook verification (setting query +
+  gateway revoked-session 403, and AAL1 super-admin denial / AAL2 pass
+  if #63 applied), calendar key, SMTP/SMS channel proof, GoTrue config,
+  and real-session smoke. It authorizes nothing; owner inputs + explicit
+  release approval still gate the window.
+- **Remaining:** PR #63 merge + gate (Codex); production owner inputs
+  (ledger baseline, SMTP, channels, calendar key, Google broker,
+  rollback trigger, PR #63 disposition) + release approval; PR #46
+  owner review/merge decision. This entry authorizes none of those.
+- **Recipient / action:** owner — decisions above; Codex — PR #63 is
+  recorded as the named remaining dependency in the matrix §14.16 and
+  the checklist (Codex files untouched).

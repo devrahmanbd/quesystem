@@ -1,5 +1,5 @@
 {
-  "base": "70f48382d3479af96191d5283c90080bf3b63095",
-  "ownerNote": "Phase 01 closeout contract/handoff refresh (2026-12-16) on muse/contract-matrix-closeout-refresh off main 70f48382: docs-only refresh of docs/handoffs/contract-matrix.md against actual main (PR #55 merged, PR #64 open/unmerged, acceptance PASS + qa:sweep and /admin/permissions findings, 199 migrations / 19 ahead of production beta, channels OFF) plus closeout entry in docs/handoffs/muse.md and this scope declaration. NO code, migration, production, Caddy, PR #46, or Codex-owned file changes; no deploy, no production migration application.",
+  "base": "3bd668202f80c02892c76438800f0d688234028d",
+  "ownerNote": "Phase 01 final closeout documentation (2026-12-16) on muse/phase01-final-docs off main 3bd66820: docs-only refresh of docs/handoffs/contract-matrix.md (PR #64/#66/#67/#68 merged closures, PR #63 named remaining Codex dependency with migration 20261216100000 not on main, 199 migrations / 19 unapplied recomputed, no production ledger, F4.1 drift live, 0 calendar feeds, 0 MFA rows), new repo checklist docs/phase01-production-deploy-checklist.md, closeout entry in docs/handoffs/muse.md, and this scope declaration. NO code, migration, production, Caddy, or Codex-owned file changes; no deploy, no production migration application; PR #46 and PR #63 not merged by this change.",
   "type": "backend"
 }
