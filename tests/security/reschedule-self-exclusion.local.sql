@@ -389,17 +389,30 @@ DECLARE
   t1530 timestamptz := ((current_date + 10)::timestamp + time '15:30') AT TIME ZONE 'UTC';
   t1545 timestamptz := ((current_date + 10)::timestamp + time '15:45') AT TIME ZONE 'UTC';
   op uuid := '97700000-0000-0000-0000-000000000103';
-  row_out record;
+  row_out record; err text; state text; succeeded boolean;
 BEGIN
   SELECT * INTO row_out FROM public.reschedule_booking_for_operator(bk, 1, t1530, op);
   IF row_out.scheduled_at <> t1530 OR row_out.operation_version <> 2 THEN
     RAISE EXCEPTION 'SE-6: first operator reschedule misbehaved: %', row_out;
   END IF;
-  -- Replay: same operation id, stale version, DIFFERENT target -- the
-  -- stored outcome is returned, nothing is re-executed.
-  SELECT * INTO row_out FROM public.reschedule_booking_for_operator(bk, 1, t1545, op);
+  -- Replay: same operation id, stale version, IDENTICAL payload -- the
+  -- stored outcome is returned, nothing is re-executed (20261216120000
+  -- operation identity: one operation id names one payload).
+  SELECT * INTO row_out FROM public.reschedule_booking_for_operator(bk, 1, t1530, op);
   IF row_out.scheduled_at <> t1530 OR row_out.operation_version <> 2 THEN
     RAISE EXCEPTION 'SE-6: operation replay did not return the original outcome: %', row_out;
+  END IF;
+  -- Conflicting reuse: same operation id, DIFFERENT target -- deliberate
+  -- booking_reschedule_operation_conflict, never a silent replay.
+  succeeded := false; err := NULL; state := NULL;
+  BEGIN
+    SELECT * INTO row_out FROM public.reschedule_booking_for_operator(bk, 1, t1545, op);
+    succeeded := true;
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS err = MESSAGE_TEXT, state = RETURNED_SQLSTATE;
+  END;
+  IF succeeded OR state <> '23505' OR err <> 'booking_reschedule_operation_conflict' THEN
+    RAISE EXCEPTION 'SE-6: conflicting operation reuse was not refused (ok %, % / %)', succeeded, state, err;
   END IF;
 END $$;
 

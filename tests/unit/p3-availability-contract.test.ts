@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { queryAuthoritativeSlots } from "@/lib/availability-authority.server";
 
 const root = resolve(__dirname, "../..");
 const migrationDir = resolve(root, "supabase/migrations");
@@ -66,6 +67,33 @@ describe("P3 authoritative availability contracts", () => {
     expect(actionTools).toContain("queryAuthoritativeSlots");
     expect(actionTools).not.toContain("10:00 AM");
     expect(apiRoute).toContain("retiredDeveloperPlatformResponse");
+  });
+
+  it("uses one authoritative RPC and forwards the exact requested location and party size", async () => {
+    const start = "2027-01-15T10:00:00Z";
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ start_at: start, end_at: "2027-01-15T10:30:00Z", schedule_version: 3 }],
+      error: null,
+    });
+    const client = { rpc } as unknown as Parameters<typeof queryAuthoritativeSlots>[0];
+    await expect(
+      queryAuthoritativeSlots(client, {
+        companyId: "company",
+        serviceId: "service",
+        staffId: null,
+        date: "2027-01-15",
+        partySize: 2,
+        locationId: "branch",
+      }),
+    ).resolves.toEqual({ slots: [start], scheduleVersion: 3 });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("availability_slots_authoritative", {
+      _company_id: "company",
+      _service_id: "service",
+      _staff_id: null,
+      _local_date: "2027-01-15",
+      _party_size: 2,
+      _location_id: "branch",
+    });
   });
 
   it("keeps the evaluator as the admission boundary in the LIVE admission definition (G1)", () => {

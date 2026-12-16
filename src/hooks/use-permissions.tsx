@@ -25,6 +25,9 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
   // Preserve the authoritative server envelope. The fixture remains local-only
   // and uses its explicit permission list rather than inventing administrator status.
   const isSuperAdmin = data?.isSuperAdmin ?? false;
+  // AAL1 super admin: Data API access is AAL2-gated at the database hook,
+  // so no permission envelope exists until authenticator step-up.
+  const mfaRequired = data?.mfaRequired ?? false;
   const has = useCallback(
     (key: string) => isSuperAdmin || perms.includes(key),
     [isSuperAdmin, perms],
@@ -34,6 +37,7 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
   return {
     permissions: perms,
     isSuperAdmin,
+    mfaRequired,
     has,
     hasAny,
     hasAll,

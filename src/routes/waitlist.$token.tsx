@@ -140,6 +140,7 @@ function WaitlistOffer() {
           <dl className="space-y-2">
             <Row label="Service" value={offer.serviceName} />
             <Row label="With" value={offer.staffName} />
+            <Row label="Location" value={offer.locationName} />
             <Row label="When" value={when} />
             <Row label="Offer expires" value={expires} />
           </dl>

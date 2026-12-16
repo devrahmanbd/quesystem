@@ -94,7 +94,7 @@ function GuardedOutlet() {
   const localVisualFixture = isLocalVisualDashboardFixture();
   const policy = routePolicyForPath(pathname);
   const hasCapabilityPolicy = policy?.kind === "capability";
-  const { permissions, loading, error, isSuperAdmin, retry } = usePermissions({
+  const { permissions, loading, error, isSuperAdmin, mfaRequired, retry } = usePermissions({
     enabled: hasCapabilityPolicy,
   });
 
@@ -131,6 +131,7 @@ function GuardedOutlet() {
       </div>
     );
   }
+  if (mfaRequired) return <MfaStepUpRequired />;
   if (error) return <PermissionsResolutionError onRetry={() => void retry()} />;
   const ok = hasCapabilityRequirement(permissions, requirement, mode);
   if (ok) return <Outlet />;
@@ -201,6 +202,37 @@ function AccessDenied({ requirement }: { requirement: string }) {
         >
           Back to dashboard
         </Link>
+      </div>
+    </div>
+  );
+}
+
+function MfaStepUpRequired() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
+      <div className="max-w-md">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-signature-coral">
+          Two-factor step-up required
+        </p>
+        <h1 className="mt-4 font-display text-3xl">Verify your authenticator to continue</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Super admin access requires two-factor step-up. Enroll or verify your authenticator in
+          dashboard security settings, then return here. No workspace data has been shown.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <a
+            href="/dashboard/security"
+            className="inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            Open security settings
+          </a>
+          <Link
+            to="/dashboard"
+            className="inline-flex rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-muted"
+          >
+            Back to dashboard
+          </Link>
+        </div>
       </div>
     </div>
   );

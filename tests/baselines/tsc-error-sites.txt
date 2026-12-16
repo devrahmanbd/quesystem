@@ -90,7 +90,7 @@ src/lib/integrations.functions.ts(132,41): error TS18048
 src/lib/integrations.functions.ts(133,25): error TS18048
 src/lib/nav-menus.functions.ts(112,49): error TS2322
 src/lib/nav-menus.functions.ts(44,29): error TS2345
-src/lib/permissions.functions.ts(138,9): error TS2345
+src/lib/permissions.functions.ts(155,9): error TS2345
 src/lib/posts.functions.ts(1062,48): error TS2339
 src/lib/posts.functions.ts(1069,15): error TS2345
 src/lib/posts.functions.ts(134,20): error TS2304
