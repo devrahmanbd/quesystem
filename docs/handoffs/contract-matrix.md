@@ -1,26 +1,26 @@
-# Backend → Frontend Contract Matrix — refreshed 2026-12-16 (Phase 01 closeout)
+# Backend → Frontend Contract Matrix — refreshed 2026-12-16 (PR #63 integrated)
 
 - **Two states, never conflated.** Every contract below is in exactly
-  one of: **(a) on main** @ `3bd668202f80c02892c76438800f0d688234028d`
-  (final Phase 01 closeout state: PR #55 scoped Manager/F4.1/F4.2, PR #62,
+  one of: **(a) on main** @ `3d4689741b773ddab87778f9287acc7e63656c92` (integrated
+  Phase 01 release candidate: PR #55 scoped Manager/F4.1/F4.2, PR #62,
   PR #65 matrix refresh, PR #66 invitation-replay harness, PR #64 SQL
-  contract signatures + semver audit fix, PR #67 `test:qa:sweep` seed fix,
-  and PR #68 `/admin/permissions` route fix are all merged); or
-  **(b) production**, which still runs the 2026-12-07 beta
-  `3dc3dd6478d60c41bdbd2758b38c6bb438aa933c`. There is no PR #55 candidate
-  state. One named remaining dependency is **not** on main: **PR #63**
-  (Codex, `codex/phase01-security-boundary`, DB-layer AAL2 for direct
-  PostgREST super-admin access) — not merged, no gate evidence recorded
-  here, and its migration
-  `20261216100000_postgrest_super_admin_assurance.sql` is **not** in the
-  main chain (§14.16, §16). Nothing below depends on it; the DB-layer
-  AAL2 residual it addresses remains open until it lands.
+  contract signatures + semver audit fix, PR #67 `test:qa:sweep` seed
+  fix, PR #68 `/admin/permissions` route fix, PR #69 docs, PR #63
+  security boundary, and PR #70 E2E MFA-setup fix integrated into #63
+  are all merged); or **(b) production**, which still runs the
+  2026-12-07 beta `3dc3dd6478d60c41bdbd2758b38c6bb438aa933c`. PR #63 is
+  **merged**: DB-layer AAL2 for direct PostgREST super-admin access
+  (`20261216100000`), Recovery lock order / released-slot location
+  (`20261216110000`), and lifecycle operation-ID payload identity
+  (`20261216120000`) are in the main chain (§14.16, §16) and proven on
+  disposable stacks; they do not exist in the production database until
+  the owner-approved apply + deploy.
 - **Production reality (state plainly):** the December migration tail
   through `20261204190000` (13 files, 2026-12-03/04) was applied to
-  production for the beta. **199 migrations are on main; 19 of them are
-  NOT applied to production** (the Dec 7-15 set, §16, filename order,
+  production for the beta. **202 migrations are on main; 22 of them are
+  NOT applied to production** (the Dec 7-16 set, §16, filename order,
   recomputed by filename diff against the beta tree's 180 migrations at
-  final main `3bd66820`). Read-only production verification 2026-12-16
+  integrated main `3d468974`; no beta migration removed or renamed). Read-only production verification 2026-12-16
   established: **production has no QUE migration ledger**
   (`supabase_migrations.schema_migrations` does not exist — a
   ledger-baseline decision is owed before apply, §14.1); F4.1 drift is
@@ -30,7 +30,7 @@
   the acceptance check); calendar feeds **0 rows** (no legacy
   reconnection or password rotation owed); MFA **0 legacy rows, 0 native
   factors** (legacy drop has zero user impact). Everything depending on
-  the 19 — scoped Manager (incl. lifecycle mutation), operator
+  the 22 — scoped Manager (incl. lifecycle mutation), operator
   admission, location-scoped scheduling, booking-assignment admission,
   team invitations, manual recovery, notification provider secrets,
   F4.1/F4.2, per-user admin session revoke — exists on main and in
