@@ -79,7 +79,7 @@ with Popen(psql, stdin=PIPE, stdout=PIPE, stderr=PIPE, text=True) as sweep:
         sweep.stdin.write(statement + "\n")
         sweep.stdin.flush()
 
-    send("BEGIN; SET LOCAL statement_timeout='15s'; SET LOCAL deadlock_timeout='1500ms'; SELECT pg_backend_pid();")
+    send("BEGIN; SET LOCAL statement_timeout='15s'; SELECT pg_backend_pid();")
     sweep_pid = int(sweep.stdout.readline())
     send(f"""
     SELECT pg_advisory_xact_lock(hashtextextended(
@@ -96,7 +96,6 @@ with Popen(psql, stdin=PIPE, stdout=PIPE, stderr=PIPE, text=True) as sweep:
         BEGIN;
         SET LOCAL application_name='recovery-{operation}';
         SET LOCAL statement_timeout='15s';
-        SET LOCAL deadlock_timeout='5s';
         SELECT set_config('request.jwt.claims', '{{"sub":"{owner}","session_id":"{owner}","role":"authenticated"}}', true);
         {session_definition}
         SELECT {manual_function}('{booking}','{manual_entry}','{operation}','{owner}');
