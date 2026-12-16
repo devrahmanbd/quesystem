@@ -4,9 +4,18 @@
 
 ## PHASE 01 — CORE
 
-1. Establish a trustworthy baseline for health, credentials, staging, CI and recovery. See [outstanding obligations](TODO-REMAINING.md).
-2. Prove serialized admission, authoritative availability, versioned lifecycle, cancellation and waitlist recovery in isolated staging. Keep provider messaging optional to the core loop.
-3. Complete the owner and staff workflows, then prove customer and role scopes, range-complete Calendar and responsive behavior. See [MVP](MVP.md).
+Closeout complete on main `3bd66820` (2026-12-16): independent acceptance
+GO (serialized admission, authoritative location-aware availability,
+versioned lifecycle, scoped Manager/operator admission, cancellation,
+manual + automated waitlist recovery, invitation replay 13/13, qa:sweep
+21/21, `/admin/permissions` reachable). Production still runs the
+2026-12-07 beta; deployment is NO-GO pending owner inputs + explicit
+release approval — sequence in `docs/phase01-production-deploy-checklist.md`
+(ledger baseline, 19-migration apply, PR #63 `20261216100000` as
+conditional 20th, ACL/hook verification, deploy, smoke, channel proof).
+Open owner decisions (SMS placement, deposits, 3-day/Team Timeline/Agenda,
+MCP surface, resources, one-company-per-owner, and PR #46's own merge) are
+preserved in [MVP](MVP.md) — **do not merge PR #46 without owner review**.
 
 ## PHASE 02 — STANDARD
 
@@ -14,7 +23,7 @@ Reconcile the governed and legacy authoring paths. Verify drafts, previews, publ
 
 ## PHASE 03 — EXPANSION
 
-Prove channel and provider prerequisites before enabling SMS confirmation, calls or automated delivery. Validate external integrations and workflows independently. Keep owner Agent and MCP in readiness until scoped actions and audit are proven. See [Future](Future.md).
+Prove channel and provider prerequisites before enabling SMS confirmation, calls or automated delivery (SMS placement itself is an open owner decision). Validate external integrations and workflows independently. Keep owner Agent and MCP in readiness until the MCP surface is decided and scoped actions and audit are proven. See [Future](Future.md).
 
 Cross-phase engineering and the original execution IDs are mapped in the [product phase crosswalk](docs/product-phase-crosswalk.md). The release owner approves each phase based on evidence.
 

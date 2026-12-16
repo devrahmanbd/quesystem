@@ -53,18 +53,25 @@ Make QUE an intelligent operating system.
 
 Expansion consumes the same tenant-owned records and authorized commands. SMS confirmation is a channel for the Core lifecycle. Agent and external clients use the existing admission and mutation authorities. Provider selection, adapter code, intent capture and actual delivery each require their own proof. Actions affecting customers require audited tenant scope, consent where applicable and approval at the appropriate boundary.
 
-## Settled facts (Core, 2026-12-07)
+## Settled facts (Core, refreshed 2026-12-16)
 
-Recorded from the 2026-12-07 architecture audit (findings re-verified against main `5e237c34`) and the owner's decisions. These are the facts the phase taxonomy is built on; a document that contradicts one of them is wrong, not a competing view.
+Originally recorded from the 2026-12-07 architecture audit (main
+`5e237c34`), refreshed against final Phase 01 closeout main `3bd66820`
+(acceptance GO; production still the 2026-12-07 beta, deployment NO-GO
+pending owner inputs + release approval). These are the facts the phase
+taxonomy is built on; a document that contradicts one of them is wrong,
+not a competing view. Open owner decisions are listed in [MVP.md](MVP.md)
+and are not settled here.
 
-- **Roles:** the functional business roles are owner and staff. A `manager` value exists in the `app_role` enum but is not a functional role: no permission rows are seeded for it, invite acceptance rejects non-`staff` roles, and the UI defines manager as owner-or-super-admin. Minting the manager is Required for the Core MVP (see [MVP.md](MVP.md)); until it lands, delegation is all-or-nothing. `super_admin` is the platform operator role. Content-only roles (`content_editor`, `marketing_manager`) belong to Standard.
-- **One company per owner:** `companies.owner_id` is `UNIQUE`. Branches are locations of one company, not separate companies under one owner account.
-- **Branches:** `locations` are company-scoped records. Location-scoped scheduling (per-location hours, per-location staff availability, per-location service scoping) is not Core behaviour; its design is settled in [the Core architecture document](docs/core-mvp-architecture.md) so the evaluator does not accumulate company-level assumptions. Complex multi-branch operations are future (see [Future.md](Future.md)).
-- **Resources:** no rooms, equipment, or resource model exists in Core. Resources are a future extension (see the architecture document).
-- **Operator booking creation:** no operator-create path exists in Core; "New booking" links to the public guest flow. Operator creation is Required for the Core MVP.
-- **Confirmation:** the two-step confirmation loop is Core; SMS is the transport, and it is Phase 03 Expansion. The beta ships the loop link-based with no SMS provider configured. The 2026-11-21 product definition's "SMS-first" wording is superseded on channel placement by this taxonomy and the owner's link-based-first decision (2026-11-20); the loop shape is unchanged.
+- **Roles:** the functional business roles are owner, scoped manager, and staff. The scoped Manager (membership, schedule/directory, operator admission, lifecycle mutation, invitations) is implemented and acceptance-proven on main, absent from production until apply + deploy. `super_admin` is the platform operator role, AAL2-gated at the function layer (DB-layer AAL2 = PR #63, unmerged). Content-only roles (`content_editor`, `marketing_manager`) belong to Standard.
+- **One company per owner:** `companies.owner_id` is `UNIQUE`. Branches are locations of one company, not separate companies under one owner account. Confirm before changing (open owner decision).
+- **Branches:** `locations` are company-scoped records, and location-scoped scheduling (location hours, location-scoped staff availability, location-aware evaluator/admission, public location picker) is implemented on main (`20261215120000`). Residuals: waitlist entries carry no location; no location-change reschedule. Complex multi-branch operations are future (see [Future.md](Future.md)).
+- **Resources:** no rooms, equipment, or resource model exists. Whether resources are a Core extension or a later phase is an open owner decision (see the architecture document §3.2).
+- **Operator booking creation:** implemented on main (operator admission RPC + workspace form, born confirmed, location stamped, audited blocklist override); absent from production until deploy.
+- **Confirmation:** the two-step confirmation loop is Core. SMS *transport* placement — Core per the 2026-11-21 product definition's "SMS-first" wording, Phase 03 Expansion per this taxonomy and the link-based-first decision (2026-11-20) — is an **open owner decision**, preserved not settled. The notification router/adapters are on main with every channel OFF; production ships link-based with no SMS provider and no proven live send.
 - **Deposits and card-on-file:** deferred by owner decision (2026-11-25); Stripe is parked and checkout fails closed. Not Core until un-parked with a settlement source.
-- **API v1:** retired — the auth layer returns 410 and no v1 routes exist. A future public API needs a new versioned contract.
+- **API v1:** retired — 10 stub `src/routes/api/v1/` routes exist and every handler returns HTTP 410; there is no live v1 surface. A future public API needs a new versioned contract. MCP (`apps/mcp-server` + SDK) exists in-tree, unverified and unhosted; its surface/phase is an open owner decision.
+- **3-day / Team Timeline / Agenda:** deferred from initial Core (2026-11-25) yet implemented in the workspace calendar; reconciliation is an open owner decision.
 - **Core MVP definition:** [MVP.md](MVP.md). **Core engine requirements and extension points:** [docs/core-mvp-architecture.md](docs/core-mvp-architecture.md).
 
 ## Progression and release approval
