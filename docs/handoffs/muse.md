@@ -4997,6 +4997,47 @@ append-append union resolve at merge, then a fresh gate check.
 - **Recipient / action:** coordinator sequences the merge (not merged
   by this change); no owner decision required beyond merge order.
 
+## 2026-12-16 — test:qa:sweep seed fix (Phase 01 closeout leftover)
+
+- **Status:** branch `muse/qa-sweep-seed-fix` from main `e21b25fd`,
+  worktree `/opt/quesystem-qasweep`. Closes closeout finding (1)
+  above ("`test:qa:sweep` FAILED at fixture seed — stale harness").
+  No product code, migration, or gate change; production beta
+  `3dc3dd64` untouched, no deploy.
+- **Fix (`scripts/qa/security/sweep-probes.ts` only):** feed fixtures
+  seed through the F4.2 envelope contract (`20261215141000`):
+  plaintext `url`/`password` removed (columns stay NULL),
+  `connection_ciphertext` carries the opaque `v1:<marker>` sentinel
+  mirroring the PR #62 fixture (`v1:test-fixture`) — not decryptable
+  credentials, and embedding the marker means a staff read leaking
+  the ciphertext column still trips the existing marker check. No
+  probe assertion weakened or deleted. Second stale assumption found
+  on the fresh-stack run: acme-studio seeds only staff-a, so the
+  "another staff member" fixtures died on a null profile; the
+  harness now seeds a disposable other-staff profile (no auth user,
+  so staff-a is not its self under RLS) when none exists, reuses an
+  existing profile read-only, pre-cleans leaked `SWEEP-%` profiles,
+  and deletes its seeded profile in cleanup.
+- **Run evidence:** fresh disposable loopback stack (phase01 harness,
+  `needApp=false`, custom ports 3322/56421, started and stopped by
+  the run, `supabase stop` exit 0): probes executed,
+  **21/21 secure, 0 findings**, exit 0 — including feeds: staff
+  cannot read another staff member's feed credentials
+  (status=403, markerLeaked=false), own feed row readable, owner
+  reads company feeds. First fresh-stack attempt after the envelope
+  fix exposed the null other-staff profile (exit 2 at seed, probes
+  not run); recorded here, fixed above, re-run clean. eslint +
+  prettier clean on the changed file; unit/tsc/gate counts recorded
+  in the PR. Gate dependency audit was red on main itself (new
+  semver advisory GHSA-rfgr-cjwv-66j6, transitive via
+  @babel/core/typescript-eslint); fixed in this branch by
+  `bun audit fix` — lockfile-only semver 6.3.1→6.3.2 and
+  7.8.5→7.8.6, audit clean after, gate not weakened.
+- **Recipient / action:** none beyond the PR merge; the
+  `test:qa:sweep` stale-harness disposition in
+  `docs/handoffs/contract-matrix.md` §14.4 is superseded by this
+  entry once merged.
+
 ## 2026-12-16 — PR #64 SQL contract cleanup merge (Phase 01 closeout leftover)
 
 - **Status:** owner go-ahead given to merge PR #64
