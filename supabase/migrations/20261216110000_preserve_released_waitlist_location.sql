@@ -237,6 +237,21 @@ BEGIN
     _booking_id := slot.booking_id;
   END IF;
 
+  -- Match sweep ordering: entry, booking, slot advisory lock, release row.
+  -- The booking supplies the stable lock key. Re-read the released row
+  -- after waiting, since the competing sweep may have claimed it.
+  SELECT b.id, b.company_id, b.status, b.location_id, b.service_id, b.staff_id, b.scheduled_at INTO bk
+  FROM public.bookings b WHERE b.id = _booking_id FOR SHARE;
+  IF NOT FOUND OR bk.company_id <> e.company_id OR bk.status <> 'cancelled'
+     OR bk.service_id IS NULL OR bk.staff_id IS NULL THEN
+    RETURN jsonb_build_object('offered', false, 'reason', 'slot_not_open');
+  END IF;
+
+  slot_epoch := extract(epoch FROM bk.scheduled_at)::bigint;
+  PERFORM pg_advisory_xact_lock(hashtextextended(
+    'que:waitlist-slot:' || e.company_id::text || '|' || bk.service_id::text
+      || '|' || bk.staff_id::text || '|' || slot_epoch::text, 0));
+
   SELECT rs.* INTO slot
   FROM public.released_slots rs
   WHERE rs.booking_id = _booking_id
@@ -244,7 +259,10 @@ BEGIN
   IF NOT FOUND OR slot.company_id <> e.company_id THEN
     RETURN jsonb_build_object('offered', false, 'reason', 'not_available');
   END IF;
-  IF slot.status <> 'open' OR slot.scheduled_at <= now() THEN
+  IF slot.status <> 'open' OR slot.scheduled_at <= clock_timestamp()
+     OR slot.service_id IS DISTINCT FROM bk.service_id
+     OR slot.staff_id IS DISTINCT FROM bk.staff_id
+     OR slot.scheduled_at IS DISTINCT FROM bk.scheduled_at THEN
     RETURN jsonb_build_object('offered', false, 'reason', 'slot_not_open');
   END IF;
   IF slot.service_id <> e.service_id
@@ -254,17 +272,6 @@ BEGIN
   THEN
     RETURN jsonb_build_object('offered', false, 'reason', 'entry_does_not_match_slot');
   END IF;
-
-  SELECT b.id, b.company_id, b.status, b.location_id INTO bk
-  FROM public.bookings b WHERE b.id = _booking_id FOR SHARE;
-  IF NOT FOUND OR bk.company_id <> e.company_id OR bk.status <> 'cancelled' THEN
-    RETURN jsonb_build_object('offered', false, 'reason', 'slot_not_open');
-  END IF;
-
-  slot_epoch := extract(epoch FROM slot.scheduled_at)::bigint;
-  PERFORM pg_advisory_xact_lock(hashtextextended(
-    'que:waitlist-slot:' || e.company_id::text || '|' || slot.service_id::text
-      || '|' || slot.staff_id::text || '|' || slot_epoch::text, 0));
 
   -- One live offer per slot, exactly as the sweep's atomic claim.
   IF EXISTS (

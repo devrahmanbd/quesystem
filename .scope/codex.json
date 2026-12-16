@@ -1,5 +1,5 @@
 {
-  "base": "c3ca7f92a2a28c9539f4aeec2ff44e12ca0a7f07",
+  "base": "10a6f7d1184c4ddcd930057a98e8075d4a99210b",
   "type": "mixed",
-  "ownerNote": "Phase 01 Core security and Recovery closure. Qualify the existing PostgREST AAL2 gate, verify the anonymous catalog and calendar credential boundaries, preserve the released booking branch through Recovery, and record focused Codex evidence. No provider or production changes."
+  "ownerNote": "Phase 01 verified Recovery lock-order fix and focused admission, lifecycle and authorization race evidence. No migration execution, integration or release qualification."
 }
