@@ -23,7 +23,11 @@ type Persona = { label: string; state: string; canBill: boolean };
 // to admin@test.local (super@test.lovable.dev can never hold super_admin;
 // guard_super_admin_assignment whitelist).
 const PERSONAS: Persona[] = [
-  { label: "super_admin", state: "tests/.artifacts/super.json", canBill: true },
+  // AAL2 platform super admin: an AAL1 super-admin session is held at
+  // authenticator step-up by the route guard (database hook rejects
+  // super-admin Data API access below AAL2), so billing access is proven
+  // with the stepped-up persona state from auth.setup.ts.
+  { label: "super_admin", state: "tests/.artifacts/platform.json", canBill: true },
   { label: "owner", state: "tests/.artifacts/owner.json", canBill: true },
   { label: "staff", state: "tests/.artifacts/staff.json", canBill: false },
   { label: "customer", state: "tests/.artifacts/customer.json", canBill: false },

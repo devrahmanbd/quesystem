@@ -69,7 +69,12 @@ test.describe("/admin/permissions", () => {
     });
     const page = await context.newPage();
     await page.goto("/admin/permissions", { waitUntil: "domcontentloaded" });
-    await expect(page.getByText(/super admin only/i)).toBeVisible({ timeout: 20_000 });
+    // Denied in place at the step-up gate: an AAL1 super admin gets no
+    // permission envelope (database hook rejects super-admin Data API
+    // access below AAL2), so the guard directs them to authenticator
+    // enrollment instead of rendering the matrix or bouncing to /root.
+    await expect(page.getByText(/two-factor step-up/i).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("heading", { name: /role permissions/i })).toHaveCount(0);
     expect(new URL(page.url()).pathname).toBe("/admin/permissions");
     await context.close();
   });
