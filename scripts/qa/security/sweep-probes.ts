@@ -140,6 +140,11 @@ async function main() {
     .delete()
     .eq("company_id", acmeId)
     .in("e164", ["+15555550100", "+15555550101"]);
+  await admin
+    .from("staff_members")
+    .delete()
+    .eq("company_id", acmeId)
+    .like("display_name", "SWEEP-%");
 
   // ── Fixtures (service role) ───────────────────────────────────────
   const fx: Record<string, string> = {};
@@ -230,26 +235,49 @@ async function main() {
     consent_sms: false,
     consent_voice: false,
   });
+  // F4.2 envelope (20261215141000): plaintext url/caldav_home/username/
+  // password must stay NULL and connection_ciphertext must carry a v1:
+  // envelope, or the trigger rejects the seed. The opaque sentinel
+  // mirrors the PR #62 fixture (v1:test-fixture): not decryptable
+  // credentials, but embedding the marker means a staff read that leaks
+  // the ciphertext column still trips the marker check below.
   const feedRow = (staffId: string, marker: string) => ({
     company_id: acmeId,
     staff_id: staffId,
     label: marker,
     kind: "caldav",
-    url: `https://example.invalid/${marker}`,
-    password: marker,
+    connection_ciphertext: `v1:${marker}`,
     busy_blocks: [],
     sync_status: "idle",
     last_event_count: 0,
     writable: false,
   });
   await seed("external_calendar_feeds", feedRow(staffProfileId, MARK));
-  const { data: otherStaff } = await admin
+  // A fresh disposable stack seeds only staff-a in acme-studio; the
+  // "another staff member" fixtures cannot assume a second profile
+  // accumulated from earlier runs. Seed a disposable profile (no auth
+  // user, so staff-a is not its self under RLS) when none exists, and
+  // remove it in cleanup; an existing profile is reused read-only.
+  let otherStaffSeeded = false;
+  const { data: existingOtherStaff } = await admin
     .from("staff_members")
     .select("id")
     .eq("company_id", acmeId)
     .neq("id", staffProfileId)
     .limit(1)
-    .single();
+    .maybeSingle();
+  let otherStaff = existingOtherStaff;
+  if (!otherStaff) {
+    const seeded = await admin
+      .from("staff_members")
+      .insert({ company_id: acmeId, display_name: MARK, title: "Sweep fixture" })
+      .select("id")
+      .single();
+    if (seeded.error || !seeded.data)
+      throw new Error(`seed other staff failed: ${seeded.error?.message}`);
+    otherStaff = seeded.data;
+    otherStaffSeeded = true;
+  }
   const otherFeed = await admin
     .from("external_calendar_feeds")
     .insert(feedRow(otherStaff.id, MARK))
@@ -510,6 +538,9 @@ async function main() {
     await admin.from("external_calendar_feeds").delete().eq("id", fx.external_calendar_feeds);
     await admin.from("external_calendar_feeds").delete().eq("id", fx.other_feed);
     await admin.from("phone_numbers").delete().eq("id", fx.other_phone);
+    if (otherStaffSeeded) {
+      await admin.from("staff_members").delete().eq("id", otherStaff.id);
+    }
   }
 
   const passed = checks.filter((c) => c.pass).length;
