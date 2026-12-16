@@ -4997,6 +4997,34 @@ append-append union resolve at merge, then a fresh gate check.
 - **Recipient / action:** coordinator sequences the merge (not merged
   by this change); no owner decision required beyond merge order.
 
+## 2026-12-16 — /admin/permissions route fixed (Phase 01 closeout leftover)
+
+- **Verdict: plain defect, fixed.** The role-permission matrix was
+  nested under the legacy `admin.tsx` parent whose `beforeLoad`
+  redirects every authenticated user to `/root`, so it was unreachable
+  for everyone — while `listRolePermissions`/`setRolePermission` are
+  live super-admin + `requireAal2` functions (hardened in PR #60) with
+  no `/root` equivalent, and `tests/e2e/personas.spec.ts` /
+  `release-smoke.spec.ts` list `/admin/permissions` as a super-admin
+  surface. No evidence of intent to retire it.
+- **Fix (branch `muse/admin-permissions-route`, from main `e21b25fd`):**
+  page moved `admin.permissions.tsx` → `admin_.permissions.tsx`
+  (TanStack layout escape; URL unchanged `/admin/permissions`,
+  routeTree regenerated), escaping the `/root` redirect parent only
+  for this route — the other legacy `admin.*` children stay as-is.
+  Page gate aligned with the `/root` console: `checkIsAdmin`
+  (super_admin role + admin email whitelist + AAL2), AAL1 super admin
+  directed to security-settings step-up (`mfaRequired`), non-admin
+  denied in place. Server functions unchanged.
+- **Proof:** disposable loopback stack (phase01 harness, ports
+  3322/56421, stopped after): `tests/e2e/admin-permissions.spec.ts`
+  4/4 — AAL2 platform persona reaches the real matrix desktop
+  (1440×900) + mobile (390×844, screenshots in
+  `tests/.artifacts/admin-permissions-{desktop,mobile}.png` on the
+  worktree), owner denied in place (workspace `admin.manage` 403,
+  no `/root` bounce), non-whitelisted AAL1 super admin denied.
+  Regression pins: `tests/unit/admin-permissions-route.test.ts`.
+  Production beta `3dc3dd64` untouched; deploy remains NO-GO.
 ## 2026-12-16 — test:qa:sweep seed fix (Phase 01 closeout leftover)
 
 - **Status:** branch `muse/qa-sweep-seed-fix` from main `e21b25fd`,
