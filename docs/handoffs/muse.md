@@ -5015,3 +5015,12 @@ append-append union resolve at merge, then a fresh gate check.
   untouched; no deploy, no production migration application;
   production deployment remains NO-GO pending the release
   checklist. Codex-owned files untouched.
+- **Dependency audit (new advisory, pre-existing on main):**
+  Release Validation run 49748519918 on synced head `254db127`
+  failed only Dependency audit — semver ReDoS
+  GHSA-rfgr-cjwv-66j6 (moderate x2); main `e21b25fd` run
+  49673347782 failed the same job, so not introduced by PR #64.
+  Fixed without weakening the gate: `bun audit fix` within
+  existing ranges, bun.lock only (semver 6.3.1 -> 6.3.2,
+  7.8.5 -> 7.8.6); local `bun audit` clean. Gate re-run on the
+  new exact head governs the merge.
