@@ -148,7 +148,7 @@ function BookDayPicker({
 
   return (
     <div role="group" aria-label="Choose a day">
-      <div className="flex items-center justify-between">
+      <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2">
         <button
           type="button"
           onClick={() => shift(-1)}
@@ -159,7 +159,7 @@ function BookDayPicker({
         >
           ‹
         </button>
-        <p className="text-sm font-semibold tabular-nums">
+        <p className="min-w-0 truncate text-center text-sm font-semibold tabular-nums">
           {monthTitle(cursor.year, cursor.month)}
         </p>
         <div className="flex items-center gap-1">

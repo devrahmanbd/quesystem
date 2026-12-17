@@ -194,6 +194,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
         staff: [],
         gallery: [],
         posts: [],
+        locations: [],
+        locationHours: [],
+        companyHours: [],
         siteHeader: null,
         siteFooter: null,
         themeCss: themeBundle.css,
@@ -445,6 +448,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
         staff: [],
         gallery: [],
         posts: [],
+        locations: [],
+        locationHours: [],
+        companyHours: [],
         siteHeader: siteNav?.tree ?? null,
         siteFooter: siteFooter?.tree ?? null,
         themeCss: themeBundle.css,
@@ -490,7 +496,19 @@ export const getTenantPage = createServerFn({ method: "GET" })
       ? blocksNeed(blocks)
       : { services: true, staff: true, gallery: true, posts: true };
 
-    const [servicesRes, staffRes, galleryRes, postsRes] = await Promise.all([
+    // Public location + hours sections (beta v1 residual): active locations
+    // and business hours of a published company are anon-readable by RLS;
+    // only public-safe fields are selected. Fetched for the fallback home
+    // (no CMS page) — a designed page owns its own location content.
+    const [
+      servicesRes,
+      staffRes,
+      galleryRes,
+      postsRes,
+      locationsRes,
+      locationHoursRes,
+      companyHoursRes,
+    ] = await Promise.all([
       needs.services
         ? sb
             .from("services")
@@ -521,6 +539,28 @@ export const getTenantPage = createServerFn({ method: "GET" })
             .eq("status", "published")
             .order("published_at", { ascending: false })
             .limit(20)
+        : Promise.resolve({ data: [], error: null as null }),
+      !hasPage
+        ? sb
+            .from("locations")
+            .select("id, name, address, phone, timezone")
+            .eq("company_id", company.id)
+            .eq("is_active", true)
+            .order("sort_order")
+        : Promise.resolve({ data: [], error: null as null }),
+      !hasPage
+        ? sb
+            .from("location_business_hours")
+            .select("location_id, weekday, is_closed, start_time, end_time")
+            .eq("company_id", company.id)
+            .order("weekday")
+        : Promise.resolve({ data: [], error: null as null }),
+      !hasPage
+        ? sb
+            .from("company_business_hours")
+            .select("weekday, start_time, end_time")
+            .eq("company_id", company.id)
+            .order("weekday")
         : Promise.resolve({ data: [], error: null as null }),
     ]);
 
@@ -589,6 +629,9 @@ export const getTenantPage = createServerFn({ method: "GET" })
       staff: staffSigned,
       gallery: gallerySigned,
       posts: postsRes.data ?? [],
+      locations: locationsRes.data ?? [],
+      locationHours: locationHoursRes.data ?? [],
+      companyHours: companyHoursRes.data ?? [],
       siteHeader: siteNav?.tree ?? null,
       siteFooter: siteFooter?.tree ?? null,
       themeCss: themeBundle.css,

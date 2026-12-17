@@ -180,6 +180,10 @@ export function OwnerPerformance({
             <div className="home-content-insights" aria-live="polite">
               <section className="home-chart-empty">
                 <h3>Booking trends</h3>
+                <p className="home-chart-note">
+                  Appointments scheduled in the last {reportDays} days. Future bookings are not
+                  counted here.
+                </p>
                 {report?.bookings.status === "ok" &&
                 !report.bookings.capped &&
                 current?.daily?.length === reportDays &&

@@ -159,6 +159,10 @@ const staffLinks: TeamLink[] = [
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // Beta v1 residual: child routes carry no pendingComponent, so during a
+  // navigation the router holds the previous page at the new URL. Surface
+  // the in-flight state so the shell can cover it with a skeleton instead.
+  const isNavigating = useRouterState({ select: (state) => state.isLoading });
   const localVisualFixture = isLocalVisualDashboardFixture();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -220,6 +224,35 @@ export function TeamShell({ children }: { children: ReactNode }) {
 
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  // Account menu identity: who is signed in. Read from the local session
+  // (no network round-trip) the first time the menu opens; name comes from
+  // auth metadata when present, email always identifies the account.
+  const [accountIdentity, setAccountIdentity] = useState<{
+    name: string | null;
+    email: string | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!accountMenuOpen || accountIdentity || localVisualFixture) return;
+    let cancelled = false;
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (cancelled) return;
+        const user = data.session?.user;
+        const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
+        const rawName = meta.full_name ?? meta.name ?? meta.display_name;
+        setAccountIdentity({
+          name: typeof rawName === "string" && rawName.trim() ? rawName.trim() : null,
+          email: user?.email ?? null,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setAccountIdentity({ name: null, email: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accountMenuOpen, accountIdentity, localVisualFixture]);
   const [workspaceDensity, setWorkspaceDensity] = useState<WorkspaceDensity>("comfortable");
   // Phase 8 — Accessibility and trust quality gates: the workspace root
   // mirrors the OS-level reduced-motion and reduced-transparency preferences
@@ -633,6 +666,12 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     aria-label="Account actions"
                     className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-1.5 shadow-[var(--que-shadow-float)]"
                   >
+                    {(accountIdentity?.name || accountIdentity?.email) && (
+                      <div className="workspace-account-menu__identity">
+                        {accountIdentity.name && <strong>{accountIdentity.name}</strong>}
+                        {accountIdentity.email && <span>{accountIdentity.email}</span>}
+                      </div>
+                    )}
                     {/* Phase 4.3: the account menu's customer entry is now
                         governed by the persona authority envelope — the legacy
                         `hasCustomerContext` read degrades to the same answer. */}
@@ -717,8 +756,25 @@ export function TeamShell({ children }: { children: ReactNode }) {
             }`}
           >
             <WorkspaceRouteAnnouncer pathname={pathname} />
-            <div key={pathname} className="workspace-route-content min-w-0 max-w-full">
+            <div
+              key={pathname}
+              className="workspace-route-content relative min-w-0 max-w-full"
+              aria-busy={isNavigating || undefined}
+            >
               {children}
+              {isNavigating && (
+                <div className="workspace-route-pending" role="status" aria-label="Loading page">
+                  <div className="space-y-3" aria-hidden="true">
+                    <div className="workspace-skeleton h-4 w-24" />
+                    <div className="workspace-skeleton h-9 w-[min(20rem,72vw)]" />
+                    <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
+                  </div>
+                  <div className="mt-6 grid gap-4 lg:grid-cols-3" aria-hidden="true">
+                    <div className="workspace-skeleton h-64 lg:col-span-2" />
+                    <div className="workspace-skeleton h-64" />
+                  </div>
+                </div>
+              )}
             </div>
             {hasVerifiedWorkspaceAccess && (
               <nav

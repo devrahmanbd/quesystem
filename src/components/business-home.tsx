@@ -27,6 +27,8 @@ import {
   LOCAL_VISUAL_DECISION_DECK,
 } from "@/lib/local-visual-dashboard-fixture";
 import { scheduleFeedFromDeckRows, type ScheduleLane } from "@/lib/today-schedule";
+import { getOnboardingReadiness } from "@/lib/companies.functions";
+import { setupSteps, shouldShowSetupChecklist } from "@/lib/setup-checklist";
 import "./business-home.css";
 
 const destinations = {
@@ -72,6 +74,15 @@ export function BusinessHome() {
     staleTime: 60_000,
     retry: false,
   });
+  const getReadiness = useServerFn(getOnboardingReadiness);
+  const readiness = useQuery({
+    queryKey: ["business-home", "setup-readiness"],
+    queryFn: () => getReadiness(),
+    enabled: !isLocalVisualFixture,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const setupReadiness = shouldShowSetupChecklist(readiness.data) ? readiness.data : null;
   const deck = isLocalVisualFixture ? LOCAL_VISUAL_DECISION_DECK : day.data;
   const viewedDay = deck?.viewedDay;
   const canViewSchedule = canOpen(destinations.calendar);
@@ -206,6 +217,41 @@ export function BusinessHome() {
           )}
         </div>
       </header>
+
+      {setupReadiness && (
+        <section className="home-setup" aria-labelledby="home-setup-title">
+          <h2 id="home-setup-title">Finish setting up</h2>
+          <p>Complete these steps so customers can book you online.</p>
+          <ol className="home-setup-list">
+            {setupSteps(setupReadiness).map((step, index) => (
+              <li key={step.id} className="home-setup-step" data-done={step.done}>
+                <span className="home-setup-mark" aria-hidden="true">
+                  {step.done ? <Check size={14} /> : index + 1}
+                </span>
+                <span className="home-setup-copy">
+                  <strong>
+                    {step.title}
+                    {step.done ? " — done" : ""}
+                  </strong>
+                  <small>{step.detail}</small>
+                </span>
+                {!step.done && canOpen(step.path) && (
+                  <Link to={step.path} className="home-action home-setup-link">
+                    {step.action}
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
+          {setupReadiness.isPublished && deck?.companySlug && (
+            <p className="home-setup-booking-link">
+              Your booking link:{" "}
+              <a href={`/u/${deck.companySlug}/book`}>/u/{deck.companySlug}/book</a>
+            </p>
+          )}
+        </section>
+      )}
 
       {available && deck && (
         <dl className="home-stat-strip" aria-label="Today at a glance">
@@ -487,11 +533,27 @@ export function BusinessHome() {
               </header>
               {canViewSchedule && schedule.isPending && !isLocalVisualFixture ? (
                 <p role="status">Loading the team schedule…</p>
-              ) : !feed || feed.lanes.length === 0 ? (
+              ) : !feed ? (
+                <div className="home-team-empty" role="status">
+                  <p>
+                    {canViewSchedule
+                      ? "The team schedule is temporarily unavailable."
+                      : "The team schedule is unavailable for this account."}
+                  </p>
+                  {canViewSchedule && (
+                    <button
+                      type="button"
+                      className="home-action"
+                      onClick={() => void schedule.refetch()}
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              ) : feed.lanes.length === 0 ? (
                 <p className="home-team-empty">
-                  {canViewSchedule
-                    ? "No staff lanes for this day."
-                    : "The team schedule is unavailable for this account."}
+                  No team members are scheduled for this day. Add team members and their working
+                  hours to see who is on shift.
                 </p>
               ) : (
                 <ul className="home-team-list">

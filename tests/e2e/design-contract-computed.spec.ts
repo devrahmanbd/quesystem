@@ -561,20 +561,24 @@ test.describe.serial("design contract — computed styles", () => {
     expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(ACTION);
 
     // The account menu button: hovering shifts its chevron to Energy,
-    // while the avatar icon stays shell text. (The first
-    // .workspace-menu-button in the current topbar is the Help link, so
-    // the account control is selected by its accessible name; its
-    // avatar icon measured shell text at rest and on hover — the
-    // action-tinted avatar of the older shell is gone. Deviation
-    // flagged in the round report.)
+    // while the avatar icon stays action blue on its action-soft disc.
+    // (Beta v1 residual: the avatar previously measured shell text
+    // #F7F9FC — near-invisible on the white topbar — because the
+    // dashboard head link reloads dashboard-fixes.css last and its
+    // mineral rule tied the navigation sheet on specificity. The
+    // navigation selectors now outrank it, restoring the designed
+    // action-tinted avatar; this assertion pins the visible colour.)
     const menuButton = page.getByRole("button", { name: "Open account menu" });
     await expect(menuButton).toBeVisible();
     await menuButton.hover();
     await page.waitForTimeout(300);
     expect(await iconColor(menuButton.locator('[data-que-icon="chevron-down"]'))).toBe(ENERGY);
+    // The button label itself reads in ink on the white topbar (the
+    // near-invisible shell-text paint is the defect this pins against).
+    expect(await menuButton.evaluate((el) => getComputedStyle(el).color)).toBe(INK);
     expect(
       await iconColor(menuButton.locator(".workspace-menu-button__avatar [data-que-icon]")),
-    ).toBe(SHELL_TEXT);
+    ).toBe(ACTION);
 
     // An icon button: hovering paints the hover wash and shifts its
     // icon to Energy. The Today date nav carries the first one on
