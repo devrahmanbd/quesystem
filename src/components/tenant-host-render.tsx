@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage, type TenantPageData } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
+import { formatPublicPrice } from "@/lib/workspace-reliability";
 
 type Fetcher = (args: { data: { slug: string } }) => Promise<TenantPageData | null>;
 
@@ -43,6 +44,7 @@ export function TenantHomeInline({
           <Link
             to="/u/$slug/book"
             params={{ slug }}
+            search={{ embed: undefined, publication: undefined }}
             className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             Book Appointment
@@ -78,6 +80,7 @@ export function TenantHomeInline({
           <Link
             to="/u/$slug/book"
             params={{ slug }}
+            search={{ embed: undefined, publication: undefined }}
             className="mt-10 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             Book an Appointment
@@ -100,7 +103,7 @@ export function TenantHomeInline({
                     <p className="text-sm text-muted-foreground">
                       {service.duration_minutes} min
                       {service.price_cents > 0
-                        ? ` · ${(service.price_cents / 100).toFixed(2)}`
+                        ? ` · ${formatPublicPrice(service.price_cents, company.default_currency)}`
                         : ""}
                     </p>
                   </li>

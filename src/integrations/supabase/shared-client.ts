@@ -51,7 +51,12 @@ export function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
 }
 
-export function createSupabaseFetch(supabaseKey: string): typeof fetch {
+export const SUPABASE_FETCH_TIMEOUT_MS = 60_000;
+
+export function createSupabaseFetch(
+  supabaseKey: string,
+  timeoutMs: number = SUPABASE_FETCH_TIMEOUT_MS,
+): typeof fetch {
   return (input, init) => {
     const headers = new Headers(
       typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
@@ -70,7 +75,23 @@ export function createSupabaseFetch(supabaseKey: string): typeof fetch {
     }
 
     headers.set("apikey", supabaseKey);
-    return fetch(input, { ...init, headers });
+    // Bound every transport call: combine the caller's signal (React Query /
+    // server-fn cancellation) with a hard timeout so a starved backend can
+    // never hang a request forever. AbortSignal.any/timeout are available in
+    // every supported browser and Node runtime; fall back to the caller's
+    // signal alone if they are not.
+    const callerSignal =
+      init?.signal ??
+      (typeof Request !== "undefined" && input instanceof Request ? input.signal : undefined);
+    let signal: AbortSignal | undefined = callerSignal ?? undefined;
+    if (typeof AbortSignal !== "undefined" && "timeout" in AbortSignal) {
+      const timeoutSignal = AbortSignal.timeout(timeoutMs);
+      signal =
+        callerSignal && "any" in AbortSignal
+          ? AbortSignal.any([callerSignal, timeoutSignal])
+          : timeoutSignal;
+    }
+    return fetch(input, { ...init, headers, signal });
   };
 }
 

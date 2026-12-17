@@ -1,7 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { getMyPermissions } from "@/lib/permissions.functions";
-import { withQueryTimeout } from "@/lib/query-timeout";
+import { withAbortableTimeout } from "@/lib/query-timeout";
 import { useCallback, useMemo } from "react";
 import {
   isLocalVisualDashboardFixture,
@@ -14,7 +14,8 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["my-permissions"],
     enabled: enabled && !isLocalVisualFixture,
-    queryFn: () => withQueryTimeout(fn(), "Workspace permissions", 12_000),
+    queryFn: ({ signal }) =>
+      withAbortableTimeout((s) => fn({ signal: s }), "Workspace permissions", 12_000, signal),
     staleTime: 60_000,
     // Transient envelope failures (session just established, pool hiccup)
     // must not dead-end the owner on a 403/unavailable screen.
@@ -47,5 +48,6 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     loading: enabled && !isLocalVisualFixture && isLoading,
     error: isLocalVisualFixture ? null : error,
     retry: refetch,
+    hasPermissionData: data !== undefined,
   };
 }

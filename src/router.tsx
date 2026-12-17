@@ -7,9 +7,27 @@ import { NotFoundComponent } from "@/components/not-found";
 // aren't blown away. On the server we still create a fresh client per
 // request to avoid cross-request data leaks (SSR safety).
 let browserQueryClient: QueryClient | undefined;
+// Reliability defaults: one bounded retry with backoff for reads (mutations
+// never auto-retry), a sane stale window so navigation/focus does not refetch
+// every surface against a slow backend, and no refetch-on-focus storm.
+// Individual queries may still tighten or loosen these explicitly.
+export function createWorkspaceQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: 1,
+        retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 4000),
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: true,
+      },
+      mutations: { retry: 0 },
+    },
+  });
+}
 function getQueryClient(): QueryClient {
-  if (typeof window === "undefined") return new QueryClient();
-  if (!browserQueryClient) browserQueryClient = new QueryClient();
+  if (typeof window === "undefined") return createWorkspaceQueryClient();
+  if (!browserQueryClient) browserQueryClient = createWorkspaceQueryClient();
   return browserQueryClient;
 }
 

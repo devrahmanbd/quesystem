@@ -5,6 +5,7 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { checkAuthRateLimit } from "@/lib/auth-protection.functions";
+import { resolvePostAuthDestination } from "@/lib/workspace-reliability";
 import { ArrowLeft, Lock, Mail, Sparkles } from "@/components/icons";
 import { QueLogo } from "@/components/que-logo";
 
@@ -20,6 +21,8 @@ const sanitizeMsg = (v: unknown) =>
     : undefined;
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup"]).optional(),
+  // Sanitized at use (resolvePostAuthDestination) before any navigation.
+  returnTo: z.string().max(512).optional(),
   error: z.unknown().transform(sanitizeMsg).optional(),
   message: z.unknown().transform(sanitizeMsg).optional(),
 });
@@ -51,11 +54,12 @@ type View = "landing" | "main" | "forgot" | "otp" | "emaillogin";
 const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.com"]);
 
 async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> {
-  // DB-level check
-  const { data: roleData } = await supabase.rpc("has_role", {
-    _user_id: userId,
-    _role: "super_admin",
-  });
+  // DB-level check, bounded: a slow backend must not strand a signed-in
+  // user on the auth page; /dashboard is the safe default destination.
+  const { data: roleData } = await Promise.race([
+    supabase.rpc("has_role", { _user_id: userId, _role: "super_admin" }),
+    new Promise<{ data: null }>((resolve) => setTimeout(() => resolve({ data: null }), 3_000)),
+  ]);
   if (!roleData) return "/dashboard";
 
   // Code-level defense-in-depth: verify email is whitelisted
@@ -64,6 +68,16 @@ async function destinationFor(userId: string): Promise<"/admin" | "/dashboard"> 
   const emailWhitelisted = userEmail ? ADMIN_EMAIL_WHITELIST.has(userEmail) : false;
 
   return roleData && emailWhitelisted ? "/admin" : "/dashboard";
+}
+
+function goToDestination(destination: string, navigate: ReturnType<typeof useNavigate>) {
+  if (destination === "/admin" || destination === "/dashboard") {
+    void navigate({ to: destination });
+  } else {
+    // Validated same-origin deep link (sanitizeReturnTo); a document load
+    // re-runs the local guard and lands exactly where the user was headed.
+    window.location.assign(destination);
+  }
 }
 
 function AuthPage() {
@@ -93,8 +107,14 @@ function AuthPage() {
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
-      if (data.session) navigate({ to: await destinationFor(data.session.user.id) });
+      if (data.session) {
+        goToDestination(
+          resolvePostAuthDestination(search.returnTo, await destinationFor(data.session.user.id)),
+          navigate,
+        );
+      }
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   useEffect(() => {
@@ -121,13 +141,20 @@ function AuthPage() {
           options: { emailRedirectTo: window.location.origin + "/dashboard" },
         });
         if (error) throw error;
-        if (data.session) navigate({ to: await destinationFor(data.session.user.id) });
+        if (data.session)
+          goToDestination(
+            resolvePostAuthDestination(search.returnTo, await destinationFor(data.session.user.id)),
+            navigate,
+          );
         else toast.success("Check your inbox to confirm your email.");
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         setFailedAttempts(0);
-        navigate({ to: await destinationFor(data.user.id) });
+        goToDestination(
+          resolvePostAuthDestination(search.returnTo, await destinationFor(data.user.id)),
+          navigate,
+        );
       }
     } catch (err) {
       if (mode === "signin") {
@@ -194,7 +221,10 @@ function AuthPage() {
       if (data.user) {
         setFailedAttempts(0);
         setResendCount(0);
-        navigate({ to: await destinationFor(data.user.id) });
+        goToDestination(
+          resolvePostAuthDestination(search.returnTo, await destinationFor(data.user.id)),
+          navigate,
+        );
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Invalid or expired code");

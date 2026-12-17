@@ -13,11 +13,12 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(shell).toContain("workspace-sidebar-v2");
     expect(shell).toContain("workspace-topbar--sidebar");
     expect(shell).toContain("workspace-mobile-dock");
-    expect(shell).toContain("hasVerifiedWorkspaceAccess && (");
-    expect(shell).toContain("usePermissions({ enabled: hasVerifiedWorkspaceAccess })");
+    expect(shell).toContain("navReady && (");
+    expect(shell).toContain("hasVerifiedWorkspaceAccess && hasPermissionData");
+    expect(shell).toContain("usePermissions({ enabled: !localVisualFixture })");
     expect(shell).toContain("routePolicyForPath(to)");
     expect(shell).toContain("canDiscoverCapabilityRequirement");
-    expect(shell).toContain("!permissionsLoading && !permissionsError");
+    expect(shell).toContain("workspace-nav-skeleton");
   });
 
   it("uses shared status, workbench, and owner-first form hooks rather than route-local color treatments", () => {

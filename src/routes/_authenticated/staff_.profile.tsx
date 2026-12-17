@@ -17,7 +17,7 @@ type StaffProfile = NonNullable<Awaited<ReturnType<typeof getMyStaffProfile>>>;
 
 function StaffProfilePage() {
   const read = useServerFn(getMyStaffProfile);
-  const { user } = Route.useRouteContext();
+  const { user } = Route.useRouteContext() as { user: { id: string; email?: string } | null };
   const email = user && "email" in user ? user.email : undefined;
   const profile = useQuery({
     queryKey: profileKey,

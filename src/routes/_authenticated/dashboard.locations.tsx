@@ -63,6 +63,7 @@ function LocationsPage() {
         ["team-location-summary"],
         ["staff-availability-locations"],
         ["booking-filter-locations"],
+        ["my-locations"],
         ["manager-invite-locations"],
         ["calendar-locations"],
         ["my-company-timezone"],

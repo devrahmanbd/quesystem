@@ -20,8 +20,8 @@ describe("beta v1 walkthrough hotfix", () => {
 
   it("A: permission envelope errors are not swallowed into empty permissions", () => {
     const fn = read("src/lib/permissions.functions.ts");
-    expect(fn).toContain("rpError");
-    expect(fn).toContain("ucrError");
+    expect(fn).toContain("rpResult.error");
+    expect(fn).toContain("ucrResult.error");
     expect(read("src/hooks/use-permissions.tsx")).toContain("retry: 2");
   });
 

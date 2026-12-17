@@ -27,7 +27,7 @@ import { useEffect } from "react";
  */
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: ({ context }) => {
-    if (context.user) {
+    if ((context as { user?: { id: string } | null }).user) {
       throw redirect({ to: "/root" });
     }
   },

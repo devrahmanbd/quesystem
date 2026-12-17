@@ -76,14 +76,13 @@ function Page() {
     retry: 1,
   });
   const [staffId, setStaffId] = useState("");
-  const { user } = Route.useRouteContext();
+  const { user } = Route.useRouteContext() as { user: { id: string } | null };
   const staff = staffQ.data ?? [];
   const selected =
     staff.find((member) => member.id === staffId) ??
     staff.find((member) => member.user_id === user?.id) ??
     staff[0];
 
-  if (staffQ.error) throw staffQ.error;
   if (staffQ.isLoading) return <PageSkeleton />;
 
   return (
@@ -96,7 +95,21 @@ function Page() {
           <p>Set recurring hours, date exceptions, and time off for your professionals.</p>
         </div>
       </header>
-      {staff.length === 0 ? (
+      {staffQ.error && staff.length === 0 ? (
+        <section className="workspace-bookings-empty" role="alert">
+          <div>
+            <h2>Staff availability couldn't be loaded</h2>
+            <p>Business hours below are unaffected. Try loading your team again.</p>
+            <button
+              type="button"
+              className="workspace-panel__link"
+              onClick={() => void staffQ.refetch()}
+            >
+              Try again
+            </button>
+          </div>
+        </section>
+      ) : staff.length === 0 ? (
         <section className="workspace-bookings-empty" aria-labelledby="availability-no-staff-title">
           <CalendarClock className="h-5 w-5" aria-hidden="true" />
           <div>
@@ -200,7 +213,17 @@ function OverridesEditor({ staffId, staffName }: { staffId: string; staffName: s
     [q.data],
   );
 
-  if (q.error) throw q.error;
+  if (q.error && !q.data) {
+    return (
+      <section className="workspace-override-editor" role="alert">
+        <h2 id="availability-editor-title">{staffName}</h2>
+        <p>Date exceptions couldn't be loaded. Weekly availability is unaffected.</p>
+        <button type="button" className="workspace-panel__link" onClick={() => void q.refetch()}>
+          Try again
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section className="workspace-override-editor" aria-labelledby="availability-editor-title">
