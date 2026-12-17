@@ -130,9 +130,19 @@ function Staff() {
         void qc.invalidateQueries({ queryKey: ["my-staff"] });
         return;
       }
-      void qc.invalidateQueries({ queryKey: ["operator-booking-options"] });
       toast.success(row.id ? "Staff profile updated" : "Staff profile created");
-      void qc.invalidateQueries({ queryKey: ["my-staff"] });
+      // Every surface that lists staff must refresh, not only this page:
+      // availability keys its list ["staff"], bookings filters and the
+      // operator form carry their own keys.
+      for (const key of [
+        "my-staff",
+        "staff",
+        "operator-booking-options",
+        "booking-filter-professionals",
+        "my-services",
+      ]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
       if (!row.id) {
         setDraft({ display_name: "", title: "", bio: "", avatar_url: "", sort_order: 0 });
         setIsCreating(false);

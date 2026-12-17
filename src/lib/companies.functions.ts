@@ -339,6 +339,11 @@ export const updateMyCompany = createServerFn({ method: "POST" })
           .or(z.literal("").transform(() => null)),
         notify_from_name: z.string().max(120).nullable().optional(),
         reminder_hours_before: z.number().int().min(1).max(168).optional(),
+        timezone: z
+          .string()
+          .max(80)
+          .refine((tz) => isValidTimezone(tz), { message: "Unknown timezone." })
+          .optional(),
       })
       .parse(data),
   )
