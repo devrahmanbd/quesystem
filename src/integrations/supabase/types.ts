@@ -3900,44 +3900,6 @@ export type Database = {
           },
         ];
       };
-      mfa_secrets: {
-        Row: {
-          id: string;
-          user_id: string;
-          secret: string;
-          active: boolean;
-          created_at: string;
-          activated_at: string | null;
-          deactivated_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          secret: string;
-          active?: boolean;
-          created_at?: string;
-          activated_at?: string | null;
-          deactivated_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          secret?: string;
-          active?: boolean;
-          created_at?: string;
-          activated_at?: string | null;
-          deactivated_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "mfa_secrets_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
       nav_menu_items: {
         Row: {
           id: string;
@@ -5751,41 +5713,6 @@ export type Database = {
           hits?: number;
         };
         Relationships: [];
-      };
-      recovery_codes: {
-        Row: {
-          id: string;
-          user_id: string;
-          code_hash: string;
-          used: boolean;
-          created_at: string;
-          used_at: string | null;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          code_hash: string;
-          used?: boolean;
-          created_at?: string;
-          used_at?: string | null;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          code_hash?: string;
-          used?: boolean;
-          created_at?: string;
-          used_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "recovery_codes_user_id_fkey";
-            columns: ["user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["id"];
-          },
-        ];
       };
       reminders: {
         Row: {
