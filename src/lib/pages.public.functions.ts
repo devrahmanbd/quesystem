@@ -72,7 +72,7 @@ export const getTenantPage = createServerFn({ method: "GET" })
     const { data: company, error: companyErr } = await sb
       .from("companies")
       .select(
-        "id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, secondary_color, font_heading, font_body, custom_css, template_key, phone, email, address, is_published",
+        "id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, secondary_color, font_heading, font_body, custom_css, template_key, phone, email, address, is_published, default_currency",
       )
       .eq("slug", data.slug)
       .eq("is_published", true)

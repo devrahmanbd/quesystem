@@ -5195,3 +5195,38 @@ append-append union resolve at merge, then a fresh gate check.
   calendar key, Google broker call, rollback agreement, explicit
   release approval + window). SMTP/provider sends are not claimed
   proven; no actual send + message ID exists yet.
+
+## Workspace reliability hotfix (2026-12-17, muse/workspace-reliability-hotfix2)
+
+- **Guard:** `_authenticated/route.tsx` beforeLoad now reads the local
+  session (`getSession`, 4s bound) instead of a network `getUser()` on every
+  navigation; transient failures show a retry state, never an apparent
+  sign-out; anonymous redirects carry a validated `returnTo` that `/auth`
+  honors after sign-in (same-origin workspace paths only, `/admin` still
+  whitelist-gated). Server functions still enforce identity per call.
+- **Envelope/sidebar:** `useRoles` retries with backoff; roles + permissions
+  fetch in parallel (links still gated on verified access + permission
+  data); `getMyPermissions` parallelizes role/custom-role stages
+  (`has_role` stays first for AAL1 super-admin discovery); sidebar shows an
+  immediate skeleton, an in-rail retry on failure, and keeps last-known
+  links across refetch errors.
+- **Transport/defaults:** abortable query timeouts (signal reaches the
+  server-fn transport), Supabase fetch bounded at 60s combined with caller
+  signal, QueryClient defaults retry 1 / staleTime 30s / no focus refetch.
+- **Degradation:** bookings timezone banners mutually exclusive, location
+  pending vs unavailable vs non-owner neutral label, operations retry 2,
+  shared `["my-locations"]` query key; availability per-section errors
+  (staff/overrides no longer blank the page), save-success vs
+  readback-failure toast wording with dedupe ids.
+- **Minor:** public tenant price formatted with `default_currency`
+  (USD fallback), Toaster offset/expand/visibleToasts=3.
+- **Migration:** `20261217200000_workspace_reliability_indexes.sql` adds
+  `companies(owner_id)`, `company_members(user_id)`,
+  `staff_members(user_id)` indexes (IF NOT EXISTS). Apply with backup
+  first and ledger record at deploy.
+- **Deferred with rationale:** decision-deck section parallelization
+  (sections depend on company resolution and share diagnostic state;
+  not low-risk in a hotfix) and JWT local-verification change
+  (auth-middleware is generated; HS256 fallback behavior left untouched,
+  no authorization weakening).
+- **Regressions:** `tests/unit/workspace-reliability-hotfix.test.ts` (6).

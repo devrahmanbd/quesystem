@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage, type TenantPageData } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
+import { formatPublicPrice } from "@/lib/workspace-reliability";
 
 type Fetcher = (args: { data: { slug: string } }) => Promise<TenantPageData | null>;
 
@@ -100,7 +101,7 @@ export function TenantHomeInline({
                     <p className="text-sm text-muted-foreground">
                       {service.duration_minutes} min
                       {service.price_cents > 0
-                        ? ` · ${(service.price_cents / 100).toFixed(2)}`
+                        ? ` · ${formatPublicPrice(service.price_cents, company.default_currency)}`
                         : ""}
                     </p>
                   </li>

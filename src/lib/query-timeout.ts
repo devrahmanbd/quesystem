@@ -26,3 +26,40 @@ export function withQueryTimeout<T>(request: Promise<T>, label: string, timeoutM
     );
   });
 }
+
+/**
+ * Abortable variant: the timeout (and an optional outer signal, e.g. React
+ * Query's) actually cancels the underlying transport instead of merely
+ * abandoning the promise.
+ */
+export function withAbortableTimeout<T>(
+  run: (signal: AbortSignal) => Promise<T>,
+  label: string,
+  timeoutMs = 12_000,
+  outerSignal?: AbortSignal,
+): Promise<T> {
+  const controller = new AbortController();
+  const onOuterAbort = () => controller.abort(outerSignal?.reason);
+  if (outerSignal) {
+    if (outerSignal.aborted) controller.abort(outerSignal.reason);
+    else outerSignal.addEventListener("abort", onOuterAbort, { once: true });
+  }
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new QueryTimeoutError(label, timeoutMs));
+  }, timeoutMs);
+  return run(controller.signal).then(
+    (value) => {
+      clearTimeout(timeout);
+      outerSignal?.removeEventListener("abort", onOuterAbort);
+      return value;
+    },
+    (error) => {
+      clearTimeout(timeout);
+      outerSignal?.removeEventListener("abort", onOuterAbort);
+      if (timedOut) throw new QueryTimeoutError(label, timeoutMs);
+      throw error;
+    },
+  );
+}

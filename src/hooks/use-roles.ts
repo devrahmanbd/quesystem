@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyWorkspaceAccess, type WorkspaceAccessResult } from "@/lib/workspace-access.functions";
-import { withQueryTimeout } from "@/lib/query-timeout";
+import { withAbortableTimeout } from "@/lib/query-timeout";
 import {
   isLocalVisualDashboardFixture,
   LOCAL_VISUAL_WORKSPACE_ACCESS,
@@ -22,9 +22,16 @@ export function useRoles() {
     queryKey: ["auth", "roles"],
     enabled: !isLocalVisualFixture,
     staleTime: 60_000,
-    retry: false,
-    queryFn: (): Promise<WorkspaceAccessResult> =>
-      withQueryTimeout(getWorkspaceAccess(), "Workspace access", 12_000),
+    // Transient envelope failures must not blank the workspace rail.
+    retry: 2,
+    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2000),
+    queryFn: ({ signal }): Promise<WorkspaceAccessResult> =>
+      withAbortableTimeout(
+        (s) => getWorkspaceAccess({ signal: s }),
+        "Workspace access",
+        12_000,
+        signal,
+      ),
   });
 
   const access = isLocalVisualFixture ? LOCAL_VISUAL_WORKSPACE_ACCESS : query.data;
@@ -45,6 +52,7 @@ export function useRoles() {
     accessFirstRun,
     accessUnlinked,
     retry: query.refetch,
+    hasAccessData: query.data !== undefined || isLocalVisualFixture,
     hasRole,
     hasAnyRole,
     isSuperAdmin: hasRole("super_admin"),

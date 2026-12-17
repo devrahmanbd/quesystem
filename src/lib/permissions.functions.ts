@@ -63,16 +63,26 @@ export const getMyPermissions = createServerFn({ method: "GET" })
       if (allError) throw new Error("Unable to resolve workspace permissions");
       return { permissions: (all ?? []).map((p) => p.key), isSuperAdmin: true, mfaRequired: false };
     }
-    const { data: rp, error: rpError } = await context.supabase
-      .from("role_permissions")
-      .select("permission_key, role")
-      .in("role", Array.from(roleSet));
-    if (rpError) throw new Error("Unable to resolve workspace permissions");
-    const { data: ucr, error: ucrError } = await context.supabase
-      .from("user_custom_roles")
-      .select("custom_roles(custom_role_permissions(permission_key))")
-      .eq("user_id", context.userId);
-    if (ucrError) throw new Error("Unable to resolve workspace permissions");
+    // Independent stages run in parallel: serial round-trips against a slow
+    // backend were the envelope's dominant latency. has_role above stays
+    // first (AAL1 super-admin discovery must not issue table reads).
+    const [rpResult, ucrResult] = await Promise.all([
+      roleSet.size > 0
+        ? context.supabase
+            .from("role_permissions")
+            .select("permission_key, role")
+            .in("role", Array.from(roleSet))
+        : Promise.resolve({ data: [], error: null }),
+      context.supabase
+        .from("user_custom_roles")
+        .select("custom_roles(custom_role_permissions(permission_key))")
+        .eq("user_id", context.userId),
+    ]);
+    if (rpResult.error || ucrResult.error) {
+      throw new Error("Unable to resolve workspace permissions");
+    }
+    const rp = rpResult.data;
+    const ucr = ucrResult.data;
     const perms = new Set<string>();
     (rp ?? []).forEach((r) => perms.add(r.permission_key));
     // Both the assignment and the permission reference custom_roles.

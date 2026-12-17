@@ -17,6 +17,11 @@ import {
 } from "@/lib/capability-registry";
 import { authenticatedRobotsDirectives } from "@/lib/public-seo";
 import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixture";
+import {
+  classifyAuthGuard,
+  sanitizeReturnTo,
+  type AuthGuardState,
+} from "@/lib/workspace-reliability";
 
 export const Route = createFileRoute("/_authenticated")({
   // Phase 3.4: one inherited head policy — every authenticated surface
@@ -33,33 +38,56 @@ export const Route = createFileRoute("/_authenticated")({
     };
   },
   ssr: false,
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     // Signal QUE test seam: Vite replaces DEV with false in production, so this
     // can only admit the explicit local visual fixture on a development server.
     // It intentionally supplies no server identity and every fixture mutation
     // control stays disabled at its consuming component.
     if (isLocalVisualDashboardFixture()) {
-      return { user: { id: "local-visual-fixture" } };
+      return { user: { id: "local-visual-fixture" }, authState: "authenticated" as AuthGuardState };
     }
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
-      // Server: keep the thrown redirect (this route is ssr:false, so the
-      // server never renders its component; the redirect is the honest
-      // response for a document request it would otherwise have to serve).
-      if (typeof window === "undefined") throw redirect({ to: "/auth" });
-      // Client: do NOT throw here. On the initial document load this
-      // beforeLoad runs before hydration commits, and an anonymous session
-      // fails locally in microseconds — a redirect thrown at that point
-      // changes the matched route before React hydrates, so the first
-      // client render (/auth, with its own head) is hydrated against the
-      // server document for the protected route: React hydration error
-      // #418 and a full client-side tree regeneration. Returning a null
-      // user instead lets the first render match the server shell;
-      // GuardedOutlet then performs the /auth redirect from an effect,
-      // after hydration, as an ordinary navigation.
-      return { user: null };
+    // Local session read only: getUser() is a network call on every
+    // navigation, so a slow/starved auth backend previously hung the guard
+    // and then presented as a sign-out. The stored session is enough to
+    // enter the shell; every server function still enforces identity, and
+    // an expired/revoked token fails there, not by blanking navigation.
+    // Bounded so a token-refresh stall cannot hang the route either.
+    let timedOut = false;
+    const sessionResult = await Promise.race([
+      supabase.auth.getSession().catch((error: unknown) => ({ data: { session: null }, error })),
+      new Promise<null>((resolve) =>
+        setTimeout(() => {
+          timedOut = true;
+          resolve(null);
+        }, 4_000),
+      ),
+    ]);
+    const sessionUser =
+      sessionResult && "data" in sessionResult ? sessionResult.data.session?.user : undefined;
+    const errorStatus =
+      sessionResult && "error" in sessionResult
+        ? ((sessionResult.error as { status?: number } | null)?.status ?? null)
+        : null;
+    const authState = classifyAuthGuard({
+      hasSessionUser: Boolean(sessionUser),
+      errorStatus: sessionUser ? null : errorStatus,
+      timedOut: timedOut && !sessionUser,
+    });
+    if (authState === "authenticated" && sessionUser) {
+      return { user: sessionUser, authState };
     }
-    return { user: data.user };
+    if (typeof window === "undefined") {
+      // Server: keep the thrown redirect (ssr:false shell), carrying the
+      // deep link so sign-in can return to it. Transient failures also land
+      // on /auth server-side, where the local session check re-runs.
+      const returnTo = sanitizeReturnTo(location.href);
+      throw redirect({ to: "/auth", search: { returnTo } });
+    }
+    // Client: do NOT throw here (hydration #418, see git history). Returning
+    // a null user lets the first render match the server shell; GuardedOutlet
+    // redirects anonymous visitors (with return-to) or shows a retry state
+    // for transient failures — never an apparent sign-out.
+    return { user: null, authState };
   },
   component: GuardedOutlet,
   errorComponent: DashboardError,
@@ -90,7 +118,10 @@ function DashboardError({ error }: { error: Error }) {
 
 function GuardedOutlet() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user } = Route.useRouteContext();
+  const { user, authState } = Route.useRouteContext() as {
+    user: { id: string } | null;
+    authState?: AuthGuardState;
+  };
   const localVisualFixture = isLocalVisualDashboardFixture();
   const policy = routePolicyForPath(pathname);
   const hasCapabilityPolicy = policy?.kind === "capability";
@@ -109,7 +140,9 @@ function GuardedOutlet() {
   // throwing a redirect, so hydration could match the server shell. Send
   // the visitor to /auth now, from an effect — never render the Outlet
   // (child routes must not mount for an anonymous session).
-  if (!user) return <AuthRedirect />;
+  if (!user) {
+    return authState === "transient" ? <AuthTransientRetry /> : <AuthRedirect />;
+  }
   if (isRegistryProtectedNamespace(pathname) && !policy) {
     return <AccessDenied requirement="registered capability" />;
   }
@@ -143,11 +176,41 @@ function GuardedOutlet() {
   );
 }
 
+function AuthTransientRetry() {
+  return (
+    <div
+      className="flex min-h-screen items-center justify-center bg-background px-4 text-center"
+      role="alert"
+    >
+      <div className="max-w-md">
+        <h1 className="font-display text-3xl">We couldn't verify your session</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          This looks like a connection problem, not a sign-out. Your workspace is still here — try
+          again in a moment.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-6 inline-flex rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Try again
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function AuthRedirect() {
   const navigate = useNavigate();
+  const href = useRouterState({ select: (s) => s.location.href });
   useEffect(() => {
-    void navigate({ to: "/auth", replace: true });
-  }, [navigate]);
+    const returnTo = sanitizeReturnTo(href);
+    void navigate({
+      to: "/auth",
+      search: { returnTo },
+      replace: true,
+    });
+  }, [navigate, href]);
   // The same loading shell the permission guard uses: the first client
   // render is this shell (matching the server's ssr:false shell), and the
   // redirect happens after hydration as an ordinary navigation.

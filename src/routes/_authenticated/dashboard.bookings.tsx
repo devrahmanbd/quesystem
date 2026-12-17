@@ -19,6 +19,7 @@ import { businessTimezoneSentence, companyLocalDateString } from "@/lib/decision
 import { downloadCsv } from "@/lib/download-csv";
 import { useRoles } from "@/hooks/use-roles";
 import { listLocations } from "@/lib/locations.functions";
+import { LOCATIONS_QUERY_KEY, locationLabel, timezoneBanner } from "@/lib/workspace-reliability";
 import { listMyServices } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
 import {
@@ -612,7 +613,7 @@ function Bookings() {
     enabled: isOwner && !isLocalVisualFixture,
   });
   const locations = useQuery({
-    queryKey: ["booking-filter-locations"],
+    queryKey: LOCATIONS_QUERY_KEY,
     queryFn: () => readLocations({ data: {} }),
     enabled: isOwner && !isLocalVisualFixture,
   });
@@ -721,7 +722,8 @@ function Bookings() {
     queryFn: () => getOperations(),
     enabled: !isLocalVisualFixture,
     staleTime: 30_000,
-    retry: 0,
+    retry: 2,
+    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2000),
   });
   const operationsSnapshot = isLocalVisualFixture
     ? (LOCAL_VISUAL_BOOKING_OPERATIONS as BookingOperationsSnapshot)
@@ -989,12 +991,19 @@ function Bookings() {
     ...(isLocalVisualFixture ? LOCAL_VISUAL_LOCATIONS : (locations.data ?? [])),
     { id: "unassigned", name: "Unassigned" },
   ];
-  const locationNameFor = (locationIdValue: string | null | undefined) =>
-    locationIdValue
-      ? ((isLocalVisualFixture ? LOCAL_VISUAL_LOCATIONS : (locations.data ?? [])).find(
-          (location) => location.id === locationIdValue,
-        )?.name ?? "Location unavailable")
-      : "Unassigned";
+  const locationNameFor = (locationIdValue: string | null | undefined) => {
+    const name = (isLocalVisualFixture ? LOCAL_VISUAL_LOCATIONS : (locations.data ?? [])).find(
+      (location) => location.id === locationIdValue,
+    )?.name;
+    // Non-owner surfaces never run the locations lookup; a neutral label is
+    // honest there, while owners see pending vs genuinely unavailable.
+    if (locationIdValue && !name && !isOwner && !isLocalVisualFixture) return "Location";
+    return locationLabel({
+      locationId: locationIdValue,
+      name,
+      lookupSettled: isLocalVisualFixture || locations.isSuccess || locations.isError,
+    }).label;
+  };
 
   if (!isLocalVisualFixture && error)
     return (
@@ -1115,13 +1124,16 @@ function Bookings() {
         </p>
       )}
 
-      {timezoneQuery.isError && (
+      {timezoneBanner({
+        isError: timezoneQuery.isError,
+        hasLocalSentence: Boolean(timezoneSentence),
+      }) === "utc-fallback" ? (
         <p role="status" className="text-sm text-muted-foreground">
           Company time zone could not be loaded. Dates and times are shown in UTC.
         </p>
-      )}
-
-      {timezoneSentence && <p className="text-xs text-muted-foreground">{timezoneSentence}</p>}
+      ) : timezoneSentence ? (
+        <p className="text-xs text-muted-foreground">{timezoneSentence}</p>
+      ) : null}
 
       <p className="sr-only" role="status" aria-live="polite">
         {lastUpdate ? `Appointment status saved as ${lastUpdate.status.replace("_", " ")}` : ""}

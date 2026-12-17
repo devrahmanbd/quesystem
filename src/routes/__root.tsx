@@ -378,7 +378,7 @@ function RootComponent() {
       <ErrorTracker />
       <Outlet />
       <CookieConsent />
-      <Toaster richColors position="top-right" />
+      <Toaster richColors position="top-right" offset={16} expand visibleToasts={3} />
     </QueryClientProvider>
   );
 }
