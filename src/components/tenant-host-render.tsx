@@ -4,6 +4,7 @@ import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage, type TenantPageData } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
 import { formatPublicPrice } from "@/lib/workspace-reliability";
+import { publicCompanyHoursLines, publicHoursLines } from "@/lib/public-tenant-locations";
 
 type Fetcher = (args: { data: { slug: string } }) => Promise<TenantPageData | null>;
 
@@ -32,7 +33,17 @@ export function TenantHomeInline({
     }),
   );
   if (!data) return null;
-  const { company, blocks, services, staff, gallery, hasPage } = data;
+  const {
+    company,
+    blocks,
+    services,
+    staff,
+    gallery,
+    hasPage,
+    locations,
+    locationHours,
+    companyHours,
+  } = data;
 
   return (
     <div className="que-brand min-h-screen bg-background">
@@ -109,6 +120,50 @@ export function TenantHomeInline({
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+          {(locations.length > 0 || company.address || companyHours.length > 0) && (
+            <div className="mx-auto mt-12 max-w-3xl text-left">
+              <h2 className="font-display text-3xl tracking-tight">Location &amp; hours</h2>
+              {locations.length > 0 ? (
+                <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+                  {locations.map((location) => {
+                    const hours = publicHoursLines(location.id, locationHours, companyHours);
+                    return (
+                      <li key={location.id} className="rounded-lg border border-border p-4">
+                        <p className="font-medium">{location.name}</p>
+                        {location.address && (
+                          <p className="mt-1 text-sm text-muted-foreground">{location.address}</p>
+                        )}
+                        {location.phone && (
+                          <p className="mt-1 text-sm text-muted-foreground">{location.phone}</p>
+                        )}
+                        {hours.length > 0 && (
+                          <ul className="mt-3 space-y-1 text-sm">
+                            {hours.map((line) => (
+                              <li key={line.weekday}>{line.label}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="mt-6 rounded-lg border border-border p-4">
+                  {company.address && <p className="text-sm">{company.address}</p>}
+                  {company.phone && (
+                    <p className="mt-1 text-sm text-muted-foreground">{company.phone}</p>
+                  )}
+                  {companyHours.length > 0 && (
+                    <ul className="mt-3 space-y-1 text-sm">
+                      {publicCompanyHoursLines(companyHours).map((line) => (
+                        <li key={line.weekday}>{line.label}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {staff.length > 0 && (

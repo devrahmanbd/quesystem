@@ -493,3 +493,25 @@ button.home-agenda-row:focus-visible { outline: 2px solid var(--home-accent); ou
   /* Stitch 8/4 grid with 24px gap. */
   .home-overview { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
 }
+
+/* Beta v1 residual: guided setup checklist (empty workspace) + chart note.
+   Quiet single panel, real readiness state only — no KPI cards. */
+.home-chart-note { font-size: 13px; margin-block: 4px 12px; }
+.home-setup { border: 1px solid var(--home-line); border-radius: 10px; background: var(--que-surface-opaque); padding: 20px; margin-block-end: 24px; }
+.home-setup h2 { margin-block-end: 4px; }
+.home-setup-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; }
+.home-setup-step { display: flex; align-items: flex-start; gap: 12px; padding-block: 12px; }
+.home-setup-step + .home-setup-step { border-block-start: 1px solid var(--home-line); }
+.home-setup-mark { display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--home-line); color: var(--home-muted); font: 600 13px var(--home-interface); }
+.home-setup-step[data-done="true"] .home-setup-mark { background: var(--que-completion-soft); border-color: transparent; color: var(--que-completion-pressed, #0f7c52); }
+.home-setup-copy { flex: 1; min-inline-size: 0; display: grid; gap: 2px; }
+.home-setup-copy strong { font-weight: 600; }
+.home-setup-step[data-done="true"] .home-setup-copy strong { color: var(--home-muted); }
+.home-setup-copy small { font-size: 13px; }
+.home-setup-link { flex-shrink: 0; }
+.home-setup-booking-link { margin-block-start: 12px; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .home-setup { padding: 16px; }
+  .home-setup-step { flex-wrap: wrap; }
+  .home-setup-link { margin-inline-start: 2.25rem; }
+}
