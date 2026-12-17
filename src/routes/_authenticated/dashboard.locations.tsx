@@ -56,7 +56,19 @@ function LocationsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: locationsKey });
+  const refresh = () =>
+    Promise.all(
+      [
+        locationsKey,
+        ["team-location-summary"],
+        ["staff-availability-locations"],
+        ["booking-filter-locations"],
+        ["my-locations"],
+        ["manager-invite-locations"],
+        ["calendar-locations"],
+        ["my-company-timezone"],
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
 
   async function checkCurrentLocation(input: LocationDraft) {
     if (!input.id) return;

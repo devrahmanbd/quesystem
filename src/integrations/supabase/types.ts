@@ -764,6 +764,7 @@ export type Database = {
           previous_version: number;
           next_version: number;
           created_at: string;
+          operation_payload: string | null;
         };
         Insert: {
           id?: string;
@@ -776,6 +777,7 @@ export type Database = {
           previous_version: number;
           next_version: number;
           created_at?: string;
+          operation_payload?: string | null;
         };
         Update: {
           id?: string;
@@ -788,6 +790,7 @@ export type Database = {
           previous_version?: number;
           next_version?: number;
           created_at?: string;
+          operation_payload?: string | null;
         };
         Relationships: [
           {

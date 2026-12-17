@@ -30,6 +30,7 @@ import {
 } from "@/lib/staff-time-off.functions";
 
 import { listLocations } from "@/lib/locations.functions";
+import { LOCATIONS_QUERY_KEY } from "@/lib/workspace-reliability";
 import { getMyCompanyTimezone } from "@/lib/bookings.functions";
 import { companyLocalDateString, companyWallTimeInstant } from "@/lib/decision-deck";
 import { formatBookingTime } from "@/lib/workspace-calendar";
@@ -84,9 +85,16 @@ function ScheduleRecords<Row extends { id: string }, Draft>({
         ].map((source) => client.invalidateQueries({ queryKey: [source] })),
       ]);
       if (readback.isError) {
-        toast.error("Could not verify the saved schedule. Reload before making another change.");
+        // The write succeeded; only the verification read failed. Say so —
+        // a false failure toast invites a duplicate/conflicting re-save.
+        toast.warning(
+          "Saved, but we couldn't refresh the schedule to verify it. Reload to confirm before making another change.",
+          { id: `availability-readback-${title}` },
+        );
       } else {
-        toast.success("removeId" in action ? "Schedule entry removed" : "Schedule saved");
+        toast.success("removeId" in action ? "Schedule entry removed" : "Schedule saved", {
+          id: `availability-saved-${title}`,
+        });
       }
     },
   });
@@ -419,7 +427,7 @@ export function StaffAvailabilitySettings({ staffId }: { staffId: string }) {
   const [locationId, setLocationId] = useState("");
   const list = useServerFn(listLocations);
   const locations = useQuery({
-    queryKey: ["staff-availability-locations"],
+    queryKey: LOCATIONS_QUERY_KEY,
     queryFn: () => list({ data: {} }),
   });
   const hours = useServerFn(listStaffAvailabilityForOwner);

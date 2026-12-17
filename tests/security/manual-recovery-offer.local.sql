@@ -46,6 +46,8 @@ DECLARE
   task_1 uuid := '87000000-0000-0000-0000-000000000001';
   task_2 uuid := '87000000-0000-0000-0000-000000000002';
   op_offer uuid := '88000000-0000-0000-0000-000000000001';
+  branch_a uuid := gen_random_uuid();
+  branch_b uuid := gen_random_uuid();
   result jsonb;
   expiry timestamptz;
 BEGIN
@@ -126,6 +128,27 @@ BEGIN
   VALUES
     (task_1, company_a, 'noshow_recovery', 'MR task one', 0, 'open'),
     (task_2, company_a, 'general', 'MR task two', 2, 'open');
+
+  INSERT INTO public.locations (id, company_id, name)
+  VALUES (branch_a, company_a, 'Released branch'), (branch_b, company_a, 'Other branch');
+  UPDATE public.bookings SET location_id = branch_a WHERE id IN (booking_1, booking_2);
+  INSERT INTO public.location_business_hours (company_id, location_id, weekday, is_closed)
+  VALUES (company_a, branch_a, extract(dow FROM slot1 AT TIME ZONE 'UTC')::integer, true);
+  IF NOT EXISTS (
+    SELECT 1 FROM public.availability_slots_authoritative(
+      company_a, service_a, staff_a, (slot1 AT TIME ZONE 'UTC')::date, 1, branch_b
+    ) WHERE start_at = slot1
+  ) THEN RAISE EXCEPTION 'Control branch must offer the released time'; END IF;
+  result := public.offer_waitlist_slot(entry_1, booking_1, company_a, 'in_app',
+    NULL, NULL, 'que', 'closed-branch-auto-test', '{}'::jsonb, now() + interval '15 minutes');
+  IF result->>'reason' IS DISTINCT FROM 'slot_unavailable' THEN
+    RAISE EXCEPTION 'Automatic Recovery offered a time at the wrong branch: %', result;
+  END IF;
+  result := public.manual_waitlist_offer_core(booking_1, entry_1, gen_random_uuid(), owner_a);
+  IF result->>'reason' IS DISTINCT FROM 'slot_unavailable' THEN
+    RAISE EXCEPTION 'Manual Recovery offered a time at the wrong branch: %', result;
+  END IF;
+  DELETE FROM public.location_business_hours WHERE location_id = branch_a;
 
   -- MR-1: staff, manager, other-tenant owner denied; nothing changes.
   PERFORM set_config('request.jwt.claim.sub', staff_user_a::text, true);

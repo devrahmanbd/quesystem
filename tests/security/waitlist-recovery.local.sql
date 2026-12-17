@@ -30,7 +30,7 @@ DECLARE
   owner_a uuid := '72000000-0000-0000-0000-000000000001';
   staff_a uuid := '73000000-0000-0000-0000-000000000001';
   service_a uuid := '74000000-0000-0000-0000-000000000001';
-  slot1 timestamptz := now() + interval '7 days';
+  slot1 timestamptz := (date_trunc('day', now() AT TIME ZONE 'America/Toronto') + interval '7 days 10 hours') AT TIME ZONE 'America/Toronto';
   entry_a uuid := '76000000-0000-0000-0000-000000000001';
   entry_b uuid := '76000000-0000-0000-0000-000000000002';
   entry_c uuid := '76000000-0000-0000-0000-000000000003';
@@ -84,6 +84,9 @@ BEGIN
     capacity, allow_group, max_party_size, min_notice_minutes, booking_window_days,
     is_active, assignment_mode
   ) VALUES (service_a, company_a, 'WL service A', 30, 0, 0, 1, false, 1, 0, 1000, true, 'single');
+
+  INSERT INTO public.staff_availability (staff_id, weekday, start_time, end_time)
+  SELECT staff_a, weekday, '09:00', '17:00' FROM generate_series(0, 6) weekday;
 
   INSERT INTO public.waitlist (id, company_id, service_id, staff_id, customer_name, customer_email, customer_phone, notify_token, status)
   VALUES

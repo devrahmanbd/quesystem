@@ -142,11 +142,15 @@ BEGIN
   END;
 END $$;
 
+-- Direct-admission slots below are pinned to 10:00 UTC: offered slots sit
+-- on the 15-minute grid inside staff windows, so now() + N days (arbitrary
+-- seconds) is never offered and stopped FP-1c/1d/1e at slot_not_offered
+-- before their assertions. Assertions are unchanged.
 -- FP-1c [R11 fingerprint beats R13 evaluator]: same key, different
 -- service, same staff and slot (evaluator would also refuse). The
 -- fingerprint mismatch (22023) must win.
 DO $$
-DECLARE v_state text; v_msg text; v_first jsonb; v_slot timestamptz := now() + interval '6 days';
+DECLARE v_state text; v_msg text; v_first jsonb; v_slot timestamptz := ((current_date + 6) + time '10:00') AT TIME ZONE 'UTC';
 BEGIN
   SELECT public.create_public_booking_serialized(
     '88100000-0000-0000-0000-000000000001', '88300000-0000-0000-0000-000000000001',
@@ -176,7 +180,7 @@ END $$;
 -- booking/month and the keyed original already consumes it. An
 -- identical retry must replay the original, not raise the plan limit.
 DO $$
-DECLARE v_first jsonb; v_replay jsonb; v_slot timestamptz := now() + interval '6 days';
+DECLARE v_first jsonb; v_replay jsonb; v_slot timestamptz := ((current_date + 6) + time '10:00') AT TIME ZONE 'UTC';
 BEGIN
   SELECT public.create_public_booking_serialized(
     '88100000-0000-0000-0000-000000000003', '88300000-0000-0000-0000-000000000005',
@@ -199,7 +203,7 @@ END $$;
 -- FP-1e [R11 expiry]: the keyed original is backdated past the 24h
 -- replay TTL; an identical retry must raise the expiry fault (22023).
 DO $$
-DECLARE v_state text; v_msg text; v_first jsonb; v_slot timestamptz := now() + interval '7 days';
+DECLARE v_state text; v_msg text; v_first jsonb; v_slot timestamptz := ((current_date + 7) + time '10:00') AT TIME ZONE 'UTC';
 BEGIN
   SELECT public.create_public_booking_serialized(
     '88100000-0000-0000-0000-000000000001', '88300000-0000-0000-0000-000000000001',

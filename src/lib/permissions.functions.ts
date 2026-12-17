@@ -23,6 +23,23 @@ export const listPermissions = createServerFn({ method: "GET" })
 export const getMyPermissions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
+    // Pre-MFA discovery: the database request hook rejects every super-admin
+    // Data API request at AAL1 except the boolean current_session_active /
+    // has_role RPCs, so the table reads below cannot run until step-up.
+    // Resolve that state through the exempt has_role boolean (the same
+    // pattern as checkIsAdmin) and report mfaRequired instead of failing
+    // the permission envelope — the route guard then directs the super
+    // admin to authenticator enrollment rather than a dead-end error.
+    // No permission keys or role rows are disclosed at AAL1.
+    const { data: isSuperAdminRole, error: superAdminError } = await context.supabase.rpc(
+      "has_role",
+      { _user_id: context.userId, _role: "super_admin" },
+    );
+    if (superAdminError) throw new Error("Unable to resolve workspace permissions");
+    const aal = (context.claims as { aal?: string } | null)?.aal;
+    if (isSuperAdminRole && aal !== "aal2") {
+      return { permissions: [] as string[], isSuperAdmin: false, mfaRequired: true };
+    }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [
       { data: roles, error: rolesError },
@@ -40,17 +57,32 @@ export const getMyPermissions = createServerFn({ method: "GET" })
     // individual commands still prove tenant scope and capability in Postgres.
     if ((ownedWorkspaces ?? []).length > 0) roleSet.add("owner");
     if (roleSet.has("super_admin")) {
-      const { data: all } = await context.supabase.from("permissions").select("key");
-      return { permissions: (all ?? []).map((p) => p.key), isSuperAdmin: true };
+      const { data: all, error: allError } = await context.supabase
+        .from("permissions")
+        .select("key");
+      if (allError) throw new Error("Unable to resolve workspace permissions");
+      return { permissions: (all ?? []).map((p) => p.key), isSuperAdmin: true, mfaRequired: false };
     }
-    const { data: rp } = await context.supabase
-      .from("role_permissions")
-      .select("permission_key, role")
-      .in("role", Array.from(roleSet));
-    const { data: ucr } = await context.supabase
-      .from("user_custom_roles")
-      .select("custom_roles(custom_role_permissions(permission_key))")
-      .eq("user_id", context.userId);
+    // Independent stages run in parallel: serial round-trips against a slow
+    // backend were the envelope's dominant latency. has_role above stays
+    // first (AAL1 super-admin discovery must not issue table reads).
+    const [rpResult, ucrResult] = await Promise.all([
+      roleSet.size > 0
+        ? context.supabase
+            .from("role_permissions")
+            .select("permission_key, role")
+            .in("role", Array.from(roleSet))
+        : Promise.resolve({ data: [], error: null }),
+      context.supabase
+        .from("user_custom_roles")
+        .select("custom_roles(custom_role_permissions(permission_key))")
+        .eq("user_id", context.userId),
+    ]);
+    if (rpResult.error || ucrResult.error) {
+      throw new Error("Unable to resolve workspace permissions");
+    }
+    const rp = rpResult.data;
+    const ucr = ucrResult.data;
     const perms = new Set<string>();
     (rp ?? []).forEach((r) => perms.add(r.permission_key));
     // Both the assignment and the permission reference custom_roles.
@@ -63,7 +95,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
     ).forEach((row) =>
       (row.custom_roles?.custom_role_permissions ?? []).forEach((p) => perms.add(p.permission_key)),
     );
-    return { permissions: Array.from(perms), isSuperAdmin: false };
+    return { permissions: Array.from(perms), isSuperAdmin: false, mfaRequired: false };
   });
 
 export const listRolePermissions = createServerFn({ method: "GET" })
@@ -135,7 +167,7 @@ async function assertCustomRolesEnabled(
   const { data: sub } = await supabase
     .from("subscriptions")
     .select("plan_id, plans(custom_roles_enabled)")
-    .eq("user_id", company?.owner_id ?? userId)
+    .eq("company_id", companyId)
     .eq("status", "active")
     .maybeSingle();
   const enabled = sub?.plans?.custom_roles_enabled;

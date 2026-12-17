@@ -5138,3 +5138,95 @@ append-append union resolve at merge, then a fresh gate check.
 - **Recipient / action:** owner — decisions above; Codex — PR #63 is
   recorded as the named remaining dependency in the matrix §14.16 and
   the checklist (Codex files untouched).
+
+## 2026-12-16 — PR #63 + #70 integration and final qualification (Muse, Worker C)
+
+- **Status:** PR #70 (`muse/e2e-mfa-setup-fix`, `2acd853c`) merged into
+  PR #63 branch `codex/phase01-security-boundary` (merge `636894d5`), then
+  two fixture/harness corrections on the candidate: reschedule fixtures
+  re-pinned to operation-identity semantics (identical-payload replay +
+  conflicting-reuse `booking_reschedule_operation_conflict` 23505,
+  `c6cd87f3`) and the recovery deadlock harness made runnable on real
+  Supabase (superuser-only `deadlock_timeout` SET removed, assertions
+  unchanged, `3c230c39`). Candidate `3c230c39` qualified exact-head and
+  PR #63 merged pinned to main `3d4689741b773ddab87778f9287acc7e63656c92`;
+  PR #70 closed as integrated with comment. Production beta `3dc3dd64`,
+  Caddy, PR #46 untouched; no deploy, no production migration
+  application, no secrets handled. Codex-owned files untouched.
+- **E2E root cause/fix (PR #70):** the AAL1 super-admin permission
+  envelope deadlocked MFA enrollment (`getMyPermissions` read
+  `user_roles` through the non-exempt Data API path, so the capability
+  guard blocked `/dashboard/security` — the page that grants AAL2).
+  Fix resolves pre-MFA state via the exempt `has_role` boolean, renders
+  a step-up gate, and reclassifies `/dashboard/security` as a personal
+  entry route. No AAL2 assertion weakened.
+- **Qualification (candidate `3c230c39` and main `3d468974`, fresh
+  disposable loopback Supabase, Postgres 17.6):** migration replay
+  202/202, ledger exactly matching repo set, last `20261216120000`;
+  SQL contracts 25/25 plus account-security, p4 cancellation,
+  fault-precedence, admin-logout; lifecycle operation identity 13/13;
+  transaction race matrix 16/16; recovery deadlock regression PASS
+  (sweep won, manual `slot_not_open`, one notified entry/reminder/
+  claim); booking-assignment concurrency incl. operation collision;
+  manager-scope concurrency; real GoTrue/PostgREST gateway proof PASS
+  (revoked-session denial, AAL1 super-admin denial, AAL2 access, two
+  pre-step-up discovery RPCs, tenant isolation, service-role
+  compatibility); qa:sweep 21/21; invitation replay 13/13; Q1 30/30;
+  Q2 16 qualified / 0 findings; Phase 01 acceptance three fresh-stack
+  runs 10/0/0 with 10/10 DB readbacks on candidate lineage and again on
+  main; unit 4119 passed / 9 skipped; lint 0 errors / 44 warnings; tsc
+  baseline added=0; hardening 65/65; `build:node` clean; scope guard OK
+  vs `origin/main` (34 in scope, 0 violations).
+- **Release Validation:** candidate run 49811729865 **16/16 success**,
+  gated Playwright 526 expected / 0 unexpected / 1 flaky / 0 skipped;
+  main run 49813696244 **16/16 success**, same Playwright counts.
+  War-game passes recorded, not counted as evidence.
+- **Docs refreshed:** checklist and contract-matrix header re-pinned to
+  integrated main (202 chain, 22 unapplied vs 180 beta tree, all three
+  `202612161*` migrations in the apply set, post-apply ledger 202 /
+  final `20261216120000`, hook + gateway verification blocking, safe
+  defaults recorded for ledger baseline, channels, calendar key,
+  Google broker, rollback trigger). Historical matrix sections keep
+  their original pins.
+- **Verdicts:** Phase 01 release candidate **GO** on main `3d468974`.
+  Production deployment remains **NO-GO** pending only owner
+  credential/authorization prerequisites (ledger baseline execution,
+  SMTP + proven sends, channel credentials/enabling + live sends,
+  calendar key, Google broker call, rollback agreement, explicit
+  release approval + window). SMTP/provider sends are not claimed
+  proven; no actual send + message ID exists yet.
+
+## Workspace reliability hotfix (2026-12-17, muse/workspace-reliability-hotfix2)
+
+- **Guard:** `_authenticated/route.tsx` beforeLoad now reads the local
+  session (`getSession`, 4s bound) instead of a network `getUser()` on every
+  navigation; transient failures show a retry state, never an apparent
+  sign-out; anonymous redirects carry a validated `returnTo` that `/auth`
+  honors after sign-in (same-origin workspace paths only, `/admin` still
+  whitelist-gated). Server functions still enforce identity per call.
+- **Envelope/sidebar:** `useRoles` retries with backoff; roles + permissions
+  fetch in parallel (links still gated on verified access + permission
+  data); `getMyPermissions` parallelizes role/custom-role stages
+  (`has_role` stays first for AAL1 super-admin discovery); sidebar shows an
+  immediate skeleton, an in-rail retry on failure, and keeps last-known
+  links across refetch errors.
+- **Transport/defaults:** abortable query timeouts (signal reaches the
+  server-fn transport), Supabase fetch bounded at 60s combined with caller
+  signal, QueryClient defaults retry 1 / staleTime 30s / no focus refetch.
+- **Degradation:** bookings timezone banners mutually exclusive, location
+  pending vs unavailable vs non-owner neutral label, operations retry 2,
+  shared `["my-locations"]` query key; availability per-section errors
+  (staff/overrides no longer blank the page), save-success vs
+  readback-failure toast wording with dedupe ids.
+- **Minor:** public tenant price formatted with `default_currency`
+  (USD fallback), Toaster offset/expand/visibleToasts=3.
+- **Migration:** `20261217200000_workspace_reliability_indexes.sql` adds
+  `companies(owner_id)`, `company_members(user_id)`,
+  `staff_members(user_id)` indexes (IF NOT EXISTS). Apply with backup
+  first and ledger record at deploy.
+- **Deferred with rationale:** decision-deck section parallelization
+  (sections depend on company resolution and share diagnostic state;
+  not low-risk in a hotfix) and JWT local-verification change
+  (auth-middleware is generated; HS256 fallback behavior left untouched,
+  no authorization weakening).
+- **Regressions:** `tests/unit/workspace-reliability-hotfix.test.ts` (6).

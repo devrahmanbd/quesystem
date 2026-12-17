@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { getTenantPage, type TenantPageData } from "@/lib/pages.public.functions";
 import { BlockRenderer } from "@/cms/renderer";
+import { formatPublicPrice } from "@/lib/workspace-reliability";
 
 type Fetcher = (args: { data: { slug: string } }) => Promise<TenantPageData | null>;
 
@@ -43,6 +44,7 @@ export function TenantHomeInline({
           <Link
             to="/u/$slug/book"
             params={{ slug }}
+            search={{ embed: undefined, publication: undefined }}
             className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             Book Appointment
@@ -78,10 +80,53 @@ export function TenantHomeInline({
           <Link
             to="/u/$slug/book"
             params={{ slug }}
+            search={{ embed: undefined, publication: undefined }}
             className="mt-10 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             Book an Appointment
           </Link>
+          {services.length > 0 && (
+            <div className="mx-auto mt-16 max-w-3xl text-left">
+              <h2 className="font-display text-3xl tracking-tight">Services</h2>
+              <ul className="mt-6 divide-y divide-border">
+                {services.map((service) => (
+                  <li
+                    key={service.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 py-4"
+                  >
+                    <div>
+                      <p className="font-medium">{service.name}</p>
+                      {service.description && (
+                        <p className="mt-1 text-sm text-muted-foreground">{service.description}</p>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {service.duration_minutes} min
+                      {service.price_cents > 0
+                        ? ` · ${formatPublicPrice(service.price_cents, company.default_currency)}`
+                        : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {staff.length > 0 && (
+            <div className="mx-auto mt-12 max-w-3xl text-left">
+              <h2 className="font-display text-3xl tracking-tight">Our team</h2>
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+                {staff.map((member) => (
+                  <li key={member.id} className="rounded-lg border border-border p-4">
+                    <p className="font-medium">{member.display_name}</p>
+                    {member.title && (
+                      <p className="mt-1 text-sm text-muted-foreground">{member.title}</p>
+                    )}
+                    {member.bio && <p className="mt-2 text-sm">{member.bio}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

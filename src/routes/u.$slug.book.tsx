@@ -431,7 +431,9 @@ function BookingPage() {
     return {
       ...rest,
       booking_questions: Array.isArray(booking_questions)
-        ? (booking_questions as unknown as BookingQuestion[])
+        ? (booking_questions as unknown as BookingQuestion[]).filter(
+            (q) => typeof q?.label === "string" && q.label.trim().length > 0,
+          )
         : undefined,
     };
   }, [config.services, serviceId]);

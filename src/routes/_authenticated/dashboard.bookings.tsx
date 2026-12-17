@@ -19,6 +19,7 @@ import { businessTimezoneSentence, companyLocalDateString } from "@/lib/decision
 import { downloadCsv } from "@/lib/download-csv";
 import { useRoles } from "@/hooks/use-roles";
 import { listLocations } from "@/lib/locations.functions";
+import { LOCATIONS_QUERY_KEY, locationLabel, timezoneBanner } from "@/lib/workspace-reliability";
 import { listMyServices } from "@/lib/services.functions";
 import { listMyStaff } from "@/lib/staff.functions";
 import {
@@ -338,7 +339,6 @@ function BookingOperationsSummary({
   const lifecycle = snapshot.lifecycle;
   const reminders = snapshot.reminders;
   const followUps = snapshot.followUps;
-  const timezoneSentence = businessTimezoneSentence(companyTimezone);
   const hasUnavailableSource =
     lifecycle.status === "unavailable" ||
     reminders.status === "unavailable" ||
@@ -379,9 +379,6 @@ function BookingOperationsSummary({
               <h3>Recent lifecycle activity</h3>
             </div>
           </header>
-          {timezoneSentence ? (
-            <p className="workspace-booking-operations__scope">{timezoneSentence}</p>
-          ) : null}
           {lifecycle.status === "unavailable" ? (
             <OperationsUnavailable
               title="Lifecycle activity unavailable"
@@ -612,7 +609,7 @@ function Bookings() {
     enabled: isOwner && !isLocalVisualFixture,
   });
   const locations = useQuery({
-    queryKey: ["booking-filter-locations"],
+    queryKey: LOCATIONS_QUERY_KEY,
     queryFn: () => readLocations({ data: {} }),
     enabled: isOwner && !isLocalVisualFixture,
   });
@@ -690,6 +687,26 @@ function Bookings() {
   const rows = useMemo(() => queuePages?.pages.flatMap((page) => page.rows) ?? [], [queuePages]);
   const queueTotal = queuePages?.pages[0]?.total ?? rows.length;
   const visibleRows = isLocalVisualFixture ? LOCAL_VISUAL_BOOKINGS : rows;
+  // The drawer must never show a stale snapshot after a mutation refetch:
+  // re-derive its status/version/time from the refreshed list row.
+  useEffect(() => {
+    if (!drawerRow) return;
+    const fresh = rows.find((row) => row.id === drawerRow.id);
+    if (!fresh) return;
+    if (
+      fresh.status !== drawerRow.status ||
+      fresh.operation_version !== drawerRow.operationVersion ||
+      fresh.scheduled_at !== drawerRow.scheduledAt
+    ) {
+      setDrawerRow({
+        ...drawerRow,
+        status: fresh.status as Status,
+        operationVersion:
+          typeof fresh.operation_version === "number" ? fresh.operation_version : null,
+        scheduledAt: fresh.scheduled_at,
+      });
+    }
+  }, [rows, drawerRow]);
   const {
     data: queriedOperations,
     error: operationsError,
@@ -701,7 +718,12 @@ function Bookings() {
     queryFn: () => getOperations(),
     enabled: !isLocalVisualFixture,
     staleTime: 30_000,
-    retry: 0,
+    // The static key otherwise serves the cached snapshot on page re-entry
+    // while the filter-keyed bookings table refetches, so Recent lifecycle
+    // activity lagged the newest booking. Always refetch on mount.
+    refetchOnMount: "always",
+    retry: 2,
+    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2000),
   });
   const operationsSnapshot = isLocalVisualFixture
     ? (LOCAL_VISUAL_BOOKING_OPERATIONS as BookingOperationsSnapshot)
@@ -969,12 +991,19 @@ function Bookings() {
     ...(isLocalVisualFixture ? LOCAL_VISUAL_LOCATIONS : (locations.data ?? [])),
     { id: "unassigned", name: "Unassigned" },
   ];
-  const locationNameFor = (locationIdValue: string | null | undefined) =>
-    locationIdValue
-      ? ((isLocalVisualFixture ? LOCAL_VISUAL_LOCATIONS : (locations.data ?? [])).find(
-          (location) => location.id === locationIdValue,
-        )?.name ?? "Location unavailable")
-      : "Unassigned";
+  const locationNameFor = (locationIdValue: string | null | undefined) => {
+    const name = (isLocalVisualFixture ? LOCAL_VISUAL_LOCATIONS : (locations.data ?? [])).find(
+      (location) => location.id === locationIdValue,
+    )?.name;
+    // Non-owner surfaces never run the locations lookup; a neutral label is
+    // honest there, while owners see pending vs genuinely unavailable.
+    if (locationIdValue && !name && !isOwner && !isLocalVisualFixture) return "Location";
+    return locationLabel({
+      locationId: locationIdValue,
+      name,
+      lookupSettled: isLocalVisualFixture || locations.isSuccess || locations.isError,
+    }).label;
+  };
 
   if (!isLocalVisualFixture && error)
     return (
@@ -1095,13 +1124,16 @@ function Bookings() {
         </p>
       )}
 
-      {timezoneQuery.isError && (
+      {timezoneBanner({
+        isError: timezoneQuery.isError,
+        hasLocalSentence: Boolean(timezoneSentence),
+      }) === "utc-fallback" ? (
         <p role="status" className="text-sm text-muted-foreground">
           Company time zone could not be loaded. Dates and times are shown in UTC.
         </p>
-      )}
-
-      {timezoneSentence && <p className="text-xs text-muted-foreground">{timezoneSentence}</p>}
+      ) : timezoneSentence ? (
+        <p className="text-xs text-muted-foreground">{timezoneSentence}</p>
+      ) : null}
 
       <p className="sr-only" role="status" aria-live="polite">
         {lastUpdate ? `Appointment status saved as ${lastUpdate.status.replace("_", " ")}` : ""}
@@ -1694,6 +1726,7 @@ function Bookings() {
               id={drawerRow.id}
               timezone={companyTimezone}
               expectedVersion={drawerRow.operationVersion}
+              scheduledAt={drawerRow.scheduledAt}
               onStale={() => setDrawerRow(null)}
               onSaved={() => setDrawerRow(null)}
             />

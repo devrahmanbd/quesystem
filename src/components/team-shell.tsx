@@ -171,6 +171,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     error: accessError,
     accessStatus,
     accessUnavailable,
+    retry: retryRoles,
   } = useRoles();
   const isManager = isOwner || isSuperAdmin;
   const isScopedManager = hasScopedManagerRole && !isManager;
@@ -180,18 +181,18 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // health chip and the live workline strip left the header; status now
   // lives in a status card inside the page content. Keep the remaining
   // header signals exclusive to a verified manager or staff workspace.
+  // Last-known access survives a refetch error: React Query retains the
+  // previous envelope, so a transient failure must not blank the rail.
   const hasVerifiedWorkspaceAccess =
-    !loading &&
-    !accessError &&
-    !accessUnavailable &&
-    accessStatus === "ready" &&
-    (isManager || isStaff || isScopedManager);
+    accessStatus === "ready" && (isManager || isStaff || isScopedManager);
   const {
     has: hasPermission,
     hasAny: hasAnyPermission,
     loading: permissionsLoading,
     error: permissionsError,
-  } = usePermissions({ enabled: hasVerifiedWorkspaceAccess });
+    retry: retryPermissions,
+    hasPermissionData,
+  } = usePermissions({ enabled: !localVisualFixture });
   const getCustomerContext = useServerFn(hasMyCustomerAppointmentContext);
   // Step 2: the Today header's single primary action (New booking) lives in
   // the decision deck, which resolves the company slug from its own deck
@@ -274,7 +275,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             group: "Business",
           },
         ] satisfies TeamLink[])
-      : hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError
+      : hasVerifiedWorkspaceAccess && hasPermissionData
         ? (isStaffWorkspace ? staffLinks : teamLinksOrdered).filter((link) =>
             canNavigateTo(link.to),
           )
@@ -284,7 +285,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // discoverability for honest previews, never a second nav. They live in
   // the command palette only; the rail never carries them.
   const visibleStagedLinks =
-    hasVerifiedWorkspaceAccess && !permissionsLoading && !permissionsError && isManager
+    hasVerifiedWorkspaceAccess && hasPermissionData && isManager
       ? stagedLinks.filter((link) => canNavigateTo(link.to))
       : [];
   // The fixed mobile dock intentionally stays on the first five audited
@@ -434,6 +435,19 @@ export function TeamShell({ children }: { children: ReactNode }) {
     }
   }
 
+  const navReady = hasVerifiedWorkspaceAccess && (hasPermissionData || isScopedManager);
+  const navLoading =
+    !navReady &&
+    (loading || (hasVerifiedWorkspaceAccess && permissionsLoading && !hasPermissionData));
+  const navFailed =
+    !navReady &&
+    !navLoading &&
+    Boolean(
+      accessError ||
+      accessUnavailable ||
+      (hasVerifiedWorkspaceAccess && permissionsError && !hasPermissionData),
+    );
+
   return (
     <>
       <div
@@ -452,7 +466,48 @@ export function TeamShell({ children }: { children: ReactNode }) {
               paint; suppressing hydration keeps that transition benign. */}
           <LiveAnnouncer />
           <div className="workspace-aurora" aria-hidden="true" />
-          {hasVerifiedWorkspaceAccess && (
+          {navLoading && (
+            <aside
+              className="workspace-sidebar-v2"
+              aria-label="Workspace sidebar"
+              aria-busy="true"
+              data-testid="workspace-nav-skeleton"
+            >
+              <div className="space-y-3 p-4" aria-hidden="true">
+                <div className="workspace-skeleton h-8 w-32 animate-pulse" />
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="workspace-skeleton h-9 w-full animate-pulse" />
+                ))}
+              </div>
+              <span className="sr-only" role="status">
+                Loading workspace navigation…
+              </span>
+            </aside>
+          )}
+          {navFailed && (
+            <aside
+              className="workspace-sidebar-v2"
+              aria-label="Workspace sidebar"
+              data-testid="workspace-nav-retry"
+            >
+              <div className="space-y-3 p-4">
+                <p className="text-sm text-muted-foreground" role="alert">
+                  Navigation couldn't be loaded. Your workspace data is unaffected.
+                </p>
+                <button
+                  type="button"
+                  className="workspace-button workspace-button--secondary"
+                  onClick={() => {
+                    void retryRoles();
+                    void retryPermissions();
+                  }}
+                >
+                  Try again
+                </button>
+              </div>
+            </aside>
+          )}
+          {navReady && (
             <WorkspaceSidebarV2
               collapsed={sidebarCollapsed}
               onToggleCollapse={toggleSidebar}

@@ -28,6 +28,19 @@ describe("calendar connection envelope", () => {
     expect(() => openCalendarConnection(stored, scope)).toThrow("could not be opened");
   });
 
+  it("rejects malformed and tampered envelopes without surfacing credential text", () => {
+    vi.stubEnv("CALENDAR_FEED_ENCRYPTION_KEY", randomBytes(32).toString("base64"));
+    const stored = sealCalendarConnection(connection, scope);
+    const index = Math.floor(stored.length / 2);
+    const altered =
+      stored.slice(0, index) + (stored[index] === "a" ? "b" : "a") + stored.slice(index + 1);
+    for (const value of ["v1:invalid", altered]) {
+      expect(() => openCalendarConnection(value, scope)).toThrow(
+        "Calendar connection could not be opened.",
+      );
+    }
+  });
+
   it("fails closed on missing keys, legacy rows and unsafe URLs", () => {
     vi.stubEnv("CALENDAR_FEED_ENCRYPTION_KEY", "");
     expect(() => sealCalendarConnection(connection, scope)).toThrow("encryption is unavailable");

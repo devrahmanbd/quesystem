@@ -13,11 +13,12 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(shell).toContain("workspace-sidebar-v2");
     expect(shell).toContain("workspace-topbar--sidebar");
     expect(shell).toContain("workspace-mobile-dock");
-    expect(shell).toContain("hasVerifiedWorkspaceAccess && (");
-    expect(shell).toContain("usePermissions({ enabled: hasVerifiedWorkspaceAccess })");
+    expect(shell).toContain("navReady && (");
+    expect(shell).toContain("hasVerifiedWorkspaceAccess && hasPermissionData");
+    expect(shell).toContain("usePermissions({ enabled: !localVisualFixture })");
     expect(shell).toContain("routePolicyForPath(to)");
     expect(shell).toContain("canDiscoverCapabilityRequirement");
-    expect(shell).toContain("!permissionsLoading && !permissionsError");
+    expect(shell).toContain("workspace-nav-skeleton");
   });
 
   it("uses shared status, workbench, and owner-first form hooks rather than route-local color treatments", () => {
@@ -69,6 +70,12 @@ describe("authenticated Signal Atlas component contract", () => {
     expect(bookings).toContain("Follow-up queue");
     expect(bookings).toContain("No replacement figures are shown");
     expect(bookings).toContain("LOCAL_VISUAL_BOOKING_OPERATIONS");
+    // Beta v1 polish: the business-timezone sentence renders exactly once
+    // on the page (under the heading), not again inside the lifecycle card.
+    expect(bookings.match(/\{timezoneSentence\}/g)).toHaveLength(1);
+    // Recent lifecycle activity must not lag the bookings table on page
+    // re-entry: the static-key operations query always refetches on mount.
+    expect(bookings).toContain('refetchOnMount: "always"');
     expect(styles).toContain("Daylight Relay — P1 booking operations");
     expect(styles).toContain(".workspace-booking-operations__grid");
   });
