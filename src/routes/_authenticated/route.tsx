@@ -93,7 +93,7 @@ export const Route = createFileRoute("/_authenticated")({
   errorComponent: DashboardError,
 });
 
-function DashboardError({ error }: { error: Error }) {
+function DashboardError({ error }: { error: unknown }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div className="max-w-md">
@@ -102,7 +102,7 @@ function DashboardError({ error }: { error: Error }) {
         </p>
         <h1 className="mt-4 font-display text-3xl">We couldn't load this page</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          {error?.message ?? "Unexpected error."}
+          {error instanceof Error ? error.message : "Unexpected error."}
         </p>
         <button
           type="button"

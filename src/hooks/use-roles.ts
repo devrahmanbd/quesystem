@@ -39,7 +39,7 @@ export function useRoles() {
   const accessUnavailable = accessStatus === "unavailable";
   const accessFirstRun = accessStatus === "first_run";
   const accessUnlinked = accessStatus === "unlinked";
-  const roles = accessStatus === "ready" ? (access.roles as AppRole[]) : [];
+  const roles = accessStatus === "ready" && access ? (access.roles as AppRole[]) : [];
   const hasRole = (r: AppRole) => roles.includes(r);
   const hasAnyRole = (rs: AppRole[]) => rs.some((r) => roles.includes(r));
 
