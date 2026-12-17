@@ -339,7 +339,6 @@ function BookingOperationsSummary({
   const lifecycle = snapshot.lifecycle;
   const reminders = snapshot.reminders;
   const followUps = snapshot.followUps;
-  const timezoneSentence = businessTimezoneSentence(companyTimezone);
   const hasUnavailableSource =
     lifecycle.status === "unavailable" ||
     reminders.status === "unavailable" ||
@@ -380,9 +379,6 @@ function BookingOperationsSummary({
               <h3>Recent lifecycle activity</h3>
             </div>
           </header>
-          {timezoneSentence ? (
-            <p className="workspace-booking-operations__scope">{timezoneSentence}</p>
-          ) : null}
           {lifecycle.status === "unavailable" ? (
             <OperationsUnavailable
               title="Lifecycle activity unavailable"
@@ -722,6 +718,10 @@ function Bookings() {
     queryFn: () => getOperations(),
     enabled: !isLocalVisualFixture,
     staleTime: 30_000,
+    // The static key otherwise serves the cached snapshot on page re-entry
+    // while the filter-keyed bookings table refetches, so Recent lifecycle
+    // activity lagged the newest booking. Always refetch on mount.
+    refetchOnMount: "always",
     retry: 2,
     retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2000),
   });
