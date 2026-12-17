@@ -157,7 +157,7 @@ async function assertCustomRolesEnabled(
   const { data: sub } = await supabase
     .from("subscriptions")
     .select("plan_id, plans(custom_roles_enabled)")
-    .eq("user_id", company?.owner_id ?? userId)
+    .eq("company_id", companyId)
     .eq("status", "active")
     .maybeSingle();
   const enabled = sub?.plans?.custom_roles_enabled;
