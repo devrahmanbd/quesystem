@@ -70,12 +70,19 @@ function BusinessSettings({ company }: { company: Company }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(company.name);
   const [email, setEmail] = useState(company.email ?? "");
-  const dirty = company.name !== name.trim() || (company.email ?? "") !== email.trim();
+  const [timezone, setTimezone] = useState(company.timezone ?? "UTC");
+  const dirty =
+    company.name !== name.trim() ||
+    (company.email ?? "") !== email.trim() ||
+    (company.timezone ?? "UTC") !== timezone;
   const update = useMutation({
-    mutationFn: () => save({ data: { name: name.trim(), email: email.trim() || null } }),
+    mutationFn: () => save({ data: { name: name.trim(), email: email.trim() || null, timezone } }),
     onSuccess: async (updated) => {
       setName(updated.name);
       setEmail(updated.email ?? "");
+      setTimezone(updated.timezone ?? "UTC");
+      // Booking/availability surfaces key off the company timezone.
+      await queryClient.invalidateQueries({ queryKey: ["my-company-timezone"] });
       queryClient.setQueryData(companyQueryKey, updated);
       await queryClient.invalidateQueries({ queryKey: companyQueryKey });
     },
@@ -119,6 +126,7 @@ function BusinessSettings({ company }: { company: Company }) {
                 onClick={() => {
                   setName(company.name);
                   setEmail(company.email ?? "");
+                  setTimezone(company.timezone ?? "UTC");
                   update.reset();
                 }}
               >
@@ -154,18 +162,35 @@ function BusinessSettings({ company }: { company: Company }) {
               />
             </label>
           </div>
-          <dl className="grid gap-3 border-t border-border pt-3 text-sm sm:grid-cols-2">
+          <div className="grid gap-3 border-t border-border pt-3 text-sm sm:grid-cols-2">
+            <label className="grid gap-1">
+              Primary timezone
+              <select
+                value={timezone}
+                disabled={update.isPending}
+                onChange={(event) => setTimezone(event.currentTarget.value)}
+                className="min-h-11 rounded-lg border border-input bg-background px-3 py-2"
+              >
+                {(typeof Intl.supportedValuesOf === "function"
+                  ? Intl.supportedValuesOf("timeZone")
+                  : [timezone]
+                ).map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </select>
+              <span className="text-muted-foreground">
+                Booking times across the workspace use this timezone.
+              </span>
+            </label>
             <div>
-              <dt>Primary timezone</dt>
-              <dd className="text-muted-foreground">{company.timezone}</dd>
-            </div>
-            <div>
-              <dt>Default currency</dt>
-              <dd className="text-muted-foreground">
+              <p>Default currency</p>
+              <p className="text-muted-foreground">
                 {company.default_currency?.toUpperCase() ?? "No currency set"}
-              </dd>
+              </p>
             </div>
-          </dl>
+          </div>
           {update.isError && <p role="alert">Business settings could not be saved. Try again.</p>}
           {update.isSuccess && !dirty && <p role="status">Business settings saved.</p>}
         </form>

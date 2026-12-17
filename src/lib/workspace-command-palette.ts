@@ -12,7 +12,17 @@ export type CommandPaletteEntry = {
   staged: boolean;
 };
 
-/** Match label or path, case-insensitive; empty query returns all entries. */
+const ALIASES: Record<string, string[]> = {
+  "/dashboard/locations": ["branch", "branches", "location", "site"],
+  "/dashboard/staff": ["team", "staff", "people", "employees"],
+  "/dashboard/bookings": ["appointments", "appointment", "booking"],
+  "/dashboard/calendar": ["schedule", "diary"],
+  "/dashboard/availability": ["hours", "opening hours", "roster"],
+  "/dashboard/services": ["treatments", "menu"],
+  "/dashboard/settings": ["workspace settings", "preferences"],
+};
+
+/** Match label, path, or a plain-language alias, case-insensitive. */
 export function filterPaletteEntries(
   entries: readonly CommandPaletteEntry[],
   query: string,
@@ -21,6 +31,8 @@ export function filterPaletteEntries(
   if (!needle) return [...entries];
   return entries.filter(
     (entry) =>
-      entry.label.toLowerCase().includes(needle) || entry.to.toLowerCase().includes(needle),
+      entry.label.toLowerCase().includes(needle) ||
+      entry.to.toLowerCase().includes(needle) ||
+      (ALIASES[entry.to] ?? []).some((alias) => alias.includes(needle)),
   );
 }

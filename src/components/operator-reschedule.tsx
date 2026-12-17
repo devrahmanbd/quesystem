@@ -10,18 +10,22 @@ export function OperatorReschedule({
   id,
   timezone,
   expectedVersion,
+  scheduledAt,
   onStale,
   onSaved,
 }: {
   id: string;
   timezone: string | null;
   expectedVersion: number;
+  scheduledAt?: string | null;
   onStale: () => void;
   onSaved: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const today = companyLocalDateString(timezone, new Date());
-  const [date, setDate] = useState(today);
+  // Default to the booking's own day (when still upcoming), not today.
+  const bookingDay = scheduledAt ? companyLocalDateString(timezone, new Date(scheduledAt)) : today;
+  const [date, setDate] = useState(bookingDay >= today ? bookingDay : today);
   const [selected, setSelected] = useState("");
   const operation = useRef<{ slot: string; version: number; id: string } | null>(null);
   const getSlots = useServerFn(getRescheduleOfferedSlots);

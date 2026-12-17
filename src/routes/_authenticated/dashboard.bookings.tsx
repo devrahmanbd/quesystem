@@ -690,6 +690,26 @@ function Bookings() {
   const rows = useMemo(() => queuePages?.pages.flatMap((page) => page.rows) ?? [], [queuePages]);
   const queueTotal = queuePages?.pages[0]?.total ?? rows.length;
   const visibleRows = isLocalVisualFixture ? LOCAL_VISUAL_BOOKINGS : rows;
+  // The drawer must never show a stale snapshot after a mutation refetch:
+  // re-derive its status/version/time from the refreshed list row.
+  useEffect(() => {
+    if (!drawerRow) return;
+    const fresh = rows.find((row) => row.id === drawerRow.id);
+    if (!fresh) return;
+    if (
+      fresh.status !== drawerRow.status ||
+      fresh.operation_version !== drawerRow.operationVersion ||
+      fresh.scheduled_at !== drawerRow.scheduledAt
+    ) {
+      setDrawerRow({
+        ...drawerRow,
+        status: fresh.status as Status,
+        operationVersion:
+          typeof fresh.operation_version === "number" ? fresh.operation_version : null,
+        scheduledAt: fresh.scheduled_at,
+      });
+    }
+  }, [rows, drawerRow]);
   const {
     data: queriedOperations,
     error: operationsError,
@@ -1694,6 +1714,7 @@ function Bookings() {
               id={drawerRow.id}
               timezone={companyTimezone}
               expectedVersion={drawerRow.operationVersion}
+              scheduledAt={drawerRow.scheduledAt}
               onStale={() => setDrawerRow(null)}
               onSaved={() => setDrawerRow(null)}
             />

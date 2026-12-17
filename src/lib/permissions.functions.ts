@@ -57,17 +57,22 @@ export const getMyPermissions = createServerFn({ method: "GET" })
     // individual commands still prove tenant scope and capability in Postgres.
     if ((ownedWorkspaces ?? []).length > 0) roleSet.add("owner");
     if (roleSet.has("super_admin")) {
-      const { data: all } = await context.supabase.from("permissions").select("key");
+      const { data: all, error: allError } = await context.supabase
+        .from("permissions")
+        .select("key");
+      if (allError) throw new Error("Unable to resolve workspace permissions");
       return { permissions: (all ?? []).map((p) => p.key), isSuperAdmin: true, mfaRequired: false };
     }
-    const { data: rp } = await context.supabase
+    const { data: rp, error: rpError } = await context.supabase
       .from("role_permissions")
       .select("permission_key, role")
       .in("role", Array.from(roleSet));
-    const { data: ucr } = await context.supabase
+    if (rpError) throw new Error("Unable to resolve workspace permissions");
+    const { data: ucr, error: ucrError } = await context.supabase
       .from("user_custom_roles")
       .select("custom_roles(custom_role_permissions(permission_key))")
       .eq("user_id", context.userId);
+    if (ucrError) throw new Error("Unable to resolve workspace permissions");
     const perms = new Set<string>();
     (rp ?? []).forEach((r) => perms.add(r.permission_key));
     // Both the assignment and the permission reference custom_roles.
@@ -152,7 +157,7 @@ async function assertCustomRolesEnabled(
   const { data: sub } = await supabase
     .from("subscriptions")
     .select("plan_id, plans(custom_roles_enabled)")
-    .eq("user_id", company?.owner_id ?? userId)
+    .eq("company_id", companyId)
     .eq("status", "active")
     .maybeSingle();
   const enabled = sub?.plans?.custom_roles_enabled;

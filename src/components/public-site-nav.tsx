@@ -138,6 +138,9 @@ export function PublicSiteNav() {
         </ul>
 
         <div className="mkt-nav__action">
+          <Link to="/auth" search={{ mode: "signin" }} className="mkt-nav__link">
+            Sign in
+          </Link>
           <Link to="/auth" search={{ mode: "signup" }} className="mkt-btn mkt-btn-primary">
             Create your workspace
           </Link>
@@ -209,6 +212,14 @@ export function PublicSiteNav() {
           })}
 
           <div className="mkt-nav__panel-cta">
+            <Link
+              to="/auth"
+              search={{ mode: "signin" }}
+              onClick={closeMobileMenu}
+              className="mkt-nav__link"
+            >
+              Sign in
+            </Link>
             <Link
               to="/auth"
               search={{ mode: "signup" }}

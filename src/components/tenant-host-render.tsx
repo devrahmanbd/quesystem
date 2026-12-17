@@ -82,6 +82,48 @@ export function TenantHomeInline({
           >
             Book an Appointment
           </Link>
+          {services.length > 0 && (
+            <div className="mx-auto mt-16 max-w-3xl text-left">
+              <h2 className="font-display text-3xl tracking-tight">Services</h2>
+              <ul className="mt-6 divide-y divide-border">
+                {services.map((service) => (
+                  <li
+                    key={service.id}
+                    className="flex flex-wrap items-baseline justify-between gap-2 py-4"
+                  >
+                    <div>
+                      <p className="font-medium">{service.name}</p>
+                      {service.description && (
+                        <p className="mt-1 text-sm text-muted-foreground">{service.description}</p>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {service.duration_minutes} min
+                      {service.price_cents > 0
+                        ? ` · ${(service.price_cents / 100).toFixed(2)}`
+                        : ""}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {staff.length > 0 && (
+            <div className="mx-auto mt-12 max-w-3xl text-left">
+              <h2 className="font-display text-3xl tracking-tight">Our team</h2>
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+                {staff.map((member) => (
+                  <li key={member.id} className="rounded-lg border border-border p-4">
+                    <p className="font-medium">{member.display_name}</p>
+                    {member.title && (
+                      <p className="mt-1 text-sm text-muted-foreground">{member.title}</p>
+                    )}
+                    {member.bio && <p className="mt-2 text-sm">{member.bio}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

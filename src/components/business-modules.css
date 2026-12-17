@@ -33,7 +33,7 @@
   .business-location-row > span:last-child { grid-column: 2; grid-row: 1; }
 }
 .business-location-state { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.business-module-editor { width: min(100%, 42rem); max-inline-size: min(100vw, 42rem) !important; overflow-y: auto; display: block; }
+.business-module-editor { width: min(100%, 42rem); max-inline-size: min(100vw, 42rem) !important; max-block-size: 100dvh; overflow-y: auto; overscroll-behavior: contain; display: block; }
 .business-module-editor > [data-slot="sheet-header"] { margin-block-end: 16px; padding-inline-end: 24px; }
 .business-module-editor :is(.workspace-service-editor__actions,.workspace-service-card__actions,.workspace-staff-editor__actions,.workspace-staff-card__actions) {
   margin-block-start: 16px; padding-block: 12px; position: sticky; inset-block-end: 0; background: var(--que-surface-opaque); z-index: 1;

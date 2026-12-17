@@ -16,7 +16,10 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     enabled: enabled && !isLocalVisualFixture,
     queryFn: () => withQueryTimeout(fn(), "Workspace permissions", 12_000),
     staleTime: 60_000,
-    retry: false,
+    // Transient envelope failures (session just established, pool hiccup)
+    // must not dead-end the owner on a 403/unavailable screen.
+    retry: 2,
+    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 2000),
   });
   const perms = useMemo(
     () => (isLocalVisualFixture ? LOCAL_VISUAL_OWNER_PERMISSIONS : (data?.permissions ?? [])),

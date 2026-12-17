@@ -673,16 +673,18 @@ function ServiceForm({
         />
       </label>
       <label>
-        <span className="text-xs uppercase tracking-widest text-muted-foreground">
-          Price (cents)
-        </span>
+        <span className="text-xs uppercase tracking-widest text-muted-foreground">Price</span>
         <input
           type="number"
           min={0}
+          step="0.01"
+          inputMode="decimal"
           className={inp}
           aria-invalid={errors.some((error) => error.includes("Price")) || undefined}
-          value={value.price_cents}
-          onChange={(e) => onChange({ ...value, price_cents: Number(e.target.value) })}
+          value={value.price_cents / 100}
+          onChange={(e) =>
+            onChange({ ...value, price_cents: Math.round(Number(e.target.value) * 100) })
+          }
         />
       </label>
       <h3 className="border-t border-border pt-4 font-semibold sm:col-span-2">
