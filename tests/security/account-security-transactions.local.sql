@@ -4,36 +4,17 @@ SET LOCAL statement_timeout = '15s';
 \ir account-security-fixtures.local.sql
 
 SET LOCAL ROLE service_role;
+-- Legacy QUE authenticator retired (20261218010000): tables and RPCs absent.
 DO $$
 DECLARE
   actor uuid := 'a3100000-0000-4000-8000-000000000002';
-  factor uuid;
-  step bigint := floor(extract(epoch FROM now()) / 30);
 BEGIN
-  IF NOT public.replace_pending_account_mfa(actor, 'v1:synthetic-ciphertext',
-      ARRAY(SELECT lpad(i::text,64,'0') FROM generate_series(1,10) i)) THEN
-    RAISE EXCEPTION 'Could not enroll factor';
-  END IF;
-  SELECT id INTO STRICT factor FROM public.mfa_secrets WHERE user_id = actor;
-  IF public.consume_account_recovery_code(actor, lpad('1',64,'0')) THEN
-    RAISE EXCEPTION 'Inactive factor granted recovery';
-  END IF;
-  IF public.apply_account_totp_step(actor, factor, step - 2, 'activate') OR
-     public.apply_account_totp_step(actor, gen_random_uuid(), step, 'activate') THEN
-    RAISE EXCEPTION 'Expired or unrelated proof accepted';
-  END IF;
-  IF NOT public.apply_account_totp_step(actor, factor, step, 'activate') THEN
-    RAISE EXCEPTION 'Fresh proof denied';
-  END IF;
-  IF public.apply_account_totp_step(actor, factor, step, 'disable') OR
-     public.apply_account_totp_step(actor, factor, step - 1, 'verify') THEN
-    RAISE EXCEPTION 'Replayed proof accepted';
-  END IF;
-  IF NOT public.consume_account_recovery_code(actor, lpad('1',64,'0')) THEN
-    RAISE EXCEPTION 'Valid recovery code was denied';
-  END IF;
-  IF public.consume_account_recovery_code(actor, lpad('1',64,'0')) THEN
-    RAISE EXCEPTION 'Recovery consumption was not single-use';
+  IF to_regclass('public.mfa_secrets') IS NOT NULL
+     OR to_regclass('public.recovery_codes') IS NOT NULL
+     OR to_regprocedure('public.apply_account_totp_step(uuid,uuid,bigint,text)') IS NOT NULL
+     OR to_regprocedure('public.consume_account_recovery_code(uuid,text)') IS NOT NULL
+     OR to_regprocedure('public.replace_pending_account_mfa(uuid,text,text[])') IS NOT NULL THEN
+    RAISE EXCEPTION 'Legacy MFA objects still exist';
   END IF;
   IF public.revoke_account_auth_sessions(actor, 'a3300000-0000-4000-8000-000000000001',
        'a3300000-0000-4000-8000-000000000003') <> 0 THEN
@@ -55,10 +36,7 @@ BEGIN
      OR EXISTS (SELECT 1 FROM public.list_my_account_auth_sessions()) THEN
     RAISE EXCEPTION 'Revoked session retained account-security access';
   END IF;
-  IF has_table_privilege('public.mfa_secrets','SELECT')
-     OR has_table_privilege('public.recovery_codes','SELECT')
-     OR has_function_privilege('public.apply_account_totp_step(uuid,uuid,bigint,text)','EXECUTE')
-     OR has_function_privilege('public.revoke_account_auth_sessions(uuid,uuid,uuid)','EXECUTE') THEN
+  IF has_function_privilege('public.revoke_account_auth_sessions(uuid,uuid,uuid)','EXECUTE') THEN
     RAISE EXCEPTION 'Authenticated role has privileged credential access';
   END IF;
 END;

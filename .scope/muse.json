@@ -1,5 +1,5 @@
 {
-  "base": "3bd668202f80c02892c76438800f0d688234028d",
-  "ownerNote": "Phase 01 final closeout documentation (2026-12-16) on muse/phase01-final-docs off main 3bd66820: docs-only refresh of docs/handoffs/contract-matrix.md (PR #64/#66/#67/#68 merged closures, PR #63 named remaining Codex dependency with migration 20261216100000 not on main, 199 migrations / 19 unapplied recomputed, no production ledger, F4.1 drift live, 0 calendar feeds, 0 MFA rows), new repo checklist docs/phase01-production-deploy-checklist.md, closeout entry in docs/handoffs/muse.md, and this scope declaration. NO code, migration, production, Caddy, or Codex-owned file changes; no deploy, no production migration application; PR #46 and PR #63 not merged by this change.",
+  "base": "3632684fe221c16e600ba80f941b85f97a8bb8df",
+  "ownerNote": "Legacy MFA retirement + reminder_sms_enabled default fix (owner 2026-12-18): remove retired legacy authenticator module/types, guarded drop migration 20261218010000 (refuses non-empty mfa_secrets/recovery_codes; production census 0/0), reminder SMS default false + existing companies false, retained unit/security fixtures asserting absence. Native GoTrue TOTP MFA untouched. No frontend, Caddy, or Codex-owned file changes.",
   "type": "backend"
 }
