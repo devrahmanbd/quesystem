@@ -4,23 +4,20 @@ The MVP is **PHASE 01 — CORE** under [PRODUCT-PHASES.md](PRODUCT-PHASES.md). I
 
 **Product definition (2026-11-21, conclusive):** QUE is an operating system for booking-led businesses, built to turn customer demand and available capacity into a reliably filled calendar of attended appointments. The appointment is the central object. Every major feature must strengthen the booking lifecycle or a directly connected part of running the business.
 
-**Status (refreshed 2026-12-16 against main `3bd66820`):** Phase 01
-closeout is complete on main — independent acceptance **GO**, and the
-closeout leftovers are merged (PR #64 SQL contract signatures + semver
-audit fix, PR #66 invitation replay 13/13, PR #67 `test:qa:sweep` 21/21,
-PR #68 `/admin/permissions` reachable). Production still runs the
-2026-12-07 beta `3dc3dd64`; deployment of main is **NO-GO** pending owner
-inputs + explicit release approval (19 migrations unapplied; no production
-migration ledger; see `docs/phase01-production-deploy-checklist.md` and
-`docs/handoffs/contract-matrix.md`). Confirmation is link-based; no SMS
-provider is configured; notification channels ship OFF. PR #63 (Codex,
-DB-layer AAL2, migration `20261216100000`) is a named remaining dependency,
-not merged.
+**Status (refreshed 2026-12-18 against main `3632684f`):** **Beta v1 is
+deployed and live in production** (2026-12-17, main `3632684f`): core
+booking engine + sign in/up for the client, their manager, staff and
+branches. The production migration ledger stands at **204** (204 migration
+files on main, final `20261217200000`), including PR #63 DB-layer AAL2
+(`20261216100000`). Email is live and proven (custom SMTP; Auth recovery
+and application email delivered and verified 2026-12-17). SMS, WhatsApp,
+Telegram and Discord are OFF for beta v1 and belong to beta v2 (alert
+channels + basic agent); Google sign-in is disabled. Confirmation remains
+link-based; no SMS provider is configured.
 
-> **Owner review gate:** this document set (PR #46) defines Core MVP scope.
-> **Do not merge without owner review.** The refresh below corrects factual
-> claims against current main; it does not settle the open owner decisions
-> listed next, and merging it is the owner's call.
+> This document set (PR #46) defines Core MVP scope. The refresh below
+> corrects factual claims against current main; it does not settle the
+> open owner decisions listed next.
 
 ## Open owner decisions — preserved, not settled by this refresh
 
@@ -29,7 +26,7 @@ not merged.
    place the SMS *transport* in Phase 03 Expansion (see
    [Confirmation and SMS](#confirmation-and-sms)). That tension is recorded,
    not resolved here: whether SMS transport is Core or Expansion remains an
-   owner decision. The loop shape is Core either way; channels ship OFF
+   owner decision. The loop shape is Core either way; non-email channels ship OFF
    until credentials + explicit enabling + a proven live send.
 2. **Deposits / card-on-file: deferred** by owner decision (2026-11-25),
    Stripe parked, checkout fail-closed (see
@@ -66,10 +63,10 @@ The workspace has three business roles. Their status is stated honestly — see 
 | Role | Definition | Status today |
 |---|---|---|
 | **Owner** | Owns the company (`companies.owner_id`, one account owns at most one company). Configures the business, services, staff, settings, plans. Sees the whole business day and all bookings. | **Working.** Owner bootstrap creates the owner membership and role. |
-| **Manager** | Scoped delegation: operates bookings inside an assigned scope (location and/or team), manages the scoped schedule/customers/availability reads, admits operator bookings forced to scope. Cannot change owners, plans, or other managers; excluded from every legacy company resolver — acts only through the manager RPCs. May also be bookable, like any staff member. | **Working on main; not in production.** Scoped Manager membership, schedule/directory/customers/availability, operator admission, and lifecycle mutation (`mutateManagerBooking`, reschedule offered slots) are merged (`20261208110000`–`20261208150000`, `20261212153000`–`20261212161000`, `20261214120000`) and acceptance-proven, incl. location-manager isolation. Manager invitations issue/accept/replay-deny atomically. Absent from the production beta until the 19-migration apply + deploy. |
+| **Manager** | Scoped delegation: operates bookings inside an assigned scope (location and/or team), manages the scoped schedule/customers/availability reads, admits operator bookings forced to scope. Cannot change owners, plans, or other managers; excluded from every legacy company resolver — acts only through the manager RPCs. May also be bookable, like any staff member. | **Working in production (beta v1).** Scoped Manager membership, schedule/directory/customers/availability, operator admission, and lifecycle mutation (`mutateManagerBooking`, reschedule offered slots) are merged (`20261208110000`–`20261208150000`, `20261212153000`–`20261212161000`, `20261214120000`) and acceptance-proven, incl. location-manager isolation. Manager invitations issue/accept/replay-deny atomically. Live in production since the beta v1 deploy (2026-12-17). |
 | **Staff** | Works their assigned schedules, appointments, and permitted customer information. Sees customer identity only for appointments assigned to them (D7 masking, enforced by the backend). | **Working**, within their scope. Staff membership and booking eligibility are independent: a staff row is a person record with a nullable `user_id` and need not be an auth user at all. |
 
-**Role model (authoritative):** `super_admin` (platform operator), `owner`, scoped `manager`, `staff` — plus content-only roles under Standard (`content_editor`, `marketing_manager`). The `admin` enum value is likewise ungranted and unused. Super-admin surfaces are AAL2-gated at the function layer (native MFA); DB-layer AAL2 for direct PostgREST access is PR #63, unmerged. A single role registry remains the future fix for the scattered vocabularies (see [Architecture](docs/core-mvp-architecture.md)); until then, this table is the definition.
+**Role model (authoritative):** `super_admin` (platform operator), `owner`, scoped `manager`, `staff` — plus content-only roles under Standard (`content_editor`, `marketing_manager`). The `admin` enum value is likewise ungranted and unused. Super-admin surfaces are AAL2-gated at the function layer (native MFA); DB-layer AAL2 for direct PostgREST access is deployed (PR #63, `20261216100000`). A single role registry remains the future fix for the scattered vocabularies (see [Architecture](docs/core-mvp-architecture.md)); until then, this table is the definition.
 
 **Owner bookable — Required for current MVP.** The owner may be bookable and manage personal availability and appointments, with no second account and no second owner role: a staff row can carry the owner's own `user_id`. Today there is no UI flow for it — owner bootstrap creates no staff row, onboarding's "First staff" step never says "this is you," and the owner must hand-create an unlabeled staff row, assign services, and set hours. The MVP requires a guided "make me bookable" step. Bookability itself is per-service (`services.assigned_staff_ids` + `assignment_mode`), never by role.
 
@@ -77,7 +74,7 @@ The workspace has three business roles. Their status is stated honestly — see 
 
 A **branch** is a `locations` record belonging to one company: name, address, phone, timezone, `is_active`. One company, many branches; one owner account owns at most one company (`companies.owner_id` UNIQUE) — branches are locations of one company, not separate companies under one owner.
 
-**What works now (on main; production beta lags until deploy):** a business
+**What works now (live in production, beta v1):** a business
 can create branches (owner-only CRUD), assign a staff member's primary
 location and a service's location, and record a booking's location — and
 location-scoped scheduling is implemented: `location_business_hours`,
@@ -95,7 +92,7 @@ and there is no location-change reschedule. Complex multi-branch operations
 
 - **Core (MVP):** the two-step confirmation loop, reminders, and the release/waitlist recovery that follows a decline or a missed deadline. Link-based confirmation is the current implementation; intents record `delivery_disabled` where no provider is configured.
 - **Channel placement — OPEN owner decision:** the phase taxonomy places SMS confirmation and communications, calling, WhatsApp/Telegram/Discord, and the agent/MCP experience in Phase 03 Expansion; the 2026-11-21 product definition describes the MVP loop as "SMS-first." This refresh preserves that tension rather than settling it. SMS is a *channel* for the Core lifecycle, not a second lifecycle, under either placement.
-- **Implementation state (main):** a provider-independent notification router with SMTP / Twilio SMS / Meta WhatsApp / Telegram / Discord adapters is merged; every channel ships OFF, credential presence enables nothing, and a disabled channel records `suppressed` with zero network calls. Production has no SMTP values and no SMS provider, so confirmation remains link-based and no live send is proven for any channel.
+- **Implementation state (main):** a provider-independent notification router with SMTP / Twilio SMS / Meta WhatsApp / Telegram / Discord adapters is merged; email is enabled and proven live (custom SMTP, 2026-12-17); SMS, WhatsApp, Telegram and Discord ship OFF for beta v1 (beta v2 scope), credential presence enables nothing, and a disabled channel records `suppressed` with zero network calls. No SMS provider is configured, so confirmation remains link-based.
 - **Reconciliation note:** the loop shape — two-step confirmation, remind, attend, or decline → release → waitlist → refill — is unchanged and is Core. Settling the channel placement changes this section and the Expansion list; no booking-model change is needed.
 
 ## Payments and deposits
@@ -123,36 +120,35 @@ CMS and website authoring, pages, embeds, and SEO are **Standard** (Phase 02). S
 ## Gap analysis
 
 Original findings from the 2026-12-07 architecture audit (main `5e237c34`,
-182 migrations), refreshed 2026-12-16 against main `3bd66820`
-(**199 migrations**; production beta tree 180, 19 unapplied). "On main"
-means merged and acceptance-proven in disposable stacks; it does **not**
-mean live in production until the owner-approved apply + deploy.
+182 migrations), refreshed 2026-12-18 against main `3632684f`
+(**204 migrations**, production ledger 204, beta v1 deployed 2026-12-17).
+"Implemented" below means merged and live in production unless a residual
+is named.
 Classification: **Existing and working** · **Partially implemented** ·
 **Required for current MVP** · **Future extension** · **Defect or
 architectural risk**.
 
-| # | Finding (2026-12-07) | Status at final main `3bd66820` | Evidence |
+| # | Finding (2026-12-07) | Status at main `3632684f` (beta v1 live) | Evidence |
 |---|---|---|---|
-| G1 | Location-scoped scheduling missing | **Implemented on main** — location hours, location-scoped staff availability, location-aware evaluator/admission, public location picker. Residuals: waitlist entries carry no location; no location-change reschedule | `20261215120000` (`location_business_hours`, `staff_availability.location_id`); contract matrix §11/§14.6 |
-| G2 | No resource model (rooms/equipment) | **Future extension — phase decision open** (owner decision 5 above) | No rooms/resources table in the 199-migration chain |
-| G3 | Manager role functionally dead | **Implemented on main** — scoped Manager membership/schedule/directory/operator admission/lifecycle, manager-aware permission checks, manager invitations | `20261208110000`–`20261208150000`, `20261214120000`; acceptance role/isolation 30/30 |
+| G1 | Location-scoped scheduling missing | **Implemented, live** — location hours, location-scoped staff availability, location-aware evaluator/admission, public location picker. Residuals: waitlist entries carry no location; no location-change reschedule | `20261215120000` (`location_business_hours`, `staff_availability.location_id`); contract matrix §11/§14.6 |
+| G2 | No resource model (rooms/equipment) | **Future extension — phase decision open** (owner decision 5 above) | No rooms/resources table in the 204-migration chain |
+| G3 | Manager role functionally dead | **Implemented, live** — scoped Manager membership/schedule/directory/operator admission/lifecycle, manager-aware permission checks, manager invitations | `20261208110000`–`20261208150000`, `20261214120000`; acceptance role/isolation 30/30 |
 | G4 | Owner cannot become bookable through the UI | **Still open — Required for current MVP** if guided owner-bookable is in scope; no guided "make me bookable" flow found on main (manual staff-row sequence only) | Onboarding has no owner-bookable step |
-| G5 | No operator booking creation (OP-CREATE) | **Implemented on main** — operator admission RPC + workspace form, born confirmed, location stamped, audited blocklist override | `20261208100000`, `20261215170000`; `createOperatorBooking` |
-| G6 | Booking questions brick booking | **Fixed on main** — config selects `booking_questions`, public flow renders and submits answers, server enforces required labels | `booking.functions.ts` select + `u.$slug.book.tsx` rendering |
+| G5 | No operator booking creation (OP-CREATE) | **Implemented, live** — operator admission RPC + workspace form, born confirmed, location stamped, audited blocklist override | `20261208100000`, `20261215170000`; `createOperatorBooking` |
+| G6 | Booking questions brick booking | **Fixed, live** — config selects `booking_questions`, public flow renders and submits answers, server enforces required labels | `booking.functions.ts` select + `u.$slug.book.tsx` rendering |
 | G7 | No overlap EXCLUDE / constraint backstop | **Architectural risk** (unchanged) — correctness rests on advisory-lock discipline, now incl. assignment admission inside the serialized transaction | No `EXCLUDE` in the chain; party-sum capacity cannot be expressed as a plain EXCLUDE |
-| G8 | "Any available" professional not offered in the public UI | **Implemented on main** — round-robin "Any available" in public and operator flows; collective guarded by `expectedStaffIds` | `20261215170000`; `u.$slug.book.tsx`, `operator-booking-form.tsx` |
-| G9 | Grant drift: `anon` holds ALL on five tables in the live DB | **Fix on main, drift still live in production** — restoration migration merged; read-only verification 2026-12-16 confirms anon still holds all 7 privileges on the five catalog tables (RLS on) until apply; post-apply ACL re-query is the acceptance check | `20261215140000` (F4.1); deploy checklist step 7 |
-| G10 | Plaintext CalDAV password column | **Fixed on main, not yet in production** — feeds seal credentials into a `v1:` AES-256-GCM envelope, plaintext columns rejected by trigger, safe column projection; production still on the pre-envelope schema until apply, with **0 feed rows** so no reconnection/rotation is owed; `CALENDAR_FEED_ENCRYPTION_KEY` required before first use | `20261215141000` (F4.2) |
+| G8 | "Any available" professional not offered in the public UI | **Implemented, live** — round-robin "Any available" in public and operator flows; collective guarded by `expectedStaffIds` | `20261215170000`; `u.$slug.book.tsx`, `operator-booking-form.tsx` |
+| G9 | Grant drift: `anon` holds ALL on five tables in the live DB | **Fixed and live** — restoration migration applied in the beta v1 window; anon grants verified at exactly 5 SELECT-only after apply | `20261215140000` (F4.1); deploy checklist step 7 |
+| G10 | Plaintext CalDAV password column | **Fixed and live** — feeds seal credentials into a `v1:` AES-256-GCM envelope, plaintext columns rejected by trigger, safe column projection; calendar encryption key generated server-side in the beta v1 window | `20261215141000` (F4.2) |
 | G11 | Two parallel customer session booking-action implementations | **Architectural risk** (unchanged) — session RPCs exist in SQL with no TS caller; retire-or-wire still owed | Contract matrix §14.9 |
-| G12 | Round-robin / collective modes with no customer-visible effect | **Implemented on main** — see G8; assignment admission decides selection inside the serialized transaction | `20261215170000` |
-| G13 | Operator waitlist panel read-only; `/account/bookings` read-only | **Partially implemented** — manual waitlist offer + recovery actions implemented on main (`20261215160000`, dashboard recovery); account page remains history-only (cancel/reschedule via booking token page) | `offerReleasedSlotToWaitlist`; `account.bookings.tsx` |
-| G14 | Invitations backend exists, no invitations UI | **Implemented on main** — team-invite UI issues Manager/staff invitations; acceptance atomic single-use, replay denied 13/13 (PR #66). Residual: email delivery not wired, raw token returned once to the owner | `20261215130000`; `team-invite.tsx` |
+| G12 | Round-robin / collective modes with no customer-visible effect | **Implemented, live** — see G8; assignment admission decides selection inside the serialized transaction | `20261215170000` |
+| G13 | Operator waitlist panel read-only; `/account/bookings` read-only | **Partially implemented** — manual waitlist offer + recovery actions implemented and live (`20261215160000`, dashboard recovery); account page remains history-only (cancel/reschedule via booking token page) | `offerReleasedSlotToWaitlist`; `account.bookings.tsx` |
+| G14 | Invitations backend exists, no invitations UI | **Implemented, live** — team-invite UI issues Manager/staff invitations; acceptance atomic single-use, replay denied 13/13 (PR #66). Residual: email delivery not wired, raw token returned once to the owner | `20261215130000`; `team-invite.tsx` |
 | G15 | Deposits / card-on-file inert; API v1 retired (410) | **Deferred** (deposits, owner decision) / **Retired** (API v1) — correction: **10 stub `src/routes/api/v1/` routes exist**, every handler returns HTTP 410 `DEVELOPER_PLATFORM_RETIRED`; there is no live v1 surface | `docs/core-deferrals.md`; `developer-platform-retirement.ts` |
 
-What remains before the MVP is *live* (not merely on main): the production
-window in `docs/phase01-production-deploy-checklist.md` (owner inputs,
-ledger baseline, 19-migration apply, hook/ACL verification, deploy, smoke),
-PR #63 (Codex) for DB-layer AAL2, and the open owner decisions above.
+Beta v1 is live (2026-12-17, main `3632684f`, ledger 204, email proven,
+non-email channels OFF for beta v2). What remains is the open owner
+decisions above, controlled onboarding, and the residual Core items below.
 Everything marked **Future extension** stays in [Future.md](Future.md).
 
 ## Implementation sequence
@@ -163,16 +159,11 @@ see the gap table. What remains, in order:
 
 1. **Owner decisions** (above): SMS placement, deposits, 3-day/Team
    Timeline/Agenda reconciliation, MCP surface, resources, one-company-per-
-   owner — and this document set's own merge (PR #46, owner review).
-2. **PR #63 (Codex)** DB-layer AAL2: merge + gate, or explicitly accept the
-   residual until it lands.
-3. **Production window** per the deploy checklist: owner inputs (ledger
-   baseline, SMTP, channels, calendar key, Google broker, rollback
-   trigger), backup + isolated restore verification, apply the 19
-   migrations (+ `20261216100000` as 20th if #63 merged), post-apply
-   ACL/hook verification, deploy behind healthz, real-session smoke,
-   channel proof. No step is authorized by this document.
-4. **Residual Core items:** guided owner-bookable flow (G4), waitlist
+   owner.
+2. **Beta v2:** alert channels (SMS/WhatsApp/Telegram/Discord) + basic
+   agent, with provider credentials, explicit enabling, and a proven live
+   send per channel before any channel claim ships.
+3. **Residual Core items:** guided owner-bookable flow (G4), waitlist
    location threading + location-change reschedule (G1 residuals),
    invitation email delivery (G14), duplicate session-RPC retire-or-wire
    (G11), account-page booking actions (G13).
@@ -180,13 +171,13 @@ see the gap table. What remains, in order:
 ## Acceptance criteria (Core MVP)
 
 - **Solo owner:** completes the "make me bookable" step; a customer books the owner; the owner sees and confirms it on Today without changing roles; no location step appears and no location configuration is required.
-- **Manager:** owner invites a manager, who accepts and is bookable; a customer books the manager; the manager sees only the delegated scope and can confirm/reschedule their own bookings; owner-only actions are refused in the UI and via direct RPC. *(Acceptance-proven on main; production smoke owed at deploy.)*
+- **Manager:** owner invites a manager, who accepts and is bookable; a customer books the manager; the manager sees only the delegated scope and can confirm/reschedule their own bookings; owner-only actions are refused in the UI and via direct RPC. *(Acceptance-proven; live in beta v1.)*
 - **Five-person team:** mixed assignment modes, per-person hours/overrides/time-off, one deactivated and one non-bookable member; two simultaneous attempts on the same staff and time admit exactly one; round-robin resolves server-side; collective is refused when any member is busy; deactivated/non-bookable members offer no slots.
 - **Branch:** owner adds a branch, sets location hours and scoped availability; public booking offers the location picker and admits only slots the location-aware evaluator offered; a location-less business is unaffected.
 - **Operator booking:** an operator creates a booking from the workspace (e.g. a phone booking) through the operator RPC, born confirmed with location stamped and the operator recorded as the actor — not through the anonymous guest flow.
 - **Booking questions:** a service with a required question renders the question in the public flow and accepts the booking when it is answered.
 - **Lifecycle and recovery:** confirm → remind → attend and cancel → release → waitlist offer → refill all work with delivery disabled; no double-booking under concurrent admission; version conflicts surface as PT409.
-- **Release evidence:** Phase 01 acceptance GO on main (three fresh-stack runs 10/0/0 with DB readbacks, Q1 30/30, role/isolation/responsive 30/30, replay 13/13, qa:sweep 21/21); the release gate green on the pinned deploy SHA; the production smoke suite passes on the deployed build. *(Production evidence is owed — deployment is NO-GO until owner inputs + release approval.)*
+- **Release evidence:** Phase 01 acceptance GO on main (three fresh-stack runs 10/0/0 with DB readbacks, Q1 30/30, role/isolation/responsive 30/30, replay 13/13, qa:sweep 21/21); the release gate green on the pinned deploy SHA; the production smoke suite passes on the deployed build. *(Beta v1 deployed 2026-12-17 at `3632684f`, ledger 204, email proven; onboarding is controlled, not open signup marketing.)*
 
 ## Historical record
 

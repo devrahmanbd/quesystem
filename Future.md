@@ -8,7 +8,7 @@ Progress the governed website and content workflows already in source. Validate 
 
 ## PHASE 03 — EXPANSION
 
-Verify real provider delivery for SMS confirmation and communications before promoting features. SMS *placement* (Core vs Expansion) is an open owner decision preserved in [MVP.md](MVP.md); the notification router/adapters are on main with every channel OFF and no proven live send. Calling is QBX under the telephony decision (QBX remains a separate product — QUE consumes its services, it does not become QBX). Verify connected workflows and owner-authorized Agent and MCP execution before promoting features; the MCP surface itself is an open owner decision. Selection of a provider is independent of a working runtime: no channel claim ships without delivery proof.
+Verify real provider delivery for SMS confirmation and communications before promoting features. SMS *placement* (Core vs Expansion) is an open owner decision preserved in [MVP.md](MVP.md); the notification router/adapters are live with email enabled and proven (2026-12-17) and SMS/WhatsApp/Telegram/Discord OFF for beta v1 (beta v2 scope); no non-email channel has a proven live send. Calling is QBX under the telephony decision (QBX remains a separate product — QUE consumes its services, it does not become QBX). Verify connected workflows and owner-authorized Agent and MCP execution before promoting features; the MCP surface itself is an open owner decision. Selection of a provider is independent of a working runtime: no channel claim ships without delivery proof.
 
 See the [product phase crosswalk](docs/product-phase-crosswalk.md) for existing readiness. Platform and engineering obligations remain shared.
 
@@ -26,7 +26,7 @@ These are future capabilities, not MVP scope. Each lists the phase it belongs to
 | Cross-branch staff scheduling and availability management | Expansion | A professional works two branches with different hours |
 | Rooms, equipment, and other bookable resources | **Phase decision open (owner)** | A clinic/salon needs a room for a booking to be valid |
 | Advanced professional-selection and resource-allocation workflows | Expansion | Clinics expecting "first available consultant" |
-| SMS confirmation and communications | **Placement open: Core vs Phase 03 Expansion (owner decision)** — router/adapters on main, channels OFF | Owner settles placement; provider credentials + explicit enabling + proven live send |
+| SMS confirmation and communications | **Placement open: Core vs Phase 03 Expansion (owner decision)** — router/adapters live, SMS OFF for beta v1 (beta v2) | Owner settles placement; provider credentials + explicit enabling + proven live send |
 | Calling, WhatsApp, Telegram, Discord | Phase 03 Expansion | Provider selection + real test delivery; QBX stays a separate product |
 | Agent and MCP | **Surface/phase open (owner decision)** — in-tree, unverified, unhosted | Owner settles surface; scoped actions and audit proven; consequential actions need approval |
 | Deposits and card-on-file | Deferred (not a phase) | Owner un-parks Stripe with test keys and a settlement source |

@@ -7,7 +7,7 @@ Use [PRODUCT-PHASES.md](PRODUCT-PHASES.md) for phase scope and [TODO-REMAINING.m
 - [ ] Verify the remaining environment, CI, privacy and evidence prerequisites in the ledger.
 - [ ] Prove public booking, staff availability, role-aware Calendar and owner workflows end to end.
 - [ ] Verify lifecycle, operator/customer authority, cancellation, released capacity and waitlist admission with delivery disabled.
-- [ ] Verify services, customers, team, and location workflows before release approval. (Location-scoped scheduling is implemented on main `3bd66820`; production verification is owed at deploy — see [MVP.md](MVP.md) and `docs/phase01-production-deploy-checklist.md`.)
+- [ ] Verify services, customers, team, and location workflows before release approval. (Location-scoped scheduling is implemented and live in beta v1, main `3632684f` — see [MVP.md](MVP.md).)
 
 ## PHASE 02 — STANDARD
 

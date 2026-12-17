@@ -4,8 +4,8 @@ This document states what the Core booking engine must preserve now so the MVP c
 
 **Evidence base:** the 2026-12-07 architecture audit of main `5e237c34`
 (182 migrations), refreshed 2026-12-16 against final Phase 01 closeout main
-`3bd66820` (**199 migrations**; production beta tree 180, 19 unapplied,
-deployment NO-GO pending owner inputs + release approval). "Implemented"
+`3632684f` (**204 migrations**, production ledger 204, beta v1 deployed
+2026-12-17, email proven, non-email channels OFF for beta v2). "Implemented"
 below means on main and acceptance-proven in disposable stacks, not live in
 production. Every claim about current behaviour names the migration, RPC,
 or file that proves it. Open owner decisions (SMS placement, deposits,
@@ -137,7 +137,7 @@ Each deferred capability states how it evolves from the Core, what data-model ch
 | Cross-branch staff scheduling and availability management | `staff_locations` + per-location availability rows | None beyond §3.1 | One staff row per person across branches; no second identity per branch | A professional works two branches with different hours |
 | Rooms, equipment, and other bookable resources | §3.2 | `resources` + `service_resources` + `booking_resources` | Resource step skipped when unconfigured; same lock family (AR-4) | **Open owner decision: Core extension vs later phase**; a clinic/salon needs a room for a booking to be valid |
 | Advanced professional-selection and resource-allocation workflows | Round-robin/collective modes + §3.5 | None (UI + discovery lookup) | Selection never bypasses the offered set (AR-3) | Clinics expecting "first available consultant" |
-| SMS confirmation and communications | Confirmation loop (Core) + notification router/adapters on main, channels OFF | Provider credentials + explicit enabling + delivery proof | The loop works with delivery disabled; a captured intent never claims a send | **Open owner decision: SMS placement (Core vs Phase 03)**; then provider + one proven live send per channel |
+| SMS confirmation and communications | Confirmation loop (Core) + notification router/adapters live, email proven, SMS OFF for beta v1 (beta v2) | Provider credentials + explicit enabling + delivery proof | The loop works with delivery disabled; a captured intent never claims a send | **Open owner decision: SMS placement (Core vs Phase 03)**; then provider + one proven live send per channel |
 | Calling, WhatsApp, Telegram, Discord | Intent/orchestration code (contracted) | Per-channel adapter config | QBX stays a separate product; no channel claims without delivery proof | Provider selection + real test delivery (Phase 03) |
 | Agent and MCP | `apps/mcp-server` + `packages/que-sdk` in-tree, unverified/unhosted; admission/mutation authorities | Scoped tool grants + approval records + hosted transport | Agents use the same admission core (AR-1); consequential actions need approval; all activity audited | **Open owner decision: MCP surface/phase**; scoped actions and audit proven |
 | CMS, website authoring, embeds, SEO | Governed authoring paths | Already exist (Standard) | Publication needs separate authority and evidence; legacy compatibility until migration is proven | Phase 02 approval |
@@ -146,6 +146,6 @@ Each deferred capability states how it evolves from the Core, what data-model ch
 
 ## 6. Migration strategy (summary)
 
-Additive-only migrations in dependency order. Every new evaluator step is gated on the presence of the new data, so existing workspaces behave identically. Backfill is a no-op for solo and single-location businesses (no location rows → nothing observable changes). Ship in the order schema → backend → UI. Production apply follows `phase01-production-deploy-checklist.md`: disposable-DB proof of the chain (199/199 replayed), ledger-baseline decision (production has no ledger today), encrypted backup + isolated restore verification, the 19-migration filename-ordered apply (plus PR #63's `20261216100000` as 20th only if merged before the window), post-apply F4.1 ACL and PostgREST `pgrst.db_pre_request` hook verification, no deploy without owner release authorization.
+Additive-only migrations in dependency order. Every new evaluator step is gated on the presence of the new data, so existing workspaces behave identically. Backfill is a no-op for solo and single-location businesses (no location rows → nothing observable changes). Ship in the order schema → backend → UI. Production apply follows `phase01-production-deploy-checklist.md`: verified backup + isolated restore verification before changes, filename-ordered migration apply recorded in the production ledger (204 at beta v1, 2026-12-17), post-apply ACL/hook verification, and no production deploy or migration apply without explicit release approval.
 
 What is explicitly **not** a migration: the admission core, the offered-set contract, the lifecycle/audit model, and the tenant-isolation model do not change; no existing booking, waitlist entry, or lifecycle event is rewritten; no customer must re-book, re-confirm, or re-learn a workflow. The public booking flow gains at most two *optional* steps (location, any-available) that appear only when the business has configured the underlying data.

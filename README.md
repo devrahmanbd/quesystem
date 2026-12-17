@@ -8,7 +8,7 @@ QUE serves appointment businesses in one multi-tenant application. [PRODUCT-PHAS
   `0.0.0.0:3100`, behind HAProxy (TLS `:443`) → OpenResty
   (`127.0.0.1:4443`, primary) / Caddy (`127.0.0.1:4444`, fallback).
   Single instance: a QUE restart is downtime for QUE.
-- **Status:** beta live in production since 2026-12-07 (`3dc3dd64`). Phase 01 closeout is complete on main (`3bd66820`, acceptance GO) but deployment is NO-GO pending owner inputs + release approval. Staging was torn down 2026-12-05 — QUE is production-only. Health check: see the [verification ledger](TODO-REMAINING.md).
+- **Status:** **beta v1 live in production** since 2026-12-17 (main `3632684f`, migration ledger 204): core booking engine + sign in/up for client, manager, staff and branches; email live and proven; SMS/WhatsApp/Telegram/Discord OFF (beta v2); Google sign-in disabled. Staging was torn down 2026-12-05 — QUE is production-only. Health check: see the [verification ledger](TODO-REMAINING.md).
 
 > **Caddy is production-only.** Developer/developing agents must not
 > touch Caddy. OpenResty is the path for development work, with zero

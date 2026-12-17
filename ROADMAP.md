@@ -4,18 +4,16 @@
 
 ## PHASE 01 — CORE
 
-Closeout complete on main `3bd66820` (2026-12-16): independent acceptance
-GO (serialized admission, authoritative location-aware availability,
-versioned lifecycle, scoped Manager/operator admission, cancellation,
-manual + automated waitlist recovery, invitation replay 13/13, qa:sweep
-21/21, `/admin/permissions` reachable). Production still runs the
-2026-12-07 beta; deployment is NO-GO pending owner inputs + explicit
-release approval — sequence in `docs/phase01-production-deploy-checklist.md`
-(ledger baseline, 19-migration apply, PR #63 `20261216100000` as
-conditional 20th, ACL/hook verification, deploy, smoke, channel proof).
-Open owner decisions (SMS placement, deposits, 3-day/Team Timeline/Agenda,
-MCP surface, resources, one-company-per-owner, and PR #46's own merge) are
-preserved in [MVP](MVP.md) — **do not merge PR #46 without owner review**.
+**Beta v1 deployed and live in production (2026-12-17, main `3632684f`,
+migration ledger 204):** core booking engine + sign in/up for the client,
+their manager, staff and branches (serialized admission, authoritative
+location-aware availability, versioned lifecycle, scoped Manager/operator
+admission, cancellation, manual + automated waitlist recovery). Email is
+live and proven; SMS/WhatsApp/Telegram/Discord are OFF for beta v1 and
+belong to beta v2 (alert channels + basic agent); Google sign-in is
+disabled. Open owner decisions (SMS placement, deposits, 3-day/Team
+Timeline/Agenda, MCP surface, resources, one-company-per-owner) are
+preserved in [MVP](MVP.md).
 
 ## PHASE 02 — STANDARD
 
