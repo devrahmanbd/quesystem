@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -112,16 +112,12 @@ describe("Item 4b — AAL2 gate on super-admin surfaces", () => {
     expect(read("src/lib/admin.functions.ts")).toContain("mfaRequired");
   });
 
-  it("legacy QUE authenticator is disabled in code and UI", async () => {
-    const { startMfaEnrollment, applyMfaCode, consumeRecoveryCode } =
-      await import("@/lib/mfa-enrollment.server");
-    expect((await startMfaEnrollment({ userId: "u", email: "e@example.invalid" })).success).toBe(
-      false,
-    );
-    expect((await applyMfaCode("u", "123456", "verify")).success).toBe(false);
-    expect((await consumeRecoveryCode("u", "AAAA-BBBB")).success).toBe(false);
+  it("legacy QUE authenticator is retired: module removed, UI offers only native MFA", () => {
+    expect(existsSync(join(root, "src/lib/mfa-enrollment.server.ts"))).toBe(false);
     const ui = read("src/routes/_authenticated/account.security.tsx");
     expect(ui).not.toContain("startMfaEnrollment");
+    expect(ui).not.toContain("mfa_secrets");
+    expect(ui).not.toContain("recovery_codes");
     expect(ui).toContain("legacy QUE authenticator has been retired");
     const invite = read("src/lib/invite-hygiene.server.ts");
     expect(invite).not.toContain("checkStepUpValid");

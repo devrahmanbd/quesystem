@@ -49,15 +49,7 @@ def assert_single_winner(label, role, setup, command):
 
 assert read("SELECT count(*) FROM public.companies WHERE slug='account-security-fixture'") == "0",     "Use a fresh disposable database."
 subprocess.run([*PSQL, "-1", "-f", str(HERE / "account-security-fixtures.local.sql")], check=True)
-read(f"""
-INSERT INTO public.mfa_secrets(user_id,secret,active) VALUES ('{USER}','v1:synthetic',true);
-INSERT INTO public.recovery_codes(user_id,code_hash) VALUES ('{USER}',repeat('d',64));
-""")
-assert_single_winner(
-    "same recovery code", "service_role", "",
-    f"SELECT public.consume_account_recovery_code('{USER}',repeat('d',64));",
-)
-assert read(f"SELECT count(*) FROM public.recovery_codes WHERE user_id='{USER}' AND used;") == "1"
+assert read("SELECT to_regclass('public.mfa_secrets') IS NULL AND to_regclass('public.recovery_codes') IS NULL") == "t", "Legacy MFA tables still exist"
 
 assert_single_winner(
     "same invitation", "authenticated",
