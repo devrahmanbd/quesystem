@@ -372,9 +372,10 @@ describe("2.2 source contracts", () => {
     expect(waitlistPage).toContain("Decline");
   });
 
-  it("D5 export is gated on company access and states the no-versioning limitation", () => {
+  it("D5 export is gated on owner/super/assigned-staff (D7, part-2 audit) and states the no-versioning limitation", () => {
     expect(dispute).toContain("exportDisputeEvidence");
-    expect(dispute).toContain("requireCompanyAccess");
+    expect(dispute).not.toContain("requireCompanyAccess");
+    expect(dispute).toContain("isAssignedStaff");
     expect(dispute).toContain("versioned: false");
     expect(dispute).toContain("does not version policies yet");
     expect(dispute).toContain("cancellationWindowHours");

@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { COMPANY_ROW_COLUMNS } from "./companies.functions";
 
 async function assertSuperAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await context.supabase.rpc("has_role", {
@@ -101,7 +102,7 @@ export const getMyPrimaryCompany = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data: owned } = await context.supabase
       .from("companies")
-      .select("*")
+      .select(COMPANY_ROW_COLUMNS)
       .eq("owner_id", context.userId)
       .order("created_at")
       .limit(1)
@@ -109,7 +110,7 @@ export const getMyPrimaryCompany = createServerFn({ method: "GET" })
     if (owned) return { company: owned, role: "owner" as const };
     const { data: mem } = await context.supabase
       .from("company_members")
-      .select("company_id, companies(*)")
+      .select(`company_id, companies(${COMPANY_ROW_COLUMNS})`)
       .eq("user_id", context.userId)
       .limit(1)
       .maybeSingle();
