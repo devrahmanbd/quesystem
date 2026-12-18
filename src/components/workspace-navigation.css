@@ -923,7 +923,7 @@
   .workspace-sidebar-v2__route {
   min-block-size: 2.25rem;
   font-weight: 300;
-  color: rgb(32 43 58 / 0.85);
+  color: var(--shell-muted);
 }
 .que-workspace.que-stitch-navigation[data-owner-home="true"]
   .workspace-sidebar-v2__nav
@@ -931,7 +931,7 @@
   background: var(--shell-selected) !important;
   border: 1px solid var(--shell-divider);
   color: var(--shell-text) !important;
-  font-weight: 400;
+  font-weight: 600;
 }
 .que-workspace.que-stitch-navigation[data-owner-home="true"]
   .workspace-sidebar-v2__nav
