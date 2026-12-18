@@ -19,7 +19,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
-import { requireCompanyAccess } from "./company-access";
 
 export const exportDisputeEvidence = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
@@ -34,10 +33,32 @@ export const exportDisputeEvidence = createServerFn({ method: "GET" })
     if (error) throw error;
     if (!booking) throw new Error("Booking not found.");
     const b = booking;
-    // Gate: the caller must own, belong to, or super-administer the
-    // booking's company. This is the authorization boundary — the admin
-    // read above is not, by itself, permission.
-    await requireCompanyAccess(context.supabase, context.userId, b.company_id);
+    // Gate (D7, part-2 audit): owner or super admin, or the staff
+    // member this booking is assigned to. Mere company membership is
+    // NOT enough — the export carries customer PII and reminder
+    // recipient addresses, and staff identifiable-customer access is
+    // assigned-appointments only.
+    const [{ data: owned }, { data: isSuperAdmin }, { data: staffRow }] = await Promise.all([
+      context.supabase
+        .from("companies")
+        .select("id")
+        .eq("id", b.company_id)
+        .eq("owner_id", context.userId)
+        .maybeSingle(),
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "super_admin" }),
+      context.supabase
+        .from("staff_members")
+        .select("id")
+        .eq("company_id", b.company_id)
+        .eq("user_id", context.userId)
+        .maybeSingle(),
+    ]);
+    const assignedStaffIds = Array.isArray(b.assigned_staff_ids) ? b.assigned_staff_ids : [];
+    const isAssignedStaff =
+      !!staffRow?.id && (b.staff_id === staffRow.id || assignedStaffIds.includes(staffRow.id));
+    if (!owned && isSuperAdmin !== true && !isAssignedStaff) {
+      throw new Error("Booking not found.");
+    }
 
     const service = (b.service ?? {}) as Record<string, unknown>;
     const [{ data: reminders }, { data: intents }] = await Promise.all([

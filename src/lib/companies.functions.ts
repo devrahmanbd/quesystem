@@ -5,6 +5,16 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
 
+/**
+ * Explicit companies projection for Data-API (user-client) reads.
+ * The legacy credential columns (resend_api_key, twilio_*, ultramsg_*,
+ * custom_domain_verify_token) are revoked from anon/authenticated
+ * (migration 20261218160000): a wildcard select would now fail and
+ * must never carry credentials to the browser in any case.
+ */
+export const COMPANY_ROW_COLUMNS =
+  "id, owner_id, slug, name, tagline, description, logo_url, hero_image_url, accent_color, phone, email, address, is_published, created_at, updated_at, timezone, secondary_color, font_heading, font_body, custom_css, custom_domain, template_key, notify_email_enabled, notify_sms_enabled, notify_whatsapp_enabled, notify_from_email, notify_from_name, reminder_hours_before, default_currency, is_suspended, suspended_at, suspended_reason, payments_enabled, kyc_status, default_payment_provider, quota_locked_at, custom_domain_verified_at, custom_domain_status, custom_domain_last_checked_at, custom_domain_check_attempts, reminder_sms_enabled, reminder_employee_enabled, reminder_appointee_enabled, telephony_enabled, confirm_deadline_hours, waitlist_hold_minutes";
+
 const slugSchema = z
   .string()
   .min(3)
@@ -151,7 +161,7 @@ export const getMyCompany = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("companies")
-      .select("*")
+      .select(COMPANY_ROW_COLUMNS)
       .eq("owner_id", context.userId)
       .maybeSingle();
     if (error) throw error;
@@ -269,7 +279,7 @@ export const createMyCompany = createServerFn({ method: "POST" })
         tagline: data.tagline ?? null,
         ...(data.timezone ? { timezone: data.timezone } : {}),
       })
-      .select()
+      .select(COMPANY_ROW_COLUMNS)
       .single();
     if (error) {
       // Audit F17: a second company (owner_id UNIQUE) or a slug race
@@ -369,7 +379,7 @@ export const updateMyCompany = createServerFn({ method: "POST" })
       .from("companies")
       .update(data)
       .eq("owner_id", context.userId)
-      .select()
+      .select(COMPANY_ROW_COLUMNS)
       .single();
     if (error) throw error;
     return updated;

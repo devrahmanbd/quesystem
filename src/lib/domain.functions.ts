@@ -45,7 +45,11 @@ export const requestCustomDomain = createServerFn({ method: "POST" })
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
     const token = `que-verify=${crypto.randomBytes(18).toString("base64url")}`;
     const domain = data.domain.toLowerCase().replace(/^www\./, "");
-    const { error } = await context.supabase
+    // custom_domain_verify_token is revoked from the Data API roles
+    // (20261218160000); write it through the service client only after
+    // the company-access check above.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
       .from("companies")
       .update({
         custom_domain: domain,
@@ -57,7 +61,7 @@ export const requestCustomDomain = createServerFn({ method: "POST" })
       })
       .eq("id", data.companyId);
     if (error) throw new Error(error.message);
-    await logAudit(context, data.companyId, "domain.requested", domain, "pending", { token });
+    await logAudit(context, data.companyId, "domain.requested", domain, "pending", {});
     return {
       domain,
       txtRecord: { name: `_lovable.${domain}`, value: token },
@@ -98,7 +102,8 @@ export const verifyCustomDomain = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
-    const { data: company, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: company, error } = await supabaseAdmin
       .from("companies")
       .select("id, custom_domain, custom_domain_verify_token, custom_domain_check_attempts")
       .eq("id", data.companyId)
@@ -109,7 +114,7 @@ export const verifyCustomDomain = createServerFn({ method: "POST" })
     }
     const probe = await probeDomain(company.custom_domain, company.custom_domain_verify_token);
     const status = probe.matched ? "verified" : "failed";
-    await context.supabase
+    await supabaseAdmin
       .from("companies")
       .update({
         custom_domain_status: status,
@@ -129,7 +134,8 @@ export const getCustomDomainStatus = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ companyId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await requireCompanyAccess(context.supabase, context.userId, data.companyId);
-    const { data: row, error } = await context.supabase
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
       .from("companies")
       .select(
         "custom_domain, custom_domain_status, custom_domain_verified_at, custom_domain_verify_token, custom_domain_last_checked_at, custom_domain_check_attempts",
