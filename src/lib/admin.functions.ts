@@ -1,76 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { idSchema } from "@/lib/control-plane/pagination";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { revokeUserSessionsAsAdmin } from "@/lib/admin-user-sessions.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-
-/**
- * CRITICAL SECURITY: Email whitelist for super_admin access.
- * Even if has_role() returns true (due to a DB misconfiguration),
- * the user's email must also be in this whitelist to access admin.
- * This is a defense-in-depth safeguard.
- */
-const ADMIN_EMAIL_WHITELIST = new Set(["admin@qubickle.com", "devrahmanbd@gmail.com"]);
-
-/**
- * Double-check admin access:
- * 1. DB-level: has_role(userId, 'super_admin') must return true
- * 2. Code-level: user's email must be in the admin whitelist
- *
- * Both conditions must be met. This prevents accidental or malicious
- * super_admin assignments from granting admin access.
- */
-async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data: roleData } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-
-  if (!roleData) throw new Response("Forbidden", { status: 403 });
-
-  // Code-level email whitelist check (defense in depth)
-  const { data: userData } = await context.supabase.auth.getUser();
-  const userEmail = userData?.user?.email?.toLowerCase();
-
-  if (!userEmail || !ADMIN_EMAIL_WHITELIST.has(userEmail)) {
-    // Log the attempted admin access for security monitoring
-    console.error(
-      `[SECURITY] Non-whitelisted user attempted admin access. userId=${context.userId} email=${userEmail ?? "unknown"}`,
-    );
-    throw new Response("Forbidden — not in admin whitelist", { status: 403 });
-  }
-}
+import { assertSuperAdmin, getSuperAdminAccess } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 
 export const checkIsAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
-    const { data: roleData } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-
-    if (!roleData) return { isAdmin: false, mfaRequired: false };
-
-    // Defense-in-depth: also verify email is in the admin whitelist
-    const { data: userData } = await context.supabase.auth.getUser();
-    const userEmail = userData?.user?.email?.toLowerCase();
-    const emailWhitelisted = userEmail ? ADMIN_EMAIL_WHITELIST.has(userEmail) : false;
-
-    // Admin surfaces require has_role + whitelist + native MFA step-up
-    // (AAL2, enforced by requireAal2 on every super-admin server
+    // Admin surfaces require has_role + email allowlist + native MFA
+    // step-up (AAL2, enforced by requireAal2 on every super-admin server
     // function). This probe stays ungated so the UI can direct an
     // AAL1 super admin to enrollment/step-up instead of a dead end.
-    const aal = (context.claims as { aal?: string } | null)?.aal;
-    const eligible = !!roleData && emailWhitelisted;
-    return { isAdmin: eligible && aal === "aal2", mfaRequired: eligible && aal !== "aal2" };
+    const { isAdmin, mfaRequired } = await getSuperAdminAccess(context);
+    return { isAdmin, mfaRequired };
   });
 
 export const listTenants = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("companies")
       .select(
@@ -86,14 +37,14 @@ export const setTenantSuspension = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
-        companyId: z.string().uuid(),
+        companyId: idSchema,
         suspended: z.boolean(),
         reason: z.string().optional(),
       })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { error } = await context.supabase
       .from("companies")
       .update({
@@ -103,12 +54,12 @@ export const setTenantSuspension = createServerFn({ method: "POST" })
       })
       .eq("id", data.companyId);
     if (error) throw new Response(error.message, { status: 500 });
-    await context.supabase.from("audit_log").insert({
-      actor_id: context.userId,
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
       action: data.suspended ? "tenant.suspend" : "tenant.unsuspend",
-      target_type: "company",
-      target_id: data.companyId,
-      metadata: { reason: data.reason ?? null },
+      targetType: "company",
+      targetId: data.companyId,
+      metadata: { company_id: data.companyId, reason: data.reason ?? null },
     });
     return { ok: true };
   });
@@ -127,11 +78,9 @@ export const listPlans = createServerFn({ method: "GET" }).handler(async () => {
 
 export const setTenantPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d) =>
-    z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(d),
-  )
+  .inputValidator((d) => z.object({ companyId: idSchema, planId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { error } = await context.supabase
       .from("subscriptions")
       .upsert(
@@ -139,12 +88,12 @@ export const setTenantPlan = createServerFn({ method: "POST" })
         { onConflict: "company_id" },
       );
     if (error) throw new Response(error.message, { status: 500 });
-    await context.supabase.from("audit_log").insert({
-      actor_id: context.userId,
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
       action: "tenant.plan_change",
-      target_type: "company",
-      target_id: data.companyId,
-      metadata: { plan_id: data.planId },
+      targetType: "company",
+      targetId: data.companyId,
+      metadata: { company_id: data.companyId, plan_id: data.planId },
     });
     return { ok: true };
   });
@@ -152,7 +101,7 @@ export const setTenantPlan = createServerFn({ method: "POST" })
 export const listAuditLog = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("audit_log")
       .select("*")
@@ -228,7 +177,7 @@ export const openBillingPortal = createServerFn({ method: "POST" })
 export const listAllPlans = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase.from("plans").select("*").order("sort_order");
     if (error) throw new Response(error.message, { status: 500 });
     return data ?? [];
@@ -236,7 +185,7 @@ export const listAllPlans = createServerFn({ method: "GET" })
 
 const nInt = z.number().int().nullable().optional();
 const planSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: idSchema.optional(),
   code: z
     .string()
     .min(1)
@@ -277,17 +226,17 @@ export const upsertPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => planSchema.parse(d))
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const q = data.id
       ? context.supabase.from("plans").update(data).eq("id", data.id).select().single()
       : context.supabase.from("plans").insert(data).select().single();
     const { data: saved, error } = await q;
     if (error) throw new Response(error.message, { status: 500 });
-    await context.supabase.from("audit_log").insert({
-      actor_id: context.userId,
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
       action: data.id ? "plan.update" : "plan.create",
-      target_type: "plan",
-      target_id: saved.id,
+      targetType: "plan",
+      targetId: saved.id,
       metadata: { code: data.code },
     });
     return saved;
@@ -295,25 +244,25 @@ export const upsertPlan = createServerFn({ method: "POST" })
 
 export const deletePlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ id: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { error } = await context.supabase.from("plans").delete().eq("id", data.id);
     if (error) throw new Response(error.message, { status: 500 });
-    await context.supabase.from("audit_log").insert({
-      actor_id: context.userId,
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
       action: "plan.delete",
-      target_type: "plan",
-      target_id: data.id,
+      targetType: "plan",
+      targetId: data.id,
     });
     return { ok: true as const };
   });
 
 /**
  * Per-user admin logout (post-beta fix, item 3): a super_admin revokes
- * every auth session of one other user. Caller must pass BOTH gates
- * in assertAdmin (has_role super_admin AND the code-level email
- * whitelist); the RPC re-checks super_admin inside its SECURITY
+ * every auth session of one other user. Caller must pass the control-plane boundary
+ * (assertSuperAdmin: has_role super_admin AND the code-level email
+ * allowlist, behind auth + active-session + AAL2 middleware); the RPC re-checks super_admin inside its SECURITY
  * DEFINER boundary and refuses self-targeting. No UI calls this yet:
  * there is no admin user-list surface to attach the action to, so
  * the endpoint ships wired and tested, and the button is a named
@@ -321,11 +270,11 @@ export const deletePlan = createServerFn({ method: "POST" })
  */
 export const adminRevokeUserSessions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d) => z.object({ targetUserId: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ targetUserId: idSchema }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     if (data.targetUserId === context.userId) {
-      throw new Response("Cannot revoke your own sessions from this endpoint.", { status: 400 });
+      throw new Error("Cannot revoke your own sessions from this endpoint.");
     }
     const revokedSessions = await revokeUserSessionsAsAdmin(context.userId, data.targetUserId);
     return { targetUserId: data.targetUserId, revokedSessions };

@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 import type { Database } from "@/integrations/supabase/types";
 import { z } from "zod";
 
@@ -12,11 +13,6 @@ const TagSchema = z.object({
     .max(64)
     .regex(/^[a-zA-Z0-9._\-+/]+$/, "invalid tag"),
 });
-
-type AuthedContext = {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-};
 
 export type SystemUpdateRow = Database["public"]["Tables"]["system_updates"]["Row"];
 export type BackupRunRow = Pick<
@@ -36,21 +32,13 @@ export type AuditLogRow = Pick<
   "id" | "actor_id" | "action" | "target_id" | "metadata" | "created_at"
 >;
 
-async function assertSuper(context: AuthedContext) {
-  const { data: ok } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (!ok) throw new Error("Forbidden");
-}
-
 // Super-admin enqueues a release tag. A host-side daemon (scripts/deploy/deploy-worker.sh)
 // claims the row and runs scripts/deploy/update.sh atomically. The Worker never shells out.
 export const enqueueUpdate = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => TagSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
 
     const { data: row, error } = await context.supabase
       .from("system_updates")
@@ -58,13 +46,20 @@ export const enqueueUpdate = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw error;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "system.update_enqueue",
+      targetType: "system_update",
+      targetId: (row as SystemUpdateRow).id,
+      metadata: { tag: data.tag, kind: "deploy" },
+    });
     return row as SystemUpdateRow;
   });
 
 export const listUpdates = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("system_updates")
       .select("*")
@@ -75,10 +70,10 @@ export const listUpdates = createServerFn({ method: "GET" })
   });
 
 export const enqueueRollback = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ tag: z.string().min(1).max(64).optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data: row, error } = await context.supabase
       .from("system_updates")
       .insert({
@@ -89,12 +84,19 @@ export const enqueueRollback = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw error;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "system.rollback_enqueue",
+      targetType: "system_update",
+      targetId: (row as SystemUpdateRow).id,
+      metadata: { tag: data.tag ?? null, kind: "rollback" },
+    });
     return row as SystemUpdateRow;
   });
 
 // Enqueue an ad-hoc backup. Worker runs scripts/backup/backup-sync.sh <label>.
 export const enqueueBackup = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) =>
     z
       .object({
@@ -108,7 +110,7 @@ export const enqueueBackup = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data: row, error } = await context.supabase
       .from("system_updates")
       .insert({
@@ -119,15 +121,22 @@ export const enqueueBackup = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw error;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "system.backup_enqueue",
+      targetType: "system_update",
+      targetId: (row as SystemUpdateRow).id,
+      metadata: { label: data.label ?? "manual", kind: "backup" },
+    });
     return row as SystemUpdateRow;
   });
 
 // Enqueue a restore from a known snapshot identifier (local path, s3://, rclone:remote).
 export const enqueueRestore = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ source: z.string().min(3).max(512) }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data: row, error } = await context.supabase
       .from("system_updates")
       .insert({
@@ -138,14 +147,21 @@ export const enqueueRestore = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw error;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "system.restore_enqueue",
+      targetType: "system_update",
+      targetId: (row as SystemUpdateRow).id,
+      metadata: { kind: "restore" },
+    });
     return row as SystemUpdateRow;
   });
 
 // Recent backup snapshots so admin can pick one to restore.
 export const listBackups = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("backup_runs")
       .select(
@@ -159,10 +175,10 @@ export const listBackups = createServerFn({ method: "GET" })
 
 // Fetch a single job — used by the live progress panel (polled every ~2s).
 export const getJob = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data: row, error } = await context.supabase
       .from("system_updates")
       .select(
@@ -176,9 +192,9 @@ export const getJob = createServerFn({ method: "GET" })
 
 // Audit log entries for deploy/rollback/backup/restore — admin visibility.
 export const listDeployAudit = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("audit_log")
       .select("id, actor_id, action, target_id, metadata, created_at")
@@ -201,9 +217,9 @@ export type GithubRelease = {
 
 // List recent GitHub releases for the configured repo (platform_settings.github_releases_repo = "owner/repo").
 export const listGithubReleases = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const { data: setting } = await context.supabase
       .from("platform_settings")
       .select("value")
@@ -278,10 +294,10 @@ export type PreflightResult = {
 // Dry-run validator: confirms the chosen release exists, migration hook is wired,
 // the app /healthz responds, and a recent successful backup is available.
 export const preflightDeploy = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => TagSchema.parse(d))
   .handler(async ({ data, context }) => {
-    await assertSuper(context);
+    await assertSuperAdmin(context);
     const checks: PreflightCheck[] = [];
     const tag = data.tag;
 

@@ -1,11 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { z } from "zod";
 import { reportAbuse, addBlocklistEntry } from "@/lib/blocklist.server";
 import { logSecurityEvent, SECURITY_EVENTS, SECURITY_SEVERITY } from "@/lib/security-events.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 
 export interface AbuseReportRow {
   id: string;
@@ -27,14 +26,6 @@ export interface BlocklistRow {
   reason: string;
   created_by: string;
   created_at: string;
-}
-
-async function assertSuperAdmin(supabase: SupabaseClient<Database>, userId: string) {
-  const { data: isAdmin } = await supabase.rpc("has_role", {
-    _user_id: userId,
-    _role: "super_admin",
-  });
-  if (!isAdmin) throw new Response("Forbidden", { status: 403 });
 }
 
 // ── Abuse report submission (available to any authenticated user) ──
@@ -84,7 +75,7 @@ export const listOpenAbuseReports = createServerFn({ method: "GET" })
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
 
     const { data: rows, error } = await context.supabase
       .from("abuse_reports")
@@ -110,7 +101,7 @@ export const reviewAbuseReport = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
 
     // Fetch the report
     const { data: report, error: fetchErr } = await context.supabase
@@ -180,7 +171,7 @@ export const listBlocklistEntries = createServerFn({ method: "GET" })
     z.object({ limit: z.number().int().min(1).max(500).default(100) }).parse(d ?? {}),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
 
     const { data: rows, error } = await context.supabase
       .from("tenant_blocklists")
@@ -208,7 +199,7 @@ export const adminAddBlocklistEntry = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
 
     const result = await addBlocklistEntry({
       supabase: context.supabase,

@@ -99,8 +99,10 @@ describe("H-6: financial server functions are owner-only", () => {
 
   it("listPayouts without a companyId is super-admin-only (was: any member, all companies)", () => {
     const block = fnBlock(accountsFn, "listPayouts");
-    expect(block).toContain('_role: "super_admin"');
-    expect(block).toContain('if (!isAdmin) throw new Error("Forbidden")');
+    // Wave 2: common super-admin boundary (role + allowlist + AAL2)
+    // replaces the hand-rolled has_role check on the admin branch.
+    expect(block).toContain("assertAal2(context");
+    expect(block).toContain("await assertSuperAdmin(context)");
   });
 });
 

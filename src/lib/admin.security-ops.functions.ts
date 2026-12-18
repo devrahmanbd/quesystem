@@ -9,8 +9,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 
 /** Consolidated security-ops snapshot returned to the admin dashboard. */
 export interface SecurityOpsOverview {
@@ -76,14 +75,6 @@ export interface SecurityOpsOverview {
   }>;
 }
 
-async function assertSuperAdmin(supabase: SupabaseClient<Database>, userId: string) {
-  const { data: isAdmin } = await supabase.rpc("has_role", {
-    _user_id: userId,
-    _role: "super_admin",
-  });
-  if (!isAdmin) throw new Response("Forbidden", { status: 403 });
-}
-
 /**
  * Build the consolidated security-ops overview. Super-admin only; fires all
  * reads concurrently against the platform tables.
@@ -92,7 +83,7 @@ export const getAdminSecurityOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    await assertSuperAdmin(supabase, userId);
+    await assertSuperAdmin(context);
 
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const since7d = new Date(Date.now() - 7 * 86_400_000).toISOString();

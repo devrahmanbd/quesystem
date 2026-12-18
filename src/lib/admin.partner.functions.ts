@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { z } from "zod";
 import {
   listPartners,
@@ -20,16 +21,6 @@ import {
   type AppDirectoryEntry,
   type AppDirectorySummary,
 } from "@/lib/app-directory.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-
-async function assertSuperAdmin(supabase: SupabaseClient<Database>, userId: string) {
-  const { data: isAdmin } = await supabase.rpc("has_role", {
-    _user_id: userId,
-    _role: "super_admin",
-  });
-  if (!isAdmin) throw new Response("Forbidden", { status: 403 });
-}
 
 // ── Partner list ───────────────────────────────────────────────────────────
 
@@ -39,7 +30,7 @@ export const listAllPartners = createServerFn({ method: "GET" })
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
     const rows = await listPartners(context.supabase, { limit: data.limit });
     return rows as PartnerRow[];
   });
@@ -52,7 +43,7 @@ export const listAllPartnerApps = createServerFn({ method: "GET" })
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
     const rows = await listPartnerApps(context.supabase, { limit: data.limit });
     return rows as PartnerAppRow[];
   });
@@ -65,7 +56,7 @@ export const listAllAbuseReviews = createServerFn({ method: "GET" })
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
     const rows = await listOpenAbuseReviews(context.supabase, { limit: data.limit });
     return rows as AbuseReviewItem[];
   });
@@ -82,7 +73,7 @@ export const resolvePartnerAbuseReview = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
     const result = await resolveAbuseReview(
       context.supabase,
       data.reviewId,
@@ -96,7 +87,7 @@ export const resolvePartnerAbuseReview = createServerFn({ method: "POST" })
 export const getPartnerAbuseStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
     return getAbuseStats(context.supabase);
   });
 
@@ -105,7 +96,7 @@ export const getPartnerAbuseStats = createServerFn({ method: "GET" })
 export const getAppDirectory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
     const entries = await listAppDirectoryEntries(context.supabase);
     return entries as AppDirectoryEntry[];
   });
@@ -113,6 +104,6 @@ export const getAppDirectory = createServerFn({ method: "GET" })
 export const getAppDirectorySummaryFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertSuperAdmin(context.supabase, context.userId);
+    await assertSuperAdmin(context);
     return (await getAppDirectorySummary(context.supabase)) as AppDirectorySummary;
   });

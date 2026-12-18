@@ -931,3 +931,51 @@ crons) are non-Core.
    Core-MVP-scope docs merge (owner review — refreshed against this
    main, deliberately not merged by the closeout). The §14.2-14.5
    closeout findings are closed on main.
+
+
+## 20. Platform Control Plane (2026-12-19, branch `muse/platform-control-plane`)
+
+- **Surface:** `/root?tab=` 15 modules (Overview, Tenants, Users &
+  Teams, Plans & Entitlements, Subscriptions & Billing, Promotions &
+  Coupons, Finance & Reconciliation, Testimonials, Activity & Audit,
+  Security & Access, Support & Customers, Observability & Incidents,
+  Infrastructure & Health, Backups & DR, Platform Settings); nav
+  registry `src/components/admin/root-nav.ts`, legacy aliases
+  matrix→plans, commission/payouts→finance, audit→activity.
+- **Boundary (every function):** `requireSupabaseAuth` +
+  `requireActiveSession` + `requireAal2` middleware, then
+  `assertSuperAdmin` (DB `super_admin` role AND code allowlist,
+  `src/lib/control-plane/super-admin.server.ts`). `checkIsAdmin` is
+  the only AAL1-reachable probe (step-up direction). AAL2 ingress
+  pins: 128 (`tests/unit/auth-ingress-completion.test.ts`).
+- **Server modules:** `control-overview/tenants/users/plans/
+  subscriptions/promotions/finance/activity/security/support/
+  operations.functions.ts`; shared contracts in
+  `src/lib/control-plane/{pagination,wave3-shared,wave4-shared}.ts`.
+  Lists are server-paginated (`pageInputSchema`, pageSize ≤ 100).
+  Id inputs use `idSchema` (Postgres uuid shape; zod `.uuid()`
+  rejects stored seeded ids). Business errors throw `Error`, never
+  `Response` — `useServerFn` resolves a thrown Response as success
+  (Wave 5 defect; source-pinned in foundations test). Auth boundary
+  still throws Response 403.
+- **Mutations:** reason-required, audited fail-closed
+  (`recordAdminAudit`); atomic RPCs for tenant suspension/plan,
+  subscription status, entitlement override/onboarding, promotion
+  redemption (idempotency-key replay, per-tenant + global limits),
+  ledger recording (immutable; corrections are reversals;
+  reconciliation state is the only mutable field). Plan pricing
+  changes create `plan_versions`; existing subscriptions keep
+  `price_cents_snapshot` (grandfathering).
+- **Migrations:** `20261219010000`–`20261219080000` authored, NOT
+  applied to production (repo chain 214; production `12078d38`).
+  Apply order, ledger set-equality rule, verification queries and
+  rollback note: `docs/handoffs/control-plane-recon.md` final-state
+  section. Panels degrade to honest `unavailable` pre-migration.
+- **Unavailable by design:** provider revenue/MRR/invoices/disputes
+  (Stripe parked), host metrics/API latency in-console, admin email
+  change, super-admin assignment UI, impersonation. Merchant
+  conversation operators: AAL2 super admin OR owner/member of the
+  session's company (`authorizeConversationOperator`).
+- **Verification:** Wave 5 disposable walk + screenshots in
+  `docs/evidence/control-plane-wave5/`; unit 4241 passed, lint
+  0 errors, tsc 0 added in changed files, hardening 65/65.

@@ -2,29 +2,31 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 import type { Json } from "@/integrations/supabase/types";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-
-async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (!data) throw new Response("Forbidden", { status: 403 });
-}
 
 export const getObservability = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("platform_observability")
       .select("*")
       .eq("id", true)
       .maybeSingle();
     if (error) throw new Response(error.message, { status: 500 });
-    return data;
+    if (!data) return data;
+    // Secret values are never returned to the browser: presence only.
+    // The config form sends a replacement only when the operator types
+    // a new value; the masked placeholder is stripped on save.
+    return {
+      ...data,
+      sentry_dsn: data.sentry_dsn ? "••••••••" : null,
+      prometheus_scrape_token: data.prometheus_scrape_token ? "••••••••" : null,
+      has_sentry_dsn: !!data.sentry_dsn,
+      has_scrape_token: !!data.prometheus_scrape_token,
+    };
   });
 
 const settingsSchema = z.object({
@@ -46,19 +48,31 @@ export const saveObservability = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => settingsSchema.parse(d))
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
+    const patch = { ...data } as Record<string, unknown>;
+    // Masked placeholders mean "unchanged" — never overwrite a secret
+    // with its mask.
+    if (patch.sentry_dsn === "••••••••") delete patch.sentry_dsn;
+    if (patch.prometheus_scrape_token === "••••••••") delete patch.prometheus_scrape_token;
     const { error } = await context.supabase
       .from("platform_observability")
-      .update({ ...data, updated_at: new Date().toISOString(), updated_by: context.userId })
+      .update({ ...patch, updated_at: new Date().toISOString(), updated_by: context.userId })
       .eq("id", true);
     if (error) throw new Response(error.message, { status: 500 });
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "platform.observability_update",
+      targetType: "platform_observability",
+      targetId: null,
+      metadata: { keys: Object.keys(data) },
+    });
     return { ok: true };
   });
 
 export const listPlatformErrors = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("platform_errors")
       .select("*")
@@ -71,7 +85,7 @@ export const listPlatformErrors = createServerFn({ method: "GET" })
 export const getErrorMetrics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data, error } = await context.supabase
       .from("platform_errors")
