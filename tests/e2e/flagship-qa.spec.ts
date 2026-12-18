@@ -4,7 +4,8 @@ import { test, expect } from "@playwright/test";
  * Public home QA. This file originally asserted the flagship design
  * (que-flagship chapters/moments, "Run the work" hero). The shipped
  * home is the mkt marketing design — H1 "Know what the day needs.",
- * .mkt-nav with a Products dropdown, hero CTAs "Create your workspace"
+ * .mkt-nav with flat Features/Pricing/About/Contact links (no Products
+ * dropdown, no Docs menu item), hero CTAs "Create your workspace"
  * (/auth?mode=signup) and "Contact us" (/contact) — and the assertions
  * below pin that rendered reality, measured on the current build.
  * The flagship-only systems (chapter tablist, moment tabs, reveal
@@ -39,7 +40,7 @@ for (const viewport of BREAKPOINTS) {
   });
 }
 
-test("marketing navigation, skip link, and Products dropdown work", async ({ page }) => {
+test("marketing navigation and skip link work, with no Products/Docs menu", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/", { waitUntil: "networkidle" });
   await expect(page.locator(".mkt-nav")).toBeVisible();
@@ -49,16 +50,19 @@ test("marketing navigation, skip link, and Products dropdown work", async ({ pag
   await skipLink.press("Enter");
   await expect(page).toHaveURL(/#que-main-content$/);
 
-  const products = page.getByRole("button", { name: "Products" });
-  await expect(products).toHaveAttribute("aria-expanded", "false");
-  await products.click();
-  await expect(products).toHaveAttribute("aria-expanded", "true");
-  const dropdown = page.locator(".mkt-nav__dropdown");
-  await expect(dropdown).toBeVisible();
-  await expect(dropdown.locator("a").first()).toHaveAttribute("href", /^\//);
-  await products.click();
-  await expect(products).toHaveAttribute("aria-expanded", "false");
-  await expect(dropdown).toBeHidden();
+  const nav = page.locator(".mkt-nav");
+  for (const [label, href] of [
+    ["Features", "/features"],
+    ["Pricing", "/pricing"],
+    ["About", "/about"],
+    ["Contact", "/contact"],
+  ] as const) {
+    const link = nav.getByRole("link", { name: label, exact: true });
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute("href", href);
+  }
+  await expect(nav.getByRole("button", { name: "Products" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Docs", exact: true })).toHaveCount(0);
 });
 
 test("mobile menu opens, closes, and preserves anchor navigation", async ({ page }) => {

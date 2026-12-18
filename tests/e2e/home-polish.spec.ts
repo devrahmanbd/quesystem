@@ -16,15 +16,17 @@ test.describe("public home polish", () => {
 
       await page.goto("/", { waitUntil: "domcontentloaded" });
       // The shipped home hero (mkt design): H1 "Know what the day
-      // needs.", subcopy "Booking, deposits, and reminders for salons,
-      // studios, and clinics.", primary CTA "Create your workspace".
+      // needs.", subcopy "Online appointment booking for salons,
+      // studios, and clinics", primary CTA "Create your workspace".
       // The Signal Atlas-era copy this test previously asserted no
       // longer exists on the page.
       await expect(page.getByRole("heading", { name: /know what the day needs/i })).toBeVisible();
       await expect(
         page.getByRole("link", { name: /create your workspace/i }).first(),
       ).toBeVisible();
-      await expect(page.getByText(/booking, deposits, and reminders/i).first()).toBeVisible();
+      await expect(
+        page.getByText(/online appointment booking for salons, studios, and clinics/i).first(),
+      ).toBeVisible();
 
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus")).toHaveText(/skip to content/i);
