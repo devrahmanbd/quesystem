@@ -175,14 +175,14 @@ export function BusinessHome() {
     <div className="owner-overview">
       <header className="owner-overview-header">
         <div className="owner-overview-heading">
-          <h1>
-            Today’s Overview{" "}
+          <div className="owner-overview-title">
+            <h1>Today’s Overview</h1>
             {data && (
               <span className="owner-overview-date">
                 {`${formatCompanyDay(data.timezone, data.today.endDate)} · ${data.timezone}`}
               </span>
             )}
-          </h1>
+          </div>
           <div className="owner-overview-actions">
             <span className="owner-overview-refreshed" role="status">
               {refreshedLabel}{" "}
