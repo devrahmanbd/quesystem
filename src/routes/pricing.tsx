@@ -46,6 +46,7 @@ function PricingPage() {
       <main id="que-main-content">
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
+            <p className="mkt-eyebrow mkt-eyebrow--muted">QUE / Pricing</p>
             <h1 className="mkt-display">Simple pricing, no surprises</h1>
             <p className="mkt-lede">
               Stop paying per-booking fees or getting penalized for growing. We charge a flat

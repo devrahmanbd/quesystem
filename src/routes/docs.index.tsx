@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
@@ -20,7 +21,10 @@ export const Route = createFileRoute("/docs/")({
         },
         ...(keywords ? [{ name: "keywords", content: keywords }] : []),
       ],
-      links: [{ rel: "canonical", href: `${DOCS_ORIGIN}/docs` }],
+      links: [
+        { rel: "stylesheet", href: marketingCss },
+        { rel: "canonical", href: `${DOCS_ORIGIN}/docs` },
+      ],
     };
   },
   component: DocsHomeRoute,
@@ -28,26 +32,26 @@ export const Route = createFileRoute("/docs/")({
 
 function DocsHomeRoute() {
   return (
-    <div className="min-h-[100dvh] bg-[#FFFFFF] font-body text-[#374151] selection:bg-[#1877F2]/20 selection:text-[#0A0A0A]">
+    <div className="min-h-[100dvh] bg-[#FFFFFF] font-body text-[#46566B] selection:bg-[#35522E]/20 selection:text-[#0A1728]">
       <PublicSiteNav />
       <main id="que-main-content" className="pt-16">
         {/* Hero */}
-        <section className="pt-24 pb-16 border-b border-[#E5E7EB] bg-[#F9FAFB]">
-          <div className="section-container text-center max-w-3xl">
-            <h1 className="font-display text-display-md lg:text-display-lg font-bold text-[#0A0A0A] mb-6 animate-in fade-in slide-in-from-bottom-8 duration-500 text-balance">
+        <section className="pt-24 pb-16 border-b border-[#DDD8C8] bg-[#F7F5EF]">
+          <div className="section-container mx-auto max-w-3xl px-6 text-center">
+            <h1 className="font-display text-display-md lg:text-display-lg font-bold text-[#0A1728] mb-6 animate-in fade-in slide-in-from-bottom-8 duration-500 text-balance">
               Documentation
             </h1>
-            <p className="text-body-md text-[#374151] mb-10 animate-in fade-in slide-in-from-bottom-8 duration-500 delay-100 text-pretty">
+            <p className="text-body-md text-[#46566B] mb-10 animate-in fade-in slide-in-from-bottom-8 duration-500 delay-100 text-pretty">
               Everything you need to set up your floor, embed the booker, and build custom workflows
               with the QUE API.
             </p>
             <div className="relative max-w-xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-500 delay-200">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9CA3AF]" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#7A8699]" />
               <input
                 type="text"
                 aria-label="Search docs"
                 placeholder="Search docs..."
-                className="w-full pl-12 pr-4 h-[56px] rounded-[12px] border border-[#E5E7EB] bg-white text-[#0A0A0A] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#1877F2]"
+                className="w-full pl-12 pr-4 h-[56px] rounded-[12px] border border-[#DDD8C8] bg-white text-[#0A1728] shadow-sm focus:outline-none focus:ring-2 focus:ring-[#35522E]"
               />
             </div>
           </div>
@@ -57,22 +61,22 @@ function DocsHomeRoute() {
         <section className="section-padding">
           <div className="section-container flex flex-col lg:flex-row gap-12">
             {/* Sidebar Navigation */}
-            <aside className="lg:w-1/4 hidden lg:block border-r border-[#E5E7EB] pr-8">
+            <aside className="lg:w-1/4 hidden lg:block border-r border-[#DDD8C8] pr-8">
               <nav className="sticky top-24 space-y-8">
                 <div>
-                  <h3 className="font-bold text-[#0A0A0A] mb-3 text-sm uppercase tracking-wider">
+                  <h3 className="font-bold text-[#0A1728] mb-3 text-sm uppercase tracking-wider">
                     Getting Started
                   </h3>
                   <ul className="space-y-2">
                     <li>
-                      <Link to="/docs" className="text-[#1877F2] font-bold text-sm block py-1">
+                      <Link to="/docs" className="text-[#35522E] font-bold text-sm block py-1">
                         Quickstart
                       </Link>
                     </li>
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Core Concepts
                       </Link>
@@ -80,7 +84,7 @@ function DocsHomeRoute() {
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Architecture
                       </Link>
@@ -88,14 +92,14 @@ function DocsHomeRoute() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#0A0A0A] mb-3 text-sm uppercase tracking-wider">
+                  <h3 className="font-bold text-[#0A1728] mb-3 text-sm uppercase tracking-wider">
                     Guides
                   </h3>
                   <ul className="space-y-2">
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Setting up Services
                       </Link>
@@ -103,7 +107,7 @@ function DocsHomeRoute() {
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Managing Staff
                       </Link>
@@ -111,7 +115,7 @@ function DocsHomeRoute() {
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Payments & Deposits
                       </Link>
@@ -119,7 +123,7 @@ function DocsHomeRoute() {
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Using the Builder
                       </Link>
@@ -127,14 +131,14 @@ function DocsHomeRoute() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#0A0A0A] mb-3 text-sm uppercase tracking-wider">
+                  <h3 className="font-bold text-[#0A1728] mb-3 text-sm uppercase tracking-wider">
                     Developers
                   </h3>
                   <ul className="space-y-2">
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         API Reference
                       </Link>
@@ -142,7 +146,7 @@ function DocsHomeRoute() {
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Webhooks
                       </Link>
@@ -150,7 +154,7 @@ function DocsHomeRoute() {
                     <li>
                       <Link
                         to="/docs"
-                        className="text-[#374151] hover:text-[#0A0A0A] transition-colors text-sm block py-1"
+                        className="text-[#46566B] hover:text-[#0A1728] transition-colors text-sm block py-1"
                       >
                         Embed Widget
                       </Link>
@@ -164,51 +168,51 @@ function DocsHomeRoute() {
             <div className="lg:w-3/4">
               {/* Quick Links */}
               <div className="mb-16">
-                <h2 className="font-display text-title-lg font-bold text-[#0A0A0A] mb-6">
+                <h2 className="font-display text-title-lg font-bold text-[#0A1728] mb-6">
                   Popular Articles
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Link
                     to="/docs"
-                    className="p-4 rounded-[8px] border border-[#E5E7EB] bg-white hover:border-[#1877F2] transition-colors group"
+                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
                   >
-                    <h3 className="font-bold text-[#0A0A0A] mb-1 group-hover:text-[#1877F2]">
+                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
                       Embed the booking widget →
                     </h3>
-                    <p className="text-sm text-[#6B7280]">
+                    <p className="text-sm text-[#46566B]">
                       Add QUE to your existing WordPress or Webflow site.
                     </p>
                   </Link>
                   <Link
                     to="/docs"
-                    className="p-4 rounded-[8px] border border-[#E5E7EB] bg-white hover:border-[#1877F2] transition-colors group"
+                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
                   >
-                    <h3 className="font-bold text-[#0A0A0A] mb-1 group-hover:text-[#1877F2]">
+                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
                       Configure Stripe payments →
                     </h3>
-                    <p className="text-sm text-[#6B7280]">
+                    <p className="text-sm text-[#46566B]">
                       Set up upfront deposits and card-on-file capturing.
                     </p>
                   </Link>
                   <Link
                     to="/docs"
-                    className="p-4 rounded-[8px] border border-[#E5E7EB] bg-white hover:border-[#1877F2] transition-colors group"
+                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
                   >
-                    <h3 className="font-bold text-[#0A0A0A] mb-1 group-hover:text-[#1877F2]">
+                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
                       Multi-location setup →
                     </h3>
-                    <p className="text-sm text-[#6B7280]">
+                    <p className="text-sm text-[#46566B]">
                       Best practices for configuring multiple storefronts.
                     </p>
                   </Link>
                   <Link
                     to="/docs"
-                    className="p-4 rounded-[8px] border border-[#E5E7EB] bg-white hover:border-[#1877F2] transition-colors group"
+                    className="p-4 rounded-[8px] border border-[#DDD8C8] bg-white hover:border-[#35522E] transition-colors group"
                   >
-                    <h3 className="font-bold text-[#0A0A0A] mb-1 group-hover:text-[#1877F2]">
+                    <h3 className="font-bold text-[#0A1728] mb-1 group-hover:text-[#35522E]">
                       Role-based access control →
                     </h3>
-                    <p className="text-sm text-[#6B7280]">
+                    <p className="text-sm text-[#46566B]">
                       Understanding owner, staff, and read-only permissions.
                     </p>
                   </Link>
@@ -217,12 +221,12 @@ function DocsHomeRoute() {
 
               {/* Category Cards */}
               <div>
-                <h2 className="font-display text-title-lg font-bold text-[#0A0A0A] mb-6">
+                <h2 className="font-display text-title-lg font-bold text-[#0A1728] mb-6">
                   Browse by Category
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[8px] flex items-center justify-center mb-4 text-[#1877F2]">
+                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
                       <svg
                         className="w-5 h-5"
                         fill="none"
@@ -237,16 +241,16 @@ function DocsHomeRoute() {
                         />
                       </svg>
                     </div>
-                    <h3 className="font-bold text-[#0A0A0A] mb-2">Getting Started</h3>
-                    <p className="text-[#374151] text-sm mb-4">
+                    <h3 className="font-bold text-[#0A1728] mb-2">Getting Started</h3>
+                    <p className="text-[#46566B] text-sm mb-4">
                       Core concepts and initial setup guides for new workspaces.
                     </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#1877F2] hover:underline">
+                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
                       View 12 articles →
                     </Link>
                   </div>
                   <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[8px] flex items-center justify-center mb-4 text-[#1877F2]">
+                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
                       <svg
                         className="w-5 h-5"
                         fill="none"
@@ -261,16 +265,16 @@ function DocsHomeRoute() {
                         />
                       </svg>
                     </div>
-                    <h3 className="font-bold text-[#0A0A0A] mb-2">Calendar & Sync</h3>
-                    <p className="text-[#374151] text-sm mb-4">
+                    <h3 className="font-bold text-[#0A1728] mb-2">Calendar & Sync</h3>
+                    <p className="text-[#46566B] text-sm mb-4">
                       Managing the floor view, Google Calendar sync, and conflicts.
                     </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#1877F2] hover:underline">
+                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
                       View 8 articles →
                     </Link>
                   </div>
                   <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[8px] flex items-center justify-center mb-4 text-[#1877F2]">
+                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
                       <svg
                         className="w-5 h-5"
                         fill="none"
@@ -285,16 +289,16 @@ function DocsHomeRoute() {
                         />
                       </svg>
                     </div>
-                    <h3 className="font-bold text-[#0A0A0A] mb-2">Payments & Billing</h3>
-                    <p className="text-[#374151] text-sm mb-4">
+                    <h3 className="font-bold text-[#0A1728] mb-2">Payments & Billing</h3>
+                    <p className="text-[#46566B] text-sm mb-4">
                       Configuring Stripe, upfront deposits, and cancellation policies.
                     </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#1877F2] hover:underline">
+                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
                       View 15 articles →
                     </Link>
                   </div>
                   <div className="card-base">
-                    <div className="w-10 h-10 bg-[#F9FAFB] border border-[#E5E7EB] rounded-[8px] flex items-center justify-center mb-4 text-[#1877F2]">
+                    <div className="w-10 h-10 bg-[#F7F5EF] border border-[#DDD8C8] rounded-[8px] flex items-center justify-center mb-4 text-[#35522E]">
                       <svg
                         className="w-5 h-5"
                         fill="none"
@@ -309,11 +313,11 @@ function DocsHomeRoute() {
                         />
                       </svg>
                     </div>
-                    <h3 className="font-bold text-[#0A0A0A] mb-2">API Reference</h3>
-                    <p className="text-[#374151] text-sm mb-4">
+                    <h3 className="font-bold text-[#0A1728] mb-2">API Reference</h3>
+                    <p className="text-[#46566B] text-sm mb-4">
                       Endpoints, authentication, and webhook event payloads.
                     </p>
-                    <Link to="/docs" className="text-sm font-bold text-[#1877F2] hover:underline">
+                    <Link to="/docs" className="text-sm font-bold text-[#35522E] hover:underline">
                       View API Docs →
                     </Link>
                   </div>

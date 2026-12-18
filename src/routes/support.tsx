@@ -1,10 +1,14 @@
 import { publicMetaFor } from "@/lib/public-meta";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PublicSiteNav } from "@/components/public-site-nav";
+import { QueSiteFooter } from "@/components/que-site-footer";
 
 export const Route = createFileRoute("/support")({
   // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
+    links: [{ rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/support", {
       keywords: keywordsFor("/support"),
       title: "Support — QUE",
@@ -63,62 +67,66 @@ const faqs = [
 
 function SupportPage() {
   return (
-    <main className="bg-background">
-      <section className="border-b border-hairline">
-        <div className="mx-auto max-w-4xl px-6 pt-24 pb-16 lg:px-8">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-muted">Support</p>
-          <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink">
-            We answer. Quickly.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-ink-muted">
-            Real humans, on every plan. Choose the channel that fits the moment.
-          </p>
-        </div>
-      </section>
-
-      <section className="border-b border-hairline">
-        <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8">
-          <div className="grid gap-6 md:grid-cols-2">
-            {channels.map((c) => (
-              <div key={c.t} className="rounded-2xl border border-hairline bg-surface-1 p-6">
-                <h2 className="font-display text-lg font-semibold text-ink">{c.t}</h2>
-                <p className="mt-2 text-sm text-ink-muted">{c.d}</p>
-                {c.href.startsWith("/") ? (
-                  <Link
-                    to={c.href}
-                    className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
-                  >
-                    {c.cta} →
-                  </Link>
-                ) : (
-                  <a
-                    href={c.href}
-                    className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
-                  >
-                    {c.cta} →
-                  </a>
-                )}
-              </div>
-            ))}
+    <div className="mkt-page min-h-dvh">
+      <PublicSiteNav />
+      <main id="que-main-content">
+        <section className="border-b border-hairline">
+          <div className="mx-auto max-w-4xl px-6 pt-24 pb-16 lg:px-8">
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-muted">Support</p>
+            <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink">
+              We answer. Quickly.
+            </h1>
+            <p className="mt-6 max-w-2xl text-lg text-ink-muted">
+              Real humans, on every plan. Choose the channel that fits the moment.
+            </p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section>
-        <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8">
-          <h2 className="font-display text-3xl font-bold tracking-tight text-ink">
-            Frequent questions
-          </h2>
-          <dl className="mt-10 divide-y divide-hairline border-t border-hairline">
-            {faqs.map((f) => (
-              <div key={f.q} className="py-6">
-                <dt className="font-display text-lg font-semibold text-ink">{f.q}</dt>
-                <dd className="mt-2 text-sm text-ink-muted">{f.a}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-    </main>
+        <section className="border-b border-hairline">
+          <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8">
+            <div className="grid gap-6 md:grid-cols-2">
+              {channels.map((c) => (
+                <div key={c.t} className="rounded-2xl border border-hairline bg-surface-1 p-6">
+                  <h2 className="font-display text-lg font-semibold text-ink">{c.t}</h2>
+                  <p className="mt-2 text-sm text-ink-muted">{c.d}</p>
+                  {c.href.startsWith("/") ? (
+                    <Link
+                      to={c.href}
+                      className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
+                    >
+                      {c.cta} →
+                    </Link>
+                  ) : (
+                    <a
+                      href={c.href}
+                      className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
+                    >
+                      {c.cta} →
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div className="mx-auto max-w-4xl px-6 py-16 lg:px-8">
+            <h2 className="font-display text-3xl font-bold tracking-tight text-ink">
+              Frequent questions
+            </h2>
+            <dl className="mt-10 divide-y divide-hairline border-t border-hairline">
+              {faqs.map((f) => (
+                <div key={f.q} className="py-6">
+                  <dt className="font-display text-lg font-semibold text-ink">{f.q}</dt>
+                  <dd className="mt-2 text-sm text-ink-muted">{f.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      </main>
+      <QueSiteFooter />
+    </div>
   );
 }

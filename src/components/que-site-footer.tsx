@@ -13,6 +13,7 @@ export function QueSiteFooter() {
         <div className="mkt-footer__head">
           <Link to="/" aria-label="QUE home" className="mkt-footer__brand">
             <QueLogo contextual className="h-8" />
+            <span className="mkt-footer__wordmark">{"QUE"}</span>
           </Link>
           <p className="mkt-footer__statement">
             The booking platform for studios, salons, and clinics.
@@ -55,6 +56,14 @@ export function QueSiteFooter() {
             <ul>
               <li>
                 <Link to="/about">About</Link>
+              </li>
+              <li>
+                <Link to="/contact">Contact</Link>
+              </li>
+              <li>
+                <a href="https://qbx.qubickle.com/" target="_blank" rel="noreferrer">
+                  QBX · Business telephony
+                </a>
               </li>
               <li>
                 <Link to="/legal/privacy">Privacy Policy</Link>

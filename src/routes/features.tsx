@@ -34,6 +34,7 @@ function FeaturesPage() {
       <main id="que-main-content">
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
+            <p className="mkt-eyebrow mkt-eyebrow--muted">QUE / Features</p>
             <h1 className="mkt-display">Everything your appointment floor needs</h1>
             <p className="mkt-lede">
               A unified toolkit to manage schedules, collect payments, and automate client

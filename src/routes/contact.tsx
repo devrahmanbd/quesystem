@@ -203,6 +203,7 @@ function ContactPage() {
       <main id="que-main-content" tabIndex={-1}>
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
+            <p className="mkt-eyebrow mkt-eyebrow--muted">Contact</p>
             <h1 className="mkt-display">Tell us what you’re trying to make easier.</h1>
             <p className="mkt-lede">
               No generic form and no sales wall: every request is routed to the team that can

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { keywordsFor } from "@/lib/seo-keywords";
@@ -35,7 +36,10 @@ export const Route = createFileRoute("/status")({
           content: "Current platform status, checked live against the database.",
         },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [
+        { rel: "stylesheet", href: marketingCss },
+        { rel: "canonical", href: url },
+      ],
     };
   },
   component: StatusPage,

@@ -34,6 +34,7 @@ function WhyQuePage() {
       <main id="que-main-content">
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
+            <p className="mkt-eyebrow mkt-eyebrow--muted">QUE / Why QUE</p>
             <h1 className="mkt-display">Why teams switch to QUE</h1>
             <p className="mkt-lede">
               Generic booking links aren’t enough when you’re managing a physical location, staff

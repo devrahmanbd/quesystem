@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { getCmsPost } from "@/lib/content.public.functions";
 import { renderMarkdown } from "@/lib/markdown";
 import {
@@ -41,6 +42,7 @@ type ArticleRecord = {
 };
 
 export const Route = createFileRoute("/blog/$slug")({
+  head: () => ({ links: [{ rel: "stylesheet", href: marketingCss }] }),
   loader: async ({ params }) => {
     const editorial = editorialArticles.find((article) => article.slug === params.slug);
     if (editorial) return toArticleRecord(editorial);

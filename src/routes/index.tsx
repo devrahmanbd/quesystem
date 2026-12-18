@@ -128,9 +128,11 @@ function HomeRoute() {
           <div className="mkt-container">
             <div className="mkt-hero">
               <div className="mkt-hero__copy">
+                <p className="mkt-eyebrow">QUE / Appointment booking</p>
                 <h1 className="mkt-hero__title">Know what the day needs.</h1>
                 <p className="mkt-lede">
-                  Booking, deposits, and reminders for salons, studios, and clinics.
+                  Online appointment booking for salons, studios, and clinics — services,
+                  availability, confirmations, and the day&rsquo;s work in one place.
                 </p>
                 <div className="mkt-hero__actions">
                   <Link
@@ -310,10 +312,56 @@ function HomeRoute() {
           </div>
         </section>
 
+        <section aria-label="How booking works at a glance">
+          <div className="mkt-container">
+            <div className="mkt-green-band">
+              <p className="mkt-green-band__statement">
+                Customers choose a service, find an available time, and book. Your team sees the day
+                take shape.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* The customer journey */}
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <div className="mkt-section-intro">
+              <p className="mkt-eyebrow mkt-eyebrow--muted">The customer journey</p>
+              <h2 className="mkt-section-head">A clearer way to make an appointment.</h2>
+              <p className="mkt-lede">
+                Give customers a direct path from choosing what they need to securing an available
+                time.
+              </p>
+            </div>
+            <div className="mkt-cards">
+              <article className="mkt-card">
+                <h3 className="mkt-card__title">Choose a service</h3>
+                <p className="mkt-card__body">
+                  Customers see the services your business makes available.
+                </p>
+              </article>
+              <article className="mkt-card">
+                <h3 className="mkt-card__title">Find a time</h3>
+                <p className="mkt-card__body">
+                  Availability helps customers choose a suitable appointment.
+                </p>
+              </article>
+              <article className="mkt-card">
+                <h3 className="mkt-card__title">Complete the booking</h3>
+                <p className="mkt-card__body">
+                  The booking becomes something your business can manage.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         {/* The customer side: your booking page */}
         <section className="mkt-section mkt-section--gap-wide">
           <div className="mkt-container">
             <div className="mkt-tenant__head">
+              <p className="mkt-eyebrow mkt-eyebrow--muted">Your booking page</p>
               <h2 className="mkt-section-head">Pages that read as your brand</h2>
               <p className="mkt-lede">
                 Build booking pages in the page builder, without code, on your own domain.
@@ -351,28 +399,31 @@ function HomeRoute() {
         {/* Correctness: one slot, one booking */}
         <section className="mkt-section">
           <div className="mkt-container">
-            <h2 className="mkt-section-head">One slot. One booking.</h2>
-            <div className="mkt-ruled">
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">One transaction</h3>
-                <p className="mkt-ruled__body">
+            <div className="mkt-section-intro">
+              <p className="mkt-eyebrow mkt-eyebrow--muted">Booking correctness</p>
+              <h2 className="mkt-section-head">One slot. One booking.</h2>
+            </div>
+            <div className="mkt-cards mkt-cards--plain">
+              <article className="mkt-card">
+                <h3 className="mkt-card__title">One transaction</h3>
+                <p className="mkt-card__body">
                   QUE checks availability and creates the booking in one transaction, so the same
                   slot cannot be booked twice.
                 </p>
-              </div>
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">Cancelled slots return to the book</h3>
-                <p className="mkt-ruled__body">
+              </article>
+              <article className="mkt-card">
+                <h3 className="mkt-card__title">Cancelled slots return to the book</h3>
+                <p className="mkt-card__body">
                   When a booking is cancelled, the slot is released and the cancellation is recorded
                   once.
                 </p>
-              </div>
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">Busy time blocks availability</h3>
-                <p className="mkt-ruled__body">
+              </article>
+              <article className="mkt-card">
+                <h3 className="mkt-card__title">Busy time blocks availability</h3>
+                <p className="mkt-card__body">
                   Connect Google or Outlook. Busy time blocks availability across all staff.
                 </p>
-              </div>
+              </article>
             </div>
           </div>
         </section>
@@ -380,7 +431,14 @@ function HomeRoute() {
         {/* Operations: the work, visible */}
         <section className="mkt-section mkt-section--gap-narrow">
           <div className="mkt-container">
-            <h2 className="mkt-section-head">See the whole floor</h2>
+            <div className="mkt-section-intro">
+              <p className="mkt-eyebrow mkt-eyebrow--muted">Manage the work behind the booking</p>
+              <h2 className="mkt-section-head">Appointments are only the beginning of the work.</h2>
+              <p className="mkt-lede">
+                Manage the information and decisions that make appointments possible — and see the
+                whole floor at a glance.
+              </p>
+            </div>
             <figure className="mkt-strip">
               <div
                 className="mkt-slot mkt-slot--capture"
@@ -406,25 +464,69 @@ function HomeRoute() {
                 The bookings queue, captured from staging with sample data.
               </figcaption>
             </figure>
-            <div className="mkt-ruled">
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">Deposits at booking time</h3>
-                <p className="mkt-ruled__body">
-                  Require a flat fee or percentage deposit at booking, collected through Stripe
-                  Checkout.
+            <div className="mkt-panels">
+              <article className="mkt-panel">
+                <h3 className="mkt-panel__title">Services</h3>
+                <p className="mkt-panel__body">Set up the services customers can book.</p>
+              </article>
+              <article className="mkt-panel">
+                <h3 className="mkt-panel__title">Availability &amp; scheduling</h3>
+                <p className="mkt-panel__body">Manage when appointments can be made.</p>
+              </article>
+              <article className="mkt-panel">
+                <h3 className="mkt-panel__title">Bookings &amp; customers</h3>
+                <p className="mkt-panel__body">
+                  Keep booking activity and customer details organised.
                 </p>
-              </div>
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">Reminders before the appointment</h3>
-                <p className="mkt-ruled__body">
-                  SMS and email reminders in scheduled waves, with consent respected.
-                </p>
-              </div>
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">The queue, triaged</h3>
-                <p className="mkt-ruled__body">
-                  Awaiting confirmation, confirmed today, no-shows to review.
-                </p>
+              </article>
+              <article className="mkt-panel">
+                <h3 className="mkt-panel__title">Booking lifecycle</h3>
+                <p className="mkt-panel__body">Manage confirmations, changes, and cancellations.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* Who it helps */}
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <div className="mkt-section-intro">
+              <p className="mkt-eyebrow mkt-eyebrow--muted">Who it helps</p>
+              <h2 className="mkt-section-head">Built for businesses that run on appointments.</h2>
+              <p className="mkt-lede">
+                QUE is relevant wherever customers need to reserve time for a service or
+                consultation.
+              </p>
+            </div>
+            <div className="mkt-audience">
+              <figure className="mkt-audience__photo">
+                <img
+                  src="/marketing/que-audience-consultation.jpg"
+                  alt="A consultant reviewing appointment details with two clients at a table."
+                  width={604}
+                  height={442}
+                  loading="eager"
+                />
+              </figure>
+              <div className="mkt-audience__list">
+                <article className="mkt-card mkt-card--plain">
+                  <h3 className="mkt-card__title">Consultants &amp; advisers</h3>
+                  <p className="mkt-card__body">
+                    Give clients a way to request and book consultation time.
+                  </p>
+                </article>
+                <article className="mkt-card mkt-card--plain">
+                  <h3 className="mkt-card__title">Studios &amp; service teams</h3>
+                  <p className="mkt-card__body">
+                    Organise bookable sessions and the availability behind them.
+                  </p>
+                </article>
+                <article className="mkt-card mkt-card--plain">
+                  <h3 className="mkt-card__title">Independent professionals</h3>
+                  <p className="mkt-card__body">
+                    Manage appointments without arranging every booking manually.
+                  </p>
+                </article>
               </div>
             </div>
           </div>
@@ -433,7 +535,14 @@ function HomeRoute() {
         {/* Pricing */}
         <section className="mkt-section mkt-section--gap-wide">
           <div className="mkt-container">
-            <h2 className="mkt-pricing__head">No per-booking fees. One flat monthly rate.</h2>
+            <div className="mkt-section-intro mkt-pricing__intro">
+              <p className="mkt-eyebrow mkt-eyebrow--muted">Pricing</p>
+              <h2 className="mkt-pricing__head">No per-booking fees. One flat monthly rate.</h2>
+              <p className="mkt-lede">
+                Every plan starts with a 14-day free trial. No percentage take-rate on the customers
+                you sourced yourself.
+              </p>
+            </div>
             <div className="mkt-plans-wrap">
               <table className="mkt-plans">
                 <colgroup>
@@ -506,6 +615,7 @@ function HomeRoute() {
         {/* FAQ */}
         <section className="mkt-section mkt-section--gap-xwide">
           <div className="mkt-container">
+            <p className="mkt-eyebrow mkt-eyebrow--muted mkt-faq__eyebrow">Questions</p>
             <h2 className="mkt-faq-head">Straight Answers</h2>
             <div className="mkt-faq-list">
               {[
@@ -534,19 +644,23 @@ function HomeRoute() {
           </div>
         </section>
 
-        {/* Close: the hero's action */}
+        {/* Close: lime band, the hero's action */}
         <section className="mkt-close">
           <div className="mkt-container">
-            <p className="mkt-close__statement">
+            <h2 className="mkt-close__statement">Ready to make appointment booking easier?</h2>
+            <p className="mkt-close__lede">
               Set up your services, connect a calendar, and take your first booking.
             </p>
-            <div className="mkt-close__action">
+            <div className="mkt-close__actions">
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
                 className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
               >
                 Create your workspace
+              </Link>
+              <Link to="/contact" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
+                Contact us
               </Link>
             </div>
           </div>

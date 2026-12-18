@@ -25,6 +25,7 @@ function AboutPage() {
       <main id="que-main-content">
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
+            <p className="mkt-eyebrow mkt-eyebrow--muted">About QUE</p>
             <h1 className="mkt-display">
               We build calm tools for businesses that care about craft
             </h1>
@@ -92,6 +93,60 @@ function AboutPage() {
               >
                 Email careers@qubickle.com
               </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <p className="mkt-eyebrow mkt-eyebrow--muted">Two products. Two practical jobs.</p>
+            <h2 className="mkt-section-head">QUE for appointments. QBX for calls.</h2>
+            <div className="mkt-two-products">
+              <article className="mkt-product-panel mkt-product-panel--que">
+                <h3 className="mkt-panel__title">QUE · Appointment booking</h3>
+                <p className="mkt-body">
+                  Online appointment booking for service businesses that need customers to choose a
+                  service, find an available time, and book — and a calendar the team can run the
+                  day from.
+                </p>
+                <Link to="/features" className="mkt-link">
+                  Explore QUE →
+                </Link>
+              </article>
+              <article className="mkt-product-panel mkt-product-panel--qbx">
+                <h3 className="mkt-panel__title">QBX · Business telephony</h3>
+                <p className="mkt-body">
+                  QBX is Qubickle’s separate business telephony product: cloud PBX and call-centre
+                  operations for businesses that need to connect numbers, direct calls, and organise
+                  the teams that handle them. It is purchased and billed separately from QUE.
+                </p>
+                <a
+                  href="https://qbx.qubickle.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mkt-link"
+                >
+                  Explore QBX →
+                </a>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="mkt-lime-band">
+          <div className="mkt-container">
+            <h2 className="mkt-section-head">Have a business need to discuss?</h2>
+            <p className="mkt-lede">
+              Tell us what your business needs — a booking question, a QBX enquiry, or something
+              else entirely — and we will route it to the right team.
+            </p>
+            <div className="mkt-statement__actions">
+              <Link to="/contact" className="mkt-btn mkt-btn-primary">
+                Contact us
+              </Link>
+              <Link to="/auth" search={{ mode: "signup" }} className="mkt-btn mkt-btn-secondary">
+                Create your workspace
+              </Link>
             </div>
           </div>
         </section>

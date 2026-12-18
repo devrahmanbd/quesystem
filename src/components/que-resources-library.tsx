@@ -95,9 +95,9 @@ const PATHS = [
 ];
 
 const ACCENT_HEX: Record<string, string> = {
-  lime: "#1877F2",
+  lime: "#35522E",
   aqua: "#0284C7",
-  violet: "#7C3AED",
+  violet: "#35522E",
 };
 
 /* ================================================================ section */
@@ -145,7 +145,7 @@ function SectionIntro({
 
 /* ================================================================ card */
 function FormatBadge({ format, accent }: { format: string; accent: string }) {
-  const hex = ACCENT_HEX[accent] || "#1877F2";
+  const hex = ACCENT_HEX[accent] || "#35522E";
   return (
     <span
       className="que-resources__badge"

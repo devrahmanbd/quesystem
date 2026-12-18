@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import refundMarkdown from "../../docs/marketing-content/refund-policy.md?raw";
 import { GovernedPhase10TrustPage } from "@/components/governed-phase-10-trust-page";
 import { publicMetaFor } from "@/lib/public-meta";
@@ -6,6 +7,7 @@ import { keywordsFor } from "@/lib/seo-keywords";
 
 export const Route = createFileRoute("/refund-policy")({
   head: () => ({
+    links: [{ rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/refund-policy", {
       keywords: keywordsFor("/refund-policy"),
       title: "QUE Refund Policy",
