@@ -4,8 +4,8 @@
  * (bring-your-own provider keys + model choice).
  *
  * Security boundaries:
- * - Console fns require super_admin (has_role RPC, same pattern as
- *   platform-settings.functions.ts).
+ * - Console fns require the common super-admin boundary (auth +
+ *   active session + AAL2 + role + allowlist; control-plane/super-admin.server).
  * - Tenant fns resolve the viewer's company from membership; writes
  *   require a company admin (owner, admin/owner member, or the
  *   integrations.manage permission — same pattern as
@@ -21,6 +21,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 import {
   addGatewayModel,
   deleteGatewayModel,
@@ -48,15 +51,6 @@ interface CompanyAiSettingsRow {
   byo_provider: string | null;
   byo_base_url: string | null;
   credit_budget: number | null;
-}
-
-async function assertSuperAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data, error } = await ctx.supabase.rpc("has_role", {
-    _user_id: ctx.userId,
-    _role: "super_admin",
-  });
-  if (error) throw error;
-  if (!data) throw new Error("Forbidden");
 }
 
 async function getOwnedCompanyId(
@@ -139,7 +133,7 @@ function keyPrefix(key: string): string {
 // ---------------------------------------------------------------------------
 
 export const getGatewayConsoleState = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -238,7 +232,7 @@ const addModelSchema = z.object({
 });
 
 export const addGatewayModelFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) => addModelSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -249,15 +243,28 @@ export const addGatewayModelFn = createServerFn({ method: "POST" })
       apiBase: data.apiBase ?? undefined,
       customProvider: data.customProvider ?? undefined,
     });
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "gateway.model_add",
+      targetType: "gateway_model",
+      targetId: result.id,
+      metadata: { model_name: data.modelName },
+    });
     return { id: result.id, modelName: data.modelName };
   });
 
 export const deleteGatewayModelFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) => z.object({ modelId: z.string().min(1).max(256) }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     await deleteGatewayModel(data.modelId);
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "gateway.model_delete",
+      targetType: "gateway_model",
+      targetId: data.modelId,
+    });
     return { deleted: data.modelId };
   });
 
@@ -267,7 +274,7 @@ const grantSchema = z.object({
 });
 
 export const grantCompanyCreditFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) => grantSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -295,6 +302,13 @@ export const grantCompanyCreditFn = createServerFn({ method: "POST" })
           .update({ credit_budget: data.budgetUsd } as never)
           .eq("company_id", data.companyId);
         if (upErr) throw upErr;
+        await recordAdminAudit(context.supabase, {
+          actorId: context.userId,
+          action: "gateway.credit_grant",
+          targetType: "company",
+          targetId: data.companyId,
+          metadata: { company_id: data.companyId, budget_usd: data.budgetUsd, rotated: false },
+        });
         return {
           companyId: data.companyId,
           budgetUsd: data.budgetUsd,
@@ -327,6 +341,17 @@ export const grantCompanyCreditFn = createServerFn({ method: "POST" })
       await deleteVirtualKey(generated.key).catch(() => {});
       throw upsertErr;
     }
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "gateway.credit_grant",
+      targetType: "company",
+      targetId: data.companyId,
+      metadata: {
+        company_id: data.companyId,
+        budget_usd: data.budgetUsd,
+        rotated: previousKeyOrphaned,
+      },
+    });
     return {
       companyId: data.companyId,
       budgetUsd: data.budgetUsd,
@@ -337,7 +362,7 @@ export const grantCompanyCreditFn = createServerFn({ method: "POST" })
   });
 
 export const revokeCompanyKeyFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -366,6 +391,13 @@ export const revokeCompanyKeyFn = createServerFn({ method: "POST" })
       } as never)
       .eq("company_id", data.companyId);
     if (upErr) throw upErr;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "gateway.key_revoke",
+      targetType: "company",
+      targetId: data.companyId,
+      metadata: { company_id: data.companyId },
+    });
     return { revoked: data.companyId };
   });
 
@@ -376,7 +408,7 @@ const companyModelsSchema = z.object({
 });
 
 export const setCompanyAiModelsFn = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) => companyModelsSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -390,6 +422,17 @@ export const setCompanyAiModelsFn = createServerFn({ method: "POST" })
       { onConflict: "company_id" },
     );
     if (error) throw error;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "gateway.models_set",
+      targetType: "company",
+      targetId: data.companyId,
+      metadata: {
+        company_id: data.companyId,
+        chat_model: data.chatModel,
+        embedding_model: data.embeddingModel,
+      },
+    });
     return { companyId: data.companyId };
   });
 

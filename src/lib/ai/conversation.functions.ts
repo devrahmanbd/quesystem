@@ -33,8 +33,8 @@ import {
 } from "@/lib/ai/conversation-handlers.server";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 
 export {
   ConversationError,
@@ -75,23 +75,10 @@ async function getClientIp(): Promise<string> {
   }
 }
 
-/**
- * Super-admin gate for console-exclusive functions (TODO 10.3), mirroring
- * the RLHF exporter's check: the caller must be authenticated and hold the
- * super_admin role. The shared merchant-dashboard wrappers stay ungated
- * (operators need them); that broader question is a separate hardening
- * decision, not this item.
- */
-async function assertSuperAdmin(context: {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-}): Promise<void> {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
-}
+/* Console-exclusive functions use the common super-admin boundary
+ * (auth + active session + AAL2 + role + allowlist). The shared
+ * merchant-dashboard wrappers below stay outside it (operators
+ * need them); that broader question is a separate decision. */
 
 /**
  * Public turn dispatcher: Receives visitor message and executes autonomous turn.
@@ -145,7 +132,7 @@ export const submitMessageFeedback = createServerFn({ method: "POST" })
  * Super admin query: Fetches support sessions across all tenants with company metadata.
  */
 export const listAdminSupportSessions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     return handleListAdminSupportSessions({ supabase: await getAdminClient() });
@@ -155,7 +142,7 @@ export const listAdminSupportSessions = createServerFn({ method: "GET" })
  * Admin query: Fetches conversation messages for a given session.
  */
 export const listAdminSessionMessages = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((data: unknown) => sessionIdSchema.parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
@@ -166,7 +153,7 @@ export const listAdminSessionMessages = createServerFn({ method: "POST" })
  * Moderation console stats: token consumption, latency, satisfaction (TODO 10.3).
  */
 export const getSupportModerationStats = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     return handleGetSupportModerationStats({ supabase: await getAdminClient() });
@@ -176,7 +163,7 @@ export const getSupportModerationStats = createServerFn({ method: "GET" })
  * Coordination notes log: append-only audit_log entries per session (TODO 10.3).
  */
 export const addSupportNote = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((data: unknown) => addSupportNoteSchema.parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
@@ -187,7 +174,7 @@ export const addSupportNote = createServerFn({ method: "POST" })
   });
 
 export const listSupportNotes = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((data: unknown) => sessionIdSchema.parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);

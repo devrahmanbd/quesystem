@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { z } from "zod";
 
 export interface SecurityEventRow {
@@ -22,13 +23,8 @@ export const listSecurityEvents = createServerFn({ method: "GET" })
     z.object({ limit: z.number().int().min(1).max(200).default(50) }).parse(d ?? {}),
   )
   .handler(async ({ context, data }) => {
-    const { supabase, userId } = context;
-    // Verify super_admin role before exposing audit surface
-    const { data: isAdmin } = await supabase.rpc("has_role", {
-      _user_id: userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Response("Forbidden", { status: 403 });
+    const { supabase } = context;
+    await assertSuperAdmin(context);
 
     const { data: rows, error } = await supabase
       .from("security_events")

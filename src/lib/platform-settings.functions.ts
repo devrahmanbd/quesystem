@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 import type { Database } from "@/integrations/supabase/types";
 
 export const listPlatformSettings = createServerFn({ method: "GET" })
@@ -55,6 +56,17 @@ export const upsertPlatformSetting = createServerFn({ method: "POST" })
     if (error) throw error;
     const { invalidatePlatformSetting } = await import("@/lib/platform-settings.server");
     invalidatePlatformSetting(data.key);
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "platform.setting_upsert",
+      targetType: "platform_setting",
+      targetId: data.key,
+      metadata: {
+        key: data.key,
+        category: data.category ?? null,
+        is_secret: data.is_secret ?? null,
+      },
+    });
     return { ok: true };
   });
 
@@ -68,6 +80,13 @@ export const deletePlatformSetting = createServerFn({ method: "POST" })
     if (error) throw error;
     const { invalidatePlatformSetting } = await import("@/lib/platform-settings.server");
     invalidatePlatformSetting(data.key);
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "platform.setting_delete",
+      targetType: "platform_setting",
+      targetId: data.key,
+      metadata: { key: data.key },
+    });
     return { ok: true };
   });
 
@@ -402,6 +421,13 @@ export const seedPlatformSettings = createServerFn({ method: "POST" })
     }));
     const { error } = await supabaseAdmin.from("platform_settings").insert(rows);
     if (error) throw error;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "platform.settings_seed",
+      targetType: "platform_setting",
+      targetId: null,
+      metadata: { keys: missing.map((c) => c.key) },
+    });
     return { inserted: rows.length };
   });
 

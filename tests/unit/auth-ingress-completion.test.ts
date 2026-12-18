@@ -82,6 +82,51 @@ const AAL2_SURFACES: Record<string, string[]> = {
     "recordPayout",
   ],
   "src/lib/permissions.functions.ts": ["listRolePermissions", "setRolePermission"],
+  "src/lib/system-updates.functions.ts": [
+    "enqueueUpdate",
+    "listUpdates",
+    "enqueueRollback",
+    "enqueueBackup",
+    "enqueueRestore",
+    "listBackups",
+    "getJob",
+    "listDeployAudit",
+    "listGithubReleases",
+    "preflightDeploy",
+  ],
+  "src/lib/ai/gateway.functions.ts": [
+    "getGatewayConsoleState",
+    "addGatewayModelFn",
+    "deleteGatewayModelFn",
+    "grantCompanyCreditFn",
+    "revokeCompanyKeyFn",
+    "setCompanyAiModelsFn",
+  ],
+  "src/lib/ai/conversation.functions.ts": [
+    "listAdminSupportSessions",
+    "listAdminSessionMessages",
+    "getSupportModerationStats",
+    "addSupportNote",
+    "listSupportNotes",
+  ],
+  "src/lib/tickets.functions.ts": [
+    "listSupportTickets",
+    "updateSupportTicket",
+    "sendSupportRecoveryEmail",
+  ],
+  "src/lib/time-machine.functions.ts": [
+    "listTimeMachineSnapshots",
+    "triggerTimeMachineSnapshot",
+    "runRestoreDryRunDrill",
+    "getVaultPreservationMetrics",
+  ],
+  "src/lib/platform-settings.functions.ts": [
+    "listPlatformSettings",
+    "upsertPlatformSetting",
+    "deletePlatformSetting",
+    "seedPlatformSettings",
+    "testAiProviderConnection",
+  ],
 };
 
 describe("Item 4b — AAL2 gate on super-admin surfaces", () => {
@@ -96,7 +141,7 @@ describe("Item 4b — AAL2 gate on super-admin surfaces", () => {
         count += 1;
       }
     }
-    expect(count).toBe(47);
+    expect(count).toBe(80);
   });
 
   it("listPayouts keeps the owner path ungated and AAL2-gates only the super-admin branch", () => {

@@ -1,16 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-
-async function assertAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data } = await ctx.supabase.rpc("has_role", {
-    _user_id: ctx.userId,
-    _role: "super_admin",
-  });
-  if (!data) throw new Response("Forbidden", { status: 403 });
-}
 
 export type RetentionStatus = {
   tables: {
@@ -47,7 +39,7 @@ export type RetentionStatus = {
 export const getRetentionStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }): Promise<RetentionStatus> => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const admin = supabaseAdmin;
@@ -133,7 +125,7 @@ export const getRetentionStatus = createServerFn({ method: "GET" })
 export const runPruneNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase.rpc("prune_observability", {
       _analytics_days: 90,
       _errors_days: 30,

@@ -13,6 +13,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { z } from "zod";
 import {
   createErasureRequest,
@@ -22,8 +23,6 @@ import {
   getErasureStats,
   type ErasureRequestRow,
 } from "@/lib/erasure.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 
 /** Erasure overview for the admin dashboard. */
 export interface ErasureOverview {
@@ -35,14 +34,6 @@ export interface ErasureOverview {
     averageProcessingDays: number;
   };
   recentRequests: ErasureRequestRow[];
-}
-
-async function assertSuperAdmin(supabase: SupabaseClient<Database>, userId: string) {
-  const { data: isAdmin } = await supabase.rpc("has_role", {
-    _user_id: userId,
-    _role: "super_admin",
-  });
-  if (!isAdmin) throw new Response("Forbidden", { status: 403 });
 }
 
 // ── Get erasure overview (stats + recent requests) ──
@@ -59,7 +50,7 @@ export const getErasureOverview = createServerFn({ method: "GET" })
   )
   .handler(async ({ context, data }): Promise<ErasureOverview> => {
     const { supabase, userId } = context;
-    await assertSuperAdmin(supabase, userId);
+    await assertSuperAdmin(context);
 
     const tenantId = data.tenantId ?? "";
     const [stats, recentRequests] = await Promise.all([
@@ -86,7 +77,7 @@ export const createAdminErasureRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    await assertSuperAdmin(supabase, userId);
+    await assertSuperAdmin(context);
 
     const result = await createErasureRequest(supabase, {
       tenantId: data.tenantId,
@@ -116,7 +107,7 @@ export const confirmAdminErasureRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    await assertSuperAdmin(supabase, userId);
+    await assertSuperAdmin(context);
 
     await confirmErasureRequest(supabase, data.requestId, data.confirmToken);
 
@@ -136,7 +127,7 @@ export const executeAdminErasure = createServerFn({ method: "POST" })
   )
   .handler(async ({ context, data }) => {
     const { supabase, userId } = context;
-    await assertSuperAdmin(supabase, userId);
+    await assertSuperAdmin(context);
 
     const result = await executeErasure(supabase, data.requestId);
 
