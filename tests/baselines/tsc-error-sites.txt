@@ -146,10 +146,10 @@ src/routes/_authenticated/dashboard.payments.tsx(19,40): error TS18046
 src/routes/_authenticated/dashboard.reviews.tsx(16,40): error TS18046
 src/routes/_authenticated/dashboard.wallet.tsx(12,40): error TS18046
 src/routes/blog.$slug.tsx(142,11): error TS18046
-src/routes/index.tsx(117,10): error TS2741
-src/routes/index.tsx(68,35): error TS2345
-src/routes/index.tsx(69,30): error TS2345
-src/routes/index.tsx(70,26): error TS2345
+src/routes/index.tsx(42,35): error TS2345
+src/routes/index.tsx(43,30): error TS2345
+src/routes/index.tsx(44,26): error TS2345
+src/routes/index.tsx(86,10): error TS2741
 src/routes/landing.tsx(20,3): error TS2322
 src/routes/landing.tsx(21,3): error TS2322
 src/routes/landing.tsx(22,21): error TS2604
