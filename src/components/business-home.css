@@ -370,3 +370,4 @@
 .owner-overview-bars-wrap .owner-overview-bars { flex: 1; }
 
 .owner-overview-date { margin-inline-start: 10px; }
+.owner-overview-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; }
