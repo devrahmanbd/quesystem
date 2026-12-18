@@ -1,4 +1,5 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { QueDocsPage } from "@/components/que-docs-app";
@@ -54,7 +55,10 @@ export const Route = createFileRoute("/docs/$slug")({
         { name: "twitter:description", content: loaderData.seo.description },
         { name: "twitter:image", content: `${DOCS_ORIGIN}/og-preview.jpg` },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [
+        { rel: "stylesheet", href: marketingCss },
+        { rel: "canonical", href: url },
+      ],
     };
   },
   component: DocsArticleRoute,

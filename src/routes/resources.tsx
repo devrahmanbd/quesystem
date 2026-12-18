@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { QueResourcesLibrary } from "@/components/que-resources-library";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
@@ -10,6 +11,7 @@ const SSR_ONLY = typeof window !== "undefined";
 
 export const Route = createFileRoute("/resources")({
   head: () => ({
+    links: [{ rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/resources", {
       keywords: keywordsFor("/resources"),
       ogImage: "https://que.qubickle.com/marketing/que-product-resources.png",

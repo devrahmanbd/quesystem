@@ -194,27 +194,35 @@ for (const viewport of VIEWPORTS) {
 }
 
 test.describe("Browser release gate — real navigation interactions", () => {
-  test("desktop mega navigation opens, exposes links, and closes cleanly", async ({ page }) => {
+  test("desktop navigation exposes the primary links and no Products/Docs menu", async ({
+    page,
+  }) => {
     await dismissConsent(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     const failures = collectBrowserFailures(page);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await waitForPublicNavigation(page);
 
-    // The mkt shell's desktop dropdown is the "Products" button +
-    // .mkt-nav__dropdown (the que-site-nav mega menu it replaces had
-    // a region-labelled panel; the behaviour contract is the same:
-    // opens, exposes real links, closes cleanly).
-    const trigger = page.getByRole("button", { name: "Products" });
-    await expect(trigger).toBeVisible();
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    const menu = page.locator(".mkt-nav__dropdown").first();
-    await expect(menu).toBeVisible();
-    await expect(menu.locator("a").first()).toHaveAttribute("href", /^\//);
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    await expect(menu).toBeHidden();
+    // Owner-directed nav (2026-12-18 redesign): flat primary links
+    // Features / Pricing / About / Contact + Sign in + Create your
+    // workspace. There is no Products dropdown and no Docs menu item.
+    const nav = page.locator(".mkt-nav");
+    for (const [label, href] of [
+      ["Features", "/features"],
+      ["Pricing", "/pricing"],
+      ["About", "/about"],
+      ["Contact", "/contact"],
+      ["Sign in", "/auth?mode=signin"],
+      ["Create your workspace", "/auth?mode=signup"],
+    ] as const) {
+      const link = nav.getByRole("link", { name: label, exact: true });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", href);
+    }
+    await expect(nav.getByRole("button", { name: "Products" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Docs", exact: true })).toHaveCount(0);
+    await nav.getByRole("link", { name: "Features", exact: true }).click();
+    await expect(page).toHaveURL(/\/features$/);
     expect(failures, "desktop navigation browser failures").toEqual([]);
   });
 

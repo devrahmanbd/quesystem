@@ -32,7 +32,6 @@ src/components/que-docs-app.tsx(726,21): error TS2322
 src/components/que-docs-app.tsx(885,17): error TS2322
 src/components/que-docs-app.tsx(983,29): error TS2322
 src/components/que-features-page.tsx(652,7): error TS2322
-src/components/que-flagship-landing.tsx(274,22): error TS2322
 src/components/que-resources-library.tsx(280,10): error TS2322
 src/components/que-why-page.tsx(846,10): error TS2322
 src/components/seo/seo-settings-center.tsx(516,24): error TS2304
@@ -146,8 +145,7 @@ src/routes/_authenticated/dashboard.meetings.tsx(19,40): error TS18046
 src/routes/_authenticated/dashboard.payments.tsx(19,40): error TS18046
 src/routes/_authenticated/dashboard.reviews.tsx(16,40): error TS18046
 src/routes/_authenticated/dashboard.wallet.tsx(12,40): error TS18046
-src/routes/blog.$slug.tsx(140,11): error TS18046
-src/routes/help.tsx(70,22): error TS2322
+src/routes/blog.$slug.tsx(142,11): error TS18046
 src/routes/index.tsx(117,10): error TS2741
 src/routes/index.tsx(68,35): error TS2345
 src/routes/index.tsx(69,30): error TS2345
@@ -156,6 +154,6 @@ src/routes/landing.tsx(20,3): error TS2322
 src/routes/landing.tsx(21,3): error TS2322
 src/routes/landing.tsx(22,21): error TS2604
 src/routes/landing.tsx(22,21): error TS2786
-src/routes/legal.$slug.tsx(41,8): error TS18046
+src/routes/legal.$slug.tsx(45,8): error TS18046
 src/routes/platform.$slug.tsx(275,38): error TS18046
 src/routes/solutions.$slug.tsx(300,38): error TS18046

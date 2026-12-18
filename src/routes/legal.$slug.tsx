@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { getCmsPost } from "@/lib/content.public.functions";
 import { renderMarkdown } from "@/lib/markdown";
 import { PublicSiteNav } from "@/components/public-site-nav";
@@ -25,7 +26,10 @@ export const Route = createFileRoute("/legal/$slug")({
         { property: "og:type", content: "article" },
         { property: "og:url", content: url },
       ],
-      links: [{ rel: "canonical", href: url }],
+      links: [
+        { rel: "stylesheet", href: marketingCss },
+        { rel: "canonical", href: url },
+      ],
     };
   },
   notFoundComponent: () => (

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import marketingCss from "../styles/marketing-v3.css?url";
 import { getCmsPost } from "@/lib/content.public.functions";
 import { renderMarkdown } from "@/lib/markdown";
 import {
@@ -76,6 +77,7 @@ export const Route = createFileRoute("/blog/$slug")({
           ? [{ name: "keywords", content: loaderData.keywords.join(", ") }]
           : []),
       ],
+      links: [{ rel: "stylesheet", href: marketingCss }],
       scripts:
         typeof window !== "undefined"
           ? []
