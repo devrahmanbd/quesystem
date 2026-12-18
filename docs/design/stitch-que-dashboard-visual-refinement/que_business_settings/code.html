@@ -1,0 +1,399 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUE — Business Settings</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        "shell-sidebar": "#DFE3E8",
+        "shell-topbar": "#DFE3E8",
+        canvas: "#F8F9FB",
+        surface: "#FFFFFF",
+        "surface-muted": "#F1F3F5",
+        ink: "#202B3A",
+        muted: "#667085",
+        hairline: "#E5E7EB",
+        action: "#2F6BFF",
+        "action-hover": "#1E53E5",
+        "action-pressed": "#1646C8",
+        "action-soft": "#EAF0FF",
+        risk: "#F5A524",
+        "risk-pressed": "#924D00",
+        "risk-soft": "#FFF7E5",
+        completion: "#16A36A",
+        "completion-pressed": "#0F7C52",
+        "completion-soft": "#EBFAF2",
+        failure: "#E5484D",
+        "failure-pressed": "#B8343A",
+        "failure-soft": "#FFF0F0",
+        "shell-bg": "#07111F",
+        "shell-elevated": "#142133",
+        "shell-text": "#F7F9FC",
+        "shell-muted": "#AEBBD0",
+        "shell-divider": "#1D2B40",
+        "shell-hover": "#142133",
+        "shell-selected": "#1D2B40",
+        "crm-shell": "#34363B",
+        "crm-shell-hover": "#3E4147",
+        "crm-shell-active": "#43464D",
+        "crm-shell-border": "#464950",
+        "crm-shell-text": "#E5E7EB",
+        "crm-shell-muted": "#9CA3AF",
+        "crm-canvas": "#F5F6F7",
+        "crm-border": "#E5E7E9",
+        "crm-accent": "#FF5B35",
+        "crm-accent-hover": "#E64A25",
+        "crm-accent-soft": "#FFF1ED",
+        "crm-teal": "#0E6367",
+        "crm-teal-soft": "#8BB3B5",
+      },
+      fontFamily: {
+        display: ["Sora", "system-ui", "-apple-system", "sans-serif"],
+        body: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      fontSize: {
+        "h1": ["1.75rem", { lineHeight: "2.25rem", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "h2": ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.015em", fontWeight: "600" }],
+        "h3": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "h4": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "body": ["0.875rem", { lineHeight: "1.375rem", fontWeight: "400" }],
+        "supporting": ["0.8125rem", { lineHeight: "1.25rem", fontWeight: "400" }],
+        "nav": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "500" }],
+        "nav-active": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "cta": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "form-label": ["0.75rem", { lineHeight: "1rem", fontWeight: "600" }],
+        "meta": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+        "ref-id": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+      },
+      borderRadius: {
+        dialog: "0.75rem",
+        card: "0.625rem",
+        control: "0.5rem",
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-crm-shell text-ink font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-crm-shell" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Topbar -->
+    <header class="h-12 bg-crm-shell px-4 flex items-center justify-between gap-4 sticky top-0 z-30 shrink-0">
+      <div class="flex items-center gap-4 min-w-0">
+        <a href="#" aria-label="QUE Home" class="w-8 h-8 rounded-control flex items-center justify-center shrink-0 hover:bg-crm-shell-hover transition-colors">
+          <span class="w-6 h-6 rounded-md bg-action-hover text-surface text-meta font-medium inline-flex items-center justify-center">Q</span>
+        </a>
+        <div class="relative w-80">
+          <svg width="14" height="14" class="text-crm-shell-muted absolute left-3 top-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="search" aria-label="Search QUE" placeholder="Search QUE" class="w-full h-8 pl-9 pr-3 rounded-control border border-crm-shell-border bg-crm-shell-hover text-meta font-light text-crm-shell-text placeholder:text-crm-shell-muted focus:border-crm-shell-text focus:ring-0">
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" aria-label="Quick add" title="Quick add" class="w-8 h-8 rounded-control text-crm-shell-text/80 hover:bg-crm-shell-hover hover:text-crm-shell-text inline-flex items-center justify-center transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+        <button type="button" aria-label="Help" title="Help" class="w-8 h-8 rounded-control text-crm-shell-text/80 hover:bg-crm-shell-hover hover:text-crm-shell-text inline-flex items-center justify-center transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"></path></svg>
+        </button>
+        <button type="button" aria-label="Notifications" title="Notifications" class="w-8 h-8 rounded-control text-crm-shell-text/80 hover:bg-crm-shell-hover hover:text-crm-shell-text inline-flex items-center justify-center transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        </button>
+        <span class="h-4 w-px bg-crm-shell-border mx-1"></span>
+        <button type="button" class="h-8 px-2 rounded-control hover:bg-crm-shell-hover text-meta font-light text-crm-shell-text inline-flex items-center gap-2 transition-colors">
+          <span class="w-6 h-6 rounded-full border border-crm-shell-border bg-crm-shell-active text-meta font-normal text-crm-shell-text inline-flex items-center justify-center">ML</span>
+          <span>Acme Studio · Berlin</span>
+          <svg width="12" height="12" class="text-crm-shell-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex min-w-0">
+      <!-- Sidebar -->
+      <aside id="nav-sidebar" class="w-[244px] shrink-0 bg-crm-shell flex flex-col justify-between">
+        <nav aria-label="Primary navigation" class="px-3 pt-3 space-y-5">
+          <div class="space-y-0.5">
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+              <span>Home</span>
+            </a>
+          </div>
+
+          <div class="space-y-0.5">
+            <p class="px-3 pb-1 text-meta font-light text-crm-shell-muted">Daily work</p>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+              <span>Calendar</span>
+            </a>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg>
+              <span>Bookings</span>
+            </a>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path></svg>
+              <span>Customers</span>
+            </a>
+          </div>
+
+          <div class="space-y-0.5">
+            <p class="px-3 pb-1 text-meta font-light text-crm-shell-muted">Business</p>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M9 13h6M9 17h4"></path></svg>
+              <span>Services</span>
+            </a>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>Team</span>
+            </a>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+              <span>Availability</span>
+            </a>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              <span>Locations</span>
+            </a>
+            <a href="#" class="h-9 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 14v4M12 10v8M17 6v12"></path></svg>
+              <span>Reports</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="p-3 border-t border-crm-shell-border">
+          <a href="#" aria-current="page" class="h-9 px-3 rounded-control bg-crm-shell-active border border-crm-shell-border text-crm-shell-text flex items-center gap-3 text-nav font-normal">
+            <svg width="16" height="16" class="text-crm-shell-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Settings</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 min-w-0 bg-canvas rounded-tl-xl flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="bg-surface border-b border-hairline px-6 py-4 flex items-center justify-between gap-4 shrink-0">
+          <div class="flex items-baseline gap-3">
+            <h1 class="text-h1 font-light text-ink">Settings</h1>
+            <span class="text-meta font-light text-muted">Core business profile, booking configuration &amp; scheduling rules</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" class="h-8 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-meta font-normal text-ink transition-colors">Discard</button>
+            <button type="button" class="h-8 px-3.5 rounded-control bg-action-hover hover:bg-action-pressed text-surface text-meta font-normal transition-colors">Save changes</button>
+          </div>
+        </div>
+
+        <!-- Settings Layout: Left Category Sub-Nav + Right Form Panels -->
+        <div class="p-6 flex-1">
+          <div class="grid grid-cols-12 gap-6 items-start max-w-6xl">
+            <!-- Left Sub-Navigation -->
+            <nav aria-label="Settings sections" class="col-span-3 bg-surface border border-hairline rounded-card p-2 space-y-0.5">
+              <a href="#business-profile" class="h-9 px-3 rounded-control bg-surface-muted text-supporting font-normal text-ink flex items-center justify-between">
+                <span>Business profile</span>
+              </a>
+              <a href="#booking-rules" class="h-9 px-3 rounded-control text-supporting font-light text-ink/80 hover:bg-surface-muted hover:text-ink flex items-center justify-between transition-colors">
+                <span>Booking configuration</span>
+              </a>
+              <a href="#scheduling-rules" class="h-9 px-3 rounded-control text-supporting font-light text-ink/80 hover:bg-surface-muted hover:text-ink flex items-center justify-between transition-colors">
+                <span>Scheduling rules</span>
+              </a>
+              <a href="#operating-hours" class="h-9 px-3 rounded-control text-supporting font-light text-ink/80 hover:bg-surface-muted hover:text-ink flex items-center justify-between transition-colors">
+                <span>Operating hours</span>
+              </a>
+              <a href="#workspace-preferences" class="h-9 px-3 rounded-control text-supporting font-light text-ink/80 hover:bg-surface-muted hover:text-ink flex items-center justify-between transition-colors">
+                <span>Workspace preferences</span>
+              </a>
+            </nav>
+
+            <!-- Right Configuration Forms -->
+            <div class="col-span-9 space-y-4">
+              <!-- Section 1: Business Profile -->
+              <section id="business-profile" class="bg-surface border border-hairline rounded-card p-5 space-y-4">
+                <div class="border-b border-hairline pb-3">
+                  <h2 class="text-h4 font-light text-ink">Business profile</h2>
+                  <p class="text-meta font-light text-muted mt-0.5">Public identity, primary timezone, and contact details for Acme Studio.</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Business name</span>
+                    <input type="text" value="Acme Studio" class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Workspace display label</span>
+                    <input type="text" value="Acme Studio · Berlin" class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Primary timezone</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option selected>Europe/Berlin (CET · UTC+01:00)</option>
+                      <option>Europe/London (GMT · UTC+00:00)</option>
+                      <option>America/New_York (EST · UTC-05:00)</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Default currency</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option selected>EUR (€)</option>
+                      <option>USD ($)</option>
+                      <option>GBP (£)</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Studio contact email</span>
+                    <input type="email" value="hello@acmestudio.de" class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Primary location</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option selected>Berlin Mitte · Torstraße 114</option>
+                      <option>Kreuzberg · Oranienstraße 42</option>
+                    </select>
+                  </label>
+                </div>
+              </section>
+
+              <!-- Section 2: Booking Configuration -->
+              <section id="booking-rules" class="bg-surface border border-hairline rounded-card p-5 space-y-4">
+                <div class="border-b border-hairline pb-3">
+                  <h2 class="text-h4 font-light text-ink">Booking configuration</h2>
+                  <p class="text-meta font-light text-muted mt-0.5">Control confirmation flow, lead times, and cancellation cutoffs.</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Default confirmation mode</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option selected>Manual approval for new clients</option>
+                      <option>Instant confirmation for all services</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Minimum booking lead time</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option>1 hour before start</option>
+                      <option selected>2 hours before start</option>
+                      <option>24 hours before start</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Advance booking window</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option>30 days ahead</option>
+                      <option selected>60 days ahead</option>
+                      <option>90 days ahead</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Cancellation &amp; reschedule cutoff</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option>12 hours before appointment</option>
+                      <option selected>24 hours before appointment</option>
+                      <option>48 hours before appointment</option>
+                    </select>
+                  </label>
+                </div>
+              </section>
+
+              <!-- Section 3: Scheduling Rules & Operating Hours Summary -->
+              <div class="grid grid-cols-12 gap-4 items-stretch">
+                <section id="scheduling-rules" class="col-span-6 bg-surface border border-hairline rounded-card p-5 space-y-3">
+                  <div class="border-b border-hairline pb-3">
+                    <h2 class="text-h4 font-light text-ink">Scheduling rules</h2>
+                  </div>
+                  <div class="space-y-3 text-supporting">
+                    <div class="flex items-center justify-between gap-3">
+                      <div>
+                        <p class="font-normal text-ink">Default buffer between bookings</p>
+                        <p class="text-meta font-light text-muted">Applied after each session</p>
+                      </div>
+                      <select class="h-8 pl-2.5 pr-7 rounded-control border border-hairline bg-surface text-meta font-light text-ink focus:border-action focus:ring-0">
+                        <option>10 min</option>
+                        <option selected>15 min</option>
+                        <option>30 min</option>
+                      </select>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                      <div>
+                        <p class="font-normal text-ink">Calendar slot increment</p>
+                        <p class="text-meta font-light text-muted">Start-time intervals</p>
+                      </div>
+                      <select class="h-8 pl-2.5 pr-7 rounded-control border border-hairline bg-surface text-meta font-light text-ink focus:border-action focus:ring-0">
+                        <option selected>15 min</option>
+                        <option>30 min</option>
+                      </select>
+                    </div>
+                    <label class="flex items-center justify-between gap-3 pt-1 cursor-pointer">
+                      <div>
+                        <p class="font-normal text-ink">Prevent overlapping bookings</p>
+                        <p class="text-meta font-light text-muted">Enforce per bookable professional</p>
+                      </div>
+                      <input type="checkbox" checked class="h-4 w-4 rounded border-hairline text-action-hover focus:ring-0">
+                    </label>
+                  </div>
+                </section>
+
+                <section id="operating-hours" class="col-span-6 bg-surface border border-hairline rounded-card p-5 space-y-3">
+                  <div class="border-b border-hairline pb-3 flex items-center justify-between">
+                    <h2 class="text-h4 font-light text-ink">Operating hours</h2>
+                    <a href="#" class="text-meta font-normal text-action-hover hover:underline">Manage locations</a>
+                  </div>
+                  <div class="divide-y divide-hairline text-supporting">
+                    <div class="py-2 flex items-center justify-between">
+                      <div>
+                        <p class="font-normal text-ink">Berlin Mitte</p>
+                        <p class="text-meta font-light text-muted">Torstraße 114 · 4 rooms</p>
+                      </div>
+                      <span class="text-meta font-light text-ink/80 tabular-nums">Mon–Sat · 09:00–19:00</span>
+                    </div>
+                    <div class="py-2 flex items-center justify-between">
+                      <div>
+                        <p class="font-normal text-ink">Kreuzberg</p>
+                        <p class="text-meta font-light text-muted">Oranienstraße 42 · 2 rooms</p>
+                      </div>
+                      <span class="text-meta font-light text-ink/80 tabular-nums">Tue–Sat · 10:00–18:00</span>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              <!-- Section 4: Workspace Preferences -->
+              <section id="workspace-preferences" class="bg-surface border border-hairline rounded-card p-5 space-y-3">
+                <div class="border-b border-hairline pb-3">
+                  <h2 class="text-h4 font-light text-ink">Workspace preferences</h2>
+                </div>
+                <div class="grid grid-cols-3 gap-4 text-supporting">
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Week starts on</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option selected>Monday</option>
+                      <option>Sunday</option>
+                    </select>
+                  </label>
+                  <label class="block space-y-1.5">
+                    <span class="block text-meta font-normal text-ink/85">Time format</span>
+                    <select class="w-full h-9 px-3 rounded-control border border-hairline bg-surface text-supporting font-light text-ink focus:border-action focus:ring-0">
+                      <option selected>24-hour (14:00)</option>
+                      <option>12-hour (2:00 PM)</option>
+                    </select>
+                  </label>
+                  <label class="flex items-center justify-between gap-3 pt-5 cursor-pointer">
+                    <span class="text-meta font-normal text-ink/85">Daily owner summary email</span>
+                    <input type="checkbox" checked class="h-4 w-4 rounded border-hairline text-action-hover focus:ring-0">
+                  </label>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
