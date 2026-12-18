@@ -1,16 +1,8 @@
-/* Hallmark · shape: decision-led · genre: modern-minimal · theme: custom (DESIGN.md v2.0.0) · redesign: full · job: sign up · idea: "The workspace decides the day: one decision, the evidence for it, and the day's work in order." · vibe: "calm, precise, operational, crafted"
- * paper: oklch(97.95% 0.0054 275) · accent: oklch(53.44% 0.2367 264.6) · display: Sora · body: Manrope · hero: statement left, Decision Deck demonstration right, focal point in the fold · nav: static wordmark + plain links + one action · footer: designed close, name at full width · imagery: screenshots (2) + one built demonstration from the product's own classes/tokens/copy · signature: the Decision Deck demonstration
- * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · fold: pass · surface: absolute · v2.0.0 · hero-review: fix · 5 findings · 3 resolved (top-aligned statement, nav wordmark, panel tick removed) · 2 kept with reason (headline plainness is the counterweight to the demonstration; momentum chip is 2px below the decision card in the product's own layout) · finish-review: fix · 1 finding · 1 resolved (tenant crop tightened to the services panel, rust chat circle excluded, narrow crop added for ≤768) */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S, the demonstration is built, not captured, because the populated deck cannot be captured (dev fixture broken, authenticated deck empty); built from the product's own workspace classes, tokens, and governed copy with labelled sample data, and real captures carry the supporting sections */
-/* Hallmark · kept vs the v1 before record: links 14/14, headings 10/28, figures 4/11 · dropped: steps band, roles band, hand-drawn appointment book (brief §1: repetitive sections, a diagram pretending to demonstrate) · reworded "Stop no-shows. Fill every treatment room." to "Know what the day needs." (brief §1: generic promise copy) · full before/after ledger in the v3 handoff */
 /*
- * QUE marketing stylesheet v3. DESIGN.md v2.0.0 is the locked system: the
- * workspace identity (--ws-* tokens, slate-blue ink, one canvas), adopted
- * wholesale. Loaded per rebuilt marketing route through the route head() as
- * a ?url stylesheet, the same pattern __root.tsx uses for styles.css.
- * src/styles.css is untouched; the workspace classes the demonstration uses
- * come from it (loaded globally). The v1 stylesheet (marketing.css) stays
- * loaded on unrebuilt routes until they migrate; this file replaces it.
+ * QUE marketing stylesheet. Qubickle family persona: warm off-white
+ * canvas, ink headlines, pale-green QUE panels, dark navy footer,
+ * lime closing band, plain dark buttons and a hairline nav.
+ * No eyebrow labels, monospaced micro-text or fake product frames.
  */
 
 :root {
@@ -54,7 +46,7 @@
   --mkt-navy: #0a1728;
   --mkt-font-display: "Sora", system-ui, -apple-system, sans-serif;
   --mkt-font-body: "Manrope", system-ui, -apple-system, sans-serif;
-  --mkt-font-data: "JetBrains Mono", ui-monospace, monospace;
+  --mkt-font-data: "Manrope", system-ui, -apple-system, sans-serif;
   --mkt-r-surface: 12px;
   --mkt-r-control: 8px;
   --mkt-container: 1240px;
@@ -382,11 +374,11 @@ body {
 
 .mkt-footer__col h3 {
   font-family: var(--mkt-font-body);
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mkt-lime);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mkt-on-dark);
   margin: 0 0 12px;
   text-wrap: pretty;
 }
@@ -493,8 +485,8 @@ body {
 
 .mkt-hero {
   display: grid;
-  grid-template-columns: 5fr 7fr;
-  gap: var(--mkt-gap);
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
   align-items: start;
   min-height: 0;
 }
@@ -507,7 +499,7 @@ body {
 }
 
 .mkt-hero__title {
-  font-size: clamp(2.75rem, 4.6vw + 0.75rem, 4.5rem);
+  font-size: clamp(2.5rem, 3.4vw + 0.5rem, 3.75rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -2px;
@@ -1347,11 +1339,7 @@ body {
 /* ---------- Qubickle-family homepage components (2026-12-19) ---------- */
 
 .mkt-eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mkt-green-ink);
+  display: none;
 }
 
 .mkt-eyebrow--muted {
@@ -1399,13 +1387,7 @@ body {
 }
 
 .mkt-card::before {
-  counter-increment: mkt-card;
-  content: counter(mkt-card, decimal-leading-zero);
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--mkt-green-ink);
-  margin-bottom: 40px;
+  content: none;
 }
 
 .mkt-card__title {
@@ -1507,7 +1489,7 @@ body {
 }
 
 .mkt-dark-panel .mkt-eyebrow {
-  color: var(--mkt-lime);
+  display: none;
 }
 
 .mkt-page .mkt-dark-panel__statement {

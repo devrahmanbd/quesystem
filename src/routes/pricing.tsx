@@ -15,9 +15,9 @@ export const Route = createFileRoute("/pricing")({
     meta: [
       ...publicMetaFor("/pricing", {
         keywords: keywordsFor("/pricing"),
-        title: "Transparent Pricing for Growing Booking Businesses — QUE",
+        title: "Pricing — QUE appointment booking software",
         description:
-          "Flat monthly rates with zero percentage take-rates or per-booking penalties. 14-day free trial on all plans.",
+          "Current QUE plans, prices and limits, published from the same plan data used to run the product. No commission on your own customers.",
       }),
     ],
     links: [
@@ -144,26 +144,14 @@ function PricingPage() {
       <main id="que-main-content">
         <section className="mkt-section mkt-section--first">
           <div className="mkt-container mkt-statement">
-            <p className="mkt-eyebrow mkt-eyebrow--muted">QUE / Pricing</p>
-            <h1 className="mkt-display">Simple pricing, no surprises</h1>
+            <h1 className="mkt-display">Pricing</h1>
             <p className="mkt-lede">
-              Stop paying per-booking fees or getting penalized for growing. We charge a flat
-              monthly rate for your entire floor.
+              QUE is a flat subscription for your business, with no commission on bookings from
+              customers you sourced yourself. The table below is generated from the current plan
+              data, so the names, prices, trial periods and limits shown here are the ones that
+              apply. Choose based on how many bookings, staff accounts, branches and customers
+              you need, and whether you want your own domain or QUE branding removed.
             </p>
-            <ul className="mkt-checks mkt-checks--row">
-              <li>
-                <Check aria-hidden="true" size={16} />
-                No per-booking fees
-              </li>
-              <li>
-                <Check aria-hidden="true" size={16} />
-                Cancel anytime
-              </li>
-              <li>
-                <Check aria-hidden="true" size={16} />
-                14-day free trial
-              </li>
-            </ul>
           </div>
         </section>
 
@@ -175,20 +163,24 @@ function PricingPage() {
 
         <section className="mkt-section mkt-section--gap-wide">
           <div className="mkt-container">
-            <h2 className="mkt-faq-head">Pricing FAQ</h2>
+            <h2 className="mkt-faq-head">Questions about pricing</h2>
             <div className="mkt-faq-list">
               {[
                 {
-                  q: "How does the 14-day free trial work?",
-                  a: "You get full access to the Floor plan for 14 days. No credit card required to start. If you choose not to upgrade, your account will be paused until you're ready.",
+                  q: "Is there a free trial?",
+                  a: "Where a plan includes a trial, the number of trial days is shown in the table above for that plan. If the table shows no trial for a plan, that plan does not include one.",
                 },
                 {
-                  q: "Are there any per-booking or hidden fees?",
-                  a: "Absolutely not. QUE charges a flat monthly fee. If you use Stripe for payments, you will pay their standard processing fees directly to them.",
+                  q: "Does QUE charge per booking?",
+                  a: "No. QUE is priced as a subscription for your business, and we do not take a commission on customers you sourced yourself. Each plan includes a monthly booking limit, shown in the table above.",
                 },
                 {
-                  q: "Can I cancel my subscription anytime?",
-                  a: "Yes, QUE is a month-to-month service. There are no long-term contracts or cancellation fees.",
+                  q: "What happens if I need more staff or branches?",
+                  a: "Staff accounts, branches, locations and customers are limited by plan, as shown in the table. If you outgrow your plan, contact us and we will confirm the plan that fits before anything changes.",
+                },
+                {
+                  q: "How do cancellation and refunds work?",
+                  a: "Cancellation stops future billing under the terms that govern your plan. It does not automatically reverse a charge that has already been made. The refund policy explains how refund requests are reviewed.",
                 },
                 {
                   q: "Do you offer refunds?",
@@ -209,7 +201,8 @@ function PricingPage() {
 
         <section className="mkt-close">
           <div className="mkt-container">
-            <h2 className="mkt-close__statement">Start your free trial today</h2>
+            <h2 className="mkt-close__statement">Create your workspace</h2>
+            <p className="mkt-close__lede">Set up your services and staff, then publish your booking page.</p>
             <div className="mkt-close__action">
               <Link
                 to="/auth"

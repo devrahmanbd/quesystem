@@ -156,13 +156,13 @@ function CompareIndexPage() {
                     <td>Two requests for the same slot cannot both succeed.</td>
                   </tr>
                   <tr>
-                    <th scope="row">Deposits at booking time</th>
-                    <td>Deposit checkout through Stripe, for the amount you set</td>
+                    <th scope="row">Waitlist for released slots</th>
+                    <td>Released slots can be offered to customers on your waitlist</td>
                     <td>The booking carries a commitment before the appointment.</td>
                   </tr>
                   <tr>
                     <th scope="row">Reminders</th>
-                    <td>Automated reminders by SMS and email, in scheduled waves</td>
+                    <td>Confirmation and reminder emails to customers</td>
                     <td>Clients are reminded before the appointment, with consent respected.</td>
                   </tr>
                   <tr>

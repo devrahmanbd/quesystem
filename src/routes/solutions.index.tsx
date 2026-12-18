@@ -10,7 +10,7 @@ const SOLUTIONS = [
   {
     slug: "clinics-medspas",
     title: "Clinics and medspas",
-    body: "Booking, deposits, and reminders for clinics, medspas, and aesthetic practices.",
+    body: "Booking, confirmations and reminders for clinics, medspas and aesthetic practices.",
   },
   {
     slug: "studios-salons",
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/solutions/")({
       keywords: keywordsFor("/solutions"),
       title: "Industry Solutions — Booking for Clinics & Studios — QUE",
       description:
-        "Booking for clinics, studios, salons, and multi-location teams: deposits, reminders, and one calendar for the floor.",
+        "Booking for clinics, studios, salons and multi-location teams, with one shared diary.",
     }),
     links: [
       {
@@ -59,7 +59,7 @@ function SolutionsIndexPage() {
           <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Booking for the way you work</h1>
             <p className="mkt-lede">
-              One calendar, deposits, and reminders, shaped around clinics, studios, salons, and
+              One shared diary and email reminders, shaped around clinics, studios, salons and
               teams with more than one location.
             </p>
           </div>

@@ -249,7 +249,7 @@ function CompareSlugPage() {
           <div className="mkt-container">
             <h2 className="mkt-close__statement">Switch from {competitor.name} to QUE</h2>
             <p className="mkt-close__lede">
-              Keep your Google or Outlook calendar synced. Set up deposits, reminders, and your
+              Keep your Google or Outlook calendar synced. Set up your services, staff and your
               booking page on your own domain.
             </p>
             <div className="mkt-close__action">

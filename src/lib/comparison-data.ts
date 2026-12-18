@@ -4,8 +4,9 @@
  * Claim rule (2026-11-18, codebase investigation): every QUE-side statement
  * here must trace to code that exists. QUE-side statements cover only what
  * the codebase proves: single-transaction admission guarded by advisory
- * locks, per-service buffers, SMS/email reminder waves, Stripe Checkout
- * deposits, the page builder with custom domains, role-based access,
+ * locks, per-service buffers, email confirmation and reminders, the
+ * waitlist offer on a released slot, the page builder with custom
+ * domains by plan, role-based access,
  * Google/Outlook calendar sync, the workline view, and flat pricing with no
  * commission. No competitor prices, speeds, or feature verdicts are asserted:
  * the competitor column of the old matrix carried figures with no source in
@@ -42,9 +43,9 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     category: "Meeting schedulers",
     tagline: "Meeting links book a person. QUE books the staffed day.",
     positioning:
-      "Calendly is built for scheduling meetings. QUE is built for businesses where the appointment happens in a place, with a member of staff, and a deposit on the booking. If your day is staff schedules, reminders, and deposits, QUE is shaped for it.",
+      "Calendly is built for scheduling meetings. QUE is built for businesses where the appointment happens in a place, with a member of staff and a service to deliver. If your day is staff schedules, branches and confirmed bookings, QUE is shaped for it.",
     pricingNote:
-      "QUE charges a flat monthly rate starting at $29, with no per-booking fees and no commission on bookings.",
+      "QUE charges a flat monthly subscription, with no per-booking fees and no commission on bookings. Current plan prices are listed on the pricing page.",
     capabilities: [
       {
         feature: "One booking per slot",
@@ -53,9 +54,9 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
         importance: "critical",
       },
       {
-        feature: "Deposits at booking time",
-        que: "Deposit checkout through Stripe, for the amount you set",
-        why: "The booking carries a commitment before the appointment.",
+        feature: "Waitlist recovery",
+        que: "A cancelled slot is released and offered to the waitlist",
+        why: "Open capacity is offered to customers who are already waiting.",
         importance: "critical",
       },
       {
@@ -66,13 +67,13 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
       },
       {
         feature: "Reminders",
-        que: "Automated reminders by SMS and email, in scheduled waves",
-        why: "Clients are reminded before the appointment, with consent respected.",
+        que: "Email confirmation and reminders for each booking",
+        why: "Clients get a confirmation when they book and a reminder before the appointment.",
         importance: "high",
       },
       {
         feature: "Booking pages on your domain",
-        que: "Page builder, hosted on your own domain",
+        que: "Branded booking page from the page builder, with a custom domain on plans that include it",
         why: "The booking page reads as your brand, not a platform link.",
         importance: "high",
       },
@@ -85,14 +86,14 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     ],
     strengths: [
       "One transaction per booking, guarded by advisory locks",
-      "Deposits through Stripe Checkout at booking time",
+      "Cancelled slots released and offered to the waitlist",
       "Buffers before and after each service",
-      "Reminders by SMS and email, in scheduled waves",
+      "Email confirmation and reminders",
     ],
     fitDifferences: [
       "QUE assumes the appointment has a member of staff, a service, and a time.",
-      "QUE assumes the booking carries a deposit and reminders.",
-      "QUE assumes the booking page lives on your domain.",
+      "QUE assumes the booking is confirmed and reminded by email.",
+      "QUE assumes the booking page carries your brand.",
     ],
     whenToChooseCompetitor:
       "Choose Calendly if your work is remote one-on-one calls and you need a meeting link and nothing else.",
@@ -103,14 +104,14 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
           "A meeting link checks one person's calendar. QUE checks the staff member and the service together in one transaction, guarded by advisory locks, so two requests for the same slot cannot both succeed.",
       },
       {
-        question: "Can I migrate from Calendly without losing calendar sync?",
+        question: "Does QUE sync with my existing calendar?",
         answer:
           "QUE syncs with Google Calendar and Microsoft Outlook. Events on those calendars block availability inside QUE.",
       },
       {
-        question: "How do deposits work in QUE?",
+        question: "Can QUE take a deposit when a customer books?",
         answer:
-          "QUE collects the deposit you set through Stripe Checkout at booking time, for a flat amount or a percentage of the service price.",
+          "Not in the current release. Online payments and deposits are not available yet, so you take payment the way you do today and use QUE for the booking itself.",
       },
     ],
   },
@@ -120,9 +121,9 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     category: "Open-core scheduling",
     tagline: "QUE is the finished floor, not the parts.",
     positioning:
-      "Cal.com is scheduling infrastructure for developers building products. QUE is a finished booking product for clinics, salons, and studios: the page builder, the reminders, the deposits, and the staff views are included, not assembled. If you want to run the business rather than build the scheduler, QUE is shaped for it.",
+      "Cal.com is scheduling infrastructure for developers building products. QUE is a finished booking product for clinics, salons, and studios: services, staff availability, email confirmation and reminders, and the booking page are included, not assembled. If you want to run the business rather than build the scheduler, QUE is shaped for it.",
     pricingNote:
-      "QUE charges a flat monthly rate starting at $29, with no per-booking fees and no commission on bookings.",
+      "QUE charges a flat monthly subscription, with no per-booking fees and no commission on bookings. Current plan prices are listed on the pricing page.",
     capabilities: [
       {
         feature: "One booking per slot",
@@ -131,9 +132,9 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
         importance: "critical",
       },
       {
-        feature: "Deposits at booking time",
-        que: "Deposit checkout through Stripe, for the amount you set",
-        why: "The booking carries a commitment before the appointment.",
+        feature: "Waitlist recovery",
+        que: "A cancelled slot is released and offered to the waitlist",
+        why: "Open capacity is offered to customers who are already waiting.",
         importance: "critical",
       },
       {
@@ -144,13 +145,13 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
       },
       {
         feature: "Reminders",
-        que: "Automated reminders by SMS and email, in scheduled waves",
-        why: "Clients are reminded before the appointment, with consent respected.",
+        que: "Email confirmation and reminders for each booking",
+        why: "Clients get a confirmation when they book and a reminder before the appointment.",
         importance: "high",
       },
       {
         feature: "Booking pages on your domain",
-        que: "Page builder, hosted on your own domain",
+        que: "Branded booking page from the page builder, with a custom domain on plans that include it",
         why: "The booking page reads as your brand, not a platform link.",
         importance: "high",
       },
@@ -164,11 +165,11 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     strengths: [
       "One transaction per booking, guarded by advisory locks",
       "A workline view showing now, next, and at-risk appointments",
-      "Deposits through Stripe Checkout at booking time",
-      "Booking pages in the page builder, on your own domain",
+      "Cancelled slots released and offered to the waitlist",
+      "Branded booking pages from the page builder",
     ],
     fitDifferences: [
-      "QUE assumes the booking carries a deposit and reminders.",
+      "QUE assumes the booking is confirmed and reminded by email.",
       "QUE assumes reception works from one view of the day.",
       "QUE assumes one login covers the whole team.",
     ],
@@ -191,11 +192,11 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     slug: "acuity",
     name: "Acuity Scheduling",
     category: "Scheduling for small businesses",
-    tagline: "Your booking page, on your domain, under your brand.",
+    tagline: "Your booking page, under your brand.",
     positioning:
-      "Acuity schedules appointments inside the Squarespace account. QUE keeps the booking page on your own domain, with the page builder, deposits, and reminders in one place. If the booking page should read as your brand alone, QUE is shaped for it.",
+      "Acuity schedules appointments inside the Squarespace account. QUE gives you a branded booking page, with a custom domain on plans that include it, alongside services, staff availability and email reminders. If the booking page should read as your brand alone, QUE is shaped for it.",
     pricingNote:
-      "QUE charges a flat monthly rate starting at $29, with no per-booking fees and no commission on bookings.",
+      "QUE charges a flat monthly subscription, with no per-booking fees and no commission on bookings. Current plan prices are listed on the pricing page.",
     capabilities: [
       {
         feature: "One booking per slot",
@@ -204,14 +205,14 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
         importance: "critical",
       },
       {
-        feature: "Deposits at booking time",
-        que: "Deposit checkout through Stripe, for the amount you set",
-        why: "The booking carries a commitment before the appointment.",
+        feature: "Waitlist recovery",
+        que: "A cancelled slot is released and offered to the waitlist",
+        why: "Open capacity is offered to customers who are already waiting.",
         importance: "critical",
       },
       {
         feature: "Booking page delivery",
-        que: "Server-rendered booking pages on your own domain",
+        que: "Branded booking pages, with a custom domain on plans that include it",
         why: "The page loads as a page, not inside another frame.",
         importance: "high",
       },
@@ -223,8 +224,8 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
       },
       {
         feature: "Reminders",
-        que: "Automated reminders by SMS and email, in scheduled waves",
-        why: "Clients are reminded before the appointment, with consent respected.",
+        que: "Email confirmation and reminders for each booking",
+        why: "Clients get a confirmation when they book and a reminder before the appointment.",
         importance: "high",
       },
       {
@@ -236,13 +237,13 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     ],
     strengths: [
       "One transaction per booking, guarded by advisory locks",
-      "Server-rendered booking pages on your own domain",
-      "Deposits through Stripe Checkout at booking time",
+      "Branded booking pages from the page builder",
+      "Cancelled slots released and offered to the waitlist",
       "Calendar sync with Google Calendar and Microsoft Outlook",
     ],
     fitDifferences: [
-      "QUE assumes the booking page lives on your domain.",
-      "QUE assumes the booking carries a deposit and reminders.",
+      "QUE assumes the booking page carries your brand.",
+      "QUE assumes the booking is confirmed and reminded by email.",
       "QUE assumes one login covers the whole team.",
     ],
     whenToChooseCompetitor:
@@ -251,12 +252,12 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
       {
         question: "What happens to my booking page when I switch?",
         answer:
-          "You rebuild the page in QUE's page builder, on your own domain. The builder needs no code, and the page carries your brand alone.",
+          "You rebuild the page in QUE's page builder. The builder needs no code, the page carries your brand, and a custom domain is available on plans that include it.",
       },
       {
-        question: "Does QUE connect to Stripe?",
+        question: "Can QUE take online payments?",
         answer:
-          "QUE connects to your Stripe account through Stripe Checkout for deposits. QUE adds no markup on top of Stripe's own processing fees.",
+          "Not in the current release. QUE does not take deposits or online payments yet. Customers book and confirm by email, and you take payment through your existing arrangements.",
       },
     ],
   },
@@ -268,7 +269,7 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     positioning:
       "Fresha pairs salon software with a marketplace that brings new clients. QUE is software only: a flat monthly rate, no commission on bookings, and the client relationship stays with the business. If you already have your clients and want the software without the marketplace, QUE is shaped for it.",
     pricingNote:
-      "QUE charges a flat monthly rate starting at $29, with no per-booking fees and no commission on bookings.",
+      "QUE charges a flat monthly subscription, with no per-booking fees and no commission on bookings. Current plan prices are listed on the pricing page.",
     capabilities: [
       {
         feature: "Flat monthly rate",
@@ -283,20 +284,20 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
         importance: "critical",
       },
       {
-        feature: "Deposits at booking time",
-        que: "Deposit checkout through Stripe, for the amount you set",
-        why: "The booking carries a commitment before the appointment.",
+        feature: "Waitlist recovery",
+        que: "A cancelled slot is released and offered to the waitlist",
+        why: "Open capacity is offered to customers who are already waiting.",
         importance: "critical",
       },
       {
         feature: "Reminders",
-        que: "Automated reminders by SMS and email, in scheduled waves",
-        why: "Clients are reminded before the appointment, with consent respected.",
+        que: "Email confirmation and reminders for each booking",
+        why: "Clients get a confirmation when they book and a reminder before the appointment.",
         importance: "high",
       },
       {
         feature: "Booking pages on your domain",
-        que: "Page builder, hosted on your own domain",
+        que: "Branded booking page from the page builder, with a custom domain on plans that include it",
         why: "The booking page reads as your brand, not a directory listing.",
         importance: "high",
       },
@@ -310,13 +311,13 @@ export const COMPARISON_COMPETITORS: Record<string, ComparisonCompetitor> = {
     strengths: [
       "Flat monthly rate, no commission on bookings",
       "One transaction per booking, guarded by advisory locks",
-      "Deposits through Stripe Checkout at booking time",
-      "Booking pages in the page builder, on your own domain",
+      "Cancelled slots released and offered to the waitlist",
+      "Branded booking pages from the page builder",
     ],
     fitDifferences: [
       "QUE assumes you bring your own clients.",
-      "QUE assumes the booking page lives on your domain.",
-      "QUE assumes the booking carries a deposit and reminders.",
+      "QUE assumes the booking page carries your brand.",
+      "QUE assumes the booking is confirmed and reminded by email.",
     ],
     whenToChooseCompetitor: "Choose Fresha if you want a marketplace to bring you new clients.",
     faq: [
