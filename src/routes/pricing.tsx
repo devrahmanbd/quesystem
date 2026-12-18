@@ -99,7 +99,7 @@ function CanonicalPlanTable() {
   ];
   return (
     <div className="mkt-table-wrap mkt-table-wrap--flush">
-      <table className="mkt-table">
+      <table className="mkt-table mkt-table--plans">
         <thead>
           <tr>
             <th scope="col">Feature</th>
@@ -125,11 +125,7 @@ function CanonicalPlanTable() {
             </th>
             {plans.map((plan) => (
               <td key={plan.id}>
-                <Link
-                  to="/auth"
-                  search={{ mode: "signup" }}
-                  className="mkt-btn mkt-btn-secondary whitespace-nowrap"
-                >
+                <Link to="/auth" search={{ mode: "signup" }} className="mkt-btn mkt-btn-secondary">
                   Create your workspace
                 </Link>
               </td>
