@@ -42,6 +42,10 @@ export function ErrorTracker() {
           message: safeMessage,
           stack: stack ? redactText(stack).slice(0, 8000) : undefined,
           url: safePathname(),
+          context: {
+            mechanism: "window_error",
+            route: typeof window !== "undefined" ? window.location.pathname : undefined,
+          },
         },
       }).catch(() => {
         // Client reporting is intentionally best-effort. A failed telemetry write
@@ -49,8 +53,25 @@ export function ErrorTracker() {
       });
     };
 
-    const onError = (event: ErrorEvent) =>
+    const onError = (event: ErrorEvent) => {
+      // Resource-load failures (stale chunk after a deploy, failed
+      // dynamic import) arrive as error events on the element, with no
+      // message — they were real production rows and must not be lost.
+      const target = event.target as { src?: string; href?: string } | null;
+      const resource = target?.src || target?.href;
+      if (resource && !event.message) {
+        const path = (() => {
+          try {
+            return new URL(resource).pathname;
+          } catch {
+            return "unknown-resource";
+          }
+        })();
+        send("error", `Resource failed to load: ${path}`);
+        return;
+      }
       send("error", event.message || "Unknown error", event.error?.stack);
+    };
     const onRejection = (event: PromiseRejectionEvent) => {
       const reason: unknown = event.reason;
       if (typeof reason === "string") {
@@ -67,10 +88,11 @@ export function ErrorTracker() {
       );
     };
 
-    window.addEventListener("error", onError);
+    // Capture phase so resource-load errors (which do not bubble) are seen.
+    window.addEventListener("error", onError, true);
     window.addEventListener("unhandledrejection", onRejection);
     return () => {
-      window.removeEventListener("error", onError);
+      window.removeEventListener("error", onError, true);
       window.removeEventListener("unhandledrejection", onRejection);
     };
   }, []);

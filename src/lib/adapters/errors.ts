@@ -14,6 +14,11 @@ export type ErrorEvent = {
   // a UUID, one is generated during preparation — every stored event
   // carries exactly one correlation id.
   correlationId?: string;
+  // When the caller has already persisted the event itself (client-error
+  // reports are written to platform_errors by reportClientError and then
+  // forwarded here for GlitchTip), a GlitchTip rejection must not write a
+  // second, source="server" row for the same event.
+  skipDbFallback?: boolean;
 };
 
 function dsnParts() {
@@ -208,6 +213,7 @@ export async function captureServerError(evt: ErrorEvent): Promise<void> {
       console.warn("[errors] glitchtip send failed", (e as Error).message);
     }
   }
+  if (evt.skipDbFallback) return;
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.from("platform_errors").insert({

@@ -101,7 +101,18 @@ function baseHandler(overrides: Partial<Record<string, Handler>> = {}): Handler 
         // 3 errors in the last hour — deliberately different from the
         // fail-closed count (7) so a regression to the old unfiltered
         // count is caught.
-        return { data: [{ level: "error" }, { level: "error" }, { level: "warning" }] };
+        return {
+          data: [
+            {
+              level: "error",
+              source: "client",
+              context: { kind: "other" },
+              message: "Workspace access could not be verified",
+            },
+            { level: "error", source: "server", context: null, message: "boom" },
+            { level: "warning", source: "client", context: { kind: "hydration" }, message: "hyd" },
+          ],
+        };
       case "bookings":
         if (filters.status === "confirmed") return { count: 10 };
         return { data: [{ status: "confirmed" }, { status: "cancelled" }] };
@@ -113,6 +124,14 @@ function baseHandler(overrides: Partial<Record<string, Handler>> = {}): Handler 
         return { data: { ran_at: HOUR_AGO_ISO(60_000) } };
       case "payment_disputes":
         return { count: 1 };
+      case "notification_log":
+        return {
+          data: [
+            { channel: "email", status: "sent" },
+            { channel: "email", status: "failed" },
+            { channel: "email", status: "failed" },
+          ],
+        };
       case "webhook_delivery_attempts":
         return { count: 3 };
       case "security_events": {
@@ -163,7 +182,13 @@ function expectValidExposition(exposition: string) {
     sampled.add(name);
   }
   for (const name of sampled) {
-    expect(types.has(name), `sampled series ${name} has no TYPE`).toBe(true);
+    // Histogram samples carry _bucket/_sum/_count suffixes; their TYPE is
+    // declared on the base name (Prometheus exposition convention).
+    const base = name.replace(/_(bucket|sum|count)$/, "");
+    expect(
+      types.has(name) || types.get(base) === "histogram",
+      `sampled series ${name} has no TYPE`,
+    ).toBe(true);
   }
 }
 
@@ -219,6 +244,16 @@ describe("renderMetricsExposition", () => {
     expect(out).not.toContain("que_backup_age_seconds");
     expect(out).not.toContain("que_last_drill_age_seconds");
     expect(out).toContain("que_errors_total");
+  });
+
+  it("splits platform errors by source/kind and counts workspace + email failures", async () => {
+    const out = await renderMetricsExposition(fakeSupabase(baseHandler()), {});
+    expect(out).toContain('source="client",level="error",kind="other"} 1');
+    expect(out).toContain('source="client",level="warning",kind="hydration"} 1');
+    expect(sampleValue(out, "que_workspace_verification_failures_total")).toBe(1);
+    expect(out).toContain('channel="email",status="failed"} 2');
+    expect(out).toContain('channel="email",status="sent"} 1');
+    expect(out).toContain("que_http_requests_total");
   });
 
   it("produces valid Prometheus text exposition", async () => {

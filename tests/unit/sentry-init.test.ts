@@ -5,6 +5,11 @@ vi.mock("../../src/lib/lovable-error-reporting", () => ({
   reportLovableError: vi.fn(),
 }));
 
+const reportClientError = vi.fn(() => Promise.resolve({ ok: true }));
+vi.mock("../../src/lib/observability.functions", () => ({
+  reportClientError: (...args: unknown[]) => reportClientError(...(args as [])),
+}));
+
 describe("sentry-init", () => {
   beforeEach(() => {
     vi.resetModules();
@@ -13,9 +18,11 @@ describe("sentry-init", () => {
       "fetch",
       vi.fn(() => Promise.resolve({})),
     );
+    reportClientError.mockClear();
     vi.stubGlobal("window", {
       addEventListener: vi.fn(),
-      location: { href: "http://localhost/" },
+      location: { href: "http://localhost/dashboard", pathname: "/dashboard" },
+      localStorage: { getItem: () => "manage" },
     });
   });
 
@@ -25,15 +32,10 @@ describe("sentry-init", () => {
   });
 
   describe("initSentry", () => {
-    it("should register error and unhandledrejection event listeners on window", async () => {
+    it("registers no window listeners (ErrorTracker owns them; a second pair double-reports)", async () => {
       const { initSentry } = await import("../../src/lib/sentry-init");
       initSentry();
-
-      expect(window.addEventListener).toHaveBeenCalledWith("error", expect.any(Function));
-      expect(window.addEventListener).toHaveBeenCalledWith(
-        "unhandledrejection",
-        expect.any(Function),
-      );
+      expect(window.addEventListener).not.toHaveBeenCalled();
     });
 
     it("should do nothing if window is undefined", async () => {
@@ -78,70 +80,29 @@ describe("sentry-init", () => {
       expect(() => captureClientError("test error")).not.toThrow();
     });
 
-    it("should not call fetch if VITE_SENTRY_DSN is empty", async () => {
+    it("beacons to reportClientError with route/persona context and no query string", async () => {
       const { captureClientError } = await import("../../src/lib/sentry-init");
-      captureClientError(new Error("test error"));
+      captureClientError(new Error("workspace exploded for a@b.com"), { boundary: "test" });
+      await vi.waitFor(() => expect(reportClientError).toHaveBeenCalledTimes(1));
+      const arg = reportClientError.mock.calls[0][0] as {
+        data: { message: string; url?: string; context: Record<string, unknown> };
+      };
+      expect(arg.data.message).toBe("workspace exploded for [email]");
+      expect(arg.data.url).toBe("/dashboard");
+      expect(arg.data.context).toMatchObject({
+        boundary: "test",
+        route: "/dashboard",
+        persona: "manage",
+        project: expect.any(String),
+      });
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    it("should call fetch with correct payload if VITE_SENTRY_DSN is set", async () => {
-      vi.stubEnv("VITE_SENTRY_DSN", "https://sentry.io/123");
-      vi.stubEnv("VITE_SENTRY_RELEASE", "v1.0.0");
-      vi.stubEnv("VITE_SENTRY_ENVIRONMENT", "test-env");
-      vi.stubEnv("VITE_PROJECT_NAME", "test-project");
-
-      // We must reset modules so the module-level constants pick up the new env vars
-      vi.resetModules();
-
+    it("dedupes repeat reports of the same error on the same route", async () => {
       const { captureClientError } = await import("../../src/lib/sentry-init");
-      const err = new Error("fetch error");
-      captureClientError(err, { extra: "data" });
-
-      expect(fetch).toHaveBeenCalledTimes(1);
-      expect(fetch).toHaveBeenCalledWith(
-        "https://sentry.io/123",
-        expect.objectContaining({
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          keepalive: true,
-          body: expect.any(String),
-        }),
-      );
-
-      const fetchCall = vi.mocked(fetch).mock.calls[0];
-      const payload = JSON.parse(fetchCall[1]!.body as string);
-
-      expect(payload).toMatchObject({
-        message: "fetch error",
-        stack: expect.any(String),
-        context: {
-          extra: "data",
-          project: "test-project",
-          release: "v1.0.0",
-          environment: "test-env",
-        },
-        release: "v1.0.0",
-        environment: "test-env",
-        project: "test-project",
-        tags: {
-          project: "test-project",
-          release: "v1.0.0",
-          environment: "test-env",
-        },
-        ts: expect.any(String),
-        url: typeof location !== "undefined" ? location.href : "",
-      });
-    });
-
-    it("should swallow errors thrown during fetch", async () => {
-      vi.stubEnv("VITE_SENTRY_DSN", "https://sentry.io/123");
-      vi.resetModules();
-      vi.mocked(fetch).mockImplementationOnce(() => {
-        throw new Error("network error");
-      });
-
-      const { captureClientError } = await import("../../src/lib/sentry-init");
-      expect(() => captureClientError(new Error("test error"))).not.toThrow();
+      captureClientError(new Error("same failure"));
+      captureClientError(new Error("same failure"));
+      await vi.waitFor(() => expect(reportClientError).toHaveBeenCalledTimes(1));
     });
   });
 });
