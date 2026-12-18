@@ -48,6 +48,6 @@ export function usePermissions({ enabled = true }: { enabled?: boolean } = {}) {
     loading: enabled && !isLocalVisualFixture && isLoading,
     error: isLocalVisualFixture ? null : error,
     retry: refetch,
-    hasPermissionData: data !== undefined,
+    hasPermissionData: isLocalVisualFixture || data !== undefined,
   };
 }

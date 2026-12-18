@@ -821,6 +821,7 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
       .object({
         days: z.union([z.literal(7), z.literal(30)]),
         locationId: z.string().uuid().optional(),
+        staffId: z.string().uuid().optional(),
       })
       .parse(input),
   )
@@ -845,6 +846,10 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
       throw new Error("Choose a location from your workspace.");
     }
 
+    if (data.staffId && !professionals.data.some((member) => member.id === data.staffId)) {
+      throw new Error("Choose a staff member from your workspace.");
+    }
+
     const timezone = company.data.timezone || "UTC";
     const endDate = companyLocalDateString(timezone, new Date());
     const startDate = addCompanyDays(endDate, 1 - data.days);
@@ -857,11 +862,9 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
       .gte("scheduled_at", startIso)
       .lt("scheduled_at", endIso)
       .limit(REPORTING_BOOKING_READ_LIMIT);
-    const {
-      data: rows,
-      count,
-      error,
-    } = await (data.locationId ? query.eq("location_id", data.locationId) : query);
+    if (data.locationId) query.eq("location_id", data.locationId);
+    if (data.staffId) query.eq("staff_id", data.staffId);
+    const { data: rows, count, error } = await query;
     if (error) throw new Error("Bookings could not be loaded for this report.");
     if (count !== rows.length)
       throw new Error("Choose a shorter date range to count bookings exactly.");
@@ -889,6 +892,18 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
     return {
       timezone,
       locations: locations.data,
+      staff: professionals.data.map(({ id, display_name }) => ({ id, name: display_name })),
+      today: bucketBookings(
+        rows,
+        {
+          label: "selected",
+          startDate: endDate,
+          endDate,
+          startIso: companyDayBoundsForDate(timezone, endDate).startIso,
+          endIso,
+        },
+        timezone,
+      ),
       bookings: bucketBookings(
         rows,
         { label: "selected", startDate, endDate, startIso, endIso },

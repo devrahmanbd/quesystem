@@ -56,11 +56,7 @@ test.describe.serial("dashboard responsive workspace", () => {
       const runway = page.getByRole("heading", { name: /build the workspace that runs your day/i });
       const unlinked = page.getByRole("heading", { name: /your workspace is not ready yet/i });
       const recoveryState = page.getByRole("button", { name: /try again/i });
-      // The current Today composition for a verified workspace is the
-      // Home surface (H1 "Home", renamed from "Business overview" in
-      // the Stitch polish); it is the verified-workspace state the
-      // branches below key on, alongside the older DecisionDeck marker.
-      const overview = page.getByRole("heading", { name: /^(business overview|home)$/i });
+      const overview = page.getByRole("heading", { name: "Today’s Overview", exact: true });
       const renderedState = decisionDeck.or(runway).or(unlinked).or(recoveryState).or(overview);
       await expect(renderedState).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/workspace access pending/i)).toHaveCount(0);
