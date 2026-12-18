@@ -9,6 +9,7 @@ import {
   revokePromotionAdmin,
   upsertPromotionAdmin,
 } from "@/lib/control-promotions.functions";
+import { listPlans } from "@/lib/admin.functions";
 import { Field, Notice, SectionCard, btnCls, fmtDate, inputCls, primaryBtnCls } from "./admin-ui";
 
 export function PromotionsPanel() {
@@ -190,6 +191,8 @@ function PromotionForm({
   onNotice: (t: string) => void;
 }) {
   const upsertFn = useServerFn(upsertPromotionAdmin);
+  const plansFn = useServerFn(listPlans);
+  const { data: plans } = useQuery({ queryKey: ["plans"], queryFn: () => plansFn() });
   const [form, setForm] = useState({
     code: "",
     name: "",
@@ -201,6 +204,7 @@ function PromotionForm({
     startsAt: "",
     endsAt: "",
     reason: "",
+    appliesToPlanId: "",
   });
   const set = (k: keyof typeof form, v: string) => setForm({ ...form, [k]: v });
   const mutate = useMutation({
@@ -215,6 +219,7 @@ function PromotionForm({
             form.kind === "fixed_discount" ? Math.round(Number(form.value) * 100) : null,
           trial_days: form.kind === "trial_extension" ? Number(form.value) : null,
           currency: form.kind === "fixed_discount" ? form.currency : null,
+          applies_to_plan_id: form.appliesToPlanId || null,
           max_redemptions: form.maxRedemptions ? Number(form.maxRedemptions) : null,
           per_company_limit: Number(form.perCompanyLimit) || 1,
           starts_at: form.startsAt ? new Date(form.startsAt).toISOString() : null,
@@ -316,6 +321,20 @@ function PromotionForm({
           value={form.endsAt}
           onChange={(e) => set("endsAt", e.target.value)}
         />
+      </Field>
+      <Field label="Eligible plan (blank = all plans)">
+        <select
+          className={`${inputCls} w-full`}
+          value={form.appliesToPlanId}
+          onChange={(e) => set("appliesToPlanId", e.target.value)}
+        >
+          <option value="">All plans</option>
+          {(plans ?? []).map((plan) => (
+            <option key={plan.id} value={plan.id}>
+              {plan.name}
+            </option>
+          ))}
+        </select>
       </Field>
       <Field label="Reason (audited)">
         <input

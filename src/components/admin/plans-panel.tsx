@@ -258,6 +258,7 @@ export function PlansPanel() {
                   {v.version} · {money(v.price_cents, v.currency)} / {v.billing_interval ?? "?"} ·
                   trial {v.trial_days ?? 0}d · effective {fmtDate(v.effective_from)}
                   {v.effective_to ? ` → ${fmtDate(v.effective_to)}` : " (current)"}
+                  {v.created_by ? ` · by ${v.created_by.slice(0, 8)} (reason in audit log)` : ""}
                 </li>
               ))}
             </ul>
