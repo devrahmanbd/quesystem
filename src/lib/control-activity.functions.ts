@@ -37,7 +37,11 @@ type Input = ReturnType<typeof activityInput.parse>;
 const PER_SOURCE_CAP = 500;
 
 async function fromAudit(db: Db, d: Input): Promise<ActivityEvent[]> {
-  let q = db.from("audit_log").select("*").order("created_at", { ascending: false }).limit(PER_SOURCE_CAP);
+  let q = db
+    .from("audit_log")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(PER_SOURCE_CAP);
   if (d.from) q = q.gte("created_at", d.from);
   if (d.to) q = q.lte("created_at", d.to);
   if (d.actorId) q = q.eq("actor_id", d.actorId);
@@ -60,7 +64,7 @@ async function fromAudit(db: Db, d: Input): Promise<ActivityEvent[]> {
       correlation: typeof meta.correlation === "string" ? meta.correlation : null,
       targetType: r.target_type,
       targetId: r.target_id,
-      metadata: meta,
+      metadata: meta as ActivityEvent["metadata"],
     };
   });
 }
@@ -90,7 +94,11 @@ async function fromSecurity(db: Db, d: Input): Promise<ActivityEvent[]> {
     correlation: r.correlation,
     targetType: "security_event",
     targetId: r.id,
-    metadata: { actor: r.actor, payload: r.payload, severity: r.severity },
+    metadata: {
+      actor: r.actor,
+      payload: r.payload,
+      severity: r.severity,
+    } as ActivityEvent["metadata"],
   }));
 }
 
@@ -119,7 +127,12 @@ async function fromErrors(db: Db, d: Input): Promise<ActivityEvent[]> {
     correlation: null,
     targetType: "platform_error",
     targetId: r.id,
-    metadata: { level: r.level, source: r.source, url: r.url, context: r.context },
+    metadata: {
+      level: r.level,
+      source: r.source,
+      url: r.url,
+      context: r.context,
+    } as ActivityEvent["metadata"],
   }));
 }
 
@@ -150,7 +163,7 @@ async function fromSubscriptions(db: Db, d: Input): Promise<ActivityEvent[]> {
       from_status: r.from_status,
       to_status: r.to_status,
       reason: r.reason,
-      ...(r.metadata as Record<string, unknown>),
+      ...(r.metadata as Record<string, never>),
     },
   }));
 }
@@ -167,7 +180,7 @@ async function fromPromotions(db: Db, d: Input): Promise<ActivityEvent[]> {
   if (d.actorId) q = q.eq("redeemed_by", d.actorId);
   const rows = unwrap(await q);
   return rows.map((r) => {
-    const promo = r.platform_promotions as { code: string } | { code: string }[] | null;
+    const promo = r.platform_promotions as unknown as { code: string } | { code: string }[] | null;
     const code = Array.isArray(promo) ? promo[0]?.code : promo?.code;
     return {
       id: r.id,
@@ -225,7 +238,9 @@ async function fromFinance(db: Db, d: Input): Promise<ActivityEvent[]> {
 async function fromSupport(db: Db, d: Input): Promise<ActivityEvent[]> {
   let q = db
     .from("support_tickets")
-    .select("id, user_id, contact_email, subject, category, status, priority, assigned_to, created_at")
+    .select(
+      "id, user_id, contact_email, subject, category, status, priority, assigned_to, created_at",
+    )
     .order("created_at", { ascending: false })
     .limit(PER_SOURCE_CAP);
   if (d.from) q = q.gte("created_at", d.from);
@@ -276,7 +291,9 @@ export const searchActivity = createServerFn({ method: "GET" })
         >,
       })),
     );
-    const events = sections.flatMap((s) => (s.section.state === "unavailable" ? [] : s.section.data));
+    const events = sections.flatMap((s) =>
+      s.section.state === "unavailable" ? [] : s.section.data,
+    );
     const unavailable = sections
       .filter((s) => s.section.state === "unavailable")
       .map((s) => ({ source: s.source, detail: (s.section as { detail: string }).detail }));

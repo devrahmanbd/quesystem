@@ -42,7 +42,7 @@ export function SectionCard<T>({
   children,
 }: {
   title: string;
-  section: Section<T> | undefined;
+  section: Section<T> | { state: "unavailable"; data: null; detail: string } | undefined;
   children: (data: T) => ReactNode;
 }) {
   return (
@@ -57,9 +57,7 @@ export function SectionCard<T>({
         <p className="text-sm text-muted-foreground">{section.detail}</p>
       ) : (
         <>
-          {section.detail && (
-            <p className="mb-2 text-xs text-muted-foreground">{section.detail}</p>
-          )}
+          {section.detail && <p className="mb-2 text-xs text-muted-foreground">{section.detail}</p>}
           {children(section.data)}
         </>
       )}

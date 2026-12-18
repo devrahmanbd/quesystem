@@ -98,10 +98,15 @@ export const listSubscriptionsAdmin = createServerFn({ method: "GET" })
     const pattern = ilikePattern(data.search);
     if (pattern) {
       const companies = unwrap(
-        await db.from("companies").select("id").or(`name.ilike.${pattern},slug.ilike.${pattern}`).limit(500),
+        await db
+          .from("companies")
+          .select("id")
+          .or(`name.ilike.${pattern},slug.ilike.${pattern}`)
+          .limit(500),
       );
       companyIds = companies.map((c) => c.id);
-      if (companyIds.length === 0) return paginatedResult([], 0, data);
+      if (companyIds.length === 0)
+        return { ...paginatedResult([], 0, data), snapshotColumnsAvailable: true };
     }
     let q = db
       .from("subscriptions")
@@ -176,14 +181,17 @@ export const getSubscriptionDetailAdmin = createServerFn({ method: "GET" })
             await db.from("plan_versions").select("*").eq("id", sub.planVersionId!).maybeSingle(),
           ),
         )
-      : sectionUnavailable(
+      : sectionUnavailable<
+          | import("@/integrations/supabase/types").Database["public"]["Tables"]["plan_versions"]["Row"]
+          | null
+        >(
           "No plan version snapshot recorded for this subscription (pre-versioning or manual grant).",
         );
     return {
       subscription: sub,
       events,
       version,
-      invoices: sectionUnavailable(
+      invoices: sectionUnavailable<string>(
         "Invoices unavailable: no billing provider is connected (Stripe parked). Manual beta access produces no invoice.",
       ),
     };
@@ -241,7 +249,9 @@ export const adminSubscriptionAction = createServerFn({ method: "POST" })
 
     const targetStatus = subscriptionActionStatus(data.action) ?? before.status;
     const trialEndsAt =
-      data.action === "grant_trial" || data.action === "extend_trial" || data.action === "complimentary"
+      data.action === "grant_trial" ||
+      data.action === "extend_trial" ||
+      data.action === "complimentary"
         ? (data.trialEndsAt ?? null)
         : null;
     const periodEnd =
@@ -276,7 +286,11 @@ export const adminSubscriptionAction = createServerFn({ method: "POST" })
             trial_ends_at: before.trial_ends_at,
             current_period_end: before.current_period_end,
           },
-          after: { status: targetStatus, trial_ends_at: trialEndsAt, current_period_end: periodEnd },
+          after: {
+            status: targetStatus,
+            trial_ends_at: trialEndsAt,
+            current_period_end: periodEnd,
+          },
           manual: !before.stripe_subscription_id,
           via: "rpc",
         },

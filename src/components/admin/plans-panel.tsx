@@ -137,8 +137,8 @@ export function PlansPanel() {
     <div className="space-y-4">
       <Notice text={notice} />
       <p className="text-sm text-muted-foreground">
-        Pricing changes create a new plan version; existing subscriptions keep their price
-        snapshot. Public pricing reads these same active plans.
+        Pricing changes create a new plan version; existing subscriptions keep their price snapshot.
+        Public pricing reads these same active plans.
       </p>
       <div className="flex justify-end">
         <button
@@ -234,9 +234,8 @@ export function PlansPanel() {
               )}
               <button
                 onClick={() =>
-                  confirm(
-                    `Delete plan "${p.name}"? Referenced plans will be archived instead.`,
-                  ) && del.mutate(p.id)
+                  confirm(`Delete plan "${p.name}"? Referenced plans will be archived instead.`) &&
+                  del.mutate(p.id)
                 }
                 className="text-xs text-destructive underline"
               >
@@ -544,8 +543,8 @@ function PlanEditor({
           <div className="mt-4 space-y-2 rounded border border-border p-3 text-sm">
             <p className="font-medium">Pricing change</p>
             <p className="text-muted-foreground">
-              Existing subscriptions keep their current price snapshot; only new subscriptions
-              get the new terms. A new plan version is recorded with who/why/when.
+              Existing subscriptions keep their current price snapshot; only new subscriptions get
+              the new terms. A new plan version is recorded with who/why/when.
             </p>
             <label className="block">
               <span className="mb-1 block text-xs text-muted-foreground">Reason (required)</span>

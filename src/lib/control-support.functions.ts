@@ -34,7 +34,10 @@ export const listSupportQueue = createServerFn({ method: "GET" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const db = await adminDb();
-    let q = db.from("support_tickets").select("*", { count: "exact" }).order("created_at", { ascending: false });
+    let q = db
+      .from("support_tickets")
+      .select("*", { count: "exact" })
+      .order("created_at", { ascending: false });
     if (data.status !== "all") q = q.eq("status", data.status);
     if (data.category !== "all") q = q.eq("category", data.category);
     if (data.priority) q = q.eq("priority", data.priority);
@@ -50,7 +53,9 @@ export const listSupportQueue = createServerFn({ method: "GET" })
       unwrap(
         await db
           .from("tenant_tickets")
-          .select("id, company_id, subject, status, priority, customer_email, assigned_to, created_at, companies(name, slug)")
+          .select(
+            "id, company_id, subject, status, priority, customer_email, assigned_to, created_at, companies(name, slug)",
+          )
           .order("created_at", { ascending: false })
           .limit(50),
       ),
@@ -59,7 +64,9 @@ export const listSupportQueue = createServerFn({ method: "GET" })
       const rows = unwrap(
         await db
           .from("conversation_sessions")
-          .select("id, company_id, channel, status, priority, agent_paused, last_message_at, created_at")
+          .select(
+            "id, company_id, channel, status, priority, agent_paused, last_message_at, created_at",
+          )
           .order("last_message_at", { ascending: false })
           .limit(50),
       );
@@ -115,7 +122,12 @@ export const getSupportTicketDetail = createServerFn({ method: "GET" })
         ...owned.map((c) => ({ ...c, relation: "owner" })),
         ...member.map((m) => {
           const c = m.companies as { id: string; name: string; slug: string } | null;
-          return { id: m.company_id, name: c?.name ?? null, slug: c?.slug ?? null, relation: m.role };
+          return {
+            id: m.company_id,
+            name: c?.name ?? null,
+            slug: c?.slug ?? null,
+            relation: m.role,
+          };
         }),
       ];
     });
@@ -132,7 +144,12 @@ export const getSupportTicketDetail = createServerFn({ method: "GET" })
       );
     });
 
-    return { ticket: { ...ticket, priorityLabel: ticketPriorityLabel(ticket.priority) }, notes, companies, relatedErrors };
+    return {
+      ticket: { ...ticket, priorityLabel: ticketPriorityLabel(ticket.priority) },
+      notes,
+      companies,
+      relatedErrors,
+    };
   });
 
 export const updateSupportTicketAdmin = createServerFn({ method: "POST" })
@@ -167,7 +184,10 @@ export const updateSupportTicketAdmin = createServerFn({ method: "POST" })
     if (data.category) patch.category = data.category;
     if (data.assignedTo !== undefined) patch.assigned_to = data.assignedTo;
     if (data.adminNotes !== undefined) patch.admin_notes = data.adminNotes;
-    const { error } = await db.from("support_tickets").update(patch as never).eq("id", data.ticketId);
+    const { error } = await db
+      .from("support_tickets")
+      .update(patch as never)
+      .eq("id", data.ticketId);
     if (error) throw new Response(error.message, { status: 500 });
     await recordAdminAudit(db, {
       actorId: context.userId,

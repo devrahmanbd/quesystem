@@ -69,11 +69,16 @@ export const getFinanceSummary = createServerFn({ method: "GET" })
       const wallet = unwrap(
         await db
           .from("wallet_ledger")
-          .select("kind, amount_cents, currency, gross_cents, platform_fee_cents, net_to_tenant_cents, payout_status")
+          .select(
+            "kind, amount_cents, currency, gross_cents, platform_fee_cents, net_to_tenant_cents, payout_status",
+          )
           .limit(10000),
       );
       const payouts = unwrap(
-        await db.from("payouts").select("amount_cents, commission_cents, net_cents, currency, status").limit(10000),
+        await db
+          .from("payouts")
+          .select("amount_cents, commission_cents, net_cents, currency, status")
+          .limit(10000),
       );
       const byCurrency = new Map<
         string,
@@ -121,10 +126,10 @@ export const getFinanceSummary = createServerFn({ method: "GET" })
     return {
       ledger,
       tenantFunds,
-      provider: sectionUnavailable(
+      provider: sectionUnavailable<string>(
         "Not connected: no payment provider feed exists (Stripe parked). Provider ingestion is idempotent by contract (record_platform_ledger_entry idempotency_key + external_ref) once a provider is connected; nothing is ingested or estimated today.",
       ),
-      recurringRevenue: sectionUnavailable(
+      recurringRevenue: sectionUnavailable<string>(
         "MRR/ARR unavailable: subscriptions are manual/beta with no provider-confirmed collections, so recurring revenue is not computed or estimated.",
       ),
     };
@@ -197,7 +202,10 @@ export const recordManualLedgerEntry = createServerFn({ method: "POST" })
       throw new Response(rpc.error.message, { status: 500 });
     }
     // RPC already writes the audit row atomically; no second audit here.
-    return { ok: true as const, result: rpc.data as Record<string, unknown> };
+    return {
+      ok: true as const,
+      result: rpc.data as { entry_id?: string; idempotent_replay?: boolean },
+    };
   });
 
 export const setLedgerReconciliation = createServerFn({ method: "POST" })

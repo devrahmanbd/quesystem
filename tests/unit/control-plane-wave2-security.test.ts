@@ -64,15 +64,18 @@ describe("wave 2 — common super-admin boundary everywhere named", () => {
         "requireAal2",
       );
     }
-    // Merchant support wrappers + public/customer turns stay outside.
-    for (const name of [
-      "sendCustomerMessage",
-      "sendHumanAgentMessage",
-      "toggleHumanTakeover",
-      "updateSessionTriage",
-      "submitMessageFeedback",
-    ]) {
+    // Public/customer turns stay outside. Merchant support wrappers
+    // gained authentication in Wave 4 (auth + active session, operator
+    // scoped in handler) but NOT the super-admin AAL2 gate — tenant
+    // operators need them.
+    for (const name of ["sendCustomerMessage", "submitMessageFeedback"]) {
       expect(middlewareOf("src/lib/ai/conversation.functions.ts", name), name).toBe("");
+    }
+    for (const name of ["sendHumanAgentMessage", "toggleHumanTakeover", "updateSessionTriage"]) {
+      const mw = middlewareOf("src/lib/ai/conversation.functions.ts", name);
+      expect(mw, name).toContain("requireSupabaseAuth");
+      expect(mw, name).toContain("requireActiveSession");
+      expect(mw, name).not.toContain("requireAal2");
     }
     // Tenant tickets, public ticket submission, abuse submission, public experiment.
     for (const name of [

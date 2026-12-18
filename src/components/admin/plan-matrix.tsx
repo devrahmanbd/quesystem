@@ -1,11 +1,7 @@
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  deletePlanAdmin,
-  listPlansAdmin,
-  upsertPlanAdmin,
-} from "@/lib/control-plans.functions";
+import { deletePlanAdmin, listPlansAdmin, upsertPlanAdmin } from "@/lib/control-plans.functions";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -336,7 +332,7 @@ export function PlanMatrixPanel() {
                           />
                           {cell.path.startsWith("num:") && (
                             <span className="ml-1 text-xs text-muted-foreground">
-                              {String(p[cell.path.slice(4)] ?? "∞")}
+                              {String((p as Record<string, unknown>)[cell.path.slice(4)] ?? "∞")}
                             </span>
                           )}
                         </td>

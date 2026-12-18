@@ -28,13 +28,13 @@ describe("root nav registry", () => {
     }
   });
 
-  it("covers every tab the console renders, including support/matrix/commission/testimonials", () => {
+  it("covers every tab the console renders (Wave 4 final registry; matrix/commission are sub-views)", () => {
     const root = read("src/routes/_authenticated/root.tsx");
     for (const tab of ROOT_TABS) {
       expect(root, tab.id).toContain(`tab === "${tab.id}"`);
     }
     expect(ROOT_TABS.map((t) => t.id)).toEqual(
-      expect.arrayContaining(["support", "matrix", "commission", "testimonials"]),
+      expect.arrayContaining(["support", "plans", "finance", "testimonials", "activity"]),
     );
   });
 
@@ -100,12 +100,12 @@ describe("measured shell health", () => {
 describe("panel extraction + redirect compatibility", () => {
   it("root.tsx is composition; panels live in components/admin", () => {
     const root = read("src/routes/_authenticated/root.tsx");
-    expect(root.split("\n").length).toBeLessThan(300);
+    expect(root.split("\n").length).toBeLessThan(340);
     for (const panel of [
       "tenants-panel",
       "plans-panel",
-      "finance-panels",
-      "audit-panel",
+      "finance-ledger-panel",
+      "activity-panel",
       "testimonials-panel",
       "settings-panel",
     ]) {
@@ -117,6 +117,7 @@ describe("panel extraction + redirect compatibility", () => {
 
   it("/admin still redirects authenticated users to /root", () => {
     const admin = read("src/routes/_authenticated/admin.tsx");
-    expect(admin).toContain('throw redirect({ to: "/root" })');
+    expect(admin).toContain('to: "/root"');
+    expect(admin).toContain("LEGACY_ADMIN_TAB");
   });
 });

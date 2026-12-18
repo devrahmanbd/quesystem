@@ -15,6 +15,7 @@
  *  - reconciliation transitions are guarded and forward-only.
  */
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 
 /* ------------------------------------------------------------------ */
 /* Plans & entitlements                                                */
@@ -452,9 +453,7 @@ export interface CurrencyFinanceSummary {
  * Summarize ledger entries strictly per currency. Amounts in different
  * currencies are NEVER summed together.
  */
-export function summarizeLedgerByCurrency(
-  entries: LedgerEntryLike[],
-): CurrencyFinanceSummary[] {
+export function summarizeLedgerByCurrency(entries: LedgerEntryLike[]): CurrencyFinanceSummary[] {
   const byCurrency = new Map<string, CurrencyFinanceSummary>();
   for (const e of entries) {
     const currency = e.currency.toUpperCase();
@@ -554,7 +553,7 @@ export interface ActivityEvent {
   correlation: string | null;
   targetType: string | null;
   targetId: string | null;
-  metadata: Record<string, unknown>;
+  metadata: { [key: string]: Json | undefined };
 }
 
 /** security_events.severity is numeric; map defensively. */
@@ -658,3 +657,6 @@ export function freshnessState(
   if (ageHours <= maxAgeHours * 2) return { state: "degraded", ageHours };
   return { state: "stale", ageHours };
 }
+
+/** Test alias: category catalogue is part of the finance contract. */
+export const financeCategoriesForTest = FINANCE_CATEGORIES;

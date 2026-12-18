@@ -80,14 +80,16 @@ export function PromotionsPanel() {
           ) : (
             <ul className="space-y-1 text-sm">
               {page.rows.map((r) => {
-                const company = r.companies as { name: string } | { name: string }[] | null;
-                const promo = r.platform_promotions as { code: string } | { code: string }[] | null;
+                const company = r.companies as unknown as
+                  { name: string } | { name: string }[] | null;
+                const promo = r.platform_promotions as unknown as
+                  { code: string } | { code: string }[] | null;
                 const companyName = Array.isArray(company) ? company[0]?.name : company?.name;
                 const code = Array.isArray(promo) ? promo[0]?.code : promo?.code;
                 return (
                   <li key={r.id}>
-                    {fmtDate(r.created_at)} · {code ?? "promotion"} · {companyName ?? r.company_id.slice(0, 8)} ·{" "}
-                    {r.status}
+                    {fmtDate(r.created_at)} · {code ?? "promotion"} ·{" "}
+                    {companyName ?? r.company_id.slice(0, 8)} · {r.status}
                     {r.discount_cents_applied !== null
                       ? ` · discount ${(r.discount_cents_applied / 100).toFixed(2)}`
                       : ""}
@@ -237,13 +239,28 @@ function PromotionForm({
     >
       <h3 className="font-display text-lg sm:col-span-2">Create promotion</h3>
       <Field label="Code">
-        <input className={`${inputCls} w-full`} value={form.code} onChange={(e) => set("code", e.target.value.toUpperCase())} required minLength={3} />
+        <input
+          className={`${inputCls} w-full`}
+          value={form.code}
+          onChange={(e) => set("code", e.target.value.toUpperCase())}
+          required
+          minLength={3}
+        />
       </Field>
       <Field label="Name">
-        <input className={`${inputCls} w-full`} value={form.name} onChange={(e) => set("name", e.target.value)} required />
+        <input
+          className={`${inputCls} w-full`}
+          value={form.name}
+          onChange={(e) => set("name", e.target.value)}
+          required
+        />
       </Field>
       <Field label="Kind">
-        <select className={`${inputCls} w-full`} value={form.kind} onChange={(e) => set("kind", e.target.value)}>
+        <select
+          className={`${inputCls} w-full`}
+          value={form.kind}
+          onChange={(e) => set("kind", e.target.value)}
+        >
           <option value="percent_discount">Percent discount</option>
           <option value="fixed_discount">Fixed discount</option>
           <option value="trial_extension">Trial extension</option>
@@ -258,22 +275,56 @@ function PromotionForm({
               : "Trial days"
         }
       >
-        <input type="number" step="any" className={`${inputCls} w-full`} value={form.value} onChange={(e) => set("value", e.target.value)} required />
+        <input
+          type="number"
+          step="any"
+          className={`${inputCls} w-full`}
+          value={form.value}
+          onChange={(e) => set("value", e.target.value)}
+          required
+        />
       </Field>
       <Field label="Global redemption limit (blank = unlimited)">
-        <input type="number" className={`${inputCls} w-full`} value={form.maxRedemptions} onChange={(e) => set("maxRedemptions", e.target.value)} />
+        <input
+          type="number"
+          className={`${inputCls} w-full`}
+          value={form.maxRedemptions}
+          onChange={(e) => set("maxRedemptions", e.target.value)}
+        />
       </Field>
       <Field label="Per-tenant limit">
-        <input type="number" className={`${inputCls} w-full`} value={form.perCompanyLimit} onChange={(e) => set("perCompanyLimit", e.target.value)} required />
+        <input
+          type="number"
+          className={`${inputCls} w-full`}
+          value={form.perCompanyLimit}
+          onChange={(e) => set("perCompanyLimit", e.target.value)}
+          required
+        />
       </Field>
       <Field label="Starts">
-        <input type="date" className={`${inputCls} w-full`} value={form.startsAt} onChange={(e) => set("startsAt", e.target.value)} />
+        <input
+          type="date"
+          className={`${inputCls} w-full`}
+          value={form.startsAt}
+          onChange={(e) => set("startsAt", e.target.value)}
+        />
       </Field>
       <Field label="Ends">
-        <input type="date" className={`${inputCls} w-full`} value={form.endsAt} onChange={(e) => set("endsAt", e.target.value)} />
+        <input
+          type="date"
+          className={`${inputCls} w-full`}
+          value={form.endsAt}
+          onChange={(e) => set("endsAt", e.target.value)}
+        />
       </Field>
       <Field label="Reason (audited)">
-        <input className={`${inputCls} w-full`} value={form.reason} onChange={(e) => set("reason", e.target.value)} required minLength={3} />
+        <input
+          className={`${inputCls} w-full`}
+          value={form.reason}
+          onChange={(e) => set("reason", e.target.value)}
+          required
+          minLength={3}
+        />
       </Field>
       <div className="flex items-end">
         <button className={primaryBtnCls} disabled={mutate.isPending}>
@@ -296,8 +347,7 @@ function TestRedeemForm({
   const [companyId, setCompanyId] = useState("");
   const [reason, setReason] = useState("");
   const mutate = useMutation({
-    mutationFn: () =>
-      redeemFn({ data: { code, companyId, reason, confirmed: true as const } }),
+    mutationFn: () => redeemFn({ data: { code, companyId, reason, confirmed: true as const } }),
     onSuccess: (r) => {
       onNotice(`Redemption recorded: ${JSON.stringify(r.result)}`);
       onDone();
@@ -319,13 +369,29 @@ function TestRedeemForm({
     >
       <h3 className="font-display text-lg sm:col-span-2">Admin test-redeem for a tenant</h3>
       <Field label="Promotion code">
-        <input className={`${inputCls} w-full`} value={code} onChange={(e) => setCode(e.target.value)} required />
+        <input
+          className={`${inputCls} w-full`}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          required
+        />
       </Field>
       <Field label="Tenant company ID">
-        <input className={`${inputCls} w-full`} value={companyId} onChange={(e) => setCompanyId(e.target.value)} required />
+        <input
+          className={`${inputCls} w-full`}
+          value={companyId}
+          onChange={(e) => setCompanyId(e.target.value)}
+          required
+        />
       </Field>
       <Field label="Reason (audited)">
-        <input className={`${inputCls} w-full`} value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} />
+        <input
+          className={`${inputCls} w-full`}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          required
+          minLength={3}
+        />
       </Field>
       <div className="flex items-end">
         <button className={primaryBtnCls} disabled={mutate.isPending}>

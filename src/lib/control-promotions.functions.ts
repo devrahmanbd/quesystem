@@ -20,7 +20,6 @@ import { pageRange, paginatedResult } from "@/lib/control-plane/pagination";
 import {
   isMissingSchemaError,
   measureSection,
-  sectionUnavailable,
   unavailableReason,
   unwrap,
 } from "@/lib/control-plane/wave3-shared";
@@ -113,7 +112,9 @@ export const upsertPromotionAdmin = createServerFn({ method: "POST" })
 export const revokePromotionAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
-    z.object({ promotionId: z.string().uuid(), reason: z.string().trim().min(3).max(500) }).parse(d),
+    z
+      .object({ promotionId: z.string().uuid(), reason: z.string().trim().min(3).max(500) })
+      .parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -213,10 +214,17 @@ export const adminTestRedeemPromotion = createServerFn({ method: "POST" })
         company_id: data.companyId,
         code: data.code.toUpperCase(),
         reason: data.reason,
-        result: rpc.data as Record<string, unknown>,
+        result: rpc.data as { [key: string]: string | number | boolean | null },
       },
     });
-    return { ok: true as const, result: rpc.data as Record<string, unknown> };
+    return {
+      ok: true as const,
+      result: rpc.data as {
+        redemption_id?: string;
+        status?: string;
+        discount_cents_applied?: number | null;
+        trial_days_applied?: number | null;
+        idempotent_replay?: boolean;
+      },
+    };
   });
-
-export { sectionUnavailable };

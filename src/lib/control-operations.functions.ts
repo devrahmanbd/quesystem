@@ -112,10 +112,10 @@ export const getOperationsHealth = createServerFn({ method: "GET" })
       email,
       security,
       links,
-      hostMetrics: sectionUnavailable(
+      hostMetrics: sectionUnavailable<string>(
         "Host CPU/memory/disk: Unknown — no host metrics signal reaches this console. Check Grafana/host monitoring; absence of data is not health.",
       ),
-      apiLatency: sectionUnavailable(
+      apiLatency: sectionUnavailable<string>(
         "API latency: Unknown in this console — HTTP metrics live in the observability stack (Grafana), not in a table this surface can query.",
       ),
       logsNote:
@@ -141,11 +141,10 @@ export const listIncidents = createServerFn({ method: "GET" })
         .select("*")
         .order("created_at", { ascending: false })
         .limit(100);
-      const filtered =
-        data.status === "all" ? query : query.eq("status", data.status);
+      const filtered = data.status === "all" ? query : query.eq("status", data.status);
       const r = await filtered;
       if (r.error) throw r.error;
-      return (r.data ?? []) as unknown as Record<string, unknown>[];
+      return r.data ?? [];
     });
   });
 
@@ -230,10 +229,16 @@ export const updateIncident = createServerFn({ method: "POST" })
       throw new Response(current.error.message, { status: 500 });
     }
     if (!current.data) throw new Response("Incident not found", { status: 404 });
-    const from = (current.data as unknown as { status: string }).status;
+    const from = current.data.status;
     const guard = incidentTransitionGuard(from, data.status);
     if (guard) throw new Response(guard, { status: 400 });
-    const patch: Record<string, unknown> = {
+    const patch: {
+      status: string;
+      updated_at: string;
+      resolved_by?: string | null;
+      resolved_at?: string | null;
+      resolution?: string;
+    } = {
       status: data.status,
       updated_at: new Date().toISOString(),
     };
@@ -246,10 +251,7 @@ export const updateIncident = createServerFn({ method: "POST" })
       patch.resolved_by = null;
       patch.resolved_at = null;
     }
-    const { error } = await db
-      .from("platform_incidents")
-      .update(patch)
-      .eq("id", data.incidentId);
+    const { error } = await db.from("platform_incidents").update(patch).eq("id", data.incidentId);
     if (error) throw new Response(error.message, { status: 500 });
     const noteInsert = await db.from("platform_incident_notes").insert({
       incident_id: data.incidentId,
@@ -282,7 +284,7 @@ export const listIncidentNotes = createServerFn({ method: "GET" })
         .eq("incident_id", data.incidentId)
         .order("created_at", { ascending: false });
       if (r.error) throw r.error;
-      return (r.data ?? []) as unknown as Record<string, unknown>[];
+      return r.data ?? [];
     });
   });
 
@@ -300,7 +302,10 @@ export const getInfrastructureHealth = createServerFn({ method: "GET" })
           .order("created_at", { ascending: false })
           .limit(1000),
       );
-      const byQueue = new Map<string, { queue: string; pending: number; failed: number; completed: number }>();
+      const byQueue = new Map<
+        string,
+        { queue: string; pending: number; failed: number; completed: number }
+      >();
       for (const r of rows) {
         const b = byQueue.get(r.queue) ?? { queue: r.queue, pending: 0, failed: 0, completed: 0 };
         if (r.completed_at) b.completed += 1;
@@ -347,7 +352,7 @@ export const getInfrastructureHealth = createServerFn({ method: "GET" })
       integrations,
       updates,
       dbSignal,
-      containers: sectionUnavailable(
+      containers: sectionUnavailable<string>(
         "Container/service state: Unknown — this console has no host/container signal and does not guess. Host state lives in host monitoring (Grafana) and systemd on the server.",
       ),
       note: "Read-only. No deploy/restart controls are exposed here; system-update execution stays behind its existing gated functions and owner release approval.",
@@ -361,7 +366,11 @@ export const getBackupsDr = createServerFn({ method: "GET" })
     const db = await adminDb();
     const runs = await measureSection("Backup runs", async () => {
       const rows = unwrap(
-        await db.from("backup_runs").select("*").order("created_at", { ascending: false }).limit(30),
+        await db
+          .from("backup_runs")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(30),
       );
       const latest = rows[0] ?? null;
       const latestOk = rows.find((r) => r.status === "success" || r.status === "completed") ?? null;

@@ -7,7 +7,16 @@ import type { ActivityEvent } from "@/lib/control-plane/wave4-shared";
 import { TablePager } from "@/components/admin/table-pager";
 import { btnCls, fmtDate, inputCls } from "./admin-ui";
 
-const SOURCES = ["all", "audit", "security", "errors", "subscription", "promotion", "finance", "support"] as const;
+const SOURCES = [
+  "all",
+  "audit",
+  "security",
+  "errors",
+  "subscription",
+  "promotion",
+  "finance",
+  "support",
+] as const;
 const SEVERITIES = ["all", "critical", "high", "medium", "low", "info"] as const;
 
 export function ActivityPanel() {
@@ -25,7 +34,19 @@ export function ActivityPanel() {
 
   const searchFn = useServerFn(searchActivity);
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["control-activity", page, search, source, severity, category, companyId, actorId, correlation, from, to],
+    queryKey: [
+      "control-activity",
+      page,
+      search,
+      source,
+      severity,
+      category,
+      companyId,
+      actorId,
+      correlation,
+      from,
+      to,
+    ],
     queryFn: () =>
       searchFn({
         data: {
@@ -58,26 +79,120 @@ export function ActivityPanel() {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <input aria-label="Search activity" placeholder="Search action / message / subject" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className={inputCls} />
-        <select aria-label="Source filter" value={source} onChange={(e) => { setSource(e.target.value as typeof source); setPage(1); }} className={inputCls}>
-          {SOURCES.map((s) => <option key={s} value={s}>{s === "all" ? "All sources" : s}</option>)}
+        <input
+          aria-label="Search activity"
+          placeholder="Search action / message / subject"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+          className={inputCls}
+        />
+        <select
+          aria-label="Source filter"
+          value={source}
+          onChange={(e) => {
+            setSource(e.target.value as typeof source);
+            setPage(1);
+          }}
+          className={inputCls}
+        >
+          {SOURCES.map((s) => (
+            <option key={s} value={s}>
+              {s === "all" ? "All sources" : s}
+            </option>
+          ))}
         </select>
-        <select aria-label="Severity filter" value={severity} onChange={(e) => { setSeverity(e.target.value as typeof severity); setPage(1); }} className={inputCls}>
-          {SEVERITIES.map((s) => <option key={s} value={s}>{s === "all" ? "All severities" : s}</option>)}
+        <select
+          aria-label="Severity filter"
+          value={severity}
+          onChange={(e) => {
+            setSeverity(e.target.value as typeof severity);
+            setPage(1);
+          }}
+          className={inputCls}
+        >
+          {SEVERITIES.map((s) => (
+            <option key={s} value={s}>
+              {s === "all" ? "All severities" : s}
+            </option>
+          ))}
         </select>
-        <input aria-label="Category filter" placeholder="Category (e.g. tenant)" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }} className={inputCls} />
-        <input aria-label="Tenant company ID filter" placeholder="Tenant company ID" value={companyId} onChange={(e) => { setCompanyId(e.target.value); setPage(1); }} className={inputCls} />
-        <input aria-label="Actor user ID filter" placeholder="Actor user ID" value={actorId} onChange={(e) => { setActorId(e.target.value); setPage(1); }} className={inputCls} />
-        <input aria-label="Correlation filter" placeholder="Correlation ID" value={correlation} onChange={(e) => { setCorrelation(e.target.value); setPage(1); }} className={inputCls} />
-        <input aria-label="From date" type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className={inputCls} />
-        <input aria-label="To date" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className={inputCls} />
+        <input
+          aria-label="Category filter"
+          placeholder="Category (e.g. tenant)"
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setPage(1);
+          }}
+          className={inputCls}
+        />
+        <input
+          aria-label="Tenant company ID filter"
+          placeholder="Tenant company ID"
+          value={companyId}
+          onChange={(e) => {
+            setCompanyId(e.target.value);
+            setPage(1);
+          }}
+          className={inputCls}
+        />
+        <input
+          aria-label="Actor user ID filter"
+          placeholder="Actor user ID"
+          value={actorId}
+          onChange={(e) => {
+            setActorId(e.target.value);
+            setPage(1);
+          }}
+          className={inputCls}
+        />
+        <input
+          aria-label="Correlation filter"
+          placeholder="Correlation ID"
+          value={correlation}
+          onChange={(e) => {
+            setCorrelation(e.target.value);
+            setPage(1);
+          }}
+          className={inputCls}
+        />
+        <input
+          aria-label="From date"
+          type="date"
+          value={from}
+          onChange={(e) => {
+            setFrom(e.target.value);
+            setPage(1);
+          }}
+          className={inputCls}
+        />
+        <input
+          aria-label="To date"
+          type="date"
+          value={to}
+          onChange={(e) => {
+            setTo(e.target.value);
+            setPage(1);
+          }}
+          className={inputCls}
+        />
       </div>
 
       <div className="rounded-xl border border-border bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
-              <tr><th className="p-3">When</th><th>Source</th><th>Event</th><th>Severity</th><th>Actor / tenant</th><th /></tr>
+              <tr>
+                <th className="p-3">When</th>
+                <th>Source</th>
+                <th>Event</th>
+                <th>Severity</th>
+                <th>Actor / tenant</th>
+                <th />
+              </tr>
             </thead>
             <tbody>
               {(data?.rows ?? []).map((e) => (
@@ -91,34 +206,53 @@ export function ActivityPanel() {
                     {e.companyId ? ` tenant ${e.companyId.slice(0, 8)}` : ""}
                   </td>
                   <td className="p-3">
-                    <button className={btnCls} onClick={() => setSelected(e)}>Detail</button>
+                    <button className={btnCls} onClick={() => setSelected(e)}>
+                      Detail
+                    </button>
                   </td>
                 </tr>
               ))}
               {!isLoading && (data?.rows.length ?? 0) === 0 && (
-                <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">
-                  {isError ? "Activity could not be loaded (check filter IDs are UUIDs)." : "No events match."}
-                </td></tr>
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                    {isError
+                      ? "Activity could not be loaded (check filter IDs are UUIDs)."
+                      : "No events match."}
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
         {data && (
-          <TablePager page={data.page} pageCount={data.pageCount} total={data.total} pageSize={data.pageSize} onPageChange={setPage} label="events" />
+          <TablePager
+            page={data.page}
+            pageCount={data.pageCount}
+            total={data.total}
+            pageSize={data.pageSize}
+            onPageChange={setPage}
+            label="events"
+          />
         )}
       </div>
       {data && (
         <p className="text-xs text-muted-foreground">
-          Each source is capped at the {data.perSourceCap} most recent matching events before merging;
-          narrow the date range for older history.
+          Each source is capped at the {data.perSourceCap} most recent matching events before
+          merging; narrow the date range for older history.
         </p>
       )}
 
       {selected && (
-        <div className="rounded-xl border border-border bg-card p-4" role="dialog" aria-label="Event detail">
+        <div
+          className="rounded-xl border border-border bg-card p-4"
+          role="dialog"
+          aria-label="Event detail"
+        >
           <div className="flex items-center justify-between">
             <h3 className="font-display text-lg">{selected.title}</h3>
-            <button className={btnCls} onClick={() => setSelected(null)}>Close</button>
+            <button className={btnCls} onClick={() => setSelected(null)}>
+              Close
+            </button>
           </div>
           <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
             <div>Source: {selected.source}</div>
@@ -128,7 +262,9 @@ export function ActivityPanel() {
             <div>Actor: {selected.actorId ?? "—"}</div>
             <div>Tenant: {selected.companyId ?? "—"}</div>
             <div>Correlation: {selected.correlation ?? "—"}</div>
-            <div>Target: {selected.targetType ?? "—"} {selected.targetId ?? ""}</div>
+            <div>
+              Target: {selected.targetType ?? "—"} {selected.targetId ?? ""}
+            </div>
           </dl>
           <pre className="mt-3 max-h-64 overflow-auto rounded bg-muted p-3 text-xs">
             {JSON.stringify(selected.metadata, null, 2)}

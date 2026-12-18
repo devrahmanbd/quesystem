@@ -42,7 +42,6 @@ function Included() {
   );
 }
 
-
 /**
  * Public pricing reads the canonical plans table (listPlans: active
  * plans by sort_order) — the same data Plans & Entitlements edits.
@@ -51,7 +50,11 @@ function Included() {
  */
 function CanonicalPlanTable() {
   const plansFn = useServerFn(listPlans);
-  const { data: plans, isLoading, isError } = useQuery({
+  const {
+    data: plans,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["public-plans"],
     queryFn: () => plansFn(),
   });
@@ -65,7 +68,8 @@ function CanonicalPlanTable() {
     );
   const quota = (v: number | null) => (v === null ? "Unlimited" : String(v));
   const flag = (v: boolean) => (v ? <Included /> : "Not included");
-  const rows: { label: string; cell: (plan: (typeof plans)[number]) => React.ReactNode }[] = [
+  type PublicPlan = Awaited<ReturnType<typeof listPlans>>[number];
+  const rows: { label: string; cell: (plan: PublicPlan) => React.ReactNode }[] = [
     {
       label: "Rate",
       cell: (plan) => (
@@ -81,8 +85,7 @@ function CanonicalPlanTable() {
     { label: "For whom", cell: (plan) => plan.description ?? "—" },
     {
       label: "Free trial",
-      cell: (plan) =>
-        plan.trial_days && plan.trial_days > 0 ? `${plan.trial_days} days` : "—",
+      cell: (plan) => (plan.trial_days && plan.trial_days > 0 ? `${plan.trial_days} days` : "—"),
     },
     { label: "Bookings / month", cell: (plan) => quota(plan.max_bookings_per_month) },
     { label: "Staff accounts", cell: (plan) => quota(plan.max_staff) },

@@ -10,7 +10,16 @@ import {
 } from "@/lib/control-finance.functions";
 import { CommissionPanel, PayoutsPanel } from "./finance-panels";
 import { TablePager } from "@/components/admin/table-pager";
-import { Field, Notice, SectionCard, btnCls, fmtDate, inputCls, money, primaryBtnCls } from "./admin-ui";
+import {
+  Field,
+  Notice,
+  SectionCard,
+  btnCls,
+  fmtDate,
+  inputCls,
+  money,
+  primaryBtnCls,
+} from "./admin-ui";
 
 const ENTRY_TYPES = [
   "all",
@@ -61,8 +70,8 @@ export function FinancePanel() {
             )}
             {ledger.currencies.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                No platform ledger entries recorded yet. That is a measured empty ledger, not a
-                zero balance claim.
+                No platform ledger entries recorded yet. That is a measured empty ledger, not a zero
+                balance claim.
               </p>
             )}
             {ledger.currencies.map((c) => (
@@ -95,7 +104,10 @@ export function FinancePanel() {
         )}
       </SectionCard>
 
-      <SectionCard title="Tenant funds (wallet & payouts — not platform cash)" section={data?.tenantFunds}>
+      <SectionCard
+        title="Tenant funds (wallet & payouts — not platform cash)"
+        section={data?.tenantFunds}
+      >
         {(rows) =>
           rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">No tenant wallet entries recorded.</p>
@@ -140,12 +152,13 @@ function LedgerEntries({
 }) {
   const [page, setPage] = useState(1);
   const [entryType, setEntryType] = useState<(typeof ENTRY_TYPES)[number]>("all");
-  const [recon, setRecon] = useState<"all" | "unreconciled" | "reconciled" | "disputed" | "written_off">("all");
+  const [recon, setRecon] = useState<
+    "all" | "unreconciled" | "reconciled" | "disputed" | "written_off"
+  >("all");
   const listFn = useServerFn(listLedgerEntries);
   const { data } = useQuery({
     queryKey: ["control-ledger", page, entryType, recon],
-    queryFn: () =>
-      listFn({ data: { page, pageSize: 25, entryType, reconciliationState: recon } }),
+    queryFn: () => listFn({ data: { page, pageSize: 25, entryType, reconciliationState: recon } }),
   });
   const reconFn = useServerFn(setLedgerReconciliation);
   const mutate = useMutation({
@@ -163,14 +176,34 @@ function LedgerEntries({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <select aria-label="Entry type filter" className={inputCls} value={entryType} onChange={(e) => { setEntryType(e.target.value as typeof entryType); setPage(1); }}>
+        <select
+          aria-label="Entry type filter"
+          className={inputCls}
+          value={entryType}
+          onChange={(e) => {
+            setEntryType(e.target.value as typeof entryType);
+            setPage(1);
+          }}
+        >
           {ENTRY_TYPES.map((t) => (
-            <option key={t} value={t}>{t === "all" ? "All entry types" : t}</option>
+            <option key={t} value={t}>
+              {t === "all" ? "All entry types" : t}
+            </option>
           ))}
         </select>
-        <select aria-label="Reconciliation filter" className={inputCls} value={recon} onChange={(e) => { setRecon(e.target.value as typeof recon); setPage(1); }}>
+        <select
+          aria-label="Reconciliation filter"
+          className={inputCls}
+          value={recon}
+          onChange={(e) => {
+            setRecon(e.target.value as typeof recon);
+            setPage(1);
+          }}
+        >
           {["all", "unreconciled", "reconciled", "disputed", "written_off"].map((s) => (
-            <option key={s} value={s}>{s === "all" ? "All reconciliation states" : s}</option>
+            <option key={s} value={s}>
+              {s === "all" ? "All reconciliation states" : s}
+            </option>
           ))}
         </select>
       </div>
@@ -191,7 +224,8 @@ function LedgerEntries({
                 </thead>
                 <tbody>
                   {pageData.rows.map((e) => {
-                    const company = e.companies as { name: string } | { name: string }[] | null;
+                    const company = e.companies as unknown as
+                      { name: string } | { name: string }[] | null;
                     const name = Array.isArray(company) ? company[0]?.name : company?.name;
                     return (
                       <tr key={e.id} className="border-b border-border last:border-0">
@@ -204,7 +238,12 @@ function LedgerEntries({
                           {e.reconciliation_state === "unreconciled" && (
                             <span className="flex gap-1">
                               {(["reconciled", "disputed", "written_off"] as const).map((s) => (
-                                <button key={s} className={btnCls} disabled={mutate.isPending} onClick={() => mutate.mutate({ entryId: e.id, state: s })}>
+                                <button
+                                  key={s}
+                                  className={btnCls}
+                                  disabled={mutate.isPending}
+                                  onClick={() => mutate.mutate({ entryId: e.id, state: s })}
+                                >
                                   {s}
                                 </button>
                               ))}
@@ -215,12 +254,23 @@ function LedgerEntries({
                     );
                   })}
                   {pageData.rows.length === 0 && (
-                    <tr><td colSpan={6} className="p-4 text-center text-muted-foreground">No entries match.</td></tr>
+                    <tr>
+                      <td colSpan={6} className="p-4 text-center text-muted-foreground">
+                        No entries match.
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
             </div>
-            <TablePager page={pageData.page} pageCount={pageData.pageCount} total={pageData.total} pageSize={pageData.pageSize} onPageChange={setPage} label="ledger entries" />
+            <TablePager
+              page={pageData.page}
+              pageCount={pageData.pageCount}
+              total={pageData.total}
+              pageSize={pageData.pageSize}
+              onPageChange={setPage}
+              label="ledger entries"
+            />
           </>
         )}
       </SectionCard>
@@ -258,7 +308,9 @@ function ManualEntryForm({
         },
       }),
     onSuccess: () => {
-      onNotice("Manual ledger entry recorded (immutable, audited). Corrections are reversal entries.");
+      onNotice(
+        "Manual ledger entry recorded (immutable, audited). Corrections are reversal entries.",
+      );
       onDone();
     },
     onError: (e) => onNotice(e instanceof Error ? e.message : "Record failed"),
@@ -274,28 +326,62 @@ function ManualEntryForm({
     >
       <h3 className="font-display text-lg sm:col-span-2">Record manual entry</h3>
       <Field label="Entry type">
-        <select className={`${inputCls} w-full`} value={form.entryType} onChange={(e) => set("entryType", e.target.value)}>
+        <select
+          className={`${inputCls} w-full`}
+          value={form.entryType}
+          onChange={(e) => set("entryType", e.target.value)}
+        >
           {ENTRY_TYPES.filter((t) => t !== "all").map((t) => (
-            <option key={t} value={t}>{t}</option>
+            <option key={t} value={t}>
+              {t}
+            </option>
           ))}
         </select>
       </Field>
       <Field label="Signed amount (major units; negative = value from QUE)">
-        <input type="number" step="0.01" className={`${inputCls} w-full`} value={form.amount} onChange={(e) => set("amount", e.target.value)} required />
+        <input
+          type="number"
+          step="0.01"
+          className={`${inputCls} w-full`}
+          value={form.amount}
+          onChange={(e) => set("amount", e.target.value)}
+          required
+        />
       </Field>
       <Field label="Currency">
-        <input className={`${inputCls} w-full`} value={form.currency} onChange={(e) => set("currency", e.target.value.toUpperCase())} maxLength={3} required />
+        <input
+          className={`${inputCls} w-full`}
+          value={form.currency}
+          onChange={(e) => set("currency", e.target.value.toUpperCase())}
+          maxLength={3}
+          required
+        />
       </Field>
       <Field label="Tenant company ID (optional)">
-        <input className={`${inputCls} w-full`} value={form.companyId} onChange={(e) => set("companyId", e.target.value)} />
+        <input
+          className={`${inputCls} w-full`}
+          value={form.companyId}
+          onChange={(e) => set("companyId", e.target.value)}
+        />
       </Field>
       {form.entryType === "reversal" && (
         <Field label="Reverses entry ID">
-          <input className={`${inputCls} w-full`} value={form.reversesEntryId} onChange={(e) => set("reversesEntryId", e.target.value)} required />
+          <input
+            className={`${inputCls} w-full`}
+            value={form.reversesEntryId}
+            onChange={(e) => set("reversesEntryId", e.target.value)}
+            required
+          />
         </Field>
       )}
       <Field label="Reason (audited)">
-        <input className={`${inputCls} w-full`} value={form.reason} onChange={(e) => set("reason", e.target.value)} required minLength={3} />
+        <input
+          className={`${inputCls} w-full`}
+          value={form.reason}
+          onChange={(e) => set("reason", e.target.value)}
+          required
+          minLength={3}
+        />
       </Field>
       <div className="flex items-end">
         <button className={primaryBtnCls} disabled={mutate.isPending}>

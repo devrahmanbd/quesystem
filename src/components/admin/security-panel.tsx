@@ -27,7 +27,9 @@ export function SecurityPanel() {
                   {e.correlation ? ` · ${e.correlation}` : ""}
                 </li>
               ))}
-              {c.recent.length === 0 && <li className="text-muted-foreground">No high/critical events recorded.</li>}
+              {c.recent.length === 0 && (
+                <li className="text-muted-foreground">No high/critical events recorded.</li>
+              )}
             </ul>
           </div>
         )}
@@ -38,13 +40,19 @@ export function SecurityPanel() {
           <ul className="space-y-2 text-sm">
             {admins.map((a) => (
               <li key={a.userId} className="rounded-lg border border-border p-3">
-                {a.email ?? a.userId} · allowlisted: {a.allowlisted ? "yes" : "NO — role without allowlist cannot use this console"}
-                {" · "}verified MFA factors: {a.mfaFactorCount === null ? "unknown" : a.mfaFactorCount}
+                {a.email ?? a.userId} · allowlisted:{" "}
+                {a.allowlisted ? "yes" : "NO — role without allowlist cannot use this console"}
+                {" · "}verified MFA factors:{" "}
+                {a.mfaFactorCount === null ? "unknown" : a.mfaFactorCount}
                 {" · "}last sign-in {fmtDate(a.lastSignInAt)}
-                {a.detail && <span className="block text-xs text-muted-foreground">{a.detail}</span>}
+                {a.detail && (
+                  <span className="block text-xs text-muted-foreground">{a.detail}</span>
+                )}
               </li>
             ))}
-            {admins.length === 0 && <li className="text-muted-foreground">No super_admin role rows found.</li>}
+            {admins.length === 0 && (
+              <li className="text-muted-foreground">No super_admin role rows found.</li>
+            )}
           </ul>
         )}
       </SectionCard>
@@ -53,7 +61,9 @@ export function SecurityPanel() {
         <h3 className="font-display text-lg">Super-admin allowlist (read-only)</h3>
         <ul className="mt-2 text-sm">
           {(data?.allowlist.emails ?? []).map((e) => (
-            <li key={e} className="font-mono text-xs">{e}</li>
+            <li key={e} className="font-mono text-xs">
+              {e}
+            </li>
           ))}
         </ul>
         <p className="mt-2 text-xs text-muted-foreground">{data?.allowlist.note}</p>
@@ -65,14 +75,30 @@ export function SecurityPanel() {
             <div>{r.permissionCount} permissions defined</div>
             <div>
               Grants by role:
-              <ul>{r.grantsByRole.map((g) => <li key={g.role}>{g.role}: {g.grants}</li>)}</ul>
+              <ul>
+                {r.grantsByRole.map((g) => (
+                  <li key={g.role}>
+                    {g.role}: {g.grants}
+                  </li>
+                ))}
+              </ul>
             </div>
             <div>
               Users by role:
-              <ul>{r.usersByRole.map((g) => <li key={g.role}>{g.role}: {g.users}</li>)}</ul>
+              <ul>
+                {r.usersByRole.map((g) => (
+                  <li key={g.role}>
+                    {g.role}: {g.users}
+                  </li>
+                ))}
+              </ul>
             </div>
             <p className="text-xs text-muted-foreground sm:col-span-3">
-              Edit the matrix at <a className="underline" href="/admin/permissions">/admin/permissions</a> (kept live).
+              Edit the matrix at{" "}
+              <a className="underline" href="/admin/permissions">
+                /admin/permissions
+              </a>{" "}
+              (kept live).
             </p>
           </div>
         )}
@@ -81,10 +107,15 @@ export function SecurityPanel() {
       <SectionCard title="Erasure queue" section={data?.erasureQueue}>
         {(q) => (
           <div className="space-y-2 text-sm">
-            <p>{q.byStatus.map((s) => `${s.status}: ${s.count}`).join(" · ") || "No erasure requests."}</p>
+            <p>
+              {q.byStatus.map((s) => `${s.status}: ${s.count}`).join(" · ") ||
+                "No erasure requests."}
+            </p>
             <ul className="space-y-1">
               {q.recent.map((r) => (
-                <li key={r.id}>{fmtDate(r.requested_at)} · {r.request_type} · {r.status}</li>
+                <li key={r.id}>
+                  {fmtDate(r.requested_at)} · {r.request_type} · {r.status}
+                </li>
               ))}
             </ul>
           </div>
@@ -124,7 +155,12 @@ function RevokeSessionsForm({ onNotice }: { onNotice: (t: string) => void }) {
     >
       <h3 className="font-display text-lg sm:col-span-2">Revoke user sessions</h3>
       <Field label="Target user ID">
-        <input className={`${inputCls} w-full`} value={targetUserId} onChange={(e) => setTargetUserId(e.target.value)} required />
+        <input
+          className={`${inputCls} w-full`}
+          value={targetUserId}
+          onChange={(e) => setTargetUserId(e.target.value)}
+          required
+        />
       </Field>
       <div className="flex items-end">
         <button className={primaryBtnCls} disabled={mutate.isPending}>

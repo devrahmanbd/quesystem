@@ -34,10 +34,7 @@ import {
 import { rateLimit } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
-import {
-  assertSuperAdmin,
-  getSuperAdminAccess,
-} from "@/lib/control-plane/super-admin.server";
+import { assertSuperAdmin, getSuperAdminAccess } from "@/lib/control-plane/super-admin.server";
 
 export {
   ConversationError,

@@ -70,10 +70,10 @@ export function BackupsPanel() {
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
           <p className="font-medium">WAL archiving state is not measured here.</p>
           <p className="mt-1 text-muted-foreground">
-            This console has no archiver signal, so it neither asserts WAL archiving is on nor
-            off, and point-in-time recovery must be verified from host evidence. Snapshots below
-            are recorded archives. Tier-level backup, WAL, and drill evidence lives in the
-            reliability console.
+            This console has no archiver signal, so it neither asserts WAL archiving is on nor off,
+            and point-in-time recovery must be verified from host evidence. Snapshots below are
+            recorded archives. Tier-level backup, WAL, and drill evidence lives in the reliability
+            console.
           </p>
           <Link
             to="/dashboard/reliability"

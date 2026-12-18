@@ -9,7 +9,16 @@ import {
 } from "@/lib/control-subscriptions.functions";
 import { listPlans } from "@/lib/admin.functions";
 import { TablePager } from "@/components/admin/table-pager";
-import { Field, Notice, SectionCard, btnCls, fmtDate, inputCls, money, primaryBtnCls } from "./admin-ui";
+import {
+  Field,
+  Notice,
+  SectionCard,
+  btnCls,
+  fmtDate,
+  inputCls,
+  money,
+  primaryBtnCls,
+} from "./admin-ui";
 
 const STATUSES = ["all", "trialing", "active", "past_due", "paused", "cancelled"] as const;
 const ACTIONS = [
@@ -224,8 +233,14 @@ function SubscriptionDetail({
       </div>
       {sub && (
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
-          <div>State: {sub.status}{sub.cancelAtPeriodEnd ? " (cancel at period end)" : ""}</div>
-          <div>Source: {sub.source.label}{sub.source.externalRef ? ` · ${sub.source.externalRef}` : ""}</div>
+          <div>
+            State: {sub.status}
+            {sub.cancelAtPeriodEnd ? " (cancel at period end)" : ""}
+          </div>
+          <div>
+            Source: {sub.source.label}
+            {sub.source.externalRef ? ` · ${sub.source.externalRef}` : ""}
+          </div>
           <div>
             Snapshot:{" "}
             {sub.priceCentsSnapshot !== null
@@ -238,7 +253,9 @@ function SubscriptionDetail({
               ? money(sub.planCurrentPriceCents, sub.planCurrentCurrency ?? "usd")
               : "—"}
           </div>
-          <div>Period: {fmtDate(sub.currentPeriodStart)} → {fmtDate(sub.currentPeriodEnd)}</div>
+          <div>
+            Period: {fmtDate(sub.currentPeriodStart)} → {fmtDate(sub.currentPeriodEnd)}
+          </div>
           <div>Trial ends: {fmtDate(sub.trialEndsAt)}</div>
         </dl>
       )}
@@ -263,7 +280,9 @@ function SubscriptionDetail({
               {events.map((e) => (
                 <li key={e.id}>
                   {fmtDate(e.created_at)} · {e.event}
-                  {e.from_status || e.to_status ? ` · ${e.from_status ?? "?"} → ${e.to_status ?? "?"}` : ""}
+                  {e.from_status || e.to_status
+                    ? ` · ${e.from_status ?? "?"} → ${e.to_status ?? "?"}`
+                    : ""}
                   {e.reason ? ` · ${e.reason}` : ""}
                 </li>
               ))}
@@ -297,16 +316,33 @@ function SubscriptionDetail({
           </select>
         </Field>
         <Field label="Reason (required, audited)">
-          <input className={`${inputCls} w-full`} value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} />
+          <input
+            className={`${inputCls} w-full`}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            required
+            minLength={3}
+          />
         </Field>
         {["grant_trial", "extend_trial", "complimentary", "change_expiry"].includes(action) && (
           <Field label="Expiry date">
-            <input type="date" className={`${inputCls} w-full`} value={expiry} onChange={(e) => setExpiry(e.target.value)} required />
+            <input
+              type="date"
+              className={`${inputCls} w-full`}
+              value={expiry}
+              onChange={(e) => setExpiry(e.target.value)}
+              required
+            />
           </Field>
         )}
         {action === "plan_override" && (
           <Field label="Target plan">
-            <select className={`${inputCls} w-full`} value={planId} onChange={(e) => setPlanId(e.target.value)} required>
+            <select
+              className={`${inputCls} w-full`}
+              value={planId}
+              onChange={(e) => setPlanId(e.target.value)}
+              required
+            >
               <option value="">Select plan…</option>
               {(plans ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
