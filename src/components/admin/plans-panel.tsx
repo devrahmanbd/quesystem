@@ -1,7 +1,7 @@
 /** Wave 2 extraction from root.tsx (behaviour preserved): plans panel + editor. */
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +10,67 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { listAllPlans, upsertPlan, deletePlan } from "@/lib/admin.functions";
+
+type PlanRow = {
+  id?: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  price_cents: number;
+  currency: string;
+  is_active: boolean;
+  highlight: boolean;
+  sort_order: number;
+  max_bookings_per_month: number | null;
+  max_staff: number | null;
+  max_forms: number | null;
+  max_submissions_per_month: number | null;
+  max_pages: number | null;
+  max_locations: number | null;
+  max_customers: number | null;
+  max_branches: number | null;
+  max_blog_posts: number | null;
+  max_newsletter_subscribers: number | null;
+  media_storage_mb: number | null;
+  allow_remove_branding: boolean;
+  allow_custom_domain: boolean;
+  allow_white_label: boolean;
+  allow_priority_support: boolean;
+  billing_interval: "month" | "year" | "week" | "one_time";
+  trial_days: number;
+  stripe_price_id?: string | null;
+  features: Record<string, boolean | string | number>;
+};
+
+const blankPlan = (): PlanRow => ({
+  code: "",
+  name: "",
+  description: "",
+  price_cents: 0,
+  currency: "usd",
+  is_active: true,
+  highlight: false,
+  sort_order: 0,
+  max_bookings_per_month: null,
+  max_staff: null,
+  max_forms: null,
+  max_submissions_per_month: null,
+  max_pages: null,
+  max_locations: null,
+  max_customers: null,
+  max_branches: null,
+  max_blog_posts: null,
+  max_newsletter_subscribers: null,
+  media_storage_mb: null,
+  allow_remove_branding: false,
+  allow_custom_domain: false,
+  allow_white_label: false,
+  allow_priority_support: false,
+  billing_interval: "month",
+  trial_days: 0,
+  stripe_price_id: "",
+  features: {},
+});
 
 export function PlansPanel() {
   const qc = useQueryClient();
