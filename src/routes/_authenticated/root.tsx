@@ -3,15 +3,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { RootShell } from "@/components/root-shell";
-import { ROOT_TABS, type RootTabId } from "@/components/admin/root-nav";
+import { LEGACY_TAB_ALIASES, ROOT_TABS, type RootTabId } from "@/components/admin/root-nav";
 import { checkIsAdmin } from "@/lib/admin.functions";
 import { useSupportRealtime } from "@/hooks/use-support-realtime";
 import { findNewUserMessages, playSupportChime } from "@/lib/support-chime";
 import { PlanMatrixPanel } from "@/components/admin/plan-matrix";
 import { TenantsPanel } from "@/components/admin/tenants-panel";
 import { PlansPanel } from "@/components/admin/plans-panel";
-import { CommissionPanel, PayoutsPanel } from "@/components/admin/finance-panels";
-import { AuditPanel } from "@/components/admin/audit-panel";
 import { TestimonialsPanel } from "@/components/admin/testimonials-panel";
 import { SettingsPanel } from "@/components/admin/settings-panel";
 
@@ -41,6 +39,42 @@ const UsersPanel = lazyRouteComponent(() => import("@/components/admin/users-pan
 const SupportModerationPanel = lazyRouteComponent(
   () => import("@/components/admin/support-moderation-panel"),
   "SupportModerationPanel",
+);
+const SubscriptionsPanel = lazyRouteComponent(
+  () => import("@/components/admin/subscriptions-panel"),
+  "SubscriptionsPanel",
+);
+const PromotionsPanel = lazyRouteComponent(
+  () => import("@/components/admin/promotions-panel"),
+  "PromotionsPanel",
+);
+const FinancePanel = lazyRouteComponent(
+  () => import("@/components/admin/finance-ledger-panel"),
+  "FinancePanel",
+);
+const ActivityPanel = lazyRouteComponent(
+  () => import("@/components/admin/activity-panel"),
+  "ActivityPanel",
+);
+const SecurityPanel = lazyRouteComponent(
+  () => import("@/components/admin/security-panel"),
+  "SecurityPanel",
+);
+const SupportQueuePanel = lazyRouteComponent(
+  () => import("@/components/admin/support-queue-panel"),
+  "SupportQueuePanel",
+);
+const OperationsHealthPanel = lazyRouteComponent(
+  () => import("@/components/admin/operations-panels"),
+  "OperationsHealthPanel",
+);
+const InfrastructurePanel = lazyRouteComponent(
+  () => import("@/components/admin/operations-panels"),
+  "InfrastructurePanel",
+);
+const BackupsDrPanel = lazyRouteComponent(
+  () => import("@/components/admin/operations-panels"),
+  "BackupsDrPanel",
 );
 
 export const Route = createFileRoute("/_authenticated/root")({ component: AdminPage });
@@ -91,7 +125,9 @@ function AdminConsole() {
   });
   const tab = ROOT_TABS.some((item) => item.id === requestedTab)
     ? (requestedTab as TabId)
-    : "overview";
+    : requestedTab && requestedTab in LEGACY_TAB_ALIASES
+      ? LEGACY_TAB_ALIASES[requestedTab]
+      : "overview";
   const setTab = (next: TabId) => navigate({ to: "/root", search: { tab: next } as never });
   const active = ROOT_TABS.find((t) => t.id === tab)!;
 
@@ -211,24 +247,53 @@ function AdminConsole() {
         {tab === "overview" && <OverviewPanel onNavigate={(t) => setTab(t as TabId)} />}
         {tab === "tenants" && <TenantsPanel />}
         {tab === "users" && <UsersPanel />}
-        {tab === "support" && (
-          <SupportModerationPanel
-            newMessageSessionIds={newMessageSessionIds}
-            onSessionOpened={handleSessionOpened}
-            onIncomingMessages={handleIncomingMessages}
-            seedSeenMessages={seedSeenMessages}
-            onActiveSessionChange={handleActiveSessionChange}
-          />
+        {tab === "plans" && (
+          <div className="space-y-8">
+            <PlansPanel />
+            <div>
+              <h2 className="mb-3 font-display text-xl">Entitlement matrix</h2>
+              <PlanMatrixPanel />
+            </div>
+          </div>
         )}
-        {tab === "plans" && <PlansPanel />}
-        {tab === "matrix" && <PlanMatrixPanel />}
-        {tab === "commission" && <CommissionPanel />}
-        {tab === "payouts" && <PayoutsPanel />}
+        {tab === "subscriptions" && <SubscriptionsPanel />}
+        {tab === "promotions" && <PromotionsPanel />}
+        {tab === "finance" && <FinancePanel />}
         {tab === "testimonials" && <TestimonialsPanel />}
+        {tab === "activity" && <ActivityPanel />}
+        {tab === "security" && <SecurityPanel />}
+        {tab === "support" && (
+          <div className="space-y-8">
+            <SupportQueuePanel />
+            <div>
+              <h2 className="mb-3 font-display text-xl">Support AI sessions</h2>
+              <SupportModerationPanel
+                newMessageSessionIds={newMessageSessionIds}
+                onSessionOpened={handleSessionOpened}
+                onIncomingMessages={handleIncomingMessages}
+                seedSeenMessages={seedSeenMessages}
+                onActiveSessionChange={handleActiveSessionChange}
+              />
+            </div>
+          </div>
+        )}
+        {tab === "observability" && (
+          <div className="space-y-8">
+            <OperationsHealthPanel />
+            <div>
+              <h2 className="mb-3 font-display text-xl">Observability configuration</h2>
+              <ObservabilityPanel />
+            </div>
+          </div>
+        )}
+        {tab === "infrastructure" && <InfrastructurePanel />}
+        {tab === "backups" && (
+          <div className="space-y-8">
+            <BackupsDrPanel />
+            <BackupsPanel />
+          </div>
+        )}
         {tab === "settings" && <SettingsPanel />}
-        {tab === "audit" && <AuditPanel />}
-        {tab === "observability" && <ObservabilityPanel />}
-        {tab === "backups" && <BackupsPanel />}
       </div>
     </div>
   );

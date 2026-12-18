@@ -16,7 +16,17 @@ export const getObservability = createServerFn({ method: "GET" })
       .eq("id", true)
       .maybeSingle();
     if (error) throw new Response(error.message, { status: 500 });
-    return data;
+    if (!data) return data;
+    // Secret values are never returned to the browser: presence only.
+    // The config form sends a replacement only when the operator types
+    // a new value; the masked placeholder is stripped on save.
+    return {
+      ...data,
+      sentry_dsn: data.sentry_dsn ? "••••••••" : null,
+      prometheus_scrape_token: data.prometheus_scrape_token ? "••••••••" : null,
+      has_sentry_dsn: !!data.sentry_dsn,
+      has_scrape_token: !!data.prometheus_scrape_token,
+    };
   });
 
 const settingsSchema = z.object({
@@ -39,9 +49,14 @@ export const saveObservability = createServerFn({ method: "POST" })
   .inputValidator((d) => settingsSchema.parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
+    const patch = { ...data } as Record<string, unknown>;
+    // Masked placeholders mean "unchanged" — never overwrite a secret
+    // with its mask.
+    if (patch.sentry_dsn === "••••••••") delete patch.sentry_dsn;
+    if (patch.prometheus_scrape_token === "••••••••") delete patch.prometheus_scrape_token;
     const { error } = await context.supabase
       .from("platform_observability")
-      .update({ ...data, updated_at: new Date().toISOString(), updated_by: context.userId })
+      .update({ ...patch, updated_at: new Date().toISOString(), updated_by: context.userId })
       .eq("id", true);
     if (error) throw new Response(error.message, { status: 500 });
     await recordAdminAudit(context.supabase, {

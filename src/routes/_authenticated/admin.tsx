@@ -25,10 +25,45 @@ import { useEffect } from "react";
  * route.tsx). The component below is the fallback shell for that deferred
  * path only.
  */
+/**
+ * Wave 4 disposition of the dead /admin/* child pages: each legacy
+ * path redirects to the real control-plane module that replaced it
+ * (security/erasure/moderation → Security & Access, system/db-health/
+ * integrations/webhooks/sso/experiments → Infrastructure & Health,
+ * dr → Backups & DR, embed/partner/retention/hardening → Overview).
+ * The child route files remain only as redirect targets' history;
+ * they render nothing (no <Outlet> here) and their backing functions
+ * stay AAL2-gated. /admin/permissions is NOT a child (layout escape)
+ * and keeps working.
+ */
+const LEGACY_ADMIN_TAB: Record<string, string> = {
+  security: "security",
+  "security-overview": "security",
+  erasure: "security",
+  moderation: "security",
+  system: "infrastructure",
+  "db-health": "infrastructure",
+  integrations: "infrastructure",
+  webhooks: "infrastructure",
+  sso: "infrastructure",
+  experiments: "infrastructure",
+  "experiments-config": "infrastructure",
+  dr: "backups",
+  embed: "overview",
+  "partner-ecosystem": "overview",
+  retention: "overview",
+  "hardening-gate": "overview",
+};
+
 export const Route = createFileRoute("/_authenticated/admin")({
-  beforeLoad: ({ context }) => {
+  beforeLoad: ({ context, location }) => {
     if ((context as { user?: { id: string } | null }).user) {
-      throw redirect({ to: "/root" });
+      const child = location.pathname.replace(/^\/admin\/?/, "").split("/")[0];
+      const tab = LEGACY_ADMIN_TAB[child];
+      throw redirect({
+        to: "/root",
+        search: tab ? ({ tab } as never) : undefined,
+      });
     }
   },
   component: AdminRedirect,

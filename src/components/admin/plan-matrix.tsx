@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { listAllPlans, upsertPlan, deletePlan } from "@/lib/admin.functions";
+import {
+  deletePlanAdmin,
+  listPlansAdmin,
+  upsertPlanAdmin,
+} from "@/lib/control-plans.functions";
 import type { Json } from "@/integrations/supabase/types";
 
 /**
@@ -177,10 +181,11 @@ function writeCell(plan: MatrixPlan, path: string, value: boolean): PlanSaveInpu
 
 export function PlanMatrixPanel() {
   const qc = useQueryClient();
-  const listFn = useServerFn(listAllPlans);
-  const saveFn = useServerFn(upsertPlan);
-  const delFn = useServerFn(deletePlan);
-  const { data: plans = [] } = useQuery({ queryKey: ["matrix-plans"], queryFn: () => listFn() });
+  const listFn = useServerFn(listPlansAdmin);
+  const saveFn = useServerFn(upsertPlanAdmin);
+  const delFn = useServerFn(deletePlanAdmin);
+  const { data } = useQuery({ queryKey: ["matrix-plans"], queryFn: () => listFn() });
+  const plans = data?.plans ?? [];
 
   const [newName, setNewName] = useState("");
   const [filter, setFilter] = useState("");
@@ -190,7 +195,10 @@ export function PlanMatrixPanel() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["matrix-plans"] }),
   });
   const del = useMutation({
-    mutationFn: (id: string) => delFn({ data: { id } }),
+    mutationFn: (id: string) => {
+      const reason = prompt("Reason (audited). Referenced plans are archived, not deleted:") ?? "";
+      return delFn({ data: { planId: id, reason } });
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["matrix-plans"] }),
   });
 
@@ -326,6 +334,11 @@ export function PlanMatrixPanel() {
                             onChange={(e) => toggle(p, cell.path, e.target.checked)}
                             className="h-4 w-4 cursor-pointer accent-primary"
                           />
+                          {cell.path.startsWith("num:") && (
+                            <span className="ml-1 text-xs text-muted-foreground">
+                              {String(p[cell.path.slice(4)] ?? "∞")}
+                            </span>
+                          )}
                         </td>
                       );
                     })}
@@ -338,8 +351,9 @@ export function PlanMatrixPanel() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Tip: numeric quotas (staff, pages, locations…) toggle between 0 and 1 here. Use the classic{" "}
-        <span className="font-medium">Plans</span> tab to set exact numbers and pricing.
+        Tip: numeric quotas show their exact value; toggling off sets 0, toggling on restores at
+        least 1. Use the Plans view to set exact numbers and pricing. Entitlement changes are
+        audited; pricing changes create a new plan version.
       </p>
     </div>
   );

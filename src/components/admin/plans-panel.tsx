@@ -9,7 +9,13 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { listAllPlans, upsertPlan, deletePlan } from "@/lib/admin.functions";
+import {
+  deletePlanAdmin,
+  listPlansAdmin,
+  setPlanAvailability,
+  upsertPlanAdmin,
+} from "@/lib/control-plans.functions";
+import { Notice, SectionCard, fmtDate, money } from "./admin-ui";
 
 type PlanRow = {
   id?: string;
@@ -74,26 +80,66 @@ const blankPlan = (): PlanRow => ({
 
 export function PlansPanel() {
   const qc = useQueryClient();
-  const listAll = useServerFn(listAllPlans);
-  const upFn = useServerFn(upsertPlan);
-  const delFn = useServerFn(deletePlan);
-  const { data: plans } = useQuery({ queryKey: ["all-plans"], queryFn: () => listAll() });
+  const listAll = useServerFn(listPlansAdmin);
+  const upFn = useServerFn(upsertPlanAdmin);
+  const delFn = useServerFn(deletePlanAdmin);
+  const availFn = useServerFn(setPlanAvailability);
+  const { data } = useQuery({ queryKey: ["all-plans"], queryFn: () => listAll() });
+  const plans = data?.plans;
   const [editing, setEditing] = useState<PlanRow | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["all-plans"] });
 
   const save = useMutation({
-    mutationFn: (p: PlanRow) => upFn({ data: p }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["all-plans"] });
+    mutationFn: (p: PlanRow & { reason?: string; confirmPricingChange?: boolean }) =>
+      upFn({ data: p }),
+    onSuccess: (r) => {
+      invalidate();
       setEditing(null);
+      setNotice(
+        r.pricingChanged
+          ? `Pricing changed. ${r.affected} active subscription(s) keep their previous price snapshot (grandfathered).${
+              r.versioning.versioned
+                ? ` New plan version ${r.versioning.version} recorded.`
+                : ` ${r.versioning.detail ?? "Version snapshot unavailable."}`
+            }`
+          : "Plan saved and audited.",
+      );
     },
+    onError: (e) => setNotice(e instanceof Error ? e.message : "Save failed"),
   });
   const del = useMutation({
-    mutationFn: (id: string) => delFn({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["all-plans"] }),
+    mutationFn: (id: string) => {
+      const reason = prompt("Reason (audited). Referenced plans are archived, not deleted:") ?? "";
+      return delFn({ data: { planId: id, reason } });
+    },
+    onSuccess: (r) => {
+      invalidate();
+      setNotice(
+        r.action === "archived" ? `Archived instead of deleted: ${r.detail}` : "Plan deleted.",
+      );
+    },
+    onError: (e) => setNotice(e instanceof Error ? e.message : "Delete failed"),
+  });
+  const avail = useMutation({
+    mutationFn: (v: { planId: string; action: "activate" | "deactivate" | "archive" }) => {
+      const reason = prompt(`Reason to ${v.action} this plan (audited):`) ?? "";
+      return availFn({ data: { ...v, reason } });
+    },
+    onSuccess: () => {
+      invalidate();
+      setNotice("Plan availability updated and audited.");
+    },
+    onError: (e) => setNotice(e instanceof Error ? e.message : "Update failed"),
   });
 
   return (
     <div className="space-y-4">
+      <Notice text={notice} />
+      <p className="text-sm text-muted-foreground">
+        Pricing changes create a new plan version; existing subscriptions keep their price
+        snapshot. Public pricing reads these same active plans.
+      </p>
       <div className="flex justify-end">
         <button
           onClick={() => setEditing(blankPlan())}
@@ -148,7 +194,10 @@ export function PlansPanel() {
                 {p.allow_priority_support ? "✓" : "·"} Priority support
               </li>
             </ul>
-            <div className="mt-4 flex gap-3">
+            <p className="mt-2 text-xs text-muted-foreground">
+              {p.activeSubscriptionCount} active / {p.subscriptionCount} total subscription(s)
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
               {/* listAllPlans returns the plans Row (billing_interval:
                   string, features: Json, trial_days nullable); PlanRow is
                   the editor's mirror of the same row — the column only
@@ -160,8 +209,35 @@ export function PlansPanel() {
               >
                 Edit
               </button>
+              {p.is_active ? (
+                <>
+                  <button
+                    onClick={() => avail.mutate({ planId: p.id, action: "deactivate" })}
+                    className="text-xs underline"
+                  >
+                    Deactivate
+                  </button>
+                  <button
+                    onClick={() => avail.mutate({ planId: p.id, action: "archive" })}
+                    className="text-xs underline"
+                  >
+                    Archive
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => avail.mutate({ planId: p.id, action: "activate" })}
+                  className="text-xs underline"
+                >
+                  Activate
+                </button>
+              )}
               <button
-                onClick={() => confirm(`Delete plan "${p.name}"?`) && del.mutate(p.id)}
+                onClick={() =>
+                  confirm(
+                    `Delete plan "${p.name}"? Referenced plans will be archived instead.`,
+                  ) && del.mutate(p.id)
+                }
                 className="text-xs text-destructive underline"
               >
                 Delete
@@ -170,6 +246,25 @@ export function PlansPanel() {
           </div>
         ))}
       </div>
+
+      <SectionCard title="Plan version history" section={data?.versions}>
+        {(versions) =>
+          versions.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No plan versions recorded yet.</p>
+          ) : (
+            <ul className="space-y-1 text-sm">
+              {versions.map((v) => (
+                <li key={v.id}>
+                  {plans?.find((p) => p.id === v.plan_id)?.name ?? v.plan_id.slice(0, 8)} · v
+                  {v.version} · {money(v.price_cents, v.currency)} / {v.billing_interval ?? "?"} ·
+                  trial {v.trial_days ?? 0}d · effective {fmtDate(v.effective_from)}
+                  {v.effective_to ? ` → ${fmtDate(v.effective_to)}` : " (current)"}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </SectionCard>
 
       {editing && (
         <PlanEditor
@@ -191,10 +286,18 @@ function PlanEditor({
 }: {
   plan: PlanRow;
   onClose: () => void;
-  onSave: (p: PlanRow) => void;
+  onSave: (p: PlanRow & { reason?: string; confirmPricingChange?: boolean }) => void;
   saving: boolean;
 }) {
   const [p, setP] = useState<PlanRow>(plan);
+  const [reason, setReason] = useState("");
+  const [confirmPricing, setConfirmPricing] = useState(false);
+  const pricingChanged =
+    !!plan.id &&
+    (p.price_cents !== plan.price_cents ||
+      p.currency.toLowerCase() !== plan.currency.toLowerCase() ||
+      p.billing_interval !== plan.billing_interval ||
+      p.trial_days !== plan.trial_days);
   const set = <K extends keyof PlanRow>(k: K, v: PlanRow[K]) => setP({ ...p, [k]: v });
   const num = (v: string): number | null => (v === "" ? null : Math.max(0, parseInt(v, 10) || 0));
   return (
@@ -437,12 +540,35 @@ function PlanEditor({
             />
           </L>
         </div>
+        {pricingChanged && (
+          <div className="mt-4 space-y-2 rounded border border-border p-3 text-sm">
+            <p className="font-medium">Pricing change</p>
+            <p className="text-muted-foreground">
+              Existing subscriptions keep their current price snapshot; only new subscriptions
+              get the new terms. A new plan version is recorded with who/why/when.
+            </p>
+            <label className="block">
+              <span className="mb-1 block text-xs text-muted-foreground">Reason (required)</span>
+              <input className="i" value={reason} onChange={(e) => setReason(e.target.value)} />
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={confirmPricing}
+                onChange={(e) => setConfirmPricing(e.target.checked)}
+              />
+              I confirm this pricing change and grandfathering of existing subscriptions.
+            </label>
+          </div>
+        )}
         <DialogFooter className="mt-5">
           <button onClick={onClose} className="rounded border border-border px-4 py-2 text-sm">
             Cancel
           </button>
           <button
-            onClick={() => onSave(p)}
+            onClick={() =>
+              onSave({ ...p, reason: reason || undefined, confirmPricingChange: confirmPricing })
+            }
             disabled={saving}
             className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground"
           >

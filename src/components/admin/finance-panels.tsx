@@ -91,15 +91,17 @@ export function CommissionPanel() {
 export function PayoutsPanel() {
   const list = useServerFn(listPayouts);
   const { data: rows } = useQuery({ queryKey: ["payouts-all"], queryFn: () => list({ data: {} }) });
-  const total = (rows ?? []).reduce(
-    (a, r) => ({
-      gross: a.gross + r.amount_cents,
-      fee: a.fee + r.commission_cents,
-      net: a.net + r.net_cents,
-    }),
-    { gross: 0, fee: 0, net: 0 },
-  );
-  const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+  // Per-currency totals: amounts in different currencies are never summed.
+  const totalsByCurrency = new Map<string, { gross: number; fee: number; net: number }>();
+  for (const r of rows ?? []) {
+    const key = (r.currency ?? "usd").toUpperCase();
+    const a = totalsByCurrency.get(key) ?? { gross: 0, fee: 0, net: 0 };
+    a.gross += r.amount_cents;
+    a.fee += r.commission_cents;
+    a.net += r.net_cents;
+    totalsByCurrency.set(key, a);
+  }
+  const money = (c: number, currency = "USD") => `${(c / 100).toFixed(2)} ${currency}`;
   const {
     page,
     setPage,
@@ -110,11 +112,13 @@ export function PayoutsPanel() {
   } = usePagination(rows, 10);
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Stat label="Gross processed" value={money(total.gross)} />
-        <Stat label="Commission earned" value={money(total.fee)} />
-        <Stat label="Net paid out" value={money(total.net)} />
-      </div>
+      {[...totalsByCurrency.entries()].map(([currency, total]) => (
+        <div key={currency} className="grid gap-3 sm:grid-cols-3">
+          <Stat label={`Gross processed (${currency})`} value={money(total.gross, currency)} />
+          <Stat label={`Commission earned (${currency})`} value={money(total.fee, currency)} />
+          <Stat label={`Net paid out (${currency})`} value={money(total.net, currency)} />
+        </div>
+      ))}
       <div className="rounded-xl border border-border bg-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -135,9 +139,9 @@ export function PayoutsPanel() {
                   <td className="p-3">{new Date(p.created_at).toLocaleDateString()}</td>
                   <td className="font-mono text-xs">{p.company_id.slice(0, 8)}</td>
                   <td className="capitalize">{p.provider}</td>
-                  <td>{money(p.amount_cents)}</td>
-                  <td>{money(p.commission_cents)}</td>
-                  <td>{money(p.net_cents)}</td>
+                  <td>{money(p.amount_cents, p.currency?.toUpperCase())}</td>
+                  <td>{money(p.commission_cents, p.currency?.toUpperCase())}</td>
+                  <td>{money(p.net_cents, p.currency?.toUpperCase())}</td>
                   <td>
                     <span className="rounded bg-muted px-2 py-0.5 text-xs capitalize">
                       {p.status}

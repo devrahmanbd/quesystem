@@ -315,7 +315,7 @@ export function OverviewPanel({ onNavigate }: { onNavigate?: (tab: string) => vo
           )}
         </Panel>
       </div>
-      <Panel title="Recent admin activity" section={o.activity} tab="audit" onNavigate={onNavigate}>
+      <Panel title="Recent admin activity" section={o.activity} tab="activity" onNavigate={onNavigate}>
         {(rows) => (
           <ul className="space-y-1 text-sm">
             {rows.map((r) => (
