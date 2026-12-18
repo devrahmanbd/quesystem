@@ -853,6 +853,8 @@ export interface DecisionRunSheetRow {
    * display name. Not rendered; the display name stays the label.
    */
   staffId?: string | null;
+  /** Booking location id, for owner-home filter scoping. Not rendered. */
+  locationId?: string | null;
 }
 
 /**

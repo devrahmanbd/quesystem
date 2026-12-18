@@ -488,6 +488,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
         data-sidebar-collapsed={sidebarCollapsed}
         className="que-workspace workspace-shell que-workspace--mineral que-stitch-navigation min-h-screen w-full min-w-0 overflow-x-clip"
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
+        data-owner-home={pathname === "/dashboard" ? "true" : undefined}
         data-motion={motion}
         suppressHydrationWarning
       >
@@ -590,13 +591,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
                       <span className="workspace-topbar__breadcrumb-company">
                         {companyIdentityLabel}
                       </span>
-                      <span aria-hidden="true">/</span>
+                      <span aria-hidden="true">{" / "}</span>
                     </>
                   )}
                   {currentGroupLabel && (
                     <>
                       <span>{currentGroupLabel}</span>
-                      <span aria-hidden="true">/</span>
+                      <span aria-hidden="true">{" / "}</span>
                     </>
                   )}
                   <strong>{currentLink.label}</strong>

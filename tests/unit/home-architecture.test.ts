@@ -27,8 +27,12 @@ describe("owner Home acceptance", () => {
   });
 
   it("uses the analytics overview in the existing Owner shell", () => {
-    expect(homeCss).toContain("--shell-bg: #dfe3e8");
-    expect(homeCss).toContain(":has(.owner-overview)");
+    // Stitch reference shell is dark charcoal, keyed on the route in
+    // workspace-navigation.css so loading never flashes light.
+    const navCss = source("src/components/workspace-navigation.css");
+    expect(navCss).toContain("--shell-bg: #34363b");
+    expect(navCss).toContain('[data-owner-home="true"]');
+    expect(homeCss).not.toContain(":has(.owner-overview)");
     for (const section of [
       "Today’s bookings",
       "Bookings by service",

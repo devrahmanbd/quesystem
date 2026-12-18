@@ -889,6 +889,22 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
       );
     };
 
+    const todayStartMs = Date.parse(companyDayBoundsForDate(timezone, endDate).startIso);
+    const groupToday = (field: "service_id", labels: Map<string, string>, unassigned: string) => {
+      const totals = new Map<string | null, number>();
+      for (const row of rows) {
+        if (Date.parse(row.scheduled_at) < todayStartMs) continue;
+        totals.set(row[field], (totals.get(row[field]) ?? 0) + 1);
+      }
+      return Array.from(totals, ([id, total]) => ({
+        id,
+        name: id ? (labels.get(id) ?? "Archived") : unassigned,
+        total,
+      })).sort(
+        (first, second) => second.total - first.total || first.name.localeCompare(second.name),
+      );
+    };
+
     return {
       timezone,
       locations: locations.data,
@@ -909,7 +925,9 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
         { label: "selected", startDate, endDate, startIso, endIso },
         timezone,
       ),
-      services: group(
+      // Stitch contract: service breakdown is TODAY (reconciles with
+      // Today's bookings); the trend chart carries the 7/30-day range.
+      services: groupToday(
         "service_id",
         new Map(services.data.map(({ id, name }) => [id, name])),
         "No service",
