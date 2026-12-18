@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAal2, requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 import { requireCompanyOwner } from "./company-access";
 import { mergeCredentialUpdate, redactPaymentCredentials } from "./payment-credentials.server";
 import { getRequestHost } from "@tanstack/react-start/server";
@@ -201,11 +203,7 @@ export const startOnboarding = createServerFn({ method: "POST" })
 export const listCommissionSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("platform_payment_settings")
       .select("*")
@@ -228,17 +226,26 @@ export const updateCommissionSetting = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertSuperAdmin(context);
     const { data: row, error } = await context.supabase
       .from("platform_payment_settings")
       .upsert(data, { onConflict: "provider" })
       .select()
       .single();
     if (error) throw error;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "finance.commission_update",
+      targetType: "platform_payment_settings",
+      targetId: null, // provider name is in metadata (target_id is uuid)
+      metadata: {
+        provider: data.provider,
+        commission_bps: data.commission_bps,
+        commission_flat_cents: data.commission_flat_cents,
+        min_fee_cents: data.min_fee_cents,
+        enabled: data.enabled,
+      },
+    });
     return row;
   });
 
@@ -257,11 +264,7 @@ export const listPayouts = createServerFn({ method: "POST" })
     } else {
       // Super-admin (all-payouts) path requires AAL2; the owner path above does not.
       assertAal2(context as { claims?: { aal?: string } | null });
-      const { data: isAdmin } = await context.supabase.rpc("has_role", {
-        _user_id: context.userId,
-        _role: "super_admin",
-      });
-      if (!isAdmin) throw new Error("Forbidden");
+      await assertSuperAdmin(context);
     }
     let q = context.supabase
       .from("payouts")
@@ -289,11 +292,7 @@ export const recordPayout = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const { data: isAdmin } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "super_admin",
-    });
-    if (!isAdmin) throw new Error("Forbidden");
+    await assertSuperAdmin(context);
     const net = data.amountCents - data.commissionCents;
     const { data: row, error } = await context.supabase
       .from("payouts")
@@ -338,5 +337,19 @@ export const recordPayout = createServerFn({ method: "POST" })
       payout_status: data.status === "paid" ? "paid" : "unpaid",
     });
     if (ledgerError) throw ledgerError;
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "finance.payout_record",
+      targetType: "payout",
+      targetId: row.id,
+      metadata: {
+        company_id: data.companyId,
+        provider: data.provider,
+        amount_cents: data.amountCents,
+        commission_cents: data.commissionCents,
+        net_cents: net,
+        status: data.status,
+      },
+    });
     return row;
   });

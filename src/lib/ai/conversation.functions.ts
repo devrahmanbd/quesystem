@@ -33,8 +33,8 @@ import {
 } from "@/lib/ai/conversation-handlers.server";
 import { rateLimit } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin, getSuperAdminAccess } from "@/lib/control-plane/super-admin.server";
 
 export {
   ConversationError,
@@ -75,22 +75,49 @@ async function getClientIp(): Promise<string> {
   }
 }
 
-/**
- * Super-admin gate for console-exclusive functions (TODO 10.3), mirroring
- * the RLHF exporter's check: the caller must be authenticated and hold the
- * super_admin role. The shared merchant-dashboard wrappers stay ungated
- * (operators need them); that broader question is a separate hardening
- * decision, not this item.
- */
-async function assertSuperAdmin(context: {
-  supabase: SupabaseClient<Database>;
-  userId: string;
-}): Promise<void> {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
+/* Console-exclusive functions use the common super-admin boundary
+ * (auth + active session + AAL2 + role + allowlist). The shared
+ * merchant-dashboard wrappers (sendHumanAgentMessage,
+ * toggleHumanTakeover, updateSessionTriage) are authenticated
+ * (Wave 4): the caller must be an AAL2 super admin OR a member/owner
+ * of the company that owns the conversation session. Before Wave 4
+ * they were unauthenticated service-role writes keyed only by
+ * sessionId. Client-supplied operatorId is ignored; the verified
+ * user id is recorded instead. */
+async function authorizeConversationOperator(
+  context: { supabase: never; userId: string; claims?: { aal?: string } | null },
+  sessionId: string,
+): Promise<void> {
+  const admin = await getAdminClient();
+  const { data: session, error } = await admin
+    .from("conversation_sessions")
+    .select("id, company_id")
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!session) throw new Error("Conversation session not found");
+  const access = await getSuperAdminAccess(context as never);
+  if (access.isAdmin) return;
+  if (!session.company_id) {
+    throw new Error("Forbidden: platform session requires super-admin access");
+  }
+  const [{ data: member }, { data: owned }] = await Promise.all([
+    admin
+      .from("company_members")
+      .select("id")
+      .eq("user_id", context.userId)
+      .eq("company_id", session.company_id)
+      .maybeSingle(),
+    admin
+      .from("companies")
+      .select("id")
+      .eq("id", session.company_id)
+      .eq("owner_id", context.userId)
+      .maybeSingle(),
+  ]);
+  if (!member && !owned) {
+    throw new Error("Forbidden: not an operator for this conversation");
+  }
 }
 
 /**
@@ -111,26 +138,40 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
  * Operator live message: Sends message with role: 'human_agent'.
  */
 export const sendHumanAgentMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => sendHumanAgentMessageSchema.parse(data))
-  .handler(async ({ data }) => handleHumanAgentMessage(data, { supabase: await getAdminClient() }));
+  .handler(async ({ data, context }) => {
+    await authorizeConversationOperator(context as never, data.sessionId);
+    return handleHumanAgentMessage(
+      { ...data, operatorId: context.userId },
+      { supabase: await getAdminClient() },
+    );
+  });
 
 /**
  * Operator takeover toggle: Switches agent_paused on or off.
  */
 export const toggleHumanTakeover = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => toggleHumanTakeoverSchema.parse(data))
-  .handler(async ({ data }) =>
-    handleToggleHumanTakeover(data, { supabase: await getAdminClient() }),
-  );
+  .handler(async ({ data, context }) => {
+    await authorizeConversationOperator(context as never, data.sessionId);
+    return handleToggleHumanTakeover(
+      { ...data, operatorId: context.userId },
+      { supabase: await getAdminClient() },
+    );
+  });
 
 /**
  * Triage management: Updates priority, status, and internal staff notes.
  */
 export const updateSessionTriage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => updateSessionTriageSchema.parse(data))
-  .handler(async ({ data }) =>
-    handleUpdateSessionTriage(data, { supabase: await getAdminClient() }),
-  );
+  .handler(async ({ data, context }) => {
+    await authorizeConversationOperator(context as never, data.sessionId);
+    return handleUpdateSessionTriage(data, { supabase: await getAdminClient() });
+  });
 
 /**
  * Feedback engine: Records thumbs up/down, 1-5 rating, and computes turn reward.
@@ -145,7 +186,7 @@ export const submitMessageFeedback = createServerFn({ method: "POST" })
  * Super admin query: Fetches support sessions across all tenants with company metadata.
  */
 export const listAdminSupportSessions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     return handleListAdminSupportSessions({ supabase: await getAdminClient() });
@@ -155,7 +196,7 @@ export const listAdminSupportSessions = createServerFn({ method: "GET" })
  * Admin query: Fetches conversation messages for a given session.
  */
 export const listAdminSessionMessages = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((data: unknown) => sessionIdSchema.parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
@@ -166,7 +207,7 @@ export const listAdminSessionMessages = createServerFn({ method: "POST" })
  * Moderation console stats: token consumption, latency, satisfaction (TODO 10.3).
  */
 export const getSupportModerationStats = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     return handleGetSupportModerationStats({ supabase: await getAdminClient() });
@@ -176,7 +217,7 @@ export const getSupportModerationStats = createServerFn({ method: "GET" })
  * Coordination notes log: append-only audit_log entries per session (TODO 10.3).
  */
 export const addSupportNote = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((data: unknown) => addSupportNoteSchema.parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
@@ -187,7 +228,7 @@ export const addSupportNote = createServerFn({ method: "POST" })
   });
 
 export const listSupportNotes = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((data: unknown) => sessionIdSchema.parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);

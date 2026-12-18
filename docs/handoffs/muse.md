@@ -5230,3 +5230,47 @@ append-append union resolve at merge, then a fresh gate check.
   (auth-middleware is generated; HS256 fallback behavior left untouched,
   no authorization weakening).
 - **Regressions:** `tests/unit/workspace-reliability-hotfix.test.ts` (6).
+
+
+## 2026-12-19 — QUE Platform Control Plane complete (Waves 1–5, Muse)
+
+- **Status:** branch `muse/platform-control-plane` synced with
+  `origin/main` `584bd06a` (PR #82 docs-only, clean merge `69da61bd`),
+  Wave 5 verification fixes at `4d924436` + this entry. One PR for the
+  complete control plane; merge only on Release Validation green
+  pinned to the exact head. **No production deploy/mutation, no
+  secrets/infra changes, Stripe/booking payments parked fail-closed.**
+  Production stays `12078d38` until owner release approval +
+  migration apply window (eight `20261219*` migrations authored, not
+  applied; apply instructions + ledger set-equality + verification
+  queries in `docs/handoffs/control-plane-recon.md` final section).
+- **Delivered:** 15 `/root` modules (Overview, Tenants, Users &
+  Teams, Plans & Entitlements, Subscriptions & Billing, Promotions &
+  Coupons, Finance & Reconciliation, Testimonials, Activity & Audit,
+  Security & Access, Support & Customers, Observability & Incidents,
+  Infrastructure & Health, Backups & DR, Platform Settings), common
+  super-admin boundary (auth + active session + AAL2 + role +
+  allowlist, 128 ingress pins), server pagination, fail-closed audit,
+  atomic RPCs, plan versioning/grandfathering, platform promotions
+  with idempotent redemption, immutable finance ledger, incidents.
+- **Wave 5 disposable verification:** loopback Supabase+app, ledger
+  214/214, AAL2 TOTP super admin, every module walked in UI with DB
+  readbacks (tenants/users/plans/subscriptions/promotions/finance/
+  activity/security incl. AAL1 + non-admin denial and merchant
+  conversation own/other, support, incidents, truthful unavailable
+  states). Screenshots `docs/evidence/control-plane-wave5/`.
+  Defects fixed: sidebar overlap, mobile table clipping, user-detail
+  (zod uuid + `security_events.actor` jsonb), mutation failures
+  masquerading as success (thrown `Response` resolved by
+  `useServerFn`; business errors are now `Error`), merchant support
+  owner-company list + silent errors.
+- **Checks:** unit 4241 passed / 9 skipped, lint 0 errors / 46
+  warnings, tsc 161 baseline / 0 in changed files, hardening 65/65,
+  `build:node` exit 0. Contract matrix §20 added. Codex-owned files
+  untouched.
+- **Remaining:** owner release approval + deploy window (backup,
+  ledger set-equality diff = exactly eight `20261219*`, apply in
+  order, verification queries, deploy, `/root` smoke). External
+  dependencies truthfully unavailable: Stripe/provider revenue,
+  invoices, MRR, host metrics, Sentry/Grafana/Prometheus until
+  configured, email-health feed.

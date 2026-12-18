@@ -6,6 +6,9 @@ import { Check, ChevronDown } from "lucide-react";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { listPlans } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -14,7 +17,7 @@ export const Route = createFileRoute("/pricing")({
         keywords: keywordsFor("/pricing"),
         title: "Transparent Pricing for Growing Booking Businesses — QUE",
         description:
-          "Simple, flat monthly rates starting at $29/mo with zero percentage take-rates or per-booking penalties. 14-day free trial on all plans.",
+          "Flat monthly rates with zero percentage take-rates or per-booking penalties. 14-day free trial on all plans.",
       }),
     ],
     links: [
@@ -36,6 +39,101 @@ function Included() {
       <Check aria-hidden="true" size={20} className="mkt-table__check" />
       <span className="sr-only">Included</span>
     </>
+  );
+}
+
+/**
+ * Public pricing reads the canonical plans table (listPlans: active
+ * plans by sort_order) — the same data Plans & Entitlements edits.
+ * No hardcoded rates: if plans cannot be loaded, pricing is honestly
+ * unavailable rather than stale marketing numbers.
+ */
+function CanonicalPlanTable() {
+  const plansFn = useServerFn(listPlans);
+  const {
+    data: plans,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["public-plans"],
+    queryFn: () => plansFn(),
+  });
+  if (isLoading) return <p className="mkt-lede">Loading current plans…</p>;
+  if (isError || !plans || plans.length === 0)
+    return (
+      <p className="mkt-lede">
+        Current pricing is temporarily unavailable. Please contact us and we will confirm the
+        current plans — we do not publish stale rates.
+      </p>
+    );
+  const quota = (v: number | null) => (v === null ? "Unlimited" : String(v));
+  const flag = (v: boolean) => (v ? <Included /> : "Not included");
+  type PublicPlan = Awaited<ReturnType<typeof listPlans>>[number];
+  const rows: { label: string; cell: (plan: PublicPlan) => React.ReactNode }[] = [
+    {
+      label: "Rate",
+      cell: (plan) => (
+        <>
+          <span className="mkt-plans__price">
+            {(plan.price_cents / 100).toFixed(plan.price_cents % 100 === 0 ? 0 : 2)}{" "}
+            {plan.currency.toUpperCase()}
+          </span>{" "}
+          <span className="mkt-plans__per">/{plan.billing_interval ?? "month"}</span>
+        </>
+      ),
+    },
+    { label: "For whom", cell: (plan) => plan.description ?? "—" },
+    {
+      label: "Free trial",
+      cell: (plan) => (plan.trial_days && plan.trial_days > 0 ? `${plan.trial_days} days` : "—"),
+    },
+    { label: "Bookings / month", cell: (plan) => quota(plan.max_bookings_per_month) },
+    { label: "Staff accounts", cell: (plan) => quota(plan.max_staff) },
+    { label: "Branches", cell: (plan) => quota(plan.max_branches) },
+    { label: "Locations", cell: (plan) => quota(plan.max_locations) },
+    { label: "Customers", cell: (plan) => quota(plan.max_customers) },
+    { label: "Custom domain", cell: (plan) => flag(plan.allow_custom_domain) },
+    { label: "Remove QUE branding", cell: (plan) => flag(plan.allow_remove_branding) },
+    { label: "White-label", cell: (plan) => flag(plan.allow_white_label) },
+    { label: "Priority support", cell: (plan) => flag(plan.allow_priority_support) },
+  ];
+  return (
+    <div className="mkt-table-wrap mkt-table-wrap--flush">
+      <table className="mkt-table mkt-table--plans">
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            {plans.map((plan) => (
+              <th key={plan.id} scope="col" className="mkt-table__plan">
+                {plan.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {plans.map((plan) => (
+                <td key={plan.id}>{row.cell(plan)}</td>
+              ))}
+            </tr>
+          ))}
+          <tr className="mkt-table__cta">
+            <th scope="row">
+              <span className="sr-only">Get started</span>
+            </th>
+            {plans.map((plan) => (
+              <td key={plan.id}>
+                <Link to="/auth" search={{ mode: "signup" }} className="mkt-btn mkt-btn-secondary">
+                  Create your workspace
+                </Link>
+              </td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -71,160 +169,7 @@ function PricingPage() {
 
         <section className="mkt-section">
           <div className="mkt-container">
-            <div className="mkt-table-wrap mkt-table-wrap--flush">
-              <table className="mkt-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Feature</th>
-                    <th scope="col" className="mkt-table__plan">
-                      Solo
-                    </th>
-                    <th scope="col" className="mkt-table__plan">
-                      Floor
-                    </th>
-                    <th scope="col" className="mkt-table__plan">
-                      Multi-Location
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th scope="row">Monthly rate</th>
-                    <td>
-                      <span className="mkt-plans__price">$29</span>{" "}
-                      <span className="mkt-plans__per">/month</span>
-                    </td>
-                    <td>
-                      <span className="mkt-plans__price">$79</span>{" "}
-                      <span className="mkt-plans__per">/month</span>
-                    </td>
-                    <td>
-                      <span className="mkt-plans__price">$199</span>{" "}
-                      <span className="mkt-plans__per">/month</span>
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">For whom</th>
-                    <td>For independent professionals just starting out.</td>
-                    <td>For growing teams managing a busy floor.</td>
-                    <td>For enterprises managing multiple storefronts.</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Calendar sync</th>
-                    <td>1 account</td>
-                    <td>Unlimited</td>
-                    <td>Unlimited</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Staff accounts</th>
-                    <td>Not included</td>
-                    <td>Unlimited</td>
-                    <td>Unlimited</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Automated SMS</th>
-                    <td>Not included</td>
-                    <td>
-                      <Included />
-                    </td>
-                    <td>
-                      <Included />
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Page builder</th>
-                    <td>Standard page</td>
-                    <td>Custom builder</td>
-                    <td>Custom builder</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Stripe payments</th>
-                    <td>
-                      <Included />
-                    </td>
-                    <td>
-                      <Included />
-                    </td>
-                    <td>
-                      <Included />
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Multi-storefront support</th>
-                    <td>Not included</td>
-                    <td>Not included</td>
-                    <td>
-                      <Included />
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Advanced analytics</th>
-                    <td>Not included</td>
-                    <td>Not included</td>
-                    <td>
-                      <Included />
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">API and webhooks</th>
-                    <td>Not included</td>
-                    <td>Not included</td>
-                    <td>
-                      <Included />
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Priority support</th>
-                    <td>Not included</td>
-                    <td>Not included</td>
-                    <td>
-                      <Included />
-                    </td>
-                  </tr>
-                  <tr className="mkt-table__cta">
-                    <th scope="row">
-                      <span className="sr-only">Get started</span>
-                    </th>
-                    <td>
-                      <Link
-                        to="/auth"
-                        search={{ mode: "signup" }}
-                        className="mkt-btn mkt-btn-secondary whitespace-nowrap"
-                      >
-                        Create your workspace
-                      </Link>
-                    </td>
-                    <td>
-                      <Link
-                        to="/auth"
-                        search={{ mode: "signup" }}
-                        className="mkt-btn mkt-btn-secondary whitespace-nowrap"
-                      >
-                        Create your workspace
-                      </Link>
-                    </td>
-                    <td>
-                      <Link
-                        to="/auth"
-                        search={{ mode: "signup" }}
-                        className="mkt-btn mkt-btn-secondary whitespace-nowrap"
-                      >
-                        Create your workspace
-                      </Link>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div className="mkt-table__mobile-action">
-              <Link
-                to="/auth"
-                search={{ mode: "signup" }}
-                className="mkt-btn mkt-btn-primary mkt-btn--block-mobile"
-              >
-                Create your workspace
-              </Link>
-            </div>
+            <CanonicalPlanTable />
           </div>
         </section>
 

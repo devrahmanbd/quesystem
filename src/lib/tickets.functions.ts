@@ -1,18 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 import { COMPANY_ROW_COLUMNS } from "./companies.functions";
-
-async function assertSuperAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (!data) throw new Response("Forbidden", { status: 403 });
-}
 
 /* ---------------- Public help-page submission ---------------- */
 
@@ -39,7 +31,7 @@ export const submitSupportTicket = createServerFn({ method: "POST" })
 /* ---------------- Super-admin support inbox ---------------- */
 
 export const listSupportTickets = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ status: z.string().default("open") }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -56,7 +48,7 @@ export const listSupportTickets = createServerFn({ method: "POST" })
   });
 
 export const updateSupportTicket = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) =>
     z
       .object({
@@ -71,11 +63,18 @@ export const updateSupportTicket = createServerFn({ method: "POST" })
     const { id, ...patch } = data;
     const { error } = await context.supabase.from("support_tickets").update(patch).eq("id", id);
     if (error) throw new Response(error.message, { status: 500 });
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "support.ticket_update",
+      targetType: "support_ticket",
+      targetId: id,
+      metadata: { fields: Object.keys(patch), status: patch.status ?? null },
+    });
     return { ok: true };
   });
 
 export const sendSupportRecoveryEmail = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) =>
     z.object({ ticketId: z.string().uuid(), redirectTo: z.string().url() }).parse(d),
   )
@@ -92,6 +91,12 @@ export const sendSupportRecoveryEmail = createServerFn({ method: "POST" })
       redirectTo: data.redirectTo,
     });
     if (error) throw new Response(error.message, { status: 500 });
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "support.recovery_email_send",
+      targetType: "support_ticket",
+      targetId: data.ticketId,
+    });
     return { ok: true, email: t.contact_email };
   });
 
