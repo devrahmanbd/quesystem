@@ -1,0 +1,5 @@
+{
+  "base": "55e13faa",
+  "type": "mixed",
+  "ownerNote": "Owner shell frontend only, with its existing source assertion and Codex handoff. No backend, analytics content, deployment or other role changes."
+}

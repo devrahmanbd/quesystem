@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const source = (file: string) => readFileSync(file, "utf8");
 const home = source("src/components/business-home.tsx");
-const homeCss = source("src/components/business-home.css");
+const navigationCss = source("src/components/workspace-navigation.css");
 const shell = source("src/components/team-shell.tsx");
 const shellCss = source("src/styles/dashboard-fixes.css");
 const route = source("src/routes/_authenticated/dashboard.index.tsx");
@@ -26,9 +26,9 @@ describe("owner Home acceptance", () => {
     expect(shell).toContain("compact");
   });
 
-  it("uses the analytics overview in the existing Owner shell", () => {
-    expect(homeCss).toContain("--shell-bg: #dfe3e8");
-    expect(homeCss).toContain(":has(.owner-overview)");
+  it("uses the analytics overview inside the scoped Owner shell", () => {
+    expect(navigationCss).toContain("--shell-bg: #dfe3e8");
+    expect(navigationCss).toContain(".que-stitch-navigation.que-owner-shell");
     for (const section of [
       "Today’s bookings",
       "Bookings by service",

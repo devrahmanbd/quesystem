@@ -865,3 +865,287 @@
     padding: 1rem;
   }
 }
+
+/* Owner Stitch frame. Scoped outside the legacy role variants, including the
+   portal sheet, so access resolution and page-level CSS cannot swap palettes. */
+.que-workspace.que-workspace--mineral.que-stitch-navigation.que-owner-shell,
+.workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet {
+  --shell-bg: #dfe3e8;
+  --shell-elevated: #eef1f4;
+  --shell-text: #202a39;
+  --shell-muted: #4e5d70;
+  --shell-divider: #c7cfd9;
+  --shell-hover: #d5dbe2;
+  --shell-selected: #cbd3dd;
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell {
+  --owner-shell-header: 48px;
+  --owner-shell-rail: 244px;
+  --owner-shell-frame: #f5f6f7;
+  background: var(--shell-bg);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"] {
+  --owner-shell-rail: 64px;
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar--sidebar {
+  block-size: var(--owner-shell-header);
+  min-block-size: var(--owner-shell-header);
+  padding: 0 16px;
+  gap: 8px;
+  justify-content: flex-start;
+  background: var(--shell-bg);
+  color: var(--shell-text);
+  border: 0;
+  transition: none;
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar__leading {
+  padding: 0;
+  gap: 4px;
+}
+
+.que-owner-shell .owner-shell-brand,
+.que-owner-shell .owner-shell-utility {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 8px;
+  color: var(--shell-text);
+}
+
+.que-owner-shell .owner-shell-brand span {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 6px;
+  background: var(--que-action);
+  color: white;
+  font: 600 12px/16px var(--que-font-body);
+}
+
+.que-owner-shell :is(a.owner-shell-brand, a.owner-shell-utility):hover {
+  background: var(--shell-hover);
+}
+
+.que-owner-shell .owner-shell-notifications {
+  color: var(--shell-muted);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar__search {
+  position: static;
+  flex: 0 1 320px;
+  min-inline-size: 0;
+  transform: none;
+  margin-inline: 8px auto;
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell .workspace-search-trigger {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  block-size: 32px;
+  justify-content: flex-start;
+  padding: 0 12px;
+  border: 1px solid var(--shell-divider);
+  border-radius: 8px;
+  background: var(--shell-elevated);
+  color: var(--shell-muted);
+  font: 500 12px/16px var(--que-font-body);
+  box-shadow: none;
+}
+
+.que-owner-shell .workspace-search-trigger kbd {
+  display: none;
+}
+
+.que-owner-shell .workspace-topbar__controls {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar .workspace-menu-button {
+  min-block-size: 32px;
+  min-inline-size: 32px;
+  block-size: 32px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--shell-text);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell
+  .workspace-topbar [data-cluster-member="account-profile-control"] {
+  position: relative;
+  padding-inline: 12px 8px;
+  font: 500 12px/16px var(--que-font-body);
+}
+
+.que-owner-shell [data-cluster-member="account-profile-control"] > span:nth-child(2) {
+  inline-size: 9rem;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.que-owner-shell [data-cluster-member="account-profile-control"]::before {
+  position: absolute;
+  content: "";
+  inset: 8px auto 8px 0;
+  border-inline-start: 1px solid var(--shell-divider);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell .workspace-main-grid--sidebar {
+  min-block-size: calc(100dvh - var(--owner-shell-header));
+  transition: none;
+}
+
+.que-owner-shell .workspace-route-content {
+  min-block-size: calc(100dvh - var(--owner-shell-header));
+  border-start-start-radius: 12px;
+  background: var(--owner-shell-frame);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2__identity-row {
+  position: absolute;
+  inset: auto 12px 12px auto;
+  z-index: 1;
+  min-block-size: 0;
+  border: 0;
+  padding: 0;
+}
+
+.que-owner-shell .workspace-sidebar-v2__collapse {
+  min-inline-size: 32px;
+  min-block-size: 28px;
+}
+
+:is(.que-owner-shell, .que-owner-shell-sheet)
+  .workspace-sidebar-v2__group[data-group="work"] {
+  display: flex;
+  flex-direction: column;
+}
+
+:is(.que-owner-shell, .que-owner-shell-sheet)
+  .workspace-sidebar-v2__group[data-group="work"] .workspace-sidebar-v2__routes {
+  display: contents;
+}
+
+:is(.que-owner-shell, .que-owner-shell-sheet) [data-owner-home] {
+  order: -1;
+  margin-block-end: 16px;
+}
+
+:is(.que-owner-shell, .que-owner-shell-sheet) .workspace-sidebar-v2__group-label {
+  margin: 0;
+  padding: 5px 12px;
+  font: 500 12px/16px var(--que-font-body);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell
+  .workspace-sidebar-v2__nav .workspace-sidebar-v2__route,
+.workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet
+  .workspace-sidebar-v2__route {
+  min-block-size: 44px;
+  gap: 12px;
+  border-radius: 8px;
+  font: 500 14px/20px var(--que-font-body);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell
+  .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])::before,
+.workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet
+  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])::before {
+  display: none;
+}
+
+.que-owner-shell .workspace-sidebar-v2__route-icon svg,
+.que-owner-shell-sheet .workspace-sidebar-v2__route-icon svg {
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 1.5;
+}
+
+@media (min-width: 1024px) {
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
+    inset-block-start: var(--owner-shell-header);
+    block-size: calc(100dvh - var(--owner-shell-header));
+    inline-size: var(--owner-shell-rail);
+    padding-inline: 0;
+    transition: none;
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-main-grid--sidebar {
+    padding: 0 0 0 var(--owner-shell-rail);
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2__nav--desktop {
+    padding: 16px 12px 12px;
+    overflow: visible;
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell:not([data-sidebar-collapsed="true"])
+    .workspace-sidebar-v2__footer {
+    padding-inline-end: 52px;
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"]
+    .workspace-sidebar-v2__identity-row {
+    inset: auto 16px 60px auto;
+  }
+
+  /* At short heights, let the document carry the rail rather than adding
+     another scroll surface inside the navigation. */
+  @media (max-height: 560px) {
+    .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
+      position: absolute;
+      block-size: auto;
+      min-block-size: calc(100dvh - var(--owner-shell-header));
+    }
+
+    .que-workspace.que-stitch-navigation.que-owner-shell .workspace-route-content {
+      min-block-size: max(520px, calc(100dvh - var(--owner-shell-header)));
+    }
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"]
+    .workspace-sidebar-v2__nav--desktop {
+    padding-inline: 8px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .que-workspace.que-stitch-navigation.que-owner-shell {
+    --owner-shell-header: 56px;
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar--sidebar {
+    padding-inline: 8px;
+  }
+
+  .que-owner-shell .owner-shell-utility,
+  .que-owner-shell .workspace-topbar__persona {
+    display: none;
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-search-trigger,
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar .workspace-menu-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar__search {
+    flex: 0 0 44px;
+    margin-inline: auto 0;
+  }
+
+  .que-owner-shell .workspace-route-content {
+    border-start-start-radius: 0;
+  }
+}
