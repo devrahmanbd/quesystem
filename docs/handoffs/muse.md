@@ -5274,3 +5274,997 @@ append-append union resolve at merge, then a fresh gate check.
   dependencies truthfully unavailable: Stripe/provider revenue,
   invoices, MRR, host metrics, Sentry/Grafana/Prometheus until
   configured, email-health feed.
+
+## 2026-12-19 — Owner shell review, handoff validation, backend/frontend gap audit (Muse, owner-directed, READ-ONLY)
+
+**Task/status:** COMPLETE as audit. No backend/frontend code modified, no migrations
+created, Codex shell implementation unchanged, Owner analytics not started, nothing
+merged or deployed. Shell merge/deploy awaits explicit owner approval; the shell must
+be deployed and owner-reviewed before broader dashboard implementation begins.
+**Branch/base:** this entry is appended on `muse/owner-shell-audit-handoff` from
+`origin/main` `55e13faa` (deployed, ledger 214; 214 SQL migration files on main
+match the ledger). Pushed, no PR opened, by owner instruction.
+**Method:** nine parallel read-only section audits + one focused shell-diff review,
+all against `origin/main` via `git show/grep/diff` on QueSystem2 (concurrent
+marketing-overhaul and dashboard-fix worktrees untouched; the bouncing-fix branch was
+read by diff only). No tests were run (read-only audit); no CI status is claimed —
+`gh` is unauthenticated on the Muse VM and absent on the server, so GitHub check
+status for every branch below is **not verifiable from available evidence** and is
+not fabricated. Absence claims are scoped to the searched trees named per section.
+**Owner addendum folded in:** Stitch component→backend map (§16), duplication audit
+(§17), backend-only attack-surface inventory (§18).
+
+### 1. Codex shell PR/commit reviewed
+
+Codex's Owner shell was **not on origin when the audit started** (~05:17 Dhaka) and
+**appeared during the audit**: branch `codex/owner-stitch-shell` @ `95b54723`
+"Implement Owner Stitch application shell" (2026-12-19 05:20 +0600), base
+`55e13faa`, 7 files (+471/−73): `.scope/codex-owner-stitch-shell.json`,
+`docs/handoffs/codex.md` (+39), `src/components/business-home.css` (−22),
+`team-shell.tsx`, `workspace-navigation.css` (+284), `workspace-sidebar-v2.tsx`,
+`tests/unit/home-architecture.test.ts`. No PR number is verifiable (gh unavailable);
+treat as branch-only until owner/Codex confirm a PR. The other candidate,
+`muse/dashboard-bouncing-fix` @ `a8bc8270` (Muse-authored, concurrent fix round),
+was reviewed read-only for comparison and is **not** Codex's shell.
+
+**Critical reference contradiction (owner decision required):** the approved
+reference is the light-gray shell, but *every* `code.html` export in
+`docs/design/stitch-que-dashboard-visual-refinement/` (all 36 screens, including
+`que_shared_light_application_shell_desktop` itself) renders a dark charcoal shell
+(`bg-crm-shell` `#34363B`; older 12 screens navy `#07111F`). The light tokens
+`shell-sidebar/shell-topbar: #DFE3E8` are defined in each export's Tailwind config
+(shared shell `code.html:10-11`) and **used zero times**. No `screen.png` exists in
+repo. Implementing from `code.html` alone builds a dark shell. Geometry/nav/type
+below are from the exports; shell colour from the approved light gray `#DFE3E8`.
+
+Reference values (shared shell + manager dashboard exports): 48px full-width topbar
+**above** the sidebar; sidebar 244px; main canvas `rounded-tl-xl`; topbar left =
+32px QUE mark with 24px blue `#1E53E5` "Q" tile + 320px search "Search QUE";
+right = Quick add / Help / Notifications 32px icon buttons, divider, account
+"Acme Studio · Berlin" + chevron. Sidebar nav `px-3 pt-4`, items h-10 px-3
+rounded-8px, 16px outline icons stroke 1.4; Owner: Home → "Daily work" Calendar,
+Bookings, Customers → "Business" Services, Team, Locations → footer Settings.
+Active = bordered fill, no blue bar; inactive weight 300, active 400; Inter
+14/20 nav, group labels 12/16 weight 300. Canvas `#F8F9FB`, ink `#202B3A`,
+hairline `#E5E7EB`, action `#2F6BFF`, card radius 10px, control 8px.
+
+### 2. Shell design findings and verified mismatches
+
+**Current main (`55e13faa`) — worst first:**
+1. Flash/bounce is structural: loaded Owner Home is light only via
+   `.que-workspace…:has(.owner-overview)` recolouring `--shell-bg:#dfe3e8`
+   (`business-home.css:1-20`); until `BusinessHome` mounts the shell is dark navy
+   (`--shell-bg:#07111f`, `workspace-navigation.css:20-31`) with a loading skeleton
+   of unrelated geometry (`dashboard.index.tsx:87,184-203`). This is the owner's
+   reported dark-header flash.
+2. Old composition: fixed full-height 240px sidebar, topbar beside it
+   (`padding-inline-start:15rem`), topbar 56px white ≥1024px / dark navy below —
+   reference is 48px full-width topbar above a 244px sidebar, single `#DFE3E8`
+   shell, `rounded-tl-xl` canvas.
+3. Brand/identity wrong: company name + "QUE Workspace" + collapse chevron in a
+   sidebar identity row (`workspace-sidebar-v2.tsx`); reference has Q tile + search
+   in topbar, account top-right, sidebar pure nav. Main topbar leads with breadcrumb,
+   search 176/256px right-of-centre, persona switcher, "Account"; no Q mark, no
+   quick-add/notifications (missing bell is a deliberate commented decision in
+   `team-shell.tsx` — still a reference delta; see §16: no notification source exists).
+4. Nav diverges: Home, Calendar, Bookings, **Recovery** / Services, Customers, Team,
+   **Availability**, "Workspace settings" (`team-shell.tsx:84-93`) vs reference
+   Home / Calendar, Bookings, Customers / Services, Team, **Locations** / Settings.
+   Locations is command-palette-only (`stagedLinks`, `team-shell.tsx:102-118`);
+   group label "Catalog & people" vs "Business".
+5. Type/icons heavier: Manrope nav 14/20 weight 500, active 600, group 500; icons
+   18px stroke 1.8. Reference Inter 300/400, icons 16px stroke 1.4.
+6. Active state: selected fill + 4px blue left bar + blue icon + 600
+   (`workspace-navigation.css:166-199`, `!important`) vs bordered fill only.
+7. More bounce: collapsed state from `localStorage` post-mount
+   (`team-shell.tsx:204-215`) with 180ms transitions (`dashboard-fixes.css:4804-4805`);
+   nav held behind async role resolution with pulsing skeleton swapped for real nav;
+   company label empty until persona envelope resolves; persona switcher mounts late
+   with no reserved space. Date defect root cause: company timezone defaults UTC
+   (migration `20260621171815:1`); logic is company-tz-correct, owner's company is
+   on the UTC default, hence "Friday Dec 18" in Dhaka.
+8. Responsive: tablet 1024–1199px 72px icon rail (`styles.css:28554-28588`); mobile
+   dark navy topbar + bottom dock with invisible labels (owner-reported). No tablet
+   reference exists; mobile references are the old navy set.
+Matches on main: loaded shell colour `#dfe3e8` = approved token; 40px nav rows, 8px
+radius, hairlines, white cards, action blue; permission-filtered nav, single
+`aria-current`, reduced-motion handling — preserve in any replacement.
+
+**`muse/dashboard-bouncing-fix` (`10c0405b`) — comparison only:** fixes flash
+(route-keyed colour from first paint), 244px/48px geometry, 320px leading search,
+weights 300/400, bordered active, skeleton mirroring loaded layout, reserved
+persona space, mobile dock labels. But it implements the **dark export**
+(`--shell-bg:#34363b`, test pins dark present / `#dfe3e8` absent in
+`tests/unit/owner-dashboard-stitch-shell.test.ts`) — FAIL against approved light
+gray; it is a recolour/override layer on the same DOM, scoped to `/dashboard` only
+(two-shell product: Home charcoal, Calendar navy); probable collapsed-state overlap
+(244px rule specificity = collapsed rule, imported later, so sidebar overlays
+content ~172px when collapsed ≥1200px); tablet geometry inconsistent; timezone fix
+is creation-time only (existing companies keep stored tz). Global mobile-dock CSS
+and reporting/decision-deck changes exceed shell scope. String-containment test is
+not visual evidence.
+
+**Codex `codex/owner-stitch-shell` (`95b54723`) findings:** see §2A appended below
+(focused diff review completed after the branch landed mid-audit).
+
+**Legacy-override risk (all candidates):** `dashboard-fixes.css` (6,572 lines)
+imported before `workspace-navigation.css` (`team-shell.tsx:47-48`) over a ~31k-line
+`styles.css` carrying the base sidebar (`styles.css:28339`), tablet rail, and
+`--que-*` tokens redefined ≥4 times (`styles.css:202,321,483,560,31060`); active-nav
+`!important` warfare (`dashboard-fixes.css:2171-2197` vs
+`workspace-navigation.css:166-199`). `--ws-*`/`--ds-*` are effectively gone. Each
+shell iteration stacks overrides instead of replacing — the shell round should remove
+layers, not add a fourth.
+
+
+### 2A. Codex shell `95b54723` focused review (branch landed mid-audit)
+
+**Verdict: directionally correct (light gray, 48/244 geometry, correct nav set),
+not merge-ready as an exact shell.** Appended override layer, legacy behaviours
+leaking, one scope defect reintroducing flash for non-owners, broken mobile dock,
+zero verification evidence (handoff admits no builds/tests/previews; CI unverifiable).
+
+Worst-first verified mismatches:
+1. **Scope/flash defect:** `ownerShell = isDashboardPath && (isOwner || loading)`
+   (`team-shell.tsx:202`) — every `/dashboard*` entry (manager, staff, super-admin,
+   denied, first-run signup) first-paints light Owner shell, then flips to legacy
+   navy on role resolution: the bounce class relocated to non-owners. Pure
+   super-admin never gets new shell (`use-roles.ts:59`). Handoff "no other role
+   changes" false during resolution; `.scope` file same inaccuracy.
+2. **No proof it compiles/renders:** first `createIsomorphicFn` use, top-level server
+   import in client component (`team-shell.tsx:9-10,166-168`); cookie SSR unverified.
+3. **Mobile dock broken:** Recovery removed from owner links (`team-shell.tsx:174-179`)
+   but dock walks fixed `DAILY_NAV_ORDER` incl. Recovery, first five
+   (`team-shell.tsx:367-374`, `prism-shell.ts:139-148`) ⇒ 4 items in 5-column grid,
+   empty column; light bg + blue active + 16/1.9 icons.
+4. **Active state not reference:** blue bar hidden (`workspace-navigation.css:1061-1066`)
+   but active icon `var(--que-action) !important` (`:193-200`), weight 600 (`:168`),
+   route `border:0` (`:149`) — no border, blue icon, semibold vs bordered fill/ink/400.
+5. **Typography different system:** Manrope 500/600/500 vs Inter 300/400
+   (`workspace-navigation.css:929,959,986,1048,1058`); item height 44 vs 40px;
+   padding 10 vs 12px; icons stroke 1.5 uniform vs 1.4; Lucide glyphs vs drawn icons.
+   "Manrope requested for this phase" unverifiable from repo — owner decision.
+6. **Settings footer + invented collapse:** bordered box, 18/1.8 glyph vs borderless
+   40px row 16px gear; collapse chevron floated over footer, 52px carved from
+   Settings, legacy `inline-size:100%` never overridden; no collapse in reference
+   (handoff concedes placement invented).
+7. **Frame detaches wide + wrong canvas:** radius 12px bg `#f5f6f7` (export
+   crm-canvas, not canvas `#F8F9FB`, `workspace-navigation.css:1009-1013`); legacy
+   `max-width:80rem` centred (`dashboard-fixes.css:367-371`) ⇒ >~1524px gray gaps,
+   corner leaves rail; sidebar right border remains, reference none.
+8. **Collapsed offset bug:** `business-modules.css:44` collapsed offset 5.25rem/84px
+   higher specificity vs 64px rail ⇒ 20px gap on Services/Team/Locations collapsed;
+   cookie ignored when arriving from `/staff`/`/manager` until reload
+   (`team-shell.tsx:230-233`).
+9. **Topbar details:** Help 40×32 16/1.8 vs 32×32 15/1.4; account blue-soft circle +
+   User glyph vs initials disc; company label fixed 9rem ≥1280px only (1024–1279
+   none, long names truncate); search "Search…" 16/1.8 vs "Search QUE" 14/1.4 36px
+   inset; Q tile `#2F6BFF` vs `#1E53E5`; notifications new disabled dead control
+   (honestly labelled, still placeholder chrome); persona switcher silently moved
+   into account menu.
+10. **Override, not replacement:** +284 lines appended
+    (`workspace-navigation.css:868-1151`); `dashboard-fixes.css` 22 `!important`
+    shell-relevant rules unaddressed; specificity stacking is how 4/7/8 leaked.
+
+Matches (code-verified): light `#dfe3e8` both chrome surfaces, dark correctly
+rejected (directionally right where bouncing-fix was wrong); companion grays invented
+(recycled from deleted business-home block), not export; 48px sticky topbar above
+fixed 244px rail, offset = rail, no transitions; Q + 320px search leading,
+quick-add/help/bell/account trailing, breadcrumb/identity removed for owners; nav
+Home / Daily work Calendar,Bookings,Customers / Business Services,Team,Locations /
+Settings, Locations in rail, Recovery/Availability palette-only permission-filtered
+(Home DOM/ARIA still inside Daily work section); owner-path stable init route+role
+keyed, `:has` overrides deleted, skeleton inherits geometry, offsets reserved,
+cookie collapse no animation; responsive ≥1024 labelled rail, <1024 sheet+dock 44px
+targets, ≤560px height handling (nav clips rather than scrolls in other bands);
+manager/staff unchanged after resolution except loading flip.
+Handoff validation: base/shell-only/file table true; light-gray precedence +
+screenshot-not-located + companions/collapse visual-confirmation honestly stated;
+reference links exist; Recovery/Availability in search + persona in menu true;
+cookie code present, SSR unverified, legacy preference non-transfer true; offset/
+reserved claims true for owners (account only ≥1280, silent on non-owner flip);
+dock item loss unmentioned; notifications disabled/no fixtures/no API-auth changes
+true; no builds/tests/not approved/keep-unmerged true and appropriate; test change
+string-containment only, sibling assertion still pins legacy localStorage/scrollable
+nav Owner CSS overrides. Screenshot judgement needed: 1440 expanded+collapsed,
+cold load owner AND manager/first-run, 1024 band, >1600 frame, collapsed Services,
+390 dock/sheet, ≤560 height, long company name, Manrope-vs-Inter + dead-bell decisions.
+
+### 3. Visual questions requiring deployed review
+
+No visual-exactness claim is made from code. Required, populated + authenticated,
+side-by-side vs reference at 1440×900 and 390×844: (i) first-paint vs loaded shell
+on main, bouncing-fix, and Codex shell; (ii) collapsed shell ≥1200px (overlap);
+(iii) tablet 1024–1199px; (iv) sparse/empty owner account (owner's real view), not
+fixtures — branch evidence PNGs are fixture renders, analytics disabled in fixture;
+(v) Home→Calendar shell-colour transition; (vi) mobile dock labels/topbar 390px;
+(vii) **owner confirmation: light gray `#DFE3E8` or charcoal `#34363B`** — the
+decision everything else hangs on, since exports contradict the approved screenshot.
+
+
+### 4. Codex handoff validation
+
+Convention (`docs/handoffs/README.md`, 97 lines): per-agent sole-writer files
+`docs/handoffs/{muse,codex,antigravity}.md` + `.scope/<agent>.json`; read all, write
+only your own (Muse also owns README + `AGENTS.md`); every entry records task/status,
+branch/base/head, completed work with commits, actual test commands/results
+distinguished, evidence + limitations, incoming/outgoing handoffs, owner decisions;
+directed handoffs carry status PENDING|ACKNOWLEDGED|IN_PROGRESS|BLOCKED|COMPLETE;
+a handoff is communication, **not permission** to migrate/merge/deploy. Convention
+drift: directory actually has 7 files (`contract-matrix.md`, `control-plane-recon.md`,
+`muse-frontend.md`, `codex-customer-account-actions.md` undocumented in README; no
+`antigravity.md`; `.scope/` holds codex/muse variants, no antigravity).
+
+`codex.md` was 973 lines ending "Phase 01 final transaction hardening" (last touched
+`52bba7cc`, 2026-12-16) until the +39-line shell entry in `95b54723` (validated in
+§2A). Validation of the pre-existing file: **veracity high, currency failed.**
+Named commits/files verify exactly (spot-checks `5a73778e`, `ae491481`); named
+migrations all exist on main; evidence PNGs resolve; missing reference assets named
+honestly (L689 approved reference URL unavailable; L691 fixture/loading captures do
+not establish populated acceptance); placeholders/mock named, never hidden (L681
+Business Settings fields without persisted contract, L707 Staff Profile prefs, L781
+Services detail pane, L815 shared-shell style delivery on direct Manager/Staff
+entry — never resolved in a later entry); done vs deferred disciplined (PARTIAL
+ratings, disposition table L879-891, Dec 15 lab failure reported plainly);
+transaction-hardening lock order verified in code (`20261216110000`: waitlist
+`FOR UPDATE` → booking `FOR SHARE` → `que:waitlist-slot:` advisory → released_slots
+`FOR UPDATE` + recheck). Stale: Stitch inventory/route table (L625-657) superseded
+by PR #82's 37-dir set, "PR #46 is open" false (merged `acc8dd51`); PENDING directed
+requests (L35, L80) never status-updated. **Critical gap: PR #84 (Owner analytics
+dashboard, merged `58c3bf2a`) never updated `codex.md`** — the deployed Owner Home
+replacement and its owner rejection had zero Codex handoff record until the shell
+branch. Sole-writer rule means Muse cannot fill this in; Codex must.
+
+### 5. Existing Muse handoff validation
+
+`muse.md` 5,276 lines, last entry control-plane wave 5 (`4a89e6d2`, headed
+2026-12-19, written pre-merge). **Accurate when written, now stale at the head:**
+it states production stays `12078d38`, eight `20261219*` migrations authored not
+applied, merge/deploy pending — all superseded (PR #83 merged `6edc1e45`, owner
+approved deploy 2026-12-18 22:04 UTC, ledger 206→214, PR #84/#85 merged, production
+`55e13faa`). Zero hits in `muse.md` for `55e13faa/58c3bf2a/6edc1e45/e6f1ef28/ledger
+214`; no beta-v1 deploy entry (`3632684f/7d54daec` absent). Race/integration claims
+(L5142-5197: PR #63+#70, recovery deadlock PASS, 16/16 race matrix, operation
+identity 13/13, replay 202/202) verify against code and `codex.md`. Backend
+decisions/gaps preserved (Stripe parked fail-closed, channels OFF, D7, AAL2, honest
+unavailable states). Dangerous-if-followed stale instructions: L5190-5197
+"production NO-GO, SMTP not proven" (SMTP proven live 2026-12-17); WS-era staging
+procedure (staging torn down 2026-12-05); L5238-5246 deploy-pending instruction.
+Unrecorded since last entry: owner rejection of deployed Owner Home, marketing
+overhaul, bouncing-fix branch. **This entry supersedes the stale head; the old text
+is retained as history, not deleted.**
+`muse-frontend.md` (1,586 lines, 2026-12-04): historical only; OD-AUTH items and
+"production-pending" migrations long resolved; dangerous if read as current.
+`contract-matrix.md` (981): §20 control plane current; header L1-40 + §16 **actively
+false** (main `3d468974`, prod 2026-12-07 beta, 202 migrations/22 unapplied, no
+ledger, SMTP unplaced). Must be re-pinned before reliance.
+`control-plane-recon.md` (524): accurate; apply instructions are executed history,
+not marked as such. `codex-customer-account-actions.md` (35, Dec 3): historical;
+"staging qualification pending" stale.
+
+### 6. Canonical current documents; stale/contradictory records
+
+Canonical: (1) `docs/handoffs/README.md` convention (structure section needs the 4
+extra files); (2) `docs/handoffs/muse.md` — current only with this entry;
+(3) `docs/handoffs/codex.md` — current only if the `95b54723` entry validates (§2A);
+PR #84/rejection still unrecorded by Codex; (4) `contract-matrix.md` §20 +
+`control-plane-recon.md` for control-plane contract. Historical, do not act on:
+`muse-frontend.md`, `codex-customer-account-actions.md`, WS entries, pre-Dec-15
+Codex entries, contract-matrix header/§16. Conflicts: scope-registry PENDING
+(codex L35/L80) vs WS34 Path 2 decision (muse L3640) — resolved in Muse's file,
+never acknowledged in Codex's; operation-collision assignment (codex L971) done
+(muse L5142, `20261216120000`), never closed in Codex's; "preserve approved Owner
+Home untouched" (codex L623/L649) vs PR #84 replacement + owner rejection — neither
+handoff recorded the direction change; muse L5243 "production stays `12078d38`" vs
+actual `55e13faa`/214 — most misleading live statement in either file. Nothing was
+deleted; Codex's file was not edited by Muse.
+
+### 7. Backend-versus-frontend capability matrix
+
+Surface census (method: ls-tree/grep on `origin/main`): 8,887 repo files; 214 SQL
+migrations (+1 template); 291 `CREATE FUNCTION` statements / 190 distinct names;
+119 `src/lib/**/*.functions.ts` files, 514 distinct server functions (521
+`createServerFn` in `src/lib`); 185 route files (95 `_authenticated`, 47 public, 10
+tenant, 39 API incl. 10 `api/v1` + 29 `api/public`); 203 component files; MCP server
+20 tools, SDK 4 files. Owner rail = Home, Calendar, Bookings, Recovery, Services,
+Customers, Team, Availability + Settings; staged/palette-only = Locations, Reports,
+Communications, QUE Agent, MCP; everything else (CMS, Builder, Billing, Payments,
+Wallet, Coupons, Forms, Media, SEO, Domains, Integrations, Developers, Inbox,
+Leads, Meetings, Newsletter, Reviews, Tickets, Branding, Embed, Analytics…) is
+URL/hub-only — a large built surface outside MVP nav, against the
+expandable-workspace rule if beta users meet it as working features.
+**104 of 514 server functions have no route/component/hook caller** (word-match;
+some called from lib/cron/tests). Orphan clusters: webhooks/workflows CRUD entirely,
+custom roles (5), legacy pages/posts, company secrets (3 writers), Microsoft
+calendar sync, `joinWaitlist`, `cancelPublicBooking`, `createBookingCheckout`,
+backup/restore triggers, embed allowlist/analytics, routing forms. 55 of 190 SQL
+names have no `src/` caller — mostly triggers/internal helpers (not orphans);
+questionable: session-customer RPC family, `record_api_key_usage`,
+`list_manager_booking_schedule`, legacy-MFA RPC names (final catalog state
+unverified from chain alone).
+
+| Capability | Backend | Frontend | Roles | Status | Gap / next action | Phase |
+|---|---|---|---|---|---|---|
+| Auth, reset | GoTrue; `auth-protection.functions.ts` | `auth.tsx`, `reset-password.tsx`, `join*.tsx` | all | complete (code) | Google/phone off in prod; UI must not promise them | MVP |
+| MFA/AAL2 | native TOTP; `requireAal2`; `20261216100000` PostgREST AAL2; legacy retired `20261218010000` | `account.security.tsx`, admin step-up | super-admin/owner | partial | recovery codes deferred; `verifyStepUp` no longer exists (corrected §18) | MVP admin |
+| Invitations | `team/manager-invitations`, RPCs | invite components, `join*.tsx` | owner→staff/manager | complete | — | MVP |
+| Customers | `customers.functions.ts:listWorkspaceCustomers` **only** | owner/manager/staff customers (D7) | all workspace | **partial** | read-only directory; no create/edit/delete fn; decide MVP need | MVP? |
+| Customer account | `customer.functions.ts` | `u.$slug.account.tsx`, `account.bookings.tsx` | customer | complete | session-customer RPCs unused — wire or retire | MVP |
+| Services | `services.functions.ts` | services pages | owner write | complete | service→location assignment unwritable (§12); staff-assignment persistence to verify | MVP |
+| Team/staff | `staff.functions.ts` | staff/team/profile | owner/manager/staff | complete | — | MVP |
+| Availability/hours | business-hours, staff-availability/time-off/overrides, holidays, `availability_slots_authoritative` | availability pages | owner/staff/manager | complete | verify company-hours UI exposure | MVP |
+| Locations | `locations.functions.ts` | `dashboard.locations.tsx` palette-only | owner | partial | discoverability; §12 defects | MVP |
+| Public booking + token manage | anon RPCs, token RPCs | `u.$slug.book.tsx`, token pages | customer/anon | complete | `cancelPublicBooking` orphan | MVP |
+| Operator/manager booking | `operator-booking`, `mutateManagerBooking`, `admit_booking_for_operator` | bookings/new, manager bookings | owner/manager | complete | — | MVP |
+| Calendar | `listBookingsInRange`, `workspace-calendar.tsx` | calendar pages | all | complete | location filter/name gaps (§16) | MVP |
+| Calendar sync | `calendar.functions.ts`, OAuth callbacks | calendar-integrations, meetings | owner/staff | partial | MS sync no caller; Google sync live-proof unknown from code | later |
+| Recovery/waitlist | recovery-queue/actions, confirm-release cron | `dashboard.recovery.tsx` | owner | partial | **no customer join UI** (§9); eligible-matches contract missing | MVP |
+| Notifications/email | adapters (SMTP/Twilio/Meta/Telegram/Discord), router suppressed-by-default | communications status; notifications retired shell | owner | partial/deferred | email live; other channels OFF beta v1; communications copy stale ("adapters not built") | email MVP |
+| Payments/deposits | `createBookingCheckout` fail-closed throw | payments parked, buttons disabled | owner/customer | deferred | deposits/card-on-file absent; marketing must not imply them | later |
+| QUE billing/wallet/coupons | subscription read, plan fns | billing/wallet/coupons | owner | partial | no provider-confirmed billing; manual beta only | later |
+| Reporting | `getHomeReporting/getOwnerBookingReport` counts, revenue unavailable | reports palette-only, analytics, business-home | owner | partial | §13 period/filter defects | MVP counts |
+| Settings/branding | `companies.functions.ts`, tenant-theme | settings/profile/branding | owner | complete/partial | settings IA fragmented | MVP |
+| Custom roles | 5 fns, no caller | none (role-permission UI only) | super-admin/owner | **backend-only** | build UI or retire | later |
+| Control plane `/root` | 11 `control-*.functions.ts`, migrations `2026121901-08` | `root.tsx`, 15 tabs, 21 panels | super-admin AAL2+allowlist | complete | finance/MRR honest "Not connected"; owner 403 = allowlist, by design | internal |
+| Legacy admin `/admin/*` | 10 `admin.*.functions.ts` | 17 routes redirecting to `/root`; `admin.webhooks.tsx` null placeholder | super-admin | partial/duplicate | delete except permissions (§17) | internal |
+| Search | `searchActivity` (admin); palette = nav only | command palette | super-admin/owner | partial | no entity search (bookings/customers) | later |
+| CMS/builder/media/SEO/forms/etc. | large wired surface (§11) | content/profile hubs | owner | partial | outside MVP nav/definition; gate or hide for beta | later |
+| Reviews/leads/inbox/meetings/tickets/support AI | reviews/tickets/`src/lib/ai/*` (16 files) | respective pages | owner/customer | partial | support AI ≠ QUE Agent; label distinctly | later |
+| QUE Agent | ai gateway/conversation code | honest staged shell "no agent running" | owner | frontend shell/backend partial | keep honesty | ecosystem |
+| API v1/SDK/MCP/dev keys | API v1 all **410 retired**; MCP 20 tools → retired API; 2 SDKs | dashboard honest; **public `/developers` presents SDK/API as shipped** | developer | **frontend-only claim** | fix public claims or un-retire (§17) | ecosystem |
+| Webhooks/workflows | CRUD orphaned, delivery 410 | no UI caller | owner | backend-only/deferred | retire or build governed delivery+UI together | later |
+| SSO/SCIM/experiments | `sso-scim`, experiments, SCIM route | admin pages | owner/super-admin | partial | live IdP unproven; SCIM token risk §18 | later |
+| Embeds | governed embeds, public embed routes | embed pages | owner/anon | partial | allowlist/analytics orphans | later |
+| Cron/public API | confirm-release, reminders, domain verify, healthz, metrics, leads | machine | system | complete/partial | stripe webhook while parked — fail-closed verified §18; domain-verify auth defect §18 | MVP infra |
+| Marketing site | marketing-config fns | 47 public routes | anon | partial | placeholder imagery implying deferred features; developers drift; pricing source (overhaul commissioned) | MVP surface |
+
+Stubs/mocks: honest staged shells are good (agent, notifications, mcp/developers
+dashboard, payments parked, control-plane not-connected). Retired backend: API v1 +
+webhook cron 410, legacy notification delivery throws. Placeholder:
+`admin.webhooks.tsx` null component. Builder disabled controls with landing-step
+titles (`builder-shell.tsx:653,712,786-880`, `canvas.tsx:574-582`). DEV-only fixture
+`local-visual-dashboard-fixture.ts` correctly gated, inert in prod — screenshot
+evidence from it is layout-only. Marketing placeholder alt-text literally describing
+Stripe deposits/SMS/revenue (`que-features-page.tsx:49-79`,
+`que-flagship-landing.tsx:33-69` etc.) — presented-as-shipped risk. No prod mock data
+found beyond the DEV fixture within searched terms.
+
+
+### 8. Booking lifecycle and slot availability findings
+
+State machine (enum `pending, confirmed, completed, cancelled, no_show`; no other
+states — **no check-in/in-session**, see §16): public create → pending with
+`confirm_deadline` = start − `confirm_deadline_hours` (default 24h, floor now+60m);
+operator create → confirmed, deadline cleared; waitlist accept → pending then
+confirmed. Confirm by customer token (blocked after deadline), operator/manager/
+staff RPC, or waitlist accept; two-step loop = request + nudge 120m before deadline,
+link-based, email live / SMS off (beta v2, documented). Complete/no-show from
+confirmed via `transition_booking_for_operator` (final `20261216120000`); system
+auto-no-show only (ended >60m, sweep); no auto-complete (correct). Cancel:
+operator/manager reason mandatory 1–500 chars; customer reason optional, window +
+`allow_self_cancel` enforced customer-side only; writes lifecycle event +
+`booking_cancellation_work` (delivery `skipped/delivery_disabled`). Reschedule →
+always back to **pending** with new deadline, same staff/team, **same location**
+(no location-change reschedule, documented residual), target in strict offered set
+excluding own occupancy. Expiry: sweep releases pending past deadline → cancelled
+"Confirmation deadline passed", then offers. All operator commands: per-booking +
+per-operation advisory locks, `operation_version` PT409, idempotent replay with
+payload hash, audit event; terminal states final; no undo.
+
+Slot semantics (traced, not inferred): occupancy = status NOT IN
+(`cancelled`,`no_show`) — pending/confirmed/**completed** block and count toward
+caps/quota. **Cancellation/no-show frees the slot immediately** in the evaluator; no
+second transition. Evaluator `is_booking_slot_available_authoritative`
+(`20261215120000`): published/non-suspended company, active service, party/capacity/
+group rules, single-mode staff, location resolution/conflict, holiday, location
+hours else company hours (no row = unconstrained), min-notice/window, per-staff
+override else weekly hours (location-scoped precedence), time-off, external busy,
+overlap over whole staff footprint (primary + `assigned_staff_ids`) with booked
+service duration+buffers, party-sum ≤ capacity (collective: any overlap refuses),
+daily/weekly caps. Offered set `availability_slots_authoritative_excluding`
+(`20261215170000`): 15-min grid anchored at window start + buffer-before, each
+candidate re-checked; **admission requires offered, not merely free**
+(`slot_not_offered`) — off-grid free times rejected by design (owner decision
+2026-11-27). No EXCLUDE constraint anywhere (documented G7); correctness rests on
+`pg_advisory_xact_lock('que:slot:<company>:<staff>:<date>')` in admission +
+reschedule, quota lock, idempotency. Released slot is instantly bookable by anyone;
+capture trigger (`20261125051000`) separately records future staffed cancellations
+into `released_slots` for waitlist offer; **offer does not reserve capacity**
+(documented F6) — direct booking can take it during hold; offer copy must not
+promise a hold. Frontend honesty: public/operator pickers read the authoritative
+RPC (single TS call site `availability-authority.server.ts`); divergence is only
+temporal (taken between render/submit → generic rejection, honest). One stale label:
+home panels tagged "Today · All locations" even when location filter applied.
+
+Gaps: (1) **waitlist join backend-only — MVP-critical** (§9). (2) Reschedule-away
+and future no-show don't capture released slots (trigger only on →cancelled): old
+slot bookable but never offered to waitlist. (3) No time guards on operator
+transitions: future booking can be completed/no-showed today (no-show frees slot);
+operator can confirm after deadline (customer cannot) — decide policy in RPC.
+(4) Staff surface incomplete: confirm/complete/no-show own bookings, no reschedule
+UI, no cancel by default (`20260827110000` deletes staff `bookings.cancel`; UI
+correctly hides) — sick staff cannot move/cancel own appointment. (5) Customer
+session RPCs backend-only (G11) — wire or retire. (6) Pending with NULL deadline
+never expires (latent). (7) No EXCLUDE backstop — tracked architectural risk; any
+future admission path forgetting the `que:slot:` lock silently breaks overlap.
+Deferred, not bugs: deposits/card-on-file, SMS, durable outbox, location-change
+reschedule, waitlist location preference.
+
+### 9. Recovery/waitlist findings
+
+Manual recovery offer **merged** (PR #61 `cb040baf`, feat `a384a14a`,
+`20261215160000_manual_recovery_offer.sql`, lock/location superseded by
+`20261216110000`); UI: Recovery board (`dashboard.recovery.tsx:384-554`) + Bookings
+waitlist disclosure (`booking-waitlist.tsx:95`). Creation: `joinWaitlist`
+(`workflows.functions.ts:167`) public, rate-limited, validated — **no UI caller
+anywhere**; no dedupe (repeat joins = duplicates), no party/location input, past
+window not rejected. Detection: capture trigger + sweep re-record/close/reclaim;
+staff-less bookings never captured (by design); INSERT-as-cancelled relies on sweep
+lookback (200 cap). Matching: oldest `waiting`, service+staff+preferred-window,
+then authoritative availability incl. party/location; **location preference ignored**
+(no column) — waiter can be offered a branch they never chose. Offer: atomic RPCs,
+entry→`notified`, expiry `waitlist_hold_minutes` 5–120 default 15, reminder row same
+txn; honest labels "queued — not sent yet / suppressed — channel off" — channels OFF
+means offers recorded but **never delivered** in beta v1; refill cannot reach a
+customer until beta v2. Acceptance: `/waitlist/$token`, serialized admission
+idempotency `waitlist:<entry>`, auto-confirm, slot→`filled`; multi-call, convergent
+via sweep repair, not atomic. Duplicates: one live offer per slot under advisory
+lock both paths; sweep expires stale→`waiting` (position kept), recovers stranded.
+
+**Eligible-matches contract GAP CONFIRMED:** no Owner-facing read returns actual
+eligible entries for a released slot. `list_released_slots_for_recovery()`
+(`20261215160000:563`) returns per-slot `waiting_count` (service+staff+window) —
+count only, no identities, no party/availability/location check, can count waiters
+the offer RPC rejects. `getRecoveryOfferBoard` (`recovery-actions.functions.ts:100`)
+separately fetches 50 oldest `waiting` in six-field projection **without
+`staff_id`/`preferred_from/to`** (column grants already permit both). UI
+(`dashboard.recovery.tsx:454`) filters candidates by **`service_id` only** —
+dropdown can offer entries rejected with `entry_does_not_match_slot`; "N matching
+waiters" can differ from dropdown length (both capped 50 independently). Secondary:
+board RPC authorizes member-owners but waiting-list RLS `"waitlist owner manage"`
+(`20261218160000`, `companies.owner_id` only) — member-owner sees counts, empty
+candidates; same change makes Bookings disclosure owner-only in practice. Fix:
+per-slot eligible-entries RPC, or add staff/window to projection + client filter
+mirroring SQL. Do not treat current dropdown as that contract.
+
+### 10. Race-condition fix verification
+
+All verified present in main (ancestors checked: `a384a14a`, `cb040baf`, `255c9a16`,
+`69c7e59e`, `3c230c39`, `adcd7883`); deployed per ledger 214 (prod DB not queried).
+Regression reality: `tests/security/*.local.py/.local.sql` are real disposable-DB
+harnesses (loopback guard, `pg_blocking_pids`, no sleeps) but **none wired into
+package scripts or CI** (`release-gate.yml` runs only availability-authority);
+`npm test` = vitest unit (mocks). Code-present ✓, test-present ✓, runnable only
+manually, deployed ✓ per ledger. "16/16 matrix" = `transaction-race-matrix.local.py`
+(16 scenarios, `0ff6e079`), present, not re-run in this audit.
+
+- **Concurrent admission:** `create_public_booking_serialized_internal` final
+  `20261215170000` — company/service/staff `FOR SHARE`, quota advisory, sorted
+  staff×date `que:slot:` locks, authoritative + offered checks after locks. Matrix
+  #2/#5/#6/10. Remaining: round-robin staff picked before slot locks (loser gets
+  "no longer available", no re-pick); availability rows unlocked (documented).
+- **Reservation/release:** shared `que:booking-transition:<id>` advisory + `FOR
+  UPDATE` re-read (`20261125052000`, token RPCs optional `_expected_version`).
+  Matrix #1/#8. Release→capture→offer is trigger+sweep, not one txn.
+- **Cancel/reschedule:** `20261216120000` booking advisory→row lock→scope→operation
+  lock→replay→version→update+event+work one txn; reschedule adds slot locks +
+  offered-set excl. self. Frontend mints fresh operationId per click
+  (`decision-deck.tsx:801`) — ambiguous-failure retry hits version conflict, safe
+  not idempotent UX; `operator-reschedule.tsx:43` pins correctly. Lock-date uses
+  session-TZ `::date` both paths — consistent only under same TZ setting.
+- **Recovery offer:** lock order **waitlist row → source booking `FOR SHARE` →
+  `que:waitlist-slot:` advisory → released_slots `FOR UPDATE`, re-read + recheck**
+  (`20261216110000` redefines both offer RPCs; `255c9a16` aligned manual to sweep);
+  advisory offer doesn't reserve capacity, accept-time admission is boundary (F6);
+  token mint conditional (`adcd7883`). Harnesses present; `3c230c39` made deadlock
+  regression runnable on real Supabase (verified). Matrix #7/#9/#6/10.
+- **Operation IDs/idempotency:** lifecycle operation advisory + SHA-256 payload
+  (`20261216120000`); admission fingerprint + `:retry` chain + 24h TTL; operator
+  admission audit receipt + hash; recovery replay under `que:recovery-operation:`.
+  Legacy NULL-payload rows: reschedule target unverifiable on replay (documented);
+  deterministic-ID `ON CONFLICT DO NOTHING` can silently drop audit event.
+- **Expected version:** checked under booking lock, PT409, trigger auto-increments
+  (`20260827140000`). Bypass: owner `FOR ALL` + UPDATE/DELETE grants on `waitlist`
+  (direct PostgREST mutation bypasses RPC/audit/locks); `calendar.functions.ts:662`
+  direct bookings update (google_event_id only).
+- **Revocation/authz recheck:** `operator_booking_scope(_lock=true)` `FOR SHARE`,
+  `lock_manager_booking_scope` through commit (`20261214120000`), admission locks
+  company/membership/location/staff. Matrix #3/#4. Remaining:
+  `recovery_actor_is_owner` takes **no row lock** (revocation can race manual
+  offer); session-active not rechecked after lock wait; super_admin scope path
+  returns before locking; ownership transfer unlocked.
+- **Lock ordering:** consistent (lifecycle booking→operation→slot; recovery
+  entry→booking→slot-advisory→released-row; admission quota→staff-share→sorted
+  slot; operator membership-share→operation→quota→slot); no cycle found in code.
+- **Audit consistency:** event same txn as update; recovery append-only
+  `recovery_action_events` (trigger blocks UPDATE/DELETE, no token/contact in
+  detail). Gaps: sweep offers write **no** recovery event (manual only);
+  accept/decline/expiry write none; operator-admission event can silently skip.
+
+Remaining risks prioritized: (1) **unconditional app-level waitlist updates**
+(`confirm-release.server.ts` update by id only) — decline with old token after
+acceptance flips `booked`→`cancelled` and re-opens slot while booking stands;
+decline also cancels merely-`waiting` entry. Needs status-guarded update.
+(2) Owner direct-write bypass on waitlist. (3) Recovery revocation window.
+(4) Eligible-matches gap (§9). (5) No join UI + channels off = refill loop has
+neither entry nor delivery in beta v1. (6) **Race harnesses not in CI** — a future
+migration redefining these functions (historical pattern: admission ×5-6, lifecycle
+×6) can regress lock order with all gates green. No race is claimed fixed from a
+test/PR description alone; each above is code-verified in main.
+
+
+### 11. CMS functionality findings
+
+Headline: **three parallel content systems + two domain systems**, almost none in
+primary nav (rail `team-shell.tsx:83-117` has none of cms/pages/builder/branding/
+domains/seo/gallery/media/embed/content, not even staged; settings doesn't link
+them; direct-URL/palette only). Capability gates exist
+(`capability-registry.ts:431-662`). Per product definition QUE is not a
+WordPress-class CMS; beyond branded booking page everything is later/Wave-7 (gated
+on pilot demand) yet routable today.
+
+- **Branded booking page — MVP, supported:** companies slug/tagline/logo/hero/colors/
+  fonts/`custom_css`/`is_published` (`companies.functions.ts:16,99-102,340`), public
+  read requires published (`pages.public.functions.ts:73-82`), publish toggle
+  `dashboard.profile.tsx:52-84`, public `u.$slug.index/book.tsx`. The real MVP presence.
+- **Governed pages — backend-complete + exposed, later:** `pages/page_versions/
+  page_lifecycle_events`, `governed-page-publishing.functions.ts:106-1007`
+  draft→in_review→published, versions/revert/schedule/trash/preview/share token;
+  `dashboard.pages.tsx` (2,573 lines). Permission-checked.
+- **Legacy pages API — backend-complete, NOT exposed, superseded duplicate:**
+  `pages.functions.ts:20-358`, same tables, `is_company_member` only, no route
+  imports it. Two write paths, weaker authz — governance-bypass risk (§17). Retire.
+- **Page builder — exposed + plan-gated, later:** `builder_sites/documents/versions/
+  templates`, `builder.functions.ts:78-261`, `src/cms/*` engines, public render
+  `pages.public.functions.ts:85-391`; disabled TODO controls
+  (`builder-shell.tsx:786-880` Finder/autosave). Sub-systems header-footer/
+  maintenance/site-routing/brand-sync: backend-complete, no UI imports.
+- **Tenant blog — supported end-to-end, later:** posts/categories/tags/revisions,
+  `posts.functions.ts:155-1114`, public index/post/RSS, `dashboard.cms.tsx`.
+- **Platform CMS (QUE blog/docs/legal) — supported, conflated:** `cms_posts` etc.,
+  `cms.functions.ts:21-454` (`can_edit_cms`); same `dashboard.cms.tsx` screen mixes
+  tenant posts + platform CMS — owner sees QUE-platform surface. Internal.
+- **Media/gallery/nav-menus/themes/SEO — supported, buried, later:** media 17 fns
+  (`media.functions.ts:55-714`), gallery feeds public page; menus/themes only as
+  pages tabs; SEO tables + sitemap/robots/RSS/OG routes, canonical/robots logic
+  partially commented out. Content hub honest labelling but permission mismatch
+  (`pages.manage` vs registry `pages.edit/publish` — editor without manage sees no
+  Pages card).
+- **Custom domain A — exposed, NO real contract:** `companies.custom_domain*`,
+  `domain.functions.ts:41-296`; instructions hardcode Lovable infra (TXT
+  `_lovable.<domain>`, A `185.158.133.1`, `domain.functions.ts:68-72`) — not QUE's
+  edge, no TLS provisioning. **Do not sell as-is.**
+- **Custom domain B — parallel, unreconciled:** `tenant_domains`,
+  `tenant-domains.functions.ts:31-141`, verifier + Redis TLS allow-list, billing
+  charge on add while Stripe parked; public host resolution reads A only.
+- **Domain purchase — exposed, inert:** registrar null default, search returns `[]`
+  silently. **Branding bypass — defect:** `updateMyCompany` accepts `custom_domain`
+  (`companies.functions.ts:323-330`), third write path bypassing verification state.
+- **Booking embed — governed, not activated:** `governed-booking-embeds.functions.ts:
+  87-179`, exact HTTPS origins, revoke, frame policy.
+- **Claim compliance — banned claim present:** "The visual page builder is part of
+  Pro / Team / Enterprise plans" (`dashboard/builder/index.tsx:120`); frozen claim
+  requires "page builder". Marketing promises own-domain hosting
+  (`index.tsx:367`, `solutions.$slug.tsx:38-156`) ahead of working domain contract.
+Absent: single presence home; A/B domain reconciliation; TLS/edge contract; nav
+discoverability decision (hidden-but-routable is accidental posture).
+
+### 12. Branch/location capability findings
+
+Roles as implemented (backend-enforced, not button-hiding; `is_company_member`/
+`has_permission` explicitly exclude managers, `20261208110000`; managers act only
+via manager RPCs + `lock_manager_booking_scope` `20261214120000`; lifecycle authz
+`operator_booking_scope` OR manager scope inside RPC after row lock; UI precedence
+owner > manager > staff): Owner full `/dashboard`; Manager company-scope all-company
+bookings, location-scope only `bookings.location_id = manager_location_id`
+(**NULL-location bookings invisible/unactionable**); Staff own assigned only.
+Create: owner any staff/location born confirmed; manager forced to scope; staff own
+row only (RPC rewrites). Confirm/complete/no-show/reschedule: owner+manager yes,
+staff confirm/complete/no-show own, no reschedule UI, cancel custom-role only.
+Customers: owner all, manager scoped, staff own-appointments masked — **D7 verified
+in depth** (RLS assignee+membership, explicit projection, own-scope forced
+server-side + masking before aggregation, column revokes `20261218160000`).
+Services/team/availability: owner CRUD, manager read-only, staff own. Locations/
+settings/billing/recovery offers: owner only (location manager cannot offer
+released slot — by design consequence).
+Branch = `locations` row; `companies.owner_id` UNIQUE (multi-company future, not
+bug). **Location is enforced capacity, not display** (`20261215120000`):
+`resolve_scheduling_location` explicit > rescheduled booking's > staff home >
+service > sole active > NULL unscoped; home assignment constrains admission,
+conflicts offer/admit nothing; `location_business_hours` replaces company hours;
+location-scoped availability replaces unscoped; strict offered-set per location.
+Public picker only when >1 eligible; operator form requires location whenever
+locations exist. Zero/one location needs no configuration; NULL-location is valid.
+Simple-branch MVP coherent, with defects: (1) **service→location assignment
+backend-only** — `services.location_id` constrains scheduling, Locations page lists
+read-only, no server fn/UI writes it; only staff home assignable. (2) **Location
+timezone editable but ignored** — evaluator uses `companies.timezone`, migration
+says locations.timezone "remains a label"; UI offers validated field + stale copy
+"Operating hours follow the workspace schedule" above location-hours editor.
+(3) **Delete location un-warned** — bookings/staff/services SET NULL, manager
+`manager_location_id` SET NULL (scope stays location → manager locked out),
+location availability CASCADE; dialog says only "Remove {name}?". (4) Location-
+manager blind spot for unscoped public bookings; no assignment flag surface.
+(5) **Owner-bookable guided flow missing** (MVP.md G4): onboarding "First staff"
+never says "this is you"; manual sequence works. Deferred correctly: branch
+catalogs, cross-branch scheduling, resources/rooms (no model), custom-role editor.
+
+### 13. Owner dashboard data/contract gap inventory
+
+Current: `BusinessHome` (`business-home.tsx` 408) + `getOwnerBookingReport`
+(`reporting.functions.ts:817-928`) + `getOwnerDecisionDeck`
+(`decision-deck.functions.ts:177+`); `?view=schedule` → DecisionDeck. Richer
+`getHomeReporting` (`reporting.functions.ts:562-815`) unused by BusinessHome (only
+dead `owner-performance.tsx:135`). All owner-rejection facts reproduce on main.
+Bouncing-fix corrects some periods client-side but derives filtered counts from
+capped rows (below) — not a contract fix.
+
+| Requirement | Source | Status | Needed / owner |
+|---|---|---|---|
+| Today KPI + yesterday | `report.today` (`:896-910`); yesterday `daily.at(-2)` | partial | yesterday is range by-product, not contract field; zero-yesterday % suppressed; filter scope undefined. Backend explicit today+yesterday; FE empty-state not bare 0 |
+| Date correctness | `companyLocalDateString(timezone)` `:856-857`; tz default UTC | partial, root cause known | onboarding/settings set company tz; label tz, warn UTC fallback; company-vs-viewer tz decision |
+| Today service breakdown | main: whole 7/30 range `:912-916` | **missing on main** | backend today-scoped `todayServices` respecting filters; status inclusion undefined. Fix branch correct period |
+| 7-day trend | `bookings.daily` | partial | 30 toggle changes trend+services; Stitch fixed 7; keep toggle? status composition? |
+| Next 4 hours | main: remaining today `slice(0,4)`, no bound | **missing on main** | backend `[now,now+4h)` window query; fix branch bound correct but day-sheet cap-10 source ⇒ **no cross-midnight**, crowding. Row cap + in-progress inclusion undefined |
+| Staff/location filters | report real server filtering `:838-868`; deck **no params** | partial | dead-filter cause: options only if rows exist; owner-not-staff + no locations ⇒ only "All", unexplained. Fix branch disables + client-scopes capped rows (undercounts). Proper: deck filter params server-side. Scope across panels undefined |
+| Needs Attention | hand-rolled 4 items; ignores reminder-failed/waitlist deck returns; richer `buildAttentionItems` (`decision-deck.ts:651-740`) unused by home | partial | reuse governed builder; count+oldest+action each; fix branch capped-row counts, conflict hidden when filtered, released=row-count regresses semantics. Backend filtered exact counts |
+| No-show follow-up | count only; real `followup_tasks` + recovery queue exist | partial, backend exists | show open tasks linking `/dashboard/recovery`; fix branch filtered no-show always 0 (run sheet pending/confirmed only). Horizon undefined |
+| Eligible recovery matches | home `releasedCount` distinct slots ≠ matches; RPC per-slot `waiting_count` + board exist | partial, backend-complete not on home | aggregate slots-with-≥1-eligible; counting unit + horizon undefined; §9 contract gap |
+| Notifications read/unread | **no in-app source**; notifications page retired stub; inbox=form submissions; table=outbound log no `read_at`; shell comment "no notification source" (`team-shell.tsx:563-565`) | **missing/undefined** | product definition first (events, per-user read table, retention, badge). Backend-new. Refresh ≠ this |
+| Export | none on home; Reports/bookings client CSV exists | partial | fix branch invents client CSV (today-service+daily). Spec undefined: sections, period/filters, filename, PII. Capability ≠ spec |
+| Metrics | Reports vs Analytics (web funnel, UTC slicing, "lost revenue") vs HomeReporting | **undefined** | owner pick; booking metrics defensible; revenue must stay unavailable never 0 |
+| Last refresh | main none; deck `fetchedAt`, report **no timestamp**; staleTime 60s, placeholder blanks cards | missing main, partial fix | fix branch `dataUpdatedAt` correct semantics, viewer-local, report-only, no stale warning. Backend `fetchedAt` on report. Auto-refresh/stale policy undefined |
+| Empty/loading | zero cards; honest error+Retry; placeholder "Loading…" all cards | partial | guided empty (next booking/setup/capacity); deck returns `hasAnyBookings/nextUpcomingAt` unused |
+
+Explicitly undefined (owner/product decision): filter scope, KPI status inclusion,
+yesterday-zero, next-4h cap/in-progress, attention set/order, no-show horizon,
+eligible-match unit, notification events/read model, export contents/PII, Metrics
+destination/revenue posture, refresh/stale policy, company-vs-viewer timezone.
+
+
+### 14. Prioritized next implementation queue
+
+**Gate 0 — owner decisions before code:** (a) shell colour light gray vs charcoal
+(exports contradict approved screenshot); (b) shell candidate: Codex
+`codex/owner-stitch-shell` vs Muse bouncing-fix vs neither — deploy + owner review
+before analytics; (c) §13 undefined list; (d) check-in lifecycle + notifications
+existence (§16); (e) security items §18 priority 1-4 authorization (report-only
+until then).
+
+**P0 — MVP loop integrity (backend+frontend):**
+1. Waitlist join surface (public no-slots state minimum; operator add consider) —
+   without it refill is dead code. FE on existing `joinWaitlist`; backend dedupe +
+   party/location inputs. Depends: channels beta v2 for delivery.
+2. Eligible-matches read contract (per-slot eligible entries RPC) + board projection
+   staff/window; fix member-owner RLS mismatch. Backend, then FE dropdown.
+3. Status-guarded waitlist updates (decline-after-accept defect). Backend.
+4. Shell: implement approved-colour shell as genuine replacement (remove override
+   layers), stable first paint, nav per reference, collapsed/responsive verified by
+   deployed screenshots. Codex FE; Muse review/merge/deploy on owner approval.
+5. Dashboard contracts: today+yesterday+todayServices, deck staff/location filters,
+   next-4h cross-midnight window, filtered exact attention counts, eligible-match
+   aggregate, report `fetchedAt`. Backend first, Codex FE after shell approval.
+6. Company timezone: onboarding/settings capture + UTC-fallback warning + tz label.
+   FE+backend validation exists.
+7. Service→location assignment write (form + server fn) or remove read-only display;
+   location timezone label/copy fix; location-delete warnings + manager protection.
+8. Released-slot capture on reschedule-away + future no-show; operator transition
+   time guards policy in RPC.
+9. Guided owner-bookable flow; staff reschedule surface (existing RPCs).
+10. Truthfulness fixes: public `/developers` SDK/API claims, banned "visual page
+    builder" copy, marketing placeholder implications, communications adapter copy,
+    domain instructions (Lovable hardcode) — FE copy, no backend dependency.
+    (Marketing overhaul already commissioned separately; coordinate, don't duplicate.)
+
+**P1 — hardening/attack-surface (owner-authorized fixes only):** §18 list —
+live ACL dump vs chain; firewall/bind-localhost; `cron/domain-verify` auth;
+anon-read revokes (coupons/profiles/permissions/feature_flags/staff_hour_overrides);
+WS12 oracle scoping; SCIM token confirm/remove; litellm-staging removal; Lovable
+auth path removal; secret rotation + file modes; `runTenantCrawlAudit` auth.
+Race harnesses into CI (disposable stack) or scheduled gate. Dead
+`pages.functions.ts` hard-disable; 8-arg `save_page_draft_for_editor` grant hygiene;
+phantom `webhook_delivery_attempts`; SMTP single key; `user_sessions` removal;
+single `signMediaPaths`; fresh-chain vs production schema equality check.
+
+**P2 — later/ecosystem:** builder system B retirement into governed pages; legacy
+`/admin/*` deletion (keep permissions); dead marketing components + token layers +
+`dashboard-fixes.css` fold-in; ~100 orphan endpoint deletion pass; reporting read
+models consolidated onto decision-deck; notification/audit/support/forms/webhook
+table merges; domain system unification; custom-role UI or retirement; entity
+search; notifications inbox (if defined); check-in lifecycle (if defined);
+payments/deposits un-park (owner decision, Stripe); channels beta v2; MCP/SDK/API
+un-retire as ecosystem phase; CMS activation gating for beta.
+
+### 15. Task ownership and dependencies
+
+Codex (frontend): shell implementation, dashboard composition after shell approval,
+Stitch component rendering per §16 SUPPORTED/PARTIAL list, empty/loading/error
+states (absent from all 36 references), copy truthfulness in product UI.
+Muse (backend/review): dashboard/recovery/waitlist contracts, lifecycle guards,
+security fixes on owner authorization, duplication removals, handoff/matrix
+currency, merge/deploy only on explicit owner approval. Owner: Gate 0 decisions,
+shell deployed review, onboarding sequence (unchanged: stable deployment → owner
+walkthrough → onboarding). Dependencies: dashboard FE depends on backend contracts
+P0.5 + shell approval; waitlist refill product-completeness depends on join UI +
+beta-v2 channels; eligible-match UI depends on P0.2; notifications/check-in UI
+depends on product definition, no honest FE workaround; export/Metrics FE depends
+on spec decision. Concurrent work not to collide: marketing overhaul
+(`muse/marketing-content-overhaul`), dashboard bouncing-fix — shell/dashboard queue
+must reconcile with both before merging any of them.
+
+### 16. Stitch component → backend map (owner addendum 1)
+
+Inventory: 36 screens in `docs/design/stitch-que-dashboard-visual-refinement/`
+(24 new PR #82 + 12 earlier retained), ≈260 distinct components enumerated; every
+component mapped SUPPORTED / PARTIAL / MISSING / UNDEFINED / MOCK-ONLY. **All
+reference data is fabricated** (names, counts, Dec 4/Nov 20 dates, BK-/QUE-/CUS-/
+SVC- codes, prices, charts; internal inconsistencies prove it). Fixture
+`local-visual-dashboard-fixture.ts` is DEV-only, analytics disabled — MOCK-ONLY for
+populated fidelity. Abbreviations: RPT `reporting.functions.ts`, DECK
+`decision-deck.functions.ts`, SCHED `today-schedule.functions.ts`, BQ
+`bookings.functions.ts`, MGR `manager-workspace.functions.ts`, STF
+`staff-portal.functions.ts`, CUST `customers.functions.ts`, SVC `services.functions.ts`,
+TEAM `staff/team-invitations.functions.ts`, LOC `locations/business-hours.functions.ts`,
+CO `companies.functions.ts`, REC recovery-queue/actions, OP `operator-booking.functions.ts`.
+
+**Shared shell / Owner Home (17):** identity/avatar PARTIAL (company name only, no
+branch suffix); Search PARTIAL (palette = destinations, no global search fn);
+Quick add MISSING/UNDEFINED; Help SUPPORTED (`/docs`); **Notifications bell
+MISSING** (no inbox/read/unread/count); nav destinations SUPPORTED (permission-gate;
+Team→`/dashboard/staff`); date PARTIAL (company tz from DECK); Refreshed PARTIAL
+(`fetchedAt` exists, unrendered, policy undefined); Export PARTIAL/UNDEFINED (client
+CSV elsewhere, no Home payload spec); New booking SUPPORTED; Staff/Date/Location
+filters PARTIAL (RPT only, DECK unfiltered, date 7/30 only); Metrics UNDEFINED;
+KPI PARTIAL (yesterday derivable only, "1 recovery" not a status); 7-day trend
+SUPPORTED; by-service PARTIAL (**period mismatch**, no today breakdown in RPT);
+next-4-hours PARTIAL (day cap-10, no bound/cross-midnight/filter, in-progress
+excluded); awaiting PARTIAL (exact count, names not guaranteed, no inline confirm);
+no-show PARTIAL (today count unjoined to open tasks, action undefined); waitlist
+match PARTIAL (**released count ≠ eligible matches**, eligibility per-block in
+SCHED ignoring time-of-day/party/location; Assign ≠ offer flow).
+**Owner Bookings:** search customer/ref/service **MISSING** (manager RPC has search,
+owner BQ doesn't); filters SUPPORTED (single day, no range PARTIAL); table SUPPORTED;
+location column PARTIAL (id only, no name); BK- reference PARTIAL (UUID-derived, no
+sequential); **Check in MISSING** (no lifecycle status); Confirm/Reschedule
+SUPPORTED; Export PARTIAL (loaded page); pagination PARTIAL (keyset cursor, no page
+numbers); empty state UNDEFINED in reference.
+**Owner Calendar:** day lanes/blocks SUPPORTED (SCHED); week PARTIAL; professionals
+filter PARTIAL client-side; **location filter MISSING** in SCHED/range; lane location
+PARTIAL; off-shift SUPPORTED; slot-click prefill PARTIAL.
+**Availability:** weekly hours/exceptions/time-off/holiday/location hours SUPPORTED;
+bookable toggle PARTIAL (derived, no flag).
+**Customers:** list/search/count SUPPORTED; sort PARTIAL fixed, Status filter
+**MISSING** param; counts/last SUPPORTED (visits vs bookings label choice);
+**Add customer MISSING**; Edit PARTIAL/MISSING; **preferred branch MISSING**;
+history PARTIAL cap-5.
+**Services:** table/form SUPPORTED; visibility badge PARTIAL (no per-service flag);
+**location assignment write MISSING** (`serviceInput` no location_id).
+**Team:** roster PARTIAL (no joined role+bookable+services+locations fn); role
+PARTIAL; bookable PARTIAL derived; multi-location PARTIAL (singular `location_id`);
+invite PARTIAL (email staff / separate manager, role choice UNDEFINED); role edit
+MISSING.
+**Locations:** cards PARTIAL (**no Primary flag MISSING**, counts staff-home only);
+add/save/hours SUPPORTED; assign professionals/services PARTIAL read-only writes;
+**rooms MISSING** (no entity).
+**Reports:** CSV/filters/volume/by-service SUPPORTED; status % PARTIAL (status-now,
+"Confirmed upcoming" label wrong); per-professional no-show **MISSING**;
+per-location rates **MISSING**; revenue correctly absent/unavailable.
+**Business Settings:** name/timezone/contact SUPPORTED; display label, primary
+location, **confirmation mode, slot increment, overlap toggle, week-start,
+time-format, daily summary MISSING**; currency PARTIAL (readable, not in update
+input); lead/advance/cancel/buffer PARTIAL (per-service only, no business defaults);
+Save PARTIAL — **shipping design form as-is silently drops most fields; must not ship.**
+**Manager (nav/branch SUPPORTED; search/quick-add/bell same gaps):** dashboard KPI/
+today services SUPPORTED; staff filter, yesterday, 7-day trend **MISSING** (RPT
+owner-only 403); upcoming PARTIAL (no professional/duration/location, no 4h bound);
+schedule-update item **MISSING** (no feed). Bookings largely SUPPORTED (search RPC);
+contact PARTIAL/MISSING, check-in MISSING. Calendar PARTIAL (no manager lane feed,
+compose schedule+availability). Availability read SUPPORTED, **manager write
+MISSING**. Customers PARTIAL (frontend search over truncated set), Add/Edit MISSING.
+Services read SUPPORTED, professional names/buffer/days PARTIAL/MISSING. Team
+PARTIAL (directory id/name/title/owner only; role/bookable/services/shift derived
+or MISSING).
+**Staff (all routes exist):** My Day PARTIAL (shift/locations, client history,
+prep-note provenance UNDEFINED, buffer not in select); **Check in MISSING**;
+**to-do MISSING/UNDEFINED** (no task contract); open windows PARTIAL derivation.
+My Bookings PARTIAL (frontend filter, notes edit not found). My Calendar
+SUPPORTED/PARTIAL (no location/shading). My Availability PARTIAL (staff write forces
+location null; **time-off approval UNDEFINED**, no status contract). Customers
+SUPPORTED D7 (preferred branch MISSING). My Services SUPPORTED (single locationName
+PARTIAL). Profile PARTIAL (name save SUPPORTED; **email edit, time-format, calendar
+view, notification toggles MISSING** — no preference store).
+**Earlier 12 screens:** KPI deposits/holds **MISSING** (payments parked, must not
+render fabricated € holds); Start/Check-in/walk-in/send-payment-link MISSING;
+pending-deposit/rescheduled statuses MISSING (not in enum); fee PARTIAL (booked
+value not paid); breaks PARTIAL (no break entity); CUS- ID + **lifetime spend
+MISSING** (no settlement source, must not render); SVC code/category/deposit-rule
+MISSING, Paused≈inactive PARTIAL.
+**Build list for Codex (backend first):** (1) RPT today contract + reports rates;
+(2) DECK filters + true next-4h + eligible-match list + named rows beyond cap;
+(3) manager yesterday/trend/directory fields/availability write; (4) check-in/
+deposit lifecycle decision or remove UI; (5) notifications inbox or remove
+bell/toggles; (6) settings persistence or cut controls (same Add/Edit customer,
+preferred branch, rooms, service location, global search, Quick add, Metrics,
+Export spec, to-dos, time-off approval); (7) FE-only now: company-tz date,
+`fetchedAt` label, permission-gated nav, cursor pagination, location-name join,
+honest empty/loading/error (none in references), drop "recovery" from KPI status
+line, label service chart true period until (1) lands.
+
+
+### 17. Duplication audit (owner addendum 2)
+
+Owner suspicion confirmed, concentrated in five places. Census: 165 unique tables
+(244 CREATE TABLE, only 2 dropped); 190 function names / 291 definitions / **49
+redefined**; 119 server-function files, 640 exports, **100 uncalled in `src/`**;
+1,423 `.from()` vs 141 `.rpc()`; 46 dead lib modules ~10k lines; ~14k lines dead
+marketing components; CSS `styles.css` 33,687 + `dashboard-fixes.css` 6,572 +
+`marketing-v3.css` 1,835. "Dead" = no caller in `src/` (tests excluded, stated).
+
+1. **Four CMS/content systems:** A governed tenant pages (canonical), B builder
+   sites/documents (parallel live duplicate of A — two editors, two block schemas,
+   publish bridge papers over it; public render falls back to B), C tenant posts
+   (canonical blog), D platform CMS posts (canonical QUE blog, name-collides).
+   Two renderers: `cms/renderer.tsx` public vs `renderer-v2.tsx` preview-only —
+   **preview does not prove published output.** Dead `pages.functions.ts` 8 exports
+   uncalled but deployed writing governed tables — highest-risk dead code, remove/
+   hard-disable MVP. False repository boundary `posts.repository.ts` (claims single
+   boundary, unimported, header untrue). Builder satellite endpoints dead.
+   Versioning ×4. Disposition: A/C/D naming+boundaries; B merge/retire later, build
+   nothing new on B.
+2. **Retired developer platform presented as live:** API v1 10 routes 410; MCP
+   proxies to retired API; **two SDKs** (`packages/que-sdk` + `src/sdk/` → different
+   hosts); public `/developers` advertises installable SDK. Fix claims MVP, delete
+   `src/sdk/`, park MCP/SDK labelled.
+3. **Legacy `/admin/*` duplicated by `/root`:** admin routes redirect, backing
+   AAL2 functions still callable (~16 dead pages); `/admin/permissions` deliberate
+   exception. Delete except permissions, MVP-adjacent attack-surface reduction.
+4. **~100 orphan endpoints + ~24k dead lines:** workflows/webhooks/tickets/
+   templates/custom-roles/coupons/backup-restore/time-machine/dispute-export/embed/
+   experiments/domain clusters; dead marketing stack with stale prices/claims
+   (copy-source hazard — delete later, do not edit); dead home components
+   (`owner-performance`, `live-workline`); dead shells (`site-nav`,
+   `global-site-shell` falsely claiming canonical); three icon systems + 28 files
+   importing `lucide-react` directly bypassing adapter; token layers `--que-*`
+   canonical plus `--qf/--qp/--prism/--mkt/--shell` etc., `--primary` redefined 23×,
+   592 duplicated selectors. `--ws/--ds` retirement genuinely worked.
+5. **Duplicate entity tables:** notifications ×6 (`reminders` real pipeline,
+   intents governed ledger, templates 0 reads hardcoded instead — three answers to
+   "was customer told?"); audit ×12 (4 ledgers written, read by nobody); sessions
+   GoTrue vs `user_sessions` never inserted (revocation path revoking nothing —
+   remove MVP); support ×3 queues; forms vs routing-forms (dead); webhooks ×3 +
+   **phantom `webhook_delivery_attempts` queried, no migration creates it** (runtime
+   error — fix MVP); API credentials ×2 issuers for retired API; settings/secrets
+   ≥3 stores + duplicate uncalled writers; feature gating 4 answers; calendar-sync
+   token split; `signMediaPaths` implemented twice with different checks (only
+   duplicate export name — keep capability-checked, MVP small); SEO overlap; money
+   separation intentional (`wallet_ledger` still in reporting path — guard, never
+   sum as platform revenue); identity/roles 5 sources, custom-role RBAC no UI still
+   callable; waitlist mostly intentional layering.
+SQL: redefinitions mostly legitimate hardening (admission ×6, reschedule-token ×8)
+but no current-schema dump to read — generate one. 2026-07-28 replay block
+re-creates ~75 tables IF NOT EXISTS + grants/policies — fresh-chain vs production
+equality unverified, best single check chain reproduces prod. Overload:
+8-arg `save_page_draft_for_editor` (`20260904091150`) has **no REVOKE/GRANT** —
+Postgres default PUBLIC execute (body checks auth+permission, grant hygiene diverges,
+WS12) — fix MVP. Config: SMTP three places + key split `SMTP_PASS` vs seeded
+`SMTP_PASSWORD`, DB silently wins over env (`platform-settings.server.ts:20`) —
+rotation can appear done while old secret authenticates; single canonical key MVP.
+Company notification secrets three places. Pricing config multiple sources, dead
+component stale-copy hazard.
+**Intentional layering, NOT duplication (keep):** SQL authority + TS wrapper core
+loop; availability single authority (model for other areas); dashboard-shell
+adapter; icons shim; manager thin routes; embed v1 410; wallet/platform ledger
+separation; auto/manual offer shared core; published_pages projection. Booking
+creation four paths, one SQL authority — keep; three cancel entry points noted.
+Three data-access paths coexist (server fns canonical; direct PostgREST from
+browser 83 calls/22 files bypassing server middleware, RLS-only — each needs
+deliberate exception review; RPCs).
+
+### 18. Backend-only attack-surface inventory (owner addendum 3, report-only)
+
+**Verdict: no confirmed critical unauthenticated data-write/auth-bypass in chain or
+route code.** Real risks: crowded public network surface with no host firewall,
+anon PostgREST oracles/enumerations from pre-Core schema, one cron route
+authenticated with the public anon key. Nothing fixed/revoked/closed/probed.
+Method: chain + route code read-only; server listener/container/unit inventory,
+file modes, env name-presence counts only (no values). **Key limitation: final
+state = migration-chain state; repo documents hosted-era ACL drift vs chain
+(`20261128160000`, grant record) — live read-only ACL/policy dump is the
+highest-value follow-up** (needs DB credential handling beyond this audit).
+
+1. **Network MEDIUM-HIGH:** iptables INPUT ACCEPT, only fail2ban, no ufw, ~198 TCP
+   listeners. Public beyond 22/80/443/4443 + QBX telephony (named, not audited):
+   QUE app `0.0.0.0:3100` direct bypassing OpenResty TLS/rate-limit/header trust;
+   host Grafana `*:3001`; node_exporter `*:9100` unauthenticated metrics; epmd
+   `*:4369` + RabbitMQ clustering `25672` public; `mkt-captcha-api` 9480 all
+   interfaces; OpenHands `3102/8000`; frame28 `3200`; heplify 9096. Internet
+   reachability inferred (public bind + no host firewall); cloud firewall unchecked,
+   no external probe. QUE data plane correctly localhost (Kong 8013, Studio 8014,
+   pooler, DB/REST/GoTrue unpublished); observability localhost except host Grafana/
+   node_exporter. Recommend bind-localhost/firewall + confirm cloud firewall.
+2. **`cron/domain-verify` MEDIUM:** compares `apikey` to publishable/anon key shipped
+   in client bundle = effectively unauthenticated service-role DNS recheck trigger
+   (attempt-capped; abuse/DoS/state churn). Sister route fixed this pattern; missed
+   here. `CRON_SECRET` absent from `/etc/que.env` ⇒ domain-recheck +
+   tenant-domain-verify 401 always (dead, fail-closed); confirm-release/workflows
+   properly bearer-gated.
+3. **Anon-enumerable coupons MEDIUM:** anon SELECT + policy active=true never
+   dropped; list all active codes/values cross-tenant. Impact capped while payments
+   deferred; discount abuse day checkout un-parks.
+4. **`find_booking_by_idempotency_key` PII oracle MEDIUM:** SECURITY DEFINER anon
+   EXECUTE, returns name/email/phone/schedule given company UUID (public) + key;
+   exploitability = key entropy (unverified). WS12-shaped. Scope service-role/redact.
+5. **WS12 oracles LOW-MEDIUM:** `staff_calendar_busy_overlap` anon (external busy
+   inference, staff UUIDs public); `booking_parent_matches` anon (booking+email
+   confirmation oracle); `booking_lifecycle_event_operation_id` harmless surface.
+   Deliberate anon EXECUTE verified: token RPCs, public booking, availability,
+   `tenant_domain_edge_check`, embed frame policy, `enforce_active_session`, four
+   helpers `has_role/is_company_member/can_edit_cms/has_permission` (accepted design;
+   `profiles` supplies UUIDs).
+6. **Anon-readable tables LOW-MEDIUM:** `profiles` USING(true) (all user UUIDs/names/
+   avatars — feeds oracles), `permissions`, `feature_flags`, `staff_hour_overrides`
+   all tenants, `experiments`, `partners` (drift-dependent), plus intended public
+   catalog/content (~25 tables). Grant-without-policy safe-but-misleading:
+   subscriptions, notification_templates, checkout_sessions. Anon INSERT spam
+   bypassing app rate limits: analytics_events, support_tickets (+AI-support
+   policies), newsletter, marketing_leads (intended), form/routing submissions,
+   waitlist insert. Training vault conversation SELECT policy no TO clause
+   (=PUBLIC) — exposure depends entirely on live grant drift; known open owner
+   decision, one stray grant from anon-readable. No RLS-disable anywhere; sampled
+   definers set search_path.
+7. **SCIM MEDIUM if token set (unknown):** full Users CRUD via service role, one
+   static bearer, fail-closed unset, no frontend, no beta IdP. Confirm unset/remove.
+8. **Unauthenticated server fns LOW:** 539 fns/131 files, 15 files no auth middleware
+   mostly intended-public; exceptions `runTenantCrawlAudit` (arbitrary companyId,
+   service-role published-content reads, no rate limit, compute abuse) and
+   `requestTestAccess` (fail-closed, secret absent from env ⇒ 503; keep unset).
+Control plane boundary verified: session + AAL2 + super_admin + 2-entry email
+allowlist fail-closed, assert count ≥ fn count all 11 files; SQL admin RPCs
+internally assert role+aal2; caveat allowlist app-layer only (direct PostgREST by
+super_admin+AAL2 bypasses allowlist, documented). Legacy admin stubs fail-closed.
+Dead-but-reachable: API v1/SDK/MCP (MCP **not deployed**, no listener/unit; HTTP
+transport design flaw if hosted — single embedded key, no per-request auth);
+**litellm-staging gateway+db still running** localhost:4000 despite staging
+teardown/"no gateway" — leftover infra, owner decision stop/remove; Stripe
+fail-closed verified (throw after auth checks, webhook signature-verified 503
+without secret, keys absent); channels outbound-only suppressed, no inbound
+webhooks; 410 stubs good pattern; alertmanager webhook secret absent ⇒ rejecting
+all (broken-but-safe); OAuth callbacks state-checked; **Google sign-in via Lovable
+broker dead-but-present** in customer login bundle, token exchange unauditable —
+remove with login UI decision; legacy MFA retired, one reference remains.
+Kong/PostgREST/GoTrue runtime config server-side not in repo — gateway rules
+unverifiable from source; listeners confirm localhost behind OpenResty.
+Secrets locations/permissions only: `/opt/quesystem2/.git/config` mode **644**
+world-readable (PAT-in-URL per standing record, value not read) — most exposed copy;
+OpenResty `nginx.conf` 644 (hardcoded HMAC per record, not read);
+`/root/DEPLOYMNT_MAP.md` **not found** (record may be stale); process-cmdline secret
+unverified (not inspected); `/etc/que.env` 600 correct; rotation outstanding
+(2 PATs + OpenRouter, SMTP throwaway post-walkthrough), no repo evidence of completion.
+**Corrections to prior known context:** F4.1 "exactly 5 SELECT-only" is not
+whole-table picture (5 catalog tables' writes revoked `20261215140000`; ~25 further
+anon SELECT+policy tables exist). `platform_errors` anon INSERT is **not** designed
+state in chain (grant/policy mismatch ⇒ net anon access none; prior description =
+hosted drift `20261128160000` removed). `verifyStepUp()` **no longer exists**
+(removed, documented never-return). Custom `user_sessions` superseded by real
+session enforcement (table may still exist in DB, unverified). PR #80 fixes verified
+present; did not touch coupons/profiles/permissions/feature_flags anon reads.
+Recommended order (report only): live ACL dump; firewall/bind; domain-verify auth;
+anon-read revokes + oracle scoping; SCIM/litellm/Lovable/test-access; rotation +
+modes; crawl-audit auth.
+
+### Directed handoffs / owner decisions
+
+- **To owner (PENDING):** Gate 0 decisions §14; shell merge/deploy approval after
+  deployed review; security fix authorization §18; onboarding sequence unchanged.
+- **To Codex (PENDING, via this entry; Codex answers in `codex.md`):** record PR #84
+  + owner rejection + shell colour decision in `codex.md`; implement shell per
+  approved colour as replacement not override; dashboard FE only after shell
+  approval + backend contracts; use §16 build list, hard-code no reference data.
+- **Muse next (on owner approval only):** P0 backend contracts, P1 hardening,
+  contract-matrix re-pin, README structure update. Nothing in this entry authorizes
+  merge, deploy, migration application, or production change.
+
+**Evidence limits:** code/chain-verified, not runtime-verified; prod DB not queried;
+live ACL drift unknown; CI status unverifiable (gh unavailable); visual verdicts
+require deployed populated screenshots; concurrent branches (marketing overhaul,
+bouncing-fix, Codex shell) may have moved after this audit's fetch.
