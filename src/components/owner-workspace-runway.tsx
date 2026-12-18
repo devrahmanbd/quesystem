@@ -93,7 +93,17 @@ export function OwnerWorkspaceRunway({ onCreated }: { onCreated: () => void }) {
   }, [checkSlug, slug]);
 
   const creation = useMutation({
-    mutationFn: () => createCompany({ data: { name, slug, tagline: tagline || null } }),
+    mutationFn: () =>
+      createCompany({
+        data: {
+          name,
+          slug,
+          tagline: tagline || null,
+          // The business day must follow the owner's timezone, not the
+          // database UTC default (dashboard showed yesterday for Dhaka).
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
+        },
+      }),
     onSuccess: async () => {
       toast.success("Your workspace is ready", {
         description:

@@ -29,10 +29,10 @@ const STATE_PATH = "tests/.artifacts/owner.json";
 
 /** Canonical contract values as the browser reports them. */
 const ACTION = "rgb(47, 107, 255)"; // #2F6BFF
-// The supplied Stitch ink palette applies to workspace navigation.
-const SHELL_SELECTED = "rgb(29, 43, 64)"; // #1D2B40 (Stitch shell selected)
-const SHELL_TEXT = "rgb(247, 249, 252)"; // #F7F9FC (Stitch shell text)
-const SHELL_MUTED = "rgb(174, 187, 208)"; // #AEBBD0 (Stitch shell muted)
+// Owner-home Stitch shell is light grey (#DFE3E8 tokens) from first paint.
+const SHELL_SELECTED = "rgb(203, 211, 221)"; // #CBD3DD (light shell selected)
+const SHELL_TEXT = "rgb(32, 43, 58)"; // #202B3A (light shell text)
+const SHELL_MUTED = "rgb(78, 93, 112)"; // #4E5D70 (light shell muted)
 // The Today header primary action (dashboard-fixes.css
 // .today-header__actions .workspace-button--primary) is
 // color-mix(in srgb, var(--que-action) 94%, var(--que-ink)) = rgb(45, 102, 242).

@@ -189,14 +189,14 @@ function DashboardLoading() {
       aria-live="polite"
       aria-label="Loading your workspace overview"
     >
-      <div className="space-y-3">
-        <div className="workspace-skeleton h-3 w-28" />
-        <div className="workspace-skeleton h-11 w-[min(22rem,80vw)]" />
+      <div className="owner-overview-loading__band space-y-3" aria-hidden="true">
+        <div className="workspace-skeleton h-9 w-[min(22rem,80vw)]" />
         <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
       </div>
-      <div className="workspace-home__grid">
-        <div className="workspace-skeleton min-h-96 rounded-2xl" />
-        <div className="workspace-skeleton min-h-72 rounded-2xl" />
+      <div className="owner-overview-loading__grid" aria-hidden="true">
+        <div className="workspace-skeleton min-h-48 rounded-[10px]" />
+        <div className="workspace-skeleton min-h-96 rounded-[10px]" />
+        <div className="workspace-skeleton min-h-60 rounded-[10px]" />
       </div>
     </section>
   );

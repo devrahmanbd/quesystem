@@ -559,7 +559,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data: rows, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, staff_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, staff_id, location_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .eq("status", "confirmed")
@@ -594,6 +594,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                     : null,
                 staffDisplayName: staff?.display_name ?? null,
                 staffId: typeof row.staff_id === "string" ? row.staff_id : null,
+                locationId: typeof row.location_id === "string" ? row.location_id : null,
               } satisfies DecisionRunSheetRow,
               candidate: {
                 id: String(row.id ?? ""),
@@ -656,7 +657,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, status, staff_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, status, staff_id, location_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .gte("scheduled_at", day.startIso)
@@ -690,6 +691,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                         : null,
                     staffDisplayName: staff?.display_name ?? null,
                     staffId: typeof row.staff_id === "string" ? row.staff_id : null,
+                    locationId: typeof row.location_id === "string" ? row.location_id : null,
                   } satisfies DecisionRunSheetRow;
                 })
                 .filter((row) => row.scheduledAt.length > 0 && row.id.length > 0)
@@ -732,7 +734,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
           const { data, error } = await context.supabase
             .from("bookings")
             .select(
-              "id, customer_name, scheduled_at, status, staff_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
+              "id, customer_name, scheduled_at, status, staff_id, location_id, operation_version, service:services(name, duration_minutes), staff:staff_members(display_name)",
             )
             .eq("company_id", companyId as string)
             .eq("status", "cancelled")
@@ -765,6 +767,7 @@ export const getOwnerDecisionDeck = createServerFn({ method: "GET" })
                         : null,
                     staffDisplayName: staff?.display_name ?? null,
                     staffId: typeof row.staff_id === "string" ? row.staff_id : null,
+                    locationId: typeof row.location_id === "string" ? row.location_id : null,
                   } satisfies DecisionRunSheetRow;
                 })
                 .filter((row) => row.scheduledAt.length > 0 && row.id.length > 0)

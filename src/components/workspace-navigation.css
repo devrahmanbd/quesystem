@@ -41,7 +41,6 @@
   stroke-width: 1.8;
 }
 
-
 .que-workspace.que-stitch-navigation .workspace-sidebar-v2,
 .workspace-sidebar-v2__sheet.que-stitch-navigation {
   color: var(--shell-text);
@@ -289,7 +288,9 @@
   color: var(--shell-text);
   font: 600 0.875rem/1.25rem var(--que-font-body);
 }
-.que-workspace.que-stitch-navigation .workspace-topbar__mobile-title .workspace-topbar__mobile-identity {
+.que-workspace.que-stitch-navigation
+  .workspace-topbar__mobile-title
+  .workspace-topbar__mobile-identity {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -332,8 +333,12 @@
     color: var(--que-ink-muted);
     font: 500 0.75rem/1rem var(--que-font-mono);
   }
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-menu-button,
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-persona__trigger {
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-menu-button,
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-persona__trigger {
     min-block-size: 2.5rem;
     border: 1px solid var(--que-hairline);
     border-radius: 0.5rem;
@@ -342,8 +347,12 @@
     box-shadow: none;
     font: 600 0.875rem/1.25rem var(--que-font-body);
   }
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-menu-button:hover,
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-persona__trigger:hover {
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-menu-button:hover,
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-persona__trigger:hover {
     background: var(--que-surface-muted);
   }
   .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-menu-button__avatar {
@@ -602,11 +611,7 @@
 
 /* Page containers: Stitch content inset on every surface. */
 .que-workspace.que-stitch-navigation
-  :is(
-    .workspace-booking-workbench,
-    .workspace-customers,
-    .workspace-settings-page
-  ) {
+  :is(.workspace-booking-workbench, .workspace-customers, .workspace-settings-page) {
   padding: 1.5rem 2rem;
 }
 @media (max-width: 767px) {
@@ -852,7 +857,9 @@
   pointer-events: none;
 }
 @keyframes workspace-route-pending-in {
-  to { opacity: 1; }
+  to {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .que-workspace.que-stitch-navigation .workspace-route-pending {
@@ -863,5 +870,184 @@
 @media (max-width: 767px) {
   .que-workspace.que-stitch-navigation .workspace-route-pending {
     padding: 1rem;
+  }
+}
+
+/* Owner home shell — Stitch manager-dashboard reference: light grey
+   (#DFE3E8, the Stitch shell tokens) sidebar + topbar from first paint. Previously business-home.css
+   recoloured the shell light grey via :has(.owner-overview), which only
+   matched after BusinessHome mounted: dark navy loading shell flashed, then
+   flipped pale. Keying on the route keeps loading and loaded identical. */
+.que-workspace.que-workspace--mineral.que-stitch-navigation[data-owner-home="true"] {
+  --shell-bg: #dfe3e8;
+  --shell-elevated: #eef1f4;
+  --shell-text: #202b3a;
+  --shell-muted: #4e5d70;
+  --shell-divider: #c7cfd9;
+  --shell-hover: #d5dbe2;
+  --shell-selected: #cbd3dd;
+  background: #f5f6f7;
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"]
+  :is(.workspace-sidebar-v2, .workspace-topbar, .workspace-mobile-dock) {
+  background: var(--shell-bg);
+  border-color: var(--shell-divider);
+  color: var(--shell-text);
+}
+@media (min-width: 1200px) {
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-sidebar-v2 {
+    inline-size: 244px;
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"]
+    :is(.workspace-topbar--sidebar, .workspace-main-grid--sidebar) {
+    padding-inline-start: 244px;
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"][data-sidebar-collapsed="true"]
+    :is(.workspace-topbar--sidebar, .workspace-main-grid--sidebar) {
+    padding-inline-start: 4.5rem;
+  }
+}
+.que-workspace.que-workspace--mineral.que-stitch-navigation[data-owner-home="true"]
+  .workspace-topbar {
+  block-size: 3rem;
+  min-block-size: 3rem;
+  max-block-size: 3rem;
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-main-grid--sidebar {
+  padding-block: 0;
+  padding-inline-end: 0;
+  background: #f5f6f7;
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"]
+  .workspace-sidebar-v2__nav
+  .workspace-sidebar-v2__route {
+  min-block-size: 2.25rem;
+  font-weight: 300;
+  color: var(--shell-muted);
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"]
+  .workspace-sidebar-v2__nav
+  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"]) {
+  background: var(--shell-selected) !important;
+  border: 1px solid var(--shell-divider);
+  color: var(--shell-text) !important;
+  font-weight: 600;
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"]
+  .workspace-sidebar-v2__nav
+  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])
+  .workspace-sidebar-v2__route-icon {
+  color: var(--shell-text) !important;
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-topbar__breadcrumb {
+  color: var(--shell-muted);
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-topbar__breadcrumb strong,
+.que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-topbar__breadcrumb-company {
+  color: var(--shell-text);
+  font-weight: 400;
+}
+@media (min-width: 1024px) {
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-search-trigger {
+    color: var(--shell-muted);
+    background: #fff;
+    border: 1px solid var(--shell-divider);
+    min-block-size: 2rem;
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"]
+    .workspace-topbar
+    :is(.workspace-menu-button, .workspace-persona__trigger) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--shell-text);
+    font-weight: 300;
+    min-block-size: 2rem;
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"]
+    .workspace-topbar
+    :is(.workspace-menu-button, .workspace-persona__trigger):hover {
+    background: var(--shell-hover);
+  }
+  /* Reserve persona-switcher space so its late mount cannot shift the topbar. */
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-topbar__persona {
+    min-inline-size: 7rem;
+    display: inline-flex;
+    justify-content: flex-end;
+  }
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"]
+  .workspace-mobile-dock
+  .workspace-mobile-dock__link {
+  color: var(--shell-muted);
+}
+.que-workspace.que-stitch-navigation[data-owner-home="true"]
+  .workspace-mobile-dock
+  .workspace-mobile-dock__link.is-active {
+  background: var(--shell-selected);
+  color: var(--shell-text);
+}
+/* Dashboard loading skeleton mirrors the loaded owner-overview geometry
+   (white header band + card grid) so nothing jumps when data lands. */
+.que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-home {
+  padding: 0;
+  background: #f5f6f7;
+}
+.owner-overview-loading__band {
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+  padding: 16px 24px 12px;
+  min-height: 104px;
+}
+.owner-overview-loading__grid {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+@media (min-width: 1024px) {
+  .owner-overview-loading__grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+/* Bottom dock: visible labels under icons (were icon-only below 1024px). */
+@media (max-width: 1023px) {
+  .que-workspace.que-stitch-navigation .workspace-mobile-dock__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .que-workspace.que-stitch-navigation .workspace-mobile-dock__link > span {
+    display: block;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+  }
+}
+
+/* Shared-shell layout on owner home: full-width dark topbar above the
+   sidebar (Stitch shared shell), search leading, breadcrumb hidden. */
+@media (min-width: 1024px) {
+  .que-workspace.que-workspace--mineral.que-stitch-navigation[data-owner-home="true"]
+    .workspace-sidebar-v2 {
+    top: 3rem;
+    block-size: calc(100dvh - 3rem);
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-search-trigger span {
+    color: var(--shell-muted);
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-topbar--sidebar {
+    padding-inline-start: 1rem;
+    position: sticky;
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-topbar__breadcrumb {
+    display: none;
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-topbar__search {
+    margin-inline-start: 0;
+    margin-inline-end: auto;
+  }
+  .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-search-trigger {
+    inline-size: 20rem;
   }
 }
