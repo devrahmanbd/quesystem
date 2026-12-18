@@ -33,6 +33,11 @@ const BackupsPanel = lazyRouteComponent(
   () => import("@/components/admin/backups-panel"),
   "BackupsPanel",
 );
+const OverviewPanel = lazyRouteComponent(
+  () => import("@/components/admin/overview-panel"),
+  "OverviewPanel",
+);
+const UsersPanel = lazyRouteComponent(() => import("@/components/admin/users-panel"), "UsersPanel");
 const SupportModerationPanel = lazyRouteComponent(
   () => import("@/components/admin/support-moderation-panel"),
   "SupportModerationPanel",
@@ -86,7 +91,7 @@ function AdminConsole() {
   });
   const tab = ROOT_TABS.some((item) => item.id === requestedTab)
     ? (requestedTab as TabId)
-    : "tenants";
+    : "overview";
   const setTab = (next: TabId) => navigate({ to: "/root", search: { tab: next } as never });
   const active = ROOT_TABS.find((t) => t.id === tab)!;
 
@@ -203,7 +208,9 @@ function AdminConsole() {
       </div>
 
       <div className="min-h-[300px]">
+        {tab === "overview" && <OverviewPanel onNavigate={(t) => setTab(t as TabId)} />}
         {tab === "tenants" && <TenantsPanel />}
+        {tab === "users" && <UsersPanel />}
         {tab === "support" && (
           <SupportModerationPanel
             newMessageSessionIds={newMessageSessionIds}

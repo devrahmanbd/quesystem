@@ -120,6 +120,28 @@ const AAL2_SURFACES: Record<string, string[]> = {
     "runRestoreDryRunDrill",
     "getVaultPreservationMetrics",
   ],
+  "src/lib/control-overview.functions.ts": ["getControlOverview"],
+  "src/lib/control-tenants.functions.ts": [
+    "listTenantsDirectory",
+    "getTenantDetail",
+    "adminSetTenantSuspension",
+    "adminSetTenantPlan",
+    "adminUpdateTenantInfo",
+    "adminGrantEntitlementOverride",
+    "adminRevokeEntitlementOverride",
+    "adminUpsertTenantOnboarding",
+  ],
+  "src/lib/control-users.functions.ts": [
+    "listUsersDirectory",
+    "getUserDetail",
+    "adminInviteOrCreateUser",
+    "adminUpdateUserProfile",
+    "adminAddMembership",
+    "adminChangeMembershipRole",
+    "adminRemoveMembership",
+    "adminSetUserSuspended",
+    "adminStartUserErasure",
+  ],
   "src/lib/platform-settings.functions.ts": [
     "listPlatformSettings",
     "upsertPlatformSetting",
@@ -141,7 +163,7 @@ describe("Item 4b — AAL2 gate on super-admin surfaces", () => {
         count += 1;
       }
     }
-    expect(count).toBe(80);
+    expect(count).toBe(98);
   });
 
   it("listPayouts keeps the owner path ungated and AAL2-gates only the super-admin branch", () => {

@@ -3,12 +3,14 @@ import {
   Building2,
   CreditCard,
   DatabaseBackup,
+  LayoutDashboard,
   LayoutGrid,
   MessageSquare,
   MessageSquareQuote,
   Percent,
   ScrollText,
   Settings,
+  Users,
   Wallet,
 } from "@/components/icons";
 
@@ -31,7 +33,9 @@ export const ROOT_NAV_GROUPS: readonly RootNavGroup[] = [
 ];
 
 export const ROOT_TABS = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard, group: "Control" },
   { id: "tenants", label: "Tenants", icon: Building2, group: "Control" },
+  { id: "users", label: "Users & Teams", icon: Users, group: "Control" },
   { id: "support", label: "Support AI", icon: MessageSquare, group: "Control" },
   { id: "plans", label: "Plans", icon: CreditCard, group: "Commercial" },
   { id: "matrix", label: "Plan matrix", icon: LayoutGrid, group: "Commercial" },
