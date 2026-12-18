@@ -20,6 +20,24 @@ export const listPermissions = createServerFn({ method: "GET" })
     return (data ?? []) as Permission[];
   });
 
+// A workspace-permission resolution failure is the exact screen a
+// customer cannot describe ("couldn't verify this workspace"). Report it
+// server-side (GlitchTip) with the failing stage — no user/tenant ids —
+// before throwing the same error the client already handles.
+async function reportPermissionResolutionFailure(stage: string): Promise<void> {
+  try {
+    const { captureServerError } = await import("@/lib/adapters/errors");
+    await captureServerError({
+      message: "Unable to resolve workspace permissions",
+      level: "warning",
+      path: "/dashboard",
+      context: { origin: "getMyPermissions", stage },
+    });
+  } catch {
+    /* reporting must never mask the original failure */
+  }
+}
+
 export const getMyPermissions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
@@ -35,7 +53,10 @@ export const getMyPermissions = createServerFn({ method: "GET" })
       "has_role",
       { _user_id: context.userId, _role: "super_admin" },
     );
-    if (superAdminError) throw new Error("Unable to resolve workspace permissions");
+    if (superAdminError) {
+      await reportPermissionResolutionFailure("has_role");
+      throw new Error("Unable to resolve workspace permissions");
+    }
     const aal = (context.claims as { aal?: string } | null)?.aal;
     if (isSuperAdminRole && aal !== "aal2") {
       return { permissions: [] as string[], isSuperAdmin: false, mfaRequired: true };
@@ -49,6 +70,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
       supabaseAdmin.from("companies").select("id").eq("owner_id", context.userId).limit(1),
     ]);
     if (rolesError || ownedWorkspacesError) {
+      await reportPermissionResolutionFailure("roles_or_owned_workspaces");
       throw new Error("Unable to resolve workspace permissions");
     }
     const roleSet = new Set((roles ?? []).map((r) => r.role));
@@ -60,7 +82,10 @@ export const getMyPermissions = createServerFn({ method: "GET" })
       const { data: all, error: allError } = await context.supabase
         .from("permissions")
         .select("key");
-      if (allError) throw new Error("Unable to resolve workspace permissions");
+      if (allError) {
+        await reportPermissionResolutionFailure("all_permissions");
+        throw new Error("Unable to resolve workspace permissions");
+      }
       return { permissions: (all ?? []).map((p) => p.key), isSuperAdmin: true, mfaRequired: false };
     }
     // Independent stages run in parallel: serial round-trips against a slow
@@ -79,6 +104,7 @@ export const getMyPermissions = createServerFn({ method: "GET" })
         .eq("user_id", context.userId),
     ]);
     if (rpResult.error || ucrResult.error) {
+      await reportPermissionResolutionFailure("role_permissions");
       throw new Error("Unable to resolve workspace permissions");
     }
     const rp = rpResult.data;

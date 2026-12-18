@@ -189,13 +189,21 @@ describe("§7.2 error reporting contract", () => {
 
   it("registers listeners for window errors and unhandled rejections", () => {
     for (const event of ERROR_REPORTING_CONTRACT.capturedEvents) {
-      // The contract pins the events verbatim ("window:error", "unhandledrejection");
-      // the sentry module registers the underlying DOM names ("error", "unhandledrejection").
       expect(contractCode).toContain(event.toLowerCase());
-      expect(sentryCode).toContain(event.toLowerCase().replace("window:", ""));
     }
-    expect(sentryCode).toContain('window.addeventlistener("error"');
-    expect(sentryCode).toContain('"unhandledrejection"');
+    // Since 2026-12-18 the window listeners live in ErrorTracker (mounted
+    // in the root route) and captureClientError beacons handled errors to
+    // the same reportClientError server function. Two listener pairs
+    // double-reported every unhandled error, so the contract now pins
+    // exactly one registration site plus the beacon.
+    const trackerSrc = readFileSync(
+      resolve(ROOT, "src/components/error-tracker.tsx"),
+      "utf8",
+    ).toLowerCase();
+    expect(trackerSrc).toContain('window.addeventlistener("error"');
+    expect(trackerSrc).toContain('"unhandledrejection"');
+    expect(sentryCode).toContain("reportclienterror");
+    expect(sentryCode).not.toContain('window.addeventlistener("error"');
   });
 
   it("tags every report with the redacted release/environment context", () => {

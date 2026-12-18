@@ -38,7 +38,7 @@ export async function renderMetricsExposition(
   const [errorsRes, bookingsRes, companiesRes, analyticsRes, pruneRes] = await Promise.all([
     supabaseAdmin
       .from("platform_errors")
-      .select("level", { count: "exact" })
+      .select("level, source, context, message", { count: "exact" })
       .gte("occurred_at", since),
     supabaseAdmin.from("bookings").select("status", { count: "exact" }).gte("created_at", since),
     supabaseAdmin.from("companies").select("id", { count: "exact", head: true }),
@@ -86,6 +86,82 @@ export async function renderMetricsExposition(
       lines.push(`que_errors_total{${baseLabels},level="${level}"} ${n}`);
     }
   }
+  // Walkthrough visibility (2026-12-18): platform_errors split by source
+  // and client-error kind, so a single customer's browser failure is a
+  // series an alert can fire on — the by-level total alone could not
+  // distinguish hydration noise from a real client break, and handled
+  // workspace-verification failures were not counted at all.
+  const safeLabel = (v: unknown): string =>
+    typeof v === "string" && /^[a-z0-9_-]{1,32}$/i.test(v) ? v : "other";
+  const platformBySourceKind = new Map<string, number>();
+  let workspaceVerificationFailures = 0;
+  for (const row of (errorsRes.data ?? []) as Array<{
+    level: string;
+    source?: string | null;
+    context?: { kind?: unknown } | null;
+    message?: string | null;
+  }>) {
+    const key = `${safeLabel(row.source ?? "unknown")}\0${safeLabel(row.level)}\0${safeLabel(row.context?.kind ?? "none")}`;
+    platformBySourceKind.set(key, (platformBySourceKind.get(key) ?? 0) + 1);
+    if (
+      typeof row.message === "string" &&
+      /workspace (permissions|access)|could ?n.t verify|staff workspace could not be verified/i.test(
+        row.message,
+      )
+    ) {
+      workspaceVerificationFailures += 1;
+    }
+  }
+  lines.push(
+    "# HELP que_platform_errors_total Platform errors in the last hour by source, level and kind",
+  );
+  lines.push("# TYPE que_platform_errors_total counter");
+  if (platformBySourceKind.size === 0) {
+    lines.push(
+      `que_platform_errors_total{${baseLabels},source="client",level="error",kind="other"} 0`,
+    );
+  }
+  for (const [key, n] of [...platformBySourceKind.entries()].sort()) {
+    const [source, level, kind] = key.split("\0");
+    lines.push(
+      `que_platform_errors_total{${baseLabels},source="${source}",level="${level}",kind="${kind}"} ${n}`,
+    );
+  }
+  lines.push(
+    "# HELP que_workspace_verification_failures_total Workspace verification/permission failures in the last hour",
+  );
+  lines.push("# TYPE que_workspace_verification_failures_total counter");
+  lines.push(
+    `que_workspace_verification_failures_total{${baseLabels}} ${workspaceVerificationFailures}`,
+  );
+
+  // Notification outcomes in the last hour by channel/status — email send
+  // failures were previously only visible by reading notification_log.
+  const notificationsRes = await supabaseAdmin
+    .from("notification_log" as never)
+    .select("channel, status")
+    .gte("created_at", since);
+  const notificationsByChannelStatus = new Map<string, number>();
+  for (const row of (notificationsRes.data ?? []) as Array<{
+    channel?: string | null;
+    status?: string | null;
+  }>) {
+    const key = `${safeLabel(row.channel ?? "unknown")}\0${safeLabel(row.status ?? "unknown")}`;
+    notificationsByChannelStatus.set(key, (notificationsByChannelStatus.get(key) ?? 0) + 1);
+  }
+  lines.push("# HELP que_notifications_total Notifications in the last hour by channel and status");
+  lines.push("# TYPE que_notifications_total counter");
+  if (notificationsByChannelStatus.size === 0) {
+    lines.push(`que_notifications_total{${baseLabels},channel="email",status="failed"} 0`);
+    lines.push(`que_notifications_total{${baseLabels},channel="email",status="sent"} 0`);
+  }
+  for (const [key, n] of [...notificationsByChannelStatus.entries()].sort()) {
+    const [channel, status] = key.split("\0");
+    lines.push(
+      `que_notifications_total{${baseLabels},channel="${channel}",status="${status}"} ${n}`,
+    );
+  }
+
   lines.push("# HELP que_bookings_total Bookings created in the last hour by status");
   lines.push("# TYPE que_bookings_total counter");
   const queBookingEntries = Object.entries(bookingsByStatus);
@@ -245,6 +321,19 @@ export async function renderMetricsExposition(
     .select("id", { count: "exact" })
     .is("chain_hash", null);
   lines.push(`que_prechain_events_total{${baseLabels}} ${prechainRes.count ?? 0}`);
+
+  // In-process HTTP registry + cgroup throttling (http-metrics.server.ts):
+  // 5xx rate, per-route latency histogram and CPU throttling for the app
+  // and the quebase containers. Best-effort — a registry read failure must
+  // never take the whole exposition down.
+  try {
+    const { renderHttpMetrics, renderCpuThrottlingMetrics } =
+      await import("@/lib/http-metrics.server");
+    lines.push(...renderHttpMetrics(baseLabels));
+    lines.push(...renderCpuThrottlingMetrics(baseLabels));
+  } catch (e) {
+    console.warn("[metrics] http metrics failed", (e as Error).message);
+  }
 
   // ---------------------------------------------------------------------
   // Legacy app_* family (§9.1 pinned exposition). Mirrors the canonical

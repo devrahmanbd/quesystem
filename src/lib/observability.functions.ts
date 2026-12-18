@@ -120,20 +120,46 @@ export const reportClientError = createServerFn({ method: "POST" })
     } catch {
       userAgent = undefined;
     }
+    // Client-supplied context is untrusted: run it through the same
+    // scrubber server errors use (secrets/PII never reach a sink), and
+    // strip any query string from the reported route — query values can
+    // carry magic-link tokens or customer search terms.
+    const { sanitizeErrorContext } = await import("@/lib/adapters/errors");
+    const safeClientContext = sanitizeErrorContext(data.context ?? {}) as Record<string, unknown>;
+    const routeOnly = (u: string | null) => (u == null ? null : u.split(/[?#]/)[0]);
     const context = buildClientErrorContext({
       message: data.message,
       stack: data.stack ?? null,
-      url: scrub(data.url ?? null),
+      url: routeOnly(scrub(data.url ?? null) ?? null),
       userAgent,
-      clientContext: data.context ?? null,
+      clientContext: safeClientContext,
     });
     await supabaseAdmin.from("platform_errors").insert({
       message: scrub(data.message) ?? data.message,
       stack: scrub(data.stack ?? null),
-      url: scrub(data.url ?? null),
+      url: routeOnly(scrub(data.url ?? null) ?? null),
       level: data.level,
       source: "client",
       context: context as Json,
     });
+    // Forward real (non-hydration) client errors to GlitchTip so client
+    // and server errors live in one project. The platform_errors row
+    // above remains the metric source; skipDbFallback prevents a second
+    // row if GlitchTip rejects the event. Hydration noise stays DB-only.
+    if (context.kind === "other" && data.level === "error") {
+      try {
+        const { captureServerError } = await import("@/lib/adapters/errors");
+        await captureServerError({
+          message: scrub(data.message) ?? data.message,
+          stack: scrub(data.stack ?? null) ?? undefined,
+          path: routeOnly(scrub(data.url ?? null) ?? null) ?? undefined,
+          level: "error",
+          context: { ...context, origin: "client-error-report" },
+          skipDbFallback: true,
+        });
+      } catch {
+        /* forwarding is best-effort */
+      }
+    }
     return { ok: true };
   });

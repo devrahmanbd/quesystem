@@ -166,6 +166,18 @@ export const OBSERVABILITY_METRIC_NAMES: ReadonlyArray<string> = Object.freeze([
   "que_webhook_delivery_failures_total",
   "que_chain_hash_broken_total",
   "que_prechain_events_total",
+  // Walkthrough-visibility family (2026-12-18): real series from
+  // platform_errors / notification_log / the in-process HTTP registry.
+  "que_platform_errors_total",
+  "que_workspace_verification_failures_total",
+  "que_notifications_total",
+  "que_http_requests_total",
+  "que_http_request_duration_seconds",
+  "que_http_request_duration_seconds_bucket",
+  "que_http_request_duration_seconds_sum",
+  "que_http_request_duration_seconds_count",
+  "que_process_start_time_seconds",
+  "que_cpu_throttled_seconds_total",
   // §9.1 legacy family (pinned for continuity)
   "app_errors_total",
   "app_bookings_total",

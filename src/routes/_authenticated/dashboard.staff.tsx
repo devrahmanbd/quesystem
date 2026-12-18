@@ -154,7 +154,18 @@ function Staff() {
     mutationFn: (id: string) => del({ data: { id } }),
     onSuccess: () => {
       toast.success("Staff profile removed");
-      void qc.invalidateQueries({ queryKey: ["my-staff"] });
+      // Same cross-invalidation as save: a deleted profile must vanish
+      // from every staff-listing surface immediately, not linger until
+      // each surface's staleTime expires.
+      for (const key of [
+        "my-staff",
+        "staff",
+        "operator-booking-options",
+        "booking-filter-professionals",
+        "my-services",
+      ]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
     },
     onError: () => toast.error("We couldn’t remove that staff profile. Please try again."),
   });

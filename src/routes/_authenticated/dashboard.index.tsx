@@ -103,6 +103,13 @@ function Dashboard() {
 }
 
 function WorkspaceAccessResolutionError({ onRetry }: { onRetry: () => void }) {
+  useEffect(() => {
+    void import("@/lib/sentry-init").then(({ captureClientError }) =>
+      captureClientError(new Error("Workspace access could not be verified"), {
+        boundary: "workspace_access_resolution",
+      }),
+    );
+  }, []);
   return (
     <section className="workspace-home workspace-home--error" role="alert" aria-live="assertive">
       <div className="workspace-deck workspace-deck--error">

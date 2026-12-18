@@ -42,6 +42,22 @@ describe("beta v1 walkthrough hotfix", () => {
     }
   });
 
+  it("B: staff delete invalidates every staff-listing surface like save", () => {
+    const staff = read("src/routes/_authenticated/dashboard.staff.tsx");
+    const start = staff.indexOf("const remove = useMutation");
+    expect(start).toBeGreaterThan(-1);
+    const block = staff.slice(start, staff.indexOf("onError", start));
+    for (const key of [
+      "my-staff",
+      "staff",
+      "operator-booking-options",
+      "booking-filter-professionals",
+      "my-services",
+    ]) {
+      expect(block, key).toContain(`"${key}"`);
+    }
+  });
+
   it("B: booking drawer re-derives from refreshed rows", () => {
     const bookings = read("src/routes/_authenticated/dashboard.bookings.tsx");
     expect(bookings).toContain("rows.find((row) => row.id === drawerRow.id)");

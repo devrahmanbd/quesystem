@@ -34,6 +34,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    // Handled boundary errors are exactly what a customer sees and
+    // cannot describe — beacon them to platform_errors/GlitchTip too.
+    void import("@/lib/sentry-init").then(({ captureClientError }) =>
+      captureClientError(error, { boundary: "tanstack_root_error_component" }),
+    );
   }, [error]);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">

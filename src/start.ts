@@ -6,6 +6,42 @@ import { resolveMiddlewareError } from "@/lib/unhandled-error.server";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { checkServerFnOrigin, forbidden } from "@/lib/csrf.server";
 
+// Outermost: HTTP metrics (5xx rate + per-route latency). Records after
+// the inner error middleware has converted unhandled errors to the 500
+// page, so the recorded status is the status the customer received.
+// Recording is in-memory and failure-isolated — telemetry must never
+// break a request.
+const httpMetricsMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const startedAt = Date.now();
+  let pathname = "/";
+  try {
+    pathname = new URL(request.url).pathname;
+  } catch {
+    /* keep default */
+  }
+  const record = async (status: number) => {
+    try {
+      const { recordHttpRequest } = await import("@/lib/http-metrics.server");
+      recordHttpRequest({
+        method: request.method,
+        pathname,
+        status,
+        durationMs: Date.now() - startedAt,
+      });
+    } catch {
+      /* telemetry is best-effort */
+    }
+  };
+  try {
+    const response = await next();
+    await record(response.response?.status ?? 200);
+    return response;
+  } catch (error) {
+    await record(500);
+    throw error;
+  }
+});
+
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   try {
     return await next();
@@ -140,5 +176,10 @@ const serverFnOriginGuardMiddleware = createMiddleware().server(async ({ next, r
 
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, securityHeadersMiddleware, serverFnOriginGuardMiddleware],
+  requestMiddleware: [
+    httpMetricsMiddleware,
+    errorMiddleware,
+    securityHeadersMiddleware,
+    serverFnOriginGuardMiddleware,
+  ],
 }));

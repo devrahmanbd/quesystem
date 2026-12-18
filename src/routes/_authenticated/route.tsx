@@ -302,6 +302,16 @@ function MfaStepUpRequired() {
 }
 
 function PermissionsResolutionError({ onRetry }: { onRetry: () => void }) {
+  useEffect(() => {
+    void import("@/lib/sentry-init").then(({ captureClientError }) =>
+      captureClientError(
+        new Error("Workspace permissions unavailable: could not verify workspace page"),
+        {
+          boundary: "workspace_permissions_resolution",
+        },
+      ),
+    );
+  }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 text-center">
       <div className="max-w-md">
