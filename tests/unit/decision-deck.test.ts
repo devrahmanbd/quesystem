@@ -794,9 +794,12 @@ describe("appointment detail drawer (6.1.0)", () => {
     // along for the released-slot group key); the conflict probe carries
     // staff_id before status instead of after it.
     expect(
-      (server.match(/status, staff_id, location_id, operation_version, service:services/g) ?? []).length,
+      (server.match(/status, staff_id, location_id, operation_version, service:services/g) ?? [])
+        .length,
     ).toBe(2);
-    expect((server.match(/staff_id, location_id, operation_version, service:services/g) ?? []).length).toBe(3);
+    expect(
+      (server.match(/staff_id, location_id, operation_version, service:services/g) ?? []).length,
+    ).toBe(3);
     // Each of the three shaping sites maps it onto the row.
     expect((server.match(/operationVersion:/g) ?? []).length).toBe(3);
   });
