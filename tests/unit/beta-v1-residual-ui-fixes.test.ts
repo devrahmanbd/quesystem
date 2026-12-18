@@ -118,8 +118,8 @@ describe("beta v1 residual UI fixes", () => {
     const steps = setupSteps(empty);
     expect(steps.map((s) => s.id)).toEqual(["service", "staff", "hours", "publish"]);
     const home = read("src/components/business-home.tsx");
-    expect(home).toContain("getOnboardingReadiness");
-    expect(home).toContain("Finish setting up");
+    expect(home).not.toContain("getOnboardingReadiness");
+    expect(home).not.toContain("Finish setting up");
   });
 
   it("7: owner-as-staff stays manual and the checklist says so", () => {
@@ -140,14 +140,14 @@ describe("beta v1 residual UI fixes", () => {
     );
   });
 
-  it("8: blank booking questions filtered; trends labelled; team-on-shift states distinct", () => {
+  it("8: blank booking questions filtered and analytics scope labelled", () => {
     const book = read("src/routes/u.$slug.book.tsx");
     expect(book).toContain("q.label.trim().length > 0");
     const perf = read("src/components/owner-performance.tsx");
     expect(perf).toContain("Future bookings are not");
     const home = read("src/components/business-home.tsx");
-    expect(home).toContain("The team schedule is temporarily unavailable.");
-    expect(home).toContain("No team members are scheduled for this day.");
-    expect(home).not.toContain("No staff lanes for this day.");
+    expect(home).toContain("Booking analytics filters");
+    expect(home).toContain("Today · All locations");
+    expect(home).not.toContain("Team on shift");
   });
 });

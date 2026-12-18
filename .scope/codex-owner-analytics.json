@@ -1,0 +1,5 @@
+{
+  "base": "584bd06a",
+  "type": "mixed",
+  "ownerNote": "Replace the existing Owner Home with the Stitch analytics composition, reuse Owner booking reporting, and verify the affected Owner presentation and booking entry points."
+}

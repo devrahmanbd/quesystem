@@ -5,13 +5,13 @@ const visualArtifactsRoot = process.env.PLAYWRIGHT_ARTIFACTS_DIR ?? "tests/.arti
 const viewports = [
   { name: "mobile", width: 375, height: 812, mobile: true },
   { name: "tablet", width: 768, height: 1024, mobile: true },
-  { name: "desktop", width: 1280, height: 900, mobile: false },
+  { name: "desktop", width: 1440, height: 900, mobile: false },
   { name: "wide", width: 1536, height: 960, mobile: false },
 ] as const;
 
 test.describe("local populated dashboard visual fixture", () => {
   for (const viewport of viewports) {
-    test(`${viewport.name} renders the populated deck and bookings table without mutations`, async ({
+    test(`${viewport.name} renders the Owner overview and populated bookings table without mutations`, async ({
       browser,
     }) => {
       const context = await browser.newContext({
@@ -36,17 +36,27 @@ test.describe("local populated dashboard visual fixture", () => {
       await page.goto(`/dashboard?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
       await expect(page).not.toHaveURL(/\/auth(\?|$)/);
       await expect(page.locator("#workspace-main")).toBeVisible({ timeout: 20_000 });
-      const workspaceHeading = page.getByRole("heading", { name: "Home", exact: true });
-      await expect(workspaceHeading).toHaveCount(1);
       await expect(
-        page.getByRole("heading", { name: "Today’s schedule", exact: true }),
+        page.getByRole("heading", { name: "Today’s Overview", exact: true }),
       ).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Team on shift" })).toBeVisible();
-      await expect(
-        page.getByRole("heading", { name: "Atlas Preview Workspace", exact: true }),
-      ).toHaveCount(0);
-      await expect(page.getByText("Strategy session")).toBeVisible();
+      for (const section of [
+        "Today’s bookings",
+        "Bookings by service",
+        "Bookings over time",
+        "Upcoming appointments",
+        "Needs attention",
+      ]) {
+        await expect(page.getByRole("heading", { name: section })).toBeVisible();
+      }
+      await expect(page.getByRole("heading", { name: "Today’s schedule" })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Team on shift" })).toHaveCount(0);
+      for (const label of ["Staff", "Date range", "Location"]) {
+        await expect(page.getByRole("combobox", { name: label, exact: true })).toBeVisible();
+      }
+      await expect(page.locator(".workspace-topbar")).toHaveCSS(
+        "background-color",
+        "rgb(223, 227, 232)",
+      );
 
       const accountMenu = page.getByRole("button", { name: "Open account menu" });
       await accountMenu.click();
@@ -57,7 +67,7 @@ test.describe("local populated dashboard visual fixture", () => {
       await expect(page.locator(".que-workspace")).toHaveAttribute("data-density", "compact");
       await accountMenu.click();
       await page.screenshot({
-        path: `${visualArtifactsRoot}/visual-regression/populated-${viewport.name}-decision-deck.png`,
+        path: `${visualArtifactsRoot}/visual-regression/populated-${viewport.name}-owner-overview.png`,
         fullPage: false,
       });
 
@@ -95,28 +105,36 @@ test.describe("local populated dashboard visual fixture", () => {
       }
 
       await page.goto(`/dashboard/bookings?${fixtureQuery}`, { waitUntil: "domcontentloaded" });
-      await expect(page.locator(".workspace-bookings-header h1")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Bookings", exact: true, level: 1 }),
+      ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Booking operations", exact: true }),
       ).toBeVisible();
-      await expect(page.getByText("Reminder delivery", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Reminder delivery overview", exact: true }),
+      ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Refresh booking operations summary" }),
       ).toBeVisible();
-      if (viewport.mobile) {
+      if (viewport.width < 768) {
         const mobileBookings = page.locator(".workspace-booking-mobile-list");
-        await expect(mobileBookings.locator(".workspace-booking-mobile-card")).toHaveCount(3);
+        await expect(mobileBookings.locator(".workspace-booking-mobile-card")).toHaveCount(5);
         await expect(
-          mobileBookings.getByLabel(/preview status for preview customer a/i),
+          mobileBookings.getByLabel(/change status for preview customer a/i),
         ).toBeDisabled();
-        await expect(mobileBookings.getByText("Preview customer A", { exact: true })).toBeVisible();
+        await expect(
+          mobileBookings.getByRole("button", { name: "View details for Preview customer A" }),
+        ).toBeVisible();
       } else {
         const bookingTable = page.locator(".workspace-booking-table");
-        await expect(bookingTable.locator("tbody tr")).toHaveCount(3);
+        await expect(bookingTable.locator("tbody tr")).toHaveCount(5);
+        await expect(bookingTable.getByLabel(/change status for preview customer a/i)).toHaveCount(
+          0,
+        );
         await expect(
-          bookingTable.getByLabel(/preview status for preview customer a/i),
-        ).toBeDisabled();
-        await expect(bookingTable.getByText("Preview customer A", { exact: true })).toBeVisible();
+          bookingTable.getByRole("button", { name: "View details for Preview customer A" }),
+        ).toBeVisible();
       }
       await page.screenshot({
         path: `${visualArtifactsRoot}/visual-regression/populated-${viewport.name}.png`,
