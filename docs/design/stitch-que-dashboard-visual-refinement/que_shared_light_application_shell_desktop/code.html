@@ -1,0 +1,445 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUE — Shared Light Application Shell (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        "shell-sidebar": "#DFE3E8",
+        "shell-topbar": "#DFE3E8",
+        canvas: "#F8F9FB",
+        surface: "#FFFFFF",
+        "surface-muted": "#F1F3F5",
+        ink: "#202B3A",
+        muted: "#667085",
+        hairline: "#E5E7EB",
+        action: "#2F6BFF",
+        "action-hover": "#1E53E5",
+        "action-pressed": "#1646C8",
+        "action-soft": "#EAF0FF",
+        risk: "#F5A524",
+        "risk-pressed": "#924D00",
+        "risk-soft": "#FFF7E5",
+        completion: "#16A36A",
+        "completion-pressed": "#0F7C52",
+        "completion-soft": "#EBFAF2",
+        failure: "#E5484D",
+        "failure-pressed": "#B8343A",
+        "failure-soft": "#FFF0F0",
+        "shell-bg": "#07111F",
+        "shell-elevated": "#142133",
+        "shell-text": "#F7F9FC",
+        "shell-muted": "#AEBBD0",
+        "shell-divider": "#1D2B40",
+        "shell-hover": "#142133",
+        "shell-selected": "#1D2B40",
+        "crm-shell": "#34363B",
+        "crm-shell-hover": "#3E4147",
+        "crm-shell-active": "#43464D",
+        "crm-shell-border": "#464950",
+        "crm-shell-text": "#E5E7EB",
+        "crm-shell-muted": "#9CA3AF",
+        "crm-canvas": "#F5F6F7",
+        "crm-border": "#E5E7E9",
+        "crm-accent": "#FF5B35",
+        "crm-accent-hover": "#E64A25",
+        "crm-accent-soft": "#FFF1ED",
+        "crm-teal": "#0E6367",
+        "crm-teal-soft": "#8BB3B5",
+      },
+      fontFamily: {
+        display: ["Sora", "system-ui", "-apple-system", "sans-serif"],
+        body: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      fontSize: {
+        "h1": ["1.75rem", { lineHeight: "2.25rem", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "h2": ["1.125rem", { lineHeight: "1.625rem", letterSpacing: "-0.015em", fontWeight: "600" }],
+        "h3": ["1rem", { lineHeight: "1.5rem", letterSpacing: "-0.01em", fontWeight: "600" }],
+        "h4": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "body": ["0.875rem", { lineHeight: "1.375rem", fontWeight: "400" }],
+        "supporting": ["0.8125rem", { lineHeight: "1.25rem", fontWeight: "400" }],
+        "nav": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "500" }],
+        "nav-active": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "cta": ["0.875rem", { lineHeight: "1.25rem", fontWeight: "600" }],
+        "form-label": ["0.75rem", { lineHeight: "1rem", fontWeight: "600" }],
+        "meta": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+        "ref-id": ["0.75rem", { lineHeight: "1rem", fontWeight: "500" }],
+      },
+      borderRadius: {
+        dialog: "0.75rem",
+        card: "0.625rem",
+        control: "0.5rem",
+      },
+    },
+  },
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-crm-shell text-ink font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-crm-shell" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Full-Width HubSpot Charcoal-Grey Topbar (48px / h-12) -->
+    <header class="h-12 bg-crm-shell px-4 flex items-center justify-between gap-4 sticky top-0 z-30 shrink-0">
+      <!-- Left: QUE Mark + Global Search -->
+      <div class="flex items-center gap-4 min-w-0">
+        <a href="#" aria-label="QUE Home" class="w-8 h-8 rounded-control flex items-center justify-center shrink-0 hover:bg-crm-shell-hover transition-colors">
+          <span class="w-6 h-6 rounded-md bg-action-hover text-surface text-meta font-medium inline-flex items-center justify-center">Q</span>
+        </a>
+
+        <div class="relative w-80">
+          <svg width="14" height="14" class="text-crm-shell-muted absolute left-3 top-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="search" aria-label="Search QUE" placeholder="Search QUE" class="w-full h-8 pl-9 pr-3 rounded-control border border-crm-shell-border bg-crm-shell-hover text-meta font-light text-crm-shell-text placeholder:text-crm-shell-muted focus:border-crm-shell-text focus:ring-0">
+        </div>
+      </div>
+
+      <!-- Right: Minimal Utility Icons + Workspace Account -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" aria-label="Quick add" title="Quick add" class="w-8 h-8 rounded-control text-crm-shell-text/80 hover:bg-crm-shell-hover hover:text-crm-shell-text inline-flex items-center justify-center transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+        <button type="button" aria-label="Help" title="Help" class="w-8 h-8 rounded-control text-crm-shell-text/80 hover:bg-crm-shell-hover hover:text-crm-shell-text inline-flex items-center justify-center transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"></path></svg>
+        </button>
+        <button type="button" aria-label="Notifications" title="Notifications" class="w-8 h-8 rounded-control text-crm-shell-text/80 hover:bg-crm-shell-hover hover:text-crm-shell-text inline-flex items-center justify-center transition-colors">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+        </button>
+
+        <span class="h-4 w-px bg-crm-shell-border mx-1"></span>
+
+        <button type="button" class="h-8 px-2 rounded-control hover:bg-crm-shell-hover text-meta font-light text-crm-shell-text inline-flex items-center gap-2 transition-colors">
+          <span class="w-6 h-6 rounded-full border border-crm-shell-border bg-crm-shell-active text-meta font-normal text-crm-shell-text inline-flex items-center justify-center">ML</span>
+          <span>Acme Studio · Berlin</span>
+          <svg width="12" height="12" class="text-crm-shell-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Shell Body: Left Charcoal-Grey Sidebar + Rounded-Top-Left Workspace -->
+    <div class="flex-1 flex min-w-0">
+      <!-- HubSpot Charcoal-Grey Sidebar (#34363B, 244px wide) -->
+      <aside id="nav-sidebar" class="w-[244px] shrink-0 bg-crm-shell flex flex-col justify-between">
+        <nav aria-label="Primary navigation" class="px-3 pt-4 space-y-6">
+          <!-- Primary: Home -->
+          <div class="space-y-1">
+            <a href="#" aria-current="page" class="h-10 px-3 rounded-control bg-crm-shell-active border border-crm-shell-border text-crm-shell-text flex items-center gap-3 text-nav font-normal">
+              <svg width="16" height="16" class="text-crm-shell-text shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+              <span>Home</span>
+            </a>
+          </div>
+
+          <!-- Group 1: Daily Work -->
+          <div class="space-y-1">
+            <p class="px-3 pb-1 text-meta font-light text-crm-shell-muted">Daily work</p>
+            <a href="#" class="h-10 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+              <span>Calendar</span>
+            </a>
+            <a href="#" class="h-10 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 12h6M9 16h4"></path></svg>
+              <span>Bookings</span>
+            </a>
+            <a href="#" class="h-10 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20a8 8 0 0 1 16 0"></path></svg>
+              <span>Customers</span>
+            </a>
+          </div>
+
+          <!-- Group 2: Business -->
+          <div class="space-y-1">
+            <p class="px-3 pb-1 text-meta font-light text-crm-shell-muted">Business</p>
+            <a href="#" class="h-10 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M9 13h6M9 17h4"></path></svg>
+              <span>Services</span>
+            </a>
+            <a href="#" class="h-10 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>Team</span>
+            </a>
+            <a href="#" class="h-10 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+              <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              <span>Locations</span>
+            </a>
+          </div>
+        </nav>
+
+        <!-- Bottom Utility: Settings -->
+        <div class="p-3 border-t border-crm-shell-border">
+          <a href="#" class="h-10 px-3 rounded-control text-crm-shell-text/85 hover:bg-crm-shell-hover hover:text-crm-shell-text flex items-center gap-3 text-nav font-light transition-colors">
+            <svg width="16" height="16" class="text-crm-shell-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span>Settings</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Workspace (Rounded Top-Left Frame matching HubSpot) -->
+      <main class="flex-1 min-w-0 bg-canvas rounded-tl-xl flex flex-col overflow-hidden">
+        <!-- Dedicated White Workspace Header & Filter Strip -->
+        <div class="bg-surface border-b border-hairline px-7 pt-5 pb-3.5 space-y-3.5">
+          <!-- Row 1: Title, Refresh Meta, Actions -->
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <button type="button" class="inline-flex items-center gap-1.5 text-h1 font-light text-ink hover:text-ink/80 transition-colors">
+                <span>Today&#39;s Overview</span>
+                <svg width="14" height="14" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m6 9 6 6 6-6"></path></svg>
+              </button>
+              <span class="text-meta font-light text-muted inline-flex items-center gap-1.5 pl-2">
+                <span>Refreshed just now</span>
+                <svg width="13" height="13" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" class="h-8 px-3 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-meta font-normal text-ink transition-colors">Export</button>
+              <button type="button" class="h-8 px-3.5 rounded-control bg-action-hover hover:bg-action-pressed text-surface text-meta font-medium inline-flex items-center gap-1.5 transition-colors">
+                <span>New booking</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m6 9 6 6 6-6"></path></svg>
+              </button>
+              <button type="button" aria-label="Dashboard options" class="w-8 h-8 rounded-control border border-hairline bg-surface hover:bg-surface-muted text-muted hover:text-ink inline-flex items-center justify-center transition-colors">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="6" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="12" cy="18" r="1"></circle></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 2: Inline Quick Filters Strip -->
+          <div class="flex items-center justify-between gap-4 text-meta">
+            <div class="flex items-center gap-5">
+              <span class="font-light text-muted">Quick filters</span>
+              <button type="button" class="font-normal text-ink/80 hover:text-ink inline-flex items-center gap-1">
+                <span>Staff</span>
+                <svg width="12" height="12" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 9 6 6 6-6"></path></svg>
+              </button>
+              <button type="button" class="font-normal text-ink/80 hover:text-ink inline-flex items-center gap-1">
+                <span>Date range</span>
+                <svg width="12" height="12" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 9 6 6 6-6"></path></svg>
+              </button>
+              <button type="button" class="font-normal text-ink/80 hover:text-ink inline-flex items-center gap-1">
+                <span>Location</span>
+                <svg width="12" height="12" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 9 6 6 6-6"></path></svg>
+              </button>
+            </div>
+
+            <button type="button" class="font-normal text-ink/80 hover:text-ink inline-flex items-center gap-1">
+              <span>Metrics</span>
+              <svg width="12" height="12" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m6 9 6 6 6-6"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dashboard Grid Body (Matching HubSpot Asymmetric 2-Row Card Layout) -->
+        <div class="p-6 space-y-4">
+          <!-- Row 1: Left Stacked Pair (5 cols) + Right Tall Chart Card (7 cols) -->
+          <div class="grid grid-cols-12 gap-4 items-stretch">
+            <!-- Left Column: 2 Stacked Cards -->
+            <div class="col-span-5 flex flex-col gap-4">
+              <!-- Card 1: Today's bookings -->
+              <section class="bg-surface border border-hairline rounded-card p-6 space-y-3">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-h4 font-light text-ink">Today&#39;s bookings</h2>
+                  <svg width="13" height="13" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface-muted text-meta font-light text-ink/80">Today · Dec 4, 2026</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface-muted text-meta font-light text-ink/80">Compared to yesterday</span>
+                </div>
+
+                <div class="pt-1 space-y-1">
+                  <p class="text-meta font-light text-muted">(Count) Bookings</p>
+                  <div class="flex items-center gap-3">
+                    <span class="text-h1 font-light text-ink tabular-nums">16</span>
+                    <span class="text-meta font-light text-completion-pressed tabular-nums">+14.3% vs yesterday</span>
+                  </div>
+                  <p class="text-meta font-light text-muted pt-1 tabular-nums">12 confirmed · 3 awaiting · 1 recovery</p>
+                </div>
+              </section>
+
+              <!-- Card 2: Bookings over time -->
+              <section class="bg-surface border border-hairline rounded-card p-6 space-y-3 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-h4 font-light text-ink">Bookings over time</h2>
+                  <svg width="13" height="13" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+                </div>
+
+                <div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface-muted text-meta font-light text-ink/80">Last 7 days · Daily</span>
+                </div>
+
+                <div class="pt-1">
+                  <div class="flex items-center gap-1.5 text-meta font-light text-muted mb-2">
+                    <span class="w-2 h-2 rounded-full bg-crm-teal inline-block"></span>
+                    <span>(Count) Bookings</span>
+                  </div>
+                  <svg viewBox="0 0 320 96" class="w-full h-24 overflow-visible" role="img" aria-label="Bookings over the last 7 days">
+                    <line x1="24" y1="16" x2="312" y2="16" stroke="#E5E7EB" stroke-width="1"></line>
+                    <line x1="24" y1="44" x2="312" y2="44" stroke="#E5E7EB" stroke-width="1"></line>
+                    <line x1="24" y1="72" x2="312" y2="72" stroke="#202B3A" stroke-opacity="0.25" stroke-width="1"></line>
+                    <text x="0" y="20" fill="#667085" font-size="10" font-weight="300">20</text>
+                    <text x="0" y="48" fill="#667085" font-size="10" font-weight="300">10</text>
+                    <text x="6" y="76" fill="#667085" font-size="10" font-weight="300">0</text>
+                    <polyline fill="none" stroke="#0E6367" stroke-width="1.75" points="38,46 84,40 130,50 176,34 222,38 268,32 304,26"></polyline>
+                    <circle cx="304" cy="26" r="3" fill="#0E6367"></circle>
+                    <text x="32" y="90" fill="#667085" font-size="10" font-weight="300">Nov 28</text>
+                    <text x="160" y="90" fill="#667085" font-size="10" font-weight="300">Dec 1</text>
+                    <text x="282" y="90" fill="#667085" font-size="10" font-weight="300">Dec 4</text>
+                  </svg>
+                </div>
+              </section>
+            </div>
+
+            <!-- Right Column: Tall Card (Bookings by service) -->
+            <section class="col-span-7 bg-surface border border-hairline rounded-card p-6 flex flex-col justify-between h-full">
+              <div class="space-y-3">
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-h4 font-light text-ink">Bookings by service</h2>
+                  <svg width="13" height="13" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+                </div>
+
+                <div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-surface-muted text-meta font-light text-ink/80">Today · Dec 4, 2026</span>
+                </div>
+
+                <div class="flex items-center gap-1.5 text-meta font-light text-muted">
+                  <span class="w-2 h-2 rounded-full bg-crm-teal inline-block"></span>
+                  <span>(Count) Bookings</span>
+                </div>
+              </div>
+
+              <!-- Clean Bar Chart matching HubSpot proportions -->
+              <div class="pt-4">
+                <svg viewBox="0 0 520 220" class="w-full h-56 overflow-visible" role="img" aria-label="Today&#39;s bookings by service">
+                  <!-- Y-axis gridlines -->
+                  <line x1="28" y1="24" x2="508" y2="24" stroke="#E5E7EB" stroke-width="1"></line>
+                  <line x1="28" y1="68" x2="508" y2="68" stroke="#E5E7EB" stroke-width="1"></line>
+                  <line x1="28" y1="112" x2="508" y2="112" stroke="#E5E7EB" stroke-width="1"></line>
+                  <line x1="28" y1="156" x2="508" y2="156" stroke="#E5E7EB" stroke-width="1"></line>
+                  <line x1="28" y1="196" x2="508" y2="196" stroke="#202B3A" stroke-opacity="0.3" stroke-width="1"></line>
+
+                  <text x="6" y="28" fill="#667085" font-size="11" font-weight="300">8</text>
+                  <text x="6" y="72" fill="#667085" font-size="11" font-weight="300">6</text>
+                  <text x="6" y="116" fill="#667085" font-size="11" font-weight="300">4</text>
+                  <text x="6" y="160" fill="#667085" font-size="11" font-weight="300">2</text>
+                  <text x="6" y="200" fill="#667085" font-size="11" font-weight="300">0</text>
+
+                  <!-- Bars (Calm HubSpot Teal) -->
+                  <rect x="64" y="68" width="68" height="128" rx="2" fill="#0E6367"></rect>
+                  <text x="98" y="60" text-anchor="middle" fill="#202B3A" font-size="11" font-weight="400">6</text>
+                  <text x="98" y="214" text-anchor="middle" fill="#667085" font-size="11" font-weight="300">Studio Session</text>
+
+                  <rect x="180" y="90" width="68" height="106" rx="2" fill="#0E6367" fill-opacity="0.82"></rect>
+                  <text x="214" y="82" text-anchor="middle" fill="#202B3A" font-size="11" font-weight="400">5</text>
+                  <text x="214" y="214" text-anchor="middle" fill="#667085" font-size="11" font-weight="300">Initial Consult</text>
+
+                  <rect x="296" y="134" width="68" height="62" rx="2" fill="#0E6367" fill-opacity="0.65"></rect>
+                  <text x="330" y="126" text-anchor="middle" fill="#202B3A" font-size="11" font-weight="400">3</text>
+                  <text x="330" y="214" text-anchor="middle" fill="#667085" font-size="11" font-weight="300">Strategy Review</text>
+
+                  <rect x="412" y="156" width="68" height="40" rx="2" fill="#0E6367" fill-opacity="0.48"></rect>
+                  <text x="446" y="148" text-anchor="middle" fill="#202B3A" font-size="11" font-weight="400">2</text>
+                  <text x="446" y="214" text-anchor="middle" fill="#667085" font-size="11" font-weight="300">Follow-up</text>
+                </svg>
+              </div>
+            </section>
+          </div>
+
+          <!-- Row 2: Wide Left Card (8 cols) + Compact Right Card (4 cols) -->
+          <div class="grid grid-cols-12 gap-4 items-stretch">
+            <!-- Card 4: Upcoming appointments -->
+            <section class="col-span-8 bg-surface border border-hairline rounded-card p-6 space-y-3">
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2">
+                  <h2 class="text-h4 font-light text-ink">Upcoming appointments</h2>
+                  <svg width="13" height="13" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+                  <span class="ml-1 px-2.5 py-0.5 rounded-full bg-surface-muted text-meta font-light text-ink/80">Next 4 hours</span>
+                </div>
+                <a href="#" class="text-meta font-normal text-muted hover:text-ink hover:underline">View calendar</a>
+              </div>
+
+              <div class="divide-y divide-hairline">
+                <div class="py-2.5 flex items-center justify-between gap-4 text-supporting">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <span class="font-normal text-ink tabular-nums w-24 shrink-0">10:00–11:30</span>
+                    <span class="font-normal text-ink truncate">Elena Rostova</span>
+                    <span class="font-light text-muted truncate">Studio Session · Maya Lin</span>
+                  </div>
+                  <span class="text-meta font-light text-muted shrink-0">Confirmed</span>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-4 text-supporting">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <span class="font-normal text-ink tabular-nums w-24 shrink-0">11:00–12:15</span>
+                    <span class="font-normal text-ink truncate">Clara Weber</span>
+                    <span class="font-light text-muted truncate">Initial Consult · Lukas Meyer</span>
+                  </div>
+                  <span class="text-meta font-light text-muted shrink-0">Confirmed</span>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-4 text-supporting">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <span class="font-normal text-ink tabular-nums w-24 shrink-0">11:30–13:00</span>
+                    <span class="font-normal text-ink truncate">Lukas Bauer</span>
+                    <span class="font-light text-muted truncate">Studio Session · Hannah Lind</span>
+                  </div>
+                  <span class="text-meta font-light text-muted shrink-0">Confirmed</span>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-4 text-supporting">
+                  <div class="flex items-center gap-4 min-w-0">
+                    <span class="font-normal text-ink tabular-nums w-24 shrink-0">14:00–15:30</span>
+                    <span class="font-normal text-ink truncate">Felix Neumann</span>
+                    <span class="font-light text-muted truncate">Strategy Review · Lukas Meyer</span>
+                  </div>
+                  <span class="text-meta font-normal text-risk-pressed/80 shrink-0">Awaiting confirmation</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Card 5: Needs attention -->
+            <section class="col-span-4 bg-surface border border-hairline rounded-card p-6 space-y-3">
+              <div class="flex items-center gap-1.5">
+                <h2 class="text-h4 font-light text-ink">Needs attention</h2>
+                <svg width="13" height="13" class="text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4M12 8h.01"></path></svg>
+              </div>
+
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full bg-surface-muted text-meta font-light text-ink/80">Today · 4 items</span>
+              </div>
+
+              <div class="divide-y divide-hairline pt-1">
+                <div class="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-supporting font-normal text-risk-pressed/80">2 awaiting confirmation</p>
+                    <p class="text-meta font-light text-muted">Felix Neumann, Lina Vance</p>
+                  </div>
+                  <a href="#" class="text-meta font-normal text-muted hover:text-ink hover:underline shrink-0">Review</a>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-supporting font-normal text-failure-pressed/85">1 no-show follow-up</p>
+                    <p class="text-meta font-light text-muted">Marcello Conti · 10:00</p>
+                  </div>
+                  <a href="#" class="text-meta font-normal text-muted hover:text-ink hover:underline shrink-0">Follow up</a>
+                </div>
+
+                <div class="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-supporting font-normal text-failure-pressed/85">1 waitlist match</p>
+                    <p class="text-meta font-light text-muted">15:30 slot open · Hannah Lind</p>
+                  </div>
+                  <a href="#" class="text-meta font-normal text-muted hover:text-ink hover:underline shrink-0">Assign</a>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>
