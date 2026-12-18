@@ -18,6 +18,7 @@ import { isWorkspaceHomePath, type NavGroupId } from "@/lib/prism-shell";
 
 type WorkspaceSidebarV2Props = {
   collapsed: boolean;
+  ownerShell?: boolean;
   onToggleCollapse: () => void;
   companyIdentityLabel: string;
   homePath: "/dashboard" | "/manager" | "/staff";
@@ -47,6 +48,7 @@ type RouteListProps = Pick<WorkspaceSidebarV2Props, "groups" | "links" | "pathna
   onRouteChange?: () => void;
   variant: "desktop" | "mobile";
   compact?: boolean;
+  ownerShell?: boolean;
 };
 
 /**
@@ -63,6 +65,7 @@ function RouteList({
   onRouteChange,
   variant,
   compact = false,
+  ownerShell = false,
 }: RouteListProps) {
   return (
     <nav
@@ -72,7 +75,8 @@ function RouteList({
       {groups.map((group) => {
         const groupLinks = links.filter((link) => link.group === group);
         if (!groupLinks.length) return null;
-        const details = groupDetails(group);
+        const details =
+          ownerShell && group === "Business" ? { label: "Business" } : groupDetails(group);
         return (
           <section
             className="workspace-sidebar-v2__group"
@@ -92,6 +96,7 @@ function RouteList({
                 return (
                   <Link
                     key={link.to}
+                    data-owner-home={ownerShell && link.to === "/dashboard" ? "" : undefined}
                     aria-label={compact ? link.label : undefined}
                     title={compact ? link.label : undefined}
                     to={link.to as "/dashboard"}
@@ -118,6 +123,7 @@ function RouteList({
 
 export function WorkspaceSidebarV2({
   collapsed,
+  ownerShell = false,
   onToggleCollapse,
   companyIdentityLabel,
   homePath,
@@ -131,7 +137,11 @@ export function WorkspaceSidebarV2({
 }: WorkspaceSidebarV2Props) {
   const navigate = useNavigate();
   const utilityRoute = isManager ? settingsPath : "/account/bookings";
-  const utilityLabel = isManager ? "Workspace settings" : "My appointments";
+  const utilityLabel = isManager
+    ? ownerShell
+      ? "Settings"
+      : "Workspace settings"
+    : "My appointments";
   const UtilityIcon = isManager ? Settings2 : CalendarDays;
   /* Follow-up-6 (g): the footer utility is a shortcut, not a nav item — and
    * for managers it duplicates a nav destination ("Workspace profile" goes
@@ -187,33 +197,35 @@ export function WorkspaceSidebarV2({
          * (harness check (i) counts document-wide). A plain anchor +
          * navigate keeps client-side routing without ever being current. */}
         <div className="workspace-sidebar-v2__identity-row">
-          <a
-            href={homePath}
-            className="workspace-sidebar-v2__identity"
-            aria-label="QUE workspace home"
-            onClick={(event) => {
-              if (
-                event.defaultPrevented ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey ||
-                event.button !== 0
-              ) {
-                return;
-              }
-              event.preventDefault();
-              navigate({ to: homePath });
-            }}
-          >
-            <span className="workspace-sidebar-v2__mark" aria-hidden="true">
-              <QueMark className="h-[18px] w-[18px]" />
-            </span>
-            <div className="min-w-0">
-              <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
-              <p className="workspace-sidebar-v2__workspace-mode">QUE Workspace</p>
-            </div>
-          </a>
+          {!ownerShell && (
+            <a
+              href={homePath}
+              className="workspace-sidebar-v2__identity"
+              aria-label="QUE workspace home"
+              onClick={(event) => {
+                if (
+                  event.defaultPrevented ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey ||
+                  event.button !== 0
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                navigate({ to: homePath });
+              }}
+            >
+              <span className="workspace-sidebar-v2__mark" aria-hidden="true">
+                <QueMark className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="workspace-sidebar-v2__workspace-name">{companyIdentityLabel}</p>
+                <p className="workspace-sidebar-v2__workspace-mode">QUE Workspace</p>
+              </div>
+            </a>
+          )}
           <button
             type="button"
             className="workspace-sidebar-v2__collapse"
@@ -232,6 +244,7 @@ export function WorkspaceSidebarV2({
           pathname={pathname}
           variant="desktop"
           compact={collapsed}
+          ownerShell={ownerShell}
         />
         <div className="workspace-sidebar-v2__footer">{utility}</div>
       </aside>
@@ -240,7 +253,7 @@ export function WorkspaceSidebarV2({
         <SheetContent
           id="workspace-sidebar-v2-mobile"
           side="left"
-          className="workspace-sidebar-v2__sheet que-stitch-navigation w-[min(22rem,calc(100vw-1.25rem))] max-w-none border-r-0 p-0"
+          className={`workspace-sidebar-v2__sheet que-stitch-navigation w-[min(22rem,calc(100vw-1.25rem))] max-w-none border-r-0 p-0${ownerShell ? " que-owner-shell-sheet" : ""}`}
           aria-label="Workspace navigation"
         >
           <SheetHeader className="workspace-sidebar-v2__sheet-header text-left">
@@ -256,6 +269,7 @@ export function WorkspaceSidebarV2({
             links={links}
             pathname={pathname}
             variant="mobile"
+            ownerShell={ownerShell}
             onRouteChange={() => onNavigationOpenChange(false)}
           />
           <div

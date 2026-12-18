@@ -6,9 +6,12 @@
  */
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Bell,
+  Plus,
   LocationPin,
   Clock,
   Calendar,
@@ -157,6 +160,24 @@ const staffLinks: TeamLink[] = [
   staffProfileLink,
 ];
 
+// Presentation preference only. Read the same first-party cookie during SSR
+// and hydration so a saved Owner rail width is applied before the first paint.
+const ownerRailCookie = "que_owner_rail";
+const readOwnerRailCollapsed = createIsomorphicFn()
+  .server(() => hasCollapsedOwnerRail(getRequestHeader("cookie") ?? ""))
+  .client(() => hasCollapsedOwnerRail(document.cookie));
+
+function hasCollapsedOwnerRail(cookies: string) {
+  return cookies.split(";").some((cookie) => cookie.trim() === `${ownerRailCookie}=collapsed`);
+}
+
+const ownerShellLinks: TeamLink[] = [
+  ...teamLinks.slice(0, 3),
+  { to: "/dashboard/customers", label: "Customers", icon: User, group: "Work" },
+  ...teamLinks.filter((link) => ["/dashboard/services", "/dashboard/staff"].includes(link.to)),
+  { to: "/dashboard/locations", label: "Locations", icon: LocationPin, group: "Business" },
+];
+
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   // Beta v1 residual: child routes carry no pendingComponent, so during a
@@ -177,6 +198,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
     accessUnavailable,
     retry: retryRoles,
   } = useRoles();
+  const isDashboardPath = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const ownerShell = isDashboardPath && (isOwner || loading);
   const isManager = isOwner || isSuperAdmin;
   const isScopedManager = hasScopedManagerRole && !isManager;
   const isStaffWorkspace = isStaff && !isManager && !isScopedManager;
@@ -203,10 +226,14 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // payload — the shell no longer resolves a primary company or renders a
   // Book action, so the topbar cluster is three members.
   const [contextCheckEnabled, setContextCheckEnabled] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [legacyRailCollapsed, setLegacyRailCollapsed] = useState(false);
+  const [ownerRailCollapsed, setOwnerRailCollapsed] = useState(
+    () => isDashboardPath && readOwnerRailCollapsed(),
+  );
+  const sidebarCollapsed = ownerShell ? ownerRailCollapsed : legacyRailCollapsed;
   useEffect(() => {
     try {
-      setSidebarCollapsed(localStorage.getItem("que.sidebar.collapsed") === "true");
+      setLegacyRailCollapsed(localStorage.getItem("que.sidebar.collapsed") === "true");
     } catch {
       // Storage may be disabled.
     }
@@ -214,7 +241,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
 
   function toggleSidebar() {
     const next = !sidebarCollapsed;
-    setSidebarCollapsed(next);
+    if (ownerShell) {
+      setOwnerRailCollapsed(next);
+      const secure = window.location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = `${ownerRailCookie}=${next ? "collapsed" : "expanded"}; Path=/dashboard; Max-Age=31536000; SameSite=Lax${secure}`;
+      return;
+    }
+    setLegacyRailCollapsed(next);
     try {
       localStorage.setItem("que.sidebar.collapsed", String(next));
     } catch {
@@ -309,8 +342,8 @@ export function TeamShell({ children }: { children: ReactNode }) {
           },
         ] satisfies TeamLink[])
       : hasVerifiedWorkspaceAccess && hasPermissionData
-        ? (isStaffWorkspace ? staffLinks : teamLinksOrdered).filter((link) =>
-            canNavigateTo(link.to),
+        ? (ownerShell ? ownerShellLinks : isStaffWorkspace ? staffLinks : teamLinksOrdered).filter(
+            (link) => canNavigateTo(link.to),
           )
         : [];
   // Staged capabilities surface only for a manager (owner / super admin),
@@ -319,7 +352,13 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // the command palette only; the rail never carries them.
   const visibleStagedLinks =
     hasVerifiedWorkspaceAccess && hasPermissionData && isManager
-      ? stagedLinks.filter((link) => canNavigateTo(link.to))
+      ? (ownerShell
+          ? [
+              ...teamLinks.filter((link) => !ownerShellLinks.some((item) => item.to === link.to)),
+              ...stagedLinks.filter((link) => link.to !== "/dashboard/locations"),
+            ]
+          : stagedLinks
+        ).filter((link) => canNavigateTo(link.to))
       : [];
   // The fixed mobile dock intentionally stays on the first five audited
   // destinations of the Stitch sequence (DAILY_NAV_ORDER): Home, Calendar,
@@ -486,7 +525,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       <div
         ref={workspaceRootRef}
         data-sidebar-collapsed={sidebarCollapsed}
-        className="que-workspace workspace-shell que-workspace--mineral que-stitch-navigation min-h-screen w-full min-w-0 overflow-x-clip"
+        className={`que-workspace workspace-shell que-workspace--mineral que-stitch-navigation min-h-screen w-full min-w-0 overflow-x-clip${ownerShell ? " que-owner-shell" : ""}`}
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
         suppressHydrationWarning
@@ -542,6 +581,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
           )}
           {navReady && (
             <WorkspaceSidebarV2
+              ownerShell={ownerShell}
               collapsed={sidebarCollapsed}
               onToggleCollapse={toggleSidebar}
               companyIdentityLabel={companyIdentityLabel}
@@ -569,10 +609,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
             data-prism-zone="navigation"
           >
             <div className="workspace-topbar__leading flex min-w-0 items-center gap-3">
-              {hasVerifiedWorkspaceAccess && (
+              {(hasVerifiedWorkspaceAccess || ownerShell) && (
                 <button
                   type="button"
                   ref={mobileTriggerRef}
+                  disabled={ownerShell && !navReady}
                   onClick={() => setMobileNavigationOpen(true)}
                   className="workspace-sidebar-v2__mobile-trigger inline-flex min-h-11 min-w-11 items-center justify-center focus-visible:outline-none lg:hidden"
                   aria-label="Open workspace navigation"
@@ -583,7 +624,12 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
               )}
-              {currentLink && (
+              {ownerShell && (
+                <Link to="/dashboard" className="owner-shell-brand" aria-label="QUE Home">
+                  <span aria-hidden="true">Q</span>
+                </Link>
+              )}
+              {!ownerShell && currentLink && (
                 <nav className="workspace-topbar__breadcrumb" aria-label="Breadcrumb">
                   {companyIdentityLabel && (
                     <>
@@ -602,7 +648,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <strong>{currentLink.label}</strong>
                 </nav>
               )}
-              {!mobileNavigationOpen && (
+              {!ownerShell && !mobileNavigationOpen && (
                 <span className="workspace-topbar__mobile-title">
                   <strong>{currentLink?.label ?? companyIdentityLabel}</strong>
                   <span className="workspace-topbar__mobile-identity truncate">
@@ -615,6 +661,20 @@ export function TeamShell({ children }: { children: ReactNode }) {
               <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
+              {ownerShell && (
+                <span className="owner-shell-utility">
+                  {navReady && canNavigateTo("/dashboard/bookings/new") && (
+                    <Link
+                      to="/dashboard/bookings/new"
+                      className="owner-shell-utility"
+                      aria-label="Quick add booking"
+                      title="Quick add booking"
+                    >
+                      <Plus size={15} strokeWidth={1.5} aria-hidden="true" />
+                    </Link>
+                  )}
+                </span>
+              )}
               <Link
                 to="/docs"
                 aria-label="Help"
@@ -622,19 +682,32 @@ export function TeamShell({ children }: { children: ReactNode }) {
               >
                 <CircleHelp size={16} strokeWidth={1.8} aria-hidden="true" />
               </Link>
+              {ownerShell && (
+                <button
+                  type="button"
+                  className="owner-shell-utility owner-shell-notifications"
+                  aria-label="Notifications unavailable"
+                  title="Notifications unavailable"
+                  disabled
+                >
+                  <Bell size={15} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              )}
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
                   rendering a second Book control here would compete with it. */}
               {/* Phase 4.3 named persona switcher — invisible until the deferred,
                   authorized customer-context envelope resolves. */}
-              <span className="workspace-topbar__persona" suppressHydrationWarning>
-                {/* Hydration guard: the persona switcher mounts only after the
+              {!ownerShell && (
+                <span className="workspace-topbar__persona" suppressHydrationWarning>
+                  {/* Hydration guard: the persona switcher mounts only after the
                     client-side authority envelope resolves; on the server the
                     mount point is empty. Suppressing hydration here prevents
                     the legitimate mount transition from being treated as an
                     error. */}
-                <PersonaSwitcher envelope={envelope} activePersona={persona} compact />
-              </span>
+                  <PersonaSwitcher envelope={envelope} activePersona={persona} compact />
+                </span>
+              )}
               <div className="relative">
                 <button
                   ref={accountTriggerRef}
@@ -651,7 +724,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   <span className="workspace-menu-button__avatar" aria-hidden="true">
                     <User className="h-4 w-4" strokeWidth={1.9} />
                   </span>
-                  <span className="hidden xl:inline">Account</span>
+                  <span className="hidden xl:inline">
+                    {ownerShell ? companyIdentityLabel || "Account" : "Account"}
+                  </span>
                   <ChevronDown
                     className={`h-4 w-4 transition-transform ${accountMenuOpen ? "rotate-180" : ""}`}
                     strokeWidth={1.9}
@@ -666,6 +741,9 @@ export function TeamShell({ children }: { children: ReactNode }) {
                     aria-label="Account actions"
                     className="workspace-account-menu absolute right-0 mt-2 w-64 rounded-2xl border border-[var(--que-hairline)] bg-[var(--que-surface-opaque)] p-1.5 shadow-[var(--que-shadow-float)]"
                   >
+                    {ownerShell && (
+                      <PersonaSwitcher envelope={envelope} activePersona={persona} compact />
+                    )}
                     {(accountIdentity?.name || accountIdentity?.email) && (
                       <div className="workspace-account-menu__identity">
                         {accountIdentity.name && <strong>{accountIdentity.name}</strong>}
@@ -752,7 +830,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
             data-shell="team"
             data-cluster="company-identity,active-role,account-profile-control"
             className={`relative min-h-[calc(100dvh-4rem)] min-w-0 w-full max-w-full workspace-main-grid workspace-main-grid--sidebar ${
-              hasVerifiedWorkspaceAccess ? "" : "workspace-main-grid--onboarding"
+              hasVerifiedWorkspaceAccess || ownerShell ? "" : "workspace-main-grid--onboarding"
             }`}
           >
             <WorkspaceRouteAnnouncer pathname={pathname} />

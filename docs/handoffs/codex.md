@@ -1,3 +1,42 @@
+# Codex Owner Shell Implementation
+
+## Current handoff · Phase 1
+
+Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies the review revision. This is a shell-only implementation for Owner routes under `/dashboard`. The broader Owner dashboard implementation has not started in this phase. The historical notes below remain evidence of earlier work. Their charcoal-shell and schedule-first Home directions are superseded for the Owner shell.
+
+### Reference and design mapping
+
+- [Shared Stitch desktop export](../design/stitch-que-dashboard-visual-refinement/que_shared_light_application_shell_desktop/code.html) and the matching export in the supplied `stitch_que_dashboard_visual_refinement-1` folder establish the 48 px full-width topbar, 244 px rail, leading Q mark and search, trailing controls, separate Home item, Daily work and Business groups, lower Settings utility, and rounded upper-left content frame.
+- The user's approved light-gray direction takes precedence over the export's applied `#34363B`. The export's `shell-sidebar` value `#DFE3E8` anchors both chrome surfaces. The standalone approved light-gray screenshot was not located in the supplied folder, archives, or repository evidence reviewed. Gray companion values, exact search and account details, and the collapse control placement require visual confirmation against that screenshot. Manrope follows the application convention requested for this phase.
+- The [Manager export](../design/stitch-que-dashboard-visual-refinement/que_manager_dashboard/code.html) was inspected for shared shell geometry. [Earlier desktop shell evidence](../evidence/desktop-stitch-fidelity/task1-shell-compare-1440.png), [earlier mobile shell evidence](../evidence/core-dashboard-replacement/owner-shell-mobile.png), and `que_home_desktop` / `que_home_mobile` document historical variants. The latter two are schedule-first. There is no approved new Owner mobile or collapsed-rail screenshot among these assets.
+
+### Implementation
+
+| File | Review surface |
+| --- | --- |
+| `src/components/team-shell.tsx` | Owner-specific presentation on dashboard paths. The existing permission gate supplies the Stitch navigation order, search, quick-add link, and account controls. Recovery and Availability remain discoverable in search. The Owner account menu retains the existing persona switcher. |
+| `src/components/workspace-sidebar-v2.tsx` | The existing rail and dialog render the Owner's Home, Daily work and Business structure and Settings label. Other roles continue using the existing presentation. |
+| `src/components/workspace-navigation.css` | Owner chrome and portal styling, fixed rail geometry below the sticky header, 64 px collapsed rail, content frame, and mobile rules. |
+| `src/components/business-home.css` | Removed the earlier page-dependent chrome overrides. Dashboard content styles stay in this file. |
+| `tests/unit/home-architecture.test.ts` | Redirected the existing shell color and scope assertion to its new owning stylesheet. |
+| `.scope/codex-owner-stitch-shell.json` | Declares the combined frontend, existing assertion, and handoff change. |
+
+### Initialization and responsive behavior
+
+- The old shell defaulted to expanded and read local storage after mount. Owner uses a dedicated, presentation-only first-party cookie that is read on both server and browser during initialization. Previously saved legacy local-storage preferences do not transfer to this Owner cookie. Manager and Staff retain their existing preference behavior.
+- The Owner shell frame reserves the same content offset during the role/permission read as after it resolves. Pending and denied states continue to withhold unverified destinations. Quick-add reserves its desktop space before authorization, the mobile menu control stays disabled until navigation is ready, and the fixed-width desktop account label can resolve without changing its footprint. The Owner rail width and content offset have no width animation.
+- Below 1024 px, the fixed desktop rail is replaced by the existing keyboard-accessible navigation sheet and mobile dock. The mobile menu, search and account retain touch targets. On desktop viewports 560 px high or shorter, the rail moves with the document so its links remain reachable without a separate scroll surface. Mobile and collapsed appearance need review because their approved references were unavailable.
+
+### Preview, proof, and review boundary
+
+The Notifications bell is a disabled shell control introduced in this phase. There is no feed or synthetic counter. Existing account fallback text, access placeholders and development fixture content were already present. No booking or analytics fixtures were added or enabled. No KPI, charts, filters, operating panels, Export, Metrics, API contracts, auth rules or DB logic changed. The existing Owner Home heading and analytics content were retained.
+
+No local builds, tests, browser previews, Docker or deploy workflows were run for this phase. The shell has not been visually approved. Inspect expanded and collapsed desktop chrome at 1440 × 900, reload with collapse saved, observe a cold access resolution, verify keyboard navigation and mobile overflow, and compare the unresolved details against the original light-gray screenshot. Keep the PR unmerged pending Owner review. Do not deploy from this handoff.
+
+---
+
+## Historical Codex handoffs
+
 # Codex dashboard handoff
 
 ## Phase 01 workflow implementation and staging acceptance
