@@ -42,7 +42,6 @@ type ArticleRecord = {
 };
 
 export const Route = createFileRoute("/blog/$slug")({
-  head: () => ({ links: [{ rel: "stylesheet", href: marketingCss }] }),
   loader: async ({ params }) => {
     const editorial = editorialArticles.find((article) => article.slug === params.slug);
     if (editorial) return toArticleRecord(editorial);
@@ -78,6 +77,7 @@ export const Route = createFileRoute("/blog/$slug")({
           ? [{ name: "keywords", content: loaderData.keywords.join(", ") }]
           : []),
       ],
+      links: [{ rel: "stylesheet", href: marketingCss }],
       scripts:
         typeof window !== "undefined"
           ? []
