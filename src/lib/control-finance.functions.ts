@@ -15,7 +15,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
-import { pageRange, paginatedResult } from "@/lib/control-plane/pagination";
+import { pageRange, paginatedResult, idSchema } from "@/lib/control-plane/pagination";
 import {
   isMissingSchemaError,
   measureSection,
@@ -147,7 +147,7 @@ export const listLedgerEntries = createServerFn({ method: "GET" })
         reconciliationState: z
           .enum(["all", "unreconciled", "reconciled", "disputed", "written_off"])
           .default("all"),
-        companyId: z.string().uuid().optional(),
+        companyId: idSchema.optional(),
       })
       .parse(d ?? {}),
   )
@@ -177,9 +177,7 @@ export const recordManualLedgerEntry = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     if (data.entryType === "reversal" && !data.reversesEntryId)
-      throw new Response("A reversal entry must reference the entry it reverses.", {
-        status: 400,
-      });
+      throw new Error("A reversal entry must reference the entry it reverses.");
     const idempotencyKey = `manual-${context.userId}-${Date.now()}`;
     const rpc = await (context.supabase as unknown as AnyClient).rpc(
       "record_platform_ledger_entry",
@@ -196,10 +194,8 @@ export const recordManualLedgerEntry = createServerFn({ method: "POST" })
     );
     if (rpc.error) {
       if (isMissingSchemaError(rpc.error))
-        throw new Response(unavailableReason(rpc.error, "Platform financial ledger"), {
-          status: 503,
-        });
-      throw new Response(rpc.error.message, { status: 500 });
+        throw new Error(unavailableReason(rpc.error, "Platform financial ledger"));
+      throw new Error(rpc.error.message);
     }
     // RPC already writes the audit row atomically; no second audit here.
     return {
@@ -213,7 +209,7 @@ export const setLedgerReconciliation = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        entryId: z.string().uuid(),
+        entryId: idSchema,
         state: z.enum(["reconciled", "disputed", "written_off"]),
         reason: z.string().trim().min(3).max(500),
       })
@@ -229,14 +225,12 @@ export const setLedgerReconciliation = createServerFn({ method: "POST" })
       .maybeSingle();
     if (entry.error) {
       if (isMissingSchemaError(entry.error))
-        throw new Response(unavailableReason(entry.error, "Platform financial ledger"), {
-          status: 503,
-        });
-      throw new Response(entry.error.message, { status: 500 });
+        throw new Error(unavailableReason(entry.error, "Platform financial ledger"));
+      throw new Error(entry.error.message);
     }
-    if (!entry.data) throw new Response("Ledger entry not found", { status: 404 });
+    if (!entry.data) throw new Error("Ledger entry not found");
     const guard = reconciliationTransitionGuard(entry.data.reconciliation_state, data.state);
-    if (guard) throw new Response(guard, { status: 400 });
+    if (guard) throw new Error(guard);
     const { error } = await db
       .from("platform_financial_ledger")
       .update({
@@ -246,7 +240,7 @@ export const setLedgerReconciliation = createServerFn({ method: "POST" })
       })
       .eq("id", data.entryId)
       .eq("reconciliation_state", "unreconciled");
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "finance.reconciliation_update",

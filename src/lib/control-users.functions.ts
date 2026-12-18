@@ -13,6 +13,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { idSchema } from "@/lib/control-plane/pagination";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin, isSuperAdminEmail } from "@/lib/control-plane/super-admin.server";
@@ -186,14 +187,14 @@ export const listUsersDirectory = createServerFn({ method: "GET" })
         page: data.page,
         perPage: data.pageSize,
       });
-      if (error) throw new Response(error.message, { status: 500 });
+      if (error) throw new Error(error.message);
       total = (page as { total?: number }).total ?? null;
       collected.push(...page.users.map(projectAuthUser));
       scanned = collected.length;
     } else {
       for (let p = 1; scanned < SCAN_CAP; p += 1) {
         const { data: page, error } = await db.auth.admin.listUsers({ page: p, perPage: 200 });
-        if (error) throw new Response(error.message, { status: 500 });
+        if (error) throw new Error(error.message);
         scanned += page.users.length;
         for (const raw of page.users) {
           const u = projectAuthUser(raw);
@@ -237,12 +238,12 @@ export const listUsersDirectory = createServerFn({ method: "GET" })
 
 export const getUserDetail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d: unknown) => z.object({ userId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ userId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const db = await adminDb();
     const { data: auth, error } = await db.auth.admin.getUserById(data.userId);
-    if (error || !auth.user) throw new Response("User not found", { status: 404 });
+    if (error || !auth.user) throw new Error("User not found");
     const user = projectAuthUser(auth.user);
     const joins = await identityJoins(db, [data.userId]);
     const [owned, customRoles, invitations, security, audit, profile] = await Promise.all([
@@ -268,7 +269,7 @@ export const getUserDetail = createServerFn({ method: "GET" })
       db
         .from("security_events")
         .select("id, event, severity, created_at")
-        .eq("actor", data.userId)
+        .eq("actor->>user_id", data.userId) // actor is jsonb {user_id,...}
         .order("created_at", { ascending: false })
         .limit(15)
         .then(unwrap),
@@ -320,7 +321,7 @@ export const getUserDetail = createServerFn({ method: "GET" })
 
 async function targetUser(db: Db, userId: string) {
   const { data, error } = await db.auth.admin.getUserById(userId);
-  if (error || !data.user) throw new Response("User not found", { status: 404 });
+  if (error || !data.user) throw new Error("User not found");
   return projectAuthUser(data.user);
 }
 
@@ -332,7 +333,7 @@ export const adminInviteOrCreateUser = createServerFn({ method: "POST" })
         email: z.string().trim().email().max(254),
         displayName: z.string().trim().max(120).optional(),
         mode: z.enum(["invite", "create"]),
-        companyId: z.string().uuid().optional(),
+        companyId: idSchema.optional(),
         membershipRole: z.enum(MEMBERSHIP_ROLES).optional(),
         reason: z.string().trim().min(3).max(500),
       })
@@ -341,9 +342,8 @@ export const adminInviteOrCreateUser = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     if (isSuperAdminEmail(data.email)) {
-      throw new Response(
+      throw new Error(
         "Refusing to provision an allowlisted super-admin address from this surface.",
-        { status: 403 },
       );
     }
     const db = await adminDb();
@@ -352,8 +352,7 @@ export const adminInviteOrCreateUser = createServerFn({ method: "POST" })
       const { data: invited, error } = await db.auth.admin.inviteUserByEmail(data.email, {
         data: data.displayName ? { display_name: data.displayName } : undefined,
       });
-      if (error || !invited.user)
-        throw new Response(error?.message ?? "Invite failed", { status: 500 });
+      if (error || !invited.user) throw new Error(error?.message ?? "Invite failed");
       userId = invited.user.id;
     } else {
       const { data: created, error } = await db.auth.admin.createUser({
@@ -361,25 +360,20 @@ export const adminInviteOrCreateUser = createServerFn({ method: "POST" })
         email_confirm: false,
         user_metadata: data.displayName ? { display_name: data.displayName } : undefined,
       });
-      if (error || !created.user)
-        throw new Response(error?.message ?? "Create failed", { status: 500 });
+      if (error || !created.user) throw new Error(error?.message ?? "Create failed");
       userId = created.user.id;
     }
     if (data.companyId && data.membershipRole) {
       const company = unwrap(
         await db.from("companies").select("id").eq("id", data.companyId).maybeSingle(),
       );
-      if (!company)
-        throw new Response("Company not found (user was created; membership not added)", {
-          status: 404,
-        });
+      if (!company) throw new Error("Company not found (user was created; membership not added)");
       const { error } = await db.from("company_members").insert({
         company_id: data.companyId,
         user_id: userId,
         role: data.membershipRole as never,
       });
-      if (error)
-        throw new Response(`User created but membership failed: ${error.message}`, { status: 500 });
+      if (error) throw new Error(`User created but membership failed: ${error.message}`);
     }
     await recordAdminAudit(db, {
       actorId: context.userId,
@@ -401,7 +395,7 @@ export const adminUpdateUserProfile = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
+        userId: idSchema,
         displayName: z.string().trim().min(1).max(120),
         reason: z.string().trim().min(3).max(500),
       })
@@ -414,7 +408,7 @@ export const adminUpdateUserProfile = createServerFn({ method: "POST" })
     const { error } = await db
       .from("profiles")
       .upsert({ id: data.userId, display_name: data.displayName });
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "user.profile_update",
@@ -426,22 +420,20 @@ export const adminUpdateUserProfile = createServerFn({ method: "POST" })
   });
 
 const membershipInput = z.object({
-  userId: z.string().uuid(),
-  companyId: z.string().uuid(),
+  userId: idSchema,
+  companyId: idSchema,
   role: z.enum(MEMBERSHIP_ROLES),
   managerScope: z.enum(["company", "location"]).nullable().optional(),
-  managerLocationId: z.string().uuid().nullable().optional(),
+  managerLocationId: idSchema.nullable().optional(),
   reason: z.string().trim().min(3).max(500),
 });
 
 function managerFields(data: z.infer<typeof membershipInput>) {
   if (data.role === "manager") {
     if (!data.managerScope)
-      throw new Response("Manager membership requires a scope (company or location).", {
-        status: 400,
-      });
+      throw new Error("Manager membership requires a scope (company or location).");
     if (data.managerScope === "location" && !data.managerLocationId) {
-      throw new Response("Location-scoped manager requires a location.", { status: 400 });
+      throw new Error("Location-scoped manager requires a location.");
     }
     return {
       manager_scope: data.managerScope,
@@ -461,14 +453,14 @@ export const adminAddMembership = createServerFn({ method: "POST" })
     const company = unwrap(
       await db.from("companies").select("id").eq("id", data.companyId).maybeSingle(),
     );
-    if (!company) throw new Response("Company not found", { status: 404 });
+    if (!company) throw new Error("Company not found");
     const { error } = await db.from("company_members").insert({
       company_id: data.companyId,
       user_id: data.userId,
       role: data.role as never,
       ...managerFields(data),
     } as never);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "user.membership_add",
@@ -498,12 +490,12 @@ export const adminChangeMembershipRole = createServerFn({ method: "POST" })
         .eq("user_id", data.userId)
         .maybeSingle(),
     );
-    if (!existing) throw new Response("Membership not found", { status: 404 });
+    if (!existing) throw new Error("Membership not found");
     const { error } = await db
       .from("company_members")
       .update({ role: data.role as never, ...managerFields(data) } as never)
       .eq("id", existing.id);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "user.membership_role_change",
@@ -524,8 +516,8 @@ export const adminRemoveMembership = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
-        companyId: z.string().uuid(),
+        userId: idSchema,
+        companyId: idSchema,
         reason: z.string().trim().min(3).max(500),
       })
       .parse(d),
@@ -536,11 +528,10 @@ export const adminRemoveMembership = createServerFn({ method: "POST" })
     const company = unwrap(
       await db.from("companies").select("id, owner_id").eq("id", data.companyId).maybeSingle(),
     );
-    if (!company) throw new Response("Company not found", { status: 404 });
+    if (!company) throw new Error("Company not found");
     if (company.owner_id === data.userId) {
-      throw new Response(
+      throw new Error(
         "Cannot remove the company owner's membership; transfer ownership first. The auth account is not deleted by this action.",
-        { status: 400 },
       );
     }
     const existing = unwrap(
@@ -551,9 +542,9 @@ export const adminRemoveMembership = createServerFn({ method: "POST" })
         .eq("user_id", data.userId)
         .maybeSingle(),
     );
-    if (!existing) throw new Response("Membership not found", { status: 404 });
+    if (!existing) throw new Error("Membership not found");
     const { error } = await db.from("company_members").delete().eq("id", existing.id);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "user.membership_remove",
@@ -569,7 +560,7 @@ export const adminSetUserSuspended = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
+        userId: idSchema,
         suspended: z.boolean(),
         reason: z.string().trim().min(3).max(500),
       })
@@ -588,7 +579,7 @@ export const adminSetUserSuspended = createServerFn({ method: "POST" })
     const { error } = await db.auth.admin.updateUserById(data.userId, {
       ban_duration: data.suspended ? "876000h" : "none",
     });
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     if (data.suspended) {
       const { revokeUserSessionsAsAdmin } = await import("@/lib/admin-user-sessions.server");
       await revokeUserSessionsAsAdmin(context.userId, data.userId);
@@ -608,8 +599,8 @@ export const adminStartUserErasure = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        userId: z.string().uuid(),
-        companyId: z.string().uuid(),
+        userId: idSchema,
+        companyId: idSchema,
         reason: z.string().trim().min(3).max(500),
       })
       .parse(d),

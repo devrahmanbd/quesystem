@@ -186,8 +186,8 @@ describe("wave 3 wiring pins", () => {
   });
   it("mutations audit fail-closed; suspension/plan use atomic RPCs with honest fallback", () => {
     const tenants = read("src/lib/control-tenants.functions.ts");
-    expect(tenants).toContain('admin_set_tenant_suspension');
-    expect(tenants).toContain('admin_set_tenant_plan');
+    expect(tenants).toContain("admin_set_tenant_suspension");
+    expect(tenants).toContain("admin_set_tenant_plan");
     expect(tenants).toContain("legacy-fallback");
     expect(tenants).toContain("recordAdminAudit");
     const users = read("src/lib/control-users.functions.ts");

@@ -15,7 +15,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
-import { ilikePattern, pageRange, paginatedResult } from "@/lib/control-plane/pagination";
+import { ilikePattern, pageRange, paginatedResult, idSchema } from "@/lib/control-plane/pagination";
 import {
   isMissingSchemaError,
   measureSection,
@@ -132,7 +132,7 @@ export const listSubscriptionsAdmin = createServerFn({ method: "GET" })
         if (data.planId) legacy = legacy.eq("plan_id", data.planId);
         if (companyIds) legacy = legacy.in("company_id", companyIds);
         const r = await legacy.range(from, to);
-        if (r.error) throw new Response(r.error.message, { status: 500 });
+        if (r.error) throw new Error(r.error.message);
         return {
           ...paginatedResult(
             (r.data ?? []).map((row) => mapSub(row as unknown as Record<string, unknown>)),
@@ -142,7 +142,7 @@ export const listSubscriptionsAdmin = createServerFn({ method: "GET" })
           snapshotColumnsAvailable: false,
         };
       }
-      throw new Response(error.message, { status: 500 });
+      throw new Error(error.message);
     }
     return {
       ...paginatedResult(
@@ -156,14 +156,14 @@ export const listSubscriptionsAdmin = createServerFn({ method: "GET" })
 
 export const getSubscriptionDetailAdmin = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d: unknown) => z.object({ subscriptionId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ subscriptionId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const db = await adminDb();
     const row = unwrap(
       await db.from("subscriptions").select(SUB_SELECT).eq("id", data.subscriptionId).maybeSingle(),
     ) as unknown as Record<string, unknown> | null;
-    if (!row) throw new Response("Subscription not found", { status: 404 });
+    if (!row) throw new Error("Subscription not found");
     const sub = mapSub(row);
     const events = await measureSection("Subscription events", async () =>
       unwrap(
@@ -203,7 +203,7 @@ export const adminSubscriptionAction = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const guard = subscriptionActionGuard(data);
-    if (guard) throw new Response(guard, { status: 400 });
+    if (guard) throw new Error(guard);
     const db = await adminDb();
     const before = unwrap(
       await db
@@ -214,7 +214,7 @@ export const adminSubscriptionAction = createServerFn({ method: "POST" })
         .eq("id", data.subscriptionId)
         .maybeSingle(),
     );
-    if (!before) throw new Response("Subscription not found", { status: 404 });
+    if (!before) throw new Error("Subscription not found");
 
     // Plan override goes through the tenant-plan RPC (snapshot + event).
     if (data.action === "plan_override") {
@@ -224,12 +224,12 @@ export const adminSubscriptionAction = createServerFn({ method: "POST" })
         _reason: data.reason,
       });
       if (!rpc.error) return { ok: true as const, via: "rpc" as const, degraded: false };
-      if (!isMissingSchemaError(rpc.error)) throw new Response(rpc.error.message, { status: 500 });
+      if (!isMissingSchemaError(rpc.error)) throw new Error(rpc.error.message);
       const { error } = await db
         .from("subscriptions")
         .update({ plan_id: data.planId!, status: "active" })
         .eq("id", data.subscriptionId);
-      if (error) throw new Response(error.message, { status: 500 });
+      if (error) throw new Error(error.message);
       await recordAdminAudit(db, {
         actorId: context.userId,
         action: "subscription.plan_override",
@@ -297,7 +297,7 @@ export const adminSubscriptionAction = createServerFn({ method: "POST" })
       });
       return { ok: true as const, via: "rpc" as const, degraded: false };
     }
-    if (!isMissingSchemaError(rpc.error)) throw new Response(rpc.error.message, { status: 500 });
+    if (!isMissingSchemaError(rpc.error)) throw new Error(rpc.error.message);
 
     const patch: Record<string, unknown> = {
       status: data.action === "cancel_at_period_end" ? before.status : targetStatus,
@@ -309,7 +309,7 @@ export const adminSubscriptionAction = createServerFn({ method: "POST" })
       .from("subscriptions")
       .update(patch as never)
       .eq("id", data.subscriptionId);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: `subscription.${data.action}`,

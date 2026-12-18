@@ -94,14 +94,12 @@ async function authorizeConversationOperator(
     .select("id, company_id")
     .eq("id", sessionId)
     .maybeSingle();
-  if (error) throw new Response(error.message, { status: 500 });
-  if (!session) throw new Response("Conversation session not found", { status: 404 });
+  if (error) throw new Error(error.message);
+  if (!session) throw new Error("Conversation session not found");
   const access = await getSuperAdminAccess(context as never);
   if (access.isAdmin) return;
   if (!session.company_id) {
-    throw new Response("Forbidden: platform session requires super-admin access", {
-      status: 403,
-    });
+    throw new Error("Forbidden: platform session requires super-admin access");
   }
   const [{ data: member }, { data: owned }] = await Promise.all([
     admin
@@ -118,7 +116,7 @@ async function authorizeConversationOperator(
       .maybeSingle(),
   ]);
   if (!member && !owned) {
-    throw new Response("Forbidden: not an operator for this conversation", { status: 403 });
+    throw new Error("Forbidden: not an operator for this conversation");
   }
 }
 

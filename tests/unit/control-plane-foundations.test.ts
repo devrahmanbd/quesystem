@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   assertSuperAdmin,
@@ -14,6 +14,7 @@ import {
   redactAdminAuditMetadata,
 } from "@/lib/control-plane/admin-audit.server";
 import {
+  idSchema,
   ilikePattern,
   pageInputSchema,
   pageRange,
@@ -196,5 +197,26 @@ describe("pagination contract", () => {
     expect(ilikePattern(undefined)).toBeNull();
     expect(ilikePattern("50%_off\\x")).toBe("%50\\%\\_off\\\\x%");
     expect(ilikePattern("a,b(c)")).toBe("%a\\,b\\(c\\)%");
+  });
+
+  it("idSchema accepts Postgres uuid shapes zod .uuid() rejects, rejects non-ids", () => {
+    // Seeded/imported ids (Wave 5 disposable user-detail defect).
+    expect(idSchema.parse("44444444-4444-4444-4444-444444444444")).toBe(
+      "44444444-4444-4444-4444-444444444444",
+    );
+    expect(idSchema.parse("00000000-0000-4000-8000-000000000001")).toBeTruthy();
+    expect(() => idSchema.parse("not-a-uuid")).toThrow();
+    expect(() => idSchema.parse("44444444-4444-4444-4444-44444444444g")).toThrow();
+  });
+
+  it("control-plane business errors are Error, never Response (useServerFn resolves Response as success)", () => {
+    const files = readdirSync(join(process.cwd(), "src/lib")).filter((f) =>
+      /^control-.*\.functions\.ts$/.test(f),
+    );
+    expect(files.length).toBeGreaterThan(5);
+    for (const f of files) {
+      const src = readFileSync(join(process.cwd(), "src/lib", f), "utf8");
+      expect(src, f).not.toContain("throw new Response");
+    }
   });
 });

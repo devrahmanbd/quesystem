@@ -16,7 +16,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
-import { ilikePattern, pageRange, paginatedResult } from "@/lib/control-plane/pagination";
+import { ilikePattern, pageRange, paginatedResult, idSchema } from "@/lib/control-plane/pagination";
 import {
   isMissingSchemaError,
   measureSection,
@@ -78,7 +78,7 @@ export const listTenantsDirectory = createServerFn({ method: "GET" })
     }
     const { from, to } = pageRange(data);
     const { data: rows, count, error } = await q.range(from, to);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     const mapped = (rows ?? []).map((t) => {
       const sub = normalizeSubscription(t.subscriptions as never) as {
         id: string;
@@ -117,7 +117,7 @@ export const listTenantsDirectory = createServerFn({ method: "GET" })
 
 export const getTenantDetail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d: unknown) => z.object({ companyId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ companyId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const db = await adminDb();
@@ -131,7 +131,7 @@ export const getTenantDetail = createServerFn({ method: "GET" })
         .eq("id", id)
         .maybeSingle(),
     );
-    if (!company) throw new Response("Tenant not found", { status: 404 });
+    if (!company) throw new Error("Tenant not found");
 
     const [locations, staff, invitations, subscription, recentBookings, counts] = await Promise.all(
       [
@@ -368,7 +368,7 @@ export const adminSetTenantSuspension = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        companyId: z.string().uuid(),
+        companyId: idSchema,
         suspended: z.boolean(),
         reason: z.string().trim().min(3).max(500),
       })
@@ -385,13 +385,13 @@ export const adminSetTenantSuspension = createServerFn({ method: "POST" })
       },
     );
     if (!rpc.error) return { ok: true as const, via: "rpc" as const, degraded: false };
-    if (!isMissingSchemaError(rpc.error)) throw new Response(rpc.error.message, { status: 500 });
+    if (!isMissingSchemaError(rpc.error)) throw new Error(rpc.error.message);
     // Wave 2 migration unapplied: legacy audited write, honestly degraded.
     const db = await adminDb();
     const existing = unwrap(
       await db.from("companies").select("id").eq("id", data.companyId).maybeSingle(),
     );
-    if (!existing) throw new Response("Tenant not found", { status: 404 });
+    if (!existing) throw new Error("Tenant not found");
     const { error } = await db
       .from("companies")
       .update({
@@ -400,7 +400,7 @@ export const adminSetTenantSuspension = createServerFn({ method: "POST" })
         suspended_reason: data.suspended ? data.reason : null,
       })
       .eq("id", data.companyId);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: data.suspended ? "tenant.suspend" : "tenant.unsuspend",
@@ -416,8 +416,8 @@ export const adminSetTenantPlan = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        companyId: z.string().uuid(),
-        planId: z.string().uuid(),
+        companyId: idSchema,
+        planId: idSchema,
         reason: z.string().trim().min(3).max(500),
       })
       .parse(d),
@@ -430,21 +430,21 @@ export const adminSetTenantPlan = createServerFn({ method: "POST" })
       _reason: data.reason,
     });
     if (!rpc.error) return { ok: true as const, via: "rpc" as const, degraded: false };
-    if (!isMissingSchemaError(rpc.error)) throw new Response(rpc.error.message, { status: 500 });
+    if (!isMissingSchemaError(rpc.error)) throw new Error(rpc.error.message);
     const db = await adminDb();
     const [company, plan] = await Promise.all([
       db.from("companies").select("id").eq("id", data.companyId).maybeSingle().then(unwrap),
       db.from("plans").select("id").eq("id", data.planId).maybeSingle().then(unwrap),
     ]);
-    if (!company) throw new Response("Tenant not found", { status: 404 });
-    if (!plan) throw new Response("Plan not found", { status: 404 });
+    if (!company) throw new Error("Tenant not found");
+    if (!plan) throw new Error("Plan not found");
     const { error } = await db
       .from("subscriptions")
       .upsert(
         { company_id: data.companyId, plan_id: data.planId, status: "active" },
         { onConflict: "company_id" },
       );
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "tenant.plan_change",
@@ -465,7 +465,7 @@ export const adminUpdateTenantInfo = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        companyId: z.string().uuid(),
+        companyId: idSchema,
         name: z.string().trim().min(1).max(120).optional(),
         email: z.string().trim().email().max(254).nullable().optional(),
         phone: z.string().trim().max(40).nullable().optional(),
@@ -485,19 +485,19 @@ export const adminUpdateTenantInfo = createServerFn({ method: "POST" })
         .eq("id", data.companyId)
         .maybeSingle(),
     );
-    if (!before) throw new Response("Tenant not found", { status: 404 });
+    if (!before) throw new Error("Tenant not found");
     const patch: Record<string, unknown> = {};
     if (data.name !== undefined) patch.name = data.name;
     if (data.email !== undefined) patch.email = data.email;
     if (data.phone !== undefined) patch.phone = data.phone;
     if (data.timezone !== undefined) patch.timezone = data.timezone;
     if (data.isPublished !== undefined) patch.is_published = data.isPublished;
-    if (Object.keys(patch).length === 0) throw new Response("Nothing to update", { status: 400 });
+    if (Object.keys(patch).length === 0) throw new Error("Nothing to update");
     const { error } = await db
       .from("companies")
       .update(patch as never)
       .eq("id", data.companyId);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "tenant.info_update",
@@ -517,9 +517,9 @@ async function rpcOrUnavailable(
   const rpc = await (context.supabase as AnyClient).rpc(fn, args);
   if (!rpc.error) return (rpc.data ?? {}) as Record<string, string | null>;
   if (isMissingSchemaError(rpc.error)) {
-    throw new Response(unavailableReason(rpc.error, what), { status: 503 });
+    throw new Error(unavailableReason(rpc.error, what));
   }
-  throw new Response(rpc.error.message, { status: 500 });
+  throw new Error(rpc.error.message);
 }
 
 export const adminGrantEntitlementOverride = createServerFn({ method: "POST" })
@@ -527,7 +527,7 @@ export const adminGrantEntitlementOverride = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        companyId: z.string().uuid(),
+        companyId: idSchema,
         kind: z.enum(["trial_extension", "quota", "feature", "price", "other"]),
         value: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).default({}),
         justification: z.string().trim().min(3).max(2000),
@@ -555,7 +555,7 @@ export const adminGrantEntitlementOverride = createServerFn({ method: "POST" })
 export const adminRevokeEntitlementOverride = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
-    z.object({ overrideId: z.string().uuid(), reason: z.string().trim().min(3).max(500) }).parse(d),
+    z.object({ overrideId: idSchema, reason: z.string().trim().min(3).max(500) }).parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -576,7 +576,7 @@ export const adminUpsertTenantOnboarding = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        companyId: z.string().uuid(),
+        companyId: idSchema,
         status: z.enum(["not_started", "in_progress", "blocked", "complete"]),
         checklist: z.record(z.string(), z.boolean()).default({}),
         notes: z.string().trim().max(4000).nullable().optional(),

@@ -366,3 +366,159 @@ columns. Money/role mutations graduate to atomic RPCs (migration 3).
 - `tests/unit/control-plane-foundations.test.ts` — 12 tests.
 - Nav: deliberately unchanged — no dead nav added, duplicates flagged
   above for Wave 2 shell fix with real destinations only.
+
+
+---
+
+# QUE Platform Control Plane — final state (Wave 5, 2026-12-19)
+
+Branch `muse/platform-control-plane`, synced with `origin/main`
+`584bd06a` (PR #82 Stitch docs, docs-only; merge clean, no conflicts).
+Production remains `12078d38` until owner release approval + migration
+apply window. Nothing in this programme deployed to production,
+mutated production data, changed secrets/infra, or enabled
+Stripe/booking payments (parked, fail-closed).
+
+## What shipped (15 modules in `/root?tab=`)
+
+Control: Overview, Tenants, Users & Teams. Commercial: Plans &
+Entitlements (incl. plan matrix + version history), Subscriptions &
+Billing, Promotions & Coupons, Finance & Reconciliation, Testimonials.
+Governance: Activity & Audit, Security & Access, Support & Customers
+(tickets + AI sessions). Operations: Observability & Incidents,
+Infrastructure & Health, Backups & DR, Platform Settings.
+Nav registry: `src/components/admin/root-nav.ts` (legacy tab aliases
+preserved). Every control-plane server function: auth + active session
++ AAL2 middleware + `assertSuperAdmin` (super_admin role AND code
+allowlist in `src/lib/control-plane/super-admin.server.ts`);
+auth-ingress AAL2 pins: 128. Mutations are reason-required and audited
+fail-closed (`recordAdminAudit`); tenant suspension/plan, subscription
+status, entitlement overrides/onboarding, promotion redemption and
+ledger recording are atomic RPCs (mutation + event + audit in one
+transaction).
+
+## Migrations (authored, NOT applied to production)
+
+Apply in filename order, only under explicit release approval:
+`20261219010000` admin search indexes ·
+`20261219020000` subscription_events + plan_versions ·
+`20261219030000` platform_promotions + redemptions + redeem RPC ·
+`20261219040000` platform_financial_ledger (immutable, reversal-only) ·
+`20261219050000` admin mutation RPCs ·
+`20261219060000` support_ticket_notes ·
+`20261219070000` tenant_entitlement_overrides + onboarding records ·
+`20261219080000` platform_incidents + notes.
+All additive; no destructive alters; RLS super-admin/service-role only;
+no EXECUTE to anon on mutation RPCs.
+
+### Deploy-window apply instructions (release approval required)
+
+1. Verified backup + isolated restore check first (existing runbook).
+2. Ledger set-equality BEFORE applying: production ledger versions vs
+   repo `supabase/migrations/*.sql` filename prefixes must differ by
+   exactly the eight `20261219*` files above (repo total 214). If the
+   diff is anything else, stop — do not blind-replay.
+3. Apply the eight in order in one window; record each in the ledger
+   as applied (never apply code first: panels degrade to honest
+   `unavailable` states pre-migration, but RPC-backed mutations need
+   the schema).
+4. Post-apply verification queries (expect: ledger count 214, last
+   version `20261219080000`, all eight tables present, RPCs present
+   with no anon EXECUTE):
+
+   ```sql
+   select count(*), max(version) from supabase_migrations.schema_migrations;
+   select table_name from information_schema.tables
+    where table_schema='public' and table_name in
+    ('plan_versions','subscription_events','platform_promotions',
+     'platform_promotion_redemptions','platform_financial_ledger',
+     'support_ticket_notes','tenant_entitlement_overrides',
+     'tenant_onboarding_records','platform_incidents',
+     'platform_incident_notes') order by 1;
+   select proname, has_function_privilege('anon', oid, 'EXECUTE') as anon_exec
+     from pg_proc where pronamespace='public'::regnamespace and proname in
+    ('redeem_platform_promotion','record_platform_ledger_entry',
+     'admin_set_tenant_suspension','admin_set_tenant_plan',
+     'admin_set_subscription_status','admin_grant_entitlement_override',
+     'admin_revoke_entitlement_override','admin_upsert_tenant_onboarding');
+   ```
+
+5. Deploy the merged main build, then smoke `/root` as the allowlisted
+   AAL2 super admin (all 15 tabs), AAL1 step-up denial, and one
+   audited mutation readback in `audit_log`.
+6. Rollback: code rollback is safe (panels degrade); the migrations
+   are additive and need no down-migration for a code rollback. Do
+   not drop the new tables to roll back — they may hold audit/event
+   history from the window.
+
+## Wave 5 disposable verification (loopback only)
+
+Disposable Supabase + app (phase01 harness, ports 3422/57421):
+full chain applied, ledger 214/214, last `20261219080000`.
+Seeded super admin `admin@qubickle.com` enrolled TOTP in the
+disposable DB (AAL2); tenants/users/plans/subscriptions/promotion/
+support/incident/ledger data seeded and walked in the UI with DB
+readbacks: overview aggregates; tenant search/detail/suspend/
+unsuspend/plan (snapshot 2900)/override/onboarding; user
+detail/membership add+role change/suspend/reactivate/revoke
+sessions/erasure start/membership remove; plan create, pricing
+change → version 2 (1234→2345, grandfathering notice), archive/
+activate; subscription past_due→active via RPC with
+`subscription_events`; promotion create, redeem, per-tenant limit
+rejection, idempotent replay (same key → `idempotent_replay:true`,
+redemption count unchanged); finance USD+CAD ledger entries,
+reconciliation, immutability (UPDATE/DELETE rejected by guard);
+activity search + detail; security AAL1 step-up denial, non-admin
+403, merchant conversation own-company takeover allowed /
+other-company denied with no state change; support assign/note/
+resolve; incident open→investigating→resolved with append-only
+history; infrastructure/backups/settings truthful measured/
+unavailable states. Audit log readback: 28+ rows across all
+mutation actions. Screenshots: `docs/evidence/control-plane-wave5/`
+(15 tabs desktop, 5 mobile; all tabs also verified mobile 390px,
+zero horizontal overflow, zero console errors).
+
+Defects found in Wave 5 and fixed at cause:
+1. Sidebar health/sign-out card overlapped Operations nav (absolute
+   positioning) — flex column, nav scrolls, footer in flow.
+2. Mobile admin tables squeezed/clipped — `min-w-[720px]` inside
+   existing `overflow-x-auto` wrappers.
+3. User detail unavailable: zod `.uuid()` rejects Postgres-valid
+   seeded ids (44444444-…) → shared `idSchema` (uuid shape); and
+   `security_events.actor` is jsonb `{user_id}` — filter is now
+   `actor->>user_id` (also in Activity actor filter).
+4. **Mutation failures masqueraded as success**: TanStack
+   `useServerFn` resolves a thrown `Response` as a success value, so
+   panels showed e.g. "Redemption recorded: undefined" on a 400
+   limit error and "Plan saved" on a rejected pricing change. All
+   control-plane business errors are now `Error` (auth boundary
+   keeps Response 403); source-pin test prevents regression.
+   Merchant support mutations likewise surface errors, and the
+   merchant session list now includes owned companies (owner
+   without a membership row saw no dialogues).
+
+Checks: unit 4241 passed / 9 skipped; lint 0 errors / 46 warnings;
+tsc 161 baseline errors, 0 in changed files; hardening 65/65;
+`build:node` exit 0. Release Validation exact-head gate + merge
+recorded in the PR / `docs/handoffs/muse.md`.
+
+## Honest unavailable states / external dependencies
+
+- Stripe/booking payments parked: no provider revenue, MRR/ARR,
+  invoices, disputes, provider fees, cash/bank balance — all shown
+  Unavailable, never estimated. Manual/beta subscriptions labelled.
+- Email health / notification delivery: no provider feed in console.
+- Host CPU/memory/disk and API latency: no signal reaches the
+  console (Grafana/Loki links only when configured).
+- Sentry/Grafana/Prometheus/GTM: unconfigured until owner sets them
+  in Observability settings; scrape token absent by default.
+- Backups: recorded `backup_runs` evidence only; no restore/deploy
+  controls in the console by design.
+- MFA factor counts for non-admin users: unknown (GoTrue admin API
+  does not expose factor lists per user in this projection).
+- Admin email change: unavailable by design (verified GoTrue
+  double-confirm flow only). Super-admin assignment: reviewed
+  code/DB operation, not a console action. Impersonation: absent
+  by design (needs owner decision).
+- AI gateway: unconfigured in disposable (`AI_GATEWAY_URL` unset);
+  settings panel reports that truthfully.

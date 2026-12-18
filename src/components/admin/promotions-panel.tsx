@@ -49,7 +49,7 @@ export function PromotionsPanel() {
             <p className="text-sm text-muted-foreground">No platform promotions yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[720px] text-sm">
                 <thead className="border-b border-border text-left text-xs uppercase text-muted-foreground">
                   <tr>
                     <th className="p-2">Code</th>

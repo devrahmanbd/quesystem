@@ -11,6 +11,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { idSchema } from "@/lib/control-plane/pagination";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
@@ -71,7 +72,7 @@ export const listPlansAdmin = createServerFn({ method: "GET" })
 
 export const listPlanVersions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d: unknown) => z.object({ planId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ planId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const db = await adminDb();
@@ -114,7 +115,7 @@ async function writePlanVersion(
         detail:
           "plan_versions table not applied yet: pricing change applied to the plan row and audited, but no version snapshot could be recorded.",
       };
-    throw new Response(existing.error.message, { status: 500 });
+    throw new Error(existing.error.message);
   }
   const nextVersion = (existing.data?.[0]?.version ?? 0) + 1;
   const now = new Date().toISOString();
@@ -123,7 +124,7 @@ async function writePlanVersion(
     .update({ effective_to: now })
     .eq("plan_id", input.planId)
     .is("effective_to", null);
-  if (close.error) throw new Response(close.error.message, { status: 500 });
+  if (close.error) throw new Error(close.error.message);
   const insert = await db.from("plan_versions").insert({
     plan_id: input.planId,
     version: nextVersion,
@@ -136,7 +137,7 @@ async function writePlanVersion(
     effective_from: now,
     created_by: input.actorId,
   });
-  if (insert.error) throw new Response(insert.error.message, { status: 500 });
+  if (insert.error) throw new Error(insert.error.message);
   return { versioned: true, version: nextVersion };
 }
 
@@ -163,7 +164,7 @@ export const upsertPlanAdmin = createServerFn({ method: "POST" })
           .eq("id", data.id)
           .maybeSingle(),
       );
-      if (!before) throw new Response("Plan not found", { status: 404 });
+      if (!before) throw new Error("Plan not found");
       const counts = await subscriptionCounts(db);
       affected = counts.get(data.id)?.active ?? 0;
     }
@@ -181,13 +182,13 @@ export const upsertPlanAdmin = createServerFn({ method: "POST" })
       reason,
       confirmed: confirmPricingChange,
     });
-    if (guard) throw new Response(guard, { status: 400 });
+    if (guard) throw new Error(guard);
 
     const q = data.id
       ? db.from("plans").update(planFields).eq("id", data.id).select().single()
       : db.from("plans").insert(planFields).select().single();
     const { data: saved, error } = await q;
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
 
     let versioning: { versioned: boolean; version: number | null; detail?: string } = {
       versioned: false,
@@ -244,7 +245,7 @@ export const setPlanAvailability = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        planId: z.string().uuid(),
+        planId: idSchema,
         action: z.enum(["activate", "deactivate", "archive"]),
         reason: z.string().trim().min(3).max(500),
       })
@@ -256,10 +257,10 @@ export const setPlanAvailability = createServerFn({ method: "POST" })
     const plan = unwrap(
       await db.from("plans").select("id, code, is_active").eq("id", data.planId).maybeSingle(),
     );
-    if (!plan) throw new Response("Plan not found", { status: 404 });
+    if (!plan) throw new Error("Plan not found");
     const isActive = data.action === "activate";
     const { error } = await db.from("plans").update({ is_active: isActive }).eq("id", data.planId);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action:
@@ -278,7 +279,7 @@ export const setPlanAvailability = createServerFn({ method: "POST" })
 export const deletePlanAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
-    z.object({ planId: z.string().uuid(), reason: z.string().trim().min(3).max(500) }).parse(d),
+    z.object({ planId: idSchema, reason: z.string().trim().min(3).max(500) }).parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -286,7 +287,7 @@ export const deletePlanAdmin = createServerFn({ method: "POST" })
     const plan = unwrap(
       await db.from("plans").select("id, code").eq("id", data.planId).maybeSingle(),
     );
-    if (!plan) throw new Response("Plan not found", { status: 404 });
+    if (!plan) throw new Error("Plan not found");
     const counts = await subscriptionCounts(db);
     const versions = await measureSection("Plan versions", async () => {
       const r = await db
@@ -302,7 +303,7 @@ export const deletePlanAdmin = createServerFn({ method: "POST" })
     });
     if (decision.action === "archive") {
       const { error } = await db.from("plans").update({ is_active: false }).eq("id", data.planId);
-      if (error) throw new Response(error.message, { status: 500 });
+      if (error) throw new Error(error.message);
       await recordAdminAudit(db, {
         actorId: context.userId,
         action: "plan.archive",
@@ -313,7 +314,7 @@ export const deletePlanAdmin = createServerFn({ method: "POST" })
       return { ok: true as const, action: "archived" as const, detail: decision.reason };
     }
     const { error } = await db.from("plans").delete().eq("id", data.planId);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "plan.delete",

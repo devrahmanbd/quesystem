@@ -12,6 +12,20 @@ import { z } from "zod";
 
 export const MAX_PAGE_SIZE = 100;
 
+/**
+ * Postgres uuid shape (8-4-4-4-12 hex). Deliberately NOT zod .uuid():
+ * that enforces RFC version/variant nibbles and rejects legitimate
+ * stored ids (seeded/imported rows such as 44444444-4444-4444-4444-...)
+ * that Postgres itself accepts, which made user detail unavailable
+ * for those accounts in Wave 5 disposable verification.
+ */
+export const idSchema = z
+  .string()
+  .regex(
+    /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/,
+    "Invalid UUID",
+  );
+
 export const pageInputSchema = z.object({
   page: z.number().int().min(1).default(1),
   pageSize: z.number().int().min(1).max(MAX_PAGE_SIZE).default(25),

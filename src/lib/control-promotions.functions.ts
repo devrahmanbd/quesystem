@@ -16,7 +16,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
-import { pageRange, paginatedResult } from "@/lib/control-plane/pagination";
+import { pageRange, paginatedResult, idSchema } from "@/lib/control-plane/pagination";
 import {
   isMissingSchemaError,
   measureSection,
@@ -96,8 +96,8 @@ export const upsertPromotionAdmin = createServerFn({ method: "POST" })
     const { data: saved, error } = await q;
     if (error) {
       if (isMissingSchemaError(error))
-        throw new Response(unavailableReason(error, "Platform promotions"), { status: 503 });
-      throw new Response(error.message, { status: 500 });
+        throw new Error(unavailableReason(error, "Platform promotions"));
+      throw new Error(error.message);
     }
     await recordAdminAudit(db, {
       actorId: context.userId,
@@ -112,9 +112,7 @@ export const upsertPromotionAdmin = createServerFn({ method: "POST" })
 export const revokePromotionAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
-    z
-      .object({ promotionId: z.string().uuid(), reason: z.string().trim().min(3).max(500) })
-      .parse(d),
+    z.object({ promotionId: idSchema, reason: z.string().trim().min(3).max(500) }).parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -127,10 +125,10 @@ export const revokePromotionAdmin = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) {
       if (isMissingSchemaError(error))
-        throw new Response(unavailableReason(error, "Platform promotions"), { status: 503 });
-      throw new Response(error.message, { status: 500 });
+        throw new Error(unavailableReason(error, "Platform promotions"));
+      throw new Error(error.message);
     }
-    if (!saved) throw new Response("Promotion not found", { status: 404 });
+    if (!saved) throw new Error("Promotion not found");
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "promotion.revoke",
@@ -146,7 +144,7 @@ export const listPromotionRedemptions = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        promotionId: z.string().uuid().optional(),
+        promotionId: idSchema.optional(),
         page: z.number().int().min(1).default(1),
         pageSize: z.number().int().min(1).max(100).default(25),
       })
@@ -181,7 +179,7 @@ export const adminTestRedeemPromotion = createServerFn({ method: "POST" })
     z
       .object({
         code: z.string().trim().min(3).max(64),
-        companyId: z.string().uuid(),
+        companyId: idSchema,
         reason: z.string().trim().min(3).max(500),
         confirmed: z.literal(true),
       })
@@ -193,7 +191,7 @@ export const adminTestRedeemPromotion = createServerFn({ method: "POST" })
     const company = unwrap(
       await db.from("companies").select("id, name").eq("id", data.companyId).maybeSingle(),
     );
-    if (!company) throw new Response("Tenant not found", { status: 404 });
+    if (!company) throw new Error("Tenant not found");
     const idempotencyKey = `admin-test-${data.companyId}-${data.code.toUpperCase()}-${Date.now()}`;
     const rpc = await (context.supabase as unknown as AnyClient).rpc("redeem_platform_promotion", {
       _code: data.code,
@@ -202,8 +200,8 @@ export const adminTestRedeemPromotion = createServerFn({ method: "POST" })
     });
     if (rpc.error) {
       if (isMissingSchemaError(rpc.error))
-        throw new Response(unavailableReason(rpc.error, "Promotion redemption"), { status: 503 });
-      throw new Response(rpc.error.message, { status: 400 });
+        throw new Error(unavailableReason(rpc.error, "Promotion redemption"));
+      throw new Error(rpc.error.message);
     }
     await recordAdminAudit(db, {
       actorId: context.userId,

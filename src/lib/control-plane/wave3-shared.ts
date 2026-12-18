@@ -8,6 +8,7 @@
  * `unavailable` with a reason instead of throwing or inventing data.
  */
 import { z } from "zod";
+import { idSchema } from "./pagination";
 
 /** One measured section of a control-plane screen. */
 export type SectionState = "healthy" | "degraded" | "stale" | "unavailable";
@@ -86,7 +87,7 @@ export const tenantDirectoryInput = z.object({
   pageSize: z.number().int().min(1).max(100).default(25),
   search: z.string().trim().max(120).optional(),
   status: z.enum(["all", "active", "suspended", "published", "unpublished"]).default("all"),
-  planId: z.string().uuid().optional(),
+  planId: idSchema.optional(),
 });
 export type TenantDirectoryInput = z.infer<typeof tenantDirectoryInput>;
 
@@ -98,7 +99,7 @@ export const userDirectoryInput = z.object({
     .enum(["all", "super_admin", "owner", "manager", "staff", "customer", "none"])
     .default("all"),
   status: z.enum(["all", "active", "suspended", "unverified"]).default("all"),
-  companyId: z.string().uuid().optional(),
+  companyId: idSchema.optional(),
 });
 export type UserDirectoryInput = z.infer<typeof userDirectoryInput>;
 
@@ -119,15 +120,10 @@ export function assertNotProtectedTarget(input: {
   action: string;
 }): void {
   if (input.targetId === input.actorId) {
-    throw new Response(`Cannot ${input.action} your own account from this surface.`, {
-      status: 400,
-    });
+    throw new Error(`Cannot ${input.action} your own account from this surface.`);
   }
   if (input.targetIsAllowlistedSuperAdmin) {
-    throw new Response(
-      `Cannot ${input.action} an allowlisted super-admin account from this surface.`,
-      { status: 403 },
-    );
+    throw new Error(`Cannot ${input.action} an allowlisted super-admin account from this surface.`);
   }
 }
 

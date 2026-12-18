@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { idSchema } from "@/lib/control-plane/pagination";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { revokeUserSessionsAsAdmin } from "@/lib/admin-user-sessions.server";
@@ -36,7 +37,7 @@ export const setTenantSuspension = createServerFn({ method: "POST" })
   .inputValidator((d) =>
     z
       .object({
-        companyId: z.string().uuid(),
+        companyId: idSchema,
         suspended: z.boolean(),
         reason: z.string().optional(),
       })
@@ -77,9 +78,7 @@ export const listPlans = createServerFn({ method: "GET" }).handler(async () => {
 
 export const setTenantPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d) =>
-    z.object({ companyId: z.string().uuid(), planId: z.string().uuid() }).parse(d),
-  )
+  .inputValidator((d) => z.object({ companyId: idSchema, planId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const { error } = await context.supabase
@@ -186,7 +185,7 @@ export const listAllPlans = createServerFn({ method: "GET" })
 
 const nInt = z.number().int().nullable().optional();
 const planSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: idSchema.optional(),
   code: z
     .string()
     .min(1)
@@ -245,7 +244,7 @@ export const upsertPlan = createServerFn({ method: "POST" })
 
 export const deletePlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ id: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const { error } = await context.supabase.from("plans").delete().eq("id", data.id);
@@ -271,11 +270,11 @@ export const deletePlan = createServerFn({ method: "POST" })
  */
 export const adminRevokeUserSessions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d) => z.object({ targetUserId: z.string().uuid() }).parse(d))
+  .inputValidator((d) => z.object({ targetUserId: idSchema }).parse(d))
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
     if (data.targetUserId === context.userId) {
-      throw new Response("Cannot revoke your own sessions from this endpoint.", { status: 400 });
+      throw new Error("Cannot revoke your own sessions from this endpoint.");
     }
     const revokedSessions = await revokeUserSessionsAsAdmin(context.userId, data.targetUserId);
     return { targetUserId: data.targetUserId, revokedSessions };

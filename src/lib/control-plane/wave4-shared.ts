@@ -15,6 +15,7 @@
  *  - reconciliation transitions are guarded and forward-only.
  */
 import { z } from "zod";
+import { idSchema } from "./pagination";
 import type { Json } from "@/integrations/supabase/types";
 
 /* ------------------------------------------------------------------ */
@@ -39,7 +40,7 @@ export const PLAN_QUOTA_FIELDS = [
 const nInt = z.number().int().min(0).nullable().optional();
 
 export const planInputSchema = z.object({
-  id: z.string().uuid().optional(),
+  id: idSchema.optional(),
   code: z
     .string()
     .min(1)
@@ -155,7 +156,7 @@ export const subscriptionDirectoryInput = z.object({
   pageSize: z.number().int().min(1).max(100).default(25),
   search: z.string().trim().max(120).optional(),
   status: z.enum(["all", ...SUBSCRIPTION_STATUSES]).default("all"),
-  planId: z.string().uuid().optional(),
+  planId: idSchema.optional(),
 });
 
 /**
@@ -164,7 +165,7 @@ export const subscriptionDirectoryInput = z.object({
  * it is a manual grant, never presented as a provider payment.
  */
 export const subscriptionActionInput = z.object({
-  subscriptionId: z.string().uuid(),
+  subscriptionId: idSchema,
   action: z.enum([
     "pause",
     "cancel",
@@ -181,7 +182,7 @@ export const subscriptionActionInput = z.object({
   reason: z.string().trim().min(3).max(500),
   trialEndsAt: z.string().datetime().optional(),
   currentPeriodEnd: z.string().datetime().optional(),
-  planId: z.string().uuid().optional(),
+  planId: idSchema.optional(),
 });
 export type SubscriptionActionInput = z.infer<typeof subscriptionActionInput>;
 
@@ -251,7 +252,7 @@ export function subscriptionSource(sub: {
 
 export const promotionInputSchema = z
   .object({
-    id: z.string().uuid().optional(),
+    id: idSchema.optional(),
     code: z
       .string()
       .trim()
@@ -266,7 +267,7 @@ export const promotionInputSchema = z
     discount_cents: z.number().int().gt(0).nullable().optional(),
     trial_days: z.number().int().gt(0).nullable().optional(),
     currency: z.string().length(3).nullable().optional(),
-    applies_to_plan_id: z.string().uuid().nullable().optional(),
+    applies_to_plan_id: idSchema.nullable().optional(),
     max_redemptions: z.number().int().gt(0).nullable().optional(),
     per_company_limit: z.number().int().gt(0).default(1),
     starts_at: z.string().datetime().nullable().optional(),
@@ -505,10 +506,10 @@ export const manualLedgerEntryInput = z.object({
     .int()
     .refine((v) => v !== 0, "Amount must be non-zero (signed cents)"),
   currency: z.string().length(3),
-  companyId: z.string().uuid().nullable().optional(),
+  companyId: idSchema.nullable().optional(),
   reason: z.string().trim().min(3).max(500),
   externalRef: z.string().trim().max(200).nullable().optional(),
-  reversesEntryId: z.string().uuid().nullable().optional(),
+  reversesEntryId: idSchema.nullable().optional(),
 });
 
 /* ------------------------------------------------------------------ */
@@ -533,8 +534,8 @@ export const activityInput = z.object({
   source: z.enum(["all", ...ACTIVITY_SOURCES]).default("all"),
   category: z.string().trim().max(80).optional(),
   severity: z.enum(["all", "critical", "high", "medium", "low", "info"]).default("all"),
-  companyId: z.string().uuid().optional(),
-  actorId: z.string().uuid().optional(),
+  companyId: idSchema.optional(),
+  actorId: idSchema.optional(),
   correlation: z.string().trim().max(160).optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
@@ -626,7 +627,7 @@ export const supportQueueInput = z.object({
   status: z.enum(["all", "open", "in_progress", "resolved", "closed"]).default("all"),
   category: z.enum(["all", ...SUPPORT_TICKET_CATEGORIES]).default("all"),
   priority: z.number().int().min(1).max(5).optional(),
-  assignedTo: z.string().uuid().optional(),
+  assignedTo: idSchema.optional(),
   unassignedOnly: z.boolean().default(false),
 });
 

@@ -97,7 +97,7 @@ export function RootShell({
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-950">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 border-r border-white/10 bg-slate-950 p-5 lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r border-white/10 bg-slate-950 p-5 lg:flex">
         <Link
           to="/root"
           className="flex items-center gap-3 px-2"
@@ -113,8 +113,8 @@ export function RootShell({
             <span className="block text-xs text-slate-400">Control room</span>
           </span>
         </Link>
-        <div className="mt-8">{navigation}</div>
-        <div className="absolute inset-x-5 bottom-5 rounded-xl border border-white/10 bg-white/[0.03] p-3">
+        <div className="mt-8 min-h-0 flex-1 overflow-y-auto pr-1">{navigation}</div>
+        <div className="mt-4 shrink-0 rounded-xl border border-white/10 bg-white/[0.03] p-3">
           <div className="flex items-center gap-2 text-xs text-slate-300" title={health.detail}>
             <span className={`h-2 w-2 rounded-full ${healthDot}`} aria-hidden />
             {health.label} · {health.detail}

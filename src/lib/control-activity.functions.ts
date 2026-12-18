@@ -79,6 +79,7 @@ async function fromSecurity(db: Db, d: Input): Promise<ActivityEvent[]> {
   if (d.to) q = q.lte("created_at", d.to);
   if (d.companyId) q = q.eq("tenant_id", d.companyId);
   if (d.correlation) q = q.eq("correlation", d.correlation);
+  if (d.actorId) q = q.eq("actor->>user_id", d.actorId); // actor is jsonb {user_id,...}
   const pattern = ilikePattern(d.search);
   if (pattern) q = q.ilike("event", pattern);
   const rows = unwrap(await q);
@@ -89,7 +90,10 @@ async function fromSecurity(db: Db, d: Input): Promise<ActivityEvent[]> {
     category: activityCategory(r.event),
     title: r.event,
     severity: securitySeverityLabel(r.severity),
-    actorId: null,
+    actorId:
+      r.actor && typeof r.actor === "object" && "user_id" in r.actor
+        ? String((r.actor as { user_id?: unknown }).user_id ?? "") || null
+        : null,
     companyId: r.tenant_id,
     correlation: r.correlation,
     targetType: "security_event",

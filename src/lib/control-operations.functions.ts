@@ -12,6 +12,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { idSchema } from "@/lib/control-plane/pagination";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
@@ -157,7 +158,7 @@ export const createIncident = createServerFn({ method: "POST" })
         severity: z.enum(["critical", "high", "medium", "low"]).default("medium"),
         source: z.enum(["manual", "platform_error", "alert", "security_event"]).default("manual"),
         sourceRef: z.string().trim().max(200).nullable().optional(),
-        companyId: z.string().uuid().nullable().optional(),
+        companyId: idSchema.nullable().optional(),
         note: z.string().trim().max(8000).optional(),
       })
       .parse(d),
@@ -179,8 +180,8 @@ export const createIncident = createServerFn({ method: "POST" })
       .single();
     if (error) {
       if (isMissingSchemaError(error))
-        throw new Response(unavailableReason(error, "Platform incidents"), { status: 503 });
-      throw new Response(error.message, { status: 500 });
+        throw new Error(unavailableReason(error, "Platform incidents"));
+      throw new Error(error.message);
     }
     const row = incident as unknown as { id: string };
     if (data.note) {
@@ -206,7 +207,7 @@ export const updateIncident = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        incidentId: z.string().uuid(),
+        incidentId: idSchema,
         status: z.enum(["open", "investigating", "resolved", "closed"]),
         note: z.string().trim().min(1).max(8000),
         resolution: z.string().trim().max(4000).optional(),
@@ -223,15 +224,13 @@ export const updateIncident = createServerFn({ method: "POST" })
       .maybeSingle();
     if (current.error) {
       if (isMissingSchemaError(current.error))
-        throw new Response(unavailableReason(current.error, "Platform incidents"), {
-          status: 503,
-        });
-      throw new Response(current.error.message, { status: 500 });
+        throw new Error(unavailableReason(current.error, "Platform incidents"));
+      throw new Error(current.error.message);
     }
-    if (!current.data) throw new Response("Incident not found", { status: 404 });
+    if (!current.data) throw new Error("Incident not found");
     const from = current.data.status;
     const guard = incidentTransitionGuard(from, data.status);
-    if (guard) throw new Response(guard, { status: 400 });
+    if (guard) throw new Error(guard);
     const patch: {
       status: string;
       updated_at: string;
@@ -252,7 +251,7 @@ export const updateIncident = createServerFn({ method: "POST" })
       patch.resolved_at = null;
     }
     const { error } = await db.from("platform_incidents").update(patch).eq("id", data.incidentId);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     const noteInsert = await db.from("platform_incident_notes").insert({
       incident_id: data.incidentId,
       author_id: context.userId,
@@ -260,7 +259,7 @@ export const updateIncident = createServerFn({ method: "POST" })
       status_from: from,
       status_to: data.status,
     });
-    if (noteInsert.error) throw new Response(noteInsert.error.message, { status: 500 });
+    if (noteInsert.error) throw new Error(noteInsert.error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "incident.status_update",
@@ -273,7 +272,7 @@ export const updateIncident = createServerFn({ method: "POST" })
 
 export const listIncidentNotes = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d: unknown) => z.object({ incidentId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ incidentId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const db = await adminDb();

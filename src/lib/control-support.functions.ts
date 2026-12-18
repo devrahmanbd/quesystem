@@ -14,7 +14,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
 import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
-import { ilikePattern, pageRange, paginatedResult } from "@/lib/control-plane/pagination";
+import { ilikePattern, pageRange, paginatedResult, idSchema } from "@/lib/control-plane/pagination";
 import {
   isMissingSchemaError,
   measureSection,
@@ -47,7 +47,7 @@ export const listSupportQueue = createServerFn({ method: "GET" })
     if (pattern) q = q.or(`subject.ilike.${pattern},contact_email.ilike.${pattern}`);
     const { from, to } = pageRange(data);
     const r = await q.range(from, to);
-    if (r.error) throw new Response(r.error.message, { status: 500 });
+    if (r.error) throw new Error(r.error.message);
 
     const tenantTickets = await measureSection("Tenant tickets", async () =>
       unwrap(
@@ -87,14 +87,14 @@ export const listSupportQueue = createServerFn({ method: "GET" })
 
 export const getSupportTicketDetail = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
-  .inputValidator((d: unknown) => z.object({ ticketId: z.string().uuid() }).parse(d))
+  .inputValidator((d: unknown) => z.object({ ticketId: idSchema }).parse(d))
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
     const db = await adminDb();
     const ticket = unwrap(
       await db.from("support_tickets").select("*").eq("id", data.ticketId).maybeSingle(),
     );
-    if (!ticket) throw new Response("Ticket not found", { status: 404 });
+    if (!ticket) throw new Error("Ticket not found");
 
     const notes = await measureSection("Internal notes", async () =>
       unwrap(
@@ -157,11 +157,11 @@ export const updateSupportTicketAdmin = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z
       .object({
-        ticketId: z.string().uuid(),
+        ticketId: idSchema,
         status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),
         priority: z.number().int().min(1).max(5).optional(),
         category: z.enum(["account_recovery", "billing", "technical", "other"]).optional(),
-        assignedTo: z.string().uuid().nullable().optional(),
+        assignedTo: idSchema.nullable().optional(),
         adminNotes: z.string().max(8000).optional(),
         reason: z.string().trim().min(3).max(500),
       })
@@ -177,7 +177,7 @@ export const updateSupportTicketAdmin = createServerFn({ method: "POST" })
         .eq("id", data.ticketId)
         .maybeSingle(),
     );
-    if (!before) throw new Response("Ticket not found", { status: 404 });
+    if (!before) throw new Error("Ticket not found");
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (data.status) patch.status = data.status;
     if (data.priority) patch.priority = data.priority;
@@ -188,7 +188,7 @@ export const updateSupportTicketAdmin = createServerFn({ method: "POST" })
       .from("support_tickets")
       .update(patch as never)
       .eq("id", data.ticketId);
-    if (error) throw new Response(error.message, { status: 500 });
+    if (error) throw new Error(error.message);
     await recordAdminAudit(db, {
       actorId: context.userId,
       action: "support.ticket_update",
@@ -202,7 +202,7 @@ export const updateSupportTicketAdmin = createServerFn({ method: "POST" })
 export const addSupportTicketNote = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d: unknown) =>
-    z.object({ ticketId: z.string().uuid(), body: z.string().trim().min(1).max(8000) }).parse(d),
+    z.object({ ticketId: idSchema, body: z.string().trim().min(1).max(8000) }).parse(d),
   )
   .handler(async ({ context, data }) => {
     await assertSuperAdmin(context);
@@ -210,7 +210,7 @@ export const addSupportTicketNote = createServerFn({ method: "POST" })
     const ticket = unwrap(
       await db.from("support_tickets").select("id").eq("id", data.ticketId).maybeSingle(),
     );
-    if (!ticket) throw new Response("Ticket not found", { status: 404 });
+    if (!ticket) throw new Error("Ticket not found");
     const { data: note, error } = await db
       .from("support_ticket_notes")
       .insert({ ticket_id: data.ticketId, author_id: context.userId, body: data.body })
@@ -218,8 +218,8 @@ export const addSupportTicketNote = createServerFn({ method: "POST" })
       .single();
     if (error) {
       if (isMissingSchemaError(error))
-        throw new Response(unavailableReason(error, "Support ticket notes"), { status: 503 });
-      throw new Response(error.message, { status: 500 });
+        throw new Error(unavailableReason(error, "Support ticket notes"));
+      throw new Error(error.message);
     }
     await recordAdminAudit(db, {
       actorId: context.userId,
