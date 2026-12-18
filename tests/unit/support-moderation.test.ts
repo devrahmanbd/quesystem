@@ -198,8 +198,12 @@ describe("moderation console wiring (source contract)", () => {
       expect(wrappers).toContain(name);
     }
     expect(wrappers).toContain("requireSupabaseAuth");
+    expect(wrappers).toContain("requireActiveSession");
+    expect(wrappers).toContain("requireAal2");
     expect(wrappers).toContain("assertSuperAdmin");
-    expect(wrappers).toContain("has_role");
+    // Wave 2: the common guard replaces the hand-rolled has_role check.
+    expect(wrappers).toContain('from "@/lib/control-plane/super-admin.server"');
+    expect(wrappers).not.toContain('rpc("has_role"');
   });
 
   it("the panel renders stats, the coordination log, and the dataset button", () => {
