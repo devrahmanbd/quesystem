@@ -18,11 +18,11 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 import { retiredDisasterRecoveryOperation } from "./disaster-recovery-retirement";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 export interface SnapshotMeta {
@@ -123,24 +123,13 @@ export function parseDrillEvidenceFile(content: string): VaultMetrics["lastDrill
 const BACKUP_DIR = process.env.BACKUP_TARGET_DIR || "/tmp/que_backups";
 const EVIDENCE_DIR = path.resolve(process.cwd(), "docs/evidence/dr-rehearsals");
 
-async function assertSuperAdmin(context: {
-  userId: string;
-  supabase: SupabaseClient<Database>;
-}): Promise<void> {
-  const { data: isAdmin } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (!isAdmin) throw new Error("Forbidden: Super Admin access required");
-}
-
 /**
  * List recorded Time-Machine snapshot archives on platform storage.
  * Presence in this list is not a restore guarantee: an archive is only
  * evidence once a drill has restored it and measured the result.
  */
 export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
 
@@ -193,7 +182,7 @@ export const listTimeMachineSnapshots = createServerFn({ method: "GET" })
  * from the host with DATABASE_URL set.
  */
 export const triggerTimeMachineSnapshot = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     return retiredDisasterRecoveryOperation();
@@ -206,7 +195,7 @@ export const triggerTimeMachineSnapshot = createServerFn({ method: "POST" })
  * from the host; its evidence JSON is read by getVaultPreservationMetrics.
  */
 export const runRestoreDryRunDrill = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
     return retiredDisasterRecoveryOperation();
@@ -219,7 +208,7 @@ export const runRestoreDryRunDrill = createServerFn({ method: "POST" })
  * rehearsal JSON, or null when none exists.
  */
 export const getVaultPreservationMetrics = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth, requireActiveSession])
+  .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }) => {
     await assertSuperAdmin(context);
 

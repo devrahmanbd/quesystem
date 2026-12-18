@@ -3,8 +3,8 @@ import { createPublicClient } from "@/integrations/supabase/shared-client";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import { recordAdminAudit } from "@/lib/control-plane/admin-audit.server";
 
 export type ExperimentVariant = {
   key: string;
@@ -35,18 +35,10 @@ const UpsertSchema = z.object({
   variants: z.array(VariantSchema).min(1).max(8),
 });
 
-async function assertAdmin(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data } = await ctx.supabase.rpc("has_role", {
-    _user_id: ctx.userId,
-    _role: "super_admin",
-  });
-  if (!data) throw new Response("Forbidden", { status: 403 });
-}
-
 export const listExperiments = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .handler(async ({ context }): Promise<ExperimentRecord[]> => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data, error } = await context.supabase
       .from("experiments")
       .select("id,key,description,enabled,variants,updated_at")
@@ -59,7 +51,7 @@ export const upsertExperiment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => UpsertSchema.parse(d))
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const payload = {
       key: data.key,
       description: data.description ?? null,
@@ -71,6 +63,13 @@ export const upsertExperiment = createServerFn({ method: "POST" })
       : context.supabase.from("experiments").insert(payload).select().single();
     const { data: row, error } = await q;
     if (error) throw new Response(error.message, { status: 400 });
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "experiment.upsert",
+      targetType: "experiment",
+      targetId: (row as unknown as ExperimentRecord).id,
+      metadata: { key: data.key, enabled: data.enabled },
+    });
     return row as unknown as ExperimentRecord;
   });
 
@@ -78,9 +77,15 @@ export const deleteExperiment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { error } = await context.supabase.from("experiments").delete().eq("id", data.id);
     if (error) throw new Response(error.message, { status: 400 });
+    await recordAdminAudit(context.supabase, {
+      actorId: context.userId,
+      action: "experiment.delete",
+      targetType: "experiment",
+      targetId: data.id,
+    });
     return { ok: true };
   });
 

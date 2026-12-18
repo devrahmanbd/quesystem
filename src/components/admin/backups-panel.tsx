@@ -68,11 +68,12 @@ export function BackupsPanel() {
         </div>
 
         <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-          <p className="font-medium">No WAL archiving is configured.</p>
+          <p className="font-medium">WAL archiving state is not measured here.</p>
           <p className="mt-1 text-muted-foreground">
-            Point-in-time recovery is not available: the database has WAL archiving off and no
-            archiver runs. Snapshots below are full archives only. Tier-level backup, WAL, and drill
-            evidence lives in the reliability console.
+            This console has no archiver signal, so it neither asserts WAL archiving is on nor off,
+            and point-in-time recovery must be verified from host evidence. Snapshots below are
+            recorded archives. Tier-level backup, WAL, and drill evidence lives in the reliability
+            console.
           </p>
           <Link
             to="/dashboard/reliability"
@@ -173,7 +174,7 @@ export function BackupsPanel() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-border text-xs uppercase text-muted-foreground">
                 <tr>
                   <th className="pb-3 font-medium">Snapshot Archive</th>

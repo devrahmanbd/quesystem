@@ -2,8 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
+import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
 
 export type ExperimentRow = {
   ab_variant: string;
@@ -15,14 +14,6 @@ export type ExperimentRow = {
   first_seen: string;
   last_seen: string;
 };
-
-async function assertAdmin(context: { supabase: SupabaseClient<Database>; userId: string }) {
-  const { data } = await context.supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "super_admin",
-  });
-  if (!data) throw new Response("Forbidden", { status: 403 });
-}
 
 const FilterSchema = z.object({
   days: z.number().int().min(1).max(180).default(30),
@@ -45,7 +36,7 @@ export const getExperimentMetrics = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => FilterSchema.parse(d))
   .handler(async ({ context, data }): Promise<ExperimentRow[]> => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data: rows, error } = await context.supabase.rpc("get_experiment_metrics", {
       _days: data.days,
     });
@@ -57,7 +48,7 @@ export const exportExperimentCsv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, requireActiveSession, requireAal2])
   .inputValidator((d) => FilterSchema.parse(d))
   .handler(async ({ context, data }) => {
-    await assertAdmin(context);
+    await assertSuperAdmin(context);
     const { data: rows, error } = await context.supabase.rpc("get_experiment_metrics", {
       _days: data.days,
     });
