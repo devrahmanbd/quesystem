@@ -60,7 +60,7 @@ BEGIN
   INSERT INTO public.audit_log (actor_id, action, target_type, target_id, metadata)
   VALUES (v_actor,
           CASE WHEN _suspended THEN 'tenant.suspend' ELSE 'tenant.unsuspend' END,
-          'company', _company_id::text,
+          'company', _company_id,
           jsonb_build_object('company_id', _company_id, 'reason', _reason,
                              'was_suspended', v_was));
 
@@ -134,7 +134,7 @@ BEGIN
                              'currency_snapshot', v_plan.currency));
 
   INSERT INTO public.audit_log (actor_id, action, target_type, target_id, metadata)
-  VALUES (v_actor, 'tenant.plan_change', 'company', _company_id::text,
+  VALUES (v_actor, 'tenant.plan_change', 'company', _company_id,
           jsonb_build_object('company_id', _company_id, 'plan_id', _plan_id,
                              'subscription_id', v_sub.id, 'reason', _reason));
 
@@ -199,7 +199,7 @@ BEGIN
 
   INSERT INTO public.audit_log (actor_id, action, target_type, target_id, metadata)
   VALUES (v_actor, 'subscription.status_change', 'subscription',
-          v_sub.id::text,
+          v_sub.id,
           jsonb_build_object('company_id', v_sub.company_id,
                              'from_status', v_from_status,
                              'to_status', _status, 'reason', _reason));

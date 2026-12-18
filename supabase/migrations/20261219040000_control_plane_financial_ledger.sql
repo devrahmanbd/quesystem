@@ -161,7 +161,7 @@ BEGIN
 
   INSERT INTO public.audit_log (actor_id, action, target_type, target_id, metadata)
   VALUES (v_actor, 'finance.ledger_entry_record', 'platform_financial_ledger',
-          v_id::text,
+          v_id,
           jsonb_build_object('entry_type', _entry_type,
                              'amount_cents', _amount_cents,
                              'currency', upper(_currency),

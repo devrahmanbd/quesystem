@@ -52,6 +52,9 @@ export function redactAdminAuditMetadata(
   return out;
 }
 
+/** targetId must be a uuid or null — audit_log.target_id is a uuid
+ * column; non-uuid identifiers (setting keys, provider names, gateway
+ * model ids) belong in metadata. */
 export interface AdminAuditEntry {
   actorId: string;
   action: string;

@@ -247,8 +247,8 @@ export const addGatewayModelFn = createServerFn({ method: "POST" })
       actorId: context.userId,
       action: "gateway.model_add",
       targetType: "gateway_model",
-      targetId: result.id,
-      metadata: { model_name: data.modelName },
+      targetId: null, // gateway model ids are not uuids; see metadata
+      metadata: { model_id: result.id, model_name: data.modelName },
     });
     return { id: result.id, modelName: data.modelName };
   });
@@ -263,7 +263,8 @@ export const deleteGatewayModelFn = createServerFn({ method: "POST" })
       actorId: context.userId,
       action: "gateway.model_delete",
       targetType: "gateway_model",
-      targetId: data.modelId,
+      targetId: null,
+      metadata: { model_id: data.modelId },
     });
     return { deleted: data.modelId };
   });

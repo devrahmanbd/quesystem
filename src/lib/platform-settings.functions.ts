@@ -60,7 +60,7 @@ export const upsertPlatformSetting = createServerFn({ method: "POST" })
       actorId: context.userId,
       action: "platform.setting_upsert",
       targetType: "platform_setting",
-      targetId: data.key,
+      targetId: null, // audit_log.target_id is uuid; key name is in metadata
       metadata: {
         key: data.key,
         category: data.category ?? null,
@@ -84,7 +84,7 @@ export const deletePlatformSetting = createServerFn({ method: "POST" })
       actorId: context.userId,
       action: "platform.setting_delete",
       targetType: "platform_setting",
-      targetId: data.key,
+      targetId: null, // audit_log.target_id is uuid; key name is in metadata
       metadata: { key: data.key },
     });
     return { ok: true };

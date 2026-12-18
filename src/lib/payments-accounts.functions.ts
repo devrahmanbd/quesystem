@@ -237,7 +237,7 @@ export const updateCommissionSetting = createServerFn({ method: "POST" })
       actorId: context.userId,
       action: "finance.commission_update",
       targetType: "platform_payment_settings",
-      targetId: data.provider,
+      targetId: null, // provider name is in metadata (target_id is uuid)
       metadata: {
         provider: data.provider,
         commission_bps: data.commission_bps,
