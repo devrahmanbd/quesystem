@@ -1,3 +1,9 @@
+// Hand-extended 2026-12-19 (control-plane Wave 2): plan_versions,
+// subscription_events, platform_promotions(+redemptions),
+// platform_financial_ledger, support_ticket_notes, subscription
+// price-snapshot columns and the Wave 2 RPCs. No types-generation
+// script exists in the repo; regenerate from the database after
+// the migrations are applied under a release approval.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type AppRole =
@@ -5151,6 +5157,54 @@ export type Database = {
           },
         ];
       };
+      plan_versions: {
+        Row: {
+          id: string;
+          plan_id: string;
+          version: number;
+          price_cents: number;
+          currency: string;
+          billing_interval: string | null;
+          trial_days: number | null;
+          features: Json;
+          quotas: Json;
+          effective_from: string;
+          effective_to: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          plan_id: string;
+          version: number;
+          price_cents: number;
+          currency: string;
+          billing_interval?: string | null;
+          trial_days?: number | null;
+          features?: Json;
+          quotas?: Json;
+          effective_from?: string;
+          effective_to?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          plan_id?: string;
+          version?: number;
+          price_cents?: number;
+          currency?: string;
+          billing_interval?: string | null;
+          trial_days?: number | null;
+          features?: Json;
+          quotas?: Json;
+          effective_from?: string;
+          effective_to?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       plans: {
         Row: {
           id: string;
@@ -5313,6 +5367,72 @@ export type Database = {
         };
         Relationships: [];
       };
+      platform_financial_ledger: {
+        Row: {
+          id: string;
+          entry_type: string;
+          amount_cents: number;
+          currency: string;
+          company_id: string | null;
+          subscription_id: string | null;
+          promotion_redemption_id: string | null;
+          payout_id: string | null;
+          reference_type: string | null;
+          reference_id: string | null;
+          external_ref: string | null;
+          idempotency_key: string | null;
+          reconciliation_state: string;
+          reconciled_at: string | null;
+          reconciled_by: string | null;
+          reverses_entry_id: string | null;
+          actor_id: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          entry_type: string;
+          amount_cents: number;
+          currency: string;
+          company_id?: string | null;
+          subscription_id?: string | null;
+          promotion_redemption_id?: string | null;
+          payout_id?: string | null;
+          reference_type?: string | null;
+          reference_id?: string | null;
+          external_ref?: string | null;
+          idempotency_key?: string | null;
+          reconciliation_state?: string;
+          reconciled_at?: string | null;
+          reconciled_by?: string | null;
+          reverses_entry_id?: string | null;
+          actor_id?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          entry_type?: string;
+          amount_cents?: number;
+          currency?: string;
+          company_id?: string | null;
+          subscription_id?: string | null;
+          promotion_redemption_id?: string | null;
+          payout_id?: string | null;
+          reference_type?: string | null;
+          reference_id?: string | null;
+          external_ref?: string | null;
+          idempotency_key?: string | null;
+          reconciliation_state?: string;
+          reconciled_at?: string | null;
+          reconciled_by?: string | null;
+          reverses_entry_id?: string | null;
+          actor_id?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       platform_observability: {
         Row: {
           id: boolean;
@@ -5404,6 +5524,117 @@ export type Database = {
           min_fee_cents?: number;
           enabled?: boolean;
           notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      platform_promotion_redemptions: {
+        Row: {
+          id: string;
+          promotion_id: string;
+          company_id: string;
+          subscription_id: string | null;
+          redeemed_by: string | null;
+          idempotency_key: string;
+          status: string;
+          discount_cents_applied: number | null;
+          trial_days_applied: number | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          promotion_id: string;
+          company_id: string;
+          subscription_id?: string | null;
+          redeemed_by?: string | null;
+          idempotency_key: string;
+          status?: string;
+          discount_cents_applied?: number | null;
+          trial_days_applied?: number | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          promotion_id?: string;
+          company_id?: string;
+          subscription_id?: string | null;
+          redeemed_by?: string | null;
+          idempotency_key?: string;
+          status?: string;
+          discount_cents_applied?: number | null;
+          trial_days_applied?: number | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      platform_promotions: {
+        Row: {
+          id: string;
+          code: string;
+          name: string;
+          description: string | null;
+          kind: string;
+          discount_percent: number | null;
+          discount_cents: number | null;
+          trial_days: number | null;
+          currency: string | null;
+          applies_to_plan_id: string | null;
+          max_redemptions: number | null;
+          redemption_count: number;
+          per_company_limit: number;
+          starts_at: string | null;
+          ends_at: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          metadata: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          name: string;
+          description?: string | null;
+          kind: string;
+          discount_percent?: number | null;
+          discount_cents?: number | null;
+          trial_days?: number | null;
+          currency?: string | null;
+          applies_to_plan_id?: string | null;
+          max_redemptions?: number | null;
+          redemption_count?: number;
+          per_company_limit?: number;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          is_active?: boolean;
+          created_by?: string | null;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          name?: string;
+          description?: string | null;
+          kind?: string;
+          discount_percent?: number | null;
+          discount_cents?: number | null;
+          trial_days?: number | null;
+          currency?: string | null;
+          applies_to_plan_id?: string | null;
+          max_redemptions?: number | null;
+          redemption_count?: number;
+          per_company_limit?: number;
+          starts_at?: string | null;
+          ends_at?: string | null;
+          is_active?: boolean;
+          created_by?: string | null;
+          metadata?: Json;
+          created_at?: string;
           updated_at?: string;
         };
         Relationships: [];
@@ -6934,6 +7165,51 @@ export type Database = {
         };
         Relationships: [];
       };
+      subscription_events: {
+        Row: {
+          id: string;
+          company_id: string;
+          subscription_id: string | null;
+          actor_id: string | null;
+          event: string;
+          from_plan_id: string | null;
+          to_plan_id: string | null;
+          from_status: string | null;
+          to_status: string | null;
+          reason: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          company_id: string;
+          subscription_id?: string | null;
+          actor_id?: string | null;
+          event: string;
+          from_plan_id?: string | null;
+          to_plan_id?: string | null;
+          from_status?: string | null;
+          to_status?: string | null;
+          reason?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          company_id?: string;
+          subscription_id?: string | null;
+          actor_id?: string | null;
+          event?: string;
+          from_plan_id?: string | null;
+          to_plan_id?: string | null;
+          from_status?: string | null;
+          to_status?: string | null;
+          reason?: string | null;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       subscriptions: {
         Row: {
           id: string;
@@ -6948,6 +7224,10 @@ export type Database = {
           created_at: string;
           updated_at: string;
           trial_ends_at: string | null;
+          plan_version_id: string | null;
+          price_cents_snapshot: number | null;
+          currency_snapshot: string | null;
+          billing_interval_snapshot: string | null;
         };
         Insert: {
           id?: string;
@@ -6962,6 +7242,10 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           trial_ends_at?: string | null;
+          plan_version_id?: string | null;
+          price_cents_snapshot?: number | null;
+          currency_snapshot?: string | null;
+          billing_interval_snapshot?: string | null;
         };
         Update: {
           id?: string;
@@ -6977,6 +7261,10 @@ export type Database = {
           updated_at?: string;
           trial_ends_at?: string | null;
         };
+        plan_version_id?: string | null;
+        price_cents_snapshot?: number | null;
+        currency_snapshot?: string | null;
+        billing_interval_snapshot?: string | null;
         Relationships: [
           {
             foreignKeyName: "subscriptions_company_id_fkey";
@@ -6993,6 +7281,30 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      support_ticket_notes: {
+        Row: {
+          id: string;
+          ticket_id: string;
+          author_id: string | null;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          ticket_id: string;
+          author_id?: string | null;
+          body: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          ticket_id?: string;
+          author_id?: string | null;
+          body?: string;
+          created_at?: string;
+        };
+        Relationships: [];
       };
       support_tickets: {
         Row: {
@@ -8012,6 +8324,33 @@ export type Database = {
       };
     };
     Functions: {
+      admin_set_subscription_status: {
+        Args: {
+          _subscription_id: string;
+          _status: string;
+          _reason?: string | null;
+          _cancel_at_period_end?: boolean | null;
+          _trial_ends_at?: string | null;
+          _current_period_end?: string | null;
+        };
+        Returns: Json;
+      };
+      admin_set_tenant_plan: {
+        Args: {
+          _company_id: string;
+          _plan_id: string;
+          _reason?: string | null;
+        };
+        Returns: Json;
+      };
+      admin_set_tenant_suspension: {
+        Args: {
+          _company_id: string;
+          _suspended: boolean;
+          _reason?: string | null;
+        };
+        Returns: Json;
+      };
       array_to_halfvec: {
         Args: {
           double: Json[];
@@ -9021,6 +9360,32 @@ export type Database = {
           _path: string;
         };
         Returns: undefined;
+      };
+      record_platform_ledger_entry: {
+        Args: {
+          _entry_type: string;
+          _amount_cents: number;
+          _currency: string;
+          _company_id?: string | null;
+          _subscription_id?: string | null;
+          _promotion_redemption_id?: string | null;
+          _payout_id?: string | null;
+          _reference_type?: string | null;
+          _reference_id?: string | null;
+          _external_ref?: string | null;
+          _idempotency_key?: string | null;
+          _reverses_entry_id?: string | null;
+          _metadata?: Json | null;
+        };
+        Returns: Json;
+      };
+      redeem_platform_promotion: {
+        Args: {
+          _code: string;
+          _company_id: string;
+          _idempotency_key: string;
+        };
+        Returns: Json;
       };
       regexp_match: {
         Args: {
