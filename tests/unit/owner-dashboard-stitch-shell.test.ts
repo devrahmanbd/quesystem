@@ -5,10 +5,10 @@ import { join } from "node:path";
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
 
 describe("owner dashboard Stitch shell + stability", () => {
-  it("dark charcoal shell is keyed on the route, never a post-mount :has() flip", () => {
+  it("light grey shell is keyed on the route, never a post-mount :has() flip", () => {
     const nav = read("src/components/workspace-navigation.css");
     expect(nav).toContain('[data-owner-home="true"]');
-    expect(nav).toContain("--shell-bg: #34363b");
+    expect(nav).toContain("--shell-bg: #dfe3e8");
     const home = read("src/components/business-home.css");
     expect(home).not.toContain(":has(.owner-overview)");
     expect(home).not.toContain("--shell-bg: #dfe3e8");

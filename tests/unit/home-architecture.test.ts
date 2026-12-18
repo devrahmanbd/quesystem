@@ -30,7 +30,7 @@ describe("owner Home acceptance", () => {
     // Stitch reference shell is dark charcoal, keyed on the route in
     // workspace-navigation.css so loading never flashes light.
     const navCss = source("src/components/workspace-navigation.css");
-    expect(navCss).toContain("--shell-bg: #34363b");
+    expect(navCss).toContain("--shell-bg: #dfe3e8");
     expect(navCss).toContain('[data-owner-home="true"]');
     expect(homeCss).not.toContain(":has(.owner-overview)");
     for (const section of [

@@ -873,19 +873,19 @@
   }
 }
 
-/* Owner home shell — Stitch manager-dashboard reference: dark charcoal
-   (#34363B) sidebar + topbar from first paint. Previously business-home.css
+/* Owner home shell — Stitch manager-dashboard reference: light grey
+   (#DFE3E8, the Stitch shell tokens) sidebar + topbar from first paint. Previously business-home.css
    recoloured the shell light grey via :has(.owner-overview), which only
    matched after BusinessHome mounted: dark navy loading shell flashed, then
    flipped pale. Keying on the route keeps loading and loaded identical. */
 .que-workspace.que-workspace--mineral.que-stitch-navigation[data-owner-home="true"] {
-  --shell-bg: #34363b;
-  --shell-elevated: #3e4147;
-  --shell-text: #e5e7eb;
-  --shell-muted: #9ca3af;
-  --shell-divider: #464950;
-  --shell-hover: #3e4147;
-  --shell-selected: #43464d;
+  --shell-bg: #dfe3e8;
+  --shell-elevated: #eef1f4;
+  --shell-text: #202b3a;
+  --shell-muted: #4e5d70;
+  --shell-divider: #c7cfd9;
+  --shell-hover: #d5dbe2;
+  --shell-selected: #cbd3dd;
   background: #f5f6f7;
 }
 .que-workspace.que-stitch-navigation[data-owner-home="true"]
@@ -923,7 +923,7 @@
   .workspace-sidebar-v2__route {
   min-block-size: 2.25rem;
   font-weight: 300;
-  color: rgb(229 231 235 / 0.85);
+  color: rgb(32 43 58 / 0.85);
 }
 .que-workspace.que-stitch-navigation[data-owner-home="true"]
   .workspace-sidebar-v2__nav
@@ -955,7 +955,7 @@
 @media (min-width: 1024px) {
   .que-workspace.que-stitch-navigation[data-owner-home="true"] .workspace-search-trigger {
     color: var(--shell-muted);
-    background: var(--shell-hover);
+    background: #fff;
     border: 1px solid var(--shell-divider);
     min-block-size: 2rem;
   }
