@@ -935,11 +935,6 @@
 }
 .que-workspace.que-stitch-navigation[data-owner-home="true"]
   .workspace-sidebar-v2__nav
-  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])::before {
-  display: none;
-}
-.que-workspace.que-stitch-navigation[data-owner-home="true"]
-  .workspace-sidebar-v2__nav
   .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])
   .workspace-sidebar-v2__route-icon {
   color: var(--shell-text) !important;

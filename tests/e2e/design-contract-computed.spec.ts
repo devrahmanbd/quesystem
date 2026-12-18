@@ -204,8 +204,8 @@ test.describe.serial("design contract — computed styles", () => {
     expect(navStyle.color).toBe(SHELL_TEXT);
     expect(navStyle.weight).toBe("600");
     expect(navStyle.size).toBe("14px");
-    // Light shell active state is the selected fill, no blue bar.
-    expect(navStyle.beforeWidth).toBe("0px");
+    expect(navStyle.beforeBackground).toBe(ACTION);
+    expect(navStyle.beforeWidth).toBe("4px");
     expect(navStyle.afterContent).toBe("none");
 
     const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
