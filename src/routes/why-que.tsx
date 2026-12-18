@@ -53,6 +53,20 @@ function WhyQuePage() {
 
         <section className="mkt-section">
           <div className="mkt-container">
+            <figure className="mkt-photo mkt-photo--wide">
+              <img
+                src="/studios/front-desk.webp"
+                alt="A receptionist at the front desk of a salon as customers arrive."
+                width={1600}
+                height={1200}
+                loading="lazy"
+              />
+            </figure>
+          </div>
+        </section>
+
+        <section className="mkt-section">
+          <div className="mkt-container">
             <h2 className="mkt-section-head">The problems that appear as you grow</h2>
             <div className="mkt-ruled">
               <div className="mkt-ruled__row">

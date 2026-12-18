@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Route as IndexRoute } from "./index";
+import { Route as IndexRoute, MarketingHome } from "./index";
 
-const LandingIndex = IndexRoute.options.component;
 const landingLoader = IndexRoute.options.loader || (() => null);
 const landingHead = IndexRoute.options.head || (() => ({}));
 
@@ -19,5 +18,8 @@ const landingHead = IndexRoute.options.head || (() => ({}));
 export const Route = createFileRoute("/landing")({
   loader: landingLoader,
   head: landingHead,
-  component: () => <LandingIndex />,
+  component: function LandingPage() {
+    const data = Route.useLoaderData() as { host?: string } | null;
+    return <MarketingHome loaderHost={data?.host} />;
+  },
 });

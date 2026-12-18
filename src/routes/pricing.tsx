@@ -61,10 +61,19 @@ function CanonicalPlanTable() {
   if (isLoading) return <p className="mkt-lede">Loading current plans…</p>;
   if (isError || !plans || plans.length === 0)
     return (
-      <p className="mkt-lede">
-        Current pricing is temporarily unavailable. Please contact us and we will confirm the
-        current plans — we do not publish stale rates.
-      </p>
+      <div className="mkt-unavailable">
+        <h2 className="mkt-section-head">Current plans</h2>
+        <p className="mkt-lede mt-6">
+          Current pricing is temporarily unavailable here. Please contact us and we will confirm
+          the current plans. We do not publish stale rates, so there is no second price list on
+          this page to fall back on.
+        </p>
+        <p className="mt-6">
+          <Link to="/contact" className="mkt-btn mkt-btn-primary mkt-btn--block-mobile">
+            Ask us for current pricing
+          </Link>
+        </p>
+      </div>
     );
   const quota = (v: number | null) => (v === null ? "Unlimited" : String(v));
   const flag = (v: boolean) => (v ? <Included /> : "Not included");
@@ -146,7 +155,7 @@ function PricingPage() {
           <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Pricing</h1>
             <p className="mkt-lede">
-              QUE is a flat subscription for your business, with no commission on bookings from
+              One flat subscription for the business, with no commission on bookings from
               customers you sourced yourself. The table below is generated from the current plan
               data, so the names, prices, trial periods and limits shown here are the ones that
               apply. Choose based on how many bookings, staff accounts, branches and customers

@@ -76,6 +76,13 @@ export const Route = createFileRoute("/")({
 
 function HomeRoute() {
   const { host: loaderHost } = Route.useLoaderData();
+  return <MarketingHome loaderHost={loaderHost} />;
+}
+
+/** Homepage body, shared with the /landing preview alias. The alias
+ *  cannot render HomeRoute directly: useLoaderData is bound to the
+ *  "/" route and throws an invariant under /landing. */
+export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
   const host = typeof window !== "undefined" ? window.location.host : (loaderHost ?? "");
 
   if (!isPlatformHost(host)) {
@@ -155,25 +162,25 @@ function HomeRoute() {
               You publish a booking page for your business and share its link wherever customers
               already find you. The customer does the rest without calling the front desk.
             </p>
-            <div className="mkt-ruled">
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">They choose a service</h3>
-                <p className="mkt-ruled__body">
+            <div className="mkt-flow">
+              <div className="mkt-flow__step">
+                <h3 className="mkt-flow__title">They choose a service</h3>
+                <p className="mkt-flow__body">
                   Your page lists the services you have made bookable, with the duration and price
                   you set for each one. Services you do not want booked online stay off the page.
                 </p>
               </div>
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">They pick an available time</h3>
-                <p className="mkt-ruled__body">
+              <div className="mkt-flow__step">
+                <h3 className="mkt-flow__title">They pick an available time</h3>
+                <p className="mkt-flow__body">
                   QUE works out availability from your opening hours, each staff member&rsquo;s
                   schedule, the length of the service and any buffer time you add around it. Times
                   that are already booked, or blocked by a connected calendar, are not offered.
                 </p>
               </div>
-              <div className="mkt-ruled__row">
-                <h3 className="mkt-ruled__title">The booking reaches your team</h3>
-                <p className="mkt-ruled__body">
+              <div className="mkt-flow__step">
+                <h3 className="mkt-flow__title">The booking reaches your team</h3>
+                <p className="mkt-flow__body">
                   The appointment appears in your workspace with the customer, service, staff
                   member and time attached. Depending on how you configure booking, it is either
                   confirmed straight away or held as pending until someone on your team accepts it.
@@ -184,7 +191,7 @@ function HomeRoute() {
           </div>
         </section>
 
-        <section className="mkt-section">
+        <section className="mkt-navy-band">
           <div className="mkt-container">
             <h2 className="mkt-section-head">Managing the day in your workspace</h2>
             <p className="mkt-lede mt-6">
@@ -246,12 +253,12 @@ function HomeRoute() {
         <section className="mkt-section">
           <div className="mkt-container">
             <div className="mkt-audience">
-              <figure className="mkt-audience__photo">
+              <figure className="mkt-photo">
                 <img
-                  src="/marketing/que-audience-consultation.jpg"
-                  alt="A consultant reviewing appointment details with two clients at a table."
-                  width={604}
-                  height={442}
+                  src="/studios/front-desk.webp"
+                  alt="A receptionist at the front desk of a salon as customers arrive."
+                  width={1600}
+                  height={1200}
                   loading="lazy"
                 />
               </figure>
@@ -299,24 +306,27 @@ function HomeRoute() {
 
         <section className="mkt-section">
           <div className="mkt-container">
-            <h2 className="mkt-section-head">Pricing</h2>
-            <div className="mkt-prose mt-6">
-              <p className="mkt-body">
-                QUE is priced as a flat subscription for your business. We do not charge a
-                commission on bookings from customers you sourced yourself. Plans differ in how
-                many bookings, staff accounts, branches and customers they include, and in options
-                such as using your own domain.
-              </p>
-              <p className="mkt-body">
-                Current plan names, prices and limits are published on the pricing page, which is
-                generated from the same plan data our team uses to run QUE. We keep prices in one
-                place so the figure you read there is the figure that applies.
-              </p>
-              <p>
-                <Link to="/pricing" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
-                  See current plans and prices
-                </Link>
-              </p>
+            <div className="mkt-pricing-panel">
+              <div>
+                <h2 className="mkt-section-head">Pricing</h2>
+                <p className="mkt-body mt-6">
+                  QUE is priced as a flat subscription for your business. We do not charge a
+                  commission on bookings from customers you sourced yourself. Current plan names,
+                  prices and limits are published on the pricing page, generated from the same
+                  plan data our team uses to run QUE, so the figure you read there is the figure
+                  that applies.
+                </p>
+                <p className="mt-6">
+                  <Link to="/pricing" className="mkt-btn mkt-btn--lime mkt-btn--block-mobile">
+                    See current plans and prices
+                  </Link>
+                </p>
+              </div>
+              <ul className="mkt-pricing-panel__points">
+                <li>One subscription for the business, not a fee per booking.</li>
+                <li>Plans differ in bookings, staff accounts, branches and customers.</li>
+                <li>Options such as your own domain depend on the plan you choose.</li>
+              </ul>
             </div>
           </div>
         </section>

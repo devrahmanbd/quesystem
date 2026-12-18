@@ -38,12 +38,12 @@ function AboutPage() {
                   workflow live and further capabilities being added in stages.
                 </p>
               </div>
-              <figure className="mkt-audience__photo">
+              <figure className="mkt-photo">
                 <img
-                  src="/marketing/que-audience-consultation.jpg"
-                  alt="People reviewing appointment details together at a table."
-                  width={604}
-                  height={442}
+                  src="/studios/front-desk.webp"
+                  alt="A receptionist at the front desk of a salon as customers arrive."
+                  width={1600}
+                  height={1200}
                   loading="eager"
                 />
               </figure>

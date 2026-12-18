@@ -53,8 +53,8 @@
   --mkt-gutter: 32px;
   --mkt-gap: 24px;
   --mkt-nav-h: 76px;
-  --mkt-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
-  --mkt-section: clamp(2.25rem, 3vw + 1rem, 3.25rem);
+  --mkt-display: clamp(2.5rem, 3.6vw + 1rem, 4rem);
+  --mkt-section: clamp(2rem, 2.2vw + 1rem, 2.75rem);
   --mkt-title: clamp(1.375rem, 1vw + 1rem, 1.625rem);
   --mkt-lead: clamp(1.125rem, 0.35vw + 1rem, 1.25rem);
   --mkt-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -432,7 +432,7 @@ body {
 /* ---------- Sections: separation by space, surface, scale, field ---------- */
 
 .mkt-section {
-  padding-top: 112px;
+  padding-top: 80px;
 }
 
 .mkt-section--gap-narrow {
@@ -440,7 +440,7 @@ body {
 }
 
 .mkt-section--gap-wide {
-  padding-top: 128px;
+  padding-top: 96px;
 }
 
 .mkt-section--gap-xwide {
@@ -448,7 +448,7 @@ body {
 }
 
 .mkt-section--first {
-  padding-top: 64px;
+  padding-top: 56px;
 }
 
 .mkt-section-head {
@@ -485,9 +485,9 @@ body {
 
 .mkt-hero {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 48px;
-  align-items: start;
+  grid-template-columns: 5fr 6fr;
+  gap: 56px;
+  align-items: center;
   min-height: 0;
 }
 
@@ -499,7 +499,7 @@ body {
 }
 
 .mkt-hero__title {
-  font-size: clamp(2.5rem, 3.4vw + 0.5rem, 3.75rem);
+  font-size: clamp(2.5rem, 3vw + 0.75rem, 3.5rem);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -2px;
@@ -713,7 +713,7 @@ body {
   display: grid;
   grid-template-columns: 5fr 7fr;
   gap: var(--mkt-gap);
-  padding: 32px 0;
+  padding: 26px 0;
   border-top: 1px solid var(--mkt-hairline);
 }
 
@@ -1815,3 +1815,71 @@ body {
 .que-resources .que-resources__hero-lede,
 .que-resources .que-resources__hero-caption { color: var(--mkt-muted); }
 .que-resources .que-flagship__secondary-button { color: var(--mkt-ink); border-color: var(--mkt-hairline-strong); }
+
+/* ---------- Round 2: editorial composition variety ---------- */
+/* Pale-green flow panel: three steps inside one surface, divided by
+   hairlines, instead of another ruled two-column list. */
+.mkt-flow{background:var(--mkt-green);border-radius:16px;padding:40px;margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+.mkt-flow__step{padding:0 28px}
+.mkt-flow__step:first-child{padding-left:0}
+.mkt-flow__step:last-child{padding-right:0}
+.mkt-flow__step+.mkt-flow__step{border-left:1px solid rgb(53 82 46 / 25%)}
+.mkt-flow__title{font-size:22px;font-weight:700;letter-spacing:-.5px;color:var(--mkt-green-ink);margin-bottom:12px}
+.mkt-flow__body{font-size:16px;line-height:1.6;color:var(--mkt-ink)}
+/* Navy band section: full-bleed dark surface carrying copy + capture. */
+.mkt-navy-band{background:var(--mkt-navy);color:var(--mkt-on-dark);margin-top:80px;padding:72px 0}
+.mkt-navy-band .mkt-section-head{color:var(--mkt-on-dark)}
+.mkt-navy-band .mkt-lede{color:var(--mkt-on-dark-muted)}
+.mkt-navy-band .mkt-caption{color:var(--mkt-on-dark-muted)}
+.mkt-navy-band .mkt-ruled__row{border-top-color:rgb(255 255 255 / 22%)}
+.mkt-navy-band .mkt-ruled__row:last-child{border-bottom-color:rgb(255 255 255 / 22%)}
+.mkt-navy-band .mkt-ruled__body{color:var(--mkt-on-dark-muted)}
+/* Two unequal panels side by side (green + white), reference family. */
+.mkt-duo{display:grid;grid-template-columns:7fr 5fr;gap:24px;margin-top:40px}
+.mkt-duo--flip{grid-template-columns:5fr 7fr}
+.mkt-panel-card{border-radius:16px;padding:36px}
+.mkt-panel-card--green{background:var(--mkt-green)}
+.mkt-panel-card--green .mkt-panel__title{color:var(--mkt-green-ink)}
+.mkt-panel-card--white{background:var(--mkt-surface);border:1px solid var(--mkt-hairline)}
+.mkt-panel-card--navy{background:var(--mkt-navy);color:var(--mkt-on-dark)}
+.mkt-panel-card--navy .mkt-body{color:var(--mkt-on-dark-muted)}
+/* Capture + copy split anchor for inner pages. */
+.mkt-anchor{display:grid;grid-template-columns:6fr 5fr;gap:56px;align-items:center;margin-top:40px}
+.mkt-anchor--flip{grid-template-columns:5fr 6fr}
+.mkt-anchor figure{margin:0;min-width:0}
+/* Photography crop: salon reception, framed to the people and room. */
+.mkt-photo{border-radius:16px;overflow:hidden;line-height:0;aspect-ratio:4/3}
+.mkt-photo img{width:100%;height:100%;object-fit:cover;object-position:12% 18%;display:block;transform:scale(1.45);transform-origin:18% 22%}
+.mkt-photo--wide{aspect-ratio:21/9}
+.mkt-photo--wide img{object-position:30% 35%}
+/* Homepage pricing: confident navy panel, no prices (canonical page). */
+.mkt-pricing-panel{background:var(--mkt-navy);color:var(--mkt-on-dark);border-radius:16px;padding:48px;display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:center}
+.mkt-pricing-panel .mkt-section-head{color:var(--mkt-on-dark)}
+.mkt-pricing-panel .mkt-body{color:var(--mkt-on-dark-muted)}
+.mkt-pricing-panel__points{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.mkt-pricing-panel__points li{padding:16px 0;border-top:1px solid rgb(255 255 255 / 22%);font-size:17px;line-height:1.5}
+.mkt-pricing-panel__points li:last-child{border-bottom:1px solid rgb(255 255 255 / 22%)}
+.mkt-btn--lime{background:var(--mkt-lime);color:var(--mkt-ink)}
+.mkt-btn--lime:hover{background:#c2d843}
+/* Plan table populated state: plan columns read as offers, price first. */
+.mkt-table--plans thead th.mkt-table__plan{background:var(--mkt-green);color:var(--mkt-green-ink);font-size:20px;padding:20px 16px}
+.mkt-table--plans .mkt-plans__price{font-family:var(--mkt-font-display);font-size:28px;font-weight:700;letter-spacing:-.5px}
+.mkt-table--plans tbody td{font-size:16px}
+.mkt-unavailable{background:var(--mkt-green);border-radius:16px;padding:40px;max-width:820px}
+.mkt-unavailable .mkt-lede{color:var(--mkt-ink)}
+/* Legacy public pages brought into the persona at the shared level:
+   warm canvas, ink grotesque headings, no uppercase micro-labels. */
+.que-marketing-page,.que-site-palette{background:var(--mkt-canvas);color:var(--mkt-ink);font-family:var(--mkt-font-body)}
+.que-marketing-page h1,.que-marketing-page h2,.que-site-palette h1,.que-site-palette h2{font-family:var(--mkt-font-display);letter-spacing:-.02em;color:var(--mkt-ink)}
+.mkt-page h1.font-display,.mkt-page h2.font-display{font-family:var(--mkt-font-display);letter-spacing:-.02em}
+@media (max-width:900px){
+ .mkt-flow{grid-template-columns:1fr;padding:28px}
+ .mkt-flow__step{padding:20px 0}
+ .mkt-flow__step:first-child{padding-top:0}
+ .mkt-flow__step:last-child{padding-bottom:0}
+ .mkt-flow__step+.mkt-flow__step{border-left:0;border-top:1px solid rgb(53 82 46 / 25%)}
+ .mkt-duo,.mkt-duo--flip,.mkt-anchor,.mkt-anchor--flip,.mkt-pricing-panel{grid-template-columns:1fr}
+ .mkt-pricing-panel{padding:32px 24px;gap:28px}
+ .mkt-navy-band{padding:52px 0;margin-top:64px}
+ .mkt-photo--wide{aspect-ratio:4/3}
+}

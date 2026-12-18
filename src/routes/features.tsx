@@ -142,6 +142,46 @@ function FeaturesPage() {
           </div>
         </section>
 
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <div className="mkt-anchor">
+              <figure>
+                <div className="mkt-slot mkt-slot--capture">
+                  <picture>
+                    <source
+                      media="(max-width: 768px)"
+                      srcSet="/marketing/tenant-booking-page-narrow.png"
+                    />
+                    <img
+                      src="/marketing/tenant-booking-page.png"
+                      alt="A business booking page in QUE, showing a service with its duration and price."
+                      width={1320}
+                      height={675}
+                      loading="lazy"
+                    />
+                  </picture>
+                </div>
+                <figcaption className="mkt-caption">
+                  A sample business booking page, captured from QUE with sample services.
+                </figcaption>
+              </figure>
+              <div>
+                <h2 className="mkt-section-head">The page your customers book from</h2>
+                <p className="mkt-body mt-6">
+                  Customers see the services you publish, with the duration and price you set, and
+                  the times that are genuinely available. Your team works from the same diary
+                  behind that page, so what the customer books is what the front desk sees.
+                </p>
+                <p className="mt-6">
+                  <Link to="/auth" search={{ mode: "signup" }} className="mkt-link">
+                    Create your workspace and publish your page
+                  </Link>
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {SECTIONS.map((section) => (
           <section key={section.heading} className="mkt-section">
             <div className="mkt-container">

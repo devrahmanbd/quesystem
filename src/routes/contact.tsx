@@ -212,6 +212,13 @@ function ContactPage() {
         </section>
         <section className="mkt-section">
           <div className="mkt-container">
+            <figure className="mkt-photo mkt-photo--wide">
+              <img src="/studios/front-desk.webp" alt="A receptionist at the front desk of a salon as customers arrive." width={1600} height={1200} loading="lazy" />
+            </figure>
+          </div>
+        </section>
+        <section className="mkt-section">
+          <div className="mkt-container">
             <div className="grid gap-12 lg:grid-cols-5 lg:gap-20">
               <div className="lg:col-span-2 flex flex-col gap-6">
                 <h2 className="mkt-section-head">Before you write</h2>
