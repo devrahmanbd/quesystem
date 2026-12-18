@@ -81,8 +81,30 @@ export const listMerchantSupportSessions = createServerFn({ method: "GET" })
 export const listSessionMessages = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { sessionId: string }) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Wave 4: session must belong to a company the caller operates.
+    const { data: session } = await supabaseAdmin
+      .from("conversation_sessions")
+      .select("company_id")
+      .eq("id", data.sessionId)
+      .maybeSingle();
+    if (!session?.company_id) throw new Response("Conversation session not found", { status: 404 });
+    const [{ data: member }, { data: owned }] = await Promise.all([
+      supabaseAdmin
+        .from("company_members")
+        .select("id")
+        .eq("user_id", context.userId)
+        .eq("company_id", session.company_id)
+        .maybeSingle(),
+      supabaseAdmin
+        .from("companies")
+        .select("id")
+        .eq("id", session.company_id)
+        .eq("owner_id", context.userId)
+        .maybeSingle(),
+    ]);
+    if (!member && !owned) throw new Response("Forbidden", { status: 403 });
 
     const { data: messages, error } = await supabaseAdmin
       .from("conversation_messages")

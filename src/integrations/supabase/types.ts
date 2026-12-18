@@ -1,4 +1,5 @@
-// Hand-extended 2026-12-19 (control-plane Wave 2): plan_versions,
+// Hand-extended 2026-12-19 (control-plane Wave 4): platform_incidents(+notes).
+// Wave 2: plan_versions,
 // subscription_events, platform_promotions(+redemptions),
 // platform_financial_ledger, support_ticket_notes, subscription
 // price-snapshot columns and the Wave 2 RPCs. No types-generation
@@ -7281,6 +7282,84 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      platform_incidents: {
+        Row: {
+          id: string;
+          title: string;
+          severity: string;
+          status: string;
+          source: string;
+          source_ref: string | null;
+          company_id: string | null;
+          opened_by: string | null;
+          resolved_by: string | null;
+          resolved_at: string | null;
+          resolution: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          severity?: string;
+          status?: string;
+          source?: string;
+          source_ref?: string | null;
+          company_id?: string | null;
+          opened_by?: string | null;
+          resolved_by?: string | null;
+          resolved_at?: string | null;
+          resolution?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          severity?: string;
+          status?: string;
+          source?: string;
+          source_ref?: string | null;
+          company_id?: string | null;
+          opened_by?: string | null;
+          resolved_by?: string | null;
+          resolved_at?: string | null;
+          resolution?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      platform_incident_notes: {
+        Row: {
+          id: string;
+          incident_id: string;
+          author_id: string | null;
+          body: string;
+          status_from: string | null;
+          status_to: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          incident_id: string;
+          author_id?: string | null;
+          body: string;
+          status_from?: string | null;
+          status_to?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          incident_id?: string;
+          author_id?: string | null;
+          body?: string;
+          status_from?: string | null;
+          status_to?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
       };
       support_ticket_notes: {
         Row: {

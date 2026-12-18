@@ -34,7 +34,10 @@ import {
 import { rateLimit } from "@/lib/rate-limit.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAal2, requireActiveSession } from "@/lib/session-guard.server";
-import { assertSuperAdmin } from "@/lib/control-plane/super-admin.server";
+import {
+  assertSuperAdmin,
+  getSuperAdminAccess,
+} from "@/lib/control-plane/super-admin.server";
 
 export {
   ConversationError,
@@ -77,8 +80,50 @@ async function getClientIp(): Promise<string> {
 
 /* Console-exclusive functions use the common super-admin boundary
  * (auth + active session + AAL2 + role + allowlist). The shared
- * merchant-dashboard wrappers below stay outside it (operators
- * need them); that broader question is a separate decision. */
+ * merchant-dashboard wrappers (sendHumanAgentMessage,
+ * toggleHumanTakeover, updateSessionTriage) are authenticated
+ * (Wave 4): the caller must be an AAL2 super admin OR a member/owner
+ * of the company that owns the conversation session. Before Wave 4
+ * they were unauthenticated service-role writes keyed only by
+ * sessionId. Client-supplied operatorId is ignored; the verified
+ * user id is recorded instead. */
+async function authorizeConversationOperator(
+  context: { supabase: never; userId: string; claims?: { aal?: string } | null },
+  sessionId: string,
+): Promise<void> {
+  const admin = await getAdminClient();
+  const { data: session, error } = await admin
+    .from("conversation_sessions")
+    .select("id, company_id")
+    .eq("id", sessionId)
+    .maybeSingle();
+  if (error) throw new Response(error.message, { status: 500 });
+  if (!session) throw new Response("Conversation session not found", { status: 404 });
+  const access = await getSuperAdminAccess(context as never);
+  if (access.isAdmin) return;
+  if (!session.company_id) {
+    throw new Response("Forbidden: platform session requires super-admin access", {
+      status: 403,
+    });
+  }
+  const [{ data: member }, { data: owned }] = await Promise.all([
+    admin
+      .from("company_members")
+      .select("id")
+      .eq("user_id", context.userId)
+      .eq("company_id", session.company_id)
+      .maybeSingle(),
+    admin
+      .from("companies")
+      .select("id")
+      .eq("id", session.company_id)
+      .eq("owner_id", context.userId)
+      .maybeSingle(),
+  ]);
+  if (!member && !owned) {
+    throw new Response("Forbidden: not an operator for this conversation", { status: 403 });
+  }
+}
 
 /**
  * Public turn dispatcher: Receives visitor message and executes autonomous turn.
@@ -98,26 +143,40 @@ export const sendCustomerMessage = createServerFn({ method: "POST" })
  * Operator live message: Sends message with role: 'human_agent'.
  */
 export const sendHumanAgentMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => sendHumanAgentMessageSchema.parse(data))
-  .handler(async ({ data }) => handleHumanAgentMessage(data, { supabase: await getAdminClient() }));
+  .handler(async ({ data, context }) => {
+    await authorizeConversationOperator(context as never, data.sessionId);
+    return handleHumanAgentMessage(
+      { ...data, operatorId: context.userId },
+      { supabase: await getAdminClient() },
+    );
+  });
 
 /**
  * Operator takeover toggle: Switches agent_paused on or off.
  */
 export const toggleHumanTakeover = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => toggleHumanTakeoverSchema.parse(data))
-  .handler(async ({ data }) =>
-    handleToggleHumanTakeover(data, { supabase: await getAdminClient() }),
-  );
+  .handler(async ({ data, context }) => {
+    await authorizeConversationOperator(context as never, data.sessionId);
+    return handleToggleHumanTakeover(
+      { ...data, operatorId: context.userId },
+      { supabase: await getAdminClient() },
+    );
+  });
 
 /**
  * Triage management: Updates priority, status, and internal staff notes.
  */
 export const updateSessionTriage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((data: unknown) => updateSessionTriageSchema.parse(data))
-  .handler(async ({ data }) =>
-    handleUpdateSessionTriage(data, { supabase: await getAdminClient() }),
-  );
+  .handler(async ({ data, context }) => {
+    await authorizeConversationOperator(context as never, data.sessionId);
+    return handleUpdateSessionTriage(data, { supabase: await getAdminClient() });
+  });
 
 /**
  * Feedback engine: Records thumbs up/down, 1-5 rating, and computes turn reward.
