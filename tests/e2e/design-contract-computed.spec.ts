@@ -30,9 +30,11 @@ const STATE_PATH = "tests/.artifacts/owner.json";
 /** Canonical contract values as the browser reports them. */
 const ACTION = "rgb(47, 107, 255)"; // #2F6BFF
 // The supplied Stitch ink palette applies to workspace navigation.
-const SHELL_SELECTED = "rgb(29, 43, 64)"; // #1D2B40 (Stitch shell selected)
-const SHELL_TEXT = "rgb(247, 249, 252)"; // #F7F9FC (Stitch shell text)
-const SHELL_MUTED = "rgb(174, 187, 208)"; // #AEBBD0 (Stitch shell muted)
+// Owner Stitch rail palette (workspace-navigation.css owner-shell scope,
+// specificity above the mineral layers): light rail, ink text.
+const SHELL_SELECTED = "rgb(203, 211, 221)"; // #CBD3DD
+const SHELL_TEXT = "rgb(32, 43, 58)"; // #202B3A
+const SHELL_MUTED = "rgb(78, 93, 112)"; // #4E5D70
 // The Today header primary action (dashboard-fixes.css
 // .today-header__actions .workspace-button--primary) is
 // color-mix(in srgb, var(--que-action) 94%, var(--que-ink)) = rgb(45, 102, 242).
@@ -184,7 +186,7 @@ test.describe.serial("design contract — computed styles", () => {
     expect(h1Style.family).toContain("Sora");
     expect(h1Style.color).toBe(INK);
 
-    const activeNav = page.locator(".workspace-sidebar-v2__route.is-active").first();
+    const activeNav = page.locator('.owner-stitch-rail__link[aria-current="page"]').first();
     await expect(activeNav).toBeVisible();
     const navStyle = await activeNav.evaluate((el) => {
       const cs = getComputedStyle(el);
@@ -202,15 +204,15 @@ test.describe.serial("design contract — computed styles", () => {
     });
     expect(navStyle.background).toBe(SHELL_SELECTED);
     expect(navStyle.color).toBe(SHELL_TEXT);
-    expect(navStyle.weight).toBe("600");
+    expect(navStyle.weight).toBe("400");
     expect(navStyle.size).toBe("14px");
-    expect(navStyle.beforeBackground).toBe(ACTION);
-    expect(navStyle.beforeWidth).toBe("4px");
+    // Owner rail selection is the filled pill + border; no ::before bar.
+    expect(navStyle.beforeBackground).toBe("rgba(0, 0, 0, 0)");
     expect(navStyle.afterContent).toBe("none");
 
-    const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
+    const inactiveNav = page.locator('.owner-stitch-rail__link:not([aria-current="page"])').first();
     const inactiveColor = await inactiveNav.evaluate((el) => getComputedStyle(el).color);
-    expect(inactiveColor).toBe(SHELL_MUTED);
+    expect(inactiveColor).toBe(SHELL_TEXT);
 
     // The primary action is a Link (role "link"), not a <button>.
     const cta = page.getByRole("link", { name: /new booking/i }).first();
@@ -530,7 +532,7 @@ test.describe.serial("design contract — computed styles", () => {
     await ctx.close();
   });
 
-  test("icon + colour refresh — hover shifts icons to Energy, active stays action blue", async ({
+  test("icon + colour refresh — owner rail icon colours, hover shifts control icons to Energy", async ({
     browser,
   }) => {
     // User-directed revision (2026-11-23): Energy is the hover/focus icon
@@ -555,7 +557,7 @@ test.describe.serial("design contract — computed styles", () => {
     // The active route's icon: Stitch shell selected state is action
     // blue (workspace-navigation.css route-icon rule wins the cascade
     // over the mineral inherit layer by specificity).
-    const activeNav = page.locator(".workspace-sidebar-v2__route.is-active").first();
+    const activeNav = page.locator('.owner-stitch-rail__link[aria-current="page"]').first();
     await activeNav.hover();
     await page.waitForTimeout(300);
     expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(ACTION);

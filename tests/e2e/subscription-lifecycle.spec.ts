@@ -52,6 +52,9 @@ test.describe("Pricing surface", () => {
     await preAcceptCookies(page);
     const res = await page.goto("/pricing", { waitUntil: "domcontentloaded" });
     expect(res?.status()).toBeLessThan(500);
+    // Plans load from canonical plan data after first paint; wait for
+    // the loading state to resolve before asserting tiers/prices.
+    await expect(page.getByText("Loading current plans…")).toHaveCount(0, { timeout: 15_000 });
     const text = await page.locator("body").innerText();
     expect(text).toMatch(/free|starter|pro|business|enterprise/i);
     expect(text).toMatch(/\/\s*mo|month|year|annual/i);
