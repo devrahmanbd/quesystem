@@ -29,7 +29,7 @@
 
 .owner-overview h1 {
   margin: 0;
-  font: 400 28px/36px var(--que-font-body);
+  font: 300 28px/36px var(--que-font-body);
   letter-spacing: -0.02em;
 }
 
@@ -91,14 +91,63 @@
   font-size: 12px;
 }
 
+.owner-overview-filters label {
+  position: relative;
+  min-block-size: 20px;
+}
+
+.owner-overview-filters label:focus-within {
+  outline: 2px solid var(--que-action);
+  outline-offset: 3px;
+}
+
 .owner-overview-filters select {
-  max-width: 11rem;
-  min-height: 20px;
-  padding: 0 4px;
-  color: inherit;
-  background: transparent;
-  border: 0;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.owner-overview-menu {
+  position: relative;
+  font-size: 12px;
+}
+
+.owner-overview-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.owner-overview-actions .owner-overview-menu summary {
+  justify-content: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--overview-border);
   border-radius: 8px;
+}
+
+.owner-overview-menu > :not(summary) {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  z-index: 2;
+  min-inline-size: max-content;
+  padding: 8px 12px;
+  border: 1px solid var(--overview-border);
+  border-radius: 8px;
+  background: white;
+}
+
+.owner-overview-menu a {
+  display: block;
+  padding-block: 4px;
+}
+
+.owner-overview-metrics-menu {
+  margin-inline-start: auto;
 }
 
 .owner-overview-metrics,
@@ -212,6 +261,12 @@
   padding: 0;
   list-style: none;
   text-align: center;
+  background: repeating-linear-gradient(
+      to top,
+      transparent 0 calc(25% - 1px),
+      #e6eaee calc(25% - 1px) 25%
+    )
+    top / 100% 156px no-repeat;
 }
 
 .owner-overview-bars li {
@@ -227,11 +282,6 @@
   height: 156px;
   margin-bottom: 6px;
   border-bottom: 1px solid var(--overview-border);
-  background: repeating-linear-gradient(
-    to top,
-    transparent 0 calc(25% - 1px),
-    #e6eaee calc(25% - 1px) 25%
-  );
 }
 
 .owner-overview-bar {
@@ -319,9 +369,15 @@
   }
 
   .owner-overview-services .owner-overview-chart {
-    margin-top: auto;
-    padding-top: 12px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
     width: 100%;
+  }
+
+  .owner-overview-services .owner-overview-bar-plot {
+    margin-top: auto;
+    padding-top: 24px;
   }
 
   .owner-overview-kpi {

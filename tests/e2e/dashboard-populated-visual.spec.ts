@@ -55,7 +55,7 @@ test.describe("local populated dashboard visual fixture", () => {
       }
       await expect(page.locator(".workspace-topbar")).toHaveCSS(
         "background-color",
-        "rgb(223, 227, 232)",
+        "rgb(52, 54, 59)",
       );
 
       const accountMenu = page.getByRole("button", { name: "Open account menu" });
@@ -94,7 +94,7 @@ test.describe("local populated dashboard visual fixture", () => {
         await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");
         await menuTrigger.click();
         const drawer = page.getByRole("dialog", { name: "Workspace navigation" });
-        await expect(drawer).toHaveCSS("background-color", "rgb(223, 227, 232)");
+        await expect(drawer).toHaveCSS("background-color", "rgb(52, 54, 59)");
         await expect(drawer.getByRole("link", { name: "Bookings" })).toHaveCSS("height", "40px");
         await page.keyboard.press("Escape");
         await expect(drawer).toBeHidden();
@@ -103,7 +103,7 @@ test.describe("local populated dashboard visual fixture", () => {
         await expect(sidebar).toBeVisible();
         const bookingsLink = sidebar.getByRole("link", { name: "Bookings" });
         await expect(sidebar).toHaveCSS("width", "244px");
-        await expect(sidebar).toHaveCSS("background-color", "rgb(223, 227, 232)");
+        await expect(sidebar).toHaveCSS("background-color", "rgb(52, 54, 59)");
         await expect(bookingsLink).toHaveCSS("height", "40px");
         await expect(sidebar.getByRole("button", { name: /collapse sidebar/i })).toHaveCount(0);
         await expect(bookingsLink).toHaveAttribute("href", "/dashboard/bookings");

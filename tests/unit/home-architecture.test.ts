@@ -27,7 +27,7 @@ describe("owner Home acceptance", () => {
   });
 
   it("uses the analytics overview inside the scoped Owner shell", () => {
-    expect(navigationCss).toContain("--shell-bg: #dfe3e8");
+    expect(navigationCss).toContain("--shell-bg: #34363b");
     expect(navigationCss).toContain(".que-stitch-navigation.que-owner-shell");
     for (const section of [
       "Today’s bookings",

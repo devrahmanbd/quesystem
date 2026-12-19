@@ -873,17 +873,25 @@
   }
 }
 
+@font-face {
+  font-family: "Owner Stitch Inter";
+  src: url("/fonts/inter-owner.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 /* Owner Stitch frame. Scoped outside the legacy role variants, including the
    portal sheet, so access resolution and page-level CSS cannot swap palettes. */
 .que-workspace.que-workspace--mineral.que-stitch-navigation.que-owner-shell,
 .workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet {
-  --shell-bg: #dfe3e8;
-  --shell-elevated: #f1f3f5;
-  --shell-text: #202b3a;
-  --shell-muted: #4e5d70;
-  --shell-divider: #c7cfd9;
-  --shell-hover: #d5dbe2;
-  --shell-selected: #cbd3dd;
+  --que-font-body: "Owner Stitch Inter", Inter, system-ui, sans-serif;
+  --shell-bg: #34363b;
+  --shell-elevated: #3e4147;
+  --shell-text: #e5e7eb;
+  --shell-muted: #9ca3af;
+  --shell-divider: #464950;
+  --shell-hover: #3e4147;
+  --shell-selected: #43464d;
 }
 
 .que-workspace.que-stitch-navigation.que-owner-shell {
@@ -1089,7 +1097,7 @@
   padding: 32px 0 0;
   gap: 0;
   overflow-y: auto;
-  background: #dfe3e8;
+  background: #34363b;
   color: var(--shell-text);
 }
 
@@ -1105,7 +1113,7 @@
     inline-size: var(--owner-shell-rail);
     padding: 0;
     border: 0;
-    background: #dfe3e8;
+    background: #34363b;
     justify-content: space-between;
     transition: none;
   }
@@ -1298,4 +1306,23 @@
 }
 .owner-notifications__panel p {
   margin: 4px;
+}
+
+
+.que-owner-shell .workspace-topbar [data-cluster-member="account-profile-control"] .workspace-menu-button__avatar {
+  background: var(--shell-selected);
+  color: var(--shell-text);
+}
+
+.que-owner-shell .workspace-topbar .workspace-menu-button__avatar svg {
+  color: var(--shell-text);
+}
+
+.que-owner-shell .owner-notifications__panel {
+  background: var(--shell-bg);
+}
+
+.que-workspace.que-stitch-navigation.que-owner-shell,
+#workspace-sidebar-v2-mobile.que-owner-shell-sheet {
+  font-family: var(--que-font-body);
 }

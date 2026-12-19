@@ -1,5 +1,10 @@
 # Codex Owner Shell Implementation
 
+**Current color decision.** The owner confirmed that the supplied Stitch screenshot governs the palette, including charcoal chrome. The Owner topbar, rail, drawer, search, and active row now use the export’s applied charcoal tokens. Earlier light-gray approval and observations below record historical revisions. The new palette has not been visually verified.
+
+
+**Seeded desktop comparison.** The live Owner dashboard rendered 16 bookings at 1440 × 900. Compared with Stitch, its filter values displaced the labels, the service legend was at the bottom, and the horizontal bar guides were broken between columns. The candidate ships Owner-scoped Inter, compact accessible selects, the existing booking reports destination in the options menu, Metrics links to the three cards, a recent-refresh label, continuous bar gridlines, four ranked services and the trend endpoint dot. The CSV still includes all service totals. Menu actions use available links because the HTML does not specify menu contents. The live observation was of the deployed baseline. A rendered check of this PR revision remains pending.
+
 ## Current handoff · Owner shell and dashboard correction
 
 Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies the review revision. The owner subsequently authorized the dashboard correction in the same PR. The scope is Owner routes under `/dashboard`. PR #87 merged the earlier shell-only revision as `49b28dd0`. PR #89 merged the dashboard correction as `cf0eea1a`. PR #90 merged the sidebar correction. The next review compares the dashboard framing against the supplied full Stitch screenshot and the 1440 × 900 live view. The historical notes below remain evidence of earlier work. Their charcoal-shell and schedule-first Home directions are superseded for the Owner shell.
