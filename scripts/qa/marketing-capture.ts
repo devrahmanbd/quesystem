@@ -18,7 +18,7 @@
  * Usage (from repo root):
  *   bun scripts/qa/marketing-capture.ts [--stop-stack]
  * Raw captures land in $QUE_CAPTURE_OUT (default
- * /tmp/que-marketing-captures). The stack is kept running for
+ * tests/.artifacts/marketing-captures). The stack is kept running for
  * iteration unless --stop-stack is passed; stop a kept stack with
  *   bun scripts/qa/phase01/run.ts --stop-stack
  */
@@ -38,7 +38,13 @@ const RUN = (process.env.QUE_CAPTURE_RUN || Date.now().toString(36)).replace(/[^
 const SLUG = `marlowe-and-main-${RUN}`;
 const COMPANY_NAME = "Marlowe & Main Studio";
 const TZ = "America/Toronto";
-const OUT = process.env.QUE_CAPTURE_OUT || "/tmp/que-marketing-captures";
+const ARTIFACTS_ROOT = path.resolve(process.cwd(), "tests/.artifacts");
+const OUT = path.resolve(
+  process.env.QUE_CAPTURE_OUT || path.join(ARTIFACTS_ROOT, "marketing-captures"),
+);
+if (!OUT.startsWith(ARTIFACTS_ROOT + path.sep)) {
+  throw new Error(`QUE_CAPTURE_OUT must be under ${ARTIFACTS_ROOT}`);
+}
 
 function log(msg: string) {
   console.log(`[capture] ${msg}`);

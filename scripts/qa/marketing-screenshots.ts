@@ -9,15 +9,24 @@
  * Twitter, JSON-LD types) plus sitemap.xml / robots.txt / llms.txt.
  *
  * Usage: bun scripts/qa/marketing-screenshots.ts [out-dir]
- * Default out dir: /tmp/que-marketing-screenshots
+ * Default out dir: tests/.artifacts/marketing-screenshots
  */
 import * as fs from "node:fs";
+import { createHash } from "node:crypto";
 import * as path from "node:path";
 import { chromium } from "playwright-core";
 import { ensureDisposableStack } from "./phase01/disposable";
 import { assertDisposableIdentity, isLoopbackHost, probeDisposableDatabase } from "./phase01/env";
 
-const OUT = process.argv[2] || process.env.QUE_SCREENSHOT_OUT || "/tmp/que-marketing-screenshots";
+const ARTIFACTS_ROOT = path.resolve(process.cwd(), "tests/.artifacts");
+const OUT = path.resolve(
+  process.argv[2] ||
+    process.env.QUE_SCREENSHOT_OUT ||
+    path.join(ARTIFACTS_ROOT, "marketing-screenshots"),
+);
+if (!OUT.startsWith(ARTIFACTS_ROOT + path.sep)) {
+  throw new Error(`Screenshot output must be under ${ARTIFACTS_ROOT}`);
+}
 const PAGES: Array<[string, string]> = [
   ["home", "/"],
   ["features", "/features"],
@@ -162,8 +171,12 @@ async function main() {
     for (const file of ["sitemap.xml", "robots.txt", "llms.txt", "rss.xml"]) {
       const res = await fetch(`${env.baseUrl}/${file}`);
       const text = await res.text();
-      fs.writeFileSync(path.join(OUT, `round3-${file}`), text);
-      report[file] = { status: res.status, bytes: text.length };
+      // Audit fetched bodies in memory only; never persist network data.
+      report[file] = {
+        status: res.status,
+        bytes: text.length,
+        sha256: createHash("sha256").update(text).digest("hex"),
+      };
       log(`${file}: ${res.status}, ${text.length} bytes`);
     }
   } finally {
