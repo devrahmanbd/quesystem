@@ -111,6 +111,9 @@ export interface WaitlistJoinTarget {
     is_active: boolean;
     assignment_mode: string | null;
     assigned_staff_ids: string[] | null;
+    allow_group?: boolean | null;
+    max_party_size?: number | null;
+    capacity?: number | null;
   } | null;
   staff: { id: string; company_id: string } | null;
 }
@@ -124,8 +127,10 @@ export function validateWaitlistJoinTarget(
     email: string;
     preferredFrom?: string | null;
     preferredTo?: string | null;
+    partySize?: number | null;
   },
   target: WaitlistJoinTarget,
+  now: Date = new Date(),
 ): void {
   if (!input.name?.trim() || !input.email?.trim()) {
     throw new Error("Name and email are required.");
@@ -155,12 +160,35 @@ export function validateWaitlistJoinTarget(
       throw new Error("This staff member is not assigned to the selected service.");
     }
   }
-  if (
-    input.preferredFrom &&
-    input.preferredTo &&
-    new Date(input.preferredFrom).getTime() > new Date(input.preferredTo).getTime()
-  ) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email.trim())) {
+    throw new Error("A valid email is required.");
+  }
+  const partySize = input.partySize ?? 1;
+  const maxParty = target.service.allow_group
+    ? Math.max(1, target.service.max_party_size ?? target.service.capacity ?? 1)
+    : 1;
+  if (!Number.isInteger(partySize) || partySize < 1 || partySize > maxParty) {
+    throw new Error("Party size is not available for this service.");
+  }
+  const fromMs = input.preferredFrom ? new Date(input.preferredFrom).getTime() : null;
+  const toMs = input.preferredTo ? new Date(input.preferredTo).getTime() : null;
+  if ((fromMs !== null && !Number.isFinite(fromMs)) || (toMs !== null && !Number.isFinite(toMs))) {
     throw new Error("Preferred window is invalid.");
+  }
+  if (fromMs !== null && toMs !== null && fromMs > toMs) {
+    throw new Error("Preferred window is invalid.");
+  }
+  // A window that has already ended can never match a released slot;
+  // reject it instead of recording a dead entry (audit 2026-12-19).
+  if (toMs !== null && toMs <= now.getTime()) {
+    throw new Error("That preferred window has already passed. Choose a future time.");
+  }
+  if (fromMs !== null && toMs === null && fromMs <= now.getTime()) {
+    throw new Error("That preferred window has already passed. Choose a future time.");
+  }
+  const MAX_WINDOW_MS = 366 * 24 * 60 * 60 * 1000;
+  if (fromMs !== null && toMs !== null && toMs - fromMs > MAX_WINDOW_MS) {
+    throw new Error("Preferred window is too long.");
   }
 }
 
@@ -175,6 +203,7 @@ export const joinWaitlist = createServerFn({ method: "POST" })
       phone?: string | null;
       preferredFrom?: string | null;
       preferredTo?: string | null;
+      partySize?: number | null;
     }) => d,
   )
   .handler(async ({ data }) => {
@@ -227,7 +256,9 @@ export const joinWaitlist = createServerFn({ method: "POST" })
     if (companyError) throw companyError;
     const { data: service, error: serviceError } = await supabaseAdmin
       .from("services")
-      .select("id, company_id, is_active, assignment_mode, assigned_staff_ids")
+      .select(
+        "id, company_id, is_active, assignment_mode, assigned_staff_ids, allow_group, max_party_size, capacity",
+      )
       .eq("id", data.serviceId)
       .maybeSingle();
     if (serviceError) throw serviceError;
@@ -246,6 +277,35 @@ export const joinWaitlist = createServerFn({ method: "POST" })
       service: (service ?? null) as WaitlistJoinTarget["service"],
       staff,
     });
+    // Dedupe (audit 2026-12-19): a repeat join for the same customer,
+    // service, staff and preferred window returns the existing live
+    // entry instead of creating a duplicate. The partial unique index
+    // waitlist_live_join_dedupe_idx (20261219120000) is the database
+    // backstop; a unique-violation race resolves to the same answer.
+    const email = data.email.trim().toLowerCase();
+    const findExisting = async () => {
+      let q = supabaseAdmin
+        .from("waitlist")
+        .select("id")
+        .eq("company_id", data.companyId)
+        .eq("service_id", data.serviceId)
+        .ilike("customer_email", email.replace(/[%_\\]/g, "\\$&"))
+        .in("status", ["waiting", "notified"]);
+      q = data.staffId ? q.eq("staff_id", data.staffId) : q.is("staff_id", null);
+      q = data.preferredFrom
+        ? q.eq("preferred_from", data.preferredFrom)
+        : q.is("preferred_from", null);
+      q = data.preferredTo ? q.eq("preferred_to", data.preferredTo) : q.is("preferred_to", null);
+      const { data: existing, error: existingError } = await q
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (existingError) throw existingError;
+      return existing;
+    };
+    const existing = await findExisting();
+    if (existing) return { id: existing.id, alreadyJoined: true };
+
     const token = crypto.randomUUID().replace(/-/g, "");
     const { data: row, error } = await supabaseAdmin
       .from("waitlist")
@@ -253,17 +313,24 @@ export const joinWaitlist = createServerFn({ method: "POST" })
         company_id: data.companyId,
         service_id: data.serviceId,
         staff_id: data.staffId ?? null,
-        customer_name: data.name,
-        customer_email: data.email,
+        customer_name: data.name.trim(),
+        customer_email: email,
         customer_phone: data.phone ?? null,
         preferred_from: data.preferredFrom ?? null,
         preferred_to: data.preferredTo ?? null,
+        party_size: data.partySize ?? 1,
         notify_token: token,
       })
       .select("id")
       .single();
-    if (error) throw error;
-    return { id: row.id };
+    if (error) {
+      if ((error as { code?: string }).code === "23505") {
+        const raced = await findExisting();
+        if (raced) return { id: raced.id, alreadyJoined: true };
+      }
+      throw error;
+    }
+    return { id: row.id, alreadyJoined: false };
   });
 
 export const listRoutingForms = createServerFn({ method: "POST" })

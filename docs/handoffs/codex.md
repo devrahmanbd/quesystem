@@ -1,3 +1,49 @@
+# Codex Owner Shell Implementation
+
+## Current handoff · Owner shell and dashboard correction
+
+Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies the review revision. The owner subsequently authorized the dashboard correction in the same PR. The scope is Owner routes under `/dashboard`. PR #87 merged the earlier shell-only revision as `49b28dd0`. The dashboard correction is in draft PR #89 and awaits review. The historical notes below remain evidence of earlier work. Their charcoal-shell and schedule-first Home directions are superseded for the Owner shell.
+
+### Reference and design mapping
+
+- [Shared Stitch desktop export](../design/stitch-que-dashboard-visual-refinement/que_shared_light_application_shell_desktop/code.html) and the matching export in the supplied `stitch_que_dashboard_visual_refinement-1` folder establish the 48 px full-width topbar, 244 px rail, leading Q mark and search, trailing controls, separate Home item, Daily work and Business groups, lower Settings utility, and rounded upper-left content frame.
+- The user's approved light-gray direction takes precedence over the export's applied `#34363B`. The export's `shell-sidebar` value `#DFE3E8` anchors both chrome surfaces. The standalone approved light-gray screenshot was not located in the supplied folder, archives, or repository evidence reviewed. Gray companion values, exact search and account details, and the collapse control placement require visual confirmation against that screenshot. Manrope follows the application convention requested for this phase.
+- The [Manager export](../design/stitch-que-dashboard-visual-refinement/que_manager_dashboard/code.html) was inspected for shared shell geometry. [Earlier desktop shell evidence](../evidence/desktop-stitch-fidelity/task1-shell-compare-1440.png), [earlier mobile shell evidence](../evidence/core-dashboard-replacement/owner-shell-mobile.png), and `que_home_desktop` / `que_home_mobile` document historical variants. The latter two are schedule-first. There is no approved new Owner mobile or collapsed-rail screenshot among these assets.
+
+### Implementation
+
+| File | Review surface |
+| --- | --- |
+| `src/components/team-shell.tsx` | Owner-specific presentation on dashboard paths. The existing permission gate supplies the Stitch navigation order, search, quick-add link, and account controls. Recovery and Availability remain discoverable in search. The Owner account menu retains the existing persona switcher. |
+| `src/components/workspace-sidebar-v2.tsx` | The existing rail and dialog render the Owner's Home, Daily work and Business structure and Settings label. Other roles continue using the existing presentation. |
+| `src/components/workspace-navigation.css` | Owner chrome and portal styling, fixed rail geometry below the sticky header, 64 px collapsed rail, content frame, and mobile rules. |
+| `src/components/business-home.tsx` and `src/components/business-home.css` | White workspace heading and filter strip, refresh time and CSV controls, today/KPI and service chart, rolling appointments and available attention projections. |
+| `src/components/workspace-command-palette.tsx` | Supplies the Owner search copy while keeping the existing palette and access logic. |
+| `src/lib/reporting.functions.ts` | Adds a today-only service breakdown to the existing owner report and uses the existing primary-or-secondary assignment predicate for the staff filter. |
+| `tests/unit/{home-architecture,beta-v1-residual-ui-fixes,execution-routes,owner-dashboard-canonical-path}.test.ts` | Updated existing source assertions for the still-separate schedule route, the range-based overview and the Owner shell stylesheet. |
+| `.scope/codex-owner-stitch-shell.json` | Declares the combined frontend, existing assertion, and handoff change. |
+
+### Initialization and responsive behavior
+
+- The old shell defaulted to expanded and read local storage after mount. Owner uses a dedicated, presentation-only first-party cookie that is read on both server and browser during initialization. Previously saved legacy local-storage preferences do not transfer to this Owner cookie. Manager and Staff retain their existing preference behavior.
+- The Owner shell frame reserves the same content offset during the role/permission read as after it resolves. Pending and denied states continue to withhold unverified destinations. Quick-add reserves its desktop space before authorization, the mobile menu control stays disabled until navigation is ready, and the fixed-width desktop account label can resolve without changing its footprint. The Owner rail width and content offset have no width animation.
+- Below 1024 px, the fixed desktop rail is replaced by the existing keyboard-accessible navigation sheet and mobile dock. The mobile menu, search and account retain touch targets. On desktop viewports 560 px high or shorter, the rail moves with the document so its links remain reachable without a separate scroll surface. Mobile and collapsed appearance need review because their approved references were unavailable.
+
+### Preview, proof, and review boundary
+
+The Notifications bell is a disabled shell control introduced in this phase. There is no feed or synthetic counter. Existing account fallback text, access placeholders and development fixture content were already present. No booking or analytics fixtures were added. The browsing fixture reports unavailable data rather than inventing a populated dashboard.
+
+- Today’s KPI and today’s service bars use the same company-local day. The trend defaults to seven days and retains 30 days as an explicit date-range choice. The two staff assignment forms share the existing booking assignment predicate. Export is a CSV of today’s service totals and the current daily trend. It does not include customer data.
+- The existing authorized booking-range endpoint reads the company days intersecting the next four hours, including when that window crosses midnight. The dashboard shows pending/confirmed bookings within the actual four-hour interval, applies staff/location filters, and withholds incomplete results when the range reader reports truncation. The same scoped rows supply today’s pending-confirmation panel.
+- Existing no-show recovery tasks opened today appear for the unfiltered workspace. The Recovery read exposes task kind and creation time but no staff/location association, so this panel does not claim filtered no-show totals. A scoped follow-up projection and an authorized projection of eligible waitlist-to-slot matches remain missing. Released slots are not shown as matches. The reference’s Metrics and dashboard-options behavior is unspecified, so there are no invented actions. Notifications still has no feed.
+- No schema, migration, RPC, authentication, authorization, role-route, or booking mutation changes were made.
+
+No local builds, tests, browser previews, Docker or deploy workflows were run for this phase. Neither the shell nor the populated charts have been visually approved. A populated authenticated workspace and approved complete screenshots are needed for an exact desktop/mobile and overlay comparison. Inspect expanded and collapsed desktop chrome at 1440 × 900, reload with collapse saved, observe a cold access resolution, verify keyboard navigation and mobile overflow, and compare the unresolved details against the original light-gray screenshot. Keep the PR unmerged pending Owner review. Do not deploy from this handoff.
+
+---
+
+## Historical Codex handoffs
+
 # Codex dashboard handoff
 
 ## Phase 01 workflow implementation and staging acceptance

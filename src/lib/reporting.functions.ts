@@ -63,6 +63,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireActiveSession } from "@/lib/session-guard.server";
+import { staffAssignmentOrFilter } from "@/lib/booking-assignment";
 import { checkWorkspaceBucket } from "@/lib/workspace-buckets.server";
 import { WorkspaceError } from "@/lib/workspace-error.server";
 import {
@@ -863,20 +864,27 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
       .lt("scheduled_at", endIso)
       .limit(REPORTING_BOOKING_READ_LIMIT);
     if (data.locationId) query.eq("location_id", data.locationId);
-    if (data.staffId) query.eq("staff_id", data.staffId);
+    if (data.staffId) query.or(staffAssignmentOrFilter(data.staffId));
     const { data: rows, count, error } = await query;
     if (error) throw new Error("Bookings could not be loaded for this report.");
     if (count !== rows.length)
       throw new Error("Choose a shorter date range to count bookings exactly.");
 
+    const todayStartIso = companyDayBoundsForDate(timezone, endDate).startIso;
+    const todayRows = rows.filter(
+      (row) =>
+        isReportingLifecycleStatus(row.status) &&
+        Date.parse(row.scheduled_at) >= Date.parse(todayStartIso),
+    );
     type ReportRow = (typeof rows)[number];
     const group = (
       field: "service_id" | "staff_id" | "location_id",
       labels: Map<string, string>,
       unassigned: string,
+      source = rows,
     ) => {
       const totals = new Map<ReportRow[typeof field], number>();
-      for (const row of rows) {
+      for (const row of source) {
         const id = row[field];
         totals.set(id, (totals.get(id) ?? 0) + 1);
       }
@@ -889,17 +897,31 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
       );
     };
 
+    const yesterdayDate = addCompanyDays(endDate, -1);
+    const yesterdayStartIso = companyDayBoundsForDate(timezone, yesterdayDate).startIso;
     return {
       timezone,
+      fetchedAt: new Date().toISOString(),
       locations: locations.data,
       staff: professionals.data.map(({ id, display_name }) => ({ id, name: display_name })),
+      yesterday: bucketBookings(
+        rows,
+        {
+          label: "selected",
+          startDate: yesterdayDate,
+          endDate: yesterdayDate,
+          startIso: yesterdayStartIso,
+          endIso: todayStartIso,
+        },
+        timezone,
+      ),
       today: bucketBookings(
         rows,
         {
           label: "selected",
           startDate: endDate,
           endDate,
-          startIso: companyDayBoundsForDate(timezone, endDate).startIso,
+          startIso: todayStartIso,
           endIso,
         },
         timezone,
@@ -908,6 +930,12 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
         rows,
         { label: "selected", startDate, endDate, startIso, endIso },
         timezone,
+      ),
+      todayServices: group(
+        "service_id",
+        new Map(services.data.map(({ id, name }) => [id, name])),
+        "No service",
+        todayRows,
       ),
       services: group(
         "service_id",

@@ -44,8 +44,41 @@ export interface WaitingEntryRow {
 
 export interface RecoveryOfferBoard {
   slots: ReleasedSlotBoardRow[];
-  waiting: WaitingEntryRow[];
   fetchedAt: string;
+}
+
+/**
+ * One entry actually eligible for a released slot, from
+ * list_eligible_waitlist_entries_for_recovery (20261219120000) — the
+ * same predicate the offer RPC enforces. No contact data, no token.
+ */
+export interface EligibleWaitlistEntry {
+  entryId: string;
+  customerName: string;
+  partySize: number;
+  staffId: string | null;
+  preferredFrom: string | null;
+  preferredTo: string | null;
+  createdAt: string;
+}
+
+export function parseEligibleWaitlistEntries(raw: unknown): EligibleWaitlistEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const entries: EligibleWaitlistEntry[] = [];
+  for (const item of raw as Array<Record<string, unknown>>) {
+    if (typeof item.entry_id !== "string" || typeof item.created_at !== "string") continue;
+    entries.push({
+      entryId: item.entry_id,
+      customerName:
+        typeof item.customer_name === "string" ? item.customer_name : "Waitlist customer",
+      partySize: typeof item.party_size === "number" ? item.party_size : 1,
+      staffId: typeof item.staff_id === "string" ? item.staff_id : null,
+      preferredFrom: typeof item.preferred_from === "string" ? item.preferred_from : null,
+      preferredTo: typeof item.preferred_to === "string" ? item.preferred_to : null,
+      createdAt: item.created_at,
+    });
+  }
+  return entries;
 }
 
 export type ManualOfferResult =

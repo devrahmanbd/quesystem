@@ -1,0 +1,5 @@
+{
+  "base": "49b28dd0",
+  "type": "mixed",
+  "ownerNote": "Owner shell and explicitly authorized dashboard correction, existing owner report projection and booking readers, source assertions, and Codex handoff. No migrations, authorization, other role interfaces, or deployment changes."
+}

@@ -147,7 +147,7 @@ describe("beta v1 residual UI fixes", () => {
     expect(perf).toContain("Future bookings are not");
     const home = read("src/components/business-home.tsx");
     expect(home).toContain("Booking analytics filters");
-    expect(home).toContain("Today · All locations");
+    expect(home).toContain("Next 4 hours");
     expect(home).not.toContain("Team on shift");
   });
 });

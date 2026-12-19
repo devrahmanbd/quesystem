@@ -96,10 +96,10 @@ describe("manual recovery source contracts", () => {
     expect(source).not.toContain("recipientEmail");
     expect(source).not.toContain("notify_token");
     expect(source).not.toContain("supabaseAdmin");
-    // Board waiting entries keep the exact six-field projection.
-    expect(source).toContain(
-      '.select("id, customer_name, service_id, status, offer_expires_at, party_size")',
-    );
+    // Candidates come from the per-slot eligible-entries RPC (the offer
+    // predicate), never a service-only waitlist fetch on the board.
+    expect(source).toContain("list_eligible_waitlist_entries_for_recovery");
+    expect(source).not.toContain('.from("waitlist")');
   });
 
   it("migration keeps helpers ungranted and commands authenticated-only", () => {

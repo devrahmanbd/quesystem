@@ -24,6 +24,7 @@ import {
 } from "@/lib/local-visual-dashboard-fixture";
 import { withQueryTimeout } from "@/lib/query-timeout";
 import {
+  getEligibleWaitlistEntries,
   getRecoveryOfferBoard,
   notificationStateLabel,
   offerReleasedSlotToWaitlist,
@@ -434,7 +435,7 @@ function ReleasedSlotsBoard() {
       ) : (
         <ol className="grid gap-3" aria-label="Released slots">
           {query.data.slots.map((slot) => (
-            <ReleasedSlotCard key={slot.bookingId} slot={slot} board={query.data} />
+            <ReleasedSlotCard key={slot.bookingId} slot={slot} />
           ))}
         </ol>
       )}
@@ -442,16 +443,27 @@ function ReleasedSlotsBoard() {
   );
 }
 
-function ReleasedSlotCard({
-  slot,
-  board,
-}: {
-  slot: ReleasedSlotBoardRow;
-  board: RecoveryOfferBoard;
-}) {
+function ReleasedSlotCard({ slot }: { slot: ReleasedSlotBoardRow }) {
   const queryClient = useQueryClient();
   const offerFn = useServerFn(offerReleasedSlotToWaitlist);
-  const candidates = board.waiting.filter((entry) => entry.service_id === slot.serviceId);
+  const eligibleFn = useServerFn(getEligibleWaitlistEntries);
+  // Eligible entries come from the per-slot RPC that mirrors the offer
+  // predicate (service, staff, window, party, authoritative
+  // availability) — never a client-side service-only filter, which
+  // listed waiters the offer command then rejected.
+  const eligibleQuery = useQuery({
+    queryKey: ["recovery-eligible-entries", slot.bookingId],
+    queryFn: () =>
+      withQueryTimeout(
+        eligibleFn({ data: { bookingId: slot.bookingId } }),
+        "Eligible waiters",
+        12_000,
+      ),
+    enabled: slot.status === "open",
+    retry: false,
+    staleTime: 30_000,
+  });
+  const candidates = eligibleQuery.data ?? [];
   const [entryId, setEntryId] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const mutation = useMutation({
@@ -470,6 +482,7 @@ function ReleasedSlotCard({
         );
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ["recovery-offer-board"] }),
+          queryClient.invalidateQueries({ queryKey: ["recovery-eligible-entries"] }),
           queryClient.invalidateQueries({ queryKey: ["operator-waitlist"] }),
         ]);
       } else {
@@ -496,7 +509,7 @@ function ReleasedSlotCard({
             </p>
           ) : (
             <p className="text-sm text-muted-foreground">
-              Open · {slot.waitingCount} matching {slot.waitingCount === 1 ? "waiter" : "waiters"}
+              Open · {slot.waitingCount} eligible {slot.waitingCount === 1 ? "waiter" : "waiters"}
             </p>
           )}
         </div>
@@ -505,9 +518,24 @@ function ReleasedSlotCard({
         </span>
       </div>
       {slot.status === "open" ? (
-        candidates.length === 0 ? (
+        eligibleQuery.isPending ? (
+          <p className="mt-3 text-sm text-muted-foreground" role="status">
+            Checking which waiters are eligible for this slot…
+          </p>
+        ) : eligibleQuery.isError ? (
+          <p className="mt-3 text-sm text-muted-foreground" role="alert">
+            Eligible waiters could not be loaded. No offer can be recorded until they load.{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void eligibleQuery.refetch()}
+            >
+              Try again
+            </button>
+          </p>
+        ) : candidates.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            No waiting customer for this service yet.
+            No eligible waiter for this slot yet.
           </p>
         ) : (
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -522,8 +550,8 @@ function ReleasedSlotCard({
             >
               <option value="">Choose waitlist customer</option>
               {candidates.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.customer_name} · Party of {entry.party_size}
+                <option key={entry.entryId} value={entry.entryId}>
+                  {entry.customerName} · Party of {entry.partySize}
                 </option>
               ))}
             </select>
