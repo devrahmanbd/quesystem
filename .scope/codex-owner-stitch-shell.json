@@ -1,5 +1,5 @@
 {
-  "base": "cf0eea1a",
+  "base": "19edf389",
   "type": "mixed",
-  "ownerNote": "Owner desktop and mobile sidebar correction, existing browser regression, and Codex handoff. No backend, authorization, other role interfaces, or deployment changes."
+  "ownerNote": "Owner dashboard and rail visual correction against the supplied screenshot, plus Codex handoff. No backend, authorization, other role interfaces, or deployment changes."
 }

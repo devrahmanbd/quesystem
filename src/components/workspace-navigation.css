@@ -1076,6 +1076,7 @@
 }
 
 .owner-stitch-rail__footer {
+  margin-block-start: auto;
   padding: 12px;
   border-block-start: 1px solid var(--shell-divider);
 }
@@ -1099,8 +1100,8 @@
 @media (min-width: 1024px) {
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
     position: fixed;
-    inset: var(--owner-shell-header) auto 0 0;
-    block-size: auto;
+    inset: var(--owner-shell-header) auto auto 0;
+    block-size: calc(100dvh - var(--owner-shell-header));
     inline-size: var(--owner-shell-rail);
     padding: 0;
     border: 0;
@@ -1121,6 +1122,7 @@
 
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
     position: absolute;
+    block-size: auto;
     min-block-size: 480px;
   }
 
