@@ -33,7 +33,7 @@
 # psql over the loopback port published below).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-CONTAINER="${CM_CONTAINER:-core-merge-disposable}"
+CONTAINER="${CM_CONTAINER:-que-core-merge-disposable}"
 PORT="${CM_PORT:-55437}"
 LOG="${CM_LOG:-/tmp/core-merge-disposable.log}"
 : > "$LOG"
