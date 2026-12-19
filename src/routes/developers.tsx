@@ -11,10 +11,24 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { useState } from "react";
 import { PublicSiteNav } from "@/components/public-site-nav";
+import { breadcrumbScripts, publicMetaFor } from "@/lib/public-meta";
+import { keywordsFor } from "@/lib/seo-keywords";
 import { QueSiteFooter } from "@/components/que-site-footer";
 
 export const Route = createFileRoute("/developers")({
-  head: () => ({ links: [{ rel: "stylesheet", href: marketingCss }] }),
+  head: () => ({
+    meta: publicMetaFor("/developers", {
+      keywords: keywordsFor("/developers"),
+      title: "Developers — QUE API, embeds and webhooks",
+      description:
+        "Build on QUE with the API, booking embeds and webhooks: quickstarts for creating bookings, embedding the booker and receiving booking events.",
+    }),
+    links: [{ rel: "stylesheet", href: marketingCss }],
+    scripts: breadcrumbScripts([
+      ["Home", "/"],
+      ["Developers", "/developers"],
+    ]),
+  }),
   component: DevelopersPortalPage,
 });
 

@@ -7,14 +7,44 @@ import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { isPlatformHost } from "@/lib/public-host";
 import {
+  BRAND_DESCRIPTION,
   buildOrganizationJsonLd,
-  buildProductJsonLd,
+  buildSoftwareApplicationJsonLd,
+  buildWebSiteJsonLd,
   buildFaqJsonLd,
-  resolveCanonicalBase,
 } from "@/lib/public-seo";
 import marketingCss from "../styles/marketing-v3.css?url";
 
 const HOME_ORIGIN = "https://que.qubickle.com";
+
+/** Visible homepage FAQ. The same list feeds the FAQPage structured
+ *  data, so schema text always matches what a visitor can read. */
+export const HOME_FAQS = [
+  {
+    q: "What is QUE, and who is it for?",
+    a: "QUE is appointment booking and management software for salons, studios, clinics and other businesses that sell time. Customers book online from your booking page, and your team manages services, staff availability and bookings in one workspace. QUE is a product of Qubickle and is currently in beta.",
+  },
+  {
+    q: "Can I move my existing appointments into QUE?",
+    a: "Talk to us first. We do not offer a self-service import from other booking systems in the current release, and we will not promise a migration until we have looked at what you need to move and agreed how it will be done.",
+  },
+  {
+    q: "Does QUE take a percentage of my bookings?",
+    a: "No. QUE is a subscription, and we do not take a commission on customers you sourced yourself. Plan prices and limits are on the pricing page.",
+  },
+  {
+    q: "Can my staff have their own logins?",
+    a: "Yes. Owners, managers and staff members each sign in with their own account, and what each person can see and change depends on their role. The number of staff accounts depends on your plan.",
+  },
+  {
+    q: "Can customers pay a deposit when they book?",
+    a: "Not in the current release. Online payments and deposits are deferred, so bookings are made without card payment today. We will say so plainly here when that changes.",
+  },
+  {
+    q: "Does QUE send SMS or WhatsApp reminders?",
+    a: "Not in the current release. Booking confirmations and reminders are sent by email. SMS and WhatsApp messaging are not part of QUE today, so do not rely on QUE for text reminders yet.",
+  },
+];
 
 const TenantHomeInline = lazy(() =>
   import("@/components/tenant-host-render").then((m) => ({
@@ -34,19 +64,18 @@ export const Route = createFileRoute("/")({
     }
   },
   head: () => {
-    let structuredData: Record<string, unknown>[] = [];
-    if (typeof window === "undefined") {
-      try {
-        const canonicalUrl = resolveCanonicalBase().url;
-        structuredData = [
-          buildOrganizationJsonLd(canonicalUrl),
-          buildProductJsonLd(canonicalUrl),
-          buildFaqJsonLd(canonicalUrl),
-        ];
-      } catch {
-        // Fallback if no canonical
-      }
-    }
+    // SSR only: the client head re-run would otherwise append a
+    // second copy of each block. Canonical/OG URLs always use the
+    // production origin, including on preview deployments.
+    const structuredData: Record<string, unknown>[] =
+      typeof window === "undefined"
+        ? [
+            buildOrganizationJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
+            buildWebSiteJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
+            buildSoftwareApplicationJsonLd({ baseUrl: HOME_ORIGIN, tagline: BRAND_DESCRIPTION }),
+            buildFaqJsonLd(HOME_FAQS.map((f) => ({ question: f.q, answer: f.a }))),
+          ]
+        : [];
     return {
       meta: publicMetaFor("/", {
         keywords: keywordsFor("/"),
@@ -55,7 +84,6 @@ export const Route = createFileRoute("/")({
           "QUE lets customers book appointments online and gives salons, studios and clinics one workspace to manage services, staff availability and bookings.",
       }),
       links: [
-        { rel: "canonical", href: `${HOME_ORIGIN}/` },
         {
           rel: "stylesheet",
           href: marketingCss,
@@ -333,24 +361,7 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
           <div className="mkt-container">
             <h2 className="mkt-faq-head">Questions business owners ask us</h2>
             <div className="mkt-faq-list">
-              {[
-                {
-                  q: "Can I move my existing appointments into QUE?",
-                  a: "Talk to us first. We do not offer a self-service import from other booking systems in the current release, and we will not promise a migration until we have looked at what you need to move and agreed how it will be done.",
-                },
-                {
-                  q: "Does QUE take a percentage of my bookings?",
-                  a: "No. QUE is a subscription, and we do not take a commission on customers you sourced yourself. Plan prices and limits are on the pricing page.",
-                },
-                {
-                  q: "Can my staff have their own logins?",
-                  a: "Yes. Owners, managers and staff members each sign in with their own account, and what each person can see and change depends on their role. The number of staff accounts depends on your plan.",
-                },
-                {
-                  q: "Can customers pay a deposit when they book?",
-                  a: "Not in the current release. Online payments and deposits are deferred, so bookings are made without card payment today. We will say so plainly here when that changes.",
-                },
-              ].map((faq) => (
+              {HOME_FAQS.map((faq) => (
                 <details key={faq.q} className="mkt-faq">
                   <summary>
                     {faq.q}

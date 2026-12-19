@@ -11,9 +11,9 @@ export const Route = createFileRoute("/support")({
     links: [{ rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/support", {
       keywords: keywordsFor("/support"),
-      title: "Support — QUE",
+      title: "Support — get help with QUE",
       description:
-        "Get help with QUE: documentation, community, email support and Enterprise success engineering.",
+        "Get help with QUE: account recovery, billing and technical questions, documentation, and how to contact the team.",
     }),
   }),
   component: SupportPage,

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/why-que")({
       keywords: keywordsFor("/why-que"),
       title: "Why QUE — more than a booking link",
       description:
-        "A basic booking link takes a request. QUE also manages services, staff availability, confirmations, cancellations and customer records for salons, studios and clinics.",
+        "A booking link takes a request. QUE also manages services, staff availability, confirmations, cancellations and customer records.",
     }),
     links: [
       {
@@ -22,6 +22,10 @@ export const Route = createFileRoute("/why-que")({
         "data-que-deferred-css": "true",
       },
     ],
+    scripts: breadcrumbScripts([
+      ["Home", "/"],
+      ["Why QUE", "/why-que"],
+    ]),
   }),
   component: WhyQuePage,
 });
@@ -191,8 +195,8 @@ function WhyQuePage() {
               >
                 Create your workspace
               </Link>
-              <Link to="/contact" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
-                Contact us
+              <Link to="/pricing" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
+                See plans and pricing
               </Link>
             </div>
           </div>

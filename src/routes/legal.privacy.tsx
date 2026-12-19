@@ -12,7 +12,7 @@ export const Route = createFileRoute("/legal/privacy")({
       keywords: keywordsFor("/legal/privacy"),
       title: "Privacy Notice — QUE",
       description:
-        "Read how QUE approaches data categories, purposes, retention, providers, self-hosting responsibility, rights requests, cookies, and security questions.",
+        "How QUE handles personal data: what we collect, why, how long we keep it, who processes it, and how to exercise your rights.",
     }),
   }),
   component: PrivacyPage,

@@ -12,7 +12,12 @@
  * (`src/routes/_authenticated.tsx`).
  */
 
-import { metadataForRoute, resolveCanonicalBase, type PublicMetaOutput } from "@/lib/public-seo";
+import {
+  buildBreadcrumbJsonLd,
+  metadataForRoute,
+  resolveCanonicalBase,
+  type PublicMetaOutput,
+} from "@/lib/public-seo";
 
 export interface PublicMetaOverrides {
   title?: string;
@@ -45,9 +50,10 @@ export function publicMetaFor(
   try {
     base = resolveCanonicalBase().url;
   } catch {
-    // No canonical base available (local run without env): render the
-    // rest of the block without a canonical link.
-    base = "";
+    // No env/request base (local run): canonicals and OG URLs still
+    // point at the production origin rather than rendering relative
+    // URLs that search engines and social scrapers cannot use.
+    base = "https://que.qubickle.com";
   }
   const meta: PublicMetaOutput = metadataForRoute(
     {
@@ -69,10 +75,47 @@ export function publicMetaFor(
     { property: "og:type", content: meta.ogType },
     { property: "og:site_name", content: meta.ogSiteName },
     { property: "og:image", content: meta.ogImage },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+    {
+      property: "og:image:alt",
+      content: "QUE — appointment booking software for salons, studios and clinics",
+    },
     { property: "og:url", content: meta.canonical },
     ...(meta.canonical ? [{ rel: "canonical", href: meta.canonical }] : []),
     { name: "twitter:card", content: meta.twitterCard },
+    { name: "twitter:title", content: meta.ogTitle },
+    { name: "twitter:description", content: meta.ogDescription },
     { name: "twitter:image", content: meta.twitterImage },
+    {
+      name: "twitter:image:alt",
+      content: "QUE — appointment booking software for salons, studios and clinics",
+    },
   ];
   return out;
+}
+
+/** BreadcrumbList JSON-LD script entry for a nested public page.
+ *  SSR only: the client head re-run would otherwise append a second
+ *  copy on navigation. Items are [name, path] pairs from Home. */
+export function breadcrumbScripts(
+  items: Array<[string, string]>,
+): Array<{ type: string; children: string }> {
+  if (typeof window !== "undefined") return [];
+  const data = buildBreadcrumbJsonLd(
+    items.map(([name, path]) => ({ name, path })),
+    { baseUrl: "https://que.qubickle.com" },
+  );
+  return [{ type: "application/ld+json", children: JSON.stringify(data) }];
+}
+
+/** One JSON-LD script entry, SSR only (see breadcrumbScripts). */
+export function jsonLdScripts(
+  blocks: Array<Record<string, unknown>>,
+): Array<{ type: string; children: string }> {
+  if (typeof window !== "undefined") return [];
+  return blocks.map((data) => ({
+    type: "application/ld+json",
+    children: JSON.stringify(data),
+  }));
 }

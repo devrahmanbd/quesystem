@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, jsonLdScripts, publicMetaFor } from "@/lib/public-meta";
+import { BRAND_DESCRIPTION, buildAboutPageJsonLd } from "@/lib/public-seo";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -14,6 +15,18 @@ export const Route = createFileRoute("/about")({
         "QUE is appointment booking and management software for salons, studios and clinics. It is a product of Qubickle, alongside QBX business telephony.",
     }),
     links: [{ rel: "stylesheet", href: marketingCss }],
+    scripts: [
+      ...jsonLdScripts([
+        buildAboutPageJsonLd(
+          { baseUrl: "https://que.qubickle.com", tagline: BRAND_DESCRIPTION },
+          "https://que.qubickle.com/about",
+        ),
+      ]),
+      ...breadcrumbScripts([
+        ["Home", "/"],
+        ["About", "/about"],
+      ]),
+    ],
   }),
   component: AboutPage,
 });

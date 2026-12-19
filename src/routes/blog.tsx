@@ -3,6 +3,8 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
+import { breadcrumbScripts } from "@/lib/public-meta";
+import { editorialArticles } from "@/lib/phase-9-editorial";
 import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/blog")({
@@ -10,9 +12,14 @@ export const Route = createFileRoute("/blog")({
     links: [{ rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/blog", {
       keywords: keywordsFor("/blog"),
-      title: "Blog — QUE",
-      description: "Product updates and practical guidance from the QUE team.",
+      title: "Blog — appointment management guides from QUE",
+      description:
+        "Practical guides on appointment management, scheduling costs and running a booking-led business, from QUE by Qubickle.",
     }),
+    scripts: breadcrumbScripts([
+      ["Home", "/"],
+      ["Blog", "/blog"],
+    ]),
   }),
   component: BlogIndexPage,
 });
@@ -26,16 +33,39 @@ function BlogIndexPage() {
           <div className="mkt-container mkt-statement">
             <h1 className="mkt-display">Blog</h1>
             <p className="mkt-lede">
-              We have not published articles here yet. QUE is in beta, and the team is focused on
-              the booking product itself. When we publish product updates or practical guidance for
-              appointment businesses, they will appear on this page.
+              Practical guides on appointment management for salons, studios, clinics and
+              multi-location teams. Product updates will appear here as QUE develops; the{" "}
+              <Link to="/resources" className="mkt-link">
+                resources library
+              </Link>{" "}
+              collects the same guides by topic.
             </p>
-            <p className="mkt-body">
-              In the meantime, the <Link to="/features" className="mkt-link">features page</Link>{" "}
-              explains what QUE does today, including what is not available yet, and the{" "}
-              <Link to="/why-que" className="mkt-link">why QUE page</Link> explains the problems it
-              is built to solve.
-            </p>
+          </div>
+        </section>
+
+        <section className="mkt-section">
+          <div className="mkt-container">
+            <div className="mkt-ruled">
+              {editorialArticles.map((article) => (
+                <div key={article.slug} className="mkt-ruled__row">
+                  <h2 className="mkt-ruled__title">
+                    <Link
+                      to="/blog/$slug"
+                      params={{ slug: article.slug }}
+                      className="mkt-link"
+                    >
+                      {article.title}
+                    </Link>
+                  </h2>
+                  <p className="mkt-ruled__body">{article.excerpt}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mkt-section">
+          <div className="mkt-container mkt-statement">
             <div className="mkt-statement__actions">
               <Link
                 to="/auth"

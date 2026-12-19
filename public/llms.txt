@@ -1,29 +1,42 @@
-# QUE — Autonomous Personal Assistant & Cloud CMS for Appointment Management
-> Sovereign, multi-resource appointment management engine for medical clinics, aesthetic practices, salons, personal brand owners, and busy executives. Developed by QUBICKLE.
+# QUE
 
-## Overview
-QUE is an enterprise-grade appointment management platform designed to replace single-person calendar links with deterministic 3-way compound availability constraints (Staff ∩ Room ∩ Machine). It prevents physical room collisions, eliminates no-shows via pre-authorized Stripe card holds, and provides an editorial visual CMS for custom-domain booking storefronts.
+> QUE is appointment booking and management software for salons, studios and clinics, made by Qubickle. Customers book appointments online from a business's booking page; the business manages services, staff availability and bookings in one workspace. QUE is currently in beta.
 
-## Key Capabilities
-- **3-Way Compound Availability Constraint**: Atomic join between practitioner roster, consult room vacancy, and clinical device/machine readiness.
-- **Zero-Commission Sovereign SaaS**: 0% marketplace take-rate. Directly connects to business Stripe accounts; customer relationships remain 100% private.
-- **Automated No-Show Defense**: Tokenized card holds, customizable non-refundable deposit gates, and carrier-direct two-way SMS confirmation/reschedule waves.
-- **High-Performance Architecture**: Sub-300KB SSR document renderer, in-memory NativeTagCache with deterministic SHA-1 ETags, and PostgreSQL Row-Level Security (RLS) multi-tenant isolation.
-- **Self-Hosted / Blue-Green Docker**: Full deployment independence with sub-second Point-In-Time Recovery (PITR) and automated Write-Ahead Log (WAL) gap monitoring.
+## What QUE does today
 
-## Primary Routes
-- [Homepage](https://que.qubickle.com/): Sovereign appointment OS overview, live floor workflows, and 14-day trial access.
-- [Features](https://que.qubickle.com/features): Compound capacity engine, digital intake waivers, and role-governed staff views.
-- [Why QUE](https://que.qubickle.com/why-que): The operational worldview explaining why single-constraint calendars fail physical service teams.
-- [Solutions](https://que.qubickle.com/solutions): Tailored workflows for clinics, medspas, salons, studios, personal brands, and enterprise teams.
-- [Pricing](https://que.qubickle.com/pricing): Predictable flat subscription tiers with zero commission per booking.
-- [Compare Alternatives](https://que.qubickle.com/compare): Direct architectural and feature comparisons against Calendly, Cal.com, Acuity Scheduling, and Fresha.
-- [Documentation](https://que.qubickle.com/docs): Developer guides, REST APIs, and Webhook HMAC-SHA256 signatures.
-- [Blog & Editorial](https://que.qubickle.com/blog): Governed research on appointment management, scheduling productivity, and clinic operations.
+- Online booking pages: a business publishes its services with durations and prices, and customers choose a service, a staff member and an available time.
+- Availability: bookable times are worked out from opening hours, staff schedules, service duration and buffer time. Booked or blocked times are not offered, and the same slot cannot be booked twice.
+- Booking management: bookings can be confirmed automatically or held as pending for the team to confirm or decline. Reschedules and cancellations update the same booking record; a cancelled slot is released and can be offered to a waitlist.
+- Team roles: owners, managers or reception staff, and staff members each sign in with their own account and see what their role allows. Businesses can run more than one branch or location.
+- Customer records stay attached to bookings, so the team can see who is coming and what they booked.
+- Confirmation and reminder messages are sent by email.
+- Pricing is a flat subscription per business, with no commission on bookings from customers the business sourced itself. Current plan names, prices and limits are published at https://que.qubickle.com/pricing and generated from the same plan data used to run the product.
 
-## Architectural Invariants
-- Application Category: BusinessApplication / AppointmentManagement
-- Operating System: Web / Cloud / Self-Hosted Docker
-- Multi-Tenancy: PostgreSQL Row-Level Security (RLS) across 100% of tables
-- Microcaching: Native in-memory tag caching with 304 Not Modified validation
-- Telephony: Carrier-direct HTTP SMS dispatch without aggregator markups
+## What QUE does not do yet
+
+- Online payments and deposits are not available in the current release. QUE does not collect card payments for bookings today.
+- SMS and WhatsApp messages are not part of the current release.
+- There is no self-service import from other booking systems; migration is discussed case by case.
+
+## Entities
+
+- QUE (https://que.qubickle.com) is the appointment booking product.
+- Qubickle (https://qubickle.com) is the company that makes QUE.
+- QBX (https://qbx.qubickle.com) is Qubickle's separate business telephony product. QUE and QBX are bought and billed separately.
+
+## Pages
+
+- [Home](https://que.qubickle.com/): what QUE is, how booking works, current limits, pricing model and common questions.
+- [Features](https://que.qubickle.com/features): services, booking pages, availability, confirmations, calendar connections and customer records, task by task.
+- [Why QUE](https://que.qubickle.com/why-que): when a basic booking link stops being enough, and where QUE is not the right fit yet.
+- [Pricing](https://que.qubickle.com/pricing): current plans, prices and limits from canonical plan data.
+- [Solutions](https://que.qubickle.com/solutions): QUE for clinics and medspas, studios and salons, and multi-location teams.
+- [Compare](https://que.qubickle.com/compare): QUE compared with Calendly, Cal.com, Acuity Scheduling and Fresha.
+- [About](https://que.qubickle.com/about): QUE, Qubickle and QBX.
+- [Contact](https://que.qubickle.com/contact): sales, support, security and partnership enquiries.
+- [Documentation](https://que.qubickle.com/docs): setup, booking pages, embeds, webhooks and API.
+- [Developers](https://que.qubickle.com/developers): API, embed and webhook quickstarts.
+- [Resources](https://que.qubickle.com/resources): appointment management guides by topic.
+- [Blog](https://que.qubickle.com/blog): appointment management guides.
+- [Security](https://que.qubickle.com/security): tenant isolation, credentials and security disclosures.
+- [Status](https://que.qubickle.com/status): current platform status.

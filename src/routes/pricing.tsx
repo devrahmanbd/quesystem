@@ -3,12 +3,37 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown } from "lucide-react";
-import { publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, jsonLdScripts, publicMetaFor } from "@/lib/public-meta";
+import { buildFaqJsonLd } from "@/lib/public-seo";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { listPlans } from "@/lib/admin.functions";
+
+/** Visible pricing FAQ; same list feeds FAQPage structured data. */
+export const PRICING_FAQS = [
+  {
+    q: "Is there a free trial?",
+    a: "Where a plan includes a trial, the number of trial days is shown in the table above for that plan. If the table shows no trial for a plan, that plan does not include one.",
+  },
+  {
+    q: "Does QUE charge per booking?",
+    a: "No. QUE is priced as a subscription for your business, and we do not take a commission on customers you sourced yourself. Each plan includes a monthly booking limit, shown in the table above.",
+  },
+  {
+    q: "What happens if I need more staff or branches?",
+    a: "Staff accounts, branches, locations and customers are limited by plan, as shown in the table. If you outgrow your plan, contact us and we will confirm the plan that fits before anything changes.",
+  },
+  {
+    q: "How do cancellation and refunds work?",
+    a: "Cancellation stops future billing under the terms that govern your plan. It does not automatically reverse a charge that has already been made. The refund policy explains how refund requests are reviewed.",
+  },
+  {
+    q: "Do you offer refunds?",
+    a: "Refund terms depend on the agreement that governs your plan and on the payment provider. Cancellation stops future billing; it does not automatically reverse a charge. The refund policy explains what to check.",
+  },
+];
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -28,6 +53,15 @@ export const Route = createFileRoute("/pricing")({
         fetchPriority: "high",
         "data-que-deferred-css": "true",
       },
+    ],
+    scripts: [
+      ...jsonLdScripts([
+        buildFaqJsonLd(PRICING_FAQS.map((f) => ({ question: f.q, answer: f.a }))),
+      ]),
+      ...breadcrumbScripts([
+        ["Home", "/"],
+        ["Pricing", "/pricing"],
+      ]),
     ],
   }),
   component: PricingPage,
@@ -174,28 +208,7 @@ function PricingPage() {
           <div className="mkt-container">
             <h2 className="mkt-faq-head">Questions about pricing</h2>
             <div className="mkt-faq-list">
-              {[
-                {
-                  q: "Is there a free trial?",
-                  a: "Where a plan includes a trial, the number of trial days is shown in the table above for that plan. If the table shows no trial for a plan, that plan does not include one.",
-                },
-                {
-                  q: "Does QUE charge per booking?",
-                  a: "No. QUE is priced as a subscription for your business, and we do not take a commission on customers you sourced yourself. Each plan includes a monthly booking limit, shown in the table above.",
-                },
-                {
-                  q: "What happens if I need more staff or branches?",
-                  a: "Staff accounts, branches, locations and customers are limited by plan, as shown in the table. If you outgrow your plan, contact us and we will confirm the plan that fits before anything changes.",
-                },
-                {
-                  q: "How do cancellation and refunds work?",
-                  a: "Cancellation stops future billing under the terms that govern your plan. It does not automatically reverse a charge that has already been made. The refund policy explains how refund requests are reviewed.",
-                },
-                {
-                  q: "Do you offer refunds?",
-                  a: "Refund terms depend on the agreement that governs your plan and on the payment provider. Cancellation stops future billing; it does not automatically reverse a charge. The refund policy explains what to check.",
-                },
-              ].map((faq) => (
+              {PRICING_FAQS.map((faq) => (
                 <details key={faq.q} className="mkt-faq">
                   <summary>
                     {faq.q}

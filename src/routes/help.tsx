@@ -17,8 +17,9 @@ export const Route = createFileRoute("/help")({
   head: () => ({
     links: [{ rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/help", {
-      title: "Account help & recovery — QUE",
-      description: "Open a support ticket: account recovery, billing, technical or other.",
+      title: "Account help and recovery — QUE",
+      description:
+        "Open a QUE support ticket for account recovery, billing or technical problems, and find the right route for your question.",
     }),
   }),
   component: HelpPage,

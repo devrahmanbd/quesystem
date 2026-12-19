@@ -291,14 +291,17 @@ describe("structured data builders (R5)", () => {
     }
   });
 
-  it("landing index.tsx uses buildFaqJsonLd and buildOrganizationJsonLd (no hand-typed JSON)", () => {
+  it("landing index.tsx uses governed JSON-LD builders (no hand-typed JSON)", () => {
     const index = read("src/routes/index.tsx");
     expect(index).toContain("buildFaqJsonLd");
     expect(index).toContain("buildOrganizationJsonLd");
-    expect(index).toContain("buildProductJsonLd");
-    // No hand-written FAQPage/Product JSON literal.
+    expect(index).toContain("buildWebSiteJsonLd");
+    expect(index).toContain("buildSoftwareApplicationJsonLd");
+    // No hand-written FAQPage/Product JSON literal, and no Product
+    // offer schema: prices live in the canonical plans table only.
     expect(index).not.toContain('"@type": "FAQPage"');
     expect(index).not.toContain('"@type": "Product"');
+    expect(index).not.toContain("buildProductJsonLd");
   });
 });
 
@@ -368,7 +371,10 @@ describe("sitemap and robots governance (R6)", () => {
     const sitemap = read("src/routes/sitemap[.]xml.ts");
     expect(sitemap).toContain("validateSitemap");
     expect(sitemap).toContain("sitemap-validation-failed");
-    // Coverage: every static public route must appear in staticEntries.
+    // Coverage: every indexable static public route must appear in
+    // staticEntries. Redirect aliases and the sitemap/feed documents
+    // themselves are registered public routes but excluded entries
+    // (SITEMAP_EXCLUDED_ROUTES).
     const m = sitemap.match(/const staticEntries[\s\S]*?\];/);
     expect(m).not.toBeNull();
     for (const route of [
@@ -377,19 +383,25 @@ describe("sitemap and robots governance (R6)", () => {
       "/features",
       "/why-que",
       "/solutions",
-      "/documentation",
+      "/compare",
+      "/about",
       "/docs",
+      "/developers",
       "/resources",
-      "/contact",
-      "/security",
       "/blog",
+      "/contact",
+      "/help",
+      "/support",
+      "/status",
+      "/security",
       "/legal/privacy",
       "/legal/terms",
       "/refund-policy",
-      "/sitemap.xml",
-      "/rss.xml",
     ]) {
       expect(m![0]).toContain(`path: "${route}"`);
+    }
+    for (const excluded of ["/documentation", "/sitemap.xml", "/rss.xml", "/landing"]) {
+      expect(m![0]).not.toContain(`path: "${excluded}"`);
     }
     // No gated path may appear in the static set.
     for (const prefix of ["/dashboard", "/admin", "/staff", "/auth"]) {

@@ -12,10 +12,10 @@
 export const PAGE_KEYWORDS: Record<string, string[]> = {
   "/": [
     "que booking system",
-    "appointment scheduling software with deposit",
-    "no show protection booking system",
+    "appointment booking software for salons",
+    "online appointment booking",
     "clinic and salon appointment scheduling",
-    "treatment room scheduling software",
+    "clinic appointment scheduling",
     "multi location booking software",
     "online booking platform",
     "que",
@@ -23,11 +23,10 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   ],
   "/features": [
     "que features",
-    "room and equipment scheduling",
-    "automated appointment reminder system",
+    "staff availability scheduling",
+    "appointment confirmation and reminders",
     "multi practitioner calendar management",
-    "deposit hold booking software",
-    "digital intake waivers",
+    "booking page for salons and clinics",
     "online booking features",
     "scheduling software features",
   ],
@@ -37,8 +36,8 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "que vs acuity",
     "que vs mindbody",
     "booking platform comparison",
-    "self-hosted booking software",
-    "private appointment platform",
+    "booking software for teams",
+    "shared appointment diary",
     "que booking",
   ],
   "/pricing": [
@@ -53,7 +52,7 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "appointment booking solutions",
     "solutions for service businesses",
     "que solutions",
-    "industry booking templates",
+    "booking software by industry",
   ],
   "/compare": [
     "calendly alternative",
@@ -88,13 +87,12 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "booking engine",
     "que booking engine",
     "appointment booking engine",
-    "headless booking platform",
+    "online booking page",
   ],
   "/platform/payments": [
-    "booking payments",
-    "scheduling payment processing",
-    "payment collection for bookings",
-    "que payments platform",
+    "que payments status",
+    "que deposits and payments status",
+    "que pricing and payments",
   ],
   "/platform/integrations": [
     "booking integrations",
@@ -142,7 +140,10 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   "/legal/terms": ["que terms of service", "que terms", "qubickle terms of service"],
   "/refund-policy": ["que refund policy", "qubickle refund policy", "que refunds"],
   "/status": ["que status", "que service status", "que platform status"],
-  "/blog": ["que journal", "appointment management blog", "productivity blog", "que blog"],
+  "/blog": ["que blog", "appointment management guides", "booking operations"],
+  "/help": ["que account help", "que support ticket", "que account recovery"],
+  "/support": ["que support", "que help", "booking software support"],
+  "/developers": ["que developers", "que api", "que webhooks", "booking api"],
 };
 
 /** Look up the keyword list for a public route, falling back to an empty list. */

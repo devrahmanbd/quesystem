@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -22,6 +22,10 @@ export const Route = createFileRoute("/features")({
         "data-que-deferred-css": "true",
       },
     ],
+    scripts: breadcrumbScripts([
+      ["Home", "/"],
+      ["Features", "/features"],
+    ]),
   }),
   component: FeaturesPage,
 });
@@ -232,8 +236,8 @@ function FeaturesPage() {
               >
                 Create your workspace
               </Link>
-              <Link to="/contact" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
-                Ask us a question
+              <Link to="/why-que" className="mkt-btn mkt-btn-secondary mkt-btn--block-mobile">
+                Why businesses choose QUE
               </Link>
             </div>
           </div>

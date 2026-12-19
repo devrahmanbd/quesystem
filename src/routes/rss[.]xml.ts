@@ -6,7 +6,7 @@ import { editorialArticles } from "@/lib/phase-9-editorial";
 const BASE_URL = process.env.PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
 const FEED_TITLE = "QUE Blog";
 const FEED_DESC =
-  "Practical editorial thinking about booking operations, availability, self-hosting, tenant isolation, and calm operational software.";
+  "Practical guides on appointment management, scheduling costs and running a booking-led business, from QUE by Qubickle.";
 
 function esc(value: string): string {
   return value

@@ -5,28 +5,22 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { keywordsFor } from "@/lib/seo-keywords";
-
-const DOCS_ORIGIN = "https://que.qubickle.com";
+import { breadcrumbScripts, publicMetaFor } from "@/lib/public-meta";
 
 export const Route = createFileRoute("/docs/")({
-  head: () => {
-    const keywords = keywordsFor("/docs").join(", ");
-    return {
-      meta: [
-        { title: "QUE Documentation — Setup, APIs and guides" },
-        {
-          name: "description",
-          content:
-            "Set up your QUE tenant, embed the booker, wire webhooks, and call the public API.",
-        },
-        ...(keywords ? [{ name: "keywords", content: keywords }] : []),
-      ],
-      links: [
-        { rel: "stylesheet", href: marketingCss },
-        { rel: "canonical", href: `${DOCS_ORIGIN}/docs` },
-      ],
-    };
-  },
+  head: () => ({
+    meta: publicMetaFor("/docs", {
+      keywords: keywordsFor("/docs"),
+      title: "QUE documentation — setup, booking pages and API",
+      description:
+        "Set up your QUE workspace, publish a booking page, embed the booker, wire webhooks and call the public API.",
+    }),
+    links: [{ rel: "stylesheet", href: marketingCss }],
+    scripts: breadcrumbScripts([
+      ["Home", "/"],
+      ["Documentation", "/docs"],
+    ]),
+  }),
   component: DocsHomeRoute,
 });
 

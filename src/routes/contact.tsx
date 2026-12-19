@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, jsonLdScripts, publicMetaFor } from "@/lib/public-meta";
+import { BRAND_DESCRIPTION, buildContactPageJsonLd } from "@/lib/public-seo";
 import { keywordsFor } from "@/lib/seo-keywords";
 import {
   activePublicLeadAttempts,
@@ -94,11 +95,23 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: publicMetaFor("/contact", {
       keywords: keywordsFor("/contact"),
-      title: "Contact — QUE Support",
+      title: "Contact QUE — sales, support and security questions",
       description:
-        "Choose the right QUE contact route and send enough context for a useful response.",
+        "Contact the QUE team about pricing, getting set up, product support, security or partnerships. Choose a category and tell us how your diary works today.",
     }),
     links: [{ rel: "stylesheet", href: marketingCss }],
+    scripts: [
+      ...jsonLdScripts([
+        buildContactPageJsonLd(
+          { baseUrl: "https://que.qubickle.com", tagline: BRAND_DESCRIPTION },
+          "https://que.qubickle.com/contact",
+        ),
+      ]),
+      ...breadcrumbScripts([
+        ["Home", "/"],
+        ["Contact", "/contact"],
+      ]),
+    ],
   }),
   component: ContactPage,
 });

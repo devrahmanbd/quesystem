@@ -9,9 +9,9 @@ import marketingCss from "../styles/marketing-v3.css?url";
 export const Route = createFileRoute("/compare/")({
   head: () => ({
     meta: publicMetaFor("/compare", {
-      title: "Compare Scheduling Software & Alternatives — QUE",
+      title: "QUE compared with Calendly, Acuity and Fresha",
       description:
-        "QUE compared with Calendly, Cal.com, Acuity, and Fresha: what QUE does, and where the fit differs.",
+        "How QUE compares with Calendly, Cal.com, Acuity Scheduling and Fresha for salons, studios and clinics, including where another product fits better.",
       keywords: [
         "calendly alternative",
         "cal com alternative",

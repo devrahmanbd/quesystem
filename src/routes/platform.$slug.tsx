@@ -212,6 +212,13 @@ export const Route = createFileRoute("/platform/$slug")({
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "QUE" },
         { property: "og:image", content: `${PLATFORM_ORIGIN}/og-preview.jpg` },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        {
+          property: "og:image:alt",
+          content: "QUE — appointment booking software for salons, studios and clinics",
+        },
+        { name: "robots", content: "index, follow, noarchive" },
         { property: "og:url", content: url },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:title", content: `${loaderData.title} — QUE` },

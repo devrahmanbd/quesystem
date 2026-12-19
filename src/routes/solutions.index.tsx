@@ -33,9 +33,9 @@ export const Route = createFileRoute("/solutions/")({
   head: () => ({
     meta: publicMetaFor("/solutions", {
       keywords: keywordsFor("/solutions"),
-      title: "Industry Solutions — Booking for Clinics & Studios — QUE",
+      title: "Booking software for salons, clinics and studios · QUE",
       description:
-        "Booking for clinics, studios, salons and multi-location teams, with one shared diary.",
+        "QUE appointment booking for clinics and medspas, studios and salons, and multi-location teams, with services, staff availability and one shared diary.",
     }),
     links: [
       {
