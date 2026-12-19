@@ -27,9 +27,13 @@
   justify-content: space-between;
 }
 
-.owner-overview h1 {
+.que-workspace.que-owner-shell .owner-overview .owner-overview-title h1 {
   margin: 0;
-  font: 300 28px/36px var(--que-font-body);
+  font:
+    300 28px/36px "Owner Stitch Inter",
+    Inter,
+    system-ui,
+    sans-serif;
   letter-spacing: -0.02em;
 }
 
@@ -434,4 +438,55 @@
 }
 .owner-overview-card :is(a, button):hover {
   text-decoration: underline;
+}
+
+.owner-overview-attention li > div > small {
+  display: block;
+  margin-block-start: 2px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1024px) {
+  .owner-overview-appointments li {
+    grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+
+  .owner-overview-appointment-identity {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-inline-size: 0;
+  }
+
+  .owner-overview-appointment-identity small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .owner-overview-appointments [data-status] {
+    justify-self: end;
+  }
+}
+
+@media (max-width: 1023px) {
+  .que-owner-shell .owner-overview {
+    padding-block-end: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .owner-overview .owner-overview-filters {
+    flex-wrap: nowrap;
+    column-gap: 10px;
+  }
+
+  .owner-overview-filters label,
+  .owner-overview-metrics-menu summary {
+    white-space: nowrap;
+    gap: 3px;
+  }
+
+  .owner-overview-filter-caption {
+    display: none;
+  }
 }

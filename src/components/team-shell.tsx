@@ -249,7 +249,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     email: string | null;
   } | null>(null);
   useEffect(() => {
-    if (!accountMenuOpen || accountIdentity || localVisualFixture) return;
+    if ((!ownerShell && !accountMenuOpen) || accountIdentity || localVisualFixture) return;
     let cancelled = false;
     void supabase.auth
       .getSession()
@@ -269,7 +269,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [accountMenuOpen, accountIdentity, localVisualFixture]);
+  }, [accountMenuOpen, accountIdentity, localVisualFixture, ownerShell]);
   const [workspaceDensity, setWorkspaceDensity] = useState<WorkspaceDensity>("comfortable");
   // Phase 8 — Accessibility and trust quality gates: the workspace root
   // mirrors the OS-level reduced-motion and reduced-transparency preferences
@@ -297,6 +297,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
   const companyIdentityLabel = envelope?.companyName?.trim() ?? "";
+  const ownerInitials = (accountIdentity?.name || companyIdentityLabel || "Owner")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0]?.toLocaleUpperCase() ?? "")
+    .join("");
   const canNavigateTo = (to: string) => {
     const policy = routePolicyForPath(to);
     if (!policy || policy.kind === "entry") return Boolean(policy);
@@ -717,7 +722,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   data-cluster-member="account-profile-control"
                 >
                   <span className="workspace-menu-button__avatar" aria-hidden="true">
-                    <User className="h-4 w-4" strokeWidth={1.9} />
+                    {ownerShell ? ownerInitials : <User className="h-4 w-4" strokeWidth={1.9} />}
                   </span>
                   <span className="hidden xl:inline">
                     {ownerShell ? companyIdentityLabel || "Account" : "Account"}

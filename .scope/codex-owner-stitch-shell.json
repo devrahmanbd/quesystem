@@ -1,5 +1,5 @@
 {
-  "base": "19edf389",
+  "base": "f99b48c4",
   "type": "mixed",
   "ownerNote": "Owner dashboard and rail visual correction against the supplied screenshot, plus Codex handoff. No backend, authorization, other role interfaces, or deployment changes."
 }
