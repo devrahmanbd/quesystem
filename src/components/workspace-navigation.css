@@ -41,7 +41,6 @@
   stroke-width: 1.8;
 }
 
-
 .que-workspace.que-stitch-navigation .workspace-sidebar-v2,
 .workspace-sidebar-v2__sheet.que-stitch-navigation {
   color: var(--shell-text);
@@ -289,7 +288,9 @@
   color: var(--shell-text);
   font: 600 0.875rem/1.25rem var(--que-font-body);
 }
-.que-workspace.que-stitch-navigation .workspace-topbar__mobile-title .workspace-topbar__mobile-identity {
+.que-workspace.que-stitch-navigation
+  .workspace-topbar__mobile-title
+  .workspace-topbar__mobile-identity {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -332,8 +333,12 @@
     color: var(--que-ink-muted);
     font: 500 0.75rem/1rem var(--que-font-mono);
   }
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-menu-button,
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-persona__trigger {
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-menu-button,
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-persona__trigger {
     min-block-size: 2.5rem;
     border: 1px solid var(--que-hairline);
     border-radius: 0.5rem;
@@ -342,8 +347,12 @@
     box-shadow: none;
     font: 600 0.875rem/1.25rem var(--que-font-body);
   }
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-menu-button:hover,
-  .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-persona__trigger:hover {
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-menu-button:hover,
+  .que-workspace.que-workspace--mineral.que-stitch-navigation
+    .workspace-topbar
+    .workspace-persona__trigger:hover {
     background: var(--que-surface-muted);
   }
   .que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-menu-button__avatar {
@@ -602,11 +611,7 @@
 
 /* Page containers: Stitch content inset on every surface. */
 .que-workspace.que-stitch-navigation
-  :is(
-    .workspace-booking-workbench,
-    .workspace-customers,
-    .workspace-settings-page
-  ) {
+  :is(.workspace-booking-workbench, .workspace-customers, .workspace-settings-page) {
   padding: 1.5rem 2rem;
 }
 @media (max-width: 767px) {
@@ -852,7 +857,9 @@
   pointer-events: none;
 }
 @keyframes workspace-route-pending-in {
-  to { opacity: 1; }
+  to {
+    opacity: 1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .que-workspace.que-stitch-navigation .workspace-route-pending {
@@ -884,10 +891,6 @@
   --owner-shell-rail: 244px;
   --owner-shell-frame: #f8f9fb;
   background: var(--shell-bg);
-}
-
-.que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"] {
-  --owner-shell-rail: 64px;
 }
 
 .que-workspace.que-stitch-navigation.que-owner-shell .workspace-topbar--sidebar {
@@ -980,7 +983,8 @@
 }
 
 .que-workspace.que-stitch-navigation.que-owner-shell
-  .workspace-topbar [data-cluster-member="account-profile-control"] {
+  .workspace-topbar
+  [data-cluster-member="account-profile-control"] {
   position: relative;
   padding-inline: 12px 8px;
   font: 500 12px/16px var(--que-font-body);
@@ -1012,111 +1016,116 @@
   background: var(--owner-shell-frame);
 }
 
-.que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2__identity-row {
-  position: absolute;
-  inset: auto 12px 12px auto;
-  z-index: 1;
-  min-block-size: 0;
-  border: 0;
-  padding: 0;
+/* The Owner desktop rail and compact drawer share the markup and spacing of
+   the Stitch aside. They never enter the legacy menu-grid rules. */
+.owner-stitch-rail__nav {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-inline-size: 0;
+  padding: 16px 12px 0;
 }
 
-.que-owner-shell .workspace-sidebar-v2__collapse {
-  min-inline-size: 32px;
-  min-block-size: 28px;
+.owner-stitch-rail__group {
+  display: grid;
+  gap: 4px;
 }
 
-:is(.que-owner-shell, .que-owner-shell-sheet)
-  .workspace-sidebar-v2__group[data-group="work"] {
+.owner-stitch-rail__group > p {
+  margin: 0;
+  padding: 0 12px 4px;
+  color: var(--shell-muted);
+  font: 300 12px/16px var(--que-font-body);
+}
+
+.owner-stitch-rail__link {
+  display: flex;
+  align-items: center;
+  block-size: 40px;
+  gap: 12px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--shell-text);
+  font: 300 14px/20px var(--que-font-body);
+  text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.owner-stitch-rail__link > svg {
+  flex: none;
+  color: var(--shell-muted);
+}
+
+.owner-stitch-rail__link:is(:hover, :focus-visible) {
+  background: var(--shell-hover);
+}
+
+.owner-stitch-rail__link[aria-current="page"],
+.owner-stitch-rail__link[data-active="true"] {
+  border-color: var(--shell-divider);
+  background: var(--shell-selected);
+  font-weight: 400;
+}
+
+.owner-stitch-rail__link[aria-current="page"] > svg,
+.owner-stitch-rail__link[data-active="true"] > svg {
+  color: currentColor;
+}
+
+.owner-stitch-rail__footer {
+  padding: 12px;
+  border-block-start: 1px solid var(--shell-divider);
+}
+
+#workspace-sidebar-v2-mobile.que-owner-shell-sheet {
   display: flex;
   flex-direction: column;
+  inline-size: min(244px, calc(100vw - 16px));
+  max-inline-size: none;
+  padding: 32px 0 0;
+  gap: 0;
+  overflow-y: auto;
+  background: #dfe3e8;
+  color: var(--shell-text);
 }
 
-:is(.que-owner-shell, .que-owner-shell-sheet)
-  .workspace-sidebar-v2__group[data-group="work"] .workspace-sidebar-v2__routes {
-  display: contents;
-}
-
-:is(.que-owner-shell, .que-owner-shell-sheet) [data-owner-home] {
-  order: -1;
-  margin-block-end: 16px;
-}
-
-:is(.que-owner-shell, .que-owner-shell-sheet) .workspace-sidebar-v2__group-label {
-  margin: 0;
-  padding: 5px 12px;
-  font: 500 12px/16px var(--que-font-body);
-}
-
-.que-workspace.que-stitch-navigation.que-owner-shell
-  .workspace-sidebar-v2__nav .workspace-sidebar-v2__route,
-.workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet
-  .workspace-sidebar-v2__route {
-  min-block-size: 44px;
-  gap: 12px;
-  border-radius: 8px;
-  font: 400 14px/20px var(--que-font-body);
-}
-
-.que-workspace.que-stitch-navigation.que-owner-shell
-  .workspace-sidebar-v2__nav .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])::before,
-.workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet
-  .workspace-sidebar-v2__route:is(.is-active, [aria-current="page"])::before {
-  display: none;
-}
-
-.que-owner-shell .workspace-sidebar-v2__route-icon svg,
-.que-owner-shell-sheet .workspace-sidebar-v2__route-icon svg {
-  inline-size: 16px;
-  block-size: 16px;
-  stroke-width: 1.5;
+#workspace-sidebar-v2-mobile.que-owner-shell-sheet > .owner-stitch-rail__footer {
+  margin-block-start: auto;
 }
 
 @media (min-width: 1024px) {
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
-    inset-block-start: var(--owner-shell-header);
-    block-size: calc(100dvh - var(--owner-shell-header));
+    position: fixed;
+    inset: var(--owner-shell-header) auto 0 0;
+    block-size: auto;
     inline-size: var(--owner-shell-rail);
-    padding-inline: 0;
+    padding: 0;
+    border: 0;
+    background: #dfe3e8;
+    justify-content: space-between;
     transition: none;
   }
 
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-main-grid--sidebar {
     padding: 0 0 0 var(--owner-shell-rail);
   }
+}
 
-  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2__nav--desktop {
-    padding: 16px 12px 12px;
-    overflow: visible;
+@media (min-width: 1024px) and (max-height: 520px) {
+  .que-workspace.que-stitch-navigation.que-owner-shell {
+    position: relative;
   }
 
-  .que-workspace.que-stitch-navigation.que-owner-shell:not([data-sidebar-collapsed="true"])
-    .workspace-sidebar-v2__footer {
-    padding-inline-end: 52px;
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
+    position: absolute;
+    min-block-size: 480px;
   }
 
-  .que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"]
-    .workspace-sidebar-v2__identity-row {
-    inset: auto 16px 60px auto;
-  }
-
-  /* At short heights, let the document carry the rail rather than adding
-     another scroll surface inside the navigation. */
-  @media (max-height: 560px) {
-    .que-workspace.que-stitch-navigation.que-owner-shell .workspace-sidebar-v2 {
-      position: absolute;
-      block-size: auto;
-      min-block-size: calc(100dvh - var(--owner-shell-header));
-    }
-
-    .que-workspace.que-stitch-navigation.que-owner-shell .workspace-route-content {
-      min-block-size: max(520px, calc(100dvh - var(--owner-shell-header)));
-    }
-  }
-
-  .que-workspace.que-stitch-navigation.que-owner-shell[data-sidebar-collapsed="true"]
-    .workspace-sidebar-v2__nav--desktop {
-    padding-inline: 8px;
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-route-content {
+    min-block-size: 480px;
   }
 }
 
@@ -1215,9 +1224,7 @@
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-search-trigger {
     justify-content: flex-start;
   }
-  .que-workspace.que-stitch-navigation.que-owner-shell
-    .workspace-search-trigger
-    :is(span, kbd) {
+  .que-workspace.que-stitch-navigation.que-owner-shell .workspace-search-trigger :is(span, kbd) {
     display: inline;
   }
   .que-workspace.que-stitch-navigation.que-owner-shell .workspace-search-trigger kbd {
@@ -1226,30 +1233,67 @@
 }
 
 /* Owner notifications bell + feed panel (real workspace_notifications). */
-.owner-notifications { position: relative; display: inline-grid; }
+.owner-notifications {
+  position: relative;
+  display: inline-grid;
+}
 .owner-notifications__badge {
-  position: absolute; inset: -4px -4px auto auto; min-inline-size: 16px;
-  block-size: 16px; padding: 0 4px; border-radius: 999px;
-  background: #c2410c; color: #fff; font: 600 10px/16px var(--que-font-body);
-  text-align: center; pointer-events: none;
+  position: absolute;
+  inset: -4px -4px auto auto;
+  min-inline-size: 16px;
+  block-size: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #c2410c;
+  color: #fff;
+  font: 600 10px/16px var(--que-font-body);
+  text-align: center;
+  pointer-events: none;
 }
 .owner-notifications__panel {
-  position: absolute; inset: calc(100% + 8px) 0 auto auto; z-index: 50;
-  inline-size: min(22rem, calc(100vw - 24px)); max-block-size: 24rem;
-  overflow: auto; padding: 8px; border: 1px solid var(--shell-divider);
-  border-radius: 12px; background: #fff; color: var(--shell-text);
+  position: absolute;
+  inset: calc(100% + 8px) 0 auto auto;
+  z-index: 50;
+  inline-size: min(22rem, calc(100vw - 24px));
+  max-block-size: 24rem;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--shell-divider);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--shell-text);
   box-shadow: 0 16px 40px rgb(7 17 31 / 0.16);
   font: 400 13px/18px var(--que-font-body);
 }
-.owner-notifications__panel ul { margin: 0; padding: 0; list-style: none; }
+.owner-notifications__panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .owner-notifications__panel li a {
-  display: grid; gap: 2px; padding: 8px; border-radius: 8px; color: inherit;
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 8px;
+  color: inherit;
   text-decoration: none;
 }
-.owner-notifications__panel li a:hover { background: var(--shell-elevated); }
-.owner-notifications__panel li[data-unread="true"] strong::before {
-  content: ""; display: inline-block; inline-size: 7px; block-size: 7px;
-  margin-inline-end: 6px; border-radius: 999px; background: #c2410c;
+.owner-notifications__panel li a:hover {
+  background: var(--shell-elevated);
 }
-.owner-notifications__panel time { color: var(--shell-muted); font-size: 12px; }
-.owner-notifications__panel p { margin: 4px; }
+.owner-notifications__panel li[data-unread="true"] strong::before {
+  content: "";
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 6px;
+  border-radius: 999px;
+  background: #c2410c;
+}
+.owner-notifications__panel time {
+  color: var(--shell-muted);
+  font-size: 12px;
+}
+.owner-notifications__panel p {
+  margin: 4px;
+}
