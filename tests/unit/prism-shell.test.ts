@@ -307,10 +307,15 @@ describe("header cluster", () => {
   it("carries no primary action in the shell — Today owns it (step 2)", () => {
     // Step 2: the single primary action (New booking) lives in the Today
     // page header, resolved from the deck payload. The shell must not render
-    // a competing Book control or resolve a primary company.
+    // a competing Book control or resolve a primary company. Owner Stitch
+    // shell (docs/handoffs/codex.md implementation table) adds one governed
+    // exception: the icon-only Quick-add link in the Owner topbar, rendered
+    // only when navigation is ready and the route is authorized. It is a
+    // utility affordance, not a second primary action.
     expect(teamShell).not.toContain('data-cluster-member="primary-action"');
     expect(teamShell).not.toContain('to="/u/$slug/book"');
-    expect(teamShell).not.toContain('to="/dashboard/bookings/new"');
+    expect(teamShell).toContain('aria-label="Quick add booking"');
+    expect(teamShell).toContain('canNavigateTo("/dashboard/bookings/new")');
     expect(teamShell).not.toContain("getMyPrimaryCompany");
     const deck = read("src/components/decision-deck.tsx");
     expect(deck).toContain('data-cluster-member="primary-action"');

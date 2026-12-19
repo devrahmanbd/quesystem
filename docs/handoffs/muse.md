@@ -5274,3 +5274,46 @@ append-append union resolve at merge, then a fresh gate check.
   dependencies truthfully unavailable: Stripe/provider revenue,
   invoices, MRR, host metrics, Sentry/Grafana/Prometheus until
   configured, email-health feed.
+
+## Codex handoff completion — backend built (2026-12-19)
+
+Owner directed completing all tasks in `docs/handoffs/codex.md` current
+handoff and building the backend, with a markdown report as deliverable:
+`~/workspace/que-core-first/codex-handoff-backend-report.md` (owner
+workspace copy; summary below).
+
+Built on `muse/codex-handoff-complete` from main `cf0eea1a`:
+- Scoped Recovery projection: `getRecoveryQueue` accepts
+  staffId/locationId/createdFrom/createdTo/includeSlotMatches; tasks carry
+  staff/location association from referenced booking; unscoped tasks
+  withheld from filtered reads; exact counts below 500 fetch cap with
+  `truncated` flag; `slotsWithEligibleMatches` aggregate.
+- Eligible waitlist matches: reused audit fix round
+  `muse/fix-truthful-waitlist` @ `a9b5468a` pieces — migration
+  `20261219120000_waitlist_eligible_matches.sql`
+  (`list_eligible_waitlist_entries_for_recovery`, board `waiting_count`
+  redefined to eligible set, member-owner RLS alignment, join dedupe),
+  recovery-actions board wiring, `waitlist-join.tsx` customer entry point
+  on the public booking page, disposable proof script/SQL (EW_OK).
+  Dashboard Needs attention shows eligible matches scoped by filters.
+- Notifications feed backend: migration
+  `20261219090000_workspace_notifications_feed.sql` —
+  `workspace_notifications` per-user table, recipient RLS, trigger
+  producers (recovery task, released slot, pending booking, waitlist
+  join), `getWorkspaceNotifications`/`markWorkspaceNotificationsRead`,
+  bell wired with real unread count/panel. Disposable-DB rehearsed
+  (4 producers, confirmed booking produces none).
+- Dashboard contracts: report adds explicit `yesterday` bucket +
+  `fetchedAt`; today service breakdown already filter-scoped; operational
+  panels distinguish loading/role/truncation/error (no vague
+  "unavailable"); neutral pending shell (no Owner flip for
+  manager/staff/first-run); mobile dock auto-fit columns + visible labels;
+  mobile search flexible labeled field; prism-shell contract updated for
+  intended Quick-add.
+- Undefined, not built: Metrics destination, Export spec beyond current
+  CSV, notification retention policy, check-in — owner decisions.
+
+Evidence: unit suite 4249 passed/9 skipped; tsc 159 sites = baseline,
+zero in touched files; lint clean on touched files; build:node exit 0;
+fixture screenshots complete-*.png in
+`~/workspace/que-core-first/codex-shell-deploy/`.

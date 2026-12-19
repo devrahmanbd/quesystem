@@ -897,10 +897,24 @@ export const getOwnerBookingReport = createServerFn({ method: "GET" })
       );
     };
 
+    const yesterdayDate = addCompanyDays(endDate, -1);
+    const yesterdayStartIso = companyDayBoundsForDate(timezone, yesterdayDate).startIso;
     return {
       timezone,
+      fetchedAt: new Date().toISOString(),
       locations: locations.data,
       staff: professionals.data.map(({ id, display_name }) => ({ id, name: display_name })),
+      yesterday: bucketBookings(
+        rows,
+        {
+          label: "selected",
+          startDate: yesterdayDate,
+          endDate: yesterdayDate,
+          startIso: yesterdayStartIso,
+          endIso: todayStartIso,
+        },
+        timezone,
+      ),
       today: bucketBookings(
         rows,
         {
