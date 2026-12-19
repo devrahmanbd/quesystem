@@ -15,7 +15,7 @@
 
 ## What QUE does not do yet
 
-- Online payments and deposits are not available in the current release. QUE does not collect card payments, deposits or card holds for bookings today, and there is no live Stripe or PayPal checkout.
+- Online payments and deposits are not available in the current release. QUE does not collect card payments or deposits for bookings today, and there is no live Stripe or PayPal checkout.
 - SMS and WhatsApp messages are not part of the current release.
 - There is no public developer API or SDK: the earlier API v1 is retired (it returns HTTP 410) and no SDK is published. Do not build against it.
 - Outbound webhook delivery is not enabled in beta: endpoints can be registered, but nothing is delivered to them.

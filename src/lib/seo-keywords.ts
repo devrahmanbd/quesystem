@@ -31,7 +31,6 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
     "booking page for salons and clinics",
     "room and equipment scheduling",
     "waitlist booking software",
-    "digital intake waivers",
     "online booking features",
     "scheduling software features",
   ],
