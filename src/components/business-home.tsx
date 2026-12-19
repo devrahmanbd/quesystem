@@ -67,7 +67,7 @@ export function BusinessHome() {
     );
   };
   const data = report.isPlaceholderData || report.isError ? undefined : report.data;
-  const yesterday = data?.bookings.daily.at(-2)?.total;
+  const yesterday = data?.yesterday.total;
   const change = data && yesterday ? (data.today.total - yesterday) / yesterday : null;
   const timeZone = report.data?.timezone;
   const until = clock + 4 * 60 * 60_000;
@@ -118,14 +118,25 @@ export function BusinessHome() {
       booking.status === "pending" &&
       companyLocalDateString(timeZone ?? "UTC", new Date(booking.scheduled_at)) === from,
   );
-  const showWorkspaceRecovery = !staffId && !locationId && canOpen(recoveryPath);
+  // Scoped server projection: recovery tasks and eligible waitlist matches
+  // are filtered by staff/location on the server (via their booking), so
+  // the panel stays truthful under Quick filters instead of disappearing.
+  const showWorkspaceRecovery = canOpen(recoveryPath);
   const recovery = useQuery({
-    queryKey: ["recovery-queue", "owner-overview"],
-    queryFn: () => readRecovery(),
+    queryKey: ["recovery-queue", "owner-overview", staffId, locationId],
+    queryFn: () =>
+      readRecovery({
+        data: {
+          staffId: staffId || undefined,
+          locationId: locationId || undefined,
+          includeSlotMatches: true,
+        },
+      }),
     enabled: !visualFixture && showWorkspaceRecovery,
     staleTime: 60_000,
     retry: false,
   });
+  const slotMatches = recovery.data?.slotMatches ?? [];
   const noShowTasks =
     recovery.data?.tasks.filter(
       (task) =>
@@ -133,14 +144,32 @@ export function BusinessHome() {
         task.kind === "noshow_recovery" &&
         companyLocalDateString(timeZone ?? "UTC", new Date(task.createdAt)) === from,
     ) ?? [];
-  const operationalStatus =
-    visualFixture ||
-    report.isError ||
-    range.isError ||
-    range.data?.truncated ||
-    (!access.loading && !canOpen(bookingsPath))
-      ? "Booking details are unavailable."
-      : "Loading booking details…";
+  // Distinguish loading / role / truncation / real error — never one vague
+  // "unavailable" for every state.
+  const operationalStatus = visualFixture ? (
+    <p role="status">Booking details are not shown in the local visual fixture.</p>
+  ) : !access.loading && !canOpen(bookingsPath) ? (
+    <p role="status">Booking details are not available for your role.</p>
+  ) : range.data?.truncated ? (
+    <p role="status">
+      Too many bookings in this window to show exactly. Narrow the staff or location filter.
+    </p>
+  ) : report.isError || range.isError ? (
+    <p role="status">
+      Booking details could not be loaded.{" "}
+      <button
+        type="button"
+        onClick={() => {
+          void report.refetch();
+          void range.refetch();
+        }}
+      >
+        Retry
+      </button>
+    </p>
+  ) : (
+    <p role="status">Loading booking details…</p>
+  );
   const refreshed =
     data && report.dataUpdatedAt
       ? new Intl.DateTimeFormat(undefined, { timeZone, hour: "numeric", minute: "2-digit" }).format(
@@ -311,7 +340,7 @@ export function BusinessHome() {
             )}
           </div>
           {!operationalReady ? (
-            <p role="status">{operationalStatus}</p>
+            operationalStatus
           ) : upcoming.length ? (
             <ul className="owner-overview-appointments">
               {upcoming.map((row) => (
@@ -353,7 +382,7 @@ export function BusinessHome() {
           <h2>Needs attention</h2>
           <p className="owner-overview-tag">Today</p>
           {!operationalReady ? (
-            <p role="status">{operationalStatus}</p>
+            operationalStatus
           ) : pendingToday.length ? (
             <ul className="owner-overview-attention">
               <li>
@@ -368,6 +397,36 @@ export function BusinessHome() {
             </ul>
           ) : (
             <p>No bookings awaiting confirmation today.</p>
+          )}
+          {showWorkspaceRecovery && recovery.isError && (
+            <p role="status">
+              Recovery follow-ups could not be loaded.{" "}
+              <button type="button" onClick={() => void recovery.refetch()}>
+                Retry
+              </button>
+            </p>
+          )}
+          {showWorkspaceRecovery && !recovery.isError && slotMatches.length > 0 && (
+            <ul className="owner-overview-attention">
+              {slotMatches.map((match) => (
+                <li key={match.bookingId}>
+                  <div>
+                    <span>
+                      {match.status === "offered"
+                        ? `Released slot offered${match.offeredCustomerName ? ` to ${match.offeredCustomerName}` : ""}`
+                        : `${match.waitingCount} eligible waitlist ${match.waitingCount === 1 ? "match" : "matches"} for a released slot`}
+                    </span>
+                    <small>
+                      {match.serviceName ?? "Appointment"}
+                      {match.staffName ? ` · ${match.staffName}` : ""} ·{" "}
+                      {formatCompanyWhen(match.scheduledAt, timeZone ?? "UTC").day}{" "}
+                      {formatCompanyWhen(match.scheduledAt, timeZone ?? "UTC").time}
+                    </small>
+                  </div>
+                  <Link to={recoveryPath}>Review</Link>
+                </li>
+              ))}
+            </ul>
           )}
           {showWorkspaceRecovery && !recovery.isError && noShowTasks.length > 0 && (
             <ul className="owner-overview-attention">

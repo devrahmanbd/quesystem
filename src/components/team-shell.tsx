@@ -10,7 +10,6 @@ import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Bell,
   Plus,
   LocationPin,
   Clock,
@@ -51,6 +50,7 @@ import "../styles/dashboard-fixes.css";
 import "./workspace-navigation.css";
 import { WorkspaceSidebarV2 } from "@/components/workspace-sidebar-v2";
 import { WorkspaceCommandPalette } from "@/components/workspace-command-palette";
+import { OwnerNotificationsBell } from "@/components/owner-notifications-bell";
 import { WorkspaceHealthProvider } from "@/components/workspace-health";
 // Phase 8 — the shell hosts the coalesced live region and mirrors OS motion
 // preferences onto the workspace root's data attributes.
@@ -199,7 +199,12 @@ export function TeamShell({ children }: { children: ReactNode }) {
     retry: retryRoles,
   } = useRoles();
   const isDashboardPath = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
-  const ownerShell = isDashboardPath && (isOwner || loading);
+  // Owner chrome only for a verified owner. While access resolves, a neutral
+  // pending frame reserves the same geometry without showing Owner identity,
+  // destinations, or controls — manager/staff/first-run never see the Owner
+  // shell flip away, and the content offset does not bounce on resolution.
+  const ownerShell = isDashboardPath && isOwner;
+  const shellPending = isDashboardPath && loading && !isOwner;
   const isManager = isOwner || isSuperAdmin;
   const isScopedManager = hasScopedManagerRole && !isManager;
   const isStaffWorkspace = isStaff && !isManager && !isScopedManager;
@@ -230,7 +235,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
   const [ownerRailCollapsed, setOwnerRailCollapsed] = useState(
     () => isDashboardPath && readOwnerRailCollapsed(),
   );
-  const sidebarCollapsed = ownerShell ? ownerRailCollapsed : legacyRailCollapsed;
+  const sidebarCollapsed = ownerShell || shellPending ? ownerRailCollapsed : legacyRailCollapsed;
   useEffect(() => {
     try {
       setLegacyRailCollapsed(localStorage.getItem("que.sidebar.collapsed") === "true");
@@ -525,7 +530,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
       <div
         ref={workspaceRootRef}
         data-sidebar-collapsed={sidebarCollapsed}
-        className={`que-workspace workspace-shell que-workspace--mineral que-stitch-navigation min-h-screen w-full min-w-0 overflow-x-clip${ownerShell ? " que-owner-shell" : ""}`}
+        className={`que-workspace workspace-shell que-workspace--mineral que-stitch-navigation min-h-screen w-full min-w-0 overflow-x-clip${ownerShell ? " que-owner-shell" : ""}${shellPending ? " que-shell-pending" : ""}`}
         data-access-mode={accessStatus ?? (loading ? "loading" : "unknown")}
         data-motion={motion}
         suppressHydrationWarning
@@ -609,11 +614,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
             data-prism-zone="navigation"
           >
             <div className="workspace-topbar__leading flex min-w-0 items-center gap-3">
-              {(hasVerifiedWorkspaceAccess || ownerShell) && (
+              {(hasVerifiedWorkspaceAccess || ownerShell || shellPending) && (
                 <button
                   type="button"
                   ref={mobileTriggerRef}
-                  disabled={ownerShell && !navReady}
+                  disabled={(ownerShell || shellPending) && !navReady}
                   onClick={() => setMobileNavigationOpen(true)}
                   className="workspace-sidebar-v2__mobile-trigger inline-flex min-h-11 min-w-11 items-center justify-center focus-visible:outline-none lg:hidden"
                   aria-label="Open workspace navigation"
@@ -686,17 +691,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
               >
                 <CircleHelp size={16} strokeWidth={1.8} aria-hidden="true" />
               </Link>
-              {ownerShell && (
-                <button
-                  type="button"
-                  className="owner-shell-utility owner-shell-notifications"
-                  aria-label="Notifications unavailable"
-                  title="Notifications unavailable"
-                  disabled
-                >
-                  <Bell size={15} strokeWidth={1.5} aria-hidden="true" />
-                </button>
-              )}
+              {ownerShell && <OwnerNotificationsBell />}
               {/* Step 2: the shell topbar carries no primary action. The
                   Today header owns the single primary action (New booking);
                   rendering a second Book control here would compete with it. */}

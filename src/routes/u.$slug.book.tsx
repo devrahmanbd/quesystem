@@ -27,6 +27,8 @@ import {
   WEEKDAY_HEADERS,
 } from "@/lib/workspace-calendar";
 import { getPublicTenantNav, type PublicNavItem } from "@/lib/public-tenant.server";
+import { WaitlistJoin } from "@/components/waitlist-join";
+import { companyDayBoundsForDate } from "@/lib/decision-deck";
 
 type Config = NonNullable<Awaited<ReturnType<typeof getBookingConfig>>>;
 
@@ -956,9 +958,36 @@ function BookingPage() {
                     </div>
                   )}
                   {slotsQuery.data && availableSlots.length === 0 && (
-                    <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-                      {t("book.no_avail")}
-                    </p>
+                    <div>
+                      <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+                        {t("book.no_avail")}
+                      </p>
+                      {service && !service.is_event && (
+                        <WaitlistJoin
+                          key={`${service.id}-${requestedStaffId ?? "any"}-${date}`}
+                          companyId={config.company.id}
+                          serviceId={service.id}
+                          serviceName={service.name}
+                          staffId={selectedStaff ? selectedStaff.id : null}
+                          staffName={selectedStaff ? selectedStaff.display_name : null}
+                          dateLabel={new Date(`${date}T12:00:00.000Z`).toLocaleDateString(locale, {
+                            weekday: "long",
+                            month: "long",
+                            day: "numeric",
+                            timeZone: "UTC",
+                          })}
+                          preferredFrom={
+                            companyDayBoundsForDate(config.company.timezone, date).startIso
+                          }
+                          preferredTo={new Date(
+                            Date.parse(
+                              companyDayBoundsForDate(config.company.timezone, date).endIso,
+                            ) - 1000,
+                          ).toISOString()}
+                          partySize={partySize}
+                        />
+                      )}
+                    </div>
                   )}
                   {slotsQuery.data && availableSlots.length > 0 && (
                     <div
