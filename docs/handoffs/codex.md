@@ -2,7 +2,7 @@
 
 ## Current handoff · Owner shell and dashboard correction
 
-Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies the review revision. The owner subsequently authorized the dashboard correction in the same PR. The scope is Owner routes under `/dashboard`. PR #87 remains open for review. The historical notes below remain evidence of earlier work. Their charcoal-shell and schedule-first Home directions are superseded for the Owner shell.
+Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies the review revision. The owner subsequently authorized the dashboard correction in the same PR. The scope is Owner routes under `/dashboard`. PR #87 merged the earlier shell-only revision as `49b28dd0`. The dashboard correction is in draft PR #89 and awaits review. The historical notes below remain evidence of earlier work. Their charcoal-shell and schedule-first Home directions are superseded for the Owner shell.
 
 ### Reference and design mapping
 
