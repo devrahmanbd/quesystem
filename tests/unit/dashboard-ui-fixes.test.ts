@@ -189,7 +189,12 @@ describe("dashboard UI fixes", () => {
     // prose mentions in comments use aria-current="page" and do not count.
     const countCurrent = (source: string) => (source.match(/aria-current=\{/g) || []).length;
     const sidebar = read("src/components/workspace-sidebar-v2.tsx");
-    expect(countCurrent(sidebar)).toBe(1);
+    // Two JSX sites, mutually exclusive branches: legacy RouteList
+    // (manager/staff) and OwnerRailNavigation (owner). The owner drawer
+    // instance passes markCurrent={false} so the mounted desktop rail
+    // remains the single document-wide aria-current.
+    expect(countCurrent(sidebar)).toBe(2);
+    expect(sidebar).toContain("markCurrent={false}");
     expect(sidebar).toContain('aria-current={active ? "page" : undefined}');
     expect(countCurrent(read("src/components/team-shell.tsx"))).toBe(0);
     expect(countCurrent(read("src/routes/_authenticated/-dashboard.calendar-page.tsx"))).toBe(0);

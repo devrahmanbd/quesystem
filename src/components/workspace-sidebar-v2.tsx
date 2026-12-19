@@ -255,7 +255,13 @@ function OwnerRailNavigation({
   links,
   pathname,
   onNavigate,
-}: Pick<WorkspaceSidebarV2Props, "links" | "pathname"> & { onNavigate?: () => void }) {
+  markCurrent = true,
+}: Pick<WorkspaceSidebarV2Props, "links" | "pathname"> & {
+  onNavigate?: () => void;
+  // The desktop rail and mobile drawer mount the same navigation; only the
+  // rail marks the current page so aria-current stays unique document-wide.
+  markCurrent?: boolean;
+}) {
   const renderLink = (link: TeamLink) => (
     <Link
       key={link.to}
@@ -265,7 +271,8 @@ function OwnerRailNavigation({
       className="owner-stitch-rail__link"
       activeOptions={{ exact: link.to === "/dashboard" }}
       aria-current={
-        pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`))
+        markCurrent &&
+        (pathname === link.to || (link.to !== "/dashboard" && pathname.startsWith(`${link.to}/`)))
           ? "page"
           : undefined
       }
@@ -457,6 +464,7 @@ export function WorkspaceSidebarV2({
               <OwnerRailNavigation
                 links={links}
                 pathname={pathname}
+                markCurrent={false}
                 onNavigate={() => onNavigationOpenChange(false)}
               />
               {ownerSettings(() => onNavigationOpenChange(false))}
