@@ -22,11 +22,12 @@ import { WorkspaceError } from "@/lib/workspace-error.server";
 
 import {
   isUuid,
+  parseEligibleWaitlistEntries,
   parseManualOfferOutcome,
   parseRecoveryTaskOutcome,
   RECOVERY_ACTIONS_ENDPOINT,
   RELEASED_SLOT_BOARD_LIMIT,
-  WAITING_ENTRY_LIMIT,
+  type EligibleWaitlistEntry,
   type ManualOfferResult,
   type RecoveryOfferBoard,
   type RecoveryTaskAction,
@@ -37,6 +38,7 @@ import {
 
 export {
   notificationStateLabel,
+  type EligibleWaitlistEntry,
   type ManualOfferResult,
   type RecoveryOfferBoard,
   type RecoveryTaskAction,
@@ -71,9 +73,10 @@ function assertUuidInput(value: unknown, field: string): string {
 
 /**
  * Released-slot board for the Recovery page: open/offered future slots
- * (owner-derived inside the RPC) plus waiting entries in the exact
- * six-field projection so the owner can pick who gets a slot. No token,
- * no contact fields ever leave through here.
+ * (owner-derived inside the RPC). waitingCount is the eligible count
+ * under the offer predicate (20261219120000); the candidates for a slot
+ * come from getEligibleWaitlistEntries, never a service-only filter.
+ * No token, no contact fields ever leave through here.
  */
 export const getRecoveryOfferBoard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, requireActiveSession])
@@ -95,15 +98,6 @@ export const getRecoveryOfferBoard = createServerFn({ method: "GET" })
       "list_released_slots_for_recovery" as never,
     );
     if (slotError) throw slotError;
-
-    const { data: waitingRows, error: waitingError } = await supabase
-      .from("waitlist")
-      .select("id, customer_name, service_id, status, offer_expires_at, party_size")
-      .eq("company_id", companyId)
-      .eq("status", "waiting")
-      .order("created_at", { ascending: true })
-      .limit(WAITING_ENTRY_LIMIT);
-    if (waitingError) throw waitingError;
 
     const slots: ReleasedSlotBoardRow[] = [];
     for (const raw of (Array.isArray(slotRows) ? slotRows : []) as Array<Record<string, unknown>>) {
@@ -132,9 +126,29 @@ export const getRecoveryOfferBoard = createServerFn({ method: "GET" })
 
     return {
       slots,
-      waiting: (waitingRows ?? []) as WaitingEntryRow[],
       fetchedAt: new Date().toISOString(),
     };
+  });
+
+/**
+ * Entries actually eligible for one released slot (owner only, incl.
+ * member-owners). Delegates to the definer RPC that mirrors the offer
+ * predicate — service, staff, preferred window, party size and
+ * authoritative availability at the released location — so every entry
+ * in the dropdown can really be offered, and its length equals the
+ * board waitingCount for the slot.
+ */
+export const getEligibleWaitlistEntries = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .inputValidator((d: { bookingId: string }) => d)
+  .handler(async ({ data, context }): Promise<EligibleWaitlistEntry[]> => {
+    await assertRecoveryActionBudget(context.userId);
+    const { data: rows, error } = await context.supabase.rpc(
+      "list_eligible_waitlist_entries_for_recovery" as never,
+      { _booking_id: assertUuidInput(data.bookingId, "bookingId") } as never,
+    );
+    if (error) throw error;
+    return parseEligibleWaitlistEntries(rows);
   });
 
 /** Offer one exact released slot to one exact waiting entry (owner only). */

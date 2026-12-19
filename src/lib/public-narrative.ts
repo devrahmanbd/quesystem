@@ -114,7 +114,7 @@ export const OUTCOME_SECTIONS: OutcomeSection[] = [
     id: "keep-customers-moving",
     label: "Keep customers moving",
     promise:
-      "Waitlists, reminders, deposits, and self-service rescheduling keep the pipeline flowing without manual chasing.",
+      "Waitlists, email reminders, and self-service rescheduling keep the pipeline flowing without manual chasing.",
     evidenceKind: "workflow",
   },
   {
@@ -339,19 +339,9 @@ export const PROVEN_CLAIMS: { pattern: RegExp; evidence: string }[] = [
       "Owner, staff, and customer contexts are bounded by authorization checks in workspace data endpoints.",
   },
   {
-    pattern: /waitlist|auto-?promote/i,
+    pattern: /waitlist/i,
     evidence:
-      "Cancellation flows re-offer slots to the next waitlisted candidate — implemented in booking cancellation paths.",
-  },
-  {
-    pattern: /deposit|card on file|no-?show fee/i,
-    evidence:
-      "Deposits, card-on-file holds, and no-show fee policies are first-class booking fields reconciled to the ledger.",
-  },
-  {
-    pattern: /bring-?your-?own-?stripe|own (stripe account|payment processor)/i,
-    evidence:
-      "The payments layer routes through the tenant's own Stripe account; funds never pass through QUE's balance.",
+      "Customers can join the waitlist when no times are open; released slots can be offered to eligible waiters from Recovery. An offer never reserves the slot and delivery depends on enabled channels (email only in beta).",
   },
   {
     pattern: /self-?host/i,

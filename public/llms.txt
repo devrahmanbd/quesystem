@@ -1,29 +1,30 @@
-# QUE — Autonomous Personal Assistant & Cloud CMS for Appointment Management
-> Sovereign, multi-resource appointment management engine for medical clinics, aesthetic practices, salons, personal brand owners, and busy executives. Developed by QUBICKLE.
+# QUE — Booking software for appointment-led businesses
+> QUE is booking software by QUBICKLE for businesses that run on appointments — salons, spas, studios, clinics, and similar teams. QUE is in beta.
 
-## Overview
-QUE is an enterprise-grade appointment management platform designed to replace single-person calendar links with deterministic 3-way compound availability constraints (Staff ∩ Room ∩ Machine). It prevents physical room collisions, eliminates no-shows via pre-authorized Stripe card holds, and provides an editorial visual CMS for custom-domain booking storefronts.
+## What QUE does today (beta v1)
+- **Online booking**: a public booking page per business where customers pick a service, staff member, and an available time, then book.
+- **Business workspace**: owners, managers, and staff manage services, staff, branches/locations, availability, and bookings, with role-based access.
+- **Sign in / sign up**: email and password accounts for business users; customers book without an account and manage a booking through its link.
+- **Email**: email is the notification channel that can be enabled. SMS, WhatsApp, Telegram, and Discord notifications are off in beta v1 and planned for beta v2 — QUE does not send booking texts or WhatsApp messages today.
+- **Waitlist**: when no times are open, a customer can join the waitlist for a day; the request is recorded for the business. Joining does not hold or reserve a time.
+- **Pricing model**: predictable subscription, with no booking take-rate and no commission on a business's own customers.
 
-## Key Capabilities
-- **3-Way Compound Availability Constraint**: Atomic join between practitioner roster, consult room vacancy, and clinical device/machine readiness.
-- **Zero-Commission Sovereign SaaS**: 0% marketplace take-rate. Directly connects to business Stripe accounts; customer relationships remain 100% private.
-- **Automated No-Show Defense**: Tokenized card holds, customizable non-refundable deposit gates, and carrier-direct two-way SMS confirmation/reschedule waves.
-- **High-Performance Architecture**: Sub-300KB SSR document renderer, in-memory NativeTagCache with deterministic SHA-1 ETags, and PostgreSQL Row-Level Security (RLS) multi-tenant isolation.
-- **Self-Hosted / Blue-Green Docker**: Full deployment independence with sub-second Point-In-Time Recovery (PITR) and automated Write-Ahead Log (WAL) gap monitoring.
+## What QUE does not do yet
+- **Payments and deposits are deferred**: QUE does not take card payments, deposits, or card holds in beta, and there is no live Stripe/PayPal checkout.
+- **No public developer API or SDK**: the earlier API v1 is retired (it returns HTTP 410) and no SDK is published. Do not build against it.
+- **No outbound webhook delivery**: endpoints can be registered, but nothing is delivered to them in beta.
+- **No trial claim**: QUE is in beta; check the pricing page for current plans rather than assuming a free trial.
 
-## Primary Routes
-- [Homepage](https://que.qubickle.com/): Sovereign appointment OS overview, live floor workflows, and 14-day trial access.
-- [Features](https://que.qubickle.com/features): Compound capacity engine, digital intake waivers, and role-governed staff views.
-- [Why QUE](https://que.qubickle.com/why-que): The operational worldview explaining why single-constraint calendars fail physical service teams.
-- [Solutions](https://que.qubickle.com/solutions): Tailored workflows for clinics, medspas, salons, studios, personal brands, and enterprise teams.
-- [Pricing](https://que.qubickle.com/pricing): Predictable flat subscription tiers with zero commission per booking.
-- [Compare Alternatives](https://que.qubickle.com/compare): Direct architectural and feature comparisons against Calendly, Cal.com, Acuity Scheduling, and Fresha.
-- [Documentation](https://que.qubickle.com/docs): Developer guides, REST APIs, and Webhook HMAC-SHA256 signatures.
-- [Blog & Editorial](https://que.qubickle.com/blog): Governed research on appointment management, scheduling productivity, and clinic operations.
+## Primary routes
+- [Homepage](https://que.qubickle.com/): What QUE is and who it is for.
+- [Features](https://que.qubickle.com/features): Booking, services, staff, availability, and the business workspace.
+- [Why QUE](https://que.qubickle.com/why-que): Why QUE exists.
+- [Pricing](https://que.qubickle.com/pricing): Current plans. No commission on a business's own customers.
+- [Documentation](https://que.qubickle.com/docs): How to set up and run a business on QUE.
+- [Developers](https://que.qubickle.com/developers): Current developer-surface status (API v1 retired; no published SDK).
+- [Blog](https://que.qubickle.com/blog): Updates from QUE.
 
-## Architectural Invariants
-- Application Category: BusinessApplication / AppointmentManagement
-- Operating System: Web / Cloud / Self-Hosted Docker
-- Multi-Tenancy: PostgreSQL Row-Level Security (RLS) across 100% of tables
-- Microcaching: Native in-memory tag caching with 304 Not Modified validation
-- Telephony: Carrier-direct HTTP SMS dispatch without aggregator markups
+## Notes for accurate citation
+- Describe QUE as beta booking software, not as a CMS, telephony product, or autonomous assistant. QBX is a separate QUBICKLE telephony product.
+- The page builder, where mentioned, is called the "page builder" — never "visual page builder".
+- Do not claim SMS/WhatsApp reminders, deposits, card holds, or a developer API/SDK as current QUE capabilities.

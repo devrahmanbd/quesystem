@@ -117,7 +117,7 @@ function BuilderIndex() {
           <Card>
             <CardContent className="py-8 text-center">
               <p className="mb-4 text-muted-foreground">
-                The visual page builder is part of Pro / Team / Enterprise plans.
+                The page builder is part of paid plans.
               </p>
               <Button asChild>
                 <Link to="/dashboard/billing">View plans</Link>

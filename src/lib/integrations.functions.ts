@@ -136,6 +136,73 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
     };
   });
 
+/**
+ * Truthful catalogue for /dashboard/integrations: every status derives
+ * from a real signal for this workspace / platform configuration, or is
+ * an honest not-available (see integration-catalogue.ts). Presence
+ * booleans only — credential values never leave the server.
+ */
+export const getIntegrationCatalogue = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const companyId = await getViewerCompanyId(supabase, userId);
+    const { deriveIntegrationCatalogue } = await import("./integration-catalogue");
+    const { getPlatformSetting } = await import("./platform-settings.server");
+    const { isProviderEnabledValue, PROVIDER_ENABLE_KEYS } = await import("./notification-router");
+    const { isSmtpConfigured } = await import("./notifications.server");
+
+    const [cal, feeds, payments, email, sms, whatsapp, zoomId, zoomClient, zoomSecret, smtp, gtm] =
+      await Promise.all([
+        companyId
+          ? supabase
+              .from("staff_calendar_connections")
+              .select("provider")
+              .eq("company_id", companyId)
+          : Promise.resolve({ data: [] as { provider: string }[] }),
+        companyId
+          ? supabase.from("external_calendar_feeds").select("kind").eq("company_id", companyId)
+          : Promise.resolve({ data: [] as { kind: string }[] }),
+        companyId
+          ? supabase.from("payment_accounts").select("provider").eq("company_id", companyId)
+          : Promise.resolve({ data: [] as { provider: string }[] }),
+        getPlatformSetting(PROVIDER_ENABLE_KEYS.email),
+        getPlatformSetting(PROVIDER_ENABLE_KEYS.sms),
+        getPlatformSetting(PROVIDER_ENABLE_KEYS.whatsapp),
+        getPlatformSetting("ZOOM_ACCOUNT_ID"),
+        getPlatformSetting("ZOOM_CLIENT_ID"),
+        getPlatformSetting("ZOOM_CLIENT_SECRET"),
+        isSmtpConfigured().catch(() => false),
+        (async (): Promise<string | null> => {
+          try {
+            const r = (await supabase.rpc("get_gtm_id" as never)) as { data?: unknown };
+            return typeof r.data === "string" && r.data.length > 0 ? r.data : null;
+          } catch {
+            return null;
+          }
+        })(),
+      ]);
+
+    return {
+      companyId,
+      entries: deriveIntegrationCatalogue({
+        calendarProviders: ((cal.data ?? []) as { provider: string }[]).map((row) => row.provider),
+        feedKinds: ((feeds.data ?? []) as { kind: string }[]).map((row) => row.kind),
+        paymentProviders: ((payments.data ?? []) as { provider: string }[]).map(
+          (row) => row.provider,
+        ),
+        channels: {
+          email: isProviderEnabledValue(email),
+          sms: isProviderEnabledValue(sms),
+          whatsapp: isProviderEnabledValue(whatsapp),
+        },
+        smtpConfigured: smtp,
+        zoomConfigured: Boolean(zoomId && zoomClient && zoomSecret),
+        gtmConfigured: Boolean(gtm),
+      }),
+    };
+  });
+
 const SecretsSchema = z
   .object({
     stripe_secret_key: z.string().optional().nullable(),

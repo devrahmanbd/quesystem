@@ -12,8 +12,8 @@
 export const PAGE_KEYWORDS: Record<string, string[]> = {
   "/": [
     "que booking system",
-    "appointment scheduling software with deposit",
-    "no show protection booking system",
+    "appointment scheduling software for salons and clinics",
+    "booking system with waitlist",
     "clinic and salon appointment scheduling",
     "treatment room scheduling software",
     "multi location booking software",
@@ -24,9 +24,9 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   "/features": [
     "que features",
     "room and equipment scheduling",
-    "automated appointment reminder system",
+    "email appointment reminders",
     "multi practitioner calendar management",
-    "deposit hold booking software",
+    "waitlist booking software",
     "digital intake waivers",
     "online booking features",
     "scheduling software features",
