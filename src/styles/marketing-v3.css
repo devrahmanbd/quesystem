@@ -1723,14 +1723,14 @@ body {
    keeps every column inside the wrapper; desktop unchanged. */
 @media (max-width: 1200px) {
   .mkt-table--plans {
-    table-layout: fixed;
-    width: 100%;
+    /* Five columns cannot fit a phone without breaking plan names
+       mid-word; keep readable columns and let the wrapper scroll. */
+    min-width: 640px;
   }
 
   .mkt-table--plans th,
   .mkt-table--plans td {
     padding: 16px 12px 16px 0;
-    overflow-wrap: anywhere;
   }
 
   .mkt-table--plans .mkt-plans__price {

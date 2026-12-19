@@ -2,23 +2,23 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Route as IndexRoute, MarketingHome } from "./index";
 
 const landingLoader = IndexRoute.options.loader || (() => null);
-const indexHead = IndexRoute.options.head || (() => ({}));
+const indexHead = (IndexRoute.options.head || (() => ({}))) as (ctx: unknown) => {
+  meta?: Array<Record<string, string>>;
+  [key: string]: unknown;
+};
 /** Alias head: identical to the homepage (canonical already points at
  *  "/") except robots is noindex, so /landing never competes with the
  *  canonical homepage in search results. It is also excluded from the
  *  sitemap. */
-const landingHead = (ctx: Parameters<typeof indexHead>[0]) => {
-  const head = indexHead(ctx) as {
-    meta?: Array<Record<string, string>>;
-    [key: string]: unknown;
-  };
+const landingHead = ((ctx: unknown) => {
+  const head = indexHead(ctx);
   return {
     ...head,
     meta: (head.meta ?? []).map((entry) =>
       entry.name === "robots" ? { ...entry, content: "noindex, follow" } : entry,
     ),
   };
-};
+}) as typeof IndexRoute.options.head;
 
 /**
  * Preview alias for the flagship landing page.
