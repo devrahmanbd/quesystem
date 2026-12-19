@@ -546,6 +546,10 @@ jobs:
         # Wired 2026-12-19 (previously no runner anywhere): recovery
         # sweep/manual offer in a real browser, and PostgREST AAL2
         # super-admin assurance. Both refuse non-loopback targets.
+        env:
+          # Disposable CI seed persona password (QA_FIXTURE_PASSWORD in
+          # scripts/qa/phase01/tenant.ts); loopback-only stack.
+          QUE_TEST_ADMIN_PASSWORD: "Test1234!"
         run: |
           node tests/security/postgrest-super-admin-assurance.local.mjs
           QUE_RECOVERY_PROOF_MODE=sweep node tests/security/core-recovery-browser.local.mjs
