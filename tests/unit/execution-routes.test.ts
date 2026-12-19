@@ -270,12 +270,12 @@ describe("P0 homes evidence", () => {
     expect(route).toContain('if (isStaff) return <Navigate to="/staff" replace />;');
   });
 
-  it("owner dashboard rendering depends only on the resilient Decision Deck contract", () => {
+  it("owner dashboard retains the separate schedule view and uses the booking range for its overview", () => {
     const route = read("src/routes/_authenticated/dashboard.index.tsx");
     const home = read("src/components/business-home.tsx");
     expect(route).toContain("<BusinessHome />");
     expect(route).toMatch(/<DecisionDeck[^>]*companyName=\{null\}/);
-    expect(home).toContain("getOwnerDecisionDeck");
+    expect(home).toContain("listBookingsInRange");
     expect(route).not.toContain("getOwnerWorkspacePulse");
     expect(route).not.toContain("OwnerPulseError");
     expect(route).not.toContain("Your workspace overview could not load");

@@ -658,7 +658,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
               )}
             </div>
             <div className="workspace-topbar__search">
-              <WorkspaceCommandPalette links={visibleLinks} stagedLinks={visibleStagedLinks} />
+              <WorkspaceCommandPalette
+                links={visibleLinks}
+                stagedLinks={visibleStagedLinks}
+                triggerLabel={ownerShell ? "Search QUE" : undefined}
+              />
             </div>
             <div className="workspace-topbar__controls flex items-center gap-2">
               {ownerShell && (

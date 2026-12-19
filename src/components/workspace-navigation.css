@@ -871,8 +871,8 @@
 .que-workspace.que-workspace--mineral.que-stitch-navigation.que-owner-shell,
 .workspace-sidebar-v2__sheet.que-stitch-navigation.que-owner-shell-sheet {
   --shell-bg: #dfe3e8;
-  --shell-elevated: #eef1f4;
-  --shell-text: #202a39;
+  --shell-elevated: #f1f3f5;
+  --shell-text: #202b3a;
   --shell-muted: #4e5d70;
   --shell-divider: #c7cfd9;
   --shell-hover: #d5dbe2;
@@ -882,7 +882,7 @@
 .que-workspace.que-stitch-navigation.que-owner-shell {
   --owner-shell-header: 48px;
   --owner-shell-rail: 244px;
-  --owner-shell-frame: #f5f6f7;
+  --owner-shell-frame: #f8f9fb;
   background: var(--shell-bg);
 }
 
@@ -924,7 +924,7 @@
   inline-size: 24px;
   block-size: 24px;
   border-radius: 6px;
-  background: var(--que-action);
+  background: #1e53e5;
   color: white;
   font: 600 12px/16px var(--que-font-body);
 }
@@ -1055,7 +1055,7 @@
   min-block-size: 44px;
   gap: 12px;
   border-radius: 8px;
-  font: 500 14px/20px var(--que-font-body);
+  font: 400 14px/20px var(--que-font-body);
 }
 
 .que-workspace.que-stitch-navigation.que-owner-shell
