@@ -153,14 +153,16 @@ function CanonicalPlanTable() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.label}>
-              <th scope="row">{row.label}</th>
-              {plans.map((plan) => (
-                <td key={plan.id}>{row.cell(plan)}</td>
-              ))}
-            </tr>
-          ))}
+          {rows
+            .filter((row) => plans.some((plan) => row.cell(plan) !== "—"))
+            .map((row) => (
+              <tr key={row.label}>
+                <th scope="row">{row.label}</th>
+                {plans.map((plan) => (
+                  <td key={plan.id}>{row.cell(plan)}</td>
+                ))}
+              </tr>
+            ))}
           <tr className="mkt-table__cta">
             <th scope="row">
               <span className="sr-only">Get started</span>
