@@ -16,7 +16,9 @@ describe("beta v1 residual UI fixes", () => {
     // One class above dashboard-fixes' mineral rule, so sheet order (the
     // dashboard head link reloads dashboard-fixes last) cannot repaint
     // near-white shell text on the white topbar.
-    expect(css).toContain(
+    // Selector formatting (single-line vs wrapped) is not the contract;
+    // the compound selector itself is.
+    expect(css.replace(/\s+/g, " ")).toContain(
       ".que-workspace.que-workspace--mineral.que-stitch-navigation .workspace-topbar .workspace-menu-button",
     );
     const shell = read("src/components/team-shell.tsx");
