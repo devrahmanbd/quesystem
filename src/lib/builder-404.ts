@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { requireCapability } from "@/lib/require-capability.server";
 import {
   BUILDER_TREE_SCHEMA_VERSION,
@@ -61,11 +62,22 @@ export function buildDefault404Tree(companyName = "Aura Studio"): BuilderTree {
 }
 
 export const get404PageTree = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  .handler(async ({ data, context }) => {
+    // Audit fix 2026-12-19: was an unauthenticated service-role read keyed by
+    // caller-supplied companyId, leaking the unpublished current 404 tree of
+    // any tenant. Require content-read authority in that company and read
+    // through the caller's RLS-scoped client.
+    const { supabase, userId } = context;
+    await requireCapability({
+      supabase,
+      userId,
+      companyId: data.companyId,
+      capability: ["pages.read"],
+    });
 
-    const { data: company } = await supabaseAdmin
+    const { data: company } = await supabase
       .from("companies")
       .select("name")
       .eq("id", data.companyId)
@@ -74,7 +86,7 @@ export const get404PageTree = createServerFn({ method: "GET" })
     const companyName = company?.name ?? "Aura Studio";
 
     // Query builder_documents for custom 404 page document
-    const { data: doc } = await supabaseAdmin
+    const { data: doc } = await supabase
       .from("builder_documents")
       .select("id, published_version_id, current_version_id")
       .eq("company_id", data.companyId)
@@ -84,7 +96,7 @@ export const get404PageTree = createServerFn({ method: "GET" })
     if (doc) {
       const versionId = doc.published_version_id ?? doc.current_version_id;
       if (versionId) {
-        const { data: v } = await supabaseAdmin
+        const { data: v } = await supabase
           .from("builder_versions")
           .select("tree")
           .eq("id", versionId)
@@ -111,7 +123,7 @@ export const get404PageTree = createServerFn({ method: "GET" })
   });
 
 export const save404PageTree = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string; tree: unknown }) =>
     z.object({ companyId: z.string().uuid(), tree: z.unknown() }).parse(d),
   )

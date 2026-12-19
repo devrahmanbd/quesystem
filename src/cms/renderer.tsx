@@ -4,6 +4,19 @@ import { useServerFn } from "@tanstack/react-start";
 import { BlocksSchema, type Block } from "./blocks/registry";
 import { submitForm } from "@/lib/forms.public.functions";
 import { sanitizeHtml } from "@/lib/markdown";
+import { sanitizeImageUrl, sanitizeLink } from "./renderer-helpers";
+
+// Audit fix 2026-12-19 (stored XSS, CMS v1 renderer): production tenant
+// pages render through this v1 BlockRenderer, which emitted tenant-authored
+// ctaHref / avatar_url / image_url unsanitized — a javascript: CTA href in
+// stored block JSON was a click-XSS on the public page. The v2 renderer
+// (renderer-v2.tsx) sanitizes via renderer-helpers, but it renders the
+// BuilderTree section/column shape, its shortcode widget is a placeholder
+// (no [booking]/[html] semantics), and switching production routes to it
+// would change layout + form submission semantics. So v1 is sanitized to
+// the same standard instead: every href/src below passes through the same
+// helpers v2 uses, and the [html] shortcode already went through
+// sanitizeHtml (allowlist tags/schemes, event handlers stripped).
 
 // =============================================================================
 // Tenant context — ambient data the data-driven blocks (ServicesList etc) read.
@@ -66,6 +79,7 @@ export const useTenant = () => {
 
 function HeroBlock(props: Extract<Block, { type: "hero" }>["props"]) {
   const align = props.align ?? "center";
+  const ctaHref = sanitizeLink(props.ctaHref);
   return (
     <section
       className={`container-editorial py-24 md:py-32 ${align === "center" ? "text-center" : "text-left"}`}
@@ -87,9 +101,9 @@ function HeroBlock(props: Extract<Block, { type: "hero" }>["props"]) {
           {props.subtitle}
         </p>
       )}
-      {props.ctaLabel && props.ctaHref && (
+      {props.ctaLabel && ctaHref && (
         <a
-          href={props.ctaHref}
+          href={ctaHref}
           className="mt-10 inline-flex rounded-lg bg-primary px-6 py-3 text-sm font-medium text-primary-foreground hover:opacity-90"
         >
           {props.ctaLabel}
@@ -185,7 +199,11 @@ function ServicesListBlock(props: Extract<Block, { type: "servicesList" }>["prop
 function StaffListBlock(props: Extract<Block, { type: "staffList" }>["props"]) {
   const { staff, company } = useTenant();
   if (staff.length === 0) return null;
-  const accent = company.accent_color || "#af3003";
+  // Only a plain hex colour may reach the style object.
+  const accent =
+    company.accent_color && /^#[0-9a-f]{3,8}$/i.test(company.accent_color.trim())
+      ? company.accent_color.trim()
+      : "#af3003";
   return (
     <section className="container-editorial py-20">
       {props.eyebrow && (
@@ -198,9 +216,9 @@ function StaffListBlock(props: Extract<Block, { type: "staffList" }>["props"]) {
         {staff.map((m) => (
           <article key={m.id} className="group">
             <div className="aspect-[4/5] overflow-hidden border border-border bg-muted">
-              {m.avatar_url ? (
+              {sanitizeImageUrl(m.avatar_url) ? (
                 <img
-                  src={m.avatar_url}
+                  src={sanitizeImageUrl(m.avatar_url)}
                   alt={m.display_name}
                   loading="lazy"
                   className="h-full w-full object-cover grayscale transition-all duration-500 group-hover:grayscale-0"
@@ -245,7 +263,7 @@ function GalleryBlock(props: Extract<Block, { type: "gallery" }>["props"]) {
         {gallery.map((g) => (
           <figure key={g.id} className="overflow-hidden rounded-lg border border-border bg-muted">
             <img
-              src={g.image_url}
+              src={sanitizeImageUrl(g.image_url)}
               alt={g.title ?? ""}
               loading="lazy"
               className="h-72 w-full object-cover"
@@ -288,13 +306,14 @@ function FAQBlock(props: Extract<Block, { type: "faq" }>["props"]) {
 }
 
 function CTABlock(props: Extract<Block, { type: "cta" }>["props"]) {
+  const ctaHref = sanitizeLink(props.ctaHref) ?? "#";
   return (
     <section className="bg-signature-coral text-white">
       <div className="container-editorial py-20 text-center">
         <h2 className="mx-auto max-w-2xl font-display text-4xl md:text-5xl">{props.title}</h2>
         {props.body && <p className="mx-auto mt-4 max-w-xl text-white/90">{props.body}</p>}
         <a
-          href={props.ctaHref}
+          href={ctaHref}
           className="mt-8 inline-flex rounded-lg bg-white px-6 py-3 text-sm font-medium text-signature-coral hover:bg-white/90"
         >
           {props.ctaLabel}

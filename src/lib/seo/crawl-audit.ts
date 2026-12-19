@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
+import { requireCapability } from "@/lib/require-capability.server";
 
 /**
  * §U6 SEO Crawl Audit Runbook Engine (TODO.md step 185).
@@ -382,28 +385,27 @@ export function evaluateCrawlAudit(
  * Server function: Runs the crawl audit on-demand for a workspace.
  */
 export const runTenantCrawlAudit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: unknown) =>
     z
       .object({
-        companyId: z.string().uuid().nullable().optional(),
+        companyId: z.string().uuid(),
       })
       .parse(input),
   )
-  .handler(async ({ input }) => {
-    let companyId = input.companyId;
-
-    if (!companyId) {
-      const { data: defaultCompany } = await supabaseAdmin
-        .from("companies")
-        .select("id, slug")
-        .limit(1)
-        .maybeSingle();
-      companyId = defaultCompany?.id;
-    }
-
-    if (!companyId) {
-      return evaluateCrawlAudit([], [], "demo");
-    }
+  .handler(async ({ data: input, context }) => {
+    // Audit fix 2026-12-19: was unauthenticated, accepted an arbitrary
+    // companyId, and defaulted to the first company in the database —
+    // a cross-tenant service-role read of titles/content/link graph.
+    // The audit is a workspace SEO tool: require seo.manage in the named
+    // company before any service-role read, and never guess a tenant.
+    const companyId = input.companyId;
+    await requireCapability({
+      supabase: context.supabase,
+      userId: context.userId,
+      companyId,
+      capability: ["seo.manage"],
+    });
 
     const { data: company } = await supabaseAdmin
       .from("companies")

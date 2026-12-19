@@ -12,18 +12,30 @@ import { buildDefaultHeaderTree, buildDefaultFooterTree } from "./builder-header
  */
 
 export const getGlobalHeaderFooter = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((d: { companyId: string }) => z.object({ companyId: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  .handler(async ({ data, context }) => {
+    // Audit fix 2026-12-19: was an unauthenticated service-role read keyed by
+    // caller-supplied companyId (cross-tenant). Header/footer trees are
+    // workspace content, not a public projection — require an authenticated
+    // caller with content-read authority in that company, and read through
+    // the caller's RLS-scoped client instead of the service role.
+    const { supabase, userId } = context;
+    await requireCapability({
+      supabase,
+      userId,
+      companyId: data.companyId,
+      capability: ["pages.read", "themes.manage"],
+    });
 
     // Check builder_sites for global header/footer references
-    const { data: site } = await supabaseAdmin
+    const { data: site } = await supabase
       .from("builder_sites")
       .select("id, nav, footer")
       .eq("company_id", data.companyId)
       .maybeSingle();
 
-    const { data: company } = await supabaseAdmin
+    const { data: company } = await supabase
       .from("companies")
       .select("name")
       .eq("id", data.companyId)

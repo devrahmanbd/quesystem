@@ -35,24 +35,24 @@ import {
 import { useSupportRealtime } from "@/hooks/use-support-realtime";
 import { findNewUserMessages, playSupportChime } from "@/lib/support-chime";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireActiveSession } from "@/lib/session-guard.server";
 import { createServerFn } from "@tanstack/react-start";
 
 // Server function to fetch active support sessions for merchant
 export const listMerchantSupportSessions = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { supportViewCompanyIds } = await import("@/lib/support-access.server");
 
-    // Merchant companies: membership rows AND owned companies
-    // (owners do not always hold a company_members row; the
-    // conversation-operator authorization already allows both).
-    const [{ data: members }, { data: owned }] = await Promise.all([
-      supabaseAdmin.from("company_members").select("company_id").eq("user_id", context.userId),
-      supabaseAdmin.from("companies").select("id").eq("owner_id", context.userId),
-    ]);
-    const companyIds = [
-      ...new Set([...(members ?? []).map((m) => m.company_id), ...(owned ?? []).map((c) => c.id)]),
-    ];
+    // Audit fix 2026-12-19: membership alone (incl. staff) previously read
+    // every support session incl. internal_notes. Only companies where the
+    // caller holds support.view (owner / granted role) are listed.
+    const companyIds = await supportViewCompanyIds({
+      supabase: context.supabase,
+      supabaseAdmin,
+      userId: context.userId,
+    });
     if (companyIds.length === 0) return [];
 
     const { data: sessions, error } = await supabaseAdmin
@@ -81,7 +81,7 @@ export const listMerchantSupportSessions = createServerFn({ method: "GET" })
 
 // Server function to fetch messages for a specific session
 export const listSessionMessages = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, requireActiveSession])
   .inputValidator((input: { sessionId: string }) => input)
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -92,21 +92,13 @@ export const listSessionMessages = createServerFn({ method: "POST" })
       .eq("id", data.sessionId)
       .maybeSingle();
     if (!session?.company_id) throw new Error("Conversation session not found");
-    const [{ data: member }, { data: owned }] = await Promise.all([
-      supabaseAdmin
-        .from("company_members")
-        .select("id")
-        .eq("user_id", context.userId)
-        .eq("company_id", session.company_id)
-        .maybeSingle(),
-      supabaseAdmin
-        .from("companies")
-        .select("id")
-        .eq("id", session.company_id)
-        .eq("owner_id", context.userId)
-        .maybeSingle(),
-    ]);
-    if (!member && !owned) throw new Error("Forbidden: not an operator for this conversation");
+    // Audit fix 2026-12-19: support.view required, not mere membership.
+    const { requireSupportView } = await import("@/lib/support-access.server");
+    await requireSupportView({
+      supabase: context.supabase,
+      userId: context.userId,
+      companyId: session.company_id,
+    });
 
     const { data: messages, error } = await supabaseAdmin
       .from("conversation_messages")
