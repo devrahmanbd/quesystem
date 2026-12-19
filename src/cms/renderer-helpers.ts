@@ -4,12 +4,29 @@
  * so that file only exports components.
  */
 
-const DANGEROUS_PROTOCOLS = /^(javascript|data|vbscript|file):/i;
+// Audit fix 2026-12-19: scheme detection must see through the whitespace /
+// control-character obfuscation browsers strip during URL parsing
+// ("java\tscript:", " javascript:", "\u0001javascript:") — a plain
+// ^javascript: test on the trimmed string misses those and the browser
+// still executes them on click. Detection therefore runs on a copy with
+// every C0 control / space / DEL removed, and only an allowlist of schemes
+// survives; relative URLs, fragments, and queries pass unchanged.
+const ALLOWED_LINK_SCHEMES = new Set(["http", "https", "mailto", "tel", "sms"]);
+const ALLOWED_IMAGE_SCHEMES = new Set(["http", "https"]);
+
+function schemeOf(url: string): string | null {
+  const compact = url.replace(/[\u0000-\u0020\u007f]/g, "");
+  const match = compact.match(/^([a-z][a-z0-9+.-]*):/i);
+  return match ? match[1].toLowerCase() : null;
+}
 
 export function sanitizeLink(href?: string | null): string | undefined {
   if (!href) return undefined;
   const trimmed = href.trim();
-  if (DANGEROUS_PROTOCOLS.test(trimmed)) {
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("//")) return "#";
+  const scheme = schemeOf(trimmed);
+  if (scheme && !ALLOWED_LINK_SCHEMES.has(scheme)) {
     return "#";
   }
   return trimmed;
@@ -18,7 +35,10 @@ export function sanitizeLink(href?: string | null): string | undefined {
 export function sanitizeImageUrl(url?: string | null): string | undefined {
   if (!url) return undefined;
   const trimmed = url.trim();
-  if (DANGEROUS_PROTOCOLS.test(trimmed)) {
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("//")) return undefined;
+  const scheme = schemeOf(trimmed);
+  if (scheme && !ALLOWED_IMAGE_SCHEMES.has(scheme)) {
     return undefined;
   }
   return trimmed;
