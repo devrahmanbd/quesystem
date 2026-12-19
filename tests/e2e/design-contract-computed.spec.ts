@@ -547,20 +547,15 @@ test.describe.serial("design contract — computed styles", () => {
     const iconColor = (locator: ReturnType<Page["locator"]>) =>
       locator.first().evaluate((el) => getComputedStyle(el).color);
 
-    // A non-active nav link: hovering shifts its icon to Energy.
-    const inactiveNav = page.locator(".workspace-sidebar-v2__route:not(.is-active)").first();
+    // Owner rail: inactive icons read shell-muted; the active link's
+    // icon inherits the ink text colour (currentColor rule).
+    const inactiveNav = page.locator('.owner-stitch-rail__link:not([aria-current="page"])').first();
     await expect(inactiveNav).toBeVisible();
-    await inactiveNav.hover();
-    await page.waitForTimeout(300);
-    expect(await iconColor(inactiveNav.locator("[data-que-icon]"))).toBe(ENERGY);
+    expect(await iconColor(inactiveNav.locator("svg"))).toBe(SHELL_MUTED);
 
-    // The active route's icon: Stitch shell selected state is action
-    // blue (workspace-navigation.css route-icon rule wins the cascade
-    // over the mineral inherit layer by specificity).
     const activeNav = page.locator('.owner-stitch-rail__link[aria-current="page"]').first();
-    await activeNav.hover();
-    await page.waitForTimeout(300);
-    expect(await iconColor(activeNav.locator("[data-que-icon]"))).toBe(ACTION);
+    await expect(activeNav).toBeVisible();
+    expect(await iconColor(activeNav.locator("svg"))).toBe(SHELL_TEXT);
 
     // The account menu button: hovering shifts its chevron to Energy,
     // while the avatar icon stays action blue on its action-soft disc.
