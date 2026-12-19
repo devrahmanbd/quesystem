@@ -2,7 +2,7 @@
 
 ## Current handoff · Owner shell and dashboard correction
 
-Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies the review revision. The owner subsequently authorized the dashboard correction in the same PR. The scope is Owner routes under `/dashboard`. PR #87 merged the earlier shell-only revision as `49b28dd0`. PR #89 merged the dashboard correction as `cf0eea1a`. Draft PR #90 contains the sidebar correction below and awaits review. The historical notes below remain evidence of earlier work. Their charcoal-shell and schedule-first Home directions are superseded for the Owner shell.
+Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies the review revision. The owner subsequently authorized the dashboard correction in the same PR. The scope is Owner routes under `/dashboard`. PR #87 merged the earlier shell-only revision as `49b28dd0`. PR #89 merged the dashboard correction as `cf0eea1a`. PR #90 merged the sidebar correction. The next review compares the dashboard framing against the supplied full Stitch screenshot and the 1440 × 900 live view. The historical notes below remain evidence of earlier work. Their charcoal-shell and schedule-first Home directions are superseded for the Owner shell.
 
 ### Reference and design mapping
 
@@ -22,6 +22,10 @@ Branch `codex/owner-stitch-shell` starts from `55e13faa`. The PR head identifies
 | `src/lib/reporting.functions.ts` | Adds a today-only service breakdown to the existing owner report and uses the existing primary-or-secondary assignment predicate for the staff filter. |
 | `tests/unit/{home-architecture,beta-v1-residual-ui-fixes,execution-routes,owner-dashboard-canonical-path}.test.ts` | Updated existing source assertions for the still-separate schedule route, the range-based overview and the Owner shell stylesheet. |
 | `.scope/codex-owner-stitch-shell.json` | Declares the combined frontend, existing assertion, and handoff change. |
+
+### Full-screen Stitch comparison
+
+The supplied screenshot shows the entire Owner desktop page. It governs card and header geometry, labels, and icon treatment. The Owner chrome remains light gray by explicit direction. In the live 1440 × 900 view, Settings sat below the last link rather than at the viewport bottom, the filter bar was too tall, the card headings were heavier, and the lower panels were shorter in the empty state. This follow-up pins the rail height and Settings footer, tightens the filter strip, adjusts card heights and title weight, and restores the reference information icons and KPI labels. It retains Manrope under the existing application typography direction. The live account was empty, and the follow-up was not deployed, so the populated chart layout, Metrics and dashboard-options controls, and an exact rendered match remain unverified.
 
 ### Sidebar correction
 

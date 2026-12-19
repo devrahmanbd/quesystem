@@ -16,7 +16,6 @@ import {
 } from "@/lib/capability-registry";
 import {
   companyLocalDateString,
-  formatCompanyDay,
   formatCompanyWhen,
   RUN_SHEET_STATUS_LABELS,
   type DecisionRunSheetRow,
@@ -244,16 +243,25 @@ export function BusinessHome() {
 
       <div className="owner-overview-metrics">
         <section className="owner-overview-card owner-overview-kpi">
-          <h2>Today’s bookings</h2>
+          <h2>
+            Today’s bookings
+            <OverviewInfo />
+          </h2>
           {data ? (
             <>
               <p className="owner-overview-tag">
-                {formatCompanyDay(data.timezone, data.today.endDate)}
+                {`Today · ${formatShortDay(data.today.endDate)}`}
               </p>
+              {change !== null && (
+                <span className="owner-overview-tag owner-overview-comparison">
+                  Compared to yesterday
+                </span>
+              )}
+              <p className="owner-overview-count-label">(Count) Bookings</p>
               <div className="owner-overview-kpi-value">
                 <span className="owner-overview-total">{data.today.total}</span>
                 {change !== null && (
-                  <span>
+                  <span data-trend={change >= 0 ? "up" : "down"}>
                     {new Intl.NumberFormat(undefined, {
                       style: "percent",
                       maximumFractionDigits: 1,
@@ -273,8 +281,13 @@ export function BusinessHome() {
           )}
         </section>
         <section className="owner-overview-card owner-overview-services">
-          <h2>Bookings by service</h2>
-          <p className="owner-overview-tag">Today</p>
+          <h2>
+            Bookings by service
+            <OverviewInfo />
+          </h2>
+          <p className="owner-overview-tag">
+            {data ? `Today · ${formatShortDay(data.today.endDate)}` : "Today"}
+          </p>
           {data ? (
             <BookingChart
               values={data.todayServices.map(({ name, total }) => ({ name, total }))}
@@ -285,7 +298,10 @@ export function BusinessHome() {
           )}
         </section>
         <section className="owner-overview-card owner-overview-trend">
-          <h2>Bookings over time</h2>
+          <h2>
+            Bookings over time
+            <OverviewInfo />
+          </h2>
           <p className="owner-overview-tag">Last {days} days · Daily</p>
           {data ? (
             <BookingChart
@@ -350,7 +366,10 @@ export function BusinessHome() {
           )}
         </section>
         <section className="owner-overview-card">
-          <h2>Needs attention</h2>
+          <h2>
+            Needs attention
+            <OverviewInfo />
+          </h2>
           <p className="owner-overview-tag">Today</p>
           {!operationalReady ? (
             <p role="status">{operationalStatus}</p>
@@ -398,6 +417,32 @@ export function BusinessHome() {
         />
       )}
     </div>
+  );
+}
+
+function formatShortDay(day: string) {
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
+function OverviewInfo() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 16v-4M12 8h.01" />
+    </svg>
   );
 }
 
