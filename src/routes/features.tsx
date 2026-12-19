@@ -150,19 +150,20 @@ function FeaturesPage() {
                   <picture>
                     <source
                       media="(max-width: 768px)"
-                      srcSet="/marketing/tenant-booking-page-narrow.png"
+                      srcSet="/marketing/capture-booking-narrow.webp"
                     />
                     <img
-                      src="/marketing/tenant-booking-page.png"
-                      alt="A business booking page in QUE, showing a service with its duration and price."
-                      width={1320}
-                      height={675}
+                      src="/marketing/capture-booking-times.webp"
+                      alt="Choosing a time on a sample salon booking page in QUE, with a calendar and the available appointment times for the chosen service and staff member."
+                      width={1100}
+                      height={1292}
                       loading="lazy"
                     />
                   </picture>
                 </div>
                 <figcaption className="mkt-caption">
-                  A sample business booking page, captured from QUE with sample services.
+                  Choosing a time on a sample salon booking page, captured from QUE with sample
+                  data.
                 </figcaption>
               </figure>
               <div>
@@ -187,6 +188,23 @@ function FeaturesPage() {
             <div className="mkt-container">
               <h2 className="mkt-section-head">{section.heading}</h2>
               <p className="mkt-lede mt-6">{section.intro}</p>
+              {section.heading === "Running the diary" ? (
+                <figure className="mkt-strip">
+                  <div className="mkt-slot mkt-slot--capture">
+                    <img
+                      src="/marketing/capture-workspace-calendar.webp"
+                      alt="The QUE calendar for a sample salon day, with a column per staff member and confirmed, pending and cancelled appointments."
+                      width={1600}
+                      height={1325}
+                      loading="lazy"
+                    />
+                  </div>
+                  <figcaption className="mkt-caption">
+                    A sample salon day in the QUE calendar, captured with sample data. Each column
+                    is one staff member.
+                  </figcaption>
+                </figure>
+              ) : null}
               <div className="mkt-ruled">
                 {section.rows.map((row) => (
                   <div key={row.title} className="mkt-ruled__row">

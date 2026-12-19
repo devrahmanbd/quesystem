@@ -55,10 +55,10 @@ function WhyQuePage() {
           <div className="mkt-container">
             <figure className="mkt-photo mkt-photo--wide">
               <img
-                src="/studios/front-desk.webp"
-                alt="A receptionist at the front desk of a salon as customers arrive."
-                width={1600}
-                height={1200}
+                src="/marketing/photo-salon-reception-wide.webp"
+                alt="A salon front desk with a receptionist and customers arriving for their appointments."
+                width={1680}
+                height={472}
                 loading="lazy"
               />
             </figure>

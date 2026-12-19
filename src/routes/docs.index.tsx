@@ -64,7 +64,7 @@ function DocsHomeRoute() {
             <aside className="lg:w-1/4 hidden lg:block border-r border-[#DDD8C8] pr-8">
               <nav className="sticky top-24 space-y-8">
                 <div>
-                  <h3 className="font-bold text-[#0A1728] mb-3 text-sm uppercase tracking-wider">
+                  <h3 className="font-bold text-[#0A1728] mb-3 text-base">
                     Getting Started
                   </h3>
                   <ul className="space-y-2">
@@ -92,7 +92,7 @@ function DocsHomeRoute() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#0A1728] mb-3 text-sm uppercase tracking-wider">
+                  <h3 className="font-bold text-[#0A1728] mb-3 text-base">
                     Guides
                   </h3>
                   <ul className="space-y-2">
@@ -131,7 +131,7 @@ function DocsHomeRoute() {
                   </ul>
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#0A1728] mb-3 text-sm uppercase tracking-wider">
+                  <h3 className="font-bold text-[#0A1728] mb-3 text-base">
                     Developers
                   </h3>
                   <ul className="space-y-2">

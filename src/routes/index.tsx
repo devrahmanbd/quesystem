@@ -136,19 +136,20 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
                   <picture>
                     <source
                       media="(max-width: 768px)"
-                      srcSet="/marketing/tenant-booking-page-narrow.png"
+                      srcSet="/marketing/capture-booking-narrow.webp"
                     />
                     <img
-                      src="/marketing/tenant-booking-page.png"
-                      alt="A business booking page in QUE, showing services with their durations and prices."
-                      width={1320}
-                      height={675}
+                      src="/marketing/capture-booking-services.webp"
+                      alt="A sample salon booking page in QUE, listing services with durations and prices: haircut, colour, balayage, blowout, manicure and facial treatment."
+                      width={1100}
+                      height={1292}
                       loading="eager"
                     />
                   </picture>
                 </div>
                 <figcaption className="mkt-caption">
-                  A sample business booking page, captured from QUE with sample services.
+                  A sample salon booking page, captured from QUE. Sample business, services and
+                  prices.
                 </figcaption>
               </figure>
             </div>
@@ -202,21 +203,18 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
             <figure className="mkt-strip">
               <div className="mkt-slot mkt-slot--capture">
                 <picture>
-                  <source
-                    media="(max-width: 768px)"
-                    srcSet="/marketing/bookings-queue-narrow.png"
-                  />
                   <img
-                    src="/marketing/bookings-queue.png"
-                    alt="The QUE bookings queue, showing counts for bookings awaiting confirmation, confirmed today, and no-shows to review."
-                    width={1185}
-                    height={190}
+                    src="/marketing/capture-workspace-bookings.webp"
+                    alt="The QUE bookings list for a sample salon day: twelve bookings across four staff, with confirmed, pending and cancelled appointments."
+                    width={1600}
+                    height={1120}
                     loading="lazy"
                   />
                 </picture>
               </div>
               <figcaption className="mkt-caption">
-                The bookings queue in QUE, captured with sample data.
+                One day in the QUE workspace, captured with sample data: confirmed bookings, two
+                awaiting confirmation, and one cancellation.
               </figcaption>
             </figure>
             <div className="mkt-ruled">
@@ -255,10 +253,10 @@ export function MarketingHome({ loaderHost }: { loaderHost?: string }) {
             <div className="mkt-audience">
               <figure className="mkt-photo">
                 <img
-                  src="/studios/front-desk.webp"
-                  alt="A receptionist at the front desk of a salon as customers arrive."
-                  width={1600}
-                  height={1200}
+                  src="/marketing/photo-salon-arrivals.webp"
+                  alt="Customers arriving inside a salon, walking past the front desk towards the treatment area."
+                  width={1165}
+                  height={1210}
                   loading="lazy"
                 />
               </figure>

@@ -72,7 +72,7 @@ function SupportPage() {
       <main id="que-main-content">
         <section className="border-b border-hairline">
           <div className="mx-auto max-w-4xl px-6 pt-24 pb-16 lg:px-8">
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-ink-muted">Support</p>
+            <p className="text-sm font-medium text-ink-muted">Support</p>
             <h1 className="mt-4 font-display text-5xl font-bold tracking-tight text-ink">
               We answer. Quickly.
             </h1>

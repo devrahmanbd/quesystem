@@ -40,10 +40,10 @@ function AboutPage() {
               </div>
               <figure className="mkt-photo">
                 <img
-                  src="/studios/front-desk.webp"
-                  alt="A receptionist at the front desk of a salon as customers arrive."
-                  width={1600}
-                  height={1200}
+                  src="/marketing/photo-team-consultation.webp"
+                  alt="Three colleagues discussing work around a table with notes and a laptop."
+                  width={604}
+                  height={442}
                   loading="eager"
                 />
               </figure>

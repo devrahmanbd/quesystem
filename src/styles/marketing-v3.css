@@ -1849,9 +1849,9 @@ body {
 .mkt-anchor figure{margin:0;min-width:0}
 /* Photography crop: salon reception, framed to the people and room. */
 .mkt-photo{border-radius:16px;overflow:hidden;line-height:0;aspect-ratio:4/3}
-.mkt-photo img{width:100%;height:100%;object-fit:cover;object-position:12% 18%;display:block;transform:scale(1.45);transform-origin:18% 22%}
+.mkt-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block}
 .mkt-photo--wide{aspect-ratio:21/9}
-.mkt-photo--wide img{object-position:30% 35%}
+.mkt-photo--wide img{object-position:32% 50%}
 /* Homepage pricing: confident navy panel, no prices (canonical page). */
 .mkt-pricing-panel{background:var(--mkt-navy);color:var(--mkt-on-dark);border-radius:16px;padding:48px;display:grid;grid-template-columns:7fr 5fr;gap:48px;align-items:center}
 .mkt-pricing-panel .mkt-section-head{color:var(--mkt-on-dark)}
