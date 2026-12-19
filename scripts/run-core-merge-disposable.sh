@@ -123,7 +123,6 @@ KNOWN_FAILING_PROOFS=(
   governed-dr-health-authority            # super_admin whitelist rejects fixture email
   governed-page-publishing-authority      # save_page_draft_for_editor not unique
   payments-owner-guards          # H-2: subscriptions member read dropped
-  phase-b-content-rls            # ANON LEAK: form submissions readable
   phase-b-content-roles          # super_admin whitelist rejects fixture email
   phase-c-posts-taxonomies       # TAMPER LEAK: post revision updated
   phase-c-redirects-menus-settings # nav_menu_items readable without role context
