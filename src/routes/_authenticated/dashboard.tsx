@@ -10,9 +10,9 @@ import { isLocalVisualDashboardFixture } from "@/lib/local-visual-dashboard-fixt
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardLayout,
   pendingComponent: DashboardPending,
-  // Phase C: show the skeleton immediately — holding the previous page
-  // at the new URL for ~5s was the stale-page flash defect.
-  pendingMs: 0,
+  // Fast route loads keep the current frame instead of painting a skeleton.
+  pendingMs: 200,
+  pendingMinMs: 0,
   errorComponent: ({ error, reset }) => (
     <WorkspaceErrorState
       error={error instanceof Error ? error : new Error("Workspace route failed")}
@@ -35,9 +35,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       {
         rel: "stylesheet",
         href: dashboardFixesCss,
-        media: "print",
         fetchPriority: "high",
-        "data-que-deferred-css": "true",
       },
     ],
   }),

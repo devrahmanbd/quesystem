@@ -423,7 +423,7 @@ export function BusinessHome() {
                         }`
                       : null}
                   </time>
-                  <span>
+                  <span className="owner-overview-appointment-identity">
                     {canOpen(bookingsPath) ? (
                       <button type="button" onClick={() => setSelectedBooking(row)}>
                         {row.customerName ?? "Customer booking"}
@@ -482,7 +482,7 @@ export function BusinessHome() {
                     <span>
                       {match.status === "offered"
                         ? `Released slot offered${match.offeredCustomerName ? ` to ${match.offeredCustomerName}` : ""}`
-                        : `${match.waitingCount} eligible waitlist ${match.waitingCount === 1 ? "match" : "matches"} for a released slot`}
+                        : `${match.waitingCount} waitlist ${match.waitingCount === 1 ? "match" : "matches"}`}
                     </span>
                     <small>
                       {match.serviceName ?? "Appointment"}

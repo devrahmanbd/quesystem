@@ -168,9 +168,8 @@ const ownerShellLinks: TeamLink[] = [
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  // Beta v1 residual: child routes carry no pendingComponent, so during a
-  // navigation the router holds the previous page at the new URL. Surface
-  // the in-flight state so the shell can cover it with a skeleton instead.
+  // Keep the mounted outlet during transitions. Route data and auth gates
+  // still determine when the next page can commit.
   const isNavigating = useRouterState({ select: (state) => state.isLoading });
   const localVisualFixture = isLocalVisualDashboardFixture();
   const navigate = useNavigate();
@@ -249,7 +248,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     email: string | null;
   } | null>(null);
   useEffect(() => {
-    if (!accountMenuOpen || accountIdentity || localVisualFixture) return;
+    if ((!ownerShell && !accountMenuOpen) || accountIdentity || localVisualFixture) return;
     let cancelled = false;
     void supabase.auth
       .getSession()
@@ -269,7 +268,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [accountMenuOpen, accountIdentity, localVisualFixture]);
+  }, [accountMenuOpen, accountIdentity, localVisualFixture, ownerShell]);
   const [workspaceDensity, setWorkspaceDensity] = useState<WorkspaceDensity>("comfortable");
   // Phase 8 — Accessibility and trust quality gates: the workspace root
   // mirrors the OS-level reduced-motion and reduced-transparency preferences
@@ -297,6 +296,11 @@ export function TeamShell({ children }: { children: ReactNode }) {
   // envelope. Never let a persisted persona preference invent or replace it;
   // the opaque fallback keeps the shell truthful while authority is pending.
   const companyIdentityLabel = envelope?.companyName?.trim() ?? "";
+  const ownerInitials = (accountIdentity?.name || companyIdentityLabel || "Owner")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0]?.toLocaleUpperCase() ?? "")
+    .join("");
   const canNavigateTo = (to: string) => {
     const policy = routePolicyForPath(to);
     if (!policy || policy.kind === "entry") return Boolean(policy);
@@ -717,7 +721,7 @@ export function TeamShell({ children }: { children: ReactNode }) {
                   data-cluster-member="account-profile-control"
                 >
                   <span className="workspace-menu-button__avatar" aria-hidden="true">
-                    <User className="h-4 w-4" strokeWidth={1.9} />
+                    {ownerShell ? ownerInitials : <User className="h-4 w-4" strokeWidth={1.9} />}
                   </span>
                   <span className="hidden xl:inline">
                     {ownerShell ? companyIdentityLabel || "Account" : "Account"}
@@ -830,24 +834,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
           >
             <WorkspaceRouteAnnouncer pathname={pathname} />
             <div
-              key={pathname}
               className="workspace-route-content relative min-w-0 max-w-full"
               aria-busy={isNavigating || undefined}
             >
               {children}
-              {isNavigating && (
-                <div className="workspace-route-pending" role="status" aria-label="Loading page">
-                  <div className="space-y-3" aria-hidden="true">
-                    <div className="workspace-skeleton h-4 w-24" />
-                    <div className="workspace-skeleton h-9 w-[min(20rem,72vw)]" />
-                    <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
-                  </div>
-                  <div className="mt-6 grid gap-4 lg:grid-cols-3" aria-hidden="true">
-                    <div className="workspace-skeleton h-64 lg:col-span-2" />
-                    <div className="workspace-skeleton h-64" />
-                  </div>
-                </div>
-              )}
             </div>
             {hasVerifiedWorkspaceAccess && (
               <nav
