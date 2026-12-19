@@ -1,5 +1,5 @@
 {
-  "base": "49b28dd0",
+  "base": "cf0eea1a",
   "type": "mixed",
-  "ownerNote": "Owner shell and explicitly authorized dashboard correction, existing owner report projection and booking readers, source assertions, and Codex handoff. No migrations, authorization, other role interfaces, or deployment changes."
+  "ownerNote": "Owner desktop and mobile sidebar correction, existing browser regression, and Codex handoff. No backend, authorization, other role interfaces, or deployment changes."
 }
