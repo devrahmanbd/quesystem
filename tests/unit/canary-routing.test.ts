@@ -1,48 +1,21 @@
 /**
  * Ingress & Canary Rollback Contract Tests (Track 3: Phase 12.3)
  *
- * Verifies:
- * 1. Nginx upstream ingress configuration validity and zero-drop retries.
- * 2. Deterministic cohort routing (headers, cookies, weighted percentage split).
- * 3. Rolling 60s health monitor tracking (HTTP 5xx rate and latency p95).
- * 4. Automated circuit breaker trip conditions (>0.5% 5xx, >2.0x latency).
- * 5. Instantaneous fail-safe rollback to Blue fleet (<200ms) with incident logging.
+ * Verifies the deterministic cohort routing engine and rollback
+ * circuit breaker (src/lib/canary-routing.server.ts). The former
+ * Phase 12.1 nginx canary ingress config (ops/nginx/canary-upstream.conf)
+ * was deleted 2026-12-19: it was never included by any nginx/compose
+ * config, its weight split was unwired, and cohort selection was
+ * client-controlled via header/cookie. The routing engine itself is
+ * not wired into the request path; do not present it as a live canary.
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
 import {
   decideCanaryRouting,
   hashClientIdentity,
   CanaryRollbackMonitor,
 } from "../../src/lib/canary-routing.server";
-
-describe("Phase 12.1 — Nginx Canary Ingress Configuration Contract", () => {
-  const confPath = resolve(__dirname, "../../ops/nginx/canary-upstream.conf");
-
-  it("exists on disk and contains both blue and green upstream definitions", () => {
-    expect(existsSync(confPath)).toBe(true);
-    const content = readFileSync(confPath, "utf8");
-
-    // Dual pool verification
-    expect(content).toContain("upstream app_blue");
-    expect(content).toContain("upstream app_green");
-    expect(content).toContain("app_blue:3000");
-    expect(content).toContain("app_green:3000");
-
-    // Zero-connection drop retry policy
-    expect(content).toContain("proxy_next_upstream error timeout http_502 http_503 http_504;");
-    expect(content).toContain("proxy_next_upstream_tries 3;");
-
-    // Cohort headers and cookie inspection
-    expect(content).toContain("$http_x_que_canary_cohort");
-    expect(content).toContain("$cookie_que_canary");
-
-    // Response diagnostics
-    expect(content).toContain("add_header X-Que-Pool-Dispatched $active_pool always;");
-  });
-});
 
 describe("Phase 12.2 — Deterministic Canary Routing & Decision Engine", () => {
   it("prioritizes custom header X-Que-Canary-Cohort override", () => {

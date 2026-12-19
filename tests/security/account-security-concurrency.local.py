@@ -8,9 +8,18 @@ if os.getenv("SECURITY_TEST_TARGET") != "local":
     raise SystemExit("Set SECURITY_TEST_TARGET=local for the disposable account_security database.")
 
 HERE = Path(__file__).resolve().parent
+# Connection: loopback/socket only. Defaults preserve the original
+# dedicated-fixture setup; the CI disposable gate overrides via PG*
+# (scripts/run-core-merge-disposable.sh).
+_host = os.getenv("PGHOST", "/tmp")
+if _host not in {"/tmp", "127.0.0.1", "localhost", "::1"}:
+    raise SystemExit("PGHOST must be a local socket or loopback for the disposable database.")
 PSQL = [
-    "psql", "-XqAt", "-h", "/tmp", "-p", os.getenv("ACCOUNT_SECURITY_LOCAL_PORT", "55441"),
-    "-U", "postgres", "-d", "account_security", "-v", "ON_ERROR_STOP=1",
+    "psql", "-XqAt", "-h", _host,
+    "-p", os.getenv("PGPORT", os.getenv("ACCOUNT_SECURITY_LOCAL_PORT", "55441")),
+    "-U", os.getenv("PGUSER", "postgres"),
+    "-d", os.getenv("PGDATABASE", "account_security"),
+    "-v", "ON_ERROR_STOP=1",
 ]
 USER = "a3100000-0000-4000-8000-000000000002"
 SESSION = "a3300000-0000-4000-8000-000000000001"

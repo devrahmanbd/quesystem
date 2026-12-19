@@ -1,12 +1,22 @@
-# QUE self-hosted Alertmanager configuration (R11).
-# Routes and inhibition rules must mirror the closed ALERTMANAGER_RULES set
-# in src/lib/observability-stack.ts — the provisioning audit cross-checks
-# these files. Receivers stay configurable per deployment; the default is a
-# local-only webhook sink so nothing phone-homes.
+# QUE self-hosted Alertmanager configuration (R11) — template for a
+# standalone QUE deployment. Production does NOT use this file: the
+# production host runs the shared system Alertmanager
+# (/etc/prometheus/alertmanager.yml) whose default route pages via
+# Telegram with an email copy; QUE rules reach it via the alerting
+# section in ops/prometheus/prometheus.yml. See ops/README.md.
+#
+# Alertmanager does not expand ${ENV} placeholders in this file
+# (2026-12-19 audit fix — the previous template relied on them, so
+# SMTP routing was literal garbage). Edit the values below for your
+# deployment, or render this file with envsubst before installing.
+# The webhook-local receiver additionally needs a header-injecting
+# relay (see its comment); without one the app answers 403 and the
+# alert is delivered nowhere — email-local is therefore routed first
+# with continue: true so a real copy always leaves the box.
 global:
   resolve_timeout: 5m
-  smtp_smarthost: "${SMTP_HOST:-127.0.0.1:25}"
-  smtp_from: "${SMTP_FROM:-alertmanager@${APP_DOMAIN:-que.local}}"
+  smtp_smarthost: "127.0.0.1:25"
+  smtp_from: "alertmanager@que.local"
 
 templates:
   - /etc/alertmanager/templates/*.tmpl
@@ -29,7 +39,7 @@ receivers:
         # AM → app POST without the header is intentionally answered 403.
   - name: email-local
     email_configs:
-      - to: "${ALERT_EMAIL:-}"
+      - to: "alerts@example.invalid" # EDIT: real alert mailbox
         send_resolved: true
 
 inhibit_rules:
@@ -54,8 +64,19 @@ route:
     # resolved.
     - matchers:
         - severity = critical
+      receiver: email-local
+      repeat_interval: 15m
+      continue: true
+    - matchers:
+        - severity = critical
       receiver: webhook-local
       repeat_interval: 15m
+    - matchers:
+        - severity = warning
+      receiver: email-local
+      group_wait: 5m
+      repeat_interval: 12h
+      continue: true
     - matchers:
         - severity = warning
       receiver: webhook-local

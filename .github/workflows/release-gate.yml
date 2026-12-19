@@ -99,6 +99,9 @@ jobs:
         # available for the range.
         run: git diff --check origin/main...HEAD
 
+      - name: E2E coverage inventory (no silent spec skips)
+        run: node scripts/ci/check-e2e-coverage.mjs
+
       - name: Unit tests
         # The five hardening suites run in their own dedicated jobs
         # below, so they are excluded here — every suite runs exactly
@@ -118,32 +121,42 @@ jobs:
           QUE_BUILD_ENV_FILE="$RUNNER_TEMP/que-build.env" bun run build:node
 
   availability_authority_sql:
-    name: Availability-authority SQL proof (disposable Core DB)
+    name: SQL proofs + race harnesses (disposable Core DB)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Run Core disposable SQL proofs
+      - name: Install psql client (race harnesses shell out to it)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: Run disposable SQL proofs + race harnesses
         shell: bash
         run: |
           set -euo pipefail
+          # The script exits non-zero if any migration (outside its
+          # explicit pg_cron baseline), any of the 25 security proofs,
+          # or any of the 6 race harnesses fails. Before 2026-12-19 it
+          # exited 0 on proof failures and this job asserted only one
+          # proof — the greps below keep that from regressing silently.
           bash scripts/run-core-merge-disposable.sh
           log=/tmp/core-merge-disposable.log
-          if grep -Fq "FAILED: 20261215141000_calendar_feed_connection_envelopes.sql" "$log"; then
-            echo "::error::The calendar-feed encryption migration failed in the disposable migration chain."
+          if grep -Eq "^(LOCAL_SQL_FAILED|RACE_FAILED|GATE_FAILURE|GATE_FAILED):" "$log"; then
+            echo "::error::Disposable SQL/race gate reported failures:"
+            grep -E "^(LOCAL_SQL_FAILED|RACE_FAILED|GATE_FAILURE|GATE_FAILED):" "$log"
             exit 1
           fi
-          if ! grep -Fqx "LOCAL_SQL_OK: availability-authority" "$log"; then
-            echo "::error::availability-authority.local.sql did not pass on the disposable Core database."
+          grep -Eq "^GATE_OK: .* proofs, .* race harnesses" "$log" || {
+            echo "::error::Disposable SQL/race gate did not report GATE_OK"
             tail -n 160 "$log"
             exit 1
-          fi
-          echo "Verified: encrypted calendar-feed migration applied and availability-authority.local.sql passed."
+          }
+          grep -E "^GATE_OK:" "$log"
       - name: Upload Core disposable SQL log
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: availability-authority-sql-log
+          name: disposable-sql-race-log
           path: /tmp/core-merge-disposable.log
           if-no-files-found: warn
           retention-days: 14
@@ -492,6 +505,11 @@ jobs:
     name: Gated E2E suite (fresh install + Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Disposable-only value so the confirm-release sweep route is
+      # callable by tests/security/core-recovery-browser.local.mjs.
+      # The app process inherits it via the disposable-que action.
+      NOTIFICATIONS_CRON_SECRET: ci-disposable-cron-secret
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -524,6 +542,14 @@ jobs:
         run: |
           bunx playwright test --project=chromium
           bun scripts/ci/playwright-report.mjs
+      - name: Security browser harnesses (disposable stack)
+        # Wired 2026-12-19 (previously no runner anywhere): recovery
+        # sweep/manual offer in a real browser, and PostgREST AAL2
+        # super-admin assurance. Both refuse non-loopback targets.
+        run: |
+          node tests/security/postgrest-super-admin-assurance.local.mjs
+          QUE_RECOVERY_PROOF_MODE=sweep node tests/security/core-recovery-browser.local.mjs
+          QUE_RECOVERY_PROOF_MODE=manual node tests/security/core-recovery-browser.local.mjs
       - name: Upload Playwright HTML report
         if: always()
         uses: actions/upload-artifact@v7
@@ -554,6 +580,41 @@ jobs:
         if: always()
         run: bash scripts/ci/stop-disposable-que.sh
 
+  # ── Phase 01 acceptance (operator/customer/recovery/team/availability) ──
+  # The runner provisions its own disposable Supabase + app stack and an
+  # isolated fixture tenant, runs the six Phase 01 specs serially, and
+  # rejects the run if any required test is skipped/failed/unexecuted.
+  # Wired into CI 2026-12-19; previously manual-only, so the booking
+  # lifecycle acceptance path had no gate (audit shard 11 finding 5).
+  phase01-acceptance:
+    name: Phase 01 acceptance (disposable stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - name: Cache Bun install
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-1.4.3-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-1.4.3-
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Install Playwright
+        run: bunx playwright install --with-deps chromium
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.45.5
+      - name: Run Phase 01 acceptance
+        run: bun run test:e2e:phase01
+
   # ── Verdict: the release decision ──────────────────────────────────────────
   verdict:
     name: QUE Release Gate
@@ -574,6 +635,7 @@ jobs:
       - war-game
       - launch-gate
       - e2e-gated
+      - phase01-acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -603,7 +665,7 @@ jobs:
           report "SAST (Semgrep OWASP)" "${{ needs.sast.result }}"
           report "CodeQL" "${{ needs.codeql.result }}"
           report "Hardening gate suite" "${{ needs.hardening-suite.result }}"
-          report "Availability-authority SQL proof" "${{ needs.availability_authority_sql.result }}"
+          report "SQL proofs + race harnesses (disposable DB)" "${{ needs.availability_authority_sql.result }}"
           report "Security operations suite" "${{ needs.security-ops.result }}"
           report "Compliance suite" "${{ needs.compliance.result }}"
           report "Failure matrices suite" "${{ needs.failure-matrices.result }}"
@@ -612,6 +674,7 @@ jobs:
           report "Abuse war-game" "${{ needs.war-game.result }}"
           report "Production launch gate" "${{ needs.launch-gate.result }}"
           report "Gated E2E suite (fresh install + Playwright)" "${{ needs.e2e-gated.result }}"
+          report "Phase 01 acceptance (disposable stack)" "${{ needs.phase01-acceptance.result }}"
           if [[ "$fail" -eq 0 ]]; then
             echo ""
             echo "GO — every mandatory check in the release gate passed."
