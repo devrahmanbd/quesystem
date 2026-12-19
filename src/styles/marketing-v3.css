@@ -1723,9 +1723,17 @@ body {
    keeps every column inside the wrapper; desktop unchanged. */
 @media (max-width: 1200px) {
   .mkt-table--plans {
-    /* Five columns cannot fit a phone without breaking plan names
-       mid-word; keep readable columns and let the wrapper scroll. */
-    min-width: 640px;
+    /* Fixed layout inside the container: a min-width table leaked its
+       scrollable overflow into document scrollWidth in Chromium
+       (production-launch-qa overflow gate, 266px at 390px). */
+    table-layout: fixed;
+    width: 100%;
+    font-size: 15px;
+  }
+
+  .mkt-table--plans th,
+  .mkt-table--plans td {
+    overflow-wrap: anywhere;
   }
 
   .mkt-table--plans th,
