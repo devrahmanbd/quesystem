@@ -147,7 +147,12 @@ export const PAGE_KEYWORDS: Record<string, string[]> = {
   "/blog": ["que blog", "appointment management guides", "booking operations"],
   "/help": ["que account help", "que support ticket", "que account recovery"],
   "/support": ["que support", "que help", "booking software support"],
-  "/developers": ["que developers", "que developer status", "booking page links", "governed embeds"],
+  "/developers": [
+    "que developers",
+    "que developer status",
+    "booking page links",
+    "governed embeds",
+  ],
 };
 
 /** Look up the keyword list for a public route, falling back to an empty list. */

@@ -303,8 +303,7 @@ export function QueFlagshipLanding() {
               <p className="que-flagship__hero-lede" data-que-reveal>
                 Stop losing revenue to missed appointments, double-booked rooms, and reception phone
                 tag. QUE unifies your practitioner schedules, treatment room capacity, equipment
-                locks, waitlist recovery, and email reminders into one calm,
-                dependable system.
+                locks, waitlist recovery, and email reminders into one calm, dependable system.
               </p>
               <div className="que-flagship__hero-actions" data-que-reveal>
                 <Link
@@ -315,8 +314,7 @@ export function QueFlagshipLanding() {
                     track("public_cta_clicked", { location: "flagship_hero", action: "start" })
                   }
                 >
-                  Start Get started{" "}
-                  <ArrowUpRight className="que-icon-hover-slide" size={16} />
+                  Start Get started <ArrowUpRight className="que-icon-hover-slide" size={16} />
                 </Link>
                 <a href="#system" className="que-flagship__secondary-button">
                   <CirclePlay className="que-icon-hover-spin" size={16} /> Explore Live Workflows
