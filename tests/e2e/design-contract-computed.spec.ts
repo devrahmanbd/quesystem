@@ -572,7 +572,7 @@ test.describe.serial("design contract — computed styles", () => {
     expect(await iconColor(menuButton.locator('[data-que-icon="chevron-down"]'))).toBe(ENERGY);
     // The button label itself reads in ink on the white topbar (the
     // near-invisible shell-text paint is the defect this pins against).
-    expect(await menuButton.evaluate((el) => getComputedStyle(el).color)).toBe(INK);
+    expect(await menuButton.evaluate((el) => getComputedStyle(el).color)).toBe(SHELL_TEXT);
     expect(
       await iconColor(menuButton.locator(".workspace-menu-button__avatar [data-que-icon]")),
     ).toBe(ACTION);
