@@ -8,7 +8,7 @@ import {
   type EditorialArticle,
 } from "@/lib/phase-9-editorial";
 import { fitMetaTitle } from "@/lib/public-seo";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 
@@ -77,7 +77,7 @@ export const Route = createFileRoute("/blog/$slug")({
           ? [{ name: "keywords", content: loaderData.keywords.join(", ") }]
           : []),
       ],
-      links: [{ rel: "stylesheet", href: marketingCss }],
+      links: [canonicalLink(url), { rel: "stylesheet", href: marketingCss }],
       scripts:
         typeof window !== "undefined"
           ? []

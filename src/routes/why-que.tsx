@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { breadcrumbScripts, publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -14,6 +14,7 @@ export const Route = createFileRoute("/why-que")({
         "A booking link takes a request. QUE also manages services, staff availability, confirmations, cancellations and customer records.",
     }),
     links: [
+      canonicalLink("/why-que"),
       {
         rel: "stylesheet",
         href: marketingCss,

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/solutions/")({
         "QUE appointment booking for clinics and medspas, studios and salons, and multi-location teams, with services, staff availability and one shared diary.",
     }),
     links: [
+      canonicalLink("/solutions"),
       {
         rel: "stylesheet",
         href: marketingCss,

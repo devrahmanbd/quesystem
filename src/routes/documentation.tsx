@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { publicMetaFor } from "@/lib/public-meta";
+import { canonicalLink, publicMetaFor } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 
 /**
@@ -38,6 +38,7 @@ export const Route = createFileRoute("/documentation")({
       description:
         "Set up your QUE workspace, publish a booking page, embed the booker, wire webhooks and call the public API.",
     }),
+    links: [canonicalLink("/docs")],
   }),
   component: DocumentationRedirect,
 });

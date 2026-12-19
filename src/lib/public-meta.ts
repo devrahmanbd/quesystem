@@ -29,6 +29,20 @@ export interface PublicMetaOverrides {
   keywords?: string[];
 }
 
+/** Canonical link entry for a route head() links array. This must be
+ *  a real <link rel="canonical">: putting rel/href in the meta array
+ *  renders <meta rel="canonical">, which search engines ignore. */
+export function canonicalLink(path: string): { rel: string; href: string } {
+  let base = "https://que.qubickle.com";
+  try {
+    base = resolveCanonicalBase().url;
+  } catch {
+    // Production origin fallback, matching publicMetaFor.
+  }
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  return { rel: "canonical", href: `${base.replace(/\/$/, "")}${clean}` };
+}
+
 export interface PublicMetaHeadMeta {
   title?: string;
   name?: string;
@@ -82,7 +96,6 @@ export function publicMetaFor(
       content: "QUE — appointment booking software for salons, studios and clinics",
     },
     { property: "og:url", content: meta.canonical },
-    ...(meta.canonical ? [{ rel: "canonical", href: meta.canonical }] : []),
     { name: "twitter:card", content: meta.twitterCard },
     { name: "twitter:title", content: meta.ogTitle },
     { name: "twitter:description", content: meta.ogDescription },

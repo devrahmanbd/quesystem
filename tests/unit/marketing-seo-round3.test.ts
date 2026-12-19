@@ -105,6 +105,17 @@ describe("marketing SEO round 3 — truthful machine-readable layer", () => {
     expect(llms).not.toMatch(/self-hosted|card holds|eliminates no-shows|14-day trial/i);
   });
 
+  it("canonical is a real link element, not a meta entry", () => {
+    const meta = read("src/lib/public-meta.ts");
+    expect(meta).toContain("export function canonicalLink");
+    // rel/href inside the meta array renders <meta rel="canonical">,
+    // which search engines ignore.
+    expect(meta).not.toContain('{ rel: "canonical", href: meta.canonical }');
+    for (const route of ["index", "features", "pricing", "about", "contact"]) {
+      expect(read(`src/routes/${route}.tsx`)).toContain("canonicalLink(");
+    }
+  });
+
   it("homepage FAQ schema source matches the visible FAQ list", () => {
     const index = read("src/routes/index.tsx");
     expect(index).toContain("export const HOME_FAQS");

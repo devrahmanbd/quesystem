@@ -3,7 +3,7 @@ import marketingCss from "../styles/marketing-v3.css?url";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { keywordsFor } from "@/lib/seo-keywords";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { runHealthCheck } from "@/lib/health-check";
 
 export const Route = createFileRoute("/status")({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/status")({
       description:
         "Current status of the QUE platform, checked live against the database on every load.",
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/status"), { rel: "stylesheet", href: marketingCss }],
   }),
   component: StatusPage,
 });

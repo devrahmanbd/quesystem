@@ -3,7 +3,7 @@ import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown } from "lucide-react";
-import { breadcrumbScripts, jsonLdScripts, publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, jsonLdScripts, publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { buildFaqJsonLd } from "@/lib/public-seo";
 import { keywordsFor } from "@/lib/seo-keywords";
 import marketingCss from "../styles/marketing-v3.css?url";
@@ -46,6 +46,7 @@ export const Route = createFileRoute("/pricing")({
       }),
     ],
     links: [
+      canonicalLink("/pricing"),
       {
         rel: "stylesheet",
         href: marketingCss,

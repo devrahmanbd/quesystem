@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { ChevronDown } from "lucide-react";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { isPlatformHost } from "@/lib/public-host";
 import {
@@ -83,6 +83,7 @@ export const Route = createFileRoute("/")({
           "QUE lets customers book appointments online and gives salons, studios and clinics one workspace to manage services, staff availability and bookings.",
       }),
       links: [
+        canonicalLink("/"),
         {
           rel: "stylesheet",
           href: marketingCss,

@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { keywordsFor } from "@/lib/seo-keywords";
 import { breadcrumbScripts } from "@/lib/public-meta";
 import { editorialArticles } from "@/lib/phase-9-editorial";
@@ -9,7 +9,7 @@ import marketingCss from "../styles/marketing-v3.css?url";
 
 export const Route = createFileRoute("/blog")({
   head: () => ({
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/blog"), { rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/blog", {
       keywords: keywordsFor("/blog"),
       title: "Blog — appointment management guides from QUE",

@@ -1,4 +1,4 @@
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import marketingCss from "../styles/marketing-v3.css?url";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/help")({
   ssr: false,
   // Phase 3.4: governed meta block from the public-seo contract;
   head: () => ({
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/help"), { rel: "stylesheet", href: marketingCss }],
     meta: publicMetaFor("/help", {
       title: "Account help and recovery — QUE",
       description:

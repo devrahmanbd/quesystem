@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { PublicSiteNav } from "@/components/public-site-nav";
 import { QueSiteFooter } from "@/components/que-site-footer";
 import { listCompetitors } from "@/lib/comparison-data";
-import { publicMetaFor } from "@/lib/public-meta";
+import { publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { Check } from "lucide-react";
 import marketingCss from "../styles/marketing-v3.css?url";
 
@@ -24,6 +24,7 @@ export const Route = createFileRoute("/compare/")({
       ],
     }),
     links: [
+      canonicalLink("/compare"),
       {
         rel: "stylesheet",
         href: marketingCss,

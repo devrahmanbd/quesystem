@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { breadcrumbScripts, jsonLdScripts, publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, jsonLdScripts, publicMetaFor, canonicalLink } from "@/lib/public-meta";
 import { BRAND_DESCRIPTION, buildContactPageJsonLd } from "@/lib/public-seo";
 import { keywordsFor } from "@/lib/seo-keywords";
 import {
@@ -99,7 +99,7 @@ export const Route = createFileRoute("/contact")({
       description:
         "Contact the QUE team about pricing, getting set up, product support, security or partnerships. Choose a category and tell us how your diary works today.",
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/contact"), { rel: "stylesheet", href: marketingCss }],
     scripts: [
       ...jsonLdScripts([
         buildContactPageJsonLd(

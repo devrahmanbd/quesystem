@@ -5,7 +5,7 @@ import { QueSiteFooter } from "@/components/que-site-footer";
 import { Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { keywordsFor } from "@/lib/seo-keywords";
-import { breadcrumbScripts, publicMetaFor } from "@/lib/public-meta";
+import { breadcrumbScripts, publicMetaFor, canonicalLink } from "@/lib/public-meta";
 
 export const Route = createFileRoute("/docs/")({
   head: () => ({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/docs/")({
       description:
         "Set up your QUE workspace, publish a booking page, embed the booker, wire webhooks and call the public API.",
     }),
-    links: [{ rel: "stylesheet", href: marketingCss }],
+    links: [canonicalLink("/docs"), { rel: "stylesheet", href: marketingCss }],
     scripts: breadcrumbScripts([
       ["Home", "/"],
       ["Documentation", "/docs"],
