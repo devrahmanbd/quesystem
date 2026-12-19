@@ -168,9 +168,8 @@ const ownerShellLinks: TeamLink[] = [
 
 export function TeamShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  // Beta v1 residual: child routes carry no pendingComponent, so during a
-  // navigation the router holds the previous page at the new URL. Surface
-  // the in-flight state so the shell can cover it with a skeleton instead.
+  // Keep the mounted outlet during transitions. Route data and auth gates
+  // still determine when the next page can commit.
   const isNavigating = useRouterState({ select: (state) => state.isLoading });
   const localVisualFixture = isLocalVisualDashboardFixture();
   const navigate = useNavigate();
@@ -835,24 +834,10 @@ export function TeamShell({ children }: { children: ReactNode }) {
           >
             <WorkspaceRouteAnnouncer pathname={pathname} />
             <div
-              key={pathname}
               className="workspace-route-content relative min-w-0 max-w-full"
               aria-busy={isNavigating || undefined}
             >
               {children}
-              {isNavigating && (
-                <div className="workspace-route-pending" role="status" aria-label="Loading page">
-                  <div className="space-y-3" aria-hidden="true">
-                    <div className="workspace-skeleton h-4 w-24" />
-                    <div className="workspace-skeleton h-9 w-[min(20rem,72vw)]" />
-                    <div className="workspace-skeleton h-4 w-[min(28rem,88vw)]" />
-                  </div>
-                  <div className="mt-6 grid gap-4 lg:grid-cols-3" aria-hidden="true">
-                    <div className="workspace-skeleton h-64 lg:col-span-2" />
-                    <div className="workspace-skeleton h-64" />
-                  </div>
-                </div>
-              )}
             </div>
             {hasVerifiedWorkspaceAccess && (
               <nav

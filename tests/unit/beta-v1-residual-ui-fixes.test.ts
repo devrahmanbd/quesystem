@@ -28,14 +28,13 @@ describe("beta v1 residual UI fixes", () => {
     expect(shell).toContain("accountIdentity.email");
   });
 
-  it("2: shell covers previous page with a delayed skeleton while navigating", () => {
+  it("2: shell retains the outlet without an animated cover while navigating", () => {
     const shell = read("src/components/team-shell.tsx");
     expect(shell).toContain("state.isLoading");
-    expect(shell).toContain("workspace-route-pending");
+    expect(shell).not.toContain("workspace-route-pending");
     expect(shell).toContain("aria-busy={isNavigating || undefined}");
     const css = read("src/components/workspace-navigation.css");
-    expect(css).toContain("animation: workspace-route-pending-in 160ms ease-out 150ms forwards");
-    expect(css).toContain("prefers-reduced-motion");
+    expect(css).not.toContain("workspace-route-pending-in");
   });
 
   it("3: tenant payload carries public-safe locations/hours and the page renders them", () => {
@@ -89,11 +88,10 @@ describe("beta v1 residual UI fixes", () => {
     expect(book).toContain("min-w-0 truncate text-center");
   });
 
-  it("5: landing boot overlay is intentional, bounded, and lifts on css+router idle", () => {
+  it("5: the root has no full-screen branded boot overlay", () => {
     const root = read("src/routes/__root.tsx");
-    expect(root).toContain("data-que-boot");
-    expect(root).toContain('routerStatus !== "idle"');
-    expect(root).toContain("30_000");
+    expect(root).not.toContain("data-que-boot");
+    expect(root).toContain("activateDeferredStylesheets");
     expect(read("src/lib/deferred-stylesheet.ts")).toContain("Never rejects");
   });
 

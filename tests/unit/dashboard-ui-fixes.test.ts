@@ -213,11 +213,12 @@ describe("dashboard UI fixes", () => {
     expect(rule).toContain("font-variant-numeric: tabular-nums");
   });
 
-  it("navigation shows the pending skeleton immediately, never the previous page", () => {
+  it("dashboard delays its pending surface and imposes no minimum hold", () => {
     const router = read("src/router.tsx");
     expect(router).toContain("defaultPendingMs: 0");
     const layout = read("src/routes/_authenticated/dashboard.tsx");
-    expect(layout).toContain("pendingMs: 0");
+    expect(layout).toContain("pendingMs: 200");
+    expect(layout).toContain("pendingMinMs: 0");
   });
 
   it("the content column is centred at a max width and the stray underlines are gone", () => {

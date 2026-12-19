@@ -840,39 +840,6 @@
   font: 400 0.8125rem/1.25rem var(--que-font-body);
 }
 
-/* Beta v1 residual: route-transition skeleton. Child routes have no
-   pendingComponent, so TanStack held the previous page at the new URL
-   until the next chunk/data resolved (previous-page flash). The shell
-   now covers the content area with a skeleton while the router reports
-   a navigation in flight; the 150ms delay keeps fast navigations from
-   flashing the skeleton itself. */
-.que-workspace.que-stitch-navigation .workspace-route-pending {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  padding: 1.5rem 2rem;
-  background: var(--que-canvas);
-  opacity: 0;
-  animation: workspace-route-pending-in 160ms ease-out 150ms forwards;
-  pointer-events: none;
-}
-@keyframes workspace-route-pending-in {
-  to {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .que-workspace.que-stitch-navigation .workspace-route-pending {
-    animation: none;
-    opacity: 1;
-  }
-}
-@media (max-width: 767px) {
-  .que-workspace.que-stitch-navigation .workspace-route-pending {
-    padding: 1rem;
-  }
-}
-
 @font-face {
   font-family: "Owner Stitch Inter";
   src: url("/fonts/inter-owner.ttf") format("truetype");
